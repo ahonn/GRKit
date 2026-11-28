@@ -10,7 +10,8 @@ interface ScreenText {
   alt: Readonly<Record<Language, string>>;
 }
 
-/** The camera screens of the docs: captures of each camera language in `public/docs-screens/`. */
+/** The camera screens of the docs: captures of each camera language in `public/docs-screens/`.
+ * Spanish uses the English captures until the camera menu has Spanish text. */
 export const DOC_SCREENS = {
   modeset: {
     alt: {
@@ -19,6 +20,7 @@ export const DOC_SCREENS = {
       'zh-Hant': 'Mode Set Command 畫面顯示 Script - Enable 和 Complete。',
       ja: 'Mode Set Command の画面に Script - Enable と Complete が表示されています。',
       ko: 'Mode Set Command 화면에 Script - Enable과 Complete가 표시되어 있습니다.',
+      es: 'La pantalla Mode Set Command muestra Script - Enable y Complete.',
     },
   },
   'adj-grk': {
@@ -29,6 +31,7 @@ export const DOC_SCREENS = {
       'zh-Hant': '拍攝畫面左上方顯示 GRKit，ADJ 模式停在 GRK。',
       ja: '撮影画面の左上に GRKit が表示され、ADJ モードで GRK が選ばれています。',
       ko: '촬영 화면 왼쪽 위에 GRKit이 표시되고 ADJ 모드에서 GRK가 선택되어 있습니다.',
+      es: 'La pantalla de disparo muestra GRKit arriba a la izquierda y el modo ADJ está en GRK.',
     },
   },
   'adj-grk-gr4': {
@@ -39,6 +42,7 @@ export const DOC_SCREENS = {
       'zh-Hant': 'GR IV 拍攝畫面左上方顯示 GRKit，ADJ 模式停在 GRK。',
       ja: 'GR IV の撮影画面の左上に GRKit が表示され、ADJ モードで GRK が選ばれています。',
       ko: 'GR IV 촬영 화면 왼쪽 위에 GRKit이 표시되고 ADJ 모드에서 GRK가 선택되어 있습니다.',
+      es: 'La pantalla de disparo de la GR IV muestra GRKit arriba a la izquierda y el modo ADJ está en GRK.',
     },
   },
   'film-look': {
@@ -48,6 +52,7 @@ export const DOC_SCREENS = {
       'zh-Hant': 'ADJ 模式列出底片風格，其中一項處於反白狀態。',
       ja: 'ADJ モードにフィルムルックの一覧が表示され、1 つが選ばれています。',
       ko: 'ADJ 모드에 필름 룩 목록이 표시되고 하나가 선택되어 있습니다.',
+      es: 'El modo ADJ muestra la lista de looks de película, con uno resaltado.',
     },
   },
   framing: {
@@ -57,6 +62,7 @@ export const DOC_SCREENS = {
       'zh-Hant': 'ADJ 模式的構圖比例選中 XPan，實時顯示中出現 XPan 取景框。',
       ja: 'ADJ モードのフレーミングで XPan が選ばれ、ライブビューに XPan の枠が表示されています。',
       ko: 'ADJ 모드의 프레이밍에서 XPan이 선택되고 라이브 뷰에 XPan 프레임이 표시되어 있습니다.',
+      es: 'Framing en el modo ADJ con XPan resaltado. Live View muestra el encuadre XPan.',
     },
   },
   crop: {
@@ -67,6 +73,7 @@ export const DOC_SCREENS = {
       'zh-Hant': 'ADJ 模式的裁切選中 50mm。',
       ja: 'ADJ モードのクロップで 50mm が選ばれています。',
       ko: 'ADJ 모드의 크롭에서 50mm가 선택되어 있습니다.',
+      es: 'Crop en el modo ADJ con 50mm resaltado.',
     },
   },
   'crop-gr3x': {
@@ -77,6 +84,7 @@ export const DOC_SCREENS = {
       'zh-Hant': 'GR IIIx 的 ADJ 模式裁切選中一個 GR IIIx 焦距。',
       ja: 'GR IIIx の ADJ モードのクロップで GR IIIx の焦点距離が選ばれています。',
       ko: 'GR IIIx의 ADJ 모드 크롭에서 GR IIIx 초점 거리가 선택되어 있습니다.',
+      es: 'Crop en el modo ADJ de la GR IIIx, con una distancia focal de la GR IIIx resaltada.',
     },
   },
   recipes: {
@@ -86,6 +94,7 @@ export const DOC_SCREENS = {
       'zh-Hant': 'ADJ 模式的配方頁面，其中有儲存設定。',
       ja: 'ADJ モードのレシピのページに「設定を保存」があります。',
       ko: 'ADJ 모드의 레시피 페이지에 설정 저장이 있습니다.',
+      es: 'La página Recipes en el modo ADJ, con Save Settings.',
     },
   },
   'menu-grkit': {
@@ -95,6 +104,7 @@ export const DOC_SCREENS = {
       'zh-Hant': '自定義設定功能表中的 GRKit 部分。',
       ja: 'カスタマイズ設定メニューの GRKit セクション。',
       ko: '사용자 설정 메뉴의 GRKit 섹션.',
+      es: 'La sección GRKit del menú de ajustes de personalización.',
     },
   },
   'grkit-settings': {
@@ -104,6 +114,7 @@ export const DOC_SCREENS = {
       'zh-Hant': '功能表中的 GRKit 設定頁面。',
       ja: 'メニューの GRKit 設定のページ。',
       ko: '메뉴의 GRKit 설정 페이지.',
+      es: 'La página GRKit Settings del menú.',
     },
   },
   'mode-dial': {
@@ -114,6 +125,7 @@ export const DOC_SCREENS = {
       'zh-Hant': '模式轉盤頁面列出 P、Av、Tv、M 和 U1 到 U3。',
       ja: 'モードダイヤルのページに P、Av、Tv、M、U1〜U3 が表示されています。',
       ko: '모드 다이얼 페이지에 P, Av, Tv, M, U1~U3가 표시되어 있습니다.',
+      es: 'La página Mode Dial muestra P, Av, Tv, M y U1 a U3.',
     },
   },
   'mode-dial-gr4': {
@@ -124,6 +136,7 @@ export const DOC_SCREENS = {
       'zh-Hant': 'GR IV 的模式轉盤頁面還列出 Sn。',
       ja: 'GR IV のモードダイヤルのページには Sn も表示されています。',
       ko: 'GR IV의 모드 다이얼 페이지에는 Sn도 표시되어 있습니다.',
+      es: 'La página Mode Dial de la GR IV muestra también Sn.',
     },
   },
   'raw-dev': {
@@ -133,6 +146,7 @@ export const DOC_SCREENS = {
       'zh-Hant': 'RAW 處理清單最後顯示 GRK 列。',
       ja: 'RAW 現像の一覧の最後に GRK の行が表示されています。',
       ko: 'RAW 현상 목록 끝에 GRK 행이 표시되어 있습니다.',
+      es: 'El revelado RAW muestra la fila GRK al final de la lista.',
     },
   },
 } as const satisfies Readonly<Record<string, ScreenText>>;
@@ -141,7 +155,7 @@ export type DocScreen = keyof typeof DOC_SCREENS;
 
 /** The address of a camera screen in the camera language of the page. */
 export function screenUrl(screen: DocScreen, language: Language): string {
-  return screen === 'modeset' ? modeset : siteUrl(`docs-screens/${screen}.${language}.jpg`);
+  return screen === 'modeset' ? modeset : siteUrl(`docs-screens/${screen}.${language === 'es' ? 'en' : language}.jpg`);
 }
 
 /** The model of a screen, for its caption. */

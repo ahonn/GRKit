@@ -53,6 +53,8 @@ export const CAMERA_SCREENS: Record<Language, { adj: string; menu: string }> = {
   'zh-Hant': { adj: rootZhHant, menu: menuZhHant },
   ja: { adj: rootJa, menu: menuJa },
   ko: { adj: rootKo, menu: menuKo },
+  // The camera screens have no Spanish text yet.
+  es: { adj: rootEn, menu: menuEn },
 };
 
 /** A guide line through points, in percent of the frame width and height. */

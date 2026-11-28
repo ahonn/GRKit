@@ -10,6 +10,7 @@ import { PrivacyPage } from './components/PrivacyPage';
 import { ResourcesPage } from './components/ResourcesPage';
 import { SharePage } from './components/SharePage';
 import { en } from './docs/content/en';
+import { es } from './docs/content/es';
 import { ja } from './docs/content/ja';
 import { ko } from './docs/content/ko';
 import { zhHans } from './docs/content/zh-Hans';
@@ -24,7 +25,7 @@ export { LANGUAGES, STRINGS } from './i18n';
 export { LANGUAGE_PATHS } from './languagePage';
 export { DOCS_SITE_PAGES };
 
-const DOCS: Record<Language, DocsContent> = { en, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ja, ko };
+const DOCS: Record<Language, DocsContent> = { en, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ja, ko, es };
 
 const isDocs = (page: Page): page is DocsSitePage => page === 'docs' || page.startsWith('docs/');
 
