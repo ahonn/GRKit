@@ -74,13 +74,19 @@ A failed move or a power loss can leave the same file in both folders. The servi
 ## Software updates
 
 1. The app sends a signed package to `PUT /update`. The service checks the signature before it decompresses the other files. The signed statement must name this camera and its firmware.
-2. The service writes the files that change to the update folder of the card and reads each one back. It writes the request last.
+2. The service writes the files that change to the update folder of the card and reads each one back. It writes the request last. It answers 202 with the request, whose `phase` is `awaitingConfirmation`.
 3. The camera shows an Update row on the MOD page of ADJ and in GRKit Settings of MENU. The person confirms the update in one of them.
 4. The camera installs the update at its next start.
 
-The app can cancel an update with `POST /update/cancel` until the person confirms it. While an update waits, the service rejects other changes with 409 `software_pending`.
+The app can cancel an update with `POST /update/cancel` until the person confirms it. A cancel of a request that is already cancelled answers 200 with the same request, so the app can send a cancel again. While an update waits, the service rejects other changes with 409 `software_pending`.
+
+The service sends a `software` event on `/v1/changes` only when a request of the app stages or cancels an update. It sends no event when the person confirms the update or when the camera installs it. The app reads `GET /update` to see the outcome. After the confirmation, `phase` is `awaitingRestart`. After the install, `status` is `succeeded`.
 
 An update carries no Looks. It does not change a Look file of the card. The service keeps a record of each request on the card. With it, the service reports the outcome after a restart or a power loss ([`crates/grkit-serve/src/update/`](../crates/grkit-serve/src/update/)).
+
+The update folder is `SCRIPT/GRKITNEW`. The install moves each new file from it to its place, so the folder is empty after the install. Before it moves a new file, the install moves the file that it replaces to `SCRIPT/GRKITOLD`. A file that the new package does not have also goes there. A file in `SCRIPT/GRKITOLD` tells a stopped install that this step is done, so the install continues after a power loss. It is not a copy for a rollback.
+
+After a successful install, the service deletes these files the first time that it reads the request, for example for `GET /update` or `GET /props`. It keeps `SCRIPT/GRKITOLD/RECORD.JSN`, the record of the request. The service does not delete a folder, so both folders stay on the card.
 
 ## Card access
 
