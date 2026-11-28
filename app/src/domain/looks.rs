@@ -381,6 +381,8 @@ pub fn parse_looks(body: &[u8]) -> Result<LooksSnapshot, String> {
 pub enum LookChange {
     /// Show or hide a Look in the camera menu.
     Enabled { id: String, enabled: bool },
+    /// Make a Look the camera's Film Look, as choosing it in ADJ does.
+    Apply { id: String },
     /// Rename an imported Look.
     Rename { id: String, name: String },
     /// Remove a Look. `active_off` switches the camera to Off when it is in
@@ -414,6 +416,8 @@ pub enum LookError {
     CameraBusy,
     /// The camera lists the Look only after it starts again.
     RestartRequired,
+    /// Only a Look that the camera menu shows can be its Film Look.
+    LookOff,
     /// Recipes or dial sets use the Look.
     InUse,
     /// Deleting the Look in use needs the camera to switch to Off.
@@ -455,6 +459,7 @@ impl LookError {
             LookError::NotReady => ("looks.error.not_ready_title", "looks.error.not_ready_body"),
             LookError::CameraBusy => ("looks.error.camera_title", "looks.error.camera_body"),
             LookError::RestartRequired => ("looks.error.restart_title", "looks.error.restart_body"),
+            LookError::LookOff => ("looks.error.off_title", "looks.error.off_body"),
             LookError::InUse => ("looks.error.in_use_title", "looks.error.in_use_body"),
             LookError::ActiveLook => ("looks.error.active_title", "looks.error.active_body"),
             LookError::OfficialReadOnly => {
@@ -496,6 +501,7 @@ pub fn look_error(status: u16, body: &str) -> LookError {
         "software_pending" => return LookError::UpdatePending,
         "camera_busy" => return LookError::CameraBusy,
         "restart_required" => return LookError::RestartRequired,
+        "look_off" => return LookError::LookOff,
         "runtime_busy" => return LookError::Busy,
         "runtime_late" => return LookError::Late,
         "context_changed" => return LookError::Changed,

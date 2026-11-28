@@ -325,6 +325,24 @@ looks.title:
   zh-Hant: "底片風格"
   ja: "フィルムルック"
   ko: "필름 룩"
+looks.apply:
+  en: "Apply to Camera"
+  zh-Hans: "应用到相机"
+  zh-Hant: "套用到相機"
+  ja: "カメラに適用"
+  ko: "카메라에 적용"
+looks.error.off_title:
+  en: "Show It in the Menu First"
+  zh-Hans: "请先在菜单中显示"
+  zh-Hant: "請先在選單中顯示"
+  ja: "先にメニューに表示してください"
+  ko: "먼저 메뉴에 표시하세요"
+looks.error.off_body:
+  en: "The camera can use only a film look that its menu shows."
+  zh-Hans: "相机只能使用菜单中显示的胶片风格。"
+  zh-Hant: "相機只能使用選單中顯示的底片風格。"
+  ja: "カメラが使えるのは、メニューに表示されているフィルムルックだけです。"
+  ko: "카메라는 메뉴에 표시된 필름 룩만 사용할 수 있습니다."
 looks.in_use:
   en: In Use
   zh-Hans: 使用中

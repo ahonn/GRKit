@@ -207,9 +207,23 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
             };
             list_section([row]).footer(tr("looks.move_to_card_note", &[]))
         });
+    // The camera takes as its Film Look only a Look that its menu shows.
+    let applying = app.look_working(&look.id, LookAction::Apply);
+    let apply = (look.enabled && look.loaded && (!look.selected || applying)).then(|| {
+        let id = look.id.clone();
+        button(
+            tr("looks.apply", &[]),
+            ButtonKind::Primary,
+            ButtonSize::Large,
+            move || app.apply_look(id.clone()),
+        )
+        .enabled(editable)
+        .loading(applying)
+    });
     page(
         view()
             .gap(px(28.0))
+            .child(apply)
             .child(list_section(settings).footer(tr("looks.show_note", &[])))
             .child(to_card)
             .into_element(),

@@ -74,6 +74,7 @@ impl CameraApi for HttpCamera {
                 LookChange::Enabled { id, enabled } => {
                     looks::set_enabled(&context, &id, enabled).await
                 }
+                LookChange::Apply { id } => looks::apply(&context, &id).await,
                 LookChange::Rename { id, name } => looks::rename(&context, &id, &name).await,
                 LookChange::Delete { id, active_off } => {
                     looks::delete(&context, &id, active_off).await

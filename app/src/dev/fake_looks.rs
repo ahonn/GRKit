@@ -432,6 +432,20 @@ impl FakeLooks {
         Ok(())
     }
 
+    /// Make a Look the Film Look: only one that the camera menu shows.
+    pub fn apply_look(&mut self, id: &str) -> Result<(), LookError> {
+        self.writable()?;
+        let entry = self.find(id)?;
+        if entry.stored || !entry.enabled {
+            return Err(LookError::LookOff);
+        }
+        if entry.pending == Some(PendingChange::Add) {
+            return Err(LookError::RestartRequired);
+        }
+        self.selected = Some(id.to_owned());
+        Ok(())
+    }
+
     pub fn rename(&mut self, id: &str, name: &str) -> Result<(), LookError> {
         self.writable()?;
         if !valid_name(name) {
@@ -506,6 +520,7 @@ impl FakeLooks {
     pub fn apply(&mut self, change: LookChange) -> Result<(), LookError> {
         match change {
             LookChange::Enabled { id, enabled } => self.set_enabled(&id, enabled),
+            LookChange::Apply { id } => self.apply_look(&id),
             LookChange::Rename { id, name } => self.rename(&id, &name),
             LookChange::Delete { id, active_off } => self.delete(&id, active_off),
             LookChange::Place {
@@ -599,6 +614,13 @@ mod tests {
             looks.delete("portra-400-endura-v1", true),
             Err(LookError::InUse)
         );
+        // Only a Look that the camera menu shows becomes the Film Look.
+        assert_eq!(looks.apply_look("velvia-100-v1"), Err(LookError::LookOff));
+        looks.apply_look(DEMO_CUSTOM_ID).unwrap();
+        let snapshot = looks.snapshot();
+        assert!(snapshot.get(DEMO_CUSTOM_ID).unwrap().selected);
+        assert!(!snapshot.get("portra-400-endura-v1").unwrap().selected);
+        looks.apply_look("portra-400-endura-v1").unwrap();
         looks.rename("kodachrome-64-v1", "Mine").unwrap();
         looks.rename(DEMO_CUSTOM_ID, "Night").unwrap();
         let custom = looks.snapshot().get(DEMO_CUSTOM_ID).cloned().unwrap();

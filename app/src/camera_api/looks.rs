@@ -185,6 +185,18 @@ pub async fn set_enabled(
     .await
 }
 
+/// Make a Look the camera's Film Look. The camera menu must show it.
+pub async fn apply(context: &CameraContext, id: &str) -> Result<(), LookError> {
+    mutate(
+        "POST",
+        &routes::look_apply(id),
+        Vec::new(),
+        Vec::new(),
+        context,
+    )
+    .await
+}
+
 /// Rename an imported Look. The camera redraws a default cover for the new
 /// name.
 pub async fn rename(context: &CameraContext, id: &str, name: &str) -> Result<(), LookError> {

@@ -29,6 +29,8 @@ pub use import::ImportDraft;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LookAction {
     Toggle,
+    /// Make the Look the camera's Film Look.
+    Apply,
     Rename,
     Cover,
     DefaultCover,
@@ -351,6 +353,28 @@ impl AppState {
                             .and_then(|s| s.looks.iter_mut().find(|look| look.id == key_id))
                         {
                             look.enabled = enabled;
+                        }
+                    });
+                }
+            },
+        );
+    }
+
+    /// Make a Look the camera's Film Look. The Look shows as In Use while
+    /// the list is read again.
+    pub fn apply_look(self, id: String) {
+        let key_id = id.clone();
+        self.change(
+            id.clone(),
+            LookAction::Apply,
+            LookChange::Apply { id },
+            move |app, ok| {
+                if ok {
+                    app.looks.snapshot.update(|snapshot| {
+                        if let Some(snapshot) = snapshot.as_mut() {
+                            for look in &mut snapshot.looks {
+                                look.selected = look.id == key_id;
+                            }
                         }
                     });
                 }
