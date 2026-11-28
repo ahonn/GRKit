@@ -858,14 +858,21 @@ A32_ENTRY u32 menu_settings_row_controller(u32 native,u32 row) {
     return settings_fn_row(h,page,row) ? MENU_FN_TARGET : settings_pages[SETTINGS_ALIAS];
 }
 /* The label text ID of row `row` of the submenu, whose row view is `line`:
-   the entry gives it (`native`) for a row up to SETTINGS_LABEL_ROWS. Reset
-   the label view of each row of the page, as its text can change while its
-   ID stays: ADJ Order moves the modules. */
+   the entry gives it (`native`) for a row up to SETTINGS_LABEL_ROWS. The
+   label view measures its text only when its ID changes, and a GRKit page
+   shows its labels with the IDs of the borrowed entry. So reset the label
+   view of each row: of a GRKit page, as its text can change while its ID
+   stays (ADJ Order moves the modules), and of a native page, which can have
+   the IDs of the last GRKit page with other texts (Instant Review). */
 A32_ENTRY u32 menu_settings_row_label(u32 native,u32 line,u32 row) {
     volatile u32 *h=menu_header();
     const Setting *page=settings_page(h);
     u32 view=MENU_OBJECT_WORD(line,ROW_LABEL_VIEW);
-    if(!page || row>=settings_rows(h)) return native;
+    if(!page) {
+        if(view) MENU_VIEW3(FW_STRING_VIEW_RESET,view,0,0);
+        return native;
+    }
+    if(row>=settings_rows(h)) return native;
     if(row<SETTINGS_LABEL_ROWS) {
         settings_forget(h,view);
         MENU_VIEW3(FW_STRING_VIEW_RESET,view,0,0);
