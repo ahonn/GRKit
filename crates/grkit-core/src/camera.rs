@@ -183,6 +183,23 @@ impl Camera {
     pub fn is_gr4(&self) -> bool {
         self.id == GR4.id
     }
+
+    /// Whether the camera can use the effect `id`. A native look (`grkit effects native`)
+    /// suits only some cameras, as the site and the app offer it: GR IV has the Cinema looks
+    /// built in, and a converted copy would show wrong colors on it; GR II Positive has one
+    /// effect for the Standard of GR III and GR IIIx and one for GR IV's. Each other effect
+    /// suits each camera.
+    pub fn uses_effect(&self, id: &str) -> bool {
+        use crate::{gr2_looks, gr4_looks};
+        if id == gr2_looks::GR4_EFFECT_ID {
+            return self.is_gr4();
+        }
+        let not_gr4 = id == gr2_looks::EFFECT_ID
+            || gr4_looks::LOOKS
+                .iter()
+                .any(|look| matches!(look.kind, gr4_looks::Kind::Color) && look.effect_id == id);
+        !(not_gr4 && self.is_gr4())
+    }
 }
 
 /// `web/src/generated/cameras.ts`: the ModeSet file and the firmware releases

@@ -105,7 +105,8 @@ enum Command {
         /// order (`grkit cameras`). Repeat it for a camera with several builds.
         #[arg(long, required = true)]
         build: Vec<PathBuf>,
-        /// Compiled effects. They need the Image Control module.
+        /// Compiled effects. They need the Image Control module. The package
+        /// leaves out a native look that the camera cannot use.
         #[arg(long)]
         effects: Option<PathBuf>,
         /// A module file (.GRM) that the package installs. Repeat it for each
@@ -758,10 +759,16 @@ fn run(command: Command) -> Result<Value> {
                 .transpose()?;
             let effects = match effects {
                 Some(directory) => {
-                    storage::read_effects_with(&directory, |blob| match &statement {
-                        Some(statement) => default_cover(&statement.official_covers, blob),
-                        None => Ok(blob),
-                    })?
+                    // A directory can hold the native looks of each camera
+                    // (`grkit effects native`), so the package leaves out the others.
+                    storage::read_effects_with(
+                        &directory,
+                        |id| camera.uses_effect(id),
+                        |blob| match &statement {
+                            Some(statement) => default_cover(&statement.official_covers, blob),
+                            None => Ok(blob),
+                        },
+                    )?
                 }
                 None => packaging::EffectSet::default(),
             };

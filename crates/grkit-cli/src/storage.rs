@@ -100,13 +100,15 @@ pub fn compile_directory(source: &Path) -> Result<Files> {
 /// Reads a directory of compiled effects. Each file must have the package filename of
 /// its effect (`effects::filename`), in any letter case.
 pub fn read_effects(directory: &Path) -> Result<EffectSet> {
-    read_effects_with(directory, Ok)
+    read_effects_with(directory, |_| true, Ok)
 }
 
-/// Reads a directory of compiled effects as `read_effects` does, and passes each file through
-/// `map`, which may change its icon but not its ID.
+/// Reads a directory of compiled effects as `read_effects` does. It leaves out each effect
+/// whose ID `keep` refuses, and passes each other file through `map`, which may change its
+/// icon but not its ID.
 pub fn read_effects_with(
     directory: &Path,
+    keep: impl Fn(&str) -> bool,
     mut map: impl FnMut(Vec<u8>) -> Result<Vec<u8>>,
 ) -> Result<EffectSet> {
     let mut effects = EffectSet::default();
@@ -116,11 +118,18 @@ pub fn read_effects_with(
             name.to_ascii_uppercase().ends_with(".GRF"),
             "Unexpected compiled effect entry: {name}"
         );
-        let id = effects.insert(map(read_regular(&path)?)?)?;
+        let blob = read_regular(&path)?;
+        let id = effects::decode(&blob)?.0.id;
         ensure!(
             name.eq_ignore_ascii_case(&effects::filename(&id)?),
             "Invalid effect filename: {name}"
         );
+        if keep(&id) {
+            ensure!(
+                effects.insert(map(blob)?)? == id,
+                "Invalid effect filename: {name}"
+            );
+        }
     }
     Ok(effects)
 }

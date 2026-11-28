@@ -435,6 +435,51 @@ fn package_targets_the_selected_camera() {
     assert!(!rejected.exists());
 }
 
+/// `grkit effects native` writes the native looks of each camera into one directory, and a
+/// package holds only those of its camera.
+#[test]
+fn package_leaves_out_the_native_looks_of_other_cameras() {
+    let tmp = tempfile::tempdir().unwrap();
+    let source = tmp.path().join("source");
+    for id in [
+        "gr2-positive-film",
+        "gr2-positive-film-gr4",
+        "gr4-cinema-yellow",
+        "gr4-mono-solid",
+    ] {
+        write_definition(&source, id);
+    }
+    let effects = tmp.path().join("effects");
+    assert!(compile(&source, &effects).status.success());
+    let package = |camera: &str, targets: &[&str]| {
+        let zip = tmp.path().join(format!("{camera}.zip"));
+        let mut args = vec!["package", "--guide", GUIDE, "--camera", camera];
+        let builds: Vec<PathBuf> = targets.iter().map(|t| tmp.path().join(t)).collect();
+        for (target, build) in targets.iter().zip(&builds) {
+            write_build(build, target);
+        }
+        for build in &builds {
+            args.extend(["--build", text(build)]);
+        }
+        args.extend(["--effects", text(&effects), "--out", text(&zip)]);
+        success(&args);
+        let mut ids = grkit_core::packaging::verify_package(&fs::read(&zip).unwrap())
+            .unwrap()
+            .effect_ids;
+        ids.sort();
+        ids
+    };
+    assert_eq!(
+        package("gr3", &["gr3-2.10", "gr3-2.21"]),
+        ["gr2-positive-film", "gr4-cinema-yellow", "gr4-mono-solid"]
+    );
+    let gr4 = grkit_core::camera::GR4.targets();
+    assert_eq!(
+        package("gr4", &gr4),
+        ["gr2-positive-film-gr4", "gr4-mono-solid"]
+    );
+}
+
 #[test]
 fn package_installs_the_given_modules() {
     let tmp = tempfile::tempdir().unwrap();
