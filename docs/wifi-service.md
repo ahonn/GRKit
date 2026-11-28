@@ -2,7 +2,7 @@
 
 The Wi-Fi service lets the GRKit phone app manage the camera over the camera's Wi-Fi. It is `SERVE.BIN`, a program on the card that runs on the camera's Linux. With the service, the app can:
 
-- Read and change the Film Looks, their covers, and their order.
+- Read and change the Film Looks, their covers, and their order, and choose the Film Look of the camera.
 - Read, add, apply, and change recipes.
 - Read and change module settings, the ADJ layout, GRKit Settings, and the shutdown picture.
 - Send an official GRKit update, which the person confirms on the camera.
@@ -26,7 +26,7 @@ JSON uses camelCase. An error is `application/problem+json` (RFC 9457). The app 
 | Area | Paths |
 | --- | --- |
 | Camera and service | `/ping`, `/props`, `/changes` |
-| Film Looks | `/looks`, `/looks/<id>`, `/looks/<id>/content`, `/params/looks/order` |
+| Film Looks | `/looks`, `/looks/<id>`, `/looks/<id>/content`, `/looks/<id>/apply`, `/params/looks/order` |
 | Recipes | `/recipes`, `/recipes/<id>`, `/recipes/<id>/apply`, `/recipes/order`, `/recipes/undo` |
 | Modules | `/modules/catalog`, `/modules/<id>/icon`, `/params/modules`, `/params/modules/<id>`, `/params/modules/order`, `/params/modules/layout` |
 | GRKit Settings | `/params/settings`, `/shutdown-picture` |
@@ -47,7 +47,7 @@ These checks do not authenticate a native client on the same network. Software c
 The service sends each setting change through a mailbox in camera RAM ([`runtime/control_mailbox.h`](../runtime/control_mailbox.h)). The App task of the camera answers in its next poll and stores the change as the matching MENU row does. These changes apply at once:
 
 - A setting of a module or of GRKit Settings, and the ADJ layout.
-- A Look on or off, and the order of the Looks.
+- A Look on or off, the order of the Looks, and the Look that the camera uses. `POST /looks/<id>/apply` chooses a Look as the Film Look row of ADJ does. The Look must show in the camera menu. A Look that is off or on the card only returns 409 `look_off`. A Look that the camera loads at its next start returns 409 `restart_required`.
 - A recipe that is added, changed, applied, undone, or deleted.
 
 The camera reads its Look files only when it starts, so a new or changed Look file applies at the next start. After the service writes or removes the shutdown picture, the camera checks it at once, and the next power-off shows the change.

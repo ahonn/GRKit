@@ -54,6 +54,7 @@ static u32 control_dispatch(void *context,struct control_request *request,u32 *l
     case GRKIT_CONTROL_LOOKS_READ:
     case GRKIT_CONTROL_LOOK_TURN:
     case GRKIT_CONTROL_LOOKS_ORDER:
+    case GRKIT_CONTROL_LOOK_APPLY:
         return capabilities&GRKIT_CORE_TONE_BIT ? control_looks(h,request,length) : GRKIT_CONTROL_UNSUPPORTED;
     case GRKIT_CONTROL_RECIPES_READ:
     case GRKIT_CONTROL_RECIPE_TURN:

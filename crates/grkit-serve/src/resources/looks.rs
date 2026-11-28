@@ -485,6 +485,13 @@ impl Resources {
                     .header("X-GRKit-Content-SHA256", look.file.content_hash.clone())
             }
             LookRoute::Order => Reply::json(200, json!({"ids": view.ids()})),
+            LookRoute::Apply(_) => {
+                return Err(problem(
+                    405,
+                    "method_not_allowed",
+                    "Apply a Look with POST.",
+                ))
+            }
         })
     }
 
@@ -553,6 +560,10 @@ impl Resources {
                 LookRoute::Order => {
                     order(backend.as_mut(), &view, body)?;
                     (200, None)
+                }
+                LookRoute::Apply(id) => {
+                    apply(backend.as_mut(), view.get(id)?)?;
+                    (200, Some(id))
                 }
                 LookRoute::Collection => {
                     return Err(problem(
@@ -1180,6 +1191,22 @@ fn turn_back_on(backend: &mut dyn RuntimeBackend, view: &View, id: &str) -> Resu
     Ok(())
 }
 
+/// Commit a Look as Film Look. ADJ lists only a Look of the camera that is
+/// On and loaded, so only such a Look applies.
+fn apply(backend: &mut dyn RuntimeBackend, look: &Look) -> Result<()> {
+    if look.stored {
+        return Err(look_off());
+    }
+    let key = look
+        .key
+        .filter(|_| look.loaded)
+        .ok_or_else(restart_required)?;
+    if !look.enabled {
+        return Err(look_off());
+    }
+    camera_looks::apply(backend, key)
+}
+
 fn order(backend: &mut dyn RuntimeBackend, view: &View, body: &[u8]) -> Result<()> {
     let invalid = |detail: &'static str| problem(422, "invalid_order", detail);
     let value = effects::parse_json(body).map_err(|_| invalid("The order JSON is invalid."))?;
@@ -1244,6 +1271,13 @@ fn library_unavailable() -> Problem {
         409,
         "cover_library_unavailable",
         "The import library of the card cannot be read or cannot take the cover.",
+    )
+}
+fn look_off() -> Problem {
+    problem(
+        409,
+        "look_off",
+        "Only a Look that is on in the camera menu can become Film Look.",
     )
 }
 fn restart_required() -> Problem {

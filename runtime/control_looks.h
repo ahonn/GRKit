@@ -1,10 +1,11 @@
 #ifndef GRKIT_CONTROL_LOOKS_H
 #define GRKIT_CONTROL_LOOKS_H
 /* The commands of the Wi-Fi service for the effects (grkit_core::abi,
-   CONTROL_LOOKS_READ to CONTROL_LOOKS_ORDER). The App task answers them in
-   its poll of the mailbox (runtime/control.h). They read the effect list and set
-   the choice of an effect as its checkbox and Order in MENU do
-   (runtime/effects.h): no command reads the card, loads an effect, or
+   CONTROL_LOOKS_READ to CONTROL_LOOKS_ORDER, and CONTROL_LOOK_APPLY). The
+   App task answers them in its poll of the mailbox (runtime/control.h). They
+   read the effect list, set the choice of an effect as its checkbox and
+   Order in MENU do (runtime/effects.h), and commit an effect as Film Look
+   in ADJ does: no command reads the card, loads an effect, or
    removes one. A new, changed, or removed effect file applies at the next
    start (runtime/install_effects.h).
 
@@ -97,6 +98,20 @@ static u32 control_looks_order(volatile u32 *h,const u8 *payload,u32 length) {
     }
     return 0;
 }
+/* Commit an effect as Film Look, as its row of Film Look in ADJ does. ADJ
+   lists only an effect that is On and has a record: an effect that is Off
+   does not show there, and one without a record waits for the next start. */
+static u32 control_looks_apply(volatile u32 *h,const u8 *payload,u32 length) {
+    u32 effect, record;
+    if(length!=4) return GRKIT_CONTROL_BAD_LENGTH;
+    effect=control_looks_effect(h,control_word(payload));
+    if(effect==EFFECTS_LISTED) return GRKIT_CONTROL_CHANGED;
+    record=effects_record(h,effect);
+    if(effects_off(h,effect) || record==EFFECTS_NO_RECORD) return GRKIT_CONTROL_INVALID;
+    CONTROL_UNBLOCKED(h);
+    setting_store(h,GRKIT_CORE_TONE,record+1);
+    return 0;
+}
 /* The commands of the effects. */
 static u32 control_looks(volatile u32 *h,struct control_request *request,u32 *length) {
     switch(request->command) {
@@ -104,6 +119,7 @@ static u32 control_looks(volatile u32 *h,struct control_request *request,u32 *le
         return request->length ? GRKIT_CONTROL_BAD_LENGTH : control_looks_read(h,request->payload,length);
     case GRKIT_CONTROL_LOOK_TURN: return control_looks_turn(h,request->payload,request->length);
     case GRKIT_CONTROL_LOOKS_ORDER: return control_looks_order(h,request->payload,request->length);
+    case GRKIT_CONTROL_LOOK_APPLY: return control_looks_apply(h,request->payload,request->length);
     default: return GRKIT_CONTROL_UNSUPPORTED;
     }
 }

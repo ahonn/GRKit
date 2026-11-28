@@ -23,6 +23,11 @@ pub fn look(id: &str) -> String {
     format!("{LOOKS}/{id}")
 }
 
+/// Commit the Look `id` as Film Look.
+pub fn look_apply(id: &str) -> String {
+    format!("{LOOKS}/{id}/apply")
+}
+
 /// The GRF file of the Look `id`.
 pub fn look_content(id: &str) -> String {
     format!("{LOOKS}/{id}/content")

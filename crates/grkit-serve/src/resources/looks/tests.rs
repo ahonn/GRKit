@@ -37,6 +37,11 @@ impl RuntimeBackend for Backend {
                 }
                 (0, Vec::new())
             }
+            (CONTROL_LOOK_APPLY, [key]) => {
+                camera.commands.push(format!("apply {key}"));
+                camera.looks.selected = Some(*key);
+                (0, Vec::new())
+            }
             (CONTROL_LOOKS_ORDER, keys) => {
                 camera.commands.push(format!("order {keys:?}"));
                 for (index, key) in keys.iter().enumerate() {
@@ -902,6 +907,28 @@ fn the_order_goes_to_the_camera_for_the_looks_that_it_lists() {
             (reply.status, code(&reply).as_str()),
             (422, "invalid_order")
         );
+    }
+    assert!(fixture.commands().is_empty());
+}
+
+#[test]
+fn only_a_look_that_is_on_and_loaded_becomes_film_look() {
+    let fixture = Fixture::new(&["alpha", "beta", "gamma"], &["alpha", "beta"]);
+    let alpha = look_key("alpha");
+    let reply = fixture.change("POST", "/v1/looks/alpha/apply", b"");
+    assert_eq!(
+        reply.status,
+        200,
+        "{}",
+        String::from_utf8_lossy(&reply.body)
+    );
+    assert_eq!(fixture.commands(), [format!("apply {alpha}")]);
+    assert_eq!(fixture.list()["looks"][0]["runtime"]["selected"], true);
+    // A Look that is Off, and one that waits for the next start.
+    fixture.camera.lock().unwrap().looks.looks[1].enabled = false;
+    for (id, expected) in [("beta", "look_off"), ("gamma", "restart_required")] {
+        let reply = fixture.change("POST", &format!("/v1/looks/{id}/apply"), b"");
+        assert_eq!((reply.status, code(&reply).as_str()), (409, expected));
     }
     assert!(fixture.commands().is_empty());
 }

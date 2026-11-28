@@ -139,6 +139,10 @@ pub const CONTROL_MODULES_LAYOUT: u32 = 21;
 /// after the service wrote or removed it, so that the next power-off shows
 /// it. No payload. The response is a word: 1 when the file is usable.
 pub const CONTROL_GOODBYE_CHECK: u32 = 22;
+/// Commit an effect as Film Look, as its row of Film Look in ADJ does
+/// (runtime/control_looks.h). The payload is the key. An effect that is Off
+/// or has no record is `CONTROL_INVALID`.
+pub const CONTROL_LOOK_APPLY: u32 = 23;
 pub const CONTROL_SETTING_START: u32 = 0;
 pub const CONTROL_SETTING_RAW: u32 = 1;
 pub const CONTROL_SETTING_UNIT: u32 = 2;

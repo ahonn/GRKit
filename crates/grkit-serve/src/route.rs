@@ -31,6 +31,8 @@ pub enum LookRoute {
     Collection,
     Configuration(String),
     Content(String),
+    /// `/v1/looks/<id>/apply`: the Look becomes Film Look.
+    Apply(String),
     Order,
 }
 
@@ -136,6 +138,7 @@ impl Route {
             ["looks"] => Self::Looks(LookRoute::Collection),
             ["looks", id] => Self::Looks(LookRoute::Configuration(look(id)?)),
             ["looks", id, "content"] => Self::Looks(LookRoute::Content(look(id)?)),
+            ["looks", id, "apply"] => Self::Looks(LookRoute::Apply(look(id)?)),
             ["params", "looks", "order"] => Self::Looks(LookRoute::Order),
             ["recipes"] => Self::Recipes(RecipeRoute::Collection),
             ["recipes", "order"] => Self::Recipes(RecipeRoute::Order),
@@ -164,6 +167,7 @@ impl Route {
             Self::Looks(L::Collection) => &["GET"],
             Self::Looks(L::Configuration(_)) => &["GET", "PATCH", "DELETE"],
             Self::Looks(L::Content(_) | L::Order) => &["GET", "PUT"],
+            Self::Looks(L::Apply(_)) => &["POST"],
             Self::Recipes(R::Collection) => &["GET", "POST"],
             Self::Recipes(R::Order) => &["PUT"],
             Self::Recipes(R::Undo | R::Apply(_)) => &["POST"],

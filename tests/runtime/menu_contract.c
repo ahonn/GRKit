@@ -3192,6 +3192,21 @@ static void the_service_reads_and_sets_the_effect_choices(void)
     assert(look_command(GRKIT_CONTROL_LOOKS_ORDER, words, 3, &length) == GRKIT_CONTROL_INVALID);
     words[2] = 0x2000;
     assert(look_command(GRKIT_CONTROL_LOOKS_ORDER, words, 3, &length) == GRKIT_CONTROL_CHANGED);
+    /* Apply commits an effect as its row of Film Look in ADJ does. An
+       effect that is Off, or that did not install (Gold 200), does not
+       apply. */
+    words[0] = 0x1000;
+    assert(look_command(GRKIT_CONTROL_LOOK_APPLY, words, 1, &length) == 0 && !length && setting_value(h, GRKIT_CORE_TONE) == 1);
+    words[0] = 0x1002;
+    assert(look_command(GRKIT_CONTROL_LOOK_APPLY, words, 1, &length) == GRKIT_CONTROL_INVALID && setting_value(h, GRKIT_CORE_TONE) == 1);
+    effects_turn(h, 1, 1);
+    words[0] = 0x1001;
+    assert(look_command(GRKIT_CONTROL_LOOK_APPLY, words, 1, &length) == GRKIT_CONTROL_INVALID && setting_value(h, GRKIT_CORE_TONE) == 1);
+    effects_turn(h, 1, 0);
+    assert(look_command(GRKIT_CONTROL_LOOK_APPLY, words, 1, &length) == 0 && setting_value(h, GRKIT_CORE_TONE) == 2);
+    words[0] = 0x2000;
+    assert(look_command(GRKIT_CONTROL_LOOK_APPLY, words, 1, &length) == GRKIT_CONTROL_CHANGED);
+    assert(look_command(GRKIT_CONTROL_LOOK_APPLY, words, 2, &length) == GRKIT_CONTROL_BAD_LENGTH);
     assert(look_command(99, 0, 0, &length) == GRKIT_CONTROL_UNSUPPORTED);
     /* Each poll copies the count of setting changes into the mailbox, where
        the service reads it without a command. */
