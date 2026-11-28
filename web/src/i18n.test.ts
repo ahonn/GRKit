@@ -20,6 +20,13 @@ describe('matchLanguage', () => {
     expect(matchLanguage(['ko-KR'])).toBe('ko');
   });
 
+  it('maps Spanish tags', () => {
+    expect(matchLanguage(['es'])).toBe('es');
+    expect(matchLanguage(['es-ES'])).toBe('es');
+    expect(matchLanguage(['es-419', 'en'])).toBe('es');
+    expect(matchLanguage(['fr', 'es-MX', 'en'])).toBe('es');
+  });
+
   it('uses the first supported tag and falls back to English', () => {
     expect(matchLanguage(['ja-JP', 'zh-TW', 'en'])).toBe('ja');
     expect(matchLanguage(['ko-KR', 'zh-TW', 'ja'])).toBe('ko');
@@ -50,6 +57,7 @@ describe('STRINGS', () => {
     expect(shape('zh-Hant')).toEqual(shape('en'));
     expect(shape('ja')).toEqual(shape('en'));
     expect(shape('ko')).toEqual(shape('en'));
+    expect(shape('es')).toEqual(shape('en'));
     expect(Object.keys(STRINGS.en.lookHints).sort()).toEqual(Object.keys(STRINGS.en.looks).sort());
   });
 

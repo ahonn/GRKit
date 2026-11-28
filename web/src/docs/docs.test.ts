@@ -4,6 +4,7 @@ import { LANGUAGES } from '../i18n';
 import { pagePath, pathPage } from '../languagePage';
 import { en } from './content/en';
 import { ja } from './content/ja';
+import { es } from './content/es';
 import { ko } from './content/ko';
 import { zhHans } from './content/zh-Hans';
 import { zhHant } from './content/zh-Hant';
@@ -13,7 +14,7 @@ import { DOC_SCREENS } from './screens';
 import { searchDocs } from './search';
 import type { DocBlock, DocsContent } from './types';
 
-const CONTENT: Record<(typeof LANGUAGES)[number]['code'], DocsContent> = { en, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ja, ko };
+const CONTENT: Record<(typeof LANGUAGES)[number]['code'], DocsContent> = { en, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ja, ko, es };
 
 const inlineTexts = (block: DocBlock): readonly string[] => {
   switch (block.kind) {
@@ -83,6 +84,8 @@ describe('docs', () => {
     for (const screen of Object.keys(DOC_SCREENS)) {
       if (screen === 'modeset') continue;
       for (const { code } of LANGUAGES) {
+        // Spanish uses the English captures.
+        if (code === 'es') continue;
         expect(existsSync(new URL(`../../public/docs-screens/${screen}.${code}.jpg`, import.meta.url)), `${screen} ${code}`).toBe(true);
       }
     }
