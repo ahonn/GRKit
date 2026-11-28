@@ -226,6 +226,17 @@ static __attribute__((unused)) u32 crop_busy(volatile u32 *h) {
     if(!(flags&CROP_QUEUE_STARTED) || (flags&CROP_QUEUE_WRITTEN)) return 0;
     return ((CROP_QUEUE_NOW()-(flags>>CROP_QUEUE_TIME_SHIFT))&0xffffU)<CROP_QUEUE_WAIT;
 }
+/* The crop that the camera applies: the CORE.CROP value of the factors that
+   crop_sync set last (GRKIT_HOST_CROP_SHOT for 40 and 70 mm, else
+   GRKIT_HOST_CROP_NATIVE), or 0. While crop_busy, this is the crop of the
+   shot that the back end makes, also when the setting has changed since. */
+static __attribute__((unused)) u32 crop_camera(volatile u32 *h) {
+    u32 bits=h[GRKIT_HOST_CROP_SHOT/4], crop;
+    if(!bits) bits=h[GRKIT_HOST_CROP_NATIVE/4];
+    for(crop=1;bits && crop<GRKIT_CORE_CROP_VALUES;++crop)
+        if(crop_factors[crop]==bits) return crop;
+    return 0;
+}
 #else
 #define crop_busy(h) 0U
 #endif

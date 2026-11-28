@@ -100,6 +100,21 @@ static __attribute__((unused)) const volatile u16 *photo_xmp_label(volatile u32 
     }
     return table ? PHOTO_XMP_TEXT(WORD(table, (value * GRKIT_TEXT_LANGUAGES + PHOTO_XMP_LANGUAGE) * 4)) : 0;
 }
+/* The value of a setting for the packet. GR IV changes its crop only after
+   the back end has written the files of a shot (runtime/crop.h: crop_busy),
+   so a crop chosen while the back end makes the shot applies to the next
+   shot. While the camera keeps another crop than the settings give, CORE.CROP
+   and CORE.CROP_MODE name the crop that the camera keeps, which is the crop of
+   the photo: its value in Crop mode, or Off. */
+static __attribute__((unused)) u32 photo_xmp_value(volatile u32 *h, u32 handle) {
+#ifdef FW_QUEUE_COMPLETE
+    u32 crop;
+    if ((handle == GRKIT_CORE_CROP || handle == GRKIT_CORE_CROP_MODE) && crop_busy(h) &&
+        (crop = crop_camera(h)) != crop_capture(h))
+        return handle == GRKIT_CORE_CROP ? crop : 0;
+#endif
+    return setting_value(h, handle);
+}
 /* The longest menu text that a value takes, in UTF-16 units. */
 #define PHOTO_XMP_LABEL_UNITS 64U
 /* ` grkit:Name="text"` of each setting that changes the picture. Framing
@@ -112,8 +127,8 @@ static __attribute__((unused)) u32 photo_xmp_properties(volatile u32 *h, u8 *out
         handle = photo_xmp_handle(h, &photo_xmp_settings[i]);
         if (handle == PHOTO_XMP_NO_SETTING) continue;
         if (handle == GRKIT_CORE_ASPECT && setting_value(h, GRKIT_CORE_ASPECT_MODE)) continue;
-        if (handle == GRKIT_CORE_CROP && setting_value(h, GRKIT_CORE_CROP_MODE)) continue;
-        value = setting_value(h, handle);
+        if (handle == GRKIT_CORE_CROP && photo_xmp_value(h, GRKIT_CORE_CROP_MODE)) continue;
+        value = photo_xmp_value(h, handle);
         at = photo_xmp_put(out, at, size, " grkit:");
         at = photo_xmp_put(out, at, size, photo_xmp_settings[i].property);
         at = photo_xmp_put(out, at, size, "=\"");
@@ -139,7 +154,7 @@ static __attribute__((unused)) u32 photo_xmp_state(volatile u32 *h, u8 *out, u32
     at = photo_xmp_put(out, at, size, " " PHOTO_XMP_STATE "=\"");
     for (i = 0; i < GRKIT_CORE_SETTING_COUNT; ++i)
         if (photo_xmp_core_ids[i])
-            at = photo_xmp_pair(out, at, size, &first, photo_xmp_core_ids[i], setting_value(h, GRKIT_CORE_SETTING_BASE + i));
+            at = photo_xmp_pair(out, at, size, &first, photo_xmp_core_ids[i], photo_xmp_value(h, GRKIT_CORE_SETTING_BASE + i));
     for (i = 0; t && i < t[0]; ++i)
         if (t[SETTINGS_ENTRY(i)]) at = photo_xmp_pair(out, at, size, &first, t[SETTINGS_ENTRY(i)], setting_value(h, i));
     return photo_xmp_put(out, at, size, "\"");
