@@ -19,7 +19,7 @@ export const es: DocsContent = {
     docs: 'Documentación',
     searchLabel: 'Buscar en la documentación',
     searchHome: 'Busca o escribe un número de error',
-    searchShort: 'Buscar en la documentación',
+    searchShort: 'Buscar en docs',
     searchButton: 'Buscar',
     noResults: 'Ninguna página coincide.',
     sendReport: 'Enviar un informe',
