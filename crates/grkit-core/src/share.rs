@@ -331,6 +331,43 @@ pub fn with_id(look: &SharedLook, recipe: Option<&mut Recipe>, id: &str) -> Resu
     })
 }
 
+/// The content key of a Look file: the SHA-256 of the file with its ID, its
+/// name, and its icon cleared. A rename, a new cover, or another ID keep the
+/// key, so the same Look under two names is found once.
+pub fn look_content_key(grf: &[u8]) -> Result<String> {
+    let (mut effect, _) = effects::decode(grf)?;
+    effect.id = format!("{IMPORTED_PREFIX}key");
+    // A file needs a name: one fixed name for all.
+    effect.name = "Key".into();
+    let blank = vec![0; effects::ICON_SIZE];
+    Ok(crate::packaging::sha256(&effect.encode(&blank)?))
+}
+
+/// The content key of a recipe: its words without the name, the place, and
+/// the number, with the content key of its imported Look (`look_key`) in
+/// place of that Look's code, so a recipe whose Look moved to another ID is
+/// the same. `look_key` is `None` for a recipe on a built-in Look or none.
+pub fn recipe_content_key(recipe: &Recipe, look_key: Option<&str>) -> Result<String> {
+    let mut recipe = recipe.clone();
+    recipe.name.clear();
+    recipe.enabled = true;
+    recipe.hidden = false;
+    recipe.number = 0;
+    // An imported Look is named by its content key: its code follows its ID,
+    // so one fixed code stands for all. A built-in Look keeps its code.
+    if let (Some(_), Look::Effect { code, .. }) = (look_key, &mut recipe.look) {
+        *code = effect_code(&format!("{IMPORTED_PREFIX}key"));
+    }
+    let mut bytes: Vec<u8> = recipe
+        .words()?
+        .iter()
+        .flat_map(|word| word.to_le_bytes())
+        .collect();
+    bytes.push(recipe.family.code());
+    bytes.extend_from_slice(look_key.unwrap_or_default().as_bytes());
+    Ok(crate::packaging::sha256(&bytes))
+}
+
 /// The first ID `<id>-2`, `<id>-3`, … that `taken` refuses neither as an ID
 /// nor by its code (`effect_code`).
 pub fn next_import_id(id: &str, taken: impl Fn(&str, u16) -> bool) -> Result<String> {

@@ -212,3 +212,40 @@ fn a_taken_id_moves_the_look_and_its_recipe_to_a_free_one() {
         format!("{id}-3")
     );
 }
+
+#[test]
+fn content_keys_ignore_names_covers_and_ids() {
+    let looks = imported_catalog();
+    let (a, b) = (&looks[0], &looks[1]);
+    let key = look_content_key(&a.grf).unwrap();
+    // Another ID, name, and icon: the same Look.
+    let moved = with_id(a, None, "lut-moved").unwrap();
+    let (mut effect, _) = effects::decode(&moved.grf).unwrap();
+    effect.name = "Renamed".into();
+    let renamed = effect
+        .encode(&Cover::for_name("Renamed").pixels().unwrap())
+        .unwrap();
+    assert_eq!(look_content_key(&renamed).unwrap(), key);
+    assert_ne!(look_content_key(&b.grf).unwrap(), key);
+    // A recipe keeps its key when its Look moves to another code and when it
+    // is renamed; its Look's content is part of it.
+    let mut recipe = presets()
+        .into_iter()
+        .flat_map(|p| p.recipes)
+        .find(|r| matches!(r.look, Look::Effect { .. }))
+        .unwrap();
+    let recipe_key = recipe_content_key(&recipe, Some(&key)).unwrap();
+    recipe.name = "Other".into();
+    if let Look::Effect { code, .. } = &mut recipe.look {
+        *code = effect_code("lut-moved");
+    }
+    assert_eq!(recipe_content_key(&recipe, Some(&key)).unwrap(), recipe_key);
+    let other_look = look_content_key(&b.grf).unwrap();
+    assert_ne!(recipe_content_key(&recipe, Some(&other_look)).unwrap(), recipe_key);
+    // On a built-in Look, the code names the Look.
+    let builtin = recipe_content_key(&recipe, None).unwrap();
+    if let Look::Effect { code, .. } = &mut recipe.look {
+        *code = effect_code("portra-400-endura-v1");
+    }
+    assert_ne!(recipe_content_key(&recipe, None).unwrap(), builtin);
+}
