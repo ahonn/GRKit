@@ -10,14 +10,16 @@ use anyhow::{bail, ensure, Context, Result};
 use serde_json::{json, Map, Value};
 
 pub use crate::artwork::Palette as Colors;
+use looks::mix;
 pub use looks::{
     find_look, ink, look_of, packaging_look, random_layout, random_look, Look, EDITOR_LOOKS, INKS,
     LOOKS,
 };
-use looks::{mix, BRANDS};
+pub use names::technical;
 use svg::{film_svg, pixel_svg};
 
 mod looks;
+mod names;
 mod svg;
 #[cfg(test)]
 mod tests;
@@ -285,57 +287,6 @@ impl Cover {
     /// True when the cover draws `icon`, the icon of a GRF.
     pub fn matches(&self, icon: &[u8]) -> bool {
         self.pixels().is_ok_and(|pixels| pixels == icon)
-    }
-
-    /// The default cover of a Look named `name`: a film box with a band. A known film brand
-    /// of the name becomes the brand (else GRKit), and its first film speed, such as 400 or
-    /// 200T, the number.
-    pub fn for_name(name: &str) -> Cover {
-        let cut = |text: &str| -> String {
-            text.chars()
-                .take(TEXT_MAX)
-                .collect::<String>()
-                .trim()
-                .to_owned()
-        };
-        let words: Vec<&str> = name.split_whitespace().collect();
-        let brand_at = words
-            .iter()
-            .position(|w| BRANDS.iter().any(|(k, _)| w.eq_ignore_ascii_case(k)));
-        let brand = brand_at
-            .and_then(|i| {
-                BRANDS
-                    .iter()
-                    .find(|(k, _)| words[i].eq_ignore_ascii_case(k))
-            })
-            .map_or("GRKit", |(_, brand)| *brand);
-        let is_number = |w: &str| {
-            let digits = w.bytes().take_while(u8::is_ascii_digit).count();
-            digits >= 2
-                && w.len() - digits <= 1
-                && w.bytes().skip(digits).all(|b| b.is_ascii_alphabetic())
-        };
-        let number = words.iter().find(|w| is_number(w)).map(|w| cut(w));
-        let rest: Vec<&str> = words
-            .iter()
-            .enumerate()
-            .filter(|(i, w)| Some(*i) != brand_at && Some(cut(w)) != number)
-            .map(|(_, w)| *w)
-            .collect();
-        let mut title = cut(&rest.join(" ").to_uppercase());
-        if title.is_empty() {
-            title = cut(&name.to_uppercase());
-        }
-        if title.is_empty() {
-            title = "LOOK".into();
-        }
-        Cover::Film(Film {
-            layout: Layout::Box2,
-            brand: brand.to_owned(),
-            name: title,
-            number: number.filter(|n| !n.is_empty()),
-            colors: None,
-        })
     }
 
     /// A standalone SVG document of the cover, `viewBox="0 0 40 40"`. A film cover draws as

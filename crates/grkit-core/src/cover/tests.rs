@@ -451,7 +451,7 @@ fn native_covers_equal_the_site() {
 fn editor_helpers_are_deterministic() {
     assert_eq!(
         Cover::for_name("Kodak Portra 400").to_json(),
-        json!({"template": "box", "brand": "Kodak", "name": "PORTRA", "number": "400", "band": true})
+        json!({"template": "box", "brand": "Kodak", "name": "PORTRA", "number": "400", "band": false})
     );
     for name in ["My LUT", "x", "Cinestill 800T", "ABCDEFGHIJKLMNOP"] {
         assert!(Cover::for_name(name).fits(), "{name}");
@@ -473,4 +473,30 @@ fn editor_helpers_are_deterministic() {
             .iter()
             .any(|id| Some(find_look(id).unwrap().colors()) == shuffled.colors));
     }
+}
+
+/// The default cover of a file is the cover that the site gives it (`coverFromFile`), case by
+/// case in `web/src/import/coverNames.json`.
+#[test]
+fn the_default_cover_follows_the_site() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../web/src/import/coverNames.json"
+    );
+    let cases: Vec<[String; 4]> =
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    assert!(cases.len() > 10);
+    for [file, brand, name, number] in cases {
+        let stem = file
+            .rsplit_once('.')
+            .map_or(file.as_str(), |(stem, _)| stem);
+        assert_eq!(super::names::fields(stem), (brand, name, number), "{file}");
+    }
+    // A gray film box, without a number that does not fit.
+    assert_eq!(
+        Cover::for_file("Kodak Portra 400 2.png").to_json(),
+        json!({"template": "box", "brand": "Kodak", "name": "PORTRA", "number": "400", "band": false})
+    );
+    assert!(technical("F-Log2C") && technical("V.1.00") && technical("33grid"));
+    assert!(!technical("Classic") && !technical("vision"));
 }

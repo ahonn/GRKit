@@ -1,0 +1,19 @@
+[
+  ["Kodak Portra 400 2.png", "Kodak", "PORTRA", "400"],
+  ["Ilford HP5 Plus 400.png", "ILFORD", "HP5 PLUS", "400"],
+  ["Fuji_Velvia_50.cube", "FUJIFILM", "VELVIA", "50"],
+  ["kodak_5247__kodak_vision_2383.cube", "Kodak", "VISION", "5247"],
+  ["XE5_FLog_FGamut_to_ETERNA_BT.709_33grid_V.1.00.cube", "CUSTOM", "ETERNA", "XE5"],
+  ["Polaroid PX-100UV+ Cold 3.png", "Polaroid", "PX-100UV+", "3"],
+  ["warm.cube", "CUSTOM", "WARM", ""],
+  ["wunjo-TEAL_ORANGE.cube", "WUNJO", "TEAL ORANGE", ""],
+  ["obs-grayscale.cube", "OBS", "GRAYSCALE", ""],
+  ["threejs-Chemical 168.CUBE", "THREEJS", "CHEMICAL", "168"],
+  ["colorreps-kodak-gold.cube", "Kodak", "GOLD", ""],
+  ["colorreps-portra.cube", "COLORREPS", "PORTRA", ""],
+  ["FLog2C_to_ETERNA-BB_VLog.cube", "CUSTOM", "ETERNA-BB", ""],
+  ["L-Log_to_Classic_VLog.cube", "CUSTOM", "CLASSIC", ""],
+  ["Cineon_to_Kodak_2383_D65_VLog.cube", "Kodak", "CINEON", "2383"],
+  ["Golden Hour.cube", "GOLDEN", "HOUR", ""],
+  ["-.cube", "CUSTOM", "-", ""]
+]

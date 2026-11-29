@@ -17,6 +17,7 @@ import {
   validCoverText,
   validName,
 } from './names';
+import COVER_NAMES from './coverNames.json';
 
 describe('LUT file input', () => {
   it('filters by extension only on a device without touch', () => {
@@ -89,26 +90,10 @@ describe('imported effect names', () => {
       const { brand, name, number } = coverFromFile(file);
       return [brand, name, number];
     };
-    expect(fields('Kodak Portra 400 2.png')).toEqual(['Kodak', 'PORTRA', '400']);
-    expect(fields('Ilford HP5 Plus 400.png')).toEqual(['ILFORD', 'HP5 PLUS', '400']);
-    expect(fields('Fuji_Velvia_50.cube')).toEqual(['FUJIFILM', 'VELVIA', '50']);
-    expect(fields('kodak_5247__kodak_vision_2383.cube')).toEqual(['Kodak', 'VISION', '5247']);
-    expect(fields('XE5_FLog_FGamut_to_ETERNA_BT.709_33grid_V.1.00.cube')).toEqual([
-      'CUSTOM',
-      'ETERNA',
-      'XE5',
-    ]);
-    expect(fields('Polaroid PX-100UV+ Cold 3.png')).toEqual(['Polaroid', 'PX-100UV+', '3']);
-    expect(fields('warm.cube')).toEqual(['CUSTOM', 'WARM', '']);
-    expect(fields('wunjo-TEAL_ORANGE.cube')).toEqual(['WUNJO', 'TEAL ORANGE', '']);
-    expect(fields('obs-grayscale.cube')).toEqual(['OBS', 'GRAYSCALE', '']);
-    expect(fields('threejs-Chemical 168.CUBE')).toEqual(['THREEJS', 'CHEMICAL', '168']);
-    // A brand inside a hyphenated word, and no brand from a word in capitals.
-    expect(fields('colorreps-kodak-gold.cube')).toEqual(['Kodak', 'GOLD', '']);
-    expect(fields('colorreps-portra.cube')).toEqual(['COLORREPS', 'PORTRA', '']);
-    expect(fields('FLog2C_to_ETERNA-BB_VLog.cube')).toEqual(['CUSTOM', 'ETERNA-BB', '']);
-    expect(fields('L-Log_to_Classic_VLog.cube')).toEqual(['CUSTOM', 'CLASSIC', '']);
-    expect(fields('Cineon_to_Kodak_2383_D65_VLog.cube')).toEqual(['Kodak', 'CINEON', '2383']);
+    // The cases that `Cover::for_file` of grkit-core follows too.
+    for (const [file, ...expected] of COVER_NAMES) {
+      expect(fields(file!), file).toEqual(expected);
+    }
     for (const file of ['Kodak Portra 400 2.png', 'A very long brand name here 12345678901234.cube', '-.cube']) {
       expect(validCover(coverFromFile(file))).toBe(true);
     }

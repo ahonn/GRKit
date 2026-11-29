@@ -178,7 +178,7 @@ export function ImportDialog({
       return;
     }
     setName(nameFromFile(chosen.name));
-    void fillCover({ ...coverFromFile(chosen.name), look: 'gray' });
+    void fillCover(coverFromFile(chosen.name));
     // A preset has no input encoding; skip the guess and import as Standard.
     if (isPreset(chosen.name)) {
       guess.cancel();

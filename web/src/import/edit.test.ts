@@ -88,7 +88,7 @@ describe('import edits', () => {
     const restored = effect('restored', 'Kodak Portra 400');
     expect(editableCoverFields(restored)).toEqual({
       template: 'box',
-      look: 'portra',
+      look: 'gray',
       brand: 'Kodak',
       name: 'PORTRA',
       number: '400',

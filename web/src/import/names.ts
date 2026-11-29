@@ -1,7 +1,6 @@
 import type { Cover } from '../catalog';
 import {
   colorsFromLook,
-  packagingLook,
   type CoverLookId,
   type CoverTemplate,
 } from '../coverPalette';
@@ -236,7 +235,8 @@ const BRANDS: Readonly<Record<string, string>> = {
  * part of a word ("colorreps-kodak-gold" gives Kodak and GOLD). Else it is the first other
  * word in capitals, up to a hyphen only when the part before the hyphen is in lowercase, as a
  * publisher prefix such as "wunjo-"; the name is the rest. Words such as F-Log or BT.709 are
- * left out. The user can change each field.
+ * left out. The user can change each field. `Cover::for_file` of grkit-core follows the same
+ * rule (`coverNames.json`).
  */
 export function coverFromFile(file: string): CoverFields {
   const words = file
@@ -278,9 +278,10 @@ export function coverFromFile(file: string): CoverFields {
   const nameText = cut(fitWords(name, MAX_COVER_TEXT, ' ').toUpperCase()) || 'LOOK';
   const brandText = cut(brand!) || 'CUSTOM';
   const numberText = cut((number ?? '').toUpperCase());
+  // A gray film box, as `Cover::for_file` of grkit-core gives it: the user picks colors.
   return {
     template: 'box',
-    look: packagingLook(brandText, nameText, 'box', numberText),
+    look: 'gray',
     brand: brandText,
     name: nameText,
     // Without a film speed, the cover shows the name large.
