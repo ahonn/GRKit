@@ -37,6 +37,7 @@ pub mod release;
 pub mod release_index;
 pub mod runtime;
 pub mod selective;
+pub mod share;
 pub mod site;
 #[doc(hidden)]
 pub mod testing;
