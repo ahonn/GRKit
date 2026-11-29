@@ -60,10 +60,10 @@ cargo run -- --demo-screen C4
 | A1–A14 | Connect, camera tab, Settings, saved cameras |
 | B1–B5, C4, U1–U19 | Software Update and the update sheet |
 | H1–H3 | Camera tab while it reads the camera |
-| L1–L15, L17–L28 | Film Looks |
-| R1–R13 | Recipes |
-| M1–M16 | Modules |
-| S1–S4, S8–S9 | GRKit Settings, Look unlock, Shutdown Screen picture |
+| L1–L15, L17–L32 | Film Looks |
+| R1–R14 | Recipes |
+| M1–M17 | Modules |
+| S1–S4, S8–S10 | GRKit Settings, Look unlock, Shutdown Screen picture |
 | SH1–SH8, SH10 | Share links: Share buttons, a shared recipe or Film Look, Add from Link |
 
 Unknown ids fall back to the normal demo home.

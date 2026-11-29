@@ -50,7 +50,7 @@ fn phone_look_grid(app: AppState, items: Vec<Item>) -> AnyElement {
             .photo(app.phone_preview(&item).map(ImageSrc::from))
             .test_id(format!("phone:{id}"));
         if online && on_camera(app, &item) {
-            cell = cell.caption(tr("phone.on_camera", &[]), CaptionTone::Plain);
+            cell = cell.caption(tr("recipes.on_camera", &[]), CaptionTone::Plain);
         }
         cell.open(move || app.push(Route::PhoneItem(id.clone())))
     }))
@@ -81,12 +81,10 @@ pub(crate) fn phone_looks_section(app: AppState) -> Option<AnyElement> {
 /// saved camera had at the last connection does not show.
 pub(crate) fn offline_looks(app: AppState) -> AnyElement {
     let Some(phone) = phone_looks_section(app) else {
+        // + imports a LUT: the page offers the camera only.
         return empty_state(glyph::PICTURE, tr("phone.looks_empty_title", &[]))
             .body(tr("phone.looks_empty_body", &[]))
-            .action(tr("phone.import", &[]), move || {
-                app.set_sheet(Some(crate::store::Sheet::ImportLook))
-            })
-            .action(tr("share.connect", &[]), move || connect(app))
+            .action(tr("looks.connect", &[]), move || connect(app))
             .into_element();
     };
     phone
@@ -240,7 +238,7 @@ pub(crate) fn offline_recipes(app: AppState, expanded: Signal<bool>) -> AnyEleme
     if phone.is_empty() {
         return empty_state(glyph::RECIPE, tr("phone.recipes_empty_title", &[]))
             .body(tr("phone.recipes_empty_body", &[]))
-            .action(tr("share.connect", &[]), move || connect(app))
+            .action(tr("looks.connect", &[]), move || connect(app))
             .into_element();
     }
     view().gap(px(ROW_GAP)).children(phone).into_element()

@@ -189,7 +189,7 @@ impl Phone {
         app.wait_for_within("label:More", WAIT).unwrap();
         // The Modules page opens from its row on the camera tab.
         // The camera tab draws its rows again once the Looks read ends.
-        app.wait_for_within("Could not read the film looks on the camera.", WAIT)
+        app.wait_for_within("Couldn’t read the Film Looks on the camera.", WAIT)
             .unwrap();
         app.press(r"label:/Modules/").unwrap();
         (app, network)

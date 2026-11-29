@@ -154,7 +154,7 @@ pub(crate) fn page_top(tile: AnyElement, name: String, sub: String, current: boo
                 .text_center()
                 .text_color(move || token("list-secondary")),
         )
-        .child(current.then(|| row_chip(tr("recipes.current", &[]), ChipTone::Tint)))
+        .child(current.then(|| row_chip(tr("looks.in_use", &[]), ChipTone::Tint)))
         .into_element()
 }
 
@@ -473,28 +473,17 @@ fn presets_content(app: AppState, filter: Signal<Filter>) -> impl IntoElement {
             Filter::Mono => p.monochrome(),
         })
         .collect();
+    // The first read: the place of the list, and why it is empty when the
+    // read failed.
+    let skeleton = || crate::ui::rows_skeleton(LOADING_PRESETS, crate::ui::RowTile::Cover(40.0));
     let state: Option<AnyElement> = if none && app.release_checking() {
-        Some(
-            view()
-                .flex_row()
-                .items_center()
-                .gap_2()
-                .px_4()
-                .child(quiet_spinner(16.0))
-                .child(crate::ui::list_note(tr("recipes.presets_loading", &[])).px_0())
-                .into_element(),
-        )
+        Some(skeleton())
     } else if none {
-        Some(
-            notice_card(tr("recipes.presets_offline", &[]))
-                .action(button(
-                    tr("looks.retry", &[]),
-                    ButtonKind::Tinted,
-                    ButtonSize::Small,
-                    move || app.refresh_update_info(),
-                ))
-                .into_element(),
-        )
+        Some(crate::ui::load_failed(
+            skeleton(),
+            tr("recipes.presets_offline", &[]),
+            move || app.refresh_update_info(),
+        ))
     } else {
         None
     };
@@ -509,6 +498,40 @@ fn presets_content(app: AppState, filter: Signal<Filter>) -> impl IntoElement {
         .child(chips)
         .child(state)
         .child(has_presets.then(|| list_section(rows)))
+}
+
+/// How many rows hold the place of the presets while they are read first.
+const LOADING_PRESETS: usize = 5;
+
+/// Ask to add the preset `id`, as its Add does (demo screens).
+#[cfg(demo)]
+pub(crate) fn ask_add_preset(app: AppState, id: &str) {
+    if let Some(preset) = app.recipe_presets().into_iter().find(|p| p.id == id) {
+        add_preset_asking(app, &preset);
+    }
+}
+
+/// Add a preset. One that also puts an official Film Look on the camera
+/// asks first: that Look works after the camera restarts.
+fn add_preset_asking(app: AppState, preset: &PresetItem) {
+    let id = preset.id.clone();
+    let Some(look) = missing_look(app, preset) else {
+        app.add_preset(id);
+        return;
+    };
+    let name = preset.recipe.name.clone();
+    spawn(async move {
+        let answer = nsh_base::alert_dialog()
+            .title(tr("looks.add_confirm_title", &[("name", &name)]))
+            .description(tr("recipes.adds_look_note", &[("look", &look)]))
+            .cancel("cancel", tr("looks.cancel", &[]))
+            .action("add", tr("looks.add_action", &[]))
+            .show()
+            .await;
+        if matches!(answer, Ok(r) if r.action.as_deref() == Some("add")) {
+            app.add_preset(id);
+        }
+    });
 }
 
 /// The tile of a preset: the cover of its official Look, from the camera or,
@@ -602,6 +625,7 @@ fn preset_row(app: AppState, preset: PresetItem) -> ListRow {
             40.0,
             false,
         ))
+        .test_id(format!("preset:{id}"))
         .page(move || app.push(Route::RecipePreset(open_id.clone())));
     if added {
         row.trailing(row_chip(tr("recipes.on_camera", &[]), ChipTone::Neutral))
@@ -611,7 +635,7 @@ fn preset_row(app: AppState, preset: PresetItem) -> ListRow {
                 tr("recipes.add", &[]),
                 ButtonKind::Tinted,
                 ButtonSize::Small,
-                move || app.add_preset(id.clone()),
+                move || add_preset_asking(app, &preset),
             )
             .label(tr("recipes.add_named", &[("name", &name)]))
             .enabled(busy.is_none())
@@ -659,11 +683,12 @@ fn preset_content(app: AppState, preset: PresetItem) -> impl IntoElement {
                 .text_center()
                 .into_element()
         } else {
+            let preset = preset.clone();
             button(
                 tr("recipes.add_to_camera", &[]),
                 ButtonKind::Primary,
                 ButtonSize::Large,
-                move || app.add_preset(id.clone()),
+                move || add_preset_asking(app, &preset),
             )
             .enabled(adding || app.recipe_busy().is_none())
             .loading(adding)
@@ -856,7 +881,7 @@ fn share_actions(
     let connect_button = |kind: ButtonKind| {
         let connect = connect.clone();
         button(
-            tr("share.connect", &[]),
+            tr("looks.connect", &[]),
             kind,
             ButtonSize::Large,
             move || connect(),

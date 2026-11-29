@@ -7,7 +7,7 @@ use nsh_core::prelude::*;
 use crate::domain::modules::{
     Managed, ModuleLayout, ModulePlace, ModuleRow, Summary, split_for_edit,
 };
-use crate::pages::looks::{ROW_GAP, loading_card, no_camera, offline_card, refresh_notice};
+use crate::pages::looks::{ROW_GAP, no_camera, offline_card, refresh_notice};
 use crate::store::{AppState, ModulePart, ModulesBlock, Route};
 use crate::strings::tr;
 use crate::ui::PageTitle;
@@ -20,6 +20,8 @@ use crate::ui::{
 
 /// The side of a module's tile in a row.
 const ROW_TILE: f32 = 32.0;
+/// How many rows hold the place of the modules while they are read first.
+const LOADING_ROWS: usize = 6;
 
 pub fn modules_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoElement {
     let editing = app.modules.editing;
@@ -141,12 +143,15 @@ fn on_camera(app: AppState, editing: bool) -> AnyElement {
         };
     }
     let Some(rows) = rows else {
+        // The first read: the place of the list, and why it is empty when
+        // the read failed.
+        let rows = crate::ui::rows_skeleton(LOADING_ROWS, crate::ui::RowTile::Square(ROW_TILE));
         if app.modules_error().is_some() {
-            return empty_state(glyph::WARNING, tr("modules.read_failed_title", &[]))
-                .action(tr("looks.retry", &[]), move || app.refresh_modules())
-                .into_element();
+            return crate::ui::load_failed(rows, tr("modules.read_failed", &[]), move || {
+                app.refresh_modules()
+            });
         }
-        return loading_card(tr("modules.loading", &[])).into_element();
+        return rows;
     };
     if rows.is_empty() {
         return empty_state(glyph::SLIDERS, tr("modules.empty_title", &[]))
@@ -192,7 +197,8 @@ fn state_notice(app: AppState) -> Option<AnyElement> {
     )
 }
 
-/// The module changes that wait for the next update.
+/// The module changes that wait for the next update. The update itself is
+/// on the camera tab's Software Update row: one way in.
 fn draft_notice(app: AppState) -> Option<AnyElement> {
     let draft = app.module_draft();
     if draft.is_empty() {
@@ -203,13 +209,8 @@ fn draft_notice(app: AppState) -> Option<AnyElement> {
             "modules.changes",
             &[("count", &draft.count().to_string())],
         ))
+        .subtitle(tr("modules.changes_note", &[]))
         .emphasis()
-        .action(button(
-            tr("modules.view_update", &[]),
-            ButtonKind::Primary,
-            ButtonSize::Small,
-            move || app.open_software_update(),
-        ))
         .into_element(),
     )
 }
@@ -241,7 +242,9 @@ fn install_section(app: AppState) -> Option<AnyElement> {
     let rows = modules.into_iter().map(|(id, title)| {
         let pending = draft.add.contains(&id);
         let toggle = id.clone();
-        let row = list_row(title).leading(module_tile(app, id, ROW_TILE, false));
+        let row = list_row(title)
+            .leading(module_tile(app, id.clone(), ROW_TILE, false))
+            .test_id(format!("install:{id}"));
         if pending {
             row.trailing(pending_end(tr("modules.pending_add", &[]), move || {
                 app.toggle_module_add(&toggle)
@@ -604,7 +607,8 @@ fn module_row(app: AppState, row: ModuleRow, trailing: AnyElement, opens: bool) 
     let list_row = list_row(row.title().to_owned())
         .subtitle(summary)
         .leading(module_tile(app, id.clone(), ROW_TILE, off))
-        .trailing(trailing);
+        .trailing(trailing)
+        .test_id(format!("module:{id}"));
     if !pressable {
         return list_row;
     }

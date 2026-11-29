@@ -12,7 +12,6 @@ use nsh_core::prelude::*;
 
 use crate::ui::ty::text;
 
-use super::look_pages::header_button;
 use crate::store::{AppState, LookAction};
 use crate::strings::tr;
 use crate::ui::PageTitle;
@@ -253,8 +252,10 @@ pub fn cover_page(
                 .get()
                 .is_some_and(|film| valid_texts(&film) && Cover::Film(film).fits())
                 && ready_target.writable(app);
-            let saving = ready_target.saving(app);
-            header_button(tr("looks.save", &[]), ready, saving, save.clone())
+            if ready_target.saving(app) {
+                return crate::ui::header_text_busy(tr("looks.save", &[]));
+            }
+            crate::ui::header_text_enabled(tr("looks.save", &[]), ready, save.clone())
         }))
         .child(
             view()

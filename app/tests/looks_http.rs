@@ -125,10 +125,9 @@ fn an_official_look_is_renamed_like_an_imported_one() {
     let (mut app, camera, network) = start_phone(&environment, Camera::new());
     open_looks(&mut app);
     app.press("text:Tri-X 400").unwrap();
-    app.wait_for_within("role:button[Name, Tri-X 400]", WAIT)
-        .unwrap();
+    app.wait_for_within("role:button[Rename]", WAIT).unwrap();
     unsafe { std::env::set_var("GRKIT_TEST_NAME", "Tri-X 400 Push") };
-    app.press("role:button[Name, Tri-X 400]").unwrap();
+    app.press("role:button[Rename]").unwrap();
     until(&mut app, || {
         camera.lock().unwrap().looks[1].name == "Tri-X 400 Push"
     });
@@ -173,7 +172,7 @@ fn an_official_look_changes_its_cover_and_only_its_icon() {
     assert_eq!(effect, original);
     assert_eq!(icon, cover.pixels().unwrap());
     // Back on the Look, which the camera shows after it starts again.
-    app.wait_for_within("Built-in · B&W · After restart", WAIT)
+    app.wait_for_within("Built-in · B&W · After Restart", WAIT)
         .unwrap();
 }
 
@@ -293,7 +292,7 @@ fn a_look_that_waits_for_a_restart_says_so() {
     open_looks(&mut app);
     app.wait_for_within("1 change applies after a restart", WAIT)
         .unwrap();
-    app.wait_for_within("label:Night, After restart", WAIT)
+    app.wait_for_within("label:Night, After Restart", WAIT)
         .unwrap();
     app.press("text:Night").unwrap();
     app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
@@ -372,7 +371,7 @@ fn the_moves_of_edit_go_to_the_camera_as_one_order_on_done() {
     let (mut app, camera, network) = start_phone(&environment, Camera::new());
     open_looks(&mut app);
     // In Edit, the handle of Night, the third row, dragged up two rows.
-    app.press("role:button[Sort]").unwrap();
+    app.press("role:button[Edit]").unwrap();
     app.wait_for_within("Drag to move Night", WAIT).unwrap();
     app.drag(
         "label:Drag to move Night",
@@ -464,7 +463,7 @@ fn an_order_done_during_another_change_goes_after_it() {
     state.write_delay = Duration::from_millis(600);
     let (mut app, camera, network) = start_phone(&environment, state);
     open_looks(&mut app);
-    app.press("role:button[Sort]").unwrap();
+    app.press("role:button[Edit]").unwrap();
     app.wait_for_within("Drag to move Night", WAIT).unwrap();
     app.drag(
         "label:Drag to move Night",
@@ -501,8 +500,7 @@ fn a_refused_rename_keeps_the_typed_name() {
     let (mut app, camera, _network) = start_phone(&environment, state);
     open_looks(&mut app);
     app.press("text:Tri-X 400").unwrap();
-    app.wait_for_within("role:button[Name, Tri-X 400]", WAIT)
-        .unwrap();
+    app.wait_for_within("role:button[Rename]", WAIT).unwrap();
     let titles = Arc::new(Mutex::new(Vec::new()));
     let seen = titles.clone();
     app.on_dialog(move |dialog| {
@@ -512,12 +510,12 @@ fn a_refused_rename_keeps_the_typed_name() {
         DialogAnswer::Press("OK".into())
     });
     unsafe { std::env::set_var("GRKIT_TEST_NAME", "Tri-X 400 Push") };
-    app.press("role:button[Name, Tri-X 400]").unwrap();
+    app.press("role:button[Rename]").unwrap();
     until(&mut app, || !titles.lock().unwrap().is_empty());
     app.wait(Duration::from_millis(300)).unwrap();
     // The next alert opens with the refused text.
     unsafe { std::env::set_var("GRKIT_TEST_NAME", "<keep>") };
-    app.press("role:button[Name, Tri-X 400]").unwrap();
+    app.press("role:button[Rename]").unwrap();
     until(&mut app, || {
         camera.lock().unwrap().looks[1].name == "Tri-X 400 Push"
     });
@@ -533,7 +531,7 @@ fn software_update_closes_when_the_link_goes_down() {
     let (mut app, _camera, _network) = start_phone(&environment, state);
     app.wait_for_within("label:More", WAIT).unwrap();
     app.press("label:/^Software Update/").unwrap();
-    app.wait_for_within("Couldn't check for updates", WAIT)
+    app.wait_for_within("Couldn’t check for updates", WAIT)
         .unwrap();
     // The Looks tab restarts the camera, which ends the link as expected.
     app.press("role:button[Film Looks]").unwrap();
@@ -546,7 +544,7 @@ fn software_update_closes_when_the_link_goes_down() {
     // Without a camera the camera tab is Connect.
     app.press("role:button[Connect]").unwrap();
     app.wait_for_within("Add Camera", WAIT).unwrap();
-    app.wait_for_gone("Couldn't check for updates", WAIT)
+    app.wait_for_gone("Couldn’t check for updates", WAIT)
         .unwrap();
 }
 
@@ -598,7 +596,7 @@ fn a_drag_saves_the_order_at_a_large_text_size() {
     state.font_scale = 2.0;
     let (mut app, camera, _network) = start_phone(&environment, state);
     open_looks(&mut app);
-    app.press("role:button[Sort]").unwrap();
+    app.press("role:button[Edit]").unwrap();
     app.wait_for_within("Drag to move Night", WAIT).unwrap();
     app.drag(
         "label:Drag to move Night",

@@ -222,7 +222,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // H3 — Camera tab, every read failed.
     DemoScreen {
         id: "H3",
-        key_text: "Couldn't check for updates",
+        key_text: "Couldn’t check for updates",
         alert: false,
         seed: |seed| {
             let app = seed.app;

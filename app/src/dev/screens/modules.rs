@@ -106,7 +106,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // M9 — Modules turned off.
     DemoScreen {
         id: "M9",
-        key_text: "No Effect",
+        key_text: "Off",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -177,7 +177,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // M15 — Modules being read.
     DemoScreen {
         id: "M15",
-        key_text: "label:Reading modules…",
+        key_text: "label:Reading…",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -203,6 +203,17 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.set_sheet(None);
             // Without a camera, the Modules page has no way in.
             app.set_tab(Tab::Camera);
+        },
+    },
+    // M17 — a module's page ends with Remove Module.
+    DemoScreen {
+        id: "M17",
+        key_text: "Remove Module",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.modules();
+            app.push(Route::ModuleDetail("GRAIN".into()));
         },
     },
 ];

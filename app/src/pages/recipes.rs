@@ -11,7 +11,7 @@ use grkit_core::recipes::Look;
 
 use crate::domain::recipes::RecipeItem;
 use crate::pages::looks::Part;
-use crate::pages::looks::{ROW_COVER, ROW_GAP, RowMode, loading_card, refresh_notice, section};
+use crate::pages::looks::{ROW_COVER, ROW_GAP, RowMode, refresh_notice, section};
 use crate::pages::recipe_text::{glow_level, grain_level};
 use crate::store::{AppState, Route, app_store_url};
 use crate::strings::tr;
@@ -66,7 +66,7 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
                     .on_press(move || app.open_recipe_presets()),
             ];
             if can_edit(app) {
-                items.push(crate::pages::looks::sort_item(editing));
+                items.push(crate::pages::looks::edit_item(editing));
             }
             items
         })
@@ -111,6 +111,9 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
         ))
 }
 
+/// How many rows hold the place of the recipes while they are read first.
+const LOADING_ROWS: usize = 4;
+
 fn can_add(app: AppState) -> bool {
     app.camera_online() && app.recipes_snapshot().is_some()
 }
@@ -154,12 +157,17 @@ fn on_camera(
             .into_element();
     }
     let Some(snapshot) = app.recipes_snapshot() else {
-        if app.recipes_error().is_some() {
-            return empty_state(glyph::WARNING, tr("recipes.read_failed_title", &[]))
-                .action(tr("looks.retry", &[]), move || app.refresh_recipes())
-                .into_element();
-        }
-        return loading_card(tr("recipes.loading", &[])).into_element();
+        // The first read: the place of the list, and why it is empty when
+        // the read failed.
+        let rows = crate::ui::rows_skeleton(LOADING_ROWS, crate::ui::RowTile::Cover(ROW_COVER));
+        let content = if app.recipes_error().is_some() {
+            crate::ui::load_failed(rows, tr("recipes.read_failed", &[]), move || {
+                app.refresh_recipes()
+            })
+        } else {
+            rows
+        };
+        return section(tr("recipes.menu", &[]), || false, content, None).into_element();
     };
     if snapshot.recipes.is_empty() && snapshot.unreadable == 0 {
         return view()
@@ -396,7 +404,7 @@ fn recipe_row(app: AppState, item: RecipeItem, mode: RowMode, editable: bool) ->
         return row;
     }
     let end = if current && !working {
-        row_chip(tr("recipes.current", &[]), ChipTone::Tint)
+        row_chip(tr("looks.in_use", &[]), ChipTone::Tint)
     } else {
         button(
             tr("recipes.apply_short", &[]),

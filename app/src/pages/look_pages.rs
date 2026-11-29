@@ -15,8 +15,7 @@ use crate::store::{AppState, ImportDraft, LookAction, Route};
 use crate::strings::tr;
 use crate::ui::{
     ButtonKind, ButtonSize, ChipTone, ListRow, SECTION_RADIUS, button, chip, cover_thumb,
-    detail_header, list_note, list_row, list_section, loading_content, notice_card, system_switch,
-    token,
+    detail_header, list_note, list_row, list_section, notice_card, system_switch, token,
 };
 use crate::ui::{PageTitle, TAB_BAR_CLEARANCE};
 
@@ -264,13 +263,12 @@ fn name_cover_rows(app: AppState, look: &Look, editable: bool) -> Vec<ListRow> {
     if !look.editable() {
         return Vec::new();
     }
+    // Rename asks for the name in an alert, as for a recipe.
     let renaming = app.look_working(&look.id, LookAction::Rename);
     let id = look.id.clone();
-    let row = list_row(tr("looks.name", &[]))
-        .value(look.name.clone())
-        .busy(renaming);
-    let mut rows = vec![if editable {
-        row.page(move || app.ask_rename_look(id.clone()))
+    let row = list_row(tr("recipes.rename", &[])).busy(renaming);
+    let mut rows = vec![if editable && !renaming {
+        row.press(move || app.ask_rename_look(id.clone()))
     } else {
         row
     }];
@@ -432,38 +430,6 @@ fn capitalized(text: String) -> String {
     }
 }
 
-/// A text button in the navigation bar, dimmed and inert when disabled.
-pub(crate) fn header_button(
-    title: String,
-    enabled: bool,
-    loading: bool,
-    on_press: impl Fn() + 'static,
-) -> impl IntoElement {
-    view()
-        .min_h(px(44.0))
-        .px_2()
-        .items_center()
-        .justify_center()
-        .role(AccessibilityRole::Button)
-        .label(title.clone())
-        .accessibility_state(move || AccessibilityState {
-            disabled: !enabled,
-            busy: loading,
-            ..AccessibilityState::default()
-        })
-        .opacity(if enabled || loading { 1.0 } else { 0.4 })
-        .when(enabled && !loading, |v| v.on_press(on_press))
-        .child(loading_content(
-            loading,
-            18.0,
-            token("tint"),
-            text(title)
-                .text_size(px(crate::ui::ty::HEADLINE))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(move || token("link")),
-        ))
-}
-
 fn name_field(
     title: String,
     name: Signal<String>,
@@ -554,21 +520,14 @@ pub fn import_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoE
         .header_right(dynamic(move || {
             let draft = app.import_draft()?;
             if draft.converted.is_none() {
-                return Some(
-                    header_button(
-                        tr("looks.import", &[]),
-                        app.import_ready(),
-                        false,
-                        move || app.run_import(),
-                    )
-                    .into_element(),
-                );
+                return Some(crate::ui::header_text_enabled(
+                    tr("looks.import", &[]),
+                    app.import_ready(),
+                    move || app.run_import(),
+                ));
             }
             (!draft.sending).then(|| {
-                header_button(tr("looks.import_again", &[]), true, false, move || {
-                    app.begin_import()
-                })
-                .into_element()
+                crate::ui::header_text(tr("looks.import_again", &[]), move || app.begin_import())
             })
         }))
         .on_dismiss(move || {

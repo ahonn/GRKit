@@ -411,7 +411,7 @@ fn a_check_that_a_reconnect_overtakes_runs_again() {
     app.wait_for_gone("GRKit is up to date", WAIT).unwrap();
     app.press("label:/^Software Update/").unwrap();
     // The page ends in a state with a way forward, not in a spinner.
-    app.wait_for_within("Couldn't check for updates", WAIT)
+    app.wait_for_within("Couldn’t check for updates", WAIT)
         .unwrap();
     app.wait_for_within("role:button[Try Again]", WAIT).unwrap();
 }

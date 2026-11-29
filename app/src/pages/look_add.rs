@@ -4,8 +4,6 @@
 use nsh_core::element::ImageSrc;
 use nsh_core::prelude::*;
 
-use crate::ui::ty::text;
-
 use grkit_core::cover::{Cover, Scheme, Variant};
 
 use crate::domain::{LookFilter, PendingChange};
@@ -76,6 +74,9 @@ fn add_content(app: AppState) -> impl IntoElement {
     ))
 }
 
+/// How many cells hold the place of the catalog while it is read.
+const LOADING_CELLS: usize = 6;
+
 /// The built-in Looks that the camera lacks, with the filter.
 fn catalog(
     app: AppState,
@@ -85,16 +86,18 @@ fn catalog(
     let filter = app.looks_filter();
     let column = view().gap(px(super::looks::ROW_GAP));
     let Some(items) = app.catalog_items() else {
-        let Some(message) = app.catalog_error() else {
-            return column
-                .child(chips)
-                .child(super::looks::loading_card(tr("looks.catalog_loading", &[])))
-                .into_element();
+        // The first read: the place of the grid, and why it is empty when
+        // the read failed.
+        let grid = crate::ui::grid_skeleton(LOADING_CELLS);
+        let content = match app.catalog_error() {
+            // A firmware without built-in Looks: nothing to try again.
+            Some(message) if message == tr("looks.catalog_unsupported", &[]) => {
+                list_note(message).into_element()
+            }
+            Some(message) => crate::ui::load_failed(grid, message, move || app.retry_catalog()),
+            None => grid,
         };
-        return column
-            .child(chips)
-            .child(notice_card(message))
-            .into_element();
+        return column.child(chips).child(content).into_element();
     };
     // A Look added here stays, marked, until the page closes.
     let items: Vec<(CatalogItem, bool)> = items
@@ -219,17 +222,8 @@ fn unlock_section(app: AppState) -> Option<AnyElement> {
         return None;
     }
     Some(
-        view()
-            .gap_2()
-            .child(
-                text(tr("looks.unlock_section", &[]))
-                    .px_4()
-                    .text_size(px(crate::ui::ty::FOOTNOTE))
-                    .line_height(px(18.0))
-                    .text_color(move || token("list-secondary"))
-                    .role(AccessibilityRole::Header),
-            )
-            .child(list_section(rows))
+        list_section(rows)
+            .header(tr("looks.unlock_section", &[]))
             .into_element(),
     )
 }
@@ -360,26 +354,13 @@ fn unlock_content(app: AppState, firmware: Firmware) -> impl IntoElement {
             }
             _ => {}
         }
-        column = column.child(
-            text(note)
-                .px_4()
-                .text_size(px(crate::ui::ty::FOOTNOTE))
-                .line_height(px(18.0))
-                .text_color(move || token("list-secondary")),
-        );
+        column = column.child(list_note(note));
     }
     for (key, cells) in groups {
         column = column.child(
             view()
                 .gap_2()
-                .child(titled.then(|| {
-                    text(tr(key, &[]))
-                        .px_4()
-                        .text_size(px(crate::ui::ty::FOOTNOTE))
-                        .line_height(px(18.0))
-                        .text_color(move || token("list-secondary"))
-                        .role(AccessibilityRole::Header)
-                }))
+                .child(titled.then(|| list_note(tr(key, &[])).role(AccessibilityRole::Header)))
                 .child(if single {
                     view()
                         .items_center()

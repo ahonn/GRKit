@@ -357,6 +357,12 @@ impl AppState {
 /// Demo screens (`dev::screens`).
 #[cfg(demo)]
 impl AppState {
+    /// A read of the settings that failed.
+    pub(crate) fn seed_camera_settings_failed(self) {
+        self.camera_settings.read.set(SettingsRead::Unknown);
+        self.camera_settings.loading.set(false);
+    }
+
     /// `photo` is picked, and the crop page shows its middle.
     pub(crate) fn seed_shutdown_draft(self, photo: Photo, uri: String) {
         self.camera_settings.draft.set(Some(PictureDraft {

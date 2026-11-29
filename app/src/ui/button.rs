@@ -7,6 +7,11 @@ use crate::ui::ty::text;
 use crate::ui::{busy_state, quiet_spinner, token};
 
 /// The fill and ink of a [`Button`].
+///
+/// One rule for the actions on cards: a notice card's action, and the
+/// retry in the place of a failed read, are [`ButtonKind::Tinted`] and
+/// [`ButtonSize::Small`], as an action in a row. Primary is for the one
+/// main action of a page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ButtonKind {
     /// White on the brand tint: the main action. A page has one at most.
@@ -24,9 +29,11 @@ pub enum ButtonKind {
 pub enum ButtonSize {
     /// 50 points, across its container: the main action at a page's foot.
     Large,
-    /// 34 points, as wide as its title: the action at the end of a card.
+    /// 34 points, as wide as its title: the main action in the card that
+    /// leads a page, such as Update on Software Update.
     Medium,
-    /// 28 points, as wide as its title: an action in a row.
+    /// 28 points, as wide as its title: an action in a row or a notice
+    /// card.
     Small,
 }
 

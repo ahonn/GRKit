@@ -161,7 +161,8 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                 )
             }),
         ),
-        CardState::Checking => (installed.clone(), model.clone(), true, None, None, None),
+        // The first check: a bar holds the line's place (`update_card`).
+        CardState::Checking => (installed.clone(), String::new(), false, None, None, None),
         CardState::Problem(problem) => match problem {
             ReleaseProblem::Network => (
                 installed.clone(),
@@ -244,8 +245,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                     .gap(px(24.0))
                     .px_4()
                     .pt_4()
-                    // The end clears the floating tab bar of iOS.
-                    .pb_safe_area_plus(px(if cfg!(target_os = "ios") { 96.0 } else { 32.0 }))
+                    .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                     .child(match pending_state(app) {
                         // An update on the camera: where it is and the one
                         // step the person takes next.
@@ -256,7 +256,13 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                                 app.update_notice()
                                     .map(|error| view().pb_4().child(error_notice(error))),
                             )
-                            .child(update_card(version, subtitle, spinner, pill))
+                            .child(update_card(
+                                version,
+                                subtitle,
+                                spinner,
+                                matches!(state, CardState::Checking),
+                                pill,
+                            ))
                             .child(caption.map(list_note))
                             .into_element(),
                     })
@@ -365,8 +371,7 @@ pub fn release_history_page(app: AppState, on_dismiss: impl Fn() + 'static) -> i
                         .gap_4()
                         .px_4()
                         .pt_4()
-                        // Clears the floating tab bar of iOS.
-                        .pb_safe_area_plus(px(if cfg!(target_os = "ios") { 96.0 } else { 32.0 }))
+                        .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                         .children(versions.into_iter().map(|section| {
                             text_card()
                                 .gap_3()
@@ -388,10 +393,12 @@ pub fn release_history_page(app: AppState, on_dismiss: impl Fn() + 'static) -> i
 /// The GRKit on the camera, or the version on offer, in one row: the
 /// update mark, the version and its line, and the page's main button at its
 /// end.
+/// While the first check runs (`reading`), a bar holds the line's place.
 fn update_card(
     version: String,
     subtitle: String,
     spinner: bool,
+    reading: bool,
     action: Option<AnyElement>,
 ) -> impl IntoElement {
     let title = if version.is_empty() {
@@ -399,8 +406,23 @@ fn update_card(
     } else {
         format!("GRKit {version}")
     };
-    version_row(title, version_line(subtitle, spinner, false), action)
+    let line = if reading {
+        view()
+            .h(px(18.0))
+            .justify_center()
+            .label(tr("loading.reading", &[]))
+            .accessibility_state(crate::ui::busy_state(true))
+            .child(crate::ui::skeleton_bar(LINE_BAR, 10.0))
+            .into_element()
+    } else {
+        version_line(subtitle, spinner, false)
+    };
+    version_row(title, line, action)
 }
+
+/// The width of the bar in place of the line under the version: about the
+/// length of its words.
+const LINE_BAR: f32 = 140.0;
 
 /// The row of the version card: the update mark, the title and its line,
 /// and what ends the row.

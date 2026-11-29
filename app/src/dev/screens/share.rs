@@ -66,7 +66,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // SH5 — A shared recipe for another camera line.
     DemoScreen {
         id: "SH5",
-        key_text: "This recipe is for GR IV. The connected camera is GR III / GR IIIx, so it can't go on it.",
+        key_text: "This recipe is for GR IV. The connected camera is GR III / GR IIIx, so it can’t go on it.",
         alert: false,
         seed: |seed| {
             let recipe = presets()
@@ -80,7 +80,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // SH6 — A link that cannot be read.
     DemoScreen {
         id: "SH6",
-        key_text: "Can't Read This Link",
+        key_text: "Can’t Read This Link",
         alert: true,
         seed: |seed| {
             seed.recipes();

@@ -313,6 +313,12 @@ impl FakeLooks {
         self.selected = id.map(str::to_owned);
     }
 
+    /// No Looks on the camera and none in use.
+    pub fn clear(&mut self) {
+        self.entries.clear();
+        self.selected = None;
+    }
+
     /// Fill the camera to its most Looks with copies of the imported Look,
     /// so a full camera shows the real limit.
     pub fn fill_camera(&mut self) {

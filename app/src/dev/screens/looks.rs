@@ -213,7 +213,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // L17 — rename a Look.
     DemoScreen {
         id: "L17",
-        key_text: "Name",
+        key_text: "Rename",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -240,7 +240,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // L19 — the connection was lost during a change.
     DemoScreen {
         id: "L19",
-        key_text: "Disconnected. This change wasn't saved.",
+        key_text: "Disconnected. This change wasn’t saved.",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -320,7 +320,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // L26 — a Look on the card only, and the camera is full.
     DemoScreen {
         id: "L26",
-        key_text: "The camera is full (50/50). Move a film look off the camera first.",
+        key_text: "The camera is full (50/50). Move a Film Look off the camera first.",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -362,13 +362,35 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // L28 — the Add page when the camera is full.
     DemoScreen {
         id: "L28",
-        key_text: "New film looks stay on the card only.",
+        key_text: "New Film Looks stay on the card only.",
         alert: false,
         seed: |seed| {
             let app = seed.app;
             seed.demo.edit_looks(|f| f.fill_camera());
             seed.looks();
             app.open_add();
+        },
+    },
+    // L31 — the camera has no Film Looks.
+    DemoScreen {
+        id: "L31",
+        key_text: "No Film Looks on the Camera",
+        alert: false,
+        seed: |seed| {
+            seed.demo.edit_looks(|f| f.clear());
+            seed.looks();
+        },
+    },
+    // L32 — the first read of the camera's Film Looks failed: the list's
+    // place, and Try Again.
+    DemoScreen {
+        id: "L32",
+        key_text: "Couldn’t read the Film Looks on the camera.",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.looks();
+            app.seed_looks_failed();
         },
     },
 ];

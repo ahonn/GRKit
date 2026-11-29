@@ -13,7 +13,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // B1 — Software Update (update available).
     DemoScreen {
         id: "B1",
-        key_text: "What's New",
+        key_text: "What’s New",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -113,7 +113,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // U1 — Software Update, up to date.
     DemoScreen {
         id: "U1",
-        key_text: "What's New in This Version",
+        key_text: "What’s New in This Version",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -123,17 +123,17 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.push(Route::SoftwareUpdate);
         },
     },
-    // U2 — Software Update, checking.
+    // U2 — Software Update, checking: a bar holds the line's place.
     DemoScreen {
         id: "U2",
-        key_text: "RICOH GR III",
+        key_text: "label:Reading…",
         alert: false,
         seed: |seed| seed.software_with(None, true),
     },
     // U3 — Software Update, the check failed.
     DemoScreen {
         id: "U3",
-        key_text: "Couldn't check for updates",
+        key_text: "Couldn’t check for updates",
         alert: false,
         seed: |seed| seed.software_with(Some(ReleaseProblem::Network), false),
     },
@@ -160,7 +160,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // U5 — Software Update, the firmware is newer than GRKit.
     DemoScreen {
         id: "U5",
-        key_text: "This firmware isn't supported yet",
+        key_text: "This firmware isn’t supported yet",
         alert: false,
         seed: |seed| seed.software_with(Some(ReleaseProblem::FirmwareTooNew), false),
     },
@@ -265,7 +265,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // U12 — The download failed.
     DemoScreen {
         id: "U12",
-        key_text: "Couldn't Download the Update",
+        key_text: "Couldn’t Download the Update",
         alert: false,
         seed: |seed| seed.update_error(UpdateError::Download(String::new())),
     },
@@ -307,7 +307,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // U16 — A confirmed update did not install.
     DemoScreen {
         id: "U16",
-        key_text: "Update Didn't Finish",
+        key_text: "Update Didn’t Finish",
         alert: false,
         seed: |seed| {
             let app = seed.app;

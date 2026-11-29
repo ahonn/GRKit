@@ -467,15 +467,17 @@ impl AppState {
     }
 
     /// Make a Look the camera's Film Look. The Look shows as In Use while
-    /// the list is read again.
+    /// the list is read again, and a notice says so; there is no Undo.
     pub fn apply_look(self, id: String) {
         let key_id = id.clone();
+        let name = self.look(&id).map(|look| look.name).unwrap_or_default();
         self.change(
             id.clone(),
             LookAction::Apply,
             LookChange::Apply { id },
             move |app, ok| {
                 if ok {
+                    app.show_toast(crate::strings::tr("looks.applied", &[("name", &name)]));
                     app.looks.snapshot.update(|snapshot| {
                         if let Some(snapshot) = snapshot.as_mut() {
                             for look in &mut snapshot.looks {

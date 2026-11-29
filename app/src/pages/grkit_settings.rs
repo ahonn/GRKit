@@ -13,38 +13,40 @@ use crate::store::{AppState, PictureRead, Route, SettingsRead};
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::ty::text;
-use crate::ui::{
-    ButtonKind, ButtonSize, Choice, Choices, ListRow, button, list_row, list_section,
-    system_switch, token,
-};
+use crate::ui::{Choice, Choices, ListRow, list_row, list_section, system_switch, token};
 
 /// The GRKit Settings group of the Settings tab, or nothing without a
-/// connected camera that has read them.
+/// connected camera. While the camera answers, bars keep the group's place,
+/// so the page does not move when the settings come; a failed read keeps it
+/// too, with another try.
 pub fn grkit_section(app: AppState) -> Option<AnyElement> {
     if !app.camera_online() {
         return None;
     }
-    let rows =
-        match app.camera_settings() {
-            // While the camera answers, a row keeps the section's place, so
-            // the page does not move when the settings come.
-            SettingsRead::Unknown if app.camera_settings_loading() => {
-                vec![list_row(tr("grkit.title", &[])).busy(true)]
+    let rows = match app.camera_settings() {
+        SettingsRead::Unknown => {
+            let rows = crate::ui::rows_skeleton(LOADING_ROWS, crate::ui::RowTile::None);
+            if app.camera_settings_loading() {
+                return Some(rows);
             }
-            SettingsRead::Unknown => return None,
-            // A GRKit from before the phone could change its settings.
-            SettingsRead::Unsupported => vec![
-                list_row(tr("modules.unsupported_title", &[])).trailing(button(
-                    tr("software.update", &[]),
-                    ButtonKind::Tinted,
-                    ButtonSize::Small,
-                    move || app.open_software_update(),
-                )),
-            ],
-            SettingsRead::Ready(settings) => settings_rows(app, &settings),
-        };
+            return Some(crate::ui::load_failed(
+                rows,
+                tr("grkit.read_failed", &[]),
+                move || app.refresh_camera_settings(),
+            ));
+        }
+        // A GRKit from before the phone could change its settings: Software
+        // Update, from the camera tab, is the way to a newer one.
+        SettingsRead::Unsupported => {
+            vec![list_row(tr("grkit.title", &[])).subtitle(tr("grkit.update_needed", &[]))]
+        }
+        SettingsRead::Ready(settings) => settings_rows(app, &settings),
+    };
     Some(list_section(rows).into_element())
 }
+
+/// How many rows hold the place of the settings while they are read.
+const LOADING_ROWS: usize = 4;
 
 /// The rows of GRKit Settings, in the order of the camera's MENU: Enable
 /// at Start opens a menu of its values, the others open their pages.
@@ -402,12 +404,11 @@ fn picture_preview(app: AppState, frame: Signal<f32>) -> Option<AnyElement> {
     let content = match app.shutdown_picture() {
         PictureRead::Picture(uri) if custom => picture_image(uri),
         PictureRead::Picture(_) | PictureRead::None => default_picture(),
-        // The camera is sending its picture: the frame waits for it.
+        // The camera is sending its picture: the frame waits for it, still.
         PictureRead::Unknown if app.shutdown_picture_loading() => view()
             .size_full()
-            .items_center()
-            .justify_center()
-            .child(crate::ui::quiet_spinner(24.0))
+            .label(tr("loading.reading", &[]))
+            .accessibility_state(crate::ui::busy_state(true))
             .into_element(),
         PictureRead::Unknown | PictureRead::Unsupported => return None,
     };

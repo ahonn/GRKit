@@ -66,7 +66,7 @@ fn module_content(app: AppState, row: ModuleRow) -> impl IntoElement {
         if app.tab_available(tab) {
             content = content.child(managed_card(app, &row, kind));
         }
-        return content;
+        return content.child(remove_section(app, &row));
     }
     for (group, settings) in row.setting_groups() {
         let title = group.unwrap_or_else(|| tr("modules.settings", &[]));
@@ -78,7 +78,41 @@ fn module_content(app: AppState, row: ModuleRow) -> impl IntoElement {
     if let Some(options) = row.choices() {
         content = content.child(options_row(app, &row, &options));
     }
-    content
+    content.child(remove_section(app, &row))
+}
+
+/// Remove Module at the foot of the page, as the held row's Remove: the
+/// module leaves with the next update, and Undo Remove keeps it. A custom
+/// module, or a camera that takes no update now, has none.
+fn remove_section(app: AppState, row: &ModuleRow) -> Option<AnyElement> {
+    if row.state.custom || !app.modules_manageable() {
+        return None;
+    }
+    let id = row.id().to_owned();
+    let row = if app.module_draft().remove.contains(&id) {
+        list_row(tr("modules.undo_remove", &[])).press(move || app.toggle_module_remove(&id))
+    } else {
+        let name = row.title().to_owned();
+        list_row(tr("modules.delete", &[]))
+            .destructive()
+            .press(move || confirm_remove(app, id.clone(), name.clone()))
+    };
+    Some(list_section([row]).into_element())
+}
+
+fn confirm_remove(app: AppState, id: String, name: String) {
+    spawn(async move {
+        let answer = nsh_base::alert_dialog()
+            .title(tr("modules.remove_title", &[("name", &name)]))
+            .description(tr("modules.remove_body", &[]))
+            .cancel("cancel", tr("looks.cancel", &[]))
+            .destructive("remove", tr("modules.delete_short", &[]))
+            .show()
+            .await;
+        if answer.ok().and_then(|a| a.action).as_deref() == Some("remove") {
+            app.toggle_module_remove(&id);
+        }
+    });
 }
 
 fn enable_card(app: AppState, row: &ModuleRow) -> impl IntoElement {

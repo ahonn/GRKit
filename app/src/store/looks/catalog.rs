@@ -166,6 +166,13 @@ impl AppState {
         }
     }
 
+    /// Read the catalog again after a failed read: the error goes while the
+    /// read runs.
+    pub fn retry_catalog(self) {
+        self.looks.catalog_error.set(None);
+        self.load_catalog();
+    }
+
     /// Show the All Looks list: load the catalog.
     pub fn load_catalog(self) {
         if self.looks.catalog.get().is_some() {

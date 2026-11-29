@@ -69,4 +69,18 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             });
         },
     },
+    // S10 — the GRKit Settings could not be read: the group's place, and
+    // Try Again.
+    DemoScreen {
+        id: "S10",
+        key_text: "Couldn’t read GRKit Settings.",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.connected_up_to_date();
+            app.set_sheet(None);
+            app.set_tab(crate::store::Tab::Settings);
+            app.seed_camera_settings_failed();
+        },
+    },
 ];

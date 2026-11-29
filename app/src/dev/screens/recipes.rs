@@ -178,4 +178,20 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.set_tab(Tab::Recipes);
         },
     },
+    // R14 — a preset that also adds its Film Look asks first (alert).
+    DemoScreen {
+        id: "R14",
+        key_text: "Add CineStill 800T?",
+        alert: true,
+        seed: |seed| {
+            let app = seed.app;
+            seed.recipes();
+            app.load_catalog();
+            app.open_recipe_presets();
+            spawn(async move {
+                timer(std::time::Duration::from_millis(600)).await;
+                crate::pages::recipe_pages::ask_add_preset(app, "cinestill-800t");
+            });
+        },
+    },
 ];

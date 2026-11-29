@@ -177,8 +177,8 @@ pub fn app_page() -> nsh_core::element::Screen {
 
 /// The title of a page in its bar. iOS keeps the system title. Android's
 /// toolbar draws its title at 20 sp, smaller than Material 3: the page draws
-/// its own instead, at 28 sp on the root page of a tab and 22 sp on a page
-/// pushed above it.
+/// its own instead, at 22 sp on every page, the root of a tab as a page
+/// pushed above it. `root` names the root page of a tab.
 pub trait PageTitle: Sized {
     fn page_title<T>(self, title: T, root: bool) -> Self
     where
@@ -186,7 +186,7 @@ pub trait PageTitle: Sized {
 }
 
 impl PageTitle for nsh_core::element::Screen {
-    fn page_title<T>(self, title: T, root: bool) -> Self
+    fn page_title<T>(self, title: T, _root: bool) -> Self
     where
         T: IntoReactive<SharedString> + Clone + 'static,
     {
@@ -196,7 +196,7 @@ impl PageTitle for nsh_core::element::Screen {
         }
         screen.header_title(
             crate::ui::ty::text(title)
-                .text_size(px(if root { 28.0 } else { 22.0 }))
+                .text_size(px(22.0))
                 .number_of_lines(1)
                 .text_color(move || theme().foreground)
                 .role(AccessibilityRole::Header),
@@ -534,6 +534,16 @@ pub fn header_icon(
 
 /// A title in a header, such as Edit.
 pub fn header_text(title: String, on_press: impl Fn() + 'static) -> AnyElement {
+    header_text_enabled(title, true, on_press)
+}
+
+/// A [`header_text`] that is dimmed and takes no press unless `enabled`,
+/// such as Save before the form is ready.
+pub fn header_text_enabled(
+    title: String,
+    enabled: bool,
+    on_press: impl Fn() + 'static,
+) -> AnyElement {
     view()
         .min_h(px(touch_target()))
         .px_3()
@@ -542,8 +552,14 @@ pub fn header_text(title: String, on_press: impl Fn() + 'static) -> AnyElement {
         .justify_center()
         .role(AccessibilityRole::Button)
         .label(title.clone())
-        .on_press(on_press)
-        .ripple(header_ripple(false))
+        .accessibility_state(move || AccessibilityState {
+            disabled: !enabled,
+            ..AccessibilityState::default()
+        })
+        .opacity(if enabled { 1.0 } else { 0.38 })
+        .when(enabled, |v| {
+            v.on_press(on_press).ripple(header_ripple(false))
+        })
         .child(
             text(title)
                 .text_size(px(crate::ui::ty::SUBHEADLINE))

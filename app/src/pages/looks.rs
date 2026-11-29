@@ -6,8 +6,6 @@ use nsh_core::element::ImageSrc;
 use nsh_core::element::header::HeaderItem;
 use nsh_core::prelude::*;
 
-use crate::ui::ty::text;
-
 use crate::domain::{Look, LookSource, group_of};
 use crate::store::{AppState, Route, Tab};
 use crate::strings::tr;
@@ -15,13 +13,11 @@ use crate::ui::PageTitle;
 use crate::ui::{
     ButtonKind, ButtonSize, CaptionTone, RowGestures, SECTION_RADIUS, button, check_circle,
     cover_cell, cover_grid, cover_thumb, drag_handle, empty_state, glyph, header_buttons,
-    header_icon, header_text, list, list_row, list_section, notice_card, quiet_spinner,
+    header_icon, header_text, list, list_note, list_row, list_section, notice_card, quiet_spinner,
     reorder_list, token,
 };
 
 const PLUS: &str = "M12 5v14M5 12h14";
-/// Up and down arrows: sort.
-const SORT: &str = "M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4";
 pub const ROW_GAP: f32 = 18.0;
 
 pub(crate) use crate::store::Part;
@@ -62,6 +58,11 @@ pub fn looks_root(app: AppState) -> impl IntoElement {
         .page_title(move || tr("looks.title", &[]), true)
         .header_right_items(move || native_header(app, editing, part))
         .header_right(dynamic(move || {
+            // While the camera's Looks are read, + waits: it would change
+            // what it does under the finger.
+            if reading(app) {
+                return view().into_element();
+            }
             // Without a camera whose Looks the phone read, + imports a
             // file to the phone.
             if !can_add(app) {
@@ -107,6 +108,11 @@ pub(crate) fn order_saving_card(saving: bool) -> Option<AnyElement> {
         .then(|| loading_card(tr("modules.order_saving", &[])).into_element())
 }
 
+/// The camera is connected and its Looks are not read yet.
+fn reading(app: AppState) -> bool {
+    app.camera_online() && app.looks_snapshot().is_none()
+}
+
 /// Add opens with a camera whose Looks the phone read.
 fn can_add(app: AppState) -> bool {
     app.camera_online() && app.looks_blocked().is_none() && app.looks_snapshot().is_some()
@@ -120,8 +126,12 @@ fn can_sort(app: AppState, part: Signal<Part>) -> bool {
 }
 
 /// Edit (or Done) and Add in the system bar (iOS), listed from the
-/// trailing edge. Add is always there.
+/// trailing edge. Add is there once the camera's Looks are read, or
+/// imports without a camera.
 fn native_header(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> Vec<HeaderItem> {
+    if reading(app) {
+        return Vec::new();
+    }
     if !can_add(app) {
         return vec![
             HeaderItem::symbol("plus")
@@ -145,17 +155,15 @@ fn native_header(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> Ve
             .on_press(move || app.open_add()),
     ];
     if can_sort(app, part) {
-        items.push(sort_item(editing));
+        items.push(edit_item(editing));
     }
     items
 }
 
-/// Sort: the icon that shows the checks and the handles. Beside Add, iOS
-/// draws the two icons as one group.
-pub(crate) fn sort_item(editing: Signal<bool>) -> HeaderItem {
-    HeaderItem::symbol("arrow.up.arrow.down")
+/// Edit: shows the checks and the handles.
+pub(crate) fn edit_item(editing: Signal<bool>) -> HeaderItem {
+    HeaderItem::new(tr("recipes.edit", &[]))
         .key("edit")
-        .label(tr("looks.sort", &[]))
         .on_press(move || editing.set(true))
 }
 
@@ -177,7 +185,7 @@ pub(crate) fn edit_add_buttons(
         } else if on {
             header_text(tr("recipes.done", &[]), on_done)
         } else {
-            header_icon(SORT, tr("looks.sort", &[]), true, move || editing.set(true))
+            header_text(tr("recipes.edit", &[]), move || editing.set(true))
         });
     }
     if !on {
@@ -217,12 +225,17 @@ fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
         return crate::pages::phone::offline_looks(app);
     }
     let Some(snapshot) = app.looks_snapshot() else {
-        if app.looks_error().is_some() {
-            return empty_state(glyph::WARNING, tr("looks.read_failed_title", &[]))
-                .action(tr("looks.retry", &[]), move || app.refresh_looks())
-                .into_element();
-        }
-        return loading_card(tr("looks.loading", &[])).into_element();
+        // The first read: the place of the list, and why it is empty when
+        // the read failed.
+        let grid = crate::ui::grid_skeleton(LOADING_CELLS);
+        let content = if app.looks_error().is_some() {
+            crate::ui::load_failed(grid, tr("looks.read_failed", &[]), move || {
+                app.refresh_looks()
+            })
+        } else {
+            grid
+        };
+        return section(tr("looks.menu", &[]), || false, content, None).into_element();
     };
     let blocked = app.looks_blocked().is_some();
     let editable = !blocked;
@@ -291,6 +304,22 @@ fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
         }
         Part::Camera => {}
     }
+    if snapshot.looks.is_empty() {
+        return view()
+            .gap(px(ROW_GAP))
+            .child(control)
+            .child(notices)
+            .child({
+                let state = empty_state(glyph::PICTURE, tr("looks.empty_title", &[]))
+                    .body(tr("looks.empty_body", &[]));
+                if editable {
+                    state.action(tr("looks.add_title", &[]), move || app.open_add())
+                } else {
+                    state
+                }
+            })
+            .into_element();
+    }
     let (shown, hidden): (Vec<Look>, Vec<Look>) = snapshot
         .looks
         .iter()
@@ -313,13 +342,11 @@ fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
                 .gap_2()
                 // A full camera says so under the count: moving Looks off
                 // makes room.
-                .child(snapshot.camera_full().then(|| {
-                    text(tr("looks.camera_full_body", &[]))
-                        .px_4()
-                        .text_size(px(crate::ui::ty::FOOTNOTE))
-                        .line_height(px(18.0))
-                        .text_color(move || token("list-secondary"))
-                }))
+                .child(
+                    snapshot
+                        .camera_full()
+                        .then(|| list_note(tr("looks.camera_full_body", &[]))),
+                )
                 .child(shown),
             None,
         ))
@@ -409,8 +436,11 @@ pub(crate) fn offline_card(app: AppState) -> impl IntoElement {
         }))
 }
 
-/// A list that is being read for the first time: a placeholder row with a
-/// spinner and no copy. `message` is what a screen reader says.
+/// How many cells hold the place of the Looks while they are read first.
+const LOADING_CELLS: usize = 6;
+
+/// A wait that is not a read, such as Done saving an order: a placeholder
+/// row with a spinner and no copy. `message` is what a screen reader says.
 pub(crate) fn loading_card(message: String) -> impl IntoElement {
     view()
         .flex_row()
@@ -455,32 +485,35 @@ pub(crate) fn section_counted(
     content: impl IntoElement,
     note: Option<String>,
 ) -> impl IntoElement {
-    let words = |copy: String| {
-        text(copy)
-            .text_size(px(crate::ui::ty::FOOTNOTE))
-            .line_height(px(18.0))
-            .text_color(move || token("list-secondary"))
-    };
     // A part of a segmented tab needs no title: the segment names it.
     let titled = !title.is_empty() || count.is_some();
     view()
         .gap_2()
         .child(titled.then(|| {
+            // The words of a list section's header, with the count at the
+            // end of its line.
             view()
                 .flex_row()
                 .items_center()
                 .gap_2()
                 .px_4()
-                .child(words(title).flex_1().role(AccessibilityRole::Header))
+                .child(
+                    list_note(title)
+                        .px_0()
+                        .flex_1()
+                        .role(AccessibilityRole::Header),
+                )
                 // Its own dynamic: a read does not redraw the list.
                 .child(dynamic(move || working().then(|| quiet_spinner(14.0))))
                 .child(count.map(|count| {
                     let alert = count.alert;
-                    words(count.words).when(alert, |words| words.text_color(move || token("tint")))
+                    list_note(count.words)
+                        .px_0()
+                        .when(alert, |words| words.text_color(move || token("tint")))
                 }))
         }))
         .child(content)
-        .child(note.map(|note| words(note).px_4()))
+        .child(note.map(list_note))
 }
 
 /// The Looks of a group as covers. Browse opens a Look when it is
@@ -581,8 +614,8 @@ fn edit_row(app: AppState, look: Look, last: bool, gestures: Option<RowGestures>
 /// The side of the cover in a row of an edited list.
 pub(crate) const ROW_COVER: f32 = 40.0;
 
-/// What a list row offers: Browse opens the item and holds for its menu;
-/// Edit shows the check and the drag handle.
+/// What a list offers: Browse opens an item when it is pressed; Edit shows
+/// the checks and the drag handles.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum RowMode {
     Browse,
@@ -618,7 +651,7 @@ fn restart_banner(app: AppState, looks: &[Look], enabled: bool) -> impl IntoElem
     notice_card(title).items(items).action_below(
         button(
             tr("looks.restart_now", &[]),
-            ButtonKind::Primary,
+            ButtonKind::Tinted,
             ButtonSize::Small,
             move || confirm_restart(app),
         )

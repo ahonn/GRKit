@@ -9,7 +9,10 @@ mod image_control_glyphs;
 pub use image_control::image_control_tile;
 
 mod loading;
-pub use loading::{cover_row_skeleton, hero_skeleton, skeleton_bar};
+pub use loading::{
+    RowTile, cover_row_skeleton, grid_skeleton, hero_skeleton, load_failed, rows_skeleton,
+    skeleton_bar,
+};
 
 // The shared components of the redesign. Pages move to them one by one,
 // so some are not used yet.
