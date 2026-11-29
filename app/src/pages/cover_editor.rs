@@ -7,6 +7,7 @@ use std::rc::Rc;
 use grkit_core::cover::{self, Cover, EDITOR_LOOKS, Film, Layout, TEXT_MAX};
 use nsh_base::{input, theme};
 use nsh_core::element::ImageSrc;
+use nsh_core::element::header::HeaderItem;
 use nsh_core::prelude::*;
 
 use crate::ui::ty::text;
@@ -45,12 +46,12 @@ fn swatch_label(name: String, selected: bool) -> impl IntoElement {
         })
 }
 
-/// What the editor gives a cover: a Look on the camera or the card, or a
-/// Look item of the phone. The Look being imported has the same form on its
-/// own page (`cover_form`).
+/// What the editor gives a cover: a Look on the camera or the card, the
+/// Look being imported, or a Look item of the phone.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CoverTarget {
     Look(String),
+    Import,
     Phone(String),
 }
 
@@ -110,6 +111,7 @@ impl CoverTarget {
                 let look = app.look(id)?;
                 (look.shown_cover(), look.name)
             }
+            CoverTarget::Import => (app.import_cover()?, app.import_draft()?.name),
             CoverTarget::Phone(id) => {
                 let item = app.phone_item(id)?;
                 (item.look?.cover, item.file.name)
@@ -126,6 +128,10 @@ impl CoverTarget {
     fn save(&self, app: AppState, cover: Cover) {
         match self {
             CoverTarget::Look(id) => app.save_look_cover(id.clone(), cover),
+            CoverTarget::Import => {
+                app.set_import_cover(Some(cover));
+                app.back_to_import();
+            }
             CoverTarget::Phone(id) => save_phone_cover(app, id, &cover),
         }
     }
@@ -139,6 +145,10 @@ impl CoverTarget {
                     .clone()
                     .filter(|cover| *cover != look.shown_cover())
             }
+            CoverTarget::Import => {
+                app.import_draft()?.cover?;
+                app.import_default_cover()
+            }
             // The default cover of its name, as a rename draws it.
             CoverTarget::Phone(id) => {
                 let item = app.phone_item(id)?;
@@ -151,6 +161,10 @@ impl CoverTarget {
     fn use_default(&self, app: AppState, cover: Cover) {
         match self {
             CoverTarget::Look(id) => app.restore_look_cover(id.clone(), cover),
+            CoverTarget::Import => {
+                app.set_import_cover(None);
+                app.back_to_import();
+            }
             CoverTarget::Phone(id) => save_phone_cover(app, id, &cover),
         }
     }
@@ -167,7 +181,7 @@ impl CoverTarget {
     fn writable(&self, app: AppState) -> bool {
         match self {
             CoverTarget::Look(_) => app.look_busy().is_none() && app.looks_blocked().is_none(),
-            CoverTarget::Phone(_) => true,
+            CoverTarget::Import | CoverTarget::Phone(_) => true,
         }
     }
 }
@@ -216,6 +230,24 @@ pub fn cover_page(
     crate::ui::app_page()
         .page_title(tr("looks.cover", &[]), false)
         .on_dismiss(on_dismiss)
+        .header_right_items({
+            let target = ready_target.clone();
+            let save = save.clone();
+            move || {
+                let ready = draft
+                    .get()
+                    .is_some_and(|film| valid_texts(&film) && Cover::Film(film).fits())
+                    && target.writable(app)
+                    && !target.saving(app);
+                let save = save.clone();
+                vec![
+                    HeaderItem::new(tr("looks.save", &[]))
+                        .key("save")
+                        .disabled(!ready)
+                        .on_press(save),
+                ]
+            }
+        })
         .header_right(dynamic(move || {
             let ready = draft
                 .get()

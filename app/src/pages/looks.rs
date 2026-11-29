@@ -68,20 +68,43 @@ pub fn looks_root(app: AppState) -> impl IntoElement {
                 return edit_add_buttons(
                     editing,
                     false,
+                    false,
                     tr("phone.import", &[]),
                     move || app.set_sheet(Some(crate::store::Sheet::ImportLook)),
-                    move || app.commit_look_order(),
+                    move || finish_sort(app, editing),
                 );
             }
             edit_add_buttons(
                 editing,
                 can_sort(app, part),
+                app.look_order_saving(),
                 tr("looks.add_title", &[]),
                 move || app.open_add(),
-                move || app.commit_look_order(),
+                move || finish_sort(app, editing),
             )
         }))
         .child(looks_content(app, editing, part))
+}
+
+/// Done in Edit: the moves go to the camera as one order. Done waits while
+/// the camera takes it; then Edit closes and the Looks are read again.
+fn finish_sort(app: AppState, editing: Signal<bool>) {
+    if app.look_order_saving() {
+        return;
+    }
+    app.commit_look_order(move |sent| {
+        editing.set(false);
+        if sent {
+            app.refresh_looks();
+        }
+    });
+}
+
+/// The line over an Edit list while Done sends its order (iOS: its bar
+/// cannot spin).
+pub(crate) fn order_saving_card(saving: bool) -> Option<AnyElement> {
+    (saving && cfg!(target_os = "ios"))
+        .then(|| loading_card(tr("modules.order_saving", &[])).into_element())
 }
 
 /// Add opens with a camera whose Looks the phone read.
@@ -111,11 +134,8 @@ fn native_header(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> Ve
         return vec![
             HeaderItem::new(tr("recipes.done", &[]))
                 .key("done")
-                .on_press(move || {
-                    editing.set(false);
-                    // The moves of Edit go to the camera as one order.
-                    app.commit_look_order();
-                }),
+                .disabled(app.look_order_saving())
+                .on_press(move || finish_sort(app, editing)),
         ];
     }
     let mut items = vec![
@@ -144,6 +164,7 @@ pub(crate) fn sort_item(editing: Signal<bool>) -> HeaderItem {
 pub(crate) fn edit_add_buttons(
     editing: Signal<bool>,
     editable: bool,
+    saving: bool,
     add_label: String,
     on_add: impl Fn() + 'static,
     on_done: impl Fn() + 'static,
@@ -151,11 +172,10 @@ pub(crate) fn edit_add_buttons(
     let on = editing.get();
     let mut buttons = Vec::new();
     if editable {
-        buttons.push(if on {
-            header_text(tr("recipes.done", &[]), move || {
-                editing.set(false);
-                on_done();
-            })
+        buttons.push(if on && saving {
+            crate::ui::header_text_busy(tr("recipes.done", &[]))
+        } else if on {
+            header_text(tr("recipes.done", &[]), on_done)
         } else {
             header_icon(SORT, tr("looks.sort", &[]), true, move || editing.set(true))
         });
@@ -185,6 +205,7 @@ fn looks_content(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> im
                         .pt_4()
                         .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                         .gap(px(ROW_GAP))
+                        .child(dynamic(move || order_saving_card(app.look_order_saving())))
                         .child(dynamic(move || on_camera(app, editing.get(), part))),
                 )
         },
@@ -316,12 +337,7 @@ fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
             } else {
                 look_grid(app, hidden, mode)
             };
-            section(
-                tr("looks.off_section", &[]),
-                || false,
-                content,
-                (mode == RowMode::Edit).then(|| tr("looks.off_edit_note", &[])),
-            )
+            section(tr("looks.off_section", &[]), || false, content, None)
         }))
         .into_element()
 }
@@ -372,12 +388,7 @@ fn stored_section(app: AppState, looks: Vec<Look>, mode: RowMode) -> Option<impl
         }
     });
     // The Card segment names it.
-    Some(section(
-        String::new(),
-        || false,
-        cover_grid(cells),
-        Some(tr("looks.stored_note", &[])),
-    ))
+    Some(section(String::new(), || false, cover_grid(cells), None))
 }
 
 /// Not connected, and the list below is the last one read: Connect.

@@ -48,6 +48,8 @@ pub struct RecipesStore {
     /// The order of the recipes in the menu that Edit made, sent on Done
     /// (`commit_recipe_order`).
     order: Signal<Option<Vec<u32>>>,
+    /// Done sent the order, and the camera has not answered yet.
+    order_saving: Signal<bool>,
 }
 
 impl RecipesStore {
@@ -60,6 +62,7 @@ impl RecipesStore {
             busy: signal(None),
             presets: signal(Vec::new()),
             order: signal(None),
+            order_saving: signal(false),
         }
     }
 }
@@ -147,6 +150,7 @@ impl AppState {
     /// A read that a lost link cut off never reports back.
     pub(super) fn reset_recipe_read(self) {
         self.recipes.loading.set(false);
+        self.recipes.order_saving.set(false);
         self.recipes.error.set(None);
     }
 
@@ -380,11 +384,23 @@ impl AppState {
     }
 
     /// Done in Edit: send the order that Edit made, once, when it differs
-    /// from the camera's. A refused order leaves the camera's.
-    pub fn commit_recipe_order(self) {
+    /// from the camera's. A refused order leaves the camera's. `done` runs
+    /// when the camera answered, with whether an order went to it.
+    pub fn commit_recipe_order(self, done: impl FnOnce(bool) + 'static) {
+        self.commit_recipe_order_then(Box::new(done));
+    }
+
+    /// Done sent the order, and the camera has not answered yet.
+    pub fn recipe_order_saving(self) -> bool {
+        self.recipes.order_saving.get()
+    }
+
+    fn commit_recipe_order_then(self, done: Box<dyn FnOnce(bool)>) {
         let Some(ids) = self.recipes.order.get() else {
+            done(false);
             return;
         };
+        self.recipes.order_saving.set(true);
         // Done may come while another change runs: the order goes after
         // it, and the list keeps showing it meanwhile.
         if self.recipes.busy.with(Option::is_some) {
@@ -392,12 +408,22 @@ impl AppState {
                 while self.recipes.busy.with(Option::is_some) {
                     timer(std::time::Duration::from_millis(100)).await;
                 }
-                self.commit_recipe_order();
+                self.commit_recipe_order_then(done);
             });
             return;
         }
         self.recipes.order.set(None);
+        // Both ends of the change below settle Done.
+        let done = std::rc::Rc::new(std::cell::Cell::new(Some(done)));
+        let finish = move |app: AppState, sent: bool| {
+            app.recipes.order_saving.set(false);
+            if let Some(done) = done.take() {
+                done(sent);
+            }
+        };
+        let finished = finish.clone();
         let Some(snapshot) = self.recipes.snapshot.get() else {
+            finish(self, false);
             return;
         };
         let saved: Vec<u32> = snapshot.recipes.iter().map(|r| r.id).collect();
@@ -408,6 +434,7 @@ impl AppState {
             .map(|r| r.id)
             .collect();
         if on == ids {
+            finish(self, false);
             return;
         }
         // The list keeps the new order while the camera takes it.
@@ -420,7 +447,7 @@ impl AppState {
             "order".into(),
             RecipeAction::Order,
             RecipeChange::Order(ids),
-            |_| {},
+            move |app| finished(app, true),
             move |app| {
                 // The camera kept its order, also when it cannot be read now.
                 app.recipes.snapshot.update(|s| {
@@ -428,6 +455,7 @@ impl AppState {
                         sort_recipes(s, &saved);
                     }
                 });
+                finish(app, true);
             },
         );
     }

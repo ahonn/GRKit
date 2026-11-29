@@ -41,7 +41,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // PL13 — Film Looks with a camera, its Phone part.
     DemoScreen {
         id: "PL13",
-        key_text: "Open one to put it on the camera.",
+        key_text: "Gold 200 Pushed",
         alert: false,
         seed: |seed| {
             seed_items(&seed);

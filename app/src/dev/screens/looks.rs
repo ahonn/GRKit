@@ -122,7 +122,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         seed: |seed| {
             let app = seed.app;
             seed.looks();
-            app.seed_import_draft(None, Some(0.42));
+            app.seed_import_running(0.42);
             app.push(Route::LookImport);
         },
     },

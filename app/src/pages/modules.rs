@@ -23,9 +23,33 @@ const ROW_TILE: f32 = 32.0;
 
 pub fn modules_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoElement {
     let editing = app.modules.editing;
+    // Done sends the moves of Edit as one change and waits for it; then
+    // Edit closes and the modules are read again. Leaving the page in Edit
+    // sends them too.
+    let toggle = move || {
+        if !editing.get() {
+            editing.set(true);
+            return;
+        }
+        if app.module_order_saving() {
+            return;
+        }
+        app.commit_module_order(move |sent| {
+            editing.set(false);
+            if sent {
+                app.refresh_modules();
+            }
+        });
+    };
     crate::ui::app_page()
         .page_title(move || tr("modules.title", &[]), false)
-        .on_dismiss(on_dismiss)
+        .on_dismiss(move || {
+            if editing.get() {
+                editing.set(false);
+                app.commit_module_order(|_| {});
+            }
+            on_dismiss();
+        })
         .header_right_items(move || {
             if !can_edit(app) {
                 return Vec::new();
@@ -38,14 +62,20 @@ pub fn modules_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl Into
             vec![
                 HeaderItem::new(tr(title, &[]))
                     .key(key)
-                    .on_press(move || editing.set(!editing.get())),
+                    .disabled(app.module_order_saving())
+                    .on_press(toggle),
             ]
         })
         .header_right(dynamic(move || {
             can_edit(app).then(|| {
                 let on = editing.get();
                 let title = tr(if on { "recipes.done" } else { "recipes.edit" }, &[]);
-                header_buttons([header_text(title, move || editing.set(!on))])
+                let button = if on && app.module_order_saving() {
+                    crate::ui::header_text_busy(title)
+                } else {
+                    header_text(title, toggle)
+                };
+                header_buttons([button])
             })
         }))
         // The Edit list scrolls this page near its edges.
@@ -134,11 +164,13 @@ fn on_camera(app: AppState, editing: bool) -> AnyElement {
         let note = (!app.grkit_paused() && !app.safe_mode()).then(|| tr("modules.list_note", &[]));
         browse_list(app, rows, app.modules_writable(), note)
     };
+    let saving = crate::pages::looks::order_saving_card(app.module_order_saving());
     view()
         .gap(px(ROW_GAP))
         .child(notice)
         .child(state_notice(app))
         .child(draft_notice(app))
+        .child(saving)
         .child(content)
         .child((!editing).then(|| install_section(app)).flatten())
         .into_element()

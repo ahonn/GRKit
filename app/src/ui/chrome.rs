@@ -553,6 +553,30 @@ pub fn header_text(title: String, on_press: impl Fn() + 'static) -> AnyElement {
         .into_element()
 }
 
+/// A text header button whose action runs: a spinner before its dimmed
+/// title, which takes no press until the action ends.
+pub fn header_text_busy(title: String) -> AnyElement {
+    view()
+        .flex_row()
+        .min_h(px(touch_target()))
+        .px_3()
+        .gap_2()
+        .items_center()
+        .justify_center()
+        .label(title.clone())
+        .accessibility_state(busy_state(true))
+        .child(quiet_spinner(16.0))
+        .child(
+            view().opacity(0.4).child(
+                text(title)
+                    .text_size(px(crate::ui::ty::SUBHEADLINE))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .text_color(move || theme().foreground),
+            ),
+        )
+        .into_element()
+}
+
 /// A header button that works: a spinner in its place.
 pub fn header_busy(label: String) -> AnyElement {
     view()

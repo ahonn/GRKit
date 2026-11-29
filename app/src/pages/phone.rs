@@ -62,11 +62,6 @@ pub(crate) fn phone_looks_section(app: AppState) -> Option<AnyElement> {
     if items.is_empty() {
         return None;
     }
-    let note = if app.camera_online() {
-        tr("phone.on_phone_note_online", &[])
-    } else {
-        tr("phone.on_phone_note", &[])
-    };
     // With a camera, the Local segment names the section.
     let (title, count) = if app.camera_online() {
         (String::new(), None)
@@ -79,16 +74,7 @@ pub(crate) fn phone_looks_section(app: AppState) -> Option<AnyElement> {
             }),
         )
     };
-    Some(
-        section_counted(
-            title,
-            count,
-            || false,
-            phone_look_grid(app, items),
-            Some(note),
-        )
-        .into_element(),
-    )
+    Some(section_counted(title, count, || false, phone_look_grid(app, items), None).into_element())
 }
 
 /// The Film Looks tab without a camera: the collection only. What the
@@ -174,13 +160,6 @@ pub(crate) fn phone_recipe_sections(app: AppState, expanded: Signal<bool>) -> Ve
     if items.is_empty() {
         return Vec::new();
     }
-    let note = |online: bool| {
-        if online {
-            tr("phone.on_phone_note_online", &[])
-        } else {
-            tr("phone.on_phone_note", &[])
-        }
-    };
     let Some(line) = app.camera_online().then(|| app.recipe_family()).flatten() else {
         // Without a camera, one section for each camera line.
         let mut sections = Vec::new();
@@ -189,8 +168,7 @@ pub(crate) fn phone_recipe_sections(app: AppState, expanded: Signal<bool>) -> Ve
             .into_iter()
             .filter(|line| items.iter().any(|i| i.family() == Some(*line)))
             .collect();
-        let last = shown.len().saturating_sub(1);
-        for (index, line) in shown.into_iter().enumerate() {
+        for line in shown {
             let rows = items
                 .iter()
                 .filter(|i| i.family() == Some(line))
@@ -201,7 +179,7 @@ pub(crate) fn phone_recipe_sections(app: AppState, expanded: Signal<bool>) -> Ve
                     tr("phone.on_phone_line", &[("line", &line_name(line))]),
                     || false,
                     list_section(rows),
-                    (index == last).then(|| note(false)),
+                    None,
                 )
                 .into_element(),
             );
@@ -217,7 +195,7 @@ pub(crate) fn phone_recipe_sections(app: AppState, expanded: Signal<bool>) -> Ve
                 String::new(),
                 || false,
                 list_section(mine.into_iter().map(|item| phone_recipe_row(app, item))),
-                Some(note(true)),
+                None,
             )
             .into_element(),
         );
@@ -247,7 +225,7 @@ pub(crate) fn phone_recipe_sections(app: AppState, expanded: Signal<bool>) -> Ve
                 tr("phone.other_lines", &[]),
                 || false,
                 list_section(rows),
-                Some(tr("phone.other_lines_note", &[])),
+                None,
             )
             .into_element(),
         );
@@ -277,32 +255,37 @@ pub fn phone_item_page(
     id: String,
     on_dismiss: impl Fn() + 'static,
 ) -> impl IntoElement {
-    let (ios, android, body) = (id.clone(), id.clone(), id);
-    crate::ui::photo_page(|| false)
-        .header_right_items(move || {
-            let id = ios.clone();
-            let share = id.clone();
-            crate::pages::recipe_pages::share_header_item(
-                app,
-                format!("phone:{id}"),
-                false,
-                move || app.share_phone_item(&share),
-            )
-        })
-        .header_right(dynamic(move || {
-            let id = android.clone();
-            let share = id.clone();
-            crate::pages::recipe_pages::share_header_button(
-                app,
-                format!("phone:{id}"),
-                false,
-                move || app.share_phone_item(&share),
-            )
-        }))
-        .on_dismiss(on_dismiss)
-        .child(crate::pages::recipe_pages::page_body(move || {
-            app.phone_item(&body).map(|item| item_content(app, item))
-        }))
+    let (ios, android, photo, body) = (id.clone(), id.clone(), id.clone(), id);
+    // A Look item shows its sample photo under the bar, as a Look of the
+    // camera does.
+    crate::ui::photo_page(move || {
+        app.phone_item(&photo)
+            .is_some_and(|item| item.look.is_some())
+    })
+    .header_right_items(move || {
+        let id = ios.clone();
+        let share = id.clone();
+        crate::pages::recipe_pages::share_header_item(
+            app,
+            format!("phone:{id}"),
+            false,
+            move || app.share_phone_item(&share),
+        )
+    })
+    .header_right(dynamic(move || {
+        let id = android.clone();
+        let share = id.clone();
+        crate::pages::recipe_pages::share_header_button(
+            app,
+            format!("phone:{id}"),
+            false,
+            move || app.share_phone_item(&share),
+        )
+    }))
+    .on_dismiss(on_dismiss)
+    .child(crate::pages::recipe_pages::page_body(move || {
+        app.phone_item(&body).map(|item| item_content(app, item))
+    }))
 }
 
 fn item_content(app: AppState, item: Item) -> AnyElement {

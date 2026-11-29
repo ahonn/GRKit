@@ -120,6 +120,8 @@ pub enum Route {
     /// A share that the person opened (`share::incoming_share`).
     SharedLink,
     /// An item of the collection, by ID (`domain::library`).
+    /// The cover of the Look being imported.
+    LookImportCover,
     PhoneItem(String),
     /// The cover of a Look item of the phone.
     PhoneCover(String),
@@ -220,6 +222,8 @@ pub struct AppState {
     link_state: Signal<LinkState>,
     /// Short notices at the bottom of the screen.
     toasts: crate::ui::Toasts,
+    /// The modal of a task that holds the app (`ui::hud_layer`).
+    hud: Signal<Option<crate::ui::Hud>>,
     /// How far up from the bottom of the content the Connect page's buttons
     /// reach, so notices show above them.
     connect_foot: Signal<f32>,
@@ -318,6 +322,7 @@ impl AppState {
             health: stored(RefCell::new(LinkHealth::default())),
             link_state: signal(LinkState::Idle),
             toasts: crate::ui::Toasts::new(),
+            hud: signal(None),
             connect_foot: signal(0.0),
             name_draft: signal(None),
             return_tab: signal(None),
@@ -555,6 +560,42 @@ impl AppState {
     /// Show a short notice; it outlives the page that asks for it.
     pub fn show_toast(self, message: String) {
         self.root.run(|| self.toasts.show(message));
+    }
+
+    /// The modal of the task that holds the app, if one runs.
+    pub fn hud(self) -> Option<crate::ui::Hud> {
+        self.hud.get()
+    }
+
+    /// Hold the app with a modal that says `title`, until `hide_hud`.
+    pub fn show_hud(self, title: String) {
+        self.hud.set(Some(crate::ui::Hud {
+            title,
+            progress: None,
+            cancel: None,
+        }));
+    }
+
+    /// As `show_hud`, with a button that stops the task.
+    pub fn show_hud_cancellable(self, title: String, cancel: String, action: impl Fn() + 'static) {
+        self.hud.set(Some(crate::ui::Hud {
+            title,
+            progress: None,
+            cancel: Some((cancel, std::rc::Rc::new(action))),
+        }));
+    }
+
+    /// The progress of the task that the modal shows, from 0 to 1.
+    pub fn set_hud_progress(self, progress: f32) {
+        self.hud.update(|hud| {
+            if let Some(hud) = hud {
+                hud.progress = Some(progress);
+            }
+        });
+    }
+
+    pub fn hide_hud(self) {
+        self.hud.set(None);
     }
 
     /// Show a short notice with one action, such as Undo.

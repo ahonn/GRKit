@@ -66,6 +66,13 @@ pub struct ModulesStore {
     /// The state from before a change that shows at once, until it settles.
     rollback: Stored<Option<ModulesState>>,
     pub(crate) editing: Signal<bool>,
+    /// The order or layout that Edit made, sent on Done
+    /// (`commit_module_order`), with the state from before Edit moved it.
+    ordered: Signal<Option<(ModulesState, Change)>>,
+    /// Done sent the order, and the camera has not answered yet.
+    order_saving: Signal<bool>,
+    /// What runs when the order that Done sent settles.
+    order_done: Stored<Option<OrderDone>>,
     /// The modules to add and remove with the next update.
     draft: Signal<ModuleDraft>,
 }
@@ -86,6 +93,9 @@ impl ModulesStore {
             changes: stored(0),
             rollback: stored(None),
             editing: signal(false),
+            ordered: signal(None),
+            order_saving: signal(false),
+            order_done: stored(None),
             draft: signal(ModuleDraft::default()),
         }
     }
@@ -97,7 +107,12 @@ impl Default for ModulesStore {
     }
 }
 
+/// What runs when an order that Done sent settles, with whether a change
+/// went to the camera.
+type OrderDone = Box<dyn FnOnce(bool)>;
+
 /// A change to send to the camera.
+#[derive(Clone, Debug, PartialEq)]
 enum Change {
     Patch(String, ModulePatch),
     Order(Vec<String>),
@@ -355,6 +370,9 @@ impl AppState {
         self.modules.writable.set(false);
         self.modules.boot_id.set(None);
         self.modules.editing.set(false);
+        self.modules.ordered.set(None);
+        self.modules.order_saving.set(false);
+        self.modules.order_done.with(|slot| *slot = None);
         // A change the lost link cut off: the next read says what the camera
         // kept.
         if let Some(before) = self.modules.rollback.with(Option::take) {
@@ -411,6 +429,11 @@ impl AppState {
 
     fn finish_module_change(self, before: ModulesState, answer: Result<ModulesState, LookError>) {
         self.modules.rollback.with(|slot| *slot = None);
+        // Done waits for the order it sent.
+        if let Some(done) = self.modules.order_done.with(Option::take) {
+            self.modules.order_saving.set(false);
+            done(true);
+        }
         let (state, error) = settle(before, answer);
         if error.is_none()
             && let Some((camera, language)) = self.modules.owner.get()
@@ -788,11 +811,64 @@ impl AppState {
         }
         let ids = state.moved_ids(from, to);
         let shown = state.with_order(&ids);
-        self.send_module_change(
-            (String::new(), ModulePart::Order),
-            Change::Order(ids),
-            Some(shown),
-        );
+        self.hold_order(state, shown, Change::Order(ids));
+    }
+
+    /// Show the order that Edit made at once, and keep it for Done: one
+    /// request for all the moves of a visit to Edit.
+    fn hold_order(self, state: ModulesState, shown: ModulesState, change: Change) {
+        let before = self
+            .modules
+            .ordered
+            .get()
+            .map_or(state, |(before, _)| before);
+        self.modules.ordered.set(Some((before, change)));
+        self.modules.state.set(Some(shown));
+    }
+
+    /// Done in Edit: send the order or layout that Edit made. Done during
+    /// another change sends it after that change. `done` runs when the
+    /// camera answered, with whether a change went to it.
+    pub fn commit_module_order(self, done: impl FnOnce(bool) + 'static) {
+        self.commit_module_order_then(Box::new(done));
+    }
+
+    fn commit_module_order_then(self, done: OrderDone) {
+        let Some((before, change)) = self.modules.ordered.get() else {
+            done(false);
+            return;
+        };
+        self.modules.order_saving.set(true);
+        if self.modules.busy.with(Option::is_some) {
+            self.run(async move {
+                while self.modules.busy.with(Option::is_some) {
+                    timer(std::time::Duration::from_millis(100)).await;
+                }
+                self.commit_module_order_then(done);
+            });
+            return;
+        }
+        self.modules.ordered.set(None);
+        let Some(shown) = self.modules.state.get() else {
+            self.modules.order_saving.set(false);
+            done(false);
+            return;
+        };
+        // The change goes from the state before Edit, so that a refused
+        // one goes back to it; the list keeps showing the new order.
+        self.modules.state.set(Some(before));
+        if !self.modules_writable() {
+            self.modules.order_saving.set(false);
+            done(false);
+            return;
+        }
+        self.modules.order_done.with(|slot| *slot = Some(done));
+        self.send_module_change((String::new(), ModulePart::Order), change, Some(shown));
+    }
+
+    /// Done sent the order or layout, and the camera has not answered yet.
+    pub fn module_order_saving(self) -> bool {
+        self.modules.order_saving.get()
     }
 
     /// The layout of ADJ, from a GRKit that takes a whole layout.
@@ -828,11 +904,7 @@ impl AppState {
             return;
         };
         let shown = state.with_layout(&layout);
-        self.send_module_change(
-            (String::new(), ModulePart::Order),
-            Change::Layout(layout),
-            Some(shown),
-        );
+        self.hold_order(state, shown, Change::Layout(layout));
     }
 }
 

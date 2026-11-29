@@ -54,10 +54,12 @@ mod cards;
 pub use cards::{FeatureCard, NoticeCard, feature_card, notice_card};
 
 #[allow(dead_code)]
+mod hud;
 mod reorder;
 #[allow(unused_imports)]
+pub use hud::{Hud, hud_layer};
 pub use reorder::{
-    HandleDrag, RowGestures, ScrollFollow, check_circle, drag_handle, following, list, reorder_list,
+    RowGestures, ScrollFollow, check_circle, drag_handle, following, list, reorder_list,
 };
 
 mod system;

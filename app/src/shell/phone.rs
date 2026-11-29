@@ -87,7 +87,8 @@ pub fn shell(app: AppState) -> impl IntoElement {
     };
     let stacks = stacks
         .relative()
-        .child(crate::ui::toast_layer(app.toasts(), lift));
+        .child(crate::ui::toast_layer(app.toasts(), lift))
+        .child(crate::ui::hud_layer(move || app.hud()));
     let online = computed({
         let app = app.clone();
         move || app.camera_online()
@@ -161,6 +162,7 @@ fn pushed(app: AppState, tab: Tab, depth: usize, route: Route) -> AnyElement {
         Route::ReleaseHistory => release_history_page(app, back).into_element(),
         Route::LookDetail(id) => look_page(app, id, back).into_element(),
         Route::LookCover(id) => cover_page(app, CoverTarget::Look(id), back).into_element(),
+        Route::LookImportCover => cover_page(app, CoverTarget::Import, back).into_element(),
         Route::PhoneCover(id) => cover_page(app, CoverTarget::Phone(id), back).into_element(),
         Route::LookAdd => add_page(app, back).into_element(),
         Route::LookImport => import_page(app, back).into_element(),

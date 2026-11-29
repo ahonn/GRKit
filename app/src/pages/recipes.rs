@@ -22,6 +22,20 @@ use crate::ui::{
     token,
 };
 
+/// Done in Edit: the moves go to the camera as one order. Done waits while
+/// the camera takes it; then Edit closes and the recipes are read again.
+fn finish_sort(app: AppState, editing: Signal<bool>) {
+    if app.recipe_order_saving() {
+        return;
+    }
+    app.commit_recipe_order(move |sent| {
+        editing.set(false);
+        if sent {
+            app.refresh_recipes();
+        }
+    });
+}
+
 pub fn recipes_root(app: AppState) -> impl IntoElement {
     // Edit shows the checks and the handles; Browse opens and applies.
     let editing = signal(false);
@@ -41,11 +55,8 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
                 return vec![
                     HeaderItem::new(tr("recipes.done", &[]))
                         .key("done")
-                        .on_press(move || {
-                            editing.set(false);
-                            // The moves of Edit go to the camera as one order.
-                            app.commit_recipe_order();
-                        }),
+                        .disabled(app.recipe_order_saving())
+                        .on_press(move || finish_sort(app, editing)),
                 ];
             }
             let mut items = vec![
@@ -64,9 +75,10 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
                 crate::pages::looks::edit_add_buttons(
                     editing,
                     can_edit(app),
+                    app.recipe_order_saving(),
                     tr("recipes.add_title", &[]),
                     move || app.open_recipe_presets(),
-                    move || app.commit_recipe_order(),
+                    move || finish_sort(app, editing),
                 )
             })
         }))
@@ -88,6 +100,9 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
                             .pt_4()
                             .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                             .gap(px(ROW_GAP))
+                            .child(dynamic(move || {
+                                crate::pages::looks::order_saving_card(app.recipe_order_saving())
+                            }))
                             .child(dynamic(move || {
                                 on_camera(app, editing.get(), expanded, part)
                             })),
@@ -219,12 +234,7 @@ fn on_camera(
                 )
                 .into_element()
             };
-            section(
-                tr("recipes.off", &[]),
-                || false,
-                rows,
-                (mode == RowMode::Edit).then(|| tr("recipes.off_edit_note", &[])),
-            )
+            section(tr("recipes.off", &[]), || false, rows, None)
         }))
         .child((snapshot.unreadable > 0).then(|| newer_app_row(snapshot.unreadable)))
         .into_element()

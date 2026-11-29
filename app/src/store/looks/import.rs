@@ -13,6 +13,7 @@ use crate::domain::{
     valid_name,
 };
 use crate::store::{AppState, Route, Tab};
+use crate::strings::tr;
 
 /// A Look being made from a file on the phone. The page is a form, as the
 /// site's: nothing converts until Import, which shows its progress and then
@@ -163,6 +164,7 @@ impl AppState {
                                 draft.progress = Some(fraction);
                             }
                         });
+                        self.set_hud_progress(fraction);
                     }
                 });
                 let input = draft.input;
@@ -201,6 +203,7 @@ impl AppState {
                                 draft.converted = Some((imported.input, imported.grade));
                             }
                         });
+                        self.hide_hud();
                     }
                     Some(Err(error)) => {
                         log::warn!("Import failed: {error:#}");
@@ -213,6 +216,7 @@ impl AppState {
     }
 
     fn fail_draft(self, error: LookError) {
+        self.hide_hud();
         self.looks.draft.update(|draft| {
             if let Some(draft) = draft {
                 draft.progress = None;
@@ -258,6 +262,7 @@ impl AppState {
     }
 
     /// Import: convert the file with the form's input, then show the result.
+    /// A modal holds the app meanwhile, with the progress and a way to stop.
     pub fn run_import(self) {
         let Some(draft) = self.looks.draft.get() else {
             return;
@@ -279,7 +284,36 @@ impl AppState {
                 draft.error = None;
             }
         });
+        self.show_hud_cancellable(
+            tr(
+                "looks.import_progress_title",
+                &[("name", draft.name.trim())],
+            ),
+            tr("looks.cancel", &[]),
+            move || self.stop_import(),
+        );
+        self.set_hud_progress(0.0);
         self.convert_import(run);
+    }
+
+    /// Stop the Import under way: its result is dropped, and the form
+    /// stays as it was.
+    pub fn stop_import(self) {
+        self.hide_hud();
+        self.looks.draft.update(|draft| {
+            if let Some(draft) = draft {
+                // A later run number drops the result of this one.
+                draft.run += 1;
+                draft.progress = None;
+            }
+        });
+    }
+
+    /// Close the pages above the import page.
+    pub fn back_to_import(self) {
+        if let Some(depth) = self.import_depth() {
+            self.pop_to(Tab::Looks, depth + 1);
+        }
     }
 
     /// Send the converted Look to the camera.
@@ -367,6 +401,13 @@ impl AppState {
     }
 
     pub fn discard_import(self) {
+        if self
+            .looks
+            .draft
+            .with(|d| d.as_ref().is_some_and(|d| d.progress.is_some()))
+        {
+            self.hide_hud();
+        }
         self.looks.draft.set(None);
         self.looks.draft_grf.with(|g| *g.borrow_mut() = None);
         self.looks.draft_source.with(|s| *s.borrow_mut() = None);
@@ -376,6 +417,17 @@ impl AppState {
 /// Demo screens (`dev::screens`).
 #[cfg(demo)]
 impl AppState {
+    /// The import form while Import runs at `progress`, in its modal.
+    pub(crate) fn seed_import_running(self, progress: f32) {
+        self.seed_import_draft(None, Some(progress));
+        self.show_hud_cancellable(
+            tr("looks.import_progress_title", &[("name", "Kodak Gold 200")]),
+            tr("looks.cancel", &[]),
+            move || self.stop_import(),
+        );
+        self.set_hud_progress(progress);
+    }
+
     /// The import form after Import failed: the file is no LUT.
     pub(crate) fn seed_import_failed(self) {
         self.seed_import_draft(None, None);

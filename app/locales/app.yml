@@ -991,12 +991,6 @@ looks.send:
   zh-Hant: "放到相機上"
   ja: "カメラに入れる"
   ko: "카메라에 넣기"
-looks.sending:
-  en: Sending…
-  zh-Hans: 正在发送…
-  zh-Hant: "正在傳送…"
-  ja: "送信中…"
-  ko: "전송하는 중…"
 looks.error.lost_title:
   en: Camera Disconnected
   zh-Hans: 相机已断开
@@ -1273,12 +1267,6 @@ looks.camera_full_body:
   zh-Hant: "把不常用的移出相機，就能放新的。"
   ja: "あまり使わないものをカメラから外すと、新しいものを入れられます。"
   ko: "자주 쓰지 않는 것을 카메라에서 빼면 새 필름 룩을 넣을 수 있습니다."
-looks.stored_note:
-  en: "The camera doesn’t load these film looks."
-  zh-Hans: "相机不加载这些胶片风格。"
-  zh-Hant: "相機不載入這些底片風格。"
-  ja: "カメラはこれらのフィルムルックを読み込みません。"
-  ko: "카메라는 이 필름 룩을 불러오지 않습니다."
 looks.stored_subtitle:
   en: "On the Card · Not on the Camera"
   zh-Hans: "存储卡 · 不在相机上"
@@ -3890,6 +3878,12 @@ modules.show_named:
   zh-Hant: "顯示 %{name}"
   ja: "%{name} を表示"
   ko: "%{name} 표시"
+modules.order_saving:
+  en: "Saving the order…"
+  zh-Hans: "正在保存顺序…"
+  zh-Hant: "正在儲存順序…"
+  ja: "順序を保存しています…"
+  ko: "순서를 저장하는 중…"
 modules.title:
   en: "Modules"
   zh-Hans: "模块"
@@ -3897,12 +3891,6 @@ modules.title:
   ja: "モジュール"
   ko: "모듈"
 
-looks.off_edit_note:
-  en: "A checked film look goes to the end of the menu."
-  zh-Hans: "勾选后排在菜单最后。"
-  zh-Hant: "勾選後排在選單最後。"
-  ja: "チェックするとメニューの最後に入ります。"
-  ko: "선택하면 메뉴 맨 뒤에 들어갑니다."
 looks.restart_now:
   en: "Restart Camera"
   zh-Hans: "重启相机"
@@ -3957,12 +3945,6 @@ recipes.done:
   zh-Hant: "完成"
   ja: "完了"
   ko: "완료"
-recipes.off_edit_note:
-  en: "A checked recipe goes to the end of the menu."
-  zh-Hans: "勾选后排在菜单最后。"
-  zh-Hant: "勾選後排在選單最後。"
-  ja: "チェックするとメニューの最後に入ります。"
-  ko: "선택하면 메뉴 맨 뒤에 들어갑니다."
 recipes.apply_short:
   en: "Apply"
   zh-Hans: "应用"
@@ -4383,6 +4365,18 @@ looks.unlock_title_gr2:
   zh-Hant: "解鎖 GR II 效果"
   ja: "GR II のエフェクトを解除"
   ko: "GR II 효과 잠금 해제"
+share.preparing:
+  en: "Preparing to Share…"
+  zh-Hans: "正在准备分享…"
+  zh-Hant: "正在準備分享…"
+  ja: "共有の準備中…"
+  ko: "공유 준비 중…"
+share.opening:
+  en: "Opening the Share…"
+  zh-Hans: "正在打开分享…"
+  zh-Hant: "正在開啟分享…"
+  ja: "共有を開いています…"
+  ko: "공유를 여는 중…"
 share.button:
   en: "Share"
   zh-Hans: "分享"
@@ -4677,18 +4671,6 @@ phone.on_phone_line:
   zh-Hant: "本機 · %{line}"
   ja: "ローカル · %{line}"
   ko: "로컬 · %{line}"
-phone.on_phone_note:
-  en: "Kept on this phone. Deleting the app deletes them too."
-  zh-Hans: "存在这台手机上，删除 App 时会一起删除。"
-  zh-Hant: "存在這台手機上，刪除 App 時會一起刪除。"
-  ja: "このスマホに保存されています。アプリを削除すると一緒に削除されます。"
-  ko: "이 휴대폰에 저장되어 있습니다. 앱을 삭제하면 함께 삭제됩니다."
-phone.on_phone_note_online:
-  en: "Open one to put it on the camera."
-  zh-Hans: "点开可以放到相机上。"
-  zh-Hant: "點開可以放到相機上。"
-  ja: "開くとカメラに入れられます。"
-  ko: "열어서 카메라에 넣을 수 있습니다."
 phone.on_camera:
   en: "On the camera"
   zh-Hans: "在相机上"
@@ -4713,12 +4695,6 @@ phone.other_lines:
   zh-Hant: "其他相機"
   ja: "ほかのカメラ"
   ko: "다른 카메라"
-phone.other_lines_note:
-  en: "Recipes for other camera lines. This camera can't use them."
-  zh-Hans: "其他机型的配方，这台相机用不了。"
-  zh-Hant: "其他機型的配方，這台相機用不了。"
-  ja: "ほかの機種のレシピです。このカメラでは使えません。"
-  ko: "다른 기종의 레시피입니다. 이 카메라에서는 쓸 수 없습니다."
 phone.looks_empty_title:
   en: "No Local Film Looks"
   zh-Hans: "本地还没有胶片风格"

@@ -85,6 +85,8 @@ pub struct LooksStore {
     /// The order of the camera's Looks that Edit made, sent on Done
     /// (`commit_look_order`): one request for all the moves of a visit.
     order: Signal<Option<Vec<String>>>,
+    /// Done sent the order, and the camera has not answered yet.
+    order_saving: Signal<bool>,
     draft_grf: Stored<RefCell<Option<Vec<u8>>>>,
     /// The file of the draft, kept to convert again with another input.
     draft_source: Stored<RefCell<Option<Vec<u8>>>>,
@@ -119,6 +121,7 @@ impl LooksStore {
             base_gamma: stored(RefCell::new(None)),
             draft: signal(None),
             order: signal(None),
+            order_saving: signal(false),
             draft_grf: stored(RefCell::new(None)),
             draft_source: stored(RefCell::new(None)),
             previews: signal(BTreeMap::new()),
@@ -566,11 +569,23 @@ impl AppState {
     }
 
     /// Done in Edit: send the order that Edit made, once, when it differs
-    /// from the camera's. A refused order leaves the camera's.
-    pub fn commit_look_order(self) {
+    /// from the camera's. A refused order leaves the camera's. `done` runs
+    /// when the camera answered, with whether an order went to it.
+    pub fn commit_look_order(self, done: impl FnOnce(bool) + 'static) {
+        self.commit_look_order_then(Box::new(done));
+    }
+
+    /// Done sent the order, and the camera has not answered yet.
+    pub fn look_order_saving(self) -> bool {
+        self.looks.order_saving.get()
+    }
+
+    fn commit_look_order_then(self, done: Box<dyn FnOnce(bool)>) {
         let Some(ids) = self.looks.order.get() else {
+            done(false);
             return;
         };
+        self.looks.order_saving.set(true);
         // Done may come while another change runs: the order goes after
         // it, and the list keeps showing it meanwhile.
         if self.looks.busy.with(Option::is_some) {
@@ -578,16 +593,22 @@ impl AppState {
                 while self.looks.busy.with(Option::is_some) {
                     timer(ORDER_WAIT).await;
                 }
-                self.commit_look_order();
+                self.commit_look_order_then(done);
             });
             return;
         }
         self.looks.order.set(None);
+        let finish = move |app: AppState, sent: bool| {
+            app.looks.order_saving.set(false);
+            done(sent);
+        };
         let Some(snapshot) = self.looks.snapshot.get() else {
+            finish(self, false);
             return;
         };
         let saved: Vec<String> = snapshot.looks.iter().map(|look| look.id.clone()).collect();
         if saved == ids {
+            finish(self, false);
             return;
         }
         let sort = move |app: AppState, order: &[String]| {
@@ -610,6 +631,7 @@ impl AppState {
                 if !ok {
                     sort(app, &saved);
                 }
+                finish(app, true);
             },
         );
     }
@@ -630,6 +652,7 @@ impl AppState {
         }
         store.snapshot.set(None);
         store.order.set(None);
+        store.order_saving.set(false);
         store.error.set(None);
         store.blocked.set(None);
         store.busy.set(None);

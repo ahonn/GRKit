@@ -65,6 +65,8 @@ pub struct CameraSettingsStore {
     picture_busy: Signal<bool>,
     /// The picture went to the camera in this visit of the page.
     picture_sent: Signal<bool>,
+    /// The picture is being read from the camera.
+    picture_loading: Signal<bool>,
 }
 
 impl CameraSettingsStore {
@@ -79,6 +81,7 @@ impl CameraSettingsStore {
             picture_reading: signal(false),
             picture_busy: signal(false),
             picture_sent: signal(false),
+            picture_loading: signal(false),
         }
     }
 }
@@ -166,6 +169,12 @@ impl AppState {
         self.camera_settings.picture_busy.set(false);
     }
 
+    /// The picture is being read from the camera, which sends the card's
+    /// JPEG.
+    pub fn shutdown_picture_loading(self) -> bool {
+        self.camera_settings.picture_loading.get()
+    }
+
     pub fn shutdown_picture(self) -> PictureRead {
         self.camera_settings.picture.get()
     }
@@ -200,6 +209,7 @@ impl AppState {
         }
         let generation = self.connect_generation.get();
         let api = self.api();
+        self.camera_settings.picture_loading.set(true);
         self.run(async move {
             let read = match api.shutdown_picture_writable().await {
                 Ok(false) => Ok(PictureRead::Unsupported),
@@ -211,6 +221,7 @@ impl AppState {
                 }),
                 Err(error) => Err(error),
             };
+            self.camera_settings.picture_loading.set(false);
             if self.connect_generation.get() != generation {
                 return;
             }

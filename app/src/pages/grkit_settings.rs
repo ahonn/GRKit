@@ -402,6 +402,13 @@ fn picture_preview(app: AppState, frame: Signal<f32>) -> Option<AnyElement> {
     let content = match app.shutdown_picture() {
         PictureRead::Picture(uri) if custom => picture_image(uri),
         PictureRead::Picture(_) | PictureRead::None => default_picture(),
+        // The camera is sending its picture: the frame waits for it.
+        PictureRead::Unknown if app.shutdown_picture_loading() => view()
+            .size_full()
+            .items_center()
+            .justify_center()
+            .child(crate::ui::quiet_spinner(24.0))
+            .into_element(),
         PictureRead::Unknown | PictureRead::Unsupported => return None,
     };
     Some(screen_frame(app, frame, content))

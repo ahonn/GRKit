@@ -1,11 +1,11 @@
 //! Pages pushed from the Looks tab: one Look, import.
 //! The cover editor is in `cover_editor`.
 
-use nsh_base::{alert_dialog, input, theme};
+use nsh_base::{alert_dialog, input};
 use nsh_core::element::ImageSrc;
+use nsh_core::element::header::HeaderItem;
 use nsh_core::prelude::*;
 
-use crate::pages::cover_editor::{FilmBinding, cover_form};
 use crate::ui::ty::text;
 
 use grkit_core::{color::Encoding, cover::Cover, fit::Grade};
@@ -442,6 +442,7 @@ pub(crate) fn header_button(
     view()
         .min_h(px(44.0))
         .px_2()
+        .items_center()
         .justify_center()
         .role(AccessibilityRole::Button)
         .label(title.clone())
@@ -528,7 +529,28 @@ pub fn import_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoE
     crate::ui::app_page()
         .page_title(move || tr("looks.new_title", &[]), false)
         // Import starts the work, as Save does on the cover page; the result
-        // offers another import.
+        // offers another import. iOS shows them in its own bar.
+        .header_right_items(move || {
+            let Some(draft) = app.import_draft() else {
+                return Vec::new();
+            };
+            if draft.converted.is_none() {
+                return vec![
+                    HeaderItem::new(tr("looks.import", &[]))
+                        .key("import")
+                        .disabled(!app.import_ready())
+                        .on_press(move || app.run_import()),
+                ];
+            }
+            if draft.sending {
+                return Vec::new();
+            }
+            vec![
+                HeaderItem::new(tr("looks.import_again", &[]))
+                    .key("again")
+                    .on_press(move || app.begin_import()),
+            ]
+        })
         .header_right(dynamic(move || {
             let draft = app.import_draft()?;
             if draft.converted.is_none() {
@@ -554,143 +576,115 @@ pub fn import_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoE
             app.discard_import();
             on_dismiss();
         })
-        .child(dynamic(move || import_content(app)))
+        .child(import_content(app))
 }
 
-fn import_content(app: AppState) -> AnyElement {
-    let Some(draft) = app.import_draft() else {
-        return view()
-            .flex_1()
-            .bg(move || token("list-background"))
-            .into_element();
-    };
-    if draft.converted.is_some() {
-        return import_result(app, draft).into_element();
-    }
-    import_form(app, draft).into_element()
+/// The form, or the result once Import made the Look. The page is made
+/// again only when that changes or another file comes: a change of the
+/// form (its name, input or cover) keeps the page, and where it scrolled.
+fn import_content(app: AppState) -> impl IntoElement {
+    let stage = computed(move || {
+        app.import_draft()
+            .map(|draft| (draft.file_name, draft.converted.is_some()))
+    });
+    dynamic(move || {
+        let Some((_, converted)) = stage.get() else {
+            return view()
+                .flex_1()
+                .bg(move || token("list-background"))
+                .into_element();
+        };
+        let Some(draft) = untracked(|| app.import_draft()) else {
+            return view().into_element();
+        };
+        if converted {
+            return import_result(app, draft).into_element();
+        }
+        import_form(app, draft).into_element()
+    })
 }
 
 /// The form of the new Look, in the order of the site's: the file and its
-/// LUT input, the name, then the cover, which is the cover editor's form.
-/// While Import runs, its progress shows above the form, which waits.
+/// LUT input, the name, then the cover, which opens the cover editor of the
+/// Look page. Import runs in a modal (`AppState::run_import`).
 fn import_form(app: AppState, draft: ImportDraft) -> impl IntoElement {
-    let busy = draft.progress.is_some();
     let name = signal(draft.name.clone());
     let preset = draft.preset();
-    let file = list_row(tr("looks.import_file", &[])).value(draft.file_name.clone());
-    let mut rows = vec![if busy {
-        file
-    } else {
-        file.page(move || app.begin_import())
-    }];
-    if !preset {
-        let value = match draft.input {
-            Some(input) => input_name(input, false),
-            None => tr("looks.input_auto_plain", &[]),
-        };
-        let row = list_row(tr("looks.input", &[])).value(value);
-        rows.push(if busy {
-            row
-        } else {
-            row.page(move || choose_input(app))
-        });
-    }
-    let mut lut = list_section(rows).header(tr("looks.lut_section", &[]));
-    if !preset {
-        lut = lut.footer(tr(
-            match draft.input {
-                Some(input) if !input.is_display() => "looks.input_log_note",
-                _ => "looks.input_note",
-            },
-            &[],
-        ));
-    }
-    let cover = FilmBinding::new(
-        move || match app.import_cover()? {
-            Cover::Film(film) => Some(film),
-            Cover::Label(_) => None,
-        },
-        move |film| app.set_import_cover(Some(Cover::Film(film))),
-    );
-    let header = |key: &'static str| list_note(tr(key, &[])).role(AccessibilityRole::Header);
-    let form = view()
-        .gap(px(22.0))
-        .opacity(if busy { 0.4 } else { 1.0 })
-        .pointer_events(if busy {
-            PointerEvents::None
-        } else {
-            PointerEvents::Auto
-        })
-        .child(
-            view()
-                .gap_2()
-                .child(lut)
-                .child(list_note(tr("looks.import_fit_note", &[]))),
-        )
-        .child(
-            view()
-                .gap_2()
-                .child(name_field(
-                    tr("looks.name", &[]),
-                    name,
-                    move |value| {
-                        name.set(value.clone());
-                        app.set_import_name(value);
-                    },
+    let lut = dynamic(move || {
+        let draft = app.import_draft()?;
+        let mut rows = vec![
+            list_row(tr("looks.import_file", &[]))
+                .value(draft.file_name.clone())
+                .page(move || app.begin_import()),
+        ];
+        if !preset {
+            let value = match draft.input {
+                Some(input) => input_name(input, false),
+                None => tr("looks.input_auto_plain", &[]),
+            };
+            rows.push(
+                list_row(tr("looks.input", &[]))
+                    .value(value)
+                    .page(move || choose_input(app)),
+            );
+        }
+        let mut lut = list_section(rows).header(tr("looks.lut_section", &[]));
+        if !preset {
+            lut = lut.footer(tr(
+                match draft.input {
+                    Some(input) if !input.is_display() => "looks.input_log_note",
+                    _ => "looks.input_note",
+                },
+                &[],
+            ));
+        }
+        Some(lut)
+    });
+    let cover = list_row(tr("looks.cover", &[]))
+        .trailing(dynamic(move || {
+            app.import_cover()
+                .map(|cover| cover_thumb(&cover, SMALL_COVER, false))
+        }))
+        .page(move || app.push(Route::LookImportCover));
+    let error = dynamic(move || {
+        let (title, body) = app.import_draft()?.error?.keys();
+        Some(
+            notice_card(tr(title, &[]))
+                .subtitle(tr(body, &[]))
+                .action(button(
+                    tr("looks.retry", &[]),
+                    ButtonKind::Tinted,
+                    ButtonSize::Small,
                     move || app.run_import(),
-                ))
-                .child(list_note(tr("looks.name_note", &[]))),
+                )),
         )
-        .child(
-            view()
-                .gap_2()
-                .child(header("looks.cover"))
-                .child(cover_form(cover)),
-        );
-    let error = draft.error.clone().map(|error| {
-        let (title, body) = error.keys();
-        notice_card(tr(title, &[]))
-            .subtitle(tr(body, &[]))
-            .action(button(
-                tr("looks.retry", &[]),
-                ButtonKind::Tinted,
-                ButtonSize::Small,
-                move || app.run_import(),
-            ))
     });
     base_scroll(
         view()
             .gap(px(22.0))
-            .child(
-                draft
-                    .progress
-                    .map(|value| import_progress(draft.name.trim(), value)),
-            )
             .child(error)
-            .child(form),
+            .child(
+                view()
+                    .gap_2()
+                    .child(lut)
+                    .child(list_note(tr("looks.import_fit_note", &[]))),
+            )
+            .child(
+                view()
+                    .gap_2()
+                    .child(name_field(
+                        tr("looks.name", &[]),
+                        name,
+                        move |value| {
+                            name.set(value.clone());
+                            app.set_import_name(value);
+                        },
+                        move || app.run_import(),
+                    ))
+                    .child(list_note(tr("looks.name_note", &[]))),
+            )
+            .child(list_section([cover]).footer(tr("looks.cover_note", &[]))),
     )
-}
-
-/// Import under way: the name, a bar with the percentage, and what leaving
-/// does.
-fn import_progress(name: &str, value: f32) -> impl IntoElement {
-    view()
-        .gap(px(10.0))
-        .px_4()
-        .py(px(14.0))
-        .rounded(px(crate::ui::SECTION_RADIUS))
-        .bg(move || token("list-card"))
-        .child(
-            text(tr("looks.import_progress_title", &[("name", name)]))
-                .text_size(px(crate::ui::ty::HEADLINE))
-                .font_weight(FontWeight::SEMIBOLD),
-        )
-        .child(crate::ui::progress_bar(value, tr("looks.import", &[])))
-        .child(
-            text(tr("looks.import_progress_note", &[]))
-                .text_size(px(crate::ui::ty::FOOTNOTE))
-                .text_color(move || theme().muted_foreground),
-        )
 }
 
 /// Choose the LUT input in an action sheet.
@@ -767,19 +761,13 @@ fn import_result(app: AppState, draft: ImportDraft) -> impl IntoElement {
                 .pb(px(TAB_BAR_CLEARANCE + 20.0))
                 .child(online.then(|| {
                     button(
-                        tr(
-                            if sending {
-                                "looks.sending"
-                            } else {
-                                "looks.send"
-                            },
-                            &[],
-                        ),
+                        tr("looks.send", &[]),
                         ButtonKind::Primary,
                         ButtonSize::Large,
                         move || app.send_import(),
                     )
-                    .enabled(!sending && !saving)
+                    .enabled(!saving)
+                    .loading(sending)
                 }))
                 .child(
                     button(

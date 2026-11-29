@@ -244,8 +244,6 @@ pub fn reorder_list(
                 None => offset(),
             };
             let gestures = movable.then(|| RowGestures {
-                long_press: Box::new(|| {}),
-                release: None,
                 handle: Some(HandleDrag {
                     grant: Box::new(move |y| {
                         start.set(y);
@@ -284,9 +282,12 @@ pub fn reorder_list(
                 .translate_y(move || px(if lifted() { lifted_y() } else { shift() }))
                 .transition_transform()
                 // A held row moves with the finger at once; it eases into
-                // its gap, as the rows that make room do.
+                // its gap, as the rows that make room do. Without a drag
+                // nothing eases: the list made again in the new order
+                // reuses these views, which must not slide back from the
+                // places that the drag gave them.
                 .duration(move || {
-                    if lifted() && settling.get().is_none() {
+                    if dragging.get().is_none() || (lifted() && settling.get().is_none()) {
                         0.0_f32
                     } else {
                         SETTLE.as_millis() as f32
@@ -333,12 +334,8 @@ pub fn reorder_list(
     list(rows)
 }
 
-/// What a held row does: lift it for a drag, or open its menu, and what
-/// letting go does.
+/// What a held row does in Edit: its handle's drag moves the row.
 pub struct RowGestures {
-    pub long_press: Box<dyn Fn()>,
-    pub release: Option<Box<dyn Fn()>>,
-    /// The drag of a row's handle in Edit, which moves the row.
     pub handle: Option<HandleDrag>,
 }
 

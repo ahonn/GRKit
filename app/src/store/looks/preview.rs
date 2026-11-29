@@ -27,6 +27,19 @@ impl AppState {
         self.preview(key, item.id.clone(), Source::Phone { grf })
     }
 
+    /// The sample photo with the Look of a share or of a phone item, by the
+    /// digest of its file, as [`Self::phone_preview`].
+    pub fn shared_preview(self, look: &grkit_core::share::SharedLook) -> Option<String> {
+        let key = grkit_core::packaging::sha256(&look.grf);
+        self.preview(
+            key.clone(),
+            key,
+            Source::Phone {
+                grf: look.grf.clone(),
+            },
+        )
+    }
+
     /// The sample photo with an official Look of the catalog, for the Add
     /// page, as [`Self::look_preview`].
     pub fn catalog_preview(self, item: &CatalogItem) -> Option<String> {

@@ -330,7 +330,14 @@ fn recipe_content(app: AppState, item: RecipeItem) -> impl IntoElement {
     if hidden {
         shown.push(list_row(tr("recipes.in_adj", &[])).value(tr("recipes.hidden", &[])));
     }
-    shown.push(list_row(tr("recipes.rename", &[])).press(move || app.ask_rename_recipe(id)));
+    // The camera takes the name a moment later: the row says so meanwhile.
+    let renaming = app.recipe_working(&key, RecipeAction::Rename);
+    let rename = list_row(tr("recipes.rename", &[])).busy(renaming);
+    shown.push(if editable && !renaming {
+        rename.press(move || app.ask_rename_recipe(id))
+    } else {
+        rename
+    });
     let mut shown = list_section(shown);
     if hidden {
         shown = shown.footer(tr("recipes.hidden_note", &[]));
@@ -677,7 +684,8 @@ fn preset_content(app: AppState, preset: PresetItem) -> impl IntoElement {
 /// person, or an imported Film Look. The page shows no author: a share names
 /// nobody.
 pub fn shared_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoElement {
-    crate::ui::photo_page(|| false)
+    // A shared Look shows its sample photo under the bar.
+    crate::ui::photo_page(move || matches!(app.incoming_share(), Some(Shared::Look(_))))
         .on_dismiss(move || {
             app.close_share();
             on_dismiss();
@@ -982,15 +990,15 @@ fn shared_look(
         tr("share.put_on_camera", &[]),
         tr("looks.move_to_camera_note", &[]),
     ));
-    view()
-        .child(page_top(
-            cover_thumb(&look.cover, HERO_TILE, false),
-            name,
-            sub.unwrap_or_else(|| tr("share.look_sub", &[])),
-            false,
-        ))
-        .child(rest)
-        .into_element()
+    // The page of a Look on the camera: the sample photo through it under
+    // the bar, its cover, and its name.
+    let mut header = crate::ui::detail_header(name)
+        .subtitle(sub.unwrap_or_else(|| tr("share.look_sub", &[])))
+        .cover(look.cover.clone());
+    if let Some(photo) = app.shared_preview(&look) {
+        header = header.photo(nsh_core::element::ImageSrc::from(photo));
+    }
+    view().child(header).child(rest).into_element()
 }
 
 // --- The share button --------------------------------------------------------

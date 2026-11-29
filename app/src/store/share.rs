@@ -104,6 +104,9 @@ impl AppState {
                 if !matches!(look, ShareLook::None) && !self.confirm_share_rights().await {
                     return Ok(None);
                 }
+                // Reading the Look from the camera and making the link take
+                // a while: a modal holds the app, as GR Snap's.
+                self.show_hud(tr("share.preparing", &[]));
                 let data = match &look {
                     ShareLook::Camera(look) => Some(self.shared_look_data(look).await?),
                     ShareLook::Phone(data) => Some(data.clone()),
@@ -113,6 +116,7 @@ impl AppState {
                 self.api().create_share(payload).await.map(Some)
             }
             .await;
+            self.hide_hud();
             self.share.sharing.set(None);
             match result {
                 Ok(Some(url)) => {
@@ -179,7 +183,13 @@ impl AppState {
         self.run(async move {
             let payload = match found {
                 LinkRef::Payload(text) => Ok(text),
-                LinkRef::Short(code) => self.api().resolve_share(&code).await,
+                LinkRef::Short(code) => {
+                    // The share service answers the short link.
+                    self.show_hud(tr("share.opening", &[]));
+                    let text = self.api().resolve_share(&code).await;
+                    self.hide_hud();
+                    text
+                }
             };
             match payload.and_then(|text| link::decode_text(&text)) {
                 Ok(shared) => self.open_share(shared),
