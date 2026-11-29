@@ -129,6 +129,8 @@ struct State {
     seen: BTreeMap<String, String>,
     drafts: BTreeMap<String, ModuleDraft>,
     saved: Vec<RememberedCamera>,
+    /// The share links that the demo made, by code: their payload text.
+    shares: BTreeMap<String, String>,
 }
 
 impl State {
@@ -204,6 +206,7 @@ impl FakeCamera {
             seen: BTreeMap::new(),
             drafts: BTreeMap::new(),
             saved: Vec::new(),
+            shares: BTreeMap::new(),
         })))
     }
 
@@ -407,6 +410,23 @@ impl CameraApi for FakeCamera {
         let answer = fake_recipes::apply(&mut state.recipes, &change)
             .map(|()| fake_recipes::served(&state.recipes, &state.looks.snapshot()));
         ready(answer)
+    }
+
+    /// The demo keeps its links in memory, with a code from the payload as
+    /// the service makes it.
+    fn create_share(
+        &self,
+        payload: Vec<u8>,
+    ) -> Fut<Result<String, crate::domain::share::ShareError>> {
+        let code = grkit_core::packaging::sha256(&payload)[..10].to_owned();
+        let text = grkit_core::share::to_text(&payload);
+        self.0.borrow_mut().shares.insert(code.clone(), text);
+        ready(Ok(format!("https://s.grkit.app/{code}")))
+    }
+
+    fn resolve_share(&self, code: &str) -> Fut<Result<String, crate::domain::share::ShareError>> {
+        let text = self.0.borrow().shares.get(code).cloned();
+        ready(text.ok_or(crate::domain::share::ShareError::Removed))
     }
 
     fn module_access(&self) -> Fut<Result<ModuleAccess, LookError>> {

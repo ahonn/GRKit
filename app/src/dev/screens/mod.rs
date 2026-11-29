@@ -15,6 +15,7 @@ mod modules;
 mod recipes;
 mod seed;
 mod settings;
+mod share;
 mod update;
 
 use std::env;
@@ -48,6 +49,7 @@ pub fn demo_screens() -> impl Iterator<Item = &'static DemoScreen> {
         recipes::SCREENS,
         modules::SCREENS,
         settings::SCREENS,
+        share::SCREENS,
     ]
     .into_iter()
     .flatten()

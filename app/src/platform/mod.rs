@@ -61,6 +61,22 @@ pub(crate) async fn ask_name(prompt: NamePrompt) -> Option<String> {
     imp::ask_name(prompt).await
 }
 
+/// A link for the system share sheet: its title, and the PNG of the cover as
+/// the preview where the platform shows one.
+#[cfg_attr(not(any(target_os = "ios", target_os = "android")), allow(dead_code))]
+pub(crate) struct ShareSheet {
+    pub url: String,
+    pub title: String,
+    #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+    pub image: Option<Vec<u8>>,
+}
+
+/// Opens the system share sheet with a link: false where the platform has
+/// none, and the caller copies the link instead.
+pub(crate) async fn share_sheet(sheet: ShareSheet) -> bool {
+    imp::share_sheet(sheet).await
+}
+
 /// A connected camera, and what the attempt taught the warm-up learner
 /// (none for an HTTP-only development connect).
 pub struct Connected {

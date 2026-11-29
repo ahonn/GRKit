@@ -368,6 +368,7 @@ impl AppState {
         // The camera tab shows the Look in use and the current recipe, so
         // both load at once.
         self.refresh_looks();
+        self.share_camera_connected();
         self.refresh_recipes();
         // The tabs follow what runs. The module catalog loads with the
         // Modules page, or once when the cache has none for the home row.

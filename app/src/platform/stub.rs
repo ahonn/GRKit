@@ -44,6 +44,11 @@ pub async fn connect_camera(
     Err(LinkError::BluetoothUnavailable)
 }
 
+/// No system share sheet here: the app copies the link.
+pub async fn share_sheet(_sheet: super::ShareSheet) -> bool {
+    false
+}
+
 /// No system text alert here. Tests answer through `GRKIT_TEST_NAME`;
 /// `<keep>` saves the text the alert opened with.
 pub async fn ask_name(prompt: super::NamePrompt) -> Option<String> {

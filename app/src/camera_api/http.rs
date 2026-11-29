@@ -144,8 +144,23 @@ impl CameraApi for HttpCamera {
             RecipeChange::Apply(id) => ("POST", format!("/{id}/apply"), None),
             RecipeChange::Undo => ("POST", "/undo".to_owned(), None),
             RecipeChange::Add(preset) => ("POST", String::new(), Some(json!({"preset": preset}))),
+            RecipeChange::AddRecipe(recipe) => {
+                ("POST", String::new(), Some(json!({"recipe": recipe})))
+            }
         };
         Box::pin(async move { recipes::change(&boot_id, method, &path, body).await })
+    }
+
+    fn create_share(
+        &self,
+        payload: Vec<u8>,
+    ) -> Fut<Result<String, crate::domain::share::ShareError>> {
+        Box::pin(super::share::create(payload))
+    }
+
+    fn resolve_share(&self, code: &str) -> Fut<Result<String, crate::domain::share::ShareError>> {
+        let code = code.to_owned();
+        Box::pin(async move { super::share::resolve(&code).await })
     }
 
     fn module_access(&self) -> Fut<Result<ModuleAccess, LookError>> {

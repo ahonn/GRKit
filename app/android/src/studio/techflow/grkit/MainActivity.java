@@ -45,6 +45,15 @@ public final class MainActivity extends Activity {
         view.setFontScale(systemFontScale());
         setContentView(view);
         view.runRustApp("nsh");
+        // A grkit:// link of the site's share pages that launched the app.
+        if (state == null) view.handleUrlSchemeIntent(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (view != null) view.handleUrlSchemeIntent(intent);
     }
 
     @Override

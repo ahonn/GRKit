@@ -104,6 +104,7 @@ public class NshView extends android.widget.FrameLayout {
  public void destroy() {}
  public void setFontScale(float scale) {}
  public void registerComponent(String name, NshComponent.Factory factory) {}
+ public void handleUrlSchemeIntent(android.content.Intent intent) {}
 }''')
         (stubs / "NshComponent.java").write_text('''package com.longbridge.nsh;
 public interface NshComponent {

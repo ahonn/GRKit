@@ -25,6 +25,7 @@ pub mod recipes;
 pub mod release_notes;
 mod remembered;
 pub mod saved_connect;
+pub mod share;
 pub mod shutdown_picture;
 mod update;
 mod update_api;

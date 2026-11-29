@@ -18,6 +18,7 @@ pub(crate) mod modules;
 mod recipes;
 mod release;
 pub(crate) mod service;
+mod share;
 mod transport;
 mod update;
 
@@ -131,6 +132,16 @@ pub trait CameraApi {
         boot_id: &str,
         change: RecipeChange,
     ) -> Fut<Result<RecipesSnapshot, RecipeError>>;
+
+    // Share links (`domain::share`).
+
+    /// The short link of a share payload.
+    fn create_share(
+        &self,
+        payload: Vec<u8>,
+    ) -> Fut<Result<String, crate::domain::share::ShareError>>;
+    /// The payload text of the short link `code`.
+    fn resolve_share(&self, code: &str) -> Fut<Result<String, crate::domain::share::ShareError>>;
 
     // Modules.
 

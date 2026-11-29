@@ -64,6 +64,7 @@ cargo run -- --demo-screen C4
 | R1–R13 | Recipes |
 | M1–M16 | Modules |
 | S1–S4, S8–S9 | GRKit Settings, Look unlock, Shutdown Screen picture |
+| SH1–SH8, SH10 | Share links: Share buttons, a shared recipe or Film Look, Add from Link |
 
 Unknown ids fall back to the normal demo home.
 

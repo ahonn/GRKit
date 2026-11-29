@@ -5,11 +5,14 @@ use nsh_core::prelude::*;
 
 use crate::ui::ty::text;
 
-use grkit_core::recipes::Look;
+use grkit_core::recipes::{Family, Look};
+use grkit_core::share::{Shared, SharedLook};
 
 use crate::domain::recipes::{PresetItem, RecipeItem};
+use crate::domain::share::{LookStep, Plan};
 use crate::pages::recipe_text::{Group, Icon, Setting, State, groups};
 use crate::pages::recipes::{confirm_delete_recipe, native_tile, recipe_summary, recipe_tile};
+use crate::store::native_looks::Firmware;
 use crate::store::{AppState, LookAction, RecipeAction, Route, native_type_name};
 use crate::strings::tr;
 use crate::ui::PageTitle;
@@ -227,8 +230,16 @@ fn look_row(item_look: &Look, effect: Option<String>, looks_on: bool) -> Setting
 }
 
 pub fn recipe_page(app: AppState, id: u32, on_dismiss: impl Fn() + 'static) -> impl IntoElement {
+    let key = format!("recipe:{id}");
+    let android_key = key.clone();
     // The page shows the name under the tile, so the bar has no title.
     crate::ui::photo_page(|| false)
+        .header_right_items(move || {
+            share_header_item(app, key.clone(), move || app.share_recipe(id))
+        })
+        .header_right(dynamic(move || {
+            share_header_button(app, android_key.clone(), move || app.share_recipe(id))
+        }))
         .on_dismiss(on_dismiss)
         .child(page_body(move || {
             app.recipe(id).map(|item| recipe_content(app, item))
@@ -466,6 +477,10 @@ fn presets_content(app: AppState, filter: Signal<Filter>) -> impl IntoElement {
     let rows = presets.into_iter().map(|preset| preset_row(app, preset));
     view()
         .gap(px(16.0))
+        .child(crate::pages::look_add::link_row(
+            app,
+            "share.from_link_recipe_sub",
+        ))
         .child(chips)
         .child(crate::ui::list_note(tr(
             "recipes.presets_note",
@@ -643,4 +658,290 @@ fn preset_content(app: AppState, preset: PresetItem) -> impl IntoElement {
             false,
         ))
         .child(rest)
+}
+
+// --- A share that the person opened -----------------------------------------
+
+/// A share that the person opened (`Route::SharedLink`): a recipe of another
+/// person, or an imported Film Look. The page shows no author: a share names
+/// nobody.
+pub fn shared_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoElement {
+    crate::ui::photo_page(|| false)
+        .on_dismiss(move || {
+            app.close_share();
+            on_dismiss();
+        })
+        .child(page_body(move || {
+            app.incoming_share()
+                .map(|shared| shared_content(app, shared))
+        }))
+}
+
+fn shared_content(app: AppState, shared: Shared) -> AnyElement {
+    let plan = app.share_plan();
+    let adding = app.recipe_working("share", RecipeAction::Add);
+    match shared {
+        Shared::Recipe {
+            recipe,
+            look_id,
+            look,
+        } => shared_recipe(app, recipe, look_id, look, plan, adding),
+        Shared::Look(look) => shared_look(app, look, plan, adding),
+    }
+}
+
+/// The name of the GRKit Look `id` of a share: its data, the camera, the
+/// catalog, or the words of its ID.
+fn shared_look_name(app: AppState, id: &str, data: Option<&SharedLook>) -> String {
+    if let Some((effect, _)) = data.and_then(|d| grkit_core::effects::decode(&d.grf).ok()) {
+        return effect.name;
+    }
+    if id == grkit_core::gr2_looks::EFFECT_ID || id == grkit_core::gr2_looks::GR4_EFFECT_ID {
+        return grkit_core::gr2_looks::NAME.to_owned();
+    }
+    app.look(id)
+        .map(|l| l.name)
+        .or_else(|| {
+            app.catalog_items().and_then(|items| {
+                items
+                    .into_iter()
+                    .find(|i| i.look.id == id)
+                    .map(|i| i.look.name)
+            })
+        })
+        .unwrap_or_else(|| look_title(id))
+}
+
+fn shared_tile(
+    app: AppState,
+    recipe: &grkit_core::recipes::Recipe,
+    look_id: Option<&str>,
+    data: Option<&SharedLook>,
+    size: f32,
+) -> AnyElement {
+    if let Some(data) = data {
+        return cover_thumb(&data.cover, size, false);
+    }
+    if let Some(look) = look_id.and_then(|id| app.look(id)) {
+        return cover_thumb(&look.shown_cover(), size, false);
+    }
+    if let Some(cover) = look_id.and_then(|id| {
+        app.catalog_items()?
+            .into_iter()
+            .find(|item| item.look.id == id)
+            .map(|item| item.look.shown_cover())
+    }) {
+        return cover_thumb(&cover, size, false);
+    }
+    match &recipe.look {
+        Look::Native(native) => crate::ui::image_control_tile(native.image_type, size, false),
+        _ => native_tile(recipe.name.clone(), size, false),
+    }
+}
+
+fn line_name(family: Family) -> String {
+    tr(
+        match family {
+            Family::Gr3 => "share.line.gr3",
+            Family::Gr4 => "share.line.gr4",
+            Family::Gr4Monochrome => "share.line.gr4_monochrome",
+        },
+        &[],
+    )
+}
+
+/// The firmware that unlocks the Look `id`.
+fn unlock_firmware(id: &str) -> Firmware {
+    if id == grkit_core::gr2_looks::EFFECT_ID || id == grkit_core::gr2_looks::GR4_EFFECT_ID {
+        Firmware::Gr2
+    } else {
+        Firmware::Gr4
+    }
+}
+
+/// The action and notes of a share for the connected camera.
+fn share_actions(
+    app: AppState,
+    plan: Option<Plan>,
+    adding: bool,
+    look_name: &str,
+    add_label: String,
+) -> Vec<AnyElement> {
+    let note = |text: String| notice_card(text).into_element();
+    let add = move |label: String| {
+        button(label, ButtonKind::Primary, ButtonSize::Large, move || {
+            app.add_share()
+        })
+        .enabled(adding || app.recipe_busy().is_none())
+        .loading(adding)
+        .into_element()
+    };
+    match plan {
+        None if !app.camera_online() => vec![
+            button(
+                tr("share.connect", &[]),
+                ButtonKind::Primary,
+                ButtonSize::Large,
+                move || app.connect_for_share(),
+            )
+            .into_element(),
+            note(tr("share.connect_note", &[])),
+        ],
+        None => vec![quiet_spinner(24.0)],
+        Some(Plan::OtherFamily(line)) => {
+            let have = app.recipe_family().map(line_name).unwrap_or_default();
+            vec![note(tr(
+                "share.other_family",
+                &[("line", &line_name(line)), ("camera", &have)],
+            ))]
+        }
+        Some(Plan::Duplicate(name)) => vec![note(tr("share.duplicate", &[("name", &name)]))],
+        Some(Plan::HaveLook(_)) => vec![note(tr("share.have_look", &[]))],
+        Some(Plan::Add { look, .. }) => {
+            let mut parts = vec![add(add_label)];
+            match look {
+                LookStep::Catalog(_) | LookStep::Put { .. } => {
+                    parts.push(note(tr("share.adds_look", &[("look", look_name)])))
+                }
+                LookStep::Stored(_) => {
+                    parts.push(note(tr("share.look_stored", &[("look", look_name)])))
+                }
+                LookStep::Unlock(id) => {
+                    parts.push(note(tr("share.unlock_note", &[("look", look_name)])));
+                    let firmware = unlock_firmware(&id);
+                    parts.push(
+                        button(
+                            tr("share.unlock", &[]),
+                            ButtonKind::Tinted,
+                            ButtonSize::Large,
+                            move || app.push(Route::LookUnlock(firmware)),
+                        )
+                        .into_element(),
+                    );
+                }
+                LookStep::None => {}
+            }
+            parts
+        }
+    }
+}
+
+fn shared_recipe(
+    app: AppState,
+    recipe: grkit_core::recipes::Recipe,
+    look_id: Option<String>,
+    data: Option<SharedLook>,
+    plan: Option<Plan>,
+    adding: bool,
+) -> AnyElement {
+    let look_name = look_id
+        .as_deref()
+        .map(|id| shared_look_name(app, id, data.as_ref()))
+        .unwrap_or_default();
+    let open_look = look_id
+        .as_deref()
+        .filter(|id| app.look(id).is_some())
+        .map(str::to_owned);
+    let settings = settings_view(
+        app,
+        groups(
+            &recipe,
+            look_row(
+                &recipe.look,
+                (!look_name.is_empty()).then(|| look_name.clone()),
+                true,
+            ),
+        ),
+        shared_tile(
+            app,
+            &recipe,
+            look_id.as_deref(),
+            data.as_ref(),
+            SETTING_ICON,
+        ),
+        open_look,
+    );
+    let name = if recipe.name.is_empty() {
+        look_name.clone()
+    } else {
+        recipe.name.clone()
+    };
+    let rest = page_rest()
+        .children(share_actions(
+            app,
+            plan,
+            adding,
+            &look_name,
+            tr("recipes.add_to_camera", &[]),
+        ))
+        .children(settings);
+    view()
+        .child(page_top(
+            shared_tile(app, &recipe, look_id.as_deref(), data.as_ref(), HERO_TILE),
+            name,
+            tr("share.recipe_sub", &[("line", &line_name(recipe.family))]),
+            false,
+        ))
+        .child(rest)
+        .into_element()
+}
+
+fn shared_look(app: AppState, look: SharedLook, plan: Option<Plan>, adding: bool) -> AnyElement {
+    let name = shared_look_name(app, "", Some(&look));
+    let rest = page_rest().children(share_actions(
+        app,
+        plan,
+        adding,
+        &name,
+        tr("share.put_on_camera", &[]),
+    ));
+    view()
+        .child(page_top(
+            cover_thumb(&look.cover, HERO_TILE, false),
+            name,
+            tr("share.look_sub", &[]),
+            false,
+        ))
+        .child(rest)
+        .into_element()
+}
+
+// --- The share button --------------------------------------------------------
+
+/// The share icon of the header on Android (Icon/Share of the design).
+const SHARE_PATH: &str = "M12 3.5V14.5M8 7.5L12 3.5L16 7.5M8.5 10H7C6.17 10 5.5 10.67 5.5 11.5V19C5.5 19.83 6.17 20.5 7 20.5H17C17.83 20.5 18.5 19.83 18.5 19V11.5C18.5 10.67 17.83 10 17 10H15.5";
+
+/// Share in the system bar (iOS), for a recipe or a Look of the camera.
+pub(crate) fn share_header_item(
+    app: AppState,
+    key: String,
+    share: impl Fn() + 'static,
+) -> Vec<nsh_core::element::header::HeaderItem> {
+    if !app.camera_online() {
+        return Vec::new();
+    }
+    vec![
+        nsh_core::element::header::HeaderItem::symbol("square.and.arrow.up")
+            .key("share")
+            .label(tr("share.button", &[]))
+            .disabled(app.share_working(&key))
+            .on_press(share),
+    ]
+}
+
+/// Share in the header (Android): a spinner while the link is made.
+pub(crate) fn share_header_button(
+    app: AppState,
+    key: String,
+    share: impl Fn() + 'static,
+) -> Option<AnyElement> {
+    if !app.camera_online() {
+        return None;
+    }
+    let button = if app.share_working(&key) {
+        crate::ui::header_busy(tr("share.button", &[]))
+    } else {
+        crate::ui::header_icon(SHARE_PATH, tr("share.button", &[]), true, share)
+    };
+    Some(crate::ui::header_buttons([button]).into_element())
 }

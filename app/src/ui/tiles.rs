@@ -95,6 +95,8 @@ pub mod glyph {
     pub const SLIDERS: &str = r#"<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>"#;
     /// A plus: add.
     pub const PLUS: &str = r#"<path d="M12 5v14M5 12h14"/>"#;
+    /// Two links of a chain: add from a share link.
+    pub const LINK: &str = r#"<path d="M10 14a4 4 0 0 0 5.7.3l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7-.3l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/>"#;
     /// A camera: a page that needs the camera connected.
     pub const CAMERA: &str = r#"<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h2l1.5-2.2h6L16.5 6h2A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.8" r="3.6"/>"#;
     /// A triangle with an exclamation mark: something could not be read.

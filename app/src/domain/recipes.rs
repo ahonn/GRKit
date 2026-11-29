@@ -260,6 +260,8 @@ pub enum RecipeChange {
     Undo,
     /// Add a preset of the site, by its ID.
     Add(String),
+    /// Add a whole recipe, as one that another person shared.
+    AddRecipe(Box<Recipe>),
 }
 
 /// A failed recipe change.
@@ -275,6 +277,10 @@ pub enum RecipeError {
     LookMissing,
     /// The camera cannot apply some settings of the recipe.
     Unsupported,
+    /// The recipe is for another camera line.
+    OtherFamily,
+    /// The camera refuses a value of the recipe.
+    Invalid,
 }
 
 impl RecipeError {
@@ -298,6 +304,8 @@ impl RecipeError {
                 "recipes.error.unsupported_title",
                 "recipes.error.unsupported_body",
             ),
+            RecipeError::OtherFamily => ("share.error.family_title", "share.error.family_body"),
+            RecipeError::Invalid => ("share.error.invalid_title", "share.error.invalid_body"),
         }
     }
 }
@@ -311,6 +319,8 @@ pub fn recipe_error(status: u16, body: &str) -> RecipeError {
         "nothing_to_undo" => RecipeError::NothingToUndo,
         "recipe_look_missing" => RecipeError::LookMissing,
         "recipe_unsupported" => RecipeError::Unsupported,
+        "recipe_family" => RecipeError::OtherFamily,
+        "invalid_recipe" => RecipeError::Invalid,
         "runtime_changed" => RecipeError::Look(LookError::Changed),
         _ => RecipeError::Look(super::look_error(status, body)),
     }

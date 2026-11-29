@@ -78,6 +78,10 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
             };
             (tr(title, &[]), body, tr("looks.ok", &[]))
         }
+        Alert::Share(error) => {
+            let (title, body) = error.keys();
+            (tr(title, &[]), tr(body, &[]), tr("looks.ok", &[]))
+        }
         Alert::ManualRestart => (
             tr("restart.title", &[]),
             tr("restart.manual_body", &[]),

@@ -28,7 +28,7 @@ pub enum RecipeAction {
 
 /// The key of the recipe (or `order`, `undo`, a preset ID) being changed,
 /// and how.
-type RecipeWork = (String, RecipeAction);
+pub(super) type RecipeWork = (String, RecipeAction);
 
 /// How long an Undo runs before a notice says so.
 const UNDO_NOTICE_DELAY: std::time::Duration = std::time::Duration::from_millis(300);
@@ -130,7 +130,7 @@ impl AppState {
     }
 
     /// Take the one change slot, unless a change holds it.
-    fn claim_recipe(self, key: &str, action: RecipeAction) -> bool {
+    pub(super) fn claim_recipe(self, key: &str, action: RecipeAction) -> bool {
         if self.recipes.busy.with(Option::is_some) {
             return false;
         }
@@ -138,7 +138,7 @@ impl AppState {
         true
     }
 
-    fn release_recipe(self, work: &RecipeWork) {
+    pub(super) fn release_recipe(self, work: &RecipeWork) {
         if self.recipes.busy.with(|busy| busy.as_ref() == Some(work)) {
             self.recipes.busy.set(None);
         }
@@ -255,7 +255,7 @@ impl AppState {
     }
 
     /// Run a change that holds the slot, and give the slot back.
-    fn run_recipe_change(
+    pub(super) fn run_recipe_change(
         self,
         work: RecipeWork,
         change: RecipeChange,

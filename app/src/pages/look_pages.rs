@@ -40,9 +40,32 @@ fn page_cover(cover: Option<Cover>) -> impl IntoElement {
 
 pub fn look_page(app: AppState, id: String, on_dismiss: impl Fn() + 'static) -> impl IntoElement {
     let title_id = id.clone();
+    let (ios_id, android_id) = (id.clone(), id.clone());
+    // Only an imported Look travels in a share link.
+    let shareable = move |id: &str| crate::domain::share::is_imported(id) && app.look(id).is_some();
     // The photo reaches under the bar; the title shows on the page.
     crate::ui::photo_page(|| true)
         .title(move || app.look(&title_id).map(|l| l.name).unwrap_or_default())
+        .header_right_items(move || {
+            let id = ios_id.clone();
+            if !shareable(&id) {
+                return Vec::new();
+            }
+            let share_id = id.clone();
+            crate::pages::recipe_pages::share_header_item(app, format!("look:{id}"), move || {
+                app.share_look(share_id.clone())
+            })
+        })
+        .header_right(dynamic(move || {
+            let id = android_id.clone();
+            if !shareable(&id) {
+                return None;
+            }
+            let share_id = id.clone();
+            crate::pages::recipe_pages::share_header_button(app, format!("look:{id}"), move || {
+                app.share_look(share_id.clone())
+            })
+        }))
         .on_dismiss(on_dismiss)
         .child(dynamic(move || match app.look(&id) {
             Some(look) => look_content(app, look).into_element(),

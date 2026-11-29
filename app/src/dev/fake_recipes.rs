@@ -70,24 +70,27 @@ pub fn apply(f: &mut RecipesSnapshot, change: &RecipeChange) -> Result<(), Recip
                 r.current = false;
             }
         }
-        RecipeChange::Add(preset) => {
+        RecipeChange::Add(_) | RecipeChange::AddRecipe(_) => {
             if f.recipes.len() >= f.max_listed {
                 return Err(RecipeError::CardFull);
             }
-            let p = PresetItem::for_family(&IndexPreset::all(&Default::default()), Family::Gr3)
-                .into_iter()
-                .find(|p| &p.id == preset)
-                .ok_or(RecipeError::Look(LookError::NotFound))?;
+            let recipe = match change {
+                RecipeChange::AddRecipe(recipe) if recipe.family != Family::Gr3 => {
+                    return Err(RecipeError::OtherFamily);
+                }
+                RecipeChange::AddRecipe(recipe) => (**recipe).clone(),
+                RecipeChange::Add(preset) => {
+                    PresetItem::for_family(&IndexPreset::all(&Default::default()), Family::Gr3)
+                        .into_iter()
+                        .find(|p| &p.id == preset)
+                        .ok_or(RecipeError::Look(LookError::NotFound))?
+                        .recipe
+                }
+                _ => unreachable!("an add"),
+            };
             let id = f.recipes.iter().map(|r| r.id).max().unwrap_or(0) + 1;
             let enabled = f.on_count() < f.max_on;
-            let item = demo_item(
-                id,
-                Some(p.recipe.name.clone()),
-                p.recipe,
-                enabled,
-                false,
-                None,
-            );
+            let item = demo_item(id, Some(recipe.name.clone()), recipe, enabled, false, None);
             let to = if enabled {
                 f.on_count()
             } else {

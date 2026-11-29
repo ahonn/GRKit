@@ -50,6 +50,7 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = [
   "NSDictionary",
   "NSEnumerator",
   "NSError",
+  "NSItemProvider",
   "NSNotification",
   "NSObject",
   "NSOperation",
@@ -70,9 +71,18 @@ objc2-accessory-setup-kit = { version = "0.3.2", features = [
   "ASAccessoryEvent",
   "ASAccessorySession",
 ] }
+objc2-link-presentation = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "LPLinkMetadata",
+] }
 objc2-ui-kit = { version = "0.3.2", default-features = false, features = [
   "std",
   "block2",
+  "UIActivity",
+  "UIActivityItemProvider",
+  "UIActivityViewController",
+  "UIPopoverPresentationController",
+  "UIPresentationController",
   "UIActivityIndicatorView",
   "UIAlertController",
   "UIApplication",

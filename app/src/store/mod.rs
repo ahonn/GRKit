@@ -16,6 +16,7 @@ pub mod native_looks;
 pub mod page_refresh;
 mod recipes;
 mod rename;
+mod share;
 #[cfg(demo)]
 mod simulated_link;
 mod update;
@@ -116,6 +117,8 @@ pub enum Route {
     ShutdownCrop,
     /// The film looks of another GR camera, made from its firmware file.
     LookUnlock(native_looks::Firmware),
+    /// A share that the person opened (`share::incoming_share`).
+    SharedLink,
 }
 
 /// Modal sheets over the camera tab.
@@ -172,6 +175,7 @@ pub struct AppState {
     pub(crate) looks: LooksStore,
     pub(crate) recipes: RecipesStore,
     pub(crate) modules: ModulesStore,
+    share: share::ShareStore,
     camera_settings: camera_settings::CameraSettingsStore,
     native_looks: native_looks::NativeLooksStore,
     sheet: Signal<Option<Sheet>>,
@@ -281,6 +285,7 @@ impl AppState {
             looks: LooksStore::new(),
             recipes: RecipesStore::new(),
             modules: ModulesStore::new(),
+            share: share::ShareStore::new(),
             camera_settings: camera_settings::CameraSettingsStore::new(),
             native_looks: native_looks::NativeLooksStore::default(),
             sheet: signal(None),
@@ -312,6 +317,7 @@ impl AppState {
             return_tab: signal(None),
             stream_heard: stored(Cell::new(None)),
         };
+        app.watch_share_links();
         if demo {
             // The demo drives the simulated camera.
         } else if !dev_url {

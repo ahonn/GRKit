@@ -17,6 +17,8 @@ pub enum Alert {
     Recipe(RecipeError),
     /// The camera has no standby to wake from: the person restarts it.
     ManualRestart,
+    /// A share link could not be made or read.
+    Share(crate::domain::share::ShareError),
 }
 
 /// An alert to show. `closed` hears when the person closed it, for a store

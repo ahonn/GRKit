@@ -149,6 +149,16 @@ async fn call(operation: &str, data: Value, budget: Duration) -> Result<Value, S
 /// An open alert waits for the person, so its budget is not a network one.
 const NAME_PROMPT_BUDGET: Duration = Duration::from_secs(24 * 60 * 60);
 
+/// The Android Sharesheet with the link (`CameraBridge` `share`).
+pub async fn share_sheet(sheet: super::ShareSheet) -> bool {
+    let data = json!({"url": sheet.url, "title": sheet.title});
+    call("share", data, Duration::from_secs(10))
+        .await
+        .ok()
+        .and_then(|value| value.as_bool())
+        .unwrap_or(false)
+}
+
 pub async fn ask_name(prompt: super::NamePrompt) -> Option<String> {
     let data = json!({
         "title": prompt.title,

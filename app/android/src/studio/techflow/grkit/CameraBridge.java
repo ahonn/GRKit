@@ -161,6 +161,20 @@ public final class CameraBridge {
             catch (Exception error) { complete(id, null, errorName(error)); }
             return;
         }
+        if (operation.equals("share")) {
+            MAIN.post(() -> {
+                try {
+                    JSONObject args = new JSONObject(json);
+                    android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND)
+                            .setType("text/plain")
+                            .putExtra(android.content.Intent.EXTRA_TEXT, args.getString("url"))
+                            .putExtra(android.content.Intent.EXTRA_TITLE, args.optString("title"));
+                    activity.startActivity(android.content.Intent.createChooser(send, null));
+                    complete(id, "true", null);
+                } catch (Exception error) { complete(id, "false", null); }
+            });
+            return;
+        }
         if (operation.equals("askName")) {
             MAIN.post(() -> {
                 try {

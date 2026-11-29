@@ -31,7 +31,7 @@ pub async fn ask(prompt: NamePrompt) -> Option<String> {
 
 /// The controller on top of the key window.
 #[allow(deprecated)]
-fn top_controller(mtm: MainThreadMarker) -> Option<Retained<UIViewController>> {
+pub(super) fn top_controller(mtm: MainThreadMarker) -> Option<Retained<UIViewController>> {
     let mut top = UIApplication::sharedApplication(mtm)
         .keyWindow()?
         .rootViewController()?;
