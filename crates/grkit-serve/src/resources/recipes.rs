@@ -326,12 +326,12 @@ fn apply(backend: &mut dyn RuntimeBackend, id: u32) -> Result<Value> {
     Ok(json!({"applied": id, "skipped": {"grain": outcome & 0x100 != 0, "modules": modules}}))
 }
 
-/// Add a preset of the site for this camera family.
-fn add(backend: &mut dyn RuntimeBackend, family: Family, value: &Value) -> Result<Value> {
+/// The preset `{"preset": <id>}` for this camera family.
+fn preset(family: Family, value: &Value) -> Result<Recipe> {
     let id = value["preset"]
         .as_str()
         .ok_or_else(|| problem(422, "invalid_preset", "Name a preset."))?;
-    let recipe = recipes::presets()
+    recipes::presets()
         .into_iter()
         .find(|preset| preset.id == id)
         .and_then(|preset| preset.recipes.into_iter().find(|r| r.family == family))
@@ -341,12 +341,47 @@ fn add(backend: &mut dyn RuntimeBackend, family: Family, value: &Value) -> Resul
                 "preset_not_found",
                 "This camera has no preset with this ID.",
             )
-        })?;
+        })
+}
+
+/// A whole recipe from the phone. It must be of this camera family; the
+/// family tables check its values (`Recipe::words`). It comes on and shown in
+/// ADJ: what the person who shared it hid or turned off is theirs.
+fn shared(family: Family, value: &Value) -> Result<Recipe> {
+    let mut recipe: Recipe = serde_json::from_value(value.clone())
+        .map_err(|_| problem(422, "invalid_recipe", "The recipe is not valid."))?;
+    if recipe.family != family {
+        return Err(problem(
+            409,
+            "recipe_family",
+            "The recipe is for another camera line.",
+        ));
+    }
+    recipe.enabled = true;
+    recipe.hidden = false;
+    Ok(recipe)
+}
+
+/// Add a recipe for this camera family: a preset of the site
+/// (`{"preset": <id>}`), or a whole recipe that the phone sends
+/// (`{"recipe": <recipe>}`), as one that another person shared.
+fn add(backend: &mut dyn RuntimeBackend, family: Family, value: &Value) -> Result<Value> {
+    let recipe = match value.get("recipe") {
+        Some(recipe) if value.get("preset").is_none() => shared(family, recipe)?,
+        Some(_) => {
+            return Err(problem(
+                422,
+                "invalid_recipe",
+                "Send a preset or a recipe, not both.",
+            ))
+        }
+        None => preset(family, value)?,
+    };
     let words = recipe.words().map_err(|_| {
         problem(
             422,
-            "invalid_preset",
-            "The preset does not fit this camera.",
+            "invalid_recipe",
+            "The recipe does not fit this camera.",
         )
     })?;
     let payload: Vec<u8> = words
@@ -495,6 +530,61 @@ mod tests {
         let applied = apply(&mut camera, 100).unwrap();
         assert_eq!(applied["skipped"]["grain"], true);
         assert_eq!(applied["skipped"]["modules"].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_shared_recipe_adds_on_and_shown_on_its_camera_line_only() {
+        let mut camera = fake(1);
+        let mut recipe = recipes::presets()
+            .into_iter()
+            .find(|p| p.id == "bennet-800")
+            .unwrap()
+            .recipes[0]
+            .clone();
+        let family = recipe.family;
+        let words: Vec<u8> = recipe
+            .words()
+            .unwrap()
+            .iter()
+            .flat_map(|w| w.to_le_bytes())
+            .collect();
+        // What the sender hid or turned off does not come with the recipe.
+        recipe.enabled = false;
+        recipe.hidden = true;
+        let added = add(&mut camera, family, &json!({ "recipe": recipe })).unwrap();
+        assert_eq!(added["added"], 0x300);
+        let (command, payload) = camera.sent.last().unwrap();
+        assert_eq!(*command, CONTROL_RECIPE_ADD);
+        assert_eq!(payload[..4 * RECIPE_WORDS], words[..]);
+        let other = if family == Family::Gr3 {
+            Family::Gr4
+        } else {
+            Family::Gr3
+        };
+        let code =
+            |camera: &mut Fake, family, body: Value| add(camera, family, &body).unwrap_err().code;
+        assert_eq!(
+            code(&mut camera, other, json!({ "recipe": recipe })),
+            "recipe_family"
+        );
+        let mut named = serde_json::to_value(&recipe).unwrap();
+        named["name"] = json!("日本");
+        assert_eq!(
+            code(&mut camera, family, json!({ "recipe": named })),
+            "invalid_recipe"
+        );
+        assert_eq!(
+            code(
+                &mut camera,
+                family,
+                json!({ "recipe": recipe, "preset": "bennet-800" })
+            ),
+            "invalid_recipe"
+        );
+        assert_eq!(
+            code(&mut camera, family, json!({ "recipe": 1 })),
+            "invalid_recipe"
+        );
     }
 
     #[test]

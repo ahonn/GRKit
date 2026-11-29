@@ -50,6 +50,8 @@ The service sends each setting change through a mailbox in camera RAM ([`runtime
 - A Look on or off, the order of the Looks, and the Look that the camera uses. `POST /looks/<id>/apply` chooses a Look as the Film Look row of ADJ does. The Look must show in the camera menu. A Look that is off or on the card only returns 409 `look_off`. A Look that the camera loads at its next start returns 409 `restart_required`.
 - A recipe that is added, changed, applied, undone, or deleted.
 
+`POST /recipes` adds a recipe. The body is `{"preset": <id>}`, a preset of the site, or `{"recipe": <recipe>}`, a whole recipe in the JSON of `grkit_core::recipes::Recipe`, as one that another person shared. The service checks each value of a recipe against the tables of the camera line. A recipe of another camera line returns 409 `recipe_family`, and an invalid recipe 422 `invalid_recipe`. An added recipe is on and shows in ADJ.
+
 The camera reads its Look files only when it starts, so a new or changed Look file applies at the next start. After the service writes or removes the shutdown picture, the camera checks it at once, and the next power-off shows the change.
 
 A GRKit page keeps its rows while it shows, so the camera does not change a value under an open page ([`runtime/control.h`](../runtime/control.h)):
