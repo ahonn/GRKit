@@ -5,15 +5,16 @@
 use nsh_core::prelude::*;
 
 use grkit_core::recipes::Family;
-use grkit_core::release_index::IndexPreset;
 
-use super::{Alert, AppState, Route, Tab};
+use super::resource::{CameraValue, ChangeSlot, ReadState, ReorderDraft};
+use super::session::{SessionEvent, Surface};
+use super::{Alert, AppState, Notice, Route, Tab};
 use crate::camera_api::Fetched;
-use crate::domain::{
-    ConnectionState,
-    camera_snapshot::Kind,
-    recipes::{PresetItem, RecipeChange, RecipeError, RecipeItem, RecipesSnapshot, family_of},
+use crate::domain::PeripheralId;
+use crate::domain::recipes::{
+    PresetItem, RecipeChange, RecipeError, RecipeItem, RecipesSnapshot, family_of,
 };
+use crate::records::snapshot::Kind;
 use crate::strings::tr;
 
 /// What a change to the recipes does, so that only its own control shows it.
@@ -28,9 +29,25 @@ pub enum RecipeAction {
     Order,
 }
 
-/// The key of the recipe (or `order`, `undo`, a preset ID) being changed,
-/// and how.
-pub(super) type RecipeWork = (String, RecipeAction);
+/// What a change to the recipes is about.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RecipeKey {
+    /// One recipe of the camera, by ID.
+    Recipe(u32),
+    /// The order of the recipes in the menu.
+    Order,
+    /// The Undo of the last apply.
+    Undo,
+    /// A preset of the site, by ID.
+    Preset(String),
+    /// The share that the person opened.
+    Share,
+    /// An item of the phone (`domain::library`), by ID.
+    PhoneItem(String),
+}
+
+/// The change under way: what it is about, and how.
+pub(super) type RecipeWork = (RecipeKey, RecipeAction);
 
 /// How long an Undo runs before a notice says so.
 const UNDO_NOTICE_DELAY: std::time::Duration = std::time::Duration::from_millis(300);
@@ -38,37 +55,24 @@ const UNDO_NOTICE_DELAY: std::time::Duration = std::time::Duration::from_millis(
 /// Recipes state, kept in the app state (`Copy` handles).
 #[derive(Clone, Copy)]
 pub struct RecipesStore {
-    snapshot: Signal<Option<RecipesSnapshot>>,
-    /// The peripheral ID of the camera the snapshot is from.
-    owner: Signal<Option<String>>,
-    loading: Signal<bool>,
+    /// The camera's recipes, kept with the camera's peripheral ID.
+    snapshot: CameraValue<Option<PeripheralId>, RecipesSnapshot>,
+    read: ReadState,
     error: Signal<Option<RecipeError>>,
-    /// The change under way.
-    busy: Signal<Option<RecipeWork>>,
-    /// The presets of the release index.
-    pub(crate) presets: Signal<Vec<IndexPreset>>,
+    slot: ChangeSlot<RecipeWork>,
     /// The order of the recipes in the menu that Edit made, sent on Done
     /// (`commit_recipe_order`).
-    order: Signal<Option<Vec<u32>>>,
-    /// Done sent the order, and the camera has not answered yet.
-    order_saving: Signal<bool>,
-    /// Counts the starts and ends of changes, so a read that ran across one
-    /// does not undo it.
-    changes: Stored<u64>,
+    order: ReorderDraft<Vec<u32>>,
 }
 
 impl RecipesStore {
     pub fn new() -> Self {
         Self {
-            snapshot: signal(None),
-            owner: signal(None),
-            loading: signal(false),
+            snapshot: CameraValue::new(),
+            read: ReadState::new(),
             error: signal(None),
-            busy: signal(None),
-            presets: signal(Vec::new()),
-            order: signal(None),
-            order_saving: signal(false),
-            changes: stored(0),
+            slot: ChangeSlot::new(),
+            order: ReorderDraft::new(),
         }
     }
 }
@@ -80,11 +84,11 @@ impl Default for RecipesStore {
 }
 
 impl AppState {
-    /// The camera's recipes, in the order that Edit made while it is not
-    /// sent yet.
+    /// The camera's recipes read in this session, in the order that Edit
+    /// made while it is not sent yet.
     pub fn recipes_snapshot(self) -> Option<RecipesSnapshot> {
         let order = self.recipes.order.get();
-        self.recipes.snapshot.get().map(|mut snapshot| {
+        self.recipes.snapshot.live().map(|mut snapshot| {
             if let Some(ids) = order {
                 sort_recipes(&mut snapshot, &ids);
             }
@@ -99,20 +103,13 @@ impl AppState {
             return None;
         }
         let camera = self.remembered()?;
-        let owner = self.recipes.owner.get()?;
-        owner
-            .eq_ignore_ascii_case(&camera.peripheral_id)
-            .then(|| self.recipes.snapshot.get())
-            .flatten()
+        self.recipes.snapshot.kept(&Some(camera.peripheral_id))
     }
 
     /// The recipes of the saved camera `camera` as the phone saved them, at
     /// start (`AppState::load_phone`).
-    pub(super) fn restore_offline_recipes(self, camera: String, snapshot: RecipesSnapshot) {
-        if self.recipes.snapshot.with(Option::is_none) {
-            self.recipes.snapshot.set(Some(snapshot));
-            self.recipes.owner.set(Some(camera));
-        }
+    pub(super) fn restore_offline_recipes(self, camera: PeripheralId, snapshot: RecipesSnapshot) {
+        self.recipes.snapshot.restore(Some(camera), snapshot);
     }
 
     pub fn recipes_error(self) -> Option<RecipeError> {
@@ -120,67 +117,94 @@ impl AppState {
     }
 
     pub fn recipe(self, id: u32) -> Option<RecipeItem> {
-        self.recipes.snapshot.get().and_then(|s| s.get(id).cloned())
-    }
-
-    pub fn recipe_busy(self) -> Option<String> {
-        self.recipes.busy.get().map(|(key, _)| key)
-    }
-
-    /// `action` is under way on the recipe or preset `key`.
-    pub fn recipe_working(self, key: &str, action: RecipeAction) -> bool {
         self.recipes
-            .busy
-            .with(|busy| matches!(busy, Some((k, a)) if k == key && *a == action))
+            .snapshot
+            .live()
+            .and_then(|s| s.get(id).cloned())
+    }
+
+    /// What the change under way is about.
+    pub fn recipe_busy(self) -> Option<RecipeKey> {
+        self.recipes.slot.busy().map(|(key, _)| key)
+    }
+
+    /// `action` is under way on `key`.
+    pub fn recipe_working(self, key: &RecipeKey, action: RecipeAction) -> bool {
+        self.recipes.slot.working(|(k, a)| k == key && *a == action)
     }
 
     /// A change is under way on the recipe `id`.
     pub fn recipe_row_busy(self, id: u32) -> bool {
-        let key = id.to_string();
         self.recipes
-            .busy
-            .with(|busy| matches!(busy, Some((k, _)) if *k == key))
+            .slot
+            .working(|(key, _)| *key == RecipeKey::Recipe(id))
+    }
+
+    /// The preset `id` is being added.
+    pub fn preset_adding(self, id: &str) -> bool {
+        self.recipe_working(&RecipeKey::Preset(id.to_owned()), RecipeAction::Add)
     }
 
     pub fn recipes_loading(self) -> bool {
-        self.recipes.loading.get()
+        self.recipes.read.loading()
     }
 
     /// The list is being read, or an order or Undo is being saved.
     pub fn recipes_refreshing(self) -> bool {
-        self.recipes.loading.get()
-            || self.recipe_working("order", RecipeAction::Order)
-            || self.recipe_working("undo", RecipeAction::Undo)
+        self.recipes.read.loading()
+            || self.recipe_working(&RecipeKey::Order, RecipeAction::Order)
+            || self.recipe_working(&RecipeKey::Undo, RecipeAction::Undo)
     }
 
-    /// A read or change that a lost link cut off never reports back, and an
-    /// order that Edit made is not sent to the next connection.
-    pub(super) fn reset_recipe_read(self) {
-        self.recipes.loading.set(false);
-        self.recipes.busy.set(None);
-        self.recipes.order.set(None);
-        self.recipes.order_saving.set(false);
+    /// The session's part in the recipes: a connect reads them, a loss
+    /// keeps them for the pages without a camera, and a change of the
+    /// camera, a page that shows them, or a pull reads them again.
+    pub(super) fn recipes_on(self, event: SessionEvent) {
+        match event {
+            SessionEvent::Started => {
+                self.reset_recipes();
+                // The camera tab shows the current recipe.
+                self.refresh_recipes();
+            }
+            SessionEvent::Ended => self.reset_recipes(),
+            // A recipe saved, applied, or moved on the camera.
+            SessionEvent::Changed(_)
+                if self.recipes_snapshot().is_some() && self.recipe_busy().is_none() =>
+            {
+                self.refresh_recipes()
+            }
+            SessionEvent::Shown(Surface::Recipes | Surface::Share)
+            | SessionEvent::Pulled(Surface::Recipes | Surface::Camera) => self.refresh_recipes(),
+            SessionEvent::Shown(Surface::Modules) if self.recipes_snapshot().is_none() => {
+                self.refresh_recipes()
+            }
+            _ => {}
+        }
+    }
+
+    /// A session started or ended: a read or change that it cut off never
+    /// reports back, and an order that Edit made is not sent to the next
+    /// connection.
+    fn reset_recipes(self) {
+        self.recipes.snapshot.end_session();
+        self.recipes.read.reset();
+        self.recipes.slot.reset();
+        self.recipes.order.discard();
         self.recipes.error.set(None);
     }
 
-    /// Take the one change slot, unless a change holds it.
-    pub(super) fn claim_recipe(self, key: &str, action: RecipeAction) -> bool {
-        if self.recipes.busy.with(Option::is_some) {
-            return false;
-        }
-        self.recipes.busy.set(Some((key.to_owned(), action)));
-        true
+    /// Take the one change slot as `work`, unless a change holds it.
+    pub(super) fn claim_recipe(self, work: &RecipeWork) -> bool {
+        self.recipes.slot.claim(work.clone())
     }
 
     pub(super) fn release_recipe(self, work: &RecipeWork) {
-        if self.holds_recipe(work) {
-            self.recipes.busy.set(None);
-        }
+        self.recipes.slot.release_if(work);
     }
 
-    /// `work` still holds the slot: a lost link has not reset it.
+    /// `work` still holds the slot: the session's end has not reset it.
     pub(super) fn holds_recipe(self, work: &RecipeWork) -> bool {
-        self.recipes.busy.with(|busy| busy.as_ref() == Some(work))
+        self.recipes.slot.holds(work)
     }
 
     /// The recipe family of the connected camera.
@@ -191,7 +215,7 @@ impl AppState {
     /// The presets for the connected camera.
     pub fn recipe_presets(self) -> Vec<PresetItem> {
         let family = self.recipe_family().unwrap_or(Family::Gr3);
-        PresetItem::for_family(&self.recipes.presets.get(), family)
+        PresetItem::for_family(&self.index_presets(), family)
     }
 
     /// The name of a recipe as the camera shows it. An unnamed recipe whose
@@ -199,118 +223,57 @@ impl AppState {
     /// catalog or the firmware Looks; the line under it says it is missing.
     pub fn recipe_name(self, item: &RecipeItem) -> String {
         let look_name = |code: u16| {
-            let named = |id: &str| grkit_core::recipes::effect_code(id) == code;
-            self.catalog_items()
-                .and_then(|items| {
-                    items
-                        .into_iter()
-                        .find(|item| named(&item.look.id))
-                        .map(|item| item.look.name)
-                })
-                .or_else(|| {
-                    grkit_core::gr4_looks::LOOKS
-                        .iter()
-                        .find(|look| named(look.effect_id))
-                        .map(|look| look.name.to_owned())
-                })
-                .or_else(|| {
-                    [
-                        grkit_core::gr2_looks::EFFECT_ID,
-                        grkit_core::gr2_looks::GR4_EFFECT_ID,
-                    ]
-                    .into_iter()
-                    .any(named)
-                    .then(|| grkit_core::gr2_looks::NAME.to_owned())
-                })
+            self.builtin_look_name(|id| grkit_core::recipes::effect_code(id) == code)
                 .unwrap_or_else(|| tr("recipes.film_look", &[]))
         };
         item.display_name(native_type_name, look_name, &tr("recipes.look_kept", &[]))
     }
 
-    fn recipes_connected(self) -> bool {
-        self.status
-            .get()
-            .is_some_and(|s| s.camera.connection == ConnectionState::Connected)
-    }
-
-    /// The Recipes tab became visible: read the recipes, and the Looks for
-    /// their covers.
-    pub fn open_recipes(self) {
-        if self.recipes_connected() && !self.recipes.loading.get() {
-            self.refresh_recipes();
-            if self.looks_snapshot().is_none() {
-                self.refresh_looks();
-            }
-        }
-    }
-
     pub fn refresh_recipes(self) {
-        if !self.recipes_connected() {
+        if !self.camera_online() {
             return;
         }
         if !self.recipes_available() {
             self.recipes.error.set(None);
             return;
         }
-        if self.recipes.loading.get() {
-            return;
-        }
-        let generation = self.connect_generation.get();
-        let changes = self.recipes.changes.with(|count| *count);
-        self.recipes.loading.set(true);
         let list = self.api().recipes();
-        self.run(async move {
-            let result = list.await;
-            if self.connect_generation.get() != generation {
-                return;
-            }
-            self.recipes.loading.set(false);
-            // A change made during the read has a newer list. A change that
-            // runs reads when it fails; one that ended may have found this
-            // read running, so read again.
-            if self.recipes.changes.with(|count| *count) != changes
-                || self.recipes.busy.with(Option::is_some)
-            {
-                if self.recipes.busy.with(Option::is_none) {
-                    self.refresh_recipes();
+        self.read_in_session(
+            self.recipes.read,
+            self.recipes.slot,
+            list,
+            move |result, fresh| {
+                // A change made during the read has a newer list. A change
+                // that runs reads when it fails; one that ended may have
+                // found this read running, so read again.
+                if !fresh {
+                    if !self.recipes.slot.is_busy() {
+                        self.refresh_recipes();
+                    }
+                    return;
                 }
-                return;
-            }
-            match result {
-                Ok(Fetched {
-                    value: snapshot,
-                    body,
-                }) => {
-                    self.recipes.snapshot.set(Some(snapshot));
-                    self.recipes
-                        .owner
-                        .set(self.remembered().map(|c| c.peripheral_id));
-                    self.recipes.error.set(None);
-                    self.save_snapshot(Kind::Recipes, &body);
+                match result {
+                    Ok(Fetched {
+                        value: snapshot,
+                        body,
+                    }) => {
+                        self.recipes.snapshot.set(self.session_camera(), snapshot);
+                        self.recipes.error.set(None);
+                        self.save_snapshot(Kind::Recipes, &body);
+                    }
+                    Err(error) => {
+                        log::warn!("Could not read recipes: {error:?}");
+                        self.recipes.error.set(Some(error));
+                    }
                 }
-                Err(error) => {
-                    log::warn!("Could not read recipes: {error:?}");
-                    self.recipes.error.set(Some(error));
-                }
-            }
-        });
-    }
-
-    /// Report a failed change: an alert, or for a lost link a notice.
-    pub fn alert_recipe_error(self, error: RecipeError) {
-        if error.is_transport() {
-            self.clear_name_draft();
-            self.announce_lost_change();
-            self.pop_to(Tab::Recipes, 0);
-            return;
-        }
-        self.alert(Alert::Recipe(error));
+            },
+        );
     }
 
     /// Send one change and take the list it answers with.
     fn recipe_change(
         self,
-        key: String,
+        key: RecipeKey,
         action: RecipeAction,
         change: RecipeChange,
         done: impl FnOnce(AppState) + 'static,
@@ -322,22 +285,24 @@ impl AppState {
     /// or did not reach the camera.
     fn recipe_change_or(
         self,
-        key: String,
+        key: RecipeKey,
         action: RecipeAction,
         change: RecipeChange,
         done: impl FnOnce(AppState) + 'static,
         failed: impl FnOnce(AppState) + 'static,
     ) {
-        if !self.claim_recipe(&key, action) {
+        let work = (key, action);
+        if !self.claim_recipe(&work) {
             failed(self);
             return;
         }
-        self.run_recipe_change((key, action), change, done, failed);
+        self.run_recipe_change(work, change, done, failed);
     }
 
-    /// Run a change that holds the slot, and give the slot back. A change
-    /// whose slot a lost link reset does not run, and an answer from before
-    /// a reconnect is dropped: `failed` hears both.
+    /// Run a change that holds the slot, and give the slot back. The
+    /// camera's answer is the list after the change. A change whose slot
+    /// the session's end reset does not run, and an answer from an earlier
+    /// session is dropped: `failed` hears both.
     pub(super) fn run_recipe_change(
         self,
         work: RecipeWork,
@@ -345,29 +310,27 @@ impl AppState {
         done: impl FnOnce(AppState) + 'static,
         failed: impl FnOnce(AppState) + 'static,
     ) {
-        let snapshot = self.recipes.snapshot.get();
+        let snapshot = self.recipes.snapshot.live();
         let Some(snapshot) = snapshot.filter(|_| self.holds_recipe(&work)) else {
             self.release_recipe(&work);
             failed(self);
             return;
         };
-        let generation = self.connect_generation.get();
-        self.recipes.changes.with(|count| *count += 1);
+        self.recipes.slot.mark();
         let answer = self.api().change_recipe(&snapshot.boot_id, change);
         self.run(async move {
-            let answer = answer.await;
-            if self.connect_generation.get() != generation {
+            let Some(answer) = self.within_session(answer).await else {
                 failed(self);
                 return;
-            }
+            };
             // A read that ran while the camera made the change is older too.
-            self.recipes.changes.with(|count| *count += 1);
+            self.recipes.slot.mark();
             match answer {
                 Ok(snapshot) => {
                     // One update, so a switch moves no more than once.
                     batch(|| {
                         self.release_recipe(&work);
-                        self.recipes.snapshot.set(Some(snapshot));
+                        self.recipes.snapshot.set(self.session_camera(), snapshot);
                     });
                     done(self);
                 }
@@ -375,7 +338,7 @@ impl AppState {
                     self.release_recipe(&work);
                     failed(self);
                     self.refresh_recipes();
-                    self.alert_recipe_error(error);
+                    self.change_failed(Alert::Recipe(error));
                 }
             }
         });
@@ -383,7 +346,7 @@ impl AppState {
 
     pub fn set_recipe_enabled(self, id: u32, enabled: bool) {
         self.recipe_change(
-            id.to_string(),
+            RecipeKey::Recipe(id),
             RecipeAction::Toggle,
             RecipeChange::Enabled(id, enabled),
             |_| {},
@@ -393,12 +356,12 @@ impl AppState {
     pub fn rename_recipe(self, id: u32, name: String) {
         let name = name.trim().to_owned();
         if !name.is_empty() && !crate::domain::valid_name(&name) {
-            self.alert_recipe_error(RecipeError::InvalidName);
+            self.alert(Alert::Recipe(RecipeError::InvalidName));
             return;
         }
         let name = (!name.is_empty()).then_some(name);
         self.recipe_change(
-            id.to_string(),
+            RecipeKey::Recipe(id),
             RecipeAction::Rename,
             RecipeChange::Rename(id, name),
             |app| app.clear_name_draft(),
@@ -407,7 +370,7 @@ impl AppState {
 
     pub fn delete_recipe(self, id: u32) {
         self.recipe_change(
-            id.to_string(),
+            RecipeKey::Recipe(id),
             RecipeAction::Delete,
             RecipeChange::Delete(id),
             |app| app.pop_to(Tab::Recipes, 0),
@@ -424,95 +387,75 @@ impl AppState {
         if from == to {
             return;
         }
-        self.recipes.order.set(Some(snapshot.moved(from, to)));
+        self.recipes.order.set(snapshot.moved(from, to));
     }
 
     /// Done in Edit: send the order that Edit made, once, when it differs
-    /// from the camera's. A refused order leaves the camera's. `done` runs
-    /// when the camera answered, with whether an order went to it.
-    pub fn commit_recipe_order(self, done: impl FnOnce(bool) + 'static) {
-        self.commit_recipe_order_then(Box::new(done));
+    /// from the camera's, after a change under way. A refused order leaves
+    /// the camera's. Whether an order went to the camera.
+    pub(super) async fn commit_recipe_order(self) -> bool {
+        self.recipes
+            .order
+            .commit(self.recipes.slot, move |ids| async move {
+                let Some(snapshot) = self.recipes.snapshot.live() else {
+                    return false;
+                };
+                let saved: Vec<u32> = snapshot.recipes.iter().map(|r| r.id).collect();
+                let on: Vec<u32> = snapshot
+                    .recipes
+                    .iter()
+                    .filter(|r| r.enabled)
+                    .map(|r| r.id)
+                    .collect();
+                if on == ids {
+                    return false;
+                }
+                let session = self.session();
+                // The list keeps the new order while the camera takes it.
+                self.recipes
+                    .snapshot
+                    .update_live(|snapshot| sort_recipes(snapshot, &ids));
+                let (tx, rx) = futures_channel::oneshot::channel();
+                let answered = std::rc::Rc::new(std::cell::Cell::new(Some(tx)));
+                let failed = answered.clone();
+                self.recipe_change_or(
+                    RecipeKey::Order,
+                    RecipeAction::Order,
+                    RecipeChange::Order(ids),
+                    move |_| {
+                        if let Some(tx) = answered.take() {
+                            let _ = tx.send(());
+                        }
+                    },
+                    move |app| {
+                        // The camera kept its order, also when it cannot be
+                        // read now. A new session read the list of its own.
+                        if app.in_session(session) {
+                            app.recipes
+                                .snapshot
+                                .update_live(|snapshot| sort_recipes(snapshot, &saved));
+                        }
+                        if let Some(tx) = failed.take() {
+                            let _ = tx.send(());
+                        }
+                    },
+                );
+                let _ = rx.await;
+                true
+            })
+            .await
     }
 
     /// Done sent the order, and the camera has not answered yet.
-    pub fn recipe_order_saving(self) -> bool {
-        self.recipes.order_saving.get()
-    }
-
-    fn commit_recipe_order_then(self, done: Box<dyn FnOnce(bool)>) {
-        let Some(ids) = self.recipes.order.get() else {
-            done(false);
-            return;
-        };
-        self.recipes.order_saving.set(true);
-        // Done may come while another change runs: the order goes after
-        // it, and the list keeps showing it meanwhile.
-        if self.recipes.busy.with(Option::is_some) {
-            self.run(async move {
-                while self.recipes.busy.with(Option::is_some) {
-                    timer(std::time::Duration::from_millis(100)).await;
-                }
-                self.commit_recipe_order_then(done);
-            });
-            return;
-        }
-        self.recipes.order.set(None);
-        let generation = self.connect_generation.get();
-        // Both ends of the change below settle Done.
-        let done = std::rc::Rc::new(std::cell::Cell::new(Some(done)));
-        let finish = move |app: AppState, sent: bool| {
-            app.recipes.order_saving.set(false);
-            if let Some(done) = done.take() {
-                done(sent);
-            }
-        };
-        let finished = finish.clone();
-        let Some(snapshot) = self.recipes.snapshot.get() else {
-            finish(self, false);
-            return;
-        };
-        let saved: Vec<u32> = snapshot.recipes.iter().map(|r| r.id).collect();
-        let on: Vec<u32> = snapshot
-            .recipes
-            .iter()
-            .filter(|r| r.enabled)
-            .map(|r| r.id)
-            .collect();
-        if on == ids {
-            finish(self, false);
-            return;
-        }
-        // The list keeps the new order while the camera takes it.
-        self.recipes.snapshot.update(|s| {
-            if let Some(s) = s {
-                sort_recipes(s, &ids);
-            }
-        });
-        self.recipe_change_or(
-            "order".into(),
-            RecipeAction::Order,
-            RecipeChange::Order(ids),
-            move |app| finished(app, true),
-            move |app| {
-                // The camera kept its order, also when it cannot be read now.
-                // A reconnect read the list of its own.
-                if app.connect_generation.get() == generation {
-                    app.recipes.snapshot.update(|s| {
-                        if let Some(s) = s {
-                            sort_recipes(s, &saved);
-                        }
-                    });
-                }
-                finish(app, true);
-            },
-        );
+    pub(super) fn recipe_order_saving(self) -> bool {
+        self.recipes.order.saving()
     }
 
     pub fn apply_recipe(self, id: u32) {
         let Some(item) = self.recipe(id) else { return };
         let name = self.recipe_name(&item);
         self.recipe_change(
-            id.to_string(),
+            RecipeKey::Recipe(id),
             RecipeAction::Apply,
             RecipeChange::Apply(id),
             move |app| {
@@ -523,40 +466,27 @@ impl AppState {
                     .iter()
                     .map(|id| app.module_title(id))
                     .collect();
-                let message = if skipped.is_empty() {
-                    tr("recipes.applied", &[("name", &name)])
-                } else {
-                    tr(
-                        "recipes.applied_partial",
-                        &[
-                            ("name", &name),
-                            ("modules", &skipped.join(&tr("recipes.list_separator", &[]))),
-                        ],
-                    )
-                };
-                app.show_toast_action(message, tr("recipes.undo", &[]), move || app.undo_recipe());
+                app.notify(Notice::RecipeApplied { name, skipped });
             },
         );
     }
 
     pub fn undo_recipe(self) {
         self.recipe_change(
-            "undo".into(),
+            RecipeKey::Undo,
             RecipeAction::Undo,
             RecipeChange::Undo,
-            |app| app.show_toast(tr("recipes.undone", &[])),
+            |app| app.notify(Notice::RecipeUndone),
         );
         // The notice that started the Undo has closed.
-        if !self.recipe_working("undo", RecipeAction::Undo) {
+        if !self.recipe_working(&RecipeKey::Undo, RecipeAction::Undo) {
             return;
         }
-        self.root.run(|| {
-            spawn(async move {
-                timer(UNDO_NOTICE_DELAY).await;
-                if self.recipe_working("undo", RecipeAction::Undo) {
-                    self.show_toast(tr("recipes.undoing", &[]));
-                }
-            });
+        self.spawn_task(async move {
+            timer(UNDO_NOTICE_DELAY).await;
+            if self.recipe_working(&RecipeKey::Undo, RecipeAction::Undo) {
+                self.notify(Notice::RecipeUndoing);
+            }
         });
     }
 
@@ -569,36 +499,34 @@ impl AppState {
         if let Some(problem) = self
             .recipes
             .snapshot
-            .get()
+            .live()
             .and_then(|s| (s.recipes.len() >= s.max_listed).then_some(RecipeError::CardFull))
         {
-            self.alert_recipe_error(problem);
+            self.alert(Alert::Recipe(problem));
             return;
         }
-        if !self.claim_recipe(&id, RecipeAction::Add) {
+        let work = (RecipeKey::Preset(id.clone()), RecipeAction::Add);
+        if !self.claim_recipe(&work) {
             return;
         }
-        let work = (id.clone(), RecipeAction::Add);
-        self.root.run(|| {
-            spawn(async move {
-                if let Some(effect) = preset.effect.as_deref()
-                    && let Err(error) = self.ensure_official_look(effect).await
-                {
-                    // A lost link reset the slot, and said so.
-                    if self.holds_recipe(&work) {
-                        self.release_recipe(&work);
-                        self.alert_recipe_error(RecipeError::Look(error));
-                    }
-                    return;
+        self.spawn_task(async move {
+            if let Some(effect) = preset.effect.as_deref()
+                && let Err(error) = self.ensure_official_look(effect).await
+            {
+                // The session's end reset the slot, and said so.
+                if self.holds_recipe(&work) {
+                    self.release_recipe(&work);
+                    self.change_failed(Alert::Recipe(RecipeError::Look(error)));
                 }
-                let name = preset.recipe.name.clone();
-                self.run_recipe_change(
-                    work,
-                    RecipeChange::Add(id),
-                    move |app| app.show_toast(tr("recipes.added", &[("name", &name)])),
-                    |_| {},
-                );
-            });
+                return;
+            }
+            let name = preset.recipe.name.clone();
+            self.run_recipe_change(
+                work,
+                RecipeChange::Add(id),
+                move |app| app.notify(Notice::RecipeAdded { name }),
+                |_| {},
+            );
         });
     }
 
@@ -606,7 +534,7 @@ impl AppState {
     /// The camera has a recipe with the preset's settings, under any name:
     /// the rule of a shared recipe (`domain::share::same_settings`).
     pub fn preset_added(self, preset: &PresetItem) -> bool {
-        self.recipes.snapshot.get().is_some_and(|s| {
+        self.recipes.snapshot.live().is_some_and(|s| {
             s.recipes
                 .iter()
                 .any(|r| crate::domain::share::same_settings(&r.recipe, &preset.recipe))
@@ -616,7 +544,7 @@ impl AppState {
     pub fn open_recipe_presets(self) {
         // The catalog names the Looks that presets add.
         self.load_catalog();
-        if self.recipes.presets.get().is_empty() {
+        if self.index_presets().is_empty() {
             self.refresh_update_info();
         }
         self.push(Route::RecipePresets);
@@ -632,8 +560,8 @@ pub fn native_type_name(image_type: usize) -> String {
 #[cfg(demo)]
 impl AppState {
     pub(crate) fn seed_recipes_failed(self) {
-        self.recipes.snapshot.set(None);
-        self.recipes.loading.set(false);
+        self.recipes.snapshot.end_session();
+        self.recipes.read.reset();
         self.recipes.error.set(Some(RecipeError::Service(
             crate::domain::ServiceError::Transport(crate::domain::TransportError::TimedOut),
         )));

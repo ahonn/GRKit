@@ -2,15 +2,16 @@
 //! while a camera is connected. A change applies on the camera at once. A new
 //! picture of Shutdown Screen shows at the camera's next power-off.
 
-use nsh_core::prelude::*;
-
-use super::AppState;
 use std::rc::Rc;
 
+use nsh_core::prelude::*;
+
+use super::resource::{ChangeSlot, ReadState};
+use super::session::{SessionEvent, Surface, off_thread};
+use super::{Alert, AppState, Notice};
 use crate::domain::camera_settings::{CameraSettings, SettingChange, SettingSwitch};
 use crate::domain::images::jpeg_data_uri;
 use crate::domain::shutdown_picture::{Crop, MAX_SIDE, Photo, PhotoError};
-use crate::strings::tr;
 
 /// What the phone knows of the camera's GRKit settings.
 #[derive(Clone, Debug, PartialEq)]
@@ -32,6 +33,8 @@ pub enum PictureRead {
     None,
     /// A `data:` URI of the card's picture.
     Picture(String),
+    /// The read failed.
+    Failed,
 }
 
 /// A picked photo for the picture of Shutdown Screen, before it goes to the
@@ -51,10 +54,10 @@ impl PartialEq for PictureDraft {
 
 #[derive(Clone, Copy)]
 pub struct CameraSettingsStore {
-    read: Signal<SettingsRead>,
-    loading: Signal<bool>,
+    settings: Signal<SettingsRead>,
+    read: ReadState,
     /// The change being saved.
-    busy: Signal<Option<SettingChange>>,
+    slot: ChangeSlot<SettingChange>,
     picture: Signal<PictureRead>,
     draft: Signal<Option<PictureDraft>>,
     /// The part of the draft that the crop page shows; `None`: its middle.
@@ -65,117 +68,127 @@ pub struct CameraSettingsStore {
     /// The picture went to the camera in this visit of the page.
     picture_sent: Signal<bool>,
     /// The picture is being read from the camera.
-    picture_loading: Signal<bool>,
+    picture_read: ReadState,
 }
 
 impl CameraSettingsStore {
     pub fn new() -> Self {
         Self {
-            read: signal(SettingsRead::Unknown),
-            loading: signal(false),
-            busy: signal(None),
+            settings: signal(SettingsRead::Unknown),
+            read: ReadState::new(),
+            slot: ChangeSlot::new(),
             picture: signal(PictureRead::Unknown),
             draft: signal(None),
             crop: signal(None),
             picture_reading: signal(false),
             picture_busy: signal(false),
             picture_sent: signal(false),
-            picture_loading: signal(false),
+            picture_read: ReadState::new(),
         }
     }
 }
 
 impl AppState {
     pub fn camera_settings(self) -> SettingsRead {
-        self.camera_settings.read.get()
+        self.camera_settings.settings.get()
     }
 
     pub fn camera_settings_loading(self) -> bool {
-        self.camera_settings.loading.get()
+        self.camera_settings.read.loading()
     }
 
     /// A change of a setting like `change` is being saved.
     pub fn camera_setting_busy(self, same: impl Fn(SettingChange) -> bool) -> bool {
-        self.camera_settings.busy.get().is_some_and(same)
+        self.camera_settings.slot.busy().is_some_and(same)
     }
 
-    /// Read the settings of the connected camera.
+    /// The session's part in the GRKit settings, which come and go with the
+    /// modules: a connect, a change on the camera, and a pull read them.
+    pub(super) fn camera_settings_on(self, event: SessionEvent) {
+        match event {
+            SessionEvent::Started => {
+                self.reset_camera_settings();
+                self.refresh_camera_settings();
+            }
+            SessionEvent::Ended => self.reset_camera_settings(),
+            SessionEvent::Changed(_)
+            | SessionEvent::Shown(Surface::Modules)
+            | SessionEvent::Pulled(Surface::Camera | Surface::Modules | Surface::Settings) => {
+                self.refresh_camera_settings()
+            }
+            _ => {}
+        }
+    }
+
+    /// Read the settings of the connected camera. A failed read leaves them
+    /// unknown, which the page shows with another try.
     pub fn refresh_camera_settings(self) {
-        if !self.camera_online() || self.camera_settings.loading.get() {
+        if !self.camera_online() {
             return;
         }
-        let generation = self.connect_generation.get();
-        self.camera_settings.loading.set(true);
-        let read = self.api().camera_settings();
-        self.run(async move {
-            let result = read.await;
-            if self.connect_generation.get() != generation {
-                return;
-            }
-            self.camera_settings.loading.set(false);
-            match result {
-                Ok(Some(settings)) if self.camera_settings.busy.get().is_none() => {
-                    self.camera_settings.read.set(SettingsRead::Ready(settings));
-                }
-                Ok(Some(_)) => {}
-                Ok(None) => self.camera_settings.read.set(SettingsRead::Unsupported),
+        let store = self.camera_settings;
+        self.read_in_session(
+            store.read,
+            store.slot,
+            self.api().camera_settings(),
+            move |result, fresh| match result {
+                // A change made during the read shows its own answer.
+                Ok(Some(_)) if !fresh => {}
+                Ok(Some(settings)) => store.settings.set(SettingsRead::Ready(settings)),
+                Ok(None) => store.settings.set(SettingsRead::Unsupported),
                 Err(error) => log::warn!("Could not read the GRKit settings: {error:?}"),
-            }
-        });
+            },
+        );
     }
 
     /// Change one setting. It shows at once, and goes back if the camera
     /// refuses it.
     pub fn set_camera_setting(self, change: SettingChange) {
-        let SettingsRead::Ready(before) = self.camera_settings.read.get() else {
+        let store = self.camera_settings;
+        let SettingsRead::Ready(before) = store.settings.get() else {
             return;
         };
-        if self.camera_settings.busy.get().is_some() {
+        if store.slot.is_busy() {
             return;
         }
-        self.camera_settings
-            .read
-            .set(SettingsRead::Ready(before.with(change)));
-        self.camera_settings.busy.set(Some(change));
-        let generation = self.connect_generation.get();
+        store.settings.set(SettingsRead::Ready(before.with(change)));
         let answer = self
             .api()
             .change_camera_setting(&self.modules_boot_id(), change);
         self.run(async move {
-            let answer = answer.await;
-            if self.connect_generation.get() != generation {
+            let answer = store.slot.run(change, self.within_session(answer)).await;
+            // An answer from an earlier session: its end reset the settings.
+            let Some(Some(answer)) = answer else {
                 return;
-            }
-            self.camera_settings.busy.set(None);
+            };
             match answer {
-                Ok(settings) => self.camera_settings.read.set(SettingsRead::Ready(settings)),
+                Ok(settings) => store.settings.set(SettingsRead::Ready(settings)),
                 Err(error) => {
-                    self.camera_settings.read.set(SettingsRead::Ready(before));
-                    if !error.is_transport() {
-                        self.show_toast(tr("grkit.save_failed", &[]));
-                    }
+                    store.settings.set(SettingsRead::Ready(before));
+                    self.change_failed(Alert::Setting(error));
                 }
             }
         });
     }
 
-    /// A lost link: the next connection reads the settings and the picture
-    /// again, and a picked photo is not sent to it.
-    pub(super) fn reset_camera_settings(self) {
-        self.camera_settings.read.set(SettingsRead::Unknown);
-        self.camera_settings.loading.set(false);
-        self.camera_settings.busy.set(None);
-        self.camera_settings.picture.set(PictureRead::Unknown);
-        self.camera_settings.picture_loading.set(false);
-        self.camera_settings.picture_busy.set(false);
-        self.camera_settings.draft.set(None);
-        self.camera_settings.crop.set(None);
+    /// A session started or ended: the next connection reads the settings
+    /// and the picture again, and a picked photo is not sent to it.
+    fn reset_camera_settings(self) {
+        let store = self.camera_settings;
+        store.settings.set(SettingsRead::Unknown);
+        store.read.reset();
+        store.slot.reset();
+        store.picture.set(PictureRead::Unknown);
+        store.picture_read.reset();
+        store.picture_busy.set(false);
+        store.draft.set(None);
+        store.crop.set(None);
     }
 
     /// The picture is being read from the camera, which sends the card's
     /// JPEG.
     pub fn shutdown_picture_loading(self) -> bool {
-        self.camera_settings.picture_loading.get()
+        self.camera_settings.picture_read.loading()
     }
 
     pub fn shutdown_picture(self) -> PictureRead {
@@ -204,17 +217,16 @@ impl AppState {
         self.camera_settings.picture_sent.get()
     }
 
-    /// Read the card's picture, as the Shutdown Screen page opens.
+    /// Read the card's picture, as the Shutdown Screen page opens. A failed
+    /// read says so in the picture's place, with another try.
     pub fn refresh_shutdown_picture(self) {
         self.camera_settings.picture_sent.set(false);
         if !self.camera_online() {
             return;
         }
-        let generation = self.connect_generation.get();
         let api = self.api();
-        self.camera_settings.picture_loading.set(true);
-        self.run(async move {
-            let read = match api.shutdown_picture_writable().await {
+        let read = async move {
+            match api.shutdown_picture_writable().await {
                 Ok(false) => Ok(PictureRead::Unsupported),
                 Ok(true) => api.shutdown_picture().await.map(|bytes| {
                     match bytes.as_deref().and_then(jpeg_data_uri) {
@@ -223,15 +235,14 @@ impl AppState {
                     }
                 }),
                 Err(error) => Err(error),
-            };
-            if self.connect_generation.get() != generation {
-                return;
             }
-            self.camera_settings.picture_loading.set(false);
-            match read {
-                Ok(read) => self.camera_settings.picture.set(read),
-                Err(error) => log::warn!("Could not read the shutdown picture: {error:?}"),
-            }
+        };
+        let store = self.camera_settings;
+        self.read_in_session(store.picture_read, store.slot, read, move |read, _| {
+            store.picture.set(read.unwrap_or_else(|error| {
+                log::warn!("Could not read the shutdown picture: {error:?}");
+                PictureRead::Failed
+            }));
         });
     }
 
@@ -241,44 +252,42 @@ impl AppState {
         if self.camera_settings.picture_reading.get() {
             return;
         }
-        self.root.run(|| {
-            spawn(async move {
-                // The picker scales a large photo down, with its orientation
-                // applied, and turns HEIC into JPEG.
-                let mut request = nsh_core::picker::PickRequest::new(false, 1);
-                request.max_dimension = Some(DevicePixels(MAX_SIDE as i32));
-                let picked = pick_images(request).await;
-                let Some(file) = picked.into_iter().next() else {
-                    return;
-                };
-                self.camera_settings.picture_reading.set(true);
-                let bytes = file.data.bytes().to_vec();
-                let read = blocking(move || {
-                    Photo::decode(&bytes).map(|photo| {
-                        let preview = photo.preview();
-                        (photo, preview)
-                    })
+        self.spawn_task(async move {
+            // The picker scales a large photo down, with its orientation
+            // applied, and turns HEIC into JPEG.
+            let mut request = nsh_core::picker::PickRequest::new(false, 1);
+            request.max_dimension = Some(DevicePixels(MAX_SIDE as i32));
+            let picked = pick_images(request).await;
+            let Some(file) = picked.into_iter().next() else {
+                return;
+            };
+            self.camera_settings.picture_reading.set(true);
+            let bytes = file.data.bytes().to_vec();
+            let read = off_thread(move || {
+                Photo::decode(&bytes).map(|photo| {
+                    let preview = photo.preview();
+                    (photo, preview)
                 })
-                .await
-                .unwrap_or(Err(PhotoError::Unreadable));
-                self.camera_settings.picture_reading.set(false);
-                match read {
-                    Ok((photo, preview)) => {
-                        let Some(uri) = jpeg_data_uri(&preview) else {
-                            self.show_toast(tr("grkit.picture_failed", &[]));
-                            return;
-                        };
-                        self.camera_settings.draft.set(Some(PictureDraft {
-                            photo: Rc::new(photo),
-                            uri,
-                        }));
-                        self.camera_settings.crop.set(None);
-                        self.push(super::Route::ShutdownCrop);
-                    }
-                    Err(PhotoError::Format) => self.show_toast(tr("grkit.picture_format", &[])),
-                    Err(PhotoError::Unreadable) => self.show_toast(tr("grkit.picture_failed", &[])),
+            })
+            .await
+            .unwrap_or(Err(PhotoError::Unreadable));
+            self.camera_settings.picture_reading.set(false);
+            match read {
+                Ok((photo, preview)) => {
+                    let Some(uri) = jpeg_data_uri(&preview) else {
+                        self.notify(Notice::PictureFailed);
+                        return;
+                    };
+                    self.camera_settings.draft.set(Some(PictureDraft {
+                        photo: Rc::new(photo),
+                        uri,
+                    }));
+                    self.camera_settings.crop.set(None);
+                    self.push(super::Route::ShutdownCrop);
                 }
-            });
+                Err(PhotoError::Format) => self.notify(Notice::PictureFormat),
+                Err(PhotoError::Unreadable) => self.notify(Notice::PictureFailed),
+            }
         });
     }
 
@@ -304,7 +313,7 @@ impl AppState {
                 Ok(jpeg) => Some(jpeg),
                 Err(error) => {
                     log::warn!("Could not make the picture: {error}");
-                    self.show_toast(tr("grkit.picture_failed", &[]));
+                    self.notify(Notice::PictureFailed);
                     return;
                 }
             }
@@ -316,15 +325,10 @@ impl AppState {
             None => PictureRead::None,
         };
         self.camera_settings.picture_busy.set(true);
-        let generation = self.connect_generation.get();
         let answer = self
             .api()
             .put_shutdown_picture(&self.modules_boot_id(), jpeg);
-        self.run(async move {
-            let answer = answer.await;
-            if self.connect_generation.get() != generation {
-                return;
-            }
+        self.run_in_session(answer, move |answer| {
             self.camera_settings.picture_busy.set(false);
             match answer {
                 Ok(()) => {
@@ -332,7 +336,7 @@ impl AppState {
                     self.camera_settings.picture_sent.set(send);
                     self.camera_settings.draft.set(None);
                     let custom_off = matches!(
-                        self.camera_settings.read.get(),
+                        self.camera_settings.settings.get(),
                         SettingsRead::Ready(settings)
                             if settings.switch(SettingSwitch::CustomPicture) == Some(false)
                     );
@@ -344,10 +348,7 @@ impl AppState {
                     }
                     done();
                 }
-                Err(error) if !error.is_transport() => {
-                    self.show_toast(tr("grkit.save_failed", &[]));
-                }
-                Err(_) => {}
+                Err(error) => self.change_failed(Alert::Setting(error)),
             }
         });
     }
@@ -358,8 +359,8 @@ impl AppState {
 impl AppState {
     /// A read of the settings that failed.
     pub(crate) fn seed_camera_settings_failed(self) {
-        self.camera_settings.read.set(SettingsRead::Unknown);
-        self.camera_settings.loading.set(false);
+        self.camera_settings.settings.set(SettingsRead::Unknown);
+        self.camera_settings.read.reset();
     }
 
     /// `photo` is picked, and the crop page shows its middle.

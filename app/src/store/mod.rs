@@ -1,5 +1,6 @@
 //! App state: tabs, camera session, update sheets. The camera, the release
-//! site and the phone's records come through `camera_api::CameraApi`.
+//! site and the phone's records come through `camera_api::CameraApi`; the
+//! link to the camera through `link::CameraLink`.
 //!
 //! Reactive fields use NSH `Signal`s so the UI updates when they change.
 
@@ -13,24 +14,25 @@ mod liveness;
 mod looks;
 mod modules;
 pub mod native_looks;
-pub mod page_refresh;
 mod phone;
 mod recipes;
 mod rename;
+mod resource;
+mod session;
 mod share;
-#[cfg(demo)]
-mod simulated_link;
 mod update;
-mod warmup;
 
-pub use alerts::{Alert, AlertRequest};
+pub use alerts::{Alert, AlertRequest, HudState, HudTask, Notice};
 pub use camera_settings::{PictureRead, SettingsRead};
-#[cfg(demo)]
-pub(crate) use looks::off_thread;
-pub use looks::{CatalogItem, ImportDraft, LookAction, LooksStore};
+pub use looks::{Availability, CatalogItem, ImportDraft, LookAction, LookKey, LookRef, LooksStore};
 pub use modules::{ModulePart, ModulesBlock, ModulesStore};
-pub use phone::Part;
-pub use recipes::{RecipeAction, RecipesStore, native_type_name};
+pub use phone::{Part, SaveTarget};
+pub use recipes::{RecipeAction, RecipeKey, RecipesStore, native_type_name};
+pub use session::Surface;
+#[cfg(demo)]
+pub(crate) use session::off_thread;
+pub use share::ShareTarget;
+pub use update::{ReleaseLine, ReleaseState, UpdateSummary};
 
 use std::{
     cell::{Cell, RefCell},
@@ -40,17 +42,22 @@ use std::{
     time::{Duration, Instant},
 };
 
+use connect::ConnectAttempt;
+
+use session::now_ms;
+
 use nsh_core::prelude::*;
 
-use crate::camera_api::{CameraApi, ReleaseOffer};
+use crate::camera_api::CameraApi;
 use crate::domain::auto_connect::{AutoTrigger, LeaseWatch};
 use crate::domain::link_health::{LinkHealth, LinkState};
 use crate::domain::nearby_watch::{AdvertisedPower, NearbyWatch, PRUNE_INTERVAL_MS};
 use crate::domain::{
-    CameraModel, CameraStatus, ConnectionState, LinkError, NearbyCamera, PackageInfo,
-    RememberedCamera, UpdateError, UpdateKind, UpdatePhase,
+    CameraModel, CameraStatus, ConnectStep, LinkError, NearbyCamera, PackageInfo, PeripheralId,
+    RememberedCamera, UpdateError,
 };
-use crate::platform;
+use crate::link::CameraLink;
+use crate::records::PhoneRecords;
 
 /// Placeholder App Store id until the listing exists.
 pub const APP_STORE_ID: &str = "0000000000";
@@ -133,7 +140,7 @@ pub enum Sheet {
     Nearby,
     Scan,
     Connecting {
-        step: u8,
+        step: ConnectStep,
     },
     ConnectError(LinkError),
     Sending,
@@ -151,28 +158,19 @@ pub enum Sheet {
     ImportLook,
 }
 
-/// The package assembled for a target version: (version, zip bytes).
-type StagedPackage = (String, Vec<u8>);
-
-/// The update task of this phone.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum UpdateRun {
-    Idle,
-    Running,
-    /// The person cancelled it: the task ends it.
-    Cancelling,
-}
-
 /// Shared app state provided at the root (`Copy` handle on signals).
 #[derive(Clone, Copy)]
 pub struct AppState {
-    /// The camera is simulated (`CameraApi::simulated`): no Bluetooth or
-    /// Wi-Fi link to it.
-    demo: bool,
     /// The camera, the release site and the phone's records.
     api: Stored<Rc<dyn CameraApi>>,
-    /// Alerts for the pages to show (`pages::present_alerts`).
-    alerts: Stored<alerts::AlertQueue>,
+    /// Finding, reaching and letting go of the camera.
+    link: Stored<Rc<dyn CameraLink>>,
+    /// What the phone keeps.
+    records: Stored<Rc<PhoneRecords>>,
+    /// Alerts and notices for the pages to show (`pages::present_alerts`).
+    queues: Stored<alerts::Queues>,
+    /// The modal of a task that holds the app (`alerts::HudGuard`).
+    hud: Signal<Option<HudState>>,
     tab: Signal<Tab>,
     /// The last request to scroll a tab's root page to its top, with a
     /// count that makes each request new.
@@ -190,27 +188,36 @@ pub struct AppState {
     name_draft: Signal<Option<(rename::NameTarget, String)>>,
     pub(crate) status: Signal<Option<CameraStatus>>,
     pub(crate) package: Signal<Option<PackageInfo>>,
-    pub(crate) phase: Signal<UpdatePhase>,
-    connect_started: Signal<Option<Instant>>,
+    update: update::UpdateStore,
+    /// Moves on at each start and end of a camera session (`session`).
+    session_epoch: Stored<u64>,
+    /// The loss of the link was told (`AppState::tell_loss`).
+    loss_told: Stored<bool>,
+    /// The peripheral ID of the camera of this session.
+    session_camera: Stored<Option<PeripheralId>>,
+    /// The connect under way, shown or silent.
+    attempt: Signal<ConnectAttempt>,
+    /// The first connect of a link with a fixed camera runs without a
+    /// sheet: the camera tab waits for it instead of showing Connect.
     initial_connect: Signal<bool>,
-    /// When true, the ticker does not advance a simulated connect.
+    /// A demo screen holds still: the ticker leaves its sheet as it is.
     frozen: Signal<bool>,
-    pub(crate) baseline: Signal<Option<String>>,
     nearby: Signal<Vec<NearbyCamera>>,
     /// The saved cameras, the most recent first; the first is the one a
     /// saved connect reaches.
     saved: Signal<Vec<RememberedCamera>>,
-    selected_id: Signal<Option<String>>,
+    selected_id: Signal<Option<PeripheralId>>,
     connect_generation: Signal<u64>,
+    /// Aborts the connect task while it runs; it is cleared when the task
+    /// has unwound, so a new task waits for the previous one.
     connect_abort: Stored<RefCell<Option<futures_util::future::AbortHandle>>>,
     /// Suppresses the automatic nearby sheet until the camera powers off.
     nearby_watch: Stored<RefCell<NearbyWatch>>,
     /// A saved-camera connect waiting for this camera's advertisement.
     peek_waiter: Stored<RefCell<Option<connect::PeekWaiter>>>,
-    /// The flow of the last attempt, which a retry repeats.
+    /// The flow of the person's last attempt: a retry repeats it, and the
+    /// connect sheets name its first step.
     attempt_kind: Signal<connect::AttemptKind>,
-    /// A silent connect is running.
-    auto_running: Signal<bool>,
     /// The user disconnected: no silent connect until the user connects again.
     auto_suppressed: Signal<bool>,
     /// The user went back from the one camera found to the camera list.
@@ -220,10 +227,6 @@ pub struct AppState {
     /// The probe policy of the current camera session.
     health: Stored<RefCell<LinkHealth>>,
     link_state: Signal<LinkState>,
-    /// Short notices at the bottom of the screen.
-    toasts: crate::ui::Toasts,
-    /// The modal of a task that holds the app (`ui::hud_layer`).
-    hud: Signal<Option<crate::ui::Hud>>,
     /// How far up from the bottom of the content the Connect page's buttons
     /// reach, so notices show above them.
     connect_foot: Signal<f32>,
@@ -231,68 +234,40 @@ pub struct AppState {
     return_tab: Signal<Option<Tab>>,
     /// When the change stream last got a frame; `None` while it is closed.
     stream_heard: Stored<Cell<Option<Instant>>>,
-    /// When a change last said that a lost link cut it off
-    /// (`announce_lost_change`).
-    lost_change_at: Stored<Cell<Option<Instant>>>,
-    /// `link_down` told the loss of the link of this session.
-    lost_link_told: Stored<Cell<bool>>,
     /// The app root's owner. Tasks that must outlive the sheet or page that
     /// starts them (a connect, an update) run under it: a task made with
     /// `spawn` ends with the owner it was made under, and a sheet's owner is
     /// disposed as soon as the sheet changes.
     root: Owner,
-    update_run: Signal<UpdateRun>,
-    update_reconnect: Signal<bool>,
-    update_kind: Signal<UpdateKind>,
-    release_busy: Signal<bool>,
     /// The phone is turning the camera off for the person.
     powering_off: Signal<bool>,
     /// The phone restarts the camera so it reads changed Look files.
     camera_restarting: Signal<bool>,
-    /// The connect that ends a restart for changed Looks is running.
-    restart_connect: Signal<bool>,
-    release_problem: Signal<Option<crate::domain::ReleaseProblem>>,
-    release_notes: Signal<Vec<crate::domain::release_notes::VersionNotes>>,
-    release: Stored<RefCell<Option<ReleaseOffer>>>,
-    /// The phone restarts the camera for the update.
-    restart_request: Signal<bool>,
-    /// The person opened the update: its steps show in the sheet.
-    update_shown: Signal<bool>,
-    /// Why an update stopped after its send, for Software Update to say:
-    /// the sheet closes once the camera has the update.
-    update_notice: Signal<Option<UpdateError>>,
-    /// The update journal of the connected camera, when one waits.
-    journal: Signal<Option<crate::domain::JournalState>>,
-    /// The package assembled for the update target, kept for a send again.
-    staged: Stored<RefCell<Option<StagedPackage>>>,
 }
 
 impl AppState {
-    /// The app state on `api`: a real camera starts the link watches, a
-    /// simulated one waits for the demo to drive it.
-    pub fn new(api: Rc<dyn CameraApi>) -> Self {
-        let demo = api.simulated().is_some();
-        let dev_url = dev_camera_url() && !demo;
-        let saved = api.saved_cameras();
+    /// The app state on `api`, `link` and `records`. A link with a fixed
+    /// camera connects to it at launch; one that may connect silently looks
+    /// for the camera on the phone's network.
+    pub fn new(
+        api: Rc<dyn CameraApi>,
+        link: Rc<dyn CameraLink>,
+        records: Rc<PhoneRecords>,
+    ) -> Self {
+        let fixed_camera = link.fixed_camera().is_some();
+        let saved = records.saved_cameras();
         let app = Self {
-            demo,
             api: stored(api),
-            alerts: stored(alerts::AlertQueue::new()),
-            update_run: signal(UpdateRun::Idle),
-            update_reconnect: signal(false),
-            update_kind: signal(UpdateKind::Install),
-            release_busy: signal(false),
+            link: stored(link),
+            records: stored(records),
+            queues: stored(alerts::Queues::new()),
+            hud: signal(None),
+            update: update::UpdateStore::new(),
+            session_epoch: stored(0),
+            loss_told: stored(false),
+            session_camera: stored(None),
             powering_off: signal(false),
             camera_restarting: signal(false),
-            restart_connect: signal(false),
-            release_problem: signal(None),
-            release_notes: signal(Vec::new()),
-            release: stored(RefCell::new(None)),
-            restart_request: signal(false),
-            update_shown: signal(false),
-            update_notice: signal(None),
-            journal: signal(None),
-            staged: stored(RefCell::new(None)),
             tab: signal(Tab::Camera),
             scroll_top: signal(None),
             stacks: signal([Vec::new(), Vec::new(), Vec::new(), Vec::new()]),
@@ -306,11 +281,9 @@ impl AppState {
             sheet: signal(None),
             status: signal(None),
             package: signal(None),
-            phase: signal(UpdatePhase::Idle),
-            connect_started: signal(None),
-            initial_connect: signal(dev_url),
+            attempt: signal(ConnectAttempt::Idle),
+            initial_connect: signal(fixed_camera),
             frozen: signal(false),
-            baseline: signal(None),
             nearby: signal(Vec::new()),
             saved: signal(saved),
             selected_id: signal(None),
@@ -320,53 +293,48 @@ impl AppState {
             nearby_watch: stored(RefCell::new(NearbyWatch::new())),
             peek_waiter: stored(RefCell::new(None)),
             attempt_kind: signal(connect::AttemptKind::Device),
-            auto_running: signal(false),
             auto_suppressed: signal(false),
             scan_list_pinned: signal(false),
             lease: stored(RefCell::new(LeaseWatch::new())),
             health: stored(RefCell::new(LinkHealth::default())),
             link_state: signal(LinkState::Idle),
-            toasts: crate::ui::Toasts::new(),
-            hud: signal(None),
             connect_foot: signal(0.0),
             name_draft: signal(None),
             return_tab: signal(None),
             stream_heard: stored(Cell::new(None)),
-            lost_change_at: stored(Cell::new(None)),
-            lost_link_told: stored(Cell::new(false)),
         };
         app.watch_share_links();
         app.load_phone();
-        if demo {
-            // The demo drives the simulated camera.
-        } else if !dev_url {
-            app.watch_link();
-            app.watch_changes();
-            app.start_ble_scan();
-            // The phone may already be on the camera network.
-            spawn(async move {
-                next_frame().await;
-                app.auto_connect(AutoTrigger::Launch);
-            });
-        } else {
-            app.watch_changes();
-            app_info!(
-                "GRKIT_CAMERA_URL set; skipping BLE scan ({})",
-                crate::camera_api::camera_http_base()
-            );
-            // The development URL connects at launch, so a simulator run
-            // needs no tap to reach the HTTP part.
-            spawn(async move {
-                next_frame().await;
+        app.watch_link();
+        app.watch_changes();
+        app.start_ble_scan();
+        spawn(async move {
+            next_frame().await;
+            if fixed_camera {
+                // A fixed camera connects at launch, so a simulator run
+                // needs no tap to reach the HTTP part.
                 app.open_scan();
-            });
-        }
+            } else {
+                // The phone may already be on the camera network.
+                app.auto_connect(AutoTrigger::Launch);
+            }
+        });
         app
     }
 
     /// The camera, the release site and the phone's records.
     pub(crate) fn api(self) -> Rc<dyn CameraApi> {
         self.api.with(|api| api.clone())
+    }
+
+    /// Finding, reaching and letting go of the camera.
+    pub(crate) fn link(self) -> Rc<dyn CameraLink> {
+        self.link.with(|link| link.clone())
+    }
+
+    /// What the phone keeps.
+    pub(crate) fn records(self) -> Rc<PhoneRecords> {
+        self.records.with(|records| records.clone())
     }
 
     /// Run `task` under the app root, so that it outlives the page that
@@ -379,6 +347,14 @@ impl AppState {
             if task.as_mut().poll(&mut cx).is_pending() {
                 spawn(task);
             }
+        });
+    }
+
+    /// Spawn `task` under the app root, without running any of it here: a
+    /// connect, an update, a picker (`session`'s notes on tasks).
+    pub(crate) fn spawn_task(self, task: impl Future<Output = ()> + 'static) {
+        self.root.run(|| {
+            spawn(task);
         });
     }
 
@@ -409,11 +385,6 @@ impl AppState {
         }
     }
 
-    /// The camera is simulated: the store steps through its link.
-    fn demo(self) -> bool {
-        cfg!(demo) && self.demo
-    }
-
     pub fn set_frozen(self, frozen: bool) {
         self.frozen.set(frozen);
     }
@@ -441,11 +412,10 @@ impl AppState {
             Tab::Camera
         };
         self.tab.set(tab);
-        if tab == Tab::Looks {
-            self.open_looks();
-        }
-        if tab == Tab::Recipes {
-            self.open_recipes();
+        match tab {
+            Tab::Looks => self.shown(Surface::Looks),
+            Tab::Recipes => self.shown(Surface::Recipes),
+            Tab::Camera | Tab::Settings => {}
         }
     }
 
@@ -504,16 +474,9 @@ impl AppState {
         self.package.get()
     }
 
-    pub fn flow_phase(self) -> UpdatePhase {
-        self.phase.get()
-    }
-
+    /// The cameras nearby: those the link lists, else the scan's.
     pub fn nearby_cameras(self) -> Vec<NearbyCamera> {
-        #[cfg(demo)]
-        if self.demo() {
-            return self.simulated_nearby();
-        }
-        self.nearby.get()
+        self.link().listed().unwrap_or_else(|| self.nearby.get())
     }
 
     /// The camera a saved connect reaches: the most recent one.
@@ -533,23 +496,26 @@ impl AppState {
         self.store_saved(cams);
     }
 
-    /// Remove a saved camera. The connected camera stays.
-    pub fn forget_camera(self, peripheral_id: &str) {
+    /// Remove a saved camera and what the phone keeps about it
+    /// (`PhoneRecords::forget`). The connected camera stays.
+    pub fn forget_camera(self, peripheral_id: &PeripheralId) {
         let connected = self.camera_online()
             && self
                 .remembered()
-                .is_some_and(|c| c.peripheral_id.eq_ignore_ascii_case(peripheral_id));
+                .is_some_and(|c| c.peripheral_id == *peripheral_id);
         if connected {
             return;
         }
         let mut cams = self.saved.get();
         crate::domain::remove_saved(&mut cams, peripheral_id);
-        self.forget_snapshot(peripheral_id);
-        self.store_saved(cams);
+        if let Err(error) = self.records().forget(peripheral_id) {
+            log::warn!("Could not save the cameras: {error}");
+        }
+        self.saved.set(cams);
     }
 
     fn store_saved(self, cams: Vec<RememberedCamera>) {
-        if let Err(error) = self.api().save_cameras(&cams) {
+        if let Err(error) = self.records().save_cameras(&cams) {
             log::warn!("Could not save the cameras: {error}");
         }
         self.saved.set(cams);
@@ -559,63 +525,11 @@ impl AppState {
         self.link_state.get()
     }
 
-    /// The link went down without the user asking, and no connect followed.
-    pub fn toasts(self) -> crate::ui::Toasts {
-        self.toasts
-    }
-
-    /// Show a short notice; it outlives the page that asks for it.
-    pub fn show_toast(self, message: String) {
-        self.root.run(|| self.toasts.show(message));
-    }
-
-    /// The modal of the task that holds the app, if one runs.
-    pub fn hud(self) -> Option<crate::ui::Hud> {
-        self.hud.get()
-    }
-
-    /// Hold the app with a modal that says `title`, until `hide_hud`.
-    pub fn show_hud(self, title: String) {
-        self.hud.set(Some(crate::ui::Hud {
-            title,
-            progress: None,
-            cancel: None,
-        }));
-    }
-
-    /// As `show_hud`, with a button that stops the task.
-    pub fn show_hud_cancellable(self, title: String, cancel: String, action: impl Fn() + 'static) {
-        self.hud.set(Some(crate::ui::Hud {
-            title,
-            progress: None,
-            cancel: Some((cancel, std::rc::Rc::new(action))),
-        }));
-    }
-
-    /// The progress of the task that the modal shows, from 0 to 1.
-    pub fn set_hud_progress(self, progress: f32) {
-        self.hud.update(|hud| {
-            if let Some(hud) = hud {
-                hud.progress = Some(progress);
-            }
-        });
-    }
-
-    pub fn hide_hud(self) {
-        self.hud.set(None);
-    }
-
-    /// Show a short notice with one action, such as Undo.
-    pub fn show_toast_action(self, message: String, title: String, action: impl Fn() + 'static) {
-        self.root
-            .run(|| self.toasts.show_action(message, title, action));
-    }
-
-    /// The camera is connected and its link answers.
+    /// A camera is connected and its link has not gone down: the one test
+    /// of a camera in hand. The status stays after the link goes down, for
+    /// the pages without a camera.
     pub fn camera_online(self) -> bool {
-        self.status
-            .get()
-            .is_some_and(|s| s.camera.connection == ConnectionState::Connected)
+        self.link_state.get().connected() && self.status.with(|s| s.is_some())
     }
 
     pub fn model_name(self) -> String {
@@ -623,7 +537,6 @@ impl AppState {
             .get()
             .map(|s| s.camera.model.display_name().to_owned())
             .or_else(|| self.selected_model().map(|m| m.display_name().to_owned()))
-            .or_else(|| self.api().simulated().map(|m| m.display_name().to_owned()))
             .unwrap_or_else(|| CameraModel::Gr3.display_name().to_owned())
     }
 
@@ -646,9 +559,6 @@ impl AppState {
     }
 
     pub fn nearby_model(self) -> Option<CameraModel> {
-        if self.demo() {
-            return self.api().simulated();
-        }
         self.nearby_cameras()
             .first()
             .map(|c| c.model)
@@ -666,7 +576,7 @@ impl AppState {
                     self.resume_nearby_watch(false);
                     scanning = true;
                 } else if !active && scanning {
-                    platform::stop_scanning();
+                    self.link().stop_scanning();
                     self.nearby_watch.with(|w| w.borrow_mut().clear());
                     self.nearby.set(Vec::new());
                     scanning = false;
@@ -687,8 +597,12 @@ impl AppState {
     fn resume_nearby_watch(self, ask: bool) {
         let (tx, rx) = async_channel::unbounded();
         let remembered_id = self.remembered().map(|r| r.peripheral_id.clone());
-        platform::start_scanning(tx, remembered_id.as_deref(), ask);
-        spawn(async move {
+        self.link()
+            .start_scanning(tx, remembered_id.as_deref(), ask);
+        // The native side keeps only the newest sender, so this task is the
+        // only listener: it runs under the root, not under the page or sheet
+        // that asked for the scan.
+        self.spawn_task(async move {
             while let Ok(frame) = rx.recv().await {
                 if frame.power == AdvertisedPower::Standby {
                     self.camera_powered_off(&frame.peripheral_id);
@@ -709,10 +623,7 @@ impl AppState {
         let list = self.nearby_watch.with(|w| w.borrow().sightings().to_vec());
         self.nearby.set(list);
         // Only an idle, disconnected app offers a camera.
-        let connected = self
-            .status()
-            .is_some_and(|s| s.camera.connection == ConnectionState::Connected);
-        if self.sheet().is_some() || connected || self.connect_in_flight() {
+        if self.sheet().is_some() || self.camera_online() || self.connect_in_flight() {
             return;
         }
         // The camera restarted for an update: the update joins it again
@@ -729,7 +640,7 @@ impl AppState {
         let remembered = self.remembered().map(|r| r.peripheral_id);
         let candidate = self
             .nearby_watch
-            .with(|w| w.borrow().candidate(remembered.as_deref()));
+            .with(|w| w.borrow().candidate(remembered.as_ref()));
         if let Some(camera) = candidate {
             self.suppress_nearby(&camera.peripheral_id);
             self.selected_id.set(Some(camera.peripheral_id));
@@ -738,18 +649,18 @@ impl AppState {
     }
 
     /// Keep a camera out of the nearby prompt for its current power-on.
-    pub(super) fn suppress_nearby(self, peripheral_id: &str) {
+    pub(super) fn suppress_nearby(self, peripheral_id: &PeripheralId) {
         self.nearby_watch
             .with(|w| w.borrow_mut().suppress(peripheral_id, now_ms()));
     }
 
     /// Whether a fresh advertisement says this camera is on.
-    fn advertised_powered_on(self, peripheral_id: &str) -> bool {
+    fn advertised_powered_on(self, peripheral_id: &PeripheralId) -> bool {
         self.nearby_watch.with(|w| {
             w.borrow()
                 .sightings()
                 .iter()
-                .any(|c| c.powered_on && c.peripheral_id.eq_ignore_ascii_case(peripheral_id))
+                .any(|c| c.powered_on && c.peripheral_id == *peripheral_id)
         })
     }
 
@@ -765,19 +676,18 @@ impl AppState {
     }
 
     pub fn open_scan(self) {
-        if !self.demo() && dev_camera_url() {
-            self.selected_id.set(Some("dev-url".into()));
+        let link = self.link();
+        if let Some(camera) = link.fixed_camera() {
+            self.selected_id.set(Some(camera));
             self.start_connect();
             return;
         }
-        if !self.demo() && platform::bluetooth_unavailable() {
+        if link.bluetooth_unavailable() {
             self.set_sheet(Some(Sheet::ConnectError(LinkError::BluetoothUnavailable)));
             return;
         }
         // The first scan the user asks for may show the permission request.
-        if !self.demo() {
-            self.resume_nearby_watch(true);
-        }
+        self.resume_nearby_watch(true);
         self.scan_list_pinned.set(false);
         self.set_sheet(Some(Sheet::Scan));
     }
@@ -792,11 +702,9 @@ impl AppState {
     }
 
     /// Whether this camera is a saved one.
-    pub fn is_saved(self, peripheral_id: &str) -> bool {
-        self.saved.with(|cams| {
-            cams.iter()
-                .any(|c| c.peripheral_id.eq_ignore_ascii_case(peripheral_id))
-        })
+    pub fn is_saved(self, peripheral_id: &PeripheralId) -> bool {
+        self.saved
+            .with(|cams| cams.iter().any(|c| c.peripheral_id == *peripheral_id))
     }
 
     /// Whether the selected camera is a saved one.
@@ -814,8 +722,7 @@ impl AppState {
         self.push(Route::SoftwareUpdate);
     }
 
-    /// Spawn a light poll loop: a simulated connect advances, and a scan
-    /// notices that Bluetooth went away.
+    /// Spawn a light poll loop: a scan notices that Bluetooth went away.
     pub fn ensure_ticker(self) {
         spawn(async move {
             loop {
@@ -823,13 +730,51 @@ impl AppState {
                 if self.frozen() {
                     continue;
                 }
-                match self.sheet() {
-                    #[cfg(demo)]
-                    Some(Sheet::Connecting { .. }) if self.demo() => self.tick_connecting(),
-                    Some(Sheet::Scan) if !self.demo() && platform::bluetooth_unavailable() => {
-                        self.set_sheet(Some(Sheet::ConnectError(LinkError::BluetoothUnavailable)));
-                    }
-                    _ => {}
+                if self.sheet() == Some(Sheet::Scan) && self.link().bluetooth_unavailable() {
+                    self.set_sheet(Some(Sheet::ConnectError(LinkError::BluetoothUnavailable)));
+                }
+            }
+        });
+    }
+}
+
+/// The lists that Edit orders and Done sends as one change.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EditList {
+    Looks,
+    Recipes,
+    Modules,
+}
+
+impl AppState {
+    /// Done sent the order of `list`, and the camera has not answered yet.
+    pub fn order_saving(self, list: EditList) -> bool {
+        match list {
+            EditList::Looks => self.look_order_saving(),
+            EditList::Recipes => self.recipe_order_saving(),
+            EditList::Modules => self.module_order_saving(),
+        }
+    }
+
+    /// Done in Edit: the moves of `list` go to the camera as one change,
+    /// after a change under way. Done waits while the camera takes it; then
+    /// `done` closes Edit, and a list that changed is read again.
+    pub fn finish_edit(self, list: EditList, done: impl FnOnce() + 'static) {
+        if self.order_saving(list) {
+            return;
+        }
+        self.run(async move {
+            let sent = match list {
+                EditList::Looks => self.commit_look_order().await,
+                EditList::Recipes => self.commit_recipe_order().await,
+                EditList::Modules => self.commit_module_order().await,
+            };
+            done();
+            if sent {
+                match list {
+                    EditList::Looks => self.refresh_looks(),
+                    EditList::Recipes => self.refresh_recipes(),
+                    EditList::Modules => self.refresh_modules(),
                 }
             }
         });
@@ -856,27 +801,6 @@ fn tab_index(tab: Tab) -> usize {
         Tab::Recipes => 2,
         Tab::Settings => 3,
     }
-}
-
-/// `GRKIT_CAMERA_URL` is set: development builds connect to that camera
-/// service over HTTP alone, without Bluetooth or Wi-Fi.
-fn dev_camera_url() -> bool {
-    cfg!(demo) && crate::camera_api::has_dev_camera_url()
-}
-
-fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
-}
-
-/// Connected and up to date? Only a release check that answered says so.
-pub fn is_up_to_date(package: &PackageInfo) -> bool {
-    package
-        .available
-        .as_ref()
-        .is_some_and(|available| crate::domain::version_at_least(&package.installed, available))
 }
 
 /// The app's page in the platform's store.

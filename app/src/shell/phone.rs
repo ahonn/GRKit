@@ -46,7 +46,7 @@ const TABS: &[(Tab, &str, &str)] = &[
     (Tab::Settings, "tab.settings", "gearshape"),
 ];
 
-pub fn shell(app: AppState) -> impl IntoElement {
+pub fn shell(app: AppState, toasts: crate::ui::Toasts) -> impl IntoElement {
     let tab = computed({
         let app = app.clone();
         move || app.tab()
@@ -87,8 +87,10 @@ pub fn shell(app: AppState) -> impl IntoElement {
     };
     let stacks = stacks
         .relative()
-        .child(crate::ui::toast_layer(app.toasts(), lift))
-        .child(crate::ui::hud_layer(move || app.hud()));
+        .child(crate::ui::toast_layer(toasts, lift))
+        .child(crate::ui::hud_layer(move || {
+            app.hud().map(crate::pages::hud_words)
+        }));
     let online = computed({
         let app = app.clone();
         move || app.camera_online()

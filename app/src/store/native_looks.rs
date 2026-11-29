@@ -9,17 +9,12 @@ use nsh_core::picker::FilePickRequest;
 use nsh_core::prelude::*;
 use serde_json::json;
 
-use super::looks::off_thread;
-use super::{AppState, LookAction};
+use super::session::off_thread;
+use super::{AppState, LookAction, LookKey, Notice};
 use crate::domain::{CameraModel, look_media, looks::LookChange};
-use crate::strings::tr;
 
 /// The largest file the picker takes: an official GR IV zip has about 35 MB.
 const MAX_FIRMWARE_BYTES: u64 = 64 * 1024 * 1024;
-
-/// How often a look to send checks whether the Looks change before it
-/// ended.
-const SLOT_WAIT: std::time::Duration = std::time::Duration::from_millis(100);
 
 /// The camera whose firmware file holds the looks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,7 +58,8 @@ impl Firmware {
         self.key("looks.firmware_gr4", "looks.firmware_gr2")
     }
 
-    fn wrong_key(self) -> &'static str {
+    /// The words of a file that is not this firmware.
+    pub fn wrong_key(self) -> &'static str {
         self.key("looks.firmware_wrong", "looks.firmware_wrong_gr2")
     }
 }
@@ -267,30 +263,28 @@ impl AppState {
             return;
         }
         let offered = self.unlock_offered(firmware);
-        self.root.run(|| {
-            spawn(async move {
-                let request = FilePickRequest::new(false, 1).max_size(MAX_FIRMWARE_BYTES);
-                let Some(file) = pick_files(request).await.into_iter().next() else {
-                    return;
-                };
-                self.native_looks.reading.set(true);
-                let bytes = file.data.bytes().to_vec();
-                let read = off_thread(move || read(firmware, &offered, &bytes)).await;
-                self.native_looks.reading.set(false);
-                match read {
-                    Some(Ok(found)) if !found.looks.is_empty() => {
-                        let ids = found.looks.iter().map(|look| look.id.clone()).collect();
-                        self.native_looks.chosen.set(ids);
-                        self.native_looks.found.set(Some(found));
-                    }
-                    other => {
-                        if let Some(Err(error)) = other {
-                            log::warn!("Could not read the firmware file: {error}");
-                        }
-                        self.show_toast(tr(firmware.wrong_key(), &[]));
-                    }
+        self.spawn_task(async move {
+            let request = FilePickRequest::new(false, 1).max_size(MAX_FIRMWARE_BYTES);
+            let Some(file) = pick_files(request).await.into_iter().next() else {
+                return;
+            };
+            self.native_looks.reading.set(true);
+            let bytes = file.data.bytes().to_vec();
+            let read = off_thread(move || read(firmware, &offered, &bytes)).await;
+            self.native_looks.reading.set(false);
+            match read {
+                Some(Ok(found)) if !found.looks.is_empty() => {
+                    let ids = found.looks.iter().map(|look| look.id.clone()).collect();
+                    self.native_looks.chosen.set(ids);
+                    self.native_looks.found.set(Some(found));
                 }
-            });
+                other => {
+                    if let Some(Err(error)) = other {
+                        log::warn!("Could not read the firmware file: {error}");
+                    }
+                    self.notify(Notice::FirmwareWrong(firmware));
+                }
+            }
         });
     }
 
@@ -313,60 +307,38 @@ impl AppState {
             return;
         }
         self.native_looks.sending.set(true);
-        let generation = self.connect_generation.get();
-        self.send_native_look(looks, 0, Vec::new(), generation);
-    }
-
-    /// Send `looks` from `index` on. A look the camera refuses is skipped,
-    /// and its name kept in `failed` for the toast at the end; a camera that
-    /// went away, or a reconnect, stops the rest. A look waits while another
-    /// Looks change holds the slot.
-    fn send_native_look(
-        self,
-        looks: Vec<NativeLook>,
-        index: usize,
-        mut failed: Vec<String>,
-        generation: u64,
-    ) {
-        if self.look_busy().is_some() {
-            self.run(async move {
-                while self.look_busy().is_some() {
-                    timer(SLOT_WAIT).await;
+        let session = self.session();
+        // One after another, each after the Looks change before it. A look
+        // the camera refuses is skipped, and its name said at the end; a
+        // camera that went away, or a new session, stops the rest.
+        self.run(async move {
+            let mut failed = Vec::new();
+            for look in looks {
+                self.looks_free().await;
+                let name = look.name.clone();
+                let change = LookChange::Content {
+                    id: look.id.clone(),
+                    grf: look.grf,
+                    cover: Some(look.cover),
+                };
+                let made = self
+                    .look_change(LookKey::Look(look.id), LookAction::Add, change, |_, _| {})
+                    .await;
+                if !made {
+                    failed.push(name);
+                    if !self.camera_online() || !self.in_session(session) {
+                        self.native_looks.sending.set(false);
+                        return;
+                    }
                 }
-                self.send_native_look(looks, index, failed, generation);
-            });
-            return;
-        }
-        let Some(look) = looks.get(index).cloned() else {
+            }
             self.native_looks.sending.set(false);
             self.discard_native_looks();
             self.pop_to(super::Tab::Looks, 0);
             if !failed.is_empty() {
-                let names = failed.join(&tr("looks.use_separator", &[]));
-                self.show_toast(tr("looks.unlock_failed", &[("names", &names)]));
+                self.notify(Notice::UnlockFailed { names: failed });
             }
-            return;
-        };
-        let name = look.name.clone();
-        self.change(
-            look.id.clone(),
-            LookAction::Add,
-            LookChange::Content {
-                id: look.id,
-                grf: look.grf,
-                cover: Some(look.cover),
-            },
-            move |app, ok| {
-                if !ok {
-                    failed.push(name);
-                    if !app.camera_online() || app.connect_generation.get() != generation {
-                        app.native_looks.sending.set(false);
-                        return;
-                    }
-                }
-                app.send_native_look(looks, index + 1, failed, generation);
-            },
-        );
+        });
     }
 
     /// Leave the unlock without sending.

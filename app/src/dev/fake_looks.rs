@@ -149,6 +149,7 @@ pub fn demo_catalog() -> Vec<(CatalogLook, Vec<u8>)> {
                 sha256: grkit_core::packaging::sha256(&grf),
                 cover: definition_cover(definition),
                 preview: None,
+                group: None,
             };
             (look, grf)
         })

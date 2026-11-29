@@ -5,10 +5,11 @@
 
 use grkit_core::cover::Cover;
 use grkit_core::share::{Shared, SharedLook};
-use nsh_base::alert_dialog;
 use nsh_core::prelude::*;
 
-use super::{Alert, AppState, LookAction, RecipeAction, Route, Tab};
+use super::alerts::HudTask;
+use super::session::{SessionEvent, Surface};
+use super::{Alert, AppState, LookAction, LookKey, Notice, RecipeAction, RecipeKey, Route, Tab};
 use crate::domain::Look;
 use crate::domain::looks::LookChange;
 use crate::domain::recipes::{RecipeChange, RecipeError};
@@ -20,14 +21,24 @@ use crate::strings::tr;
 /// imported Look, so the app asks once.
 const RIGHTS_FILE: &str = "share-rights-confirmed";
 
+/// What is being shared.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ShareTarget {
+    /// A recipe of the camera, by ID.
+    Recipe(u32),
+    /// A Look of the camera, by ID.
+    Look(String),
+    /// An item of the phone, by ID.
+    PhoneItem(String),
+}
+
 /// Share state, kept in the app state (`Copy` handles).
 #[derive(Clone, Copy)]
 pub struct ShareStore {
     /// The share that the person opened.
     incoming: Signal<Option<Shared>>,
-    /// The key of the recipe (`recipe:<id>`) or Look (`look:<id>`) that is
-    /// being shared.
-    sharing: Signal<Option<String>>,
+    /// What is being shared.
+    sharing: Signal<Option<ShareTarget>>,
 }
 
 impl ShareStore {
@@ -51,9 +62,11 @@ impl AppState {
         self.share.incoming.get()
     }
 
-    /// The share of `key` is being made.
-    pub fn share_working(self, key: &str) -> bool {
-        self.share.sharing.with(|busy| busy.as_deref() == Some(key))
+    /// The share of `target` is being made.
+    pub fn share_working(self, target: &ShareTarget) -> bool {
+        self.share
+            .sharing
+            .with(|busy| busy.as_ref() == Some(target))
     }
 
     /// Share a recipe of the camera, with the data of its Look when the Look
@@ -68,7 +81,7 @@ impl AppState {
             Some(look) if imported => ShareLook::Camera(Box::new(look)),
             _ => ShareLook::None,
         };
-        self.share_flow(format!("recipe:{id}"), title, source, move |data| {
+        self.share_flow(ShareTarget::Recipe(id), title, source, move |data| {
             link::recipe_payload(&item.recipe, look_id.as_deref(), data.as_ref())
         });
     }
@@ -78,7 +91,7 @@ impl AppState {
         let Some(look) = self.look(&id) else { return };
         let title = format!("{} · GRKit", look.name);
         self.share_flow(
-            format!("look:{id}"),
+            ShareTarget::Look(id),
             title,
             ShareLook::Camera(Box::new(look)),
             |data| match data {
@@ -90,7 +103,7 @@ impl AppState {
 
     pub(super) fn share_flow(
         self,
-        key: String,
+        target: ShareTarget,
         title: String,
         look: ShareLook,
         payload: impl FnOnce(Option<SharedLook>) -> Result<Vec<u8>, String> + 'static,
@@ -98,7 +111,7 @@ impl AppState {
         if self.share.sharing.with(Option::is_some) {
             return;
         }
-        self.share.sharing.set(Some(key));
+        self.share.sharing.set(Some(target));
         self.run(async move {
             let result = async {
                 if !matches!(look, ShareLook::None) && !self.confirm_share_rights().await {
@@ -106,7 +119,7 @@ impl AppState {
                 }
                 // Reading the Look from the camera and making the link take
                 // a while: a modal holds the app, as GR Snap's.
-                self.show_hud(tr("share.preparing", &[]));
+                let _hud = self.show_hud(HudTask::PreparingShare);
                 let data = match &look {
                     ShareLook::Camera(look) => Some(self.shared_look_data(look).await?),
                     ShareLook::Phone(data) => Some(data.clone()),
@@ -116,7 +129,6 @@ impl AppState {
                 self.api().create_share(payload).await.map(Some)
             }
             .await;
-            self.hide_hud();
             self.share.sharing.set(None);
             match result {
                 Ok(Some(url)) => {
@@ -132,7 +144,7 @@ impl AppState {
                     };
                     if !platform::share_sheet(sheet).await {
                         set_clipboard(url);
-                        self.show_toast(tr("share.copied", &[]));
+                        self.notify(Notice::LinkCopied);
                     }
                 }
                 Ok(None) => {}
@@ -159,14 +171,7 @@ impl AppState {
         if file.as_ref().is_some_and(|f| f.exists()) {
             return true;
         }
-        let answer = alert_dialog()
-            .title(tr("share.rights_title", &[]))
-            .description(tr("share.rights_body", &[]))
-            .cancel("cancel", tr("looks.cancel", &[]))
-            .action("share", tr("share.rights_confirm", &[]))
-            .show()
-            .await;
-        let confirmed = matches!(answer, Ok(a) if a.action.as_deref() == Some("share"));
+        let confirmed = self.ask(Alert::ShareRights).await;
         if confirmed && let Some(file) = file {
             let _ = std::fs::write(file, b"1");
         }
@@ -185,10 +190,8 @@ impl AppState {
                 LinkRef::Payload(text) => Ok(text),
                 LinkRef::Short(code) => {
                     // The share service answers the short link.
-                    self.show_hud(tr("share.opening", &[]));
-                    let text = self.api().resolve_share(&code).await;
-                    self.hide_hud();
-                    text
+                    let _hud = self.show_hud(HudTask::OpeningShare);
+                    self.api().resolve_share(&code).await
                 }
             };
             match payload.and_then(|text| link::decode_text(&text)) {
@@ -200,13 +203,11 @@ impl AppState {
 
     /// Open each `grkit://` link that opens the app (the site's share pages).
     pub(super) fn watch_share_links(self) {
-        self.root.run(|| {
-            spawn(async move {
-                loop {
-                    let url = next_url_scheme_open().await;
-                    self.receive_share(url);
-                }
-            });
+        self.spawn_task(async move {
+            loop {
+                let url = next_url_scheme_open().await;
+                self.receive_share(url);
+            }
         });
     }
 
@@ -224,9 +225,7 @@ impl AppState {
         let tab = share_tab(&shared);
         self.close_share_page();
         self.share.incoming.set(Some(shared));
-        self.refresh_looks();
-        self.refresh_recipes();
-        self.load_catalog();
+        self.shown(Surface::Share);
         // Without a camera this is the Camera tab.
         self.set_tab(tab);
         self.push(Route::SharedLink);
@@ -239,14 +238,17 @@ impl AppState {
         self.set_tab(Tab::Camera);
     }
 
-    /// A camera connected while a share is open: read what adding it takes,
-    /// and show its page again on the tab of its kind.
-    pub(super) fn share_camera_connected(self) {
+    /// The session's part in an open share: a camera that connects reads
+    /// what adding it takes (the recipes read with the session), and shows
+    /// its page again on the tab of its kind.
+    pub(super) fn share_on(self, event: SessionEvent) {
+        if event != SessionEvent::Started {
+            return;
+        }
         let Some(shared) = self.incoming_share() else {
             return;
         };
         self.load_catalog();
-        self.refresh_recipes();
         if !self.share_page_shown() {
             self.set_tab(share_tab(&shared));
             self.push(Route::SharedLink);
@@ -289,7 +291,7 @@ impl AppState {
         let Some(shared) = self.incoming_share() else {
             return;
         };
-        self.add_shared(shared, "share", |app| {
+        self.add_shared(shared, RecipeKey::Share, |app| {
             app.share.incoming.set(None);
             app.close_share_page();
         });
@@ -301,16 +303,16 @@ impl AppState {
     pub(crate) fn add_shared(
         self,
         shared: Shared,
-        key: &str,
+        key: RecipeKey,
         done: impl FnOnce(AppState) + 'static,
     ) {
         let Some(Plan::Add { recipe, look }) = self.plan_for(&shared) else {
             return;
         };
-        if !self.claim_recipe(key, RecipeAction::Add) {
+        let work = (key, RecipeAction::Add);
+        if !self.claim_recipe(&work) {
             return;
         }
-        let work = (key.to_owned(), RecipeAction::Add);
         self.run(async move {
             let restart = !matches!(
                 look,
@@ -328,37 +330,34 @@ impl AppState {
                         grf: look.grf,
                         cover: Some(look.cover),
                     };
-                    self.look_change_for(id, LookAction::Add, change).await
+                    self.look_change_for(LookKey::Look(id), LookAction::Add, change)
+                        .await
                 }
                 LookStep::Catalog(id) => self.ensure_official_look(&id).await,
                 LookStep::None | LookStep::Stored(_) | LookStep::Unlock(_) => Ok(()),
             };
             if let Err(error) = looked {
-                // A lost link reset the slot, and said so.
+                // The session's end reset the slot, and said so.
                 if self.holds_recipe(&work) {
                     self.release_recipe(&work);
-                    self.alert_recipe_error(RecipeError::Look(error));
+                    self.change_failed(Alert::Recipe(RecipeError::Look(error)));
                 }
                 return;
             }
-            let toast = if restart {
-                tr("share.added_restart", &[("name", &name)])
-            } else {
-                tr("share.added", &[("name", &name)])
-            };
+            let added = Notice::ShareAdded { name, restart };
             match recipe {
                 Some(recipe) => self.run_recipe_change(
                     work,
                     RecipeChange::AddRecipe(recipe),
                     move |app| {
-                        app.show_toast(toast);
+                        app.notify(added);
                         done(app);
                     },
                     |_| {},
                 ),
                 None => {
                     self.release_recipe(&work);
-                    self.show_toast(toast);
+                    self.notify(added);
                     done(self);
                 }
             }

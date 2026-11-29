@@ -5,8 +5,8 @@
 //! A list whose rows are dragged scrolls it near the top and the bottom
 //! (`ui::ScrollFollow`).
 //!
-//! A page named in `refresh` (`store::page_refresh`) reloads when it is
-//! pulled down. The spinner shows from the pull until the reload ends.
+//! A page named in `refresh` (`store::Surface`) reloads when it is pulled
+//! down. The spinner shows from the pull until the reload ends.
 //!
 //! The root page of a tab names it in `top_of`: choosing the tab again
 //! scrolls the page to its top (`AppState::reselect_tab`).
@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use nsh_core::prelude::*;
 
-use crate::store::AppState;
+use crate::store::{AppState, Surface};
 
 /// How often a pulled page checks whether its reload ended.
 const REFRESH_POLL: Duration = Duration::from_millis(200);
@@ -27,7 +27,7 @@ const SCROLL_TOP: f32 = 10_000.0;
 pub struct PageScrollProps {
     pub children: Prop<Children>,
     /// The page that a pull reloads, or `None` for no pull to refresh.
-    pub refresh: Prop<Option<String>>,
+    pub refresh: Prop<Option<Surface>>,
     /// The tab whose root page this is (`Tab::key`), or `None` for a
     /// pushed page.
     pub top_of: Prop<Option<String>>,
@@ -78,12 +78,11 @@ pub fn PageScroll(props: PageScrollProps, cx: Scope<NoEvent>) -> impl IntoElemen
             .refreshing(move || pulled.get())
             .on_refresh(move || {
                 pulled.set(true);
-                app.refresh_page(&page);
-                let page = page.clone();
+                app.pulled(page);
                 spawn(async move {
                     loop {
                         timer(REFRESH_POLL).await;
-                        if !app.page_refreshing(&page) {
+                        if !app.reloading(page) {
                             break;
                         }
                     }

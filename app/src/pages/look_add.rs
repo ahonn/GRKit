@@ -428,7 +428,9 @@ fn import_row(app: AppState, full: bool) -> impl IntoElement {
     let row = if enabled {
         row.page(move || {
             if full {
-                app.alert_look_error(crate::domain::LookError::CardFull)
+                app.alert(crate::store::Alert::Look(
+                    crate::domain::LookError::CardFull,
+                ))
             } else {
                 app.set_sheet(Some(Sheet::ImportLook))
             }

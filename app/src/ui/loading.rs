@@ -17,6 +17,19 @@ pub fn skeleton_bar(width: f32, height: f32) -> AnyElement {
         .into_element()
 }
 
+/// The place of a large button whose action is not known yet: its area,
+/// still.
+pub fn button_skeleton() -> AnyElement {
+    view()
+        .w_full()
+        .h(px(50.0))
+        .rounded(px(20.0))
+        .bg(move || token("skeleton-area"))
+        .label(tr("loading.reading", &[]))
+        .accessibility_state(busy_state(true))
+        .into_element()
+}
+
 /// The photo card of the Look in use before it is read: its area, the cover
 /// and the two lines at its foot, at the places of the photo card's own.
 pub fn hero_skeleton() -> AnyElement {

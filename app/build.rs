@@ -6,14 +6,21 @@
 //! Also sets `cfg(demo)` when debug assertions or the `demo` feature are on,
 //! or when a development variable is set for the build: it compiles the demo
 //! camera and the development hooks (`src/dev`), which a release build leaves
-//! out. nsh builds with the release profile, so `GRKIT_DEMO=1 nsh run` and
-//! `GRKIT_CAMERA_URL=… nsh run` need the variables.
+//! out. nsh builds with the release profile, so `GRKIT_DEMO=1 nsh run`,
+//! `GRKIT_CAMERA_URL=… nsh run` and `GRKIT_RELEASE_BASE=… nsh run` need the
+//! variables.
 
 use std::{env, fs, path::PathBuf};
 
 /// The variables that start the demo camera or point the app at a
-/// development camera (`src/dev`, `camera_api::transport`).
-const DEVELOPMENT_VARIABLES: [&str; 3] = ["GRKIT_DEMO", "GRKIT_CAMERA_URL", "GRKIT_DEMO_SCREEN"];
+/// development camera or release site (`src/dev`, `camera_api::transport`,
+/// `camera_api::site`).
+const DEVELOPMENT_VARIABLES: [&str; 4] = [
+    "GRKIT_DEMO",
+    "GRKIT_CAMERA_URL",
+    "GRKIT_DEMO_SCREEN",
+    "GRKIT_RELEASE_BASE",
+];
 
 fn main() {
     let app_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());

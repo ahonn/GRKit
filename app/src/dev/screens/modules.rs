@@ -148,10 +148,8 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         seed: |seed| {
             let app = seed.app;
             seed.modules();
-            app.alert_module_error(ServiceError::Problem(Problem::new(
-                503,
-                ProblemCode::CameraBusy,
-                "",
+            app.change_failed(crate::store::Alert::Module(ServiceError::Problem(
+                Problem::new(503, ProblemCode::CameraBusy, ""),
             )));
         },
     },

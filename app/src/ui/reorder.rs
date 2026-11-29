@@ -182,10 +182,9 @@ pub fn reorder_list(
     let offset = move || finger.get() - start.get() + scroll() - start_scroll.get();
     let target = move || {
         dragging.get().map(|from| {
-            settling.get().unwrap_or_else(|| {
-                heights
-                    .with(|heights| crate::domain::looks::reorder_target(heights, from, offset()))
-            })
+            settling
+                .get()
+                .unwrap_or_else(|| heights.with(|heights| reorder_target(heights, from, offset())))
         })
     };
     // A tick each time the gap moves to another place.
@@ -441,9 +440,51 @@ pub fn check_circle(
         .into_element()
 }
 
+/// Where a dragged row lands: `offset` points from row `from`, past each
+/// row whose middle it reached. Rows differ in height at large text sizes.
+fn reorder_target(heights: &[f32], from: usize, offset: f32) -> usize {
+    let mut to = from;
+    let mut passed = 0.0;
+    let reach = offset.abs();
+    let mut pass = |index: usize| {
+        if reach < passed + heights[index] / 2.0 {
+            return false;
+        }
+        passed += heights[index];
+        to = index;
+        true
+    };
+    if offset > 0.0 {
+        for index in from + 1..heights.len() {
+            if !pass(index) {
+                break;
+            }
+        }
+    } else {
+        for index in (0..from).rev() {
+            if !pass(index) {
+                break;
+            }
+        }
+    }
+    to
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_drag_lands_by_the_real_row_heights() {
+        let heights = [64.0, 120.0, 64.0];
+        assert_eq!(super::reorder_target(&heights, 0, 59.0), 0);
+        assert_eq!(super::reorder_target(&heights, 0, 60.0), 1);
+        assert_eq!(super::reorder_target(&heights, 0, 151.0), 1);
+        assert_eq!(super::reorder_target(&heights, 0, 152.0), 2);
+        assert_eq!(super::reorder_target(&heights, 2, -59.0), 2);
+        assert_eq!(super::reorder_target(&heights, 2, -60.0), 1);
+        assert_eq!(super::reorder_target(&heights, 2, -900.0), 0);
+    }
 
     #[test]
     fn a_drag_scrolls_faster_the_deeper_it_is_in_an_edge() {

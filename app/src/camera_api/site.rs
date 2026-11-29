@@ -8,10 +8,13 @@ use nsh_core::{platform::HttpRequest, prelude::fetch};
 
 const TIMEOUT: Duration = Duration::from_secs(15);
 
-/// The base URL of the release site: `GRKIT_RELEASE_BASE` when a build sets
-/// it, else the public site.
+/// The base URL of the release site: in a development build (`cfg(demo)`),
+/// `GRKIT_RELEASE_BASE` when it is set (a local release fixture,
+/// `scripts/mock-release.py`); else the public site.
 pub(crate) fn base() -> String {
-    crate::platform::config_value("GRKIT_RELEASE_BASE")
+    cfg!(demo)
+        .then(|| crate::platform::config_value("GRKIT_RELEASE_BASE"))
+        .flatten()
         .unwrap_or_else(|| "https://grkit.app".into())
         .trim_end_matches('/')
         .to_owned()

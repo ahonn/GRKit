@@ -7,12 +7,12 @@ use nsh_core::element::desktop::MenuItem;
 use nsh_core::element::header::HeaderItem;
 use nsh_core::prelude::*;
 
-use crate::pages::software::{CardState, card_state};
 use crate::ui::TAB_BAR_CLEARANCE;
 use crate::ui::ty::text;
 
 use crate::domain::{CameraModel, ReleaseProblem, RememberedCamera};
-use crate::store::{AppState, Route, Tab, is_up_to_date};
+use crate::pages::software::update_name;
+use crate::store::{AppState, ReleaseLine, Route, Tab, UpdateSummary};
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::{
@@ -179,7 +179,7 @@ fn empty_home(app: AppState) -> impl IntoElement {
 fn seen_nearby(app: AppState, camera: &RememberedCamera) -> bool {
     app.nearby_cameras()
         .iter()
-        .any(|c| c.powered_on && c.peripheral_id.eq_ignore_ascii_case(&camera.peripheral_id))
+        .any(|c| c.powered_on && c.peripheral_id == camera.peripheral_id)
 }
 
 /// "On · Nearby" with a green dot, "Not connected", or the connect under way.
@@ -303,7 +303,7 @@ async fn confirm_remove(app: AppState, camera: RememberedCamera, name: String) {
 fn connected(app: AppState) -> impl IntoElement {
     crate::pages::page_scroll()
         .top_of(Some(crate::store::Tab::Camera.key().to_owned()))
-        .refresh(Some(crate::store::page_refresh::CAMERA.to_owned()))
+        .refresh(Some(crate::store::Surface::Camera))
         .flex_1()
         .bg(move || token("list-background"))
         .child(
@@ -319,85 +319,17 @@ fn connected(app: AppState) -> impl IntoElement {
         )
 }
 
-/// What the camera's update says, and whether it waits on the camera.
-struct UpdateState {
-    title: String,
-    subtitle: Option<String>,
-    pending: bool,
-    /// An update that the phone can install now.
-    available: bool,
-}
-
-/// The update state: one the phone can install, one that waits on the
-/// camera for its confirmation or a restart, module changes to send, or
-/// up to date. Nothing before the camera's package is read.
-fn update_state(app: AppState) -> Option<UpdateState> {
-    use crate::domain::JournalState;
-    let package = app.package();
-    let available = package.as_ref().and_then(|p| p.available.clone());
-    let version = match app.camera_journal() {
-        Some(_) => app.pending_version().unwrap_or_default(),
-        None => available.clone().unwrap_or_default(),
-    };
-    let named = |key: &str, args: &[(&str, &str)]| tr(key, args);
-    let state = |title: String, subtitle: Option<String>, pending: bool, available: bool| {
-        // Without a known version, the title names GRKit alone.
-        let title = title.replace("GRKit  ", "GRKit ");
-        Some(UpdateState {
-            title,
-            subtitle,
-            pending,
-            available,
-        })
-    };
-    match app.camera_journal() {
-        Some(JournalState::Waiting) => state(
-            named("cam.update_waiting", &[("version", &version)]),
-            Some(tr("cam.update_waiting_sub", &[])),
-            true,
-            false,
-        ),
-        Some(JournalState::Confirmed) => state(
-            named("cam.update_ready", &[("version", &version)]),
-            Some(tr("cam.update_ready_sub", &[])),
-            true,
-            false,
-        ),
-        _ if available.is_some() && !package.as_ref().is_some_and(is_up_to_date) => state(
-            named("cam.update_available", &[("version", &version)]),
-            None,
-            false,
-            true,
-        ),
-        _ if !app.module_draft().is_empty()
-            && package
-                .as_ref()
-                .is_some_and(|p| p.available.as_deref() == Some(p.installed.as_str())) =>
-        {
-            state(
-                named(
-                    "modules.changes",
-                    &[("count", &app.module_draft().count().to_string())],
-                ),
-                Some(tr("modules.view_update", &[])),
-                false,
-                false,
-            )
-        }
-        // Up to date, or no answer from the release check yet: the row
-        // still opens Software Update, and says what its card says.
-        _ if package.is_some() => {
-            let known =
-                matches!(card_state(app), CardState::UpToDate) && app.release_problem().is_none();
-            state(
-                tr("software.title", &[]),
-                known.then(|| tr("software.up_to_date", &[])),
-                false,
-                false,
-            )
-        }
-        _ => None,
-    }
+/// The words of a release problem, as Software Update says it.
+pub(crate) fn problem_line(problem: &ReleaseProblem) -> String {
+    tr(
+        match problem {
+            ReleaseProblem::Network => "software.check_failed",
+            ReleaseProblem::FirmwareTooOld { .. } => "software.firmware_old",
+            ReleaseProblem::FirmwareTooNew => "software.firmware_new",
+            ReleaseProblem::AppTooOld => "software.app_old",
+        },
+        &[],
+    )
 }
 
 /// The Software Update row. An update to install, or one that waits on
@@ -405,54 +337,63 @@ fn update_state(app: AppState) -> Option<UpdateState> {
 /// dot; one that waits on the camera opens Software Update with its steps
 /// over it.
 fn software_row(app: AppState) -> Option<ListRow> {
-    let mut row = list_row(tr("software.title", &[])).leading(software_tile());
-    let Some(update) = update_state(app) else {
+    let row = list_row(tr("software.title", &[])).leading(software_tile());
+    let Some(update) = app.update_summary() else {
         // The camera's versions are not read yet: the row holds its place.
         return Some(
             row.subtitle_placeholder(SOFTWARE_BAR)
                 .page(move || app.open_software_update()),
         );
     };
-    let pending = update.pending;
-    row = row.page(move || {
+    let pending = matches!(update, UpdateSummary::Pending { .. });
+    let row = row.page(move || {
         app.open_software_update();
         if pending {
             app.open_pending_update();
         }
     });
-    if update.available || update.pending {
-        // The version and where it is; its sheet has the steps.
-        row = row.subtitle(update.title).tint_subtitle().trailing(
+    // The version and where it is; its sheet has the steps.
+    let tinted = |row: ListRow, title: String| {
+        row.subtitle(title).tint_subtitle().trailing(
             view()
                 .size(px(8.0))
                 .rounded_full()
                 .bg(move || token("tint")),
-        );
-    } else if update.title != tr("software.title", &[]) {
-        row = row.subtitle(update.title);
-    } else if let Some(subtitle) = update.subtitle {
-        row = row.subtitle(subtitle);
-    } else if let Some(problem) = match card_state(app) {
-        // No release known and no check under way.
-        CardState::Problem(problem) => Some(problem),
-        CardState::Checking => None,
-        _ => app.release_problem().filter(|_| !app.release_checking()),
-    } {
-        // Why the check gave no answer, as Software Update says it.
-        row = row.subtitle(tr(
-            match problem {
-                ReleaseProblem::Network => "software.check_failed",
-                ReleaseProblem::FirmwareTooOld { .. } => "software.firmware_old",
-                ReleaseProblem::FirmwareTooNew => "software.firmware_new",
-                ReleaseProblem::AppTooOld => "software.app_old",
-            },
-            &[],
-        ));
-    } else {
+        )
+    };
+    Some(match update {
+        UpdateSummary::Pending { version, confirmed } => tinted(
+            row,
+            tr(
+                if confirmed {
+                    "cam.update_ready"
+                } else {
+                    "cam.update_waiting"
+                },
+                &[("name", &update_name(version))],
+            ),
+        ),
+        UpdateSummary::Available { version } => tinted(
+            row,
+            tr(
+                "cam.update_available",
+                &[("name", &update_name(Some(version)))],
+            ),
+        ),
+        UpdateSummary::ModuleChanges { count } => {
+            row.subtitle(tr("modules.changes", &[("count", &count.to_string())]))
+        }
+        // Up to date, or no answer from the release check yet: the row
+        // still opens Software Update, and says what its card says.
+        UpdateSummary::Current(Some(ReleaseLine::UpToDate)) => {
+            row.subtitle(tr("software.up_to_date", &[]))
+        }
+        UpdateSummary::Current(Some(ReleaseLine::Problem(problem))) => {
+            row.subtitle(problem_line(&problem))
+        }
         // The first check is under way: the line holds its place.
-        row = row.subtitle_placeholder(SOFTWARE_BAR);
-    }
-    Some(row)
+        UpdateSummary::Current(None) => row.subtitle_placeholder(SOFTWARE_BAR),
+    })
 }
 
 /// The Software Update row's tile: the update mark, white on the dark tile
@@ -739,7 +680,7 @@ fn version_line(app: AppState) -> String {
         tr("connected.grkit", &[]),
         package.installed,
         tr("connected.firmware", &[]),
-        package.firmware
+        super::firmware_text(package.firmware.as_deref())
     )
 }
 

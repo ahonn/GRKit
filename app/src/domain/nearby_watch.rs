@@ -7,7 +7,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::{CameraModel, NearbyCamera};
+use super::{CameraModel, NearbyCamera, PeripheralId};
 
 /// A sighting with no frame for this long is gone.
 pub const STALE_SIGHTING_MS: u64 = 6_000;
@@ -41,7 +41,7 @@ pub fn advertised_power(powered_on: Option<bool>, camera_information: bool) -> A
 /// One advertisement frame from a camera.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Frame {
-    pub peripheral_id: String,
+    pub peripheral_id: PeripheralId,
     pub model: CameraModel,
     pub power: AdvertisedPower,
     /// The Bluetooth name, when this frame carried it.
@@ -52,15 +52,11 @@ pub struct Frame {
 #[derive(Clone, Debug, Default)]
 pub struct NearbyWatch {
     sightings: Vec<NearbyCamera>,
-    last_seen: HashMap<String, u64>,
-    suppressed: HashSet<String>,
-    near: HashMap<String, bool>,
+    last_seen: HashMap<PeripheralId, u64>,
+    suppressed: HashSet<PeripheralId>,
+    near: HashMap<PeripheralId, bool>,
     /// The last frame of any power from each camera, for a saved-camera peek.
-    heard: HashMap<String, (u64, AdvertisedPower)>,
-}
-
-fn key(id: &str) -> String {
-    id.to_ascii_lowercase()
+    heard: HashMap<PeripheralId, (u64, AdvertisedPower)>,
 }
 
 impl NearbyWatch {
@@ -74,12 +70,12 @@ impl NearbyWatch {
 
     /// Apply one frame. Returns whether the sightings changed.
     pub fn frame(&mut self, frame: &Frame, now_ms: u64) -> bool {
-        let id = key(&frame.peripheral_id);
+        let id = frame.peripheral_id.clone();
         self.heard.insert(id.clone(), (now_ms, frame.power));
         let powered_on = match frame.power {
             // A frame without the power field keeps a known camera listed.
             AdvertisedPower::Unknown => {
-                if self.sightings.iter().any(|c| key(&c.peripheral_id) == id) {
+                if self.sightings.iter().any(|c| c.peripheral_id == id) {
                     self.last_seen.insert(id, now_ms);
                 }
                 return false;
@@ -108,10 +104,7 @@ impl NearbyWatch {
                 *near = false;
             }
         }
-        let existing = self
-            .sightings
-            .iter_mut()
-            .find(|c| key(&c.peripheral_id) == id);
+        let existing = self.sightings.iter_mut().find(|c| c.peripheral_id == id);
         // Not every frame carries the name; keep the one heard.
         let name = frame
             .name
@@ -140,7 +133,7 @@ impl NearbyWatch {
         let last_seen = &self.last_seen;
         self.sightings.retain(|c| {
             last_seen
-                .get(&key(&c.peripheral_id))
+                .get(&c.peripheral_id)
                 .is_some_and(|seen| now_ms.saturating_sub(*seen) < STALE_SIGHTING_MS)
         });
         self.sightings.len() != before
@@ -153,51 +146,45 @@ impl NearbyWatch {
 
     /// Keep these cameras out of the prompt for their current power-on. The
     /// unseen allowance starts now.
-    pub fn suppress(&mut self, peripheral_id: &str, now_ms: u64) {
-        let id = key(peripheral_id);
-        self.last_seen.insert(id.clone(), now_ms);
-        self.suppressed.insert(id);
+    pub fn suppress(&mut self, peripheral_id: &PeripheralId, now_ms: u64) {
+        self.last_seen.insert(peripheral_id.clone(), now_ms);
+        self.suppressed.insert(peripheral_id.clone());
     }
 
     /// The camera advertised within `window_ms` before `now_ms`, in any
     /// power state: what it advertised about its power, if anything.
     pub fn heard_since(
         &self,
-        peripheral_id: &str,
+        peripheral_id: &PeripheralId,
         window_ms: u64,
         now_ms: u64,
     ) -> Option<AdvertisedPower> {
         self.heard
-            .get(&key(peripheral_id))
+            .get(peripheral_id)
             .filter(|(at, _)| now_ms.saturating_sub(*at) <= window_ms)
             .map(|(_, power)| *power)
     }
 
-    pub fn may_prompt(&self, peripheral_id: &str) -> bool {
-        !self.suppressed.contains(&key(peripheral_id))
+    pub fn may_prompt(&self, peripheral_id: &PeripheralId) -> bool {
+        !self.suppressed.contains(peripheral_id)
     }
 
     /// The powered-on camera to offer: a saved one first; an unknown one
     /// must be near and the only candidate.
-    pub fn candidate(&self, remembered_id: Option<&str>) -> Option<NearbyCamera> {
+    pub fn candidate(&self, remembered_id: Option<&PeripheralId>) -> Option<NearbyCamera> {
         let eligible: Vec<&NearbyCamera> = self
             .sightings
             .iter()
             .filter(|c| c.powered_on && self.may_prompt(&c.peripheral_id))
             .collect();
         if let Some(saved) = remembered_id
-            && let Some(camera) = eligible
-                .iter()
-                .find(|c| c.peripheral_id.eq_ignore_ascii_case(saved))
+            && let Some(camera) = eligible.iter().find(|c| c.peripheral_id == *saved)
         {
             return Some((*camera).clone());
         }
-        let mut near = eligible.into_iter().filter(|c| {
-            self.near
-                .get(&key(&c.peripheral_id))
-                .copied()
-                .unwrap_or(false)
-        });
+        let mut near = eligible
+            .into_iter()
+            .filter(|c| self.near.get(&c.peripheral_id).copied().unwrap_or(false));
         let first = near.next()?;
         near.next().is_none().then(|| first.clone())
     }
@@ -207,9 +194,13 @@ impl NearbyWatch {
 mod tests {
     use super::*;
 
-    fn frame(id: &str, power: AdvertisedPower, rssi: i32) -> Frame {
+    fn id(id: &str) -> PeripheralId {
+        PeripheralId::new(id)
+    }
+
+    fn frame(peripheral: &str, power: AdvertisedPower, rssi: i32) -> Frame {
         Frame {
-            peripheral_id: id.into(),
+            peripheral_id: id(peripheral),
             model: CameraModel::Gr3,
             power,
             name: None,
@@ -247,7 +238,7 @@ mod tests {
             .iter()
             .map(|c| (c.peripheral_id.as_str(), c.powered_on))
             .collect();
-        assert_eq!(listed, [("a", true), ("b", false)]);
+        assert_eq!(listed, [("A", true), ("B", false)]);
         assert!(watch.frame(&frame("a", AdvertisedPower::Standby, -40), 8_100));
         assert!(!watch.sightings()[0].powered_on);
         assert!(watch.candidate(None).is_none());
@@ -258,23 +249,23 @@ mod tests {
         let mut watch = NearbyWatch::new();
         watch.frame(&frame("a", AdvertisedPower::Standby, -80), 1_000);
         assert_eq!(
-            watch.heard_since("A", 3_000, 3_000),
+            watch.heard_since(&id("A"), 3_000, 3_000),
             Some(AdvertisedPower::Standby)
         );
-        assert_eq!(watch.heard_since("a", 3_000, 4_001), None);
+        assert_eq!(watch.heard_since(&id("a"), 3_000, 4_001), None);
         watch.frame(&frame("a", AdvertisedPower::Unknown, -80), 5_000);
         assert_eq!(
-            watch.heard_since("a", 3_000, 5_000),
+            watch.heard_since(&id("a"), 3_000, 5_000),
             Some(AdvertisedPower::Unknown)
         );
-        assert_eq!(watch.heard_since("b", 3_000, 5_000), None);
+        assert_eq!(watch.heard_since(&id("b"), 3_000, 5_000), None);
     }
 
     #[test]
     fn suppression_lasts_for_the_power_on() {
         let mut watch = NearbyWatch::new();
         watch.frame(&frame("a", AdvertisedPower::On, -40), 0);
-        watch.suppress("A", 0);
+        watch.suppress(&id("A"), 0);
         assert!(watch.candidate(None).is_none());
         // Still on, seen within ten minutes: still suppressed.
         watch.frame(&frame("a", AdvertisedPower::On, -40), 60_000);
@@ -286,7 +277,7 @@ mod tests {
         );
         assert!(watch.candidate(None).is_some());
         // A standby frame ends the power-on at once.
-        watch.suppress("a", 0);
+        watch.suppress(&id("a"), 0);
         watch.frame(&frame("a", AdvertisedPower::Standby, -40), 1);
         watch.frame(&frame("a", AdvertisedPower::On, -40), 2);
         assert!(watch.candidate(None).is_some());
@@ -298,7 +289,10 @@ mod tests {
         watch.frame(&frame("one", AdvertisedPower::On, -40), 0);
         watch.frame(&frame("two", AdvertisedPower::On, -50), 0);
         assert!(watch.candidate(None).is_none());
-        assert_eq!(watch.candidate(Some("TWO")).unwrap().peripheral_id, "two");
+        assert_eq!(
+            watch.candidate(Some(&id("TWO"))).unwrap().peripheral_id,
+            id("two")
+        );
         let mut watch = NearbyWatch::new();
         for (rssi, expected) in [(-65, false), (-60, true), (-65, true), (-71, false)] {
             watch.frame(&frame("one", AdvertisedPower::On, rssi), 0);

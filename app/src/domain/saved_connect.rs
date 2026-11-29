@@ -3,9 +3,9 @@
 //! short look for its advertisement; then a Bluetooth wake, bounded when the
 //! camera was not seen. The camera Wi-Fi is never joined without the wake.
 
-use std::future::Future;
-use std::pin::Pin;
 use std::time::Duration;
+
+use super::BoxFut;
 
 /// The opening "already on the camera network" read. It almost always
 /// fails, and every miss spends the whole budget, so it is sized to the
@@ -42,8 +42,6 @@ pub struct WakePlan {
     pub unseen: bool,
 }
 
-type BoxFut<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
-
 /// The operations the opening steps use.
 pub trait SavedTransport {
     /// What a successful direct read returns.
@@ -73,7 +71,7 @@ pub async fn plan_saved<T: SavedTransport>(transport: &mut T) -> SavedRoute<T::C
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::link::block_on_ready;
+    use crate::domain::block_on_ready;
 
     struct Script {
         direct: Option<&'static str>,

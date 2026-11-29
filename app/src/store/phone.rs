@@ -1,22 +1,21 @@
-//! What the phone keeps: the collection (`domain::library`), which the
-//! person fills, and the camera snapshot (`domain::camera_snapshot`), the
-//! last lists that the saved camera sent.
+//! What the phone shows of what it keeps (`records::PhoneRecords`): the
+//! collection (`domain::library`), which the person fills, and the camera
+//! snapshot (`records::snapshot`), the last lists that the saved camera
+//! sent.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use grkit_core::share::{Shared, SharedLook};
 use nsh_core::prelude::*;
 
-use super::AppState;
-use super::share::ShareLook;
-use crate::domain::camera_snapshot::Kind as BodyKind;
+use super::share::{ShareLook, ShareTarget};
+use super::{AppState, Notice, RecipeKey};
+use crate::domain::Look;
 use crate::domain::library::{self, Item, Kind, Origin};
 use crate::domain::recipes::RecipeItem;
 use crate::domain::share as link;
-use crate::domain::{Look, camera_snapshot};
-use crate::strings::tr;
+use crate::records::snapshot::{self, Kind as BodyKind};
 
 /// The part of the Film Looks or Recipes tab that shows, with a camera:
 /// each part is one press away (`pages::looks::part_control`).
@@ -30,6 +29,19 @@ pub enum Part {
     Phone,
 }
 
+/// What is being saved to the phone.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SaveTarget {
+    /// A Look of the camera, by ID.
+    Look(String),
+    /// A recipe of the camera, by ID.
+    Recipe(u32),
+    /// The share that the person opened.
+    Share,
+    /// The Look being imported.
+    Import,
+}
+
 /// Phone state, kept in the app state (`Copy` handles).
 #[derive(Clone, Copy)]
 pub struct PhoneStore {
@@ -40,8 +52,8 @@ pub struct PhoneStore {
     file_hashes: Signal<HashMap<String, String>>,
     /// The saved camera's snapshot time, in seconds since 1970.
     snapshot_saved: Signal<Option<u64>>,
-    /// The key of the save under way (`phone:<what>`).
-    saving: Signal<Option<String>>,
+    /// The save under way.
+    saving: Signal<Option<SaveTarget>>,
     looks_part: Signal<Part>,
     recipes_part: Signal<Part>,
 }
@@ -69,22 +81,6 @@ fn now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs())
-}
-
-/// The folder under the data directory that a demo keeps its phone files
-/// in, emptied at each start: a demo screen shows only what it seeds.
-const DEMO_DIR: &str = "demo";
-
-fn phone_dir(demo: bool) -> Option<PathBuf> {
-    data_dir().map(|dir| if demo { dir.join(DEMO_DIR) } else { dir })
-}
-
-fn library_root(demo: bool) -> Option<PathBuf> {
-    phone_dir(demo).map(|dir| library::root(&dir))
-}
-
-fn snapshot_root(demo: bool) -> Option<PathBuf> {
-    phone_dir(demo).map(|dir| camera_snapshot::root(&dir))
 }
 
 /// A name that a camera takes: Looks the camera's rule
@@ -124,9 +120,9 @@ impl AppState {
             .with(|items| items.iter().find(|i| i.id == id).cloned())
     }
 
-    /// A save to the phone is under way for `key`.
-    pub fn phone_saving(self, key: &str) -> bool {
-        self.phone.saving.with(|s| s.as_deref() == Some(key))
+    /// A save to the phone is under way for `target`.
+    pub fn phone_saving(self, target: &SaveTarget) -> bool {
+        self.phone.saving.with(|s| s.as_ref() == Some(target))
     }
 
     /// The item that keeps this Look of the camera: one whose Look file is
@@ -172,19 +168,14 @@ impl AppState {
 
     /// Read the collection and the saved camera's snapshot, at start.
     pub(super) fn load_phone(self) {
-        if self.demo {
-            if let Some(dir) = phone_dir(true) {
-                let _ = std::fs::remove_dir_all(dir);
-            }
-            return;
-        }
-        if let Some(root) = library_root(false) {
+        let records = self.records();
+        if let Some(root) = records.library_root() {
             self.set_items(library::load(&root));
         }
-        let (Some(root), Some(camera)) = (snapshot_root(self.demo), self.remembered()) else {
+        let (Some(root), Some(camera)) = (records.snapshot_root(), self.remembered()) else {
             return;
         };
-        let saved = camera_snapshot::read(&root, &camera.peripheral_id);
+        let saved = snapshot::read(&root, &camera.peripheral_id);
         self.phone.snapshot_saved.set(saved.saved);
         if let Some(snapshot) = saved
             .looks
@@ -213,7 +204,7 @@ impl AppState {
     }
 
     fn reload_items(self) {
-        if let Some(root) = library_root(self.demo) {
+        if let Some(root) = self.records().library_root() {
             self.set_items(library::load(&root));
         }
     }
@@ -222,13 +213,14 @@ impl AppState {
     /// of content that the phone had.
     fn save_shared(
         self,
-        key: String,
         shared: Shared,
         name: String,
         origin: Origin,
         then: impl FnOnce(AppState) + 'static,
     ) {
-        let saved = library_root(self.demo)
+        let saved = self
+            .records()
+            .library_root()
             .ok_or_else(|| anyhow::anyhow!("no data directory"))
             .and_then(|root| {
                 let mut item = library::new_item(&shared, &name, origin, now())?;
@@ -239,18 +231,15 @@ impl AppState {
         match saved {
             Ok((item, new)) => {
                 self.reload_items();
-                let name = item.file.name.clone();
-                self.show_toast(if new {
-                    tr("phone.saved", &[("name", &name)])
-                } else {
-                    tr("phone.already_saved", &[("name", &name)])
+                self.notify(Notice::PhoneSaved {
+                    name: item.file.name.clone(),
+                    new,
                 });
-                let _ = key;
                 then(self);
             }
             Err(error) => {
                 log::warn!("Could not save to the phone: {error:#}");
-                self.show_toast(tr("phone.save_failed", &[]));
+                self.notify(Notice::PhoneSaveFailed);
             }
         }
     }
@@ -279,8 +268,11 @@ impl AppState {
         let Some(shared) = self.incoming_share() else {
             return;
         };
+        if !self.claim_save(SaveTarget::Share) {
+            return;
+        }
         let name = shared_name(&shared);
-        self.save_shared("phone:share".into(), shared, name, Origin::Share, |_| {});
+        self.save_shared(shared, name, Origin::Share, |_| {});
     }
 
     /// Save a Look of the camera, its file read from the camera.
@@ -291,15 +283,14 @@ impl AppState {
     /// As [`Self::save_camera_look`], then `then` (Save to Phone and Delete).
     pub fn save_camera_look_then(self, id: String, then: impl FnOnce(AppState) + 'static) {
         let Some(look) = self.look(&id) else { return };
-        let key = format!("phone:look:{id}");
-        if !self.claim_save(&key) {
+        if !self.claim_save(SaveTarget::Look(id)) {
             return;
         }
         self.run(async move {
             match self.shared_look_data(&look).await {
                 Ok(data) => {
                     let name = look.name.clone();
-                    self.save_shared(key, Shared::Look(data), name, Origin::Camera, then);
+                    self.save_shared(Shared::Look(data), name, Origin::Camera, then);
                 }
                 Err(error) => {
                     self.phone.saving.set(None);
@@ -317,8 +308,7 @@ impl AppState {
     /// As [`Self::save_camera_recipe`], then `then`.
     pub fn save_camera_recipe_then(self, id: u32, then: impl FnOnce(AppState) + 'static) {
         let Some(item) = self.recipe(id) else { return };
-        let key = format!("phone:recipe:{id}");
-        if !self.claim_save(&key) {
+        if !self.claim_save(SaveTarget::Recipe(id)) {
             return;
         }
         let name = self.recipe_name(&item);
@@ -345,32 +335,26 @@ impl AppState {
                 look_id,
                 look,
             };
-            self.save_shared(key, shared, name, Origin::Camera, then);
+            self.save_shared(shared, name, Origin::Camera, then);
         });
     }
 
     /// Save an imported Look made on the phone (`AppState::save_import`).
     pub(super) fn save_import_to_phone(self, look: SharedLook, name: String) {
-        if !self.claim_save("phone:import") {
+        if !self.claim_save(SaveTarget::Import) {
             return;
         }
-        self.save_shared(
-            "phone:import".into(),
-            Shared::Look(look),
-            name,
-            Origin::Import,
-            |app| {
-                app.discard_import();
-                app.pop_to(super::Tab::Looks, 0);
-            },
-        );
+        self.save_shared(Shared::Look(look), name, Origin::Import, |app| {
+            app.discard_import();
+            app.pop_to(super::Tab::Looks, 0);
+        });
     }
 
-    fn claim_save(self, key: &str) -> bool {
+    fn claim_save(self, target: SaveTarget) -> bool {
         if self.phone.saving.with(Option::is_some) {
             return false;
         }
-        self.phone.saving.set(Some(key.to_owned()));
+        self.phone.saving.set(Some(target));
         true
     }
 
@@ -383,7 +367,7 @@ impl AppState {
         if !valid_item_name(item.file.kind, name) {
             return false;
         }
-        let Some(root) = library_root(self.demo) else {
+        let Some(root) = self.records().library_root() else {
             return false;
         };
         match library::rename(&root, id, name) {
@@ -401,7 +385,7 @@ impl AppState {
     /// Give the Look item `id` the cover `cover`. False when it could not
     /// be saved.
     pub fn set_phone_cover(self, id: &str, cover: &grkit_core::cover::Cover) -> bool {
-        let Some(root) = library_root(self.demo) else {
+        let Some(root) = self.records().library_root() else {
             return false;
         };
         match library::set_cover(&root, id, cover) {
@@ -429,14 +413,14 @@ impl AppState {
 
     /// Delete the item `id` (after the confirm of its page).
     pub fn delete_phone_item(self, id: &str) {
-        let Some(root) = library_root(self.demo) else {
+        let Some(root) = self.records().library_root() else {
             return;
         };
         match library::delete(&root, id) {
             Ok(()) => self.reload_items(),
             Err(error) => {
                 log::warn!("Could not delete {id}: {error:#}");
-                self.show_toast(tr("phone.delete_failed", &[]));
+                self.notify(Notice::PhoneDeleteFailed);
             }
         }
     }
@@ -457,14 +441,19 @@ impl AppState {
             Some(data) => ShareLook::Phone(data.clone()),
             None => ShareLook::None,
         };
-        self.share_flow(format!("phone:{id}"), title, look, move |_| match shared {
-            Shared::Look(look) => link::look_payload(&look),
-            Shared::Recipe {
-                recipe,
-                look_id,
-                look,
-            } => link::recipe_payload(&recipe, look_id.as_deref(), look.as_ref()),
-        });
+        self.share_flow(
+            ShareTarget::PhoneItem(id.to_owned()),
+            title,
+            look,
+            move |_| match shared {
+                Shared::Look(look) => link::look_payload(&look),
+                Shared::Recipe {
+                    recipe,
+                    look_id,
+                    look,
+                } => link::recipe_payload(&recipe, look_id.as_deref(), look.as_ref()),
+            },
+        );
     }
 
     /// Put the item `id` on the connected camera (the share plan).
@@ -472,7 +461,7 @@ impl AppState {
         let Some(shared) = self.phone_item(id).and_then(|i| i.shared()) else {
             return;
         };
-        self.add_shared(shared, &format!("phone:{id}"), |_| {});
+        self.add_shared(shared, RecipeKey::PhoneItem(id.to_owned()), |_| {});
     }
 
     // --- The camera snapshot --------------------------------------------------
@@ -485,20 +474,13 @@ impl AppState {
     /// Keep the camera's answer `body` of `kind` as the snapshot of the
     /// saved camera.
     pub(super) fn save_snapshot(self, kind: BodyKind, body: &[u8]) {
-        let (Some(root), Some(camera)) = (snapshot_root(self.demo), self.remembered()) else {
+        let (Some(root), Some(camera)) = (self.records().snapshot_root(), self.remembered()) else {
             return;
         };
         let time = now();
-        match camera_snapshot::write(&root, &camera.peripheral_id, kind, body, time) {
+        match snapshot::write(&root, &camera.peripheral_id, kind, body, time) {
             Ok(()) => self.phone.snapshot_saved.set(Some(time)),
             Err(error) => log::warn!("Could not save the camera snapshot: {error:#}"),
-        }
-    }
-
-    /// Forget the snapshot of a camera that the person forgot.
-    pub(super) fn forget_snapshot(self, camera: &str) {
-        if let Some(root) = snapshot_root(self.demo) {
-            camera_snapshot::remove(&root, camera);
         }
     }
 }
@@ -524,7 +506,7 @@ impl AppState {
     /// A camera snapshot of a demo screen.
     pub(crate) fn seed_snapshot(
         self,
-        camera: String,
+        camera: crate::domain::PeripheralId,
         looks: crate::domain::LooksSnapshot,
         recipes: crate::domain::recipes::RecipesSnapshot,
         saved: u64,

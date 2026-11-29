@@ -169,13 +169,14 @@ fn camera_for(model: CameraModel) -> &'static camera::Camera {
     }
 }
 
-/// The catalog target of a camera firmware.
-pub fn target(model: CameraModel, firmware: &str) -> Option<&'static str> {
+/// The catalog target of a camera firmware: the model's first target when
+/// the firmware is unknown or unnamed.
+pub fn target(model: CameraModel, firmware: Option<&str>) -> Option<&'static str> {
     let camera = camera_for(model);
     camera
         .releases
         .iter()
-        .find(|release| release.firmware == firmware)
+        .find(|release| Some(release.firmware) == firmware)
         .map(|release| release.target)
         .or_else(|| camera.targets().first().copied())
 }

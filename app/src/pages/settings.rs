@@ -20,7 +20,7 @@ pub fn settings_root(app: AppState) -> impl IntoElement {
         .page_title(move || tr("settings.title", &[]), true)
         .child(
             crate::pages::page_scroll()
-                .refresh(Some(crate::store::page_refresh::SETTINGS.to_owned()))
+                .refresh(Some(crate::store::Surface::Settings))
                 .top_of(Some(crate::store::Tab::Settings.key().to_owned()))
                 .flex_1()
                 .bg(move || token("list-background"))

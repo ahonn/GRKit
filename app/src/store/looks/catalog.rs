@@ -2,15 +2,15 @@
 //! from it.
 
 use grkit_core::cover::{Cover, Variant};
-use nsh_core::prelude::*;
 
-use super::{LookAction, Source};
+use super::{LookAction, LookKey, Source};
 use crate::camera_api::CatalogProblem;
 use crate::domain::{
-    CameraModel, CatalogLook, Look, LookError, LookGroup, LookSource, LooksSnapshot, group_of,
-    look_media, looks::LookChange,
+    CameraModel, CatalogLook, Look, LookError, LookGroup, LookSource, LooksSnapshot, look_media,
+    looks::LookChange,
 };
-use crate::store::{AppState, Route};
+use crate::store::native_looks::Firmware;
+use crate::store::{Alert, AppState, Route};
 use crate::strings::tr;
 
 /// An official Look of the catalog.
@@ -18,6 +18,61 @@ use crate::strings::tr;
 pub struct CatalogItem {
     pub look: CatalogLook,
     pub group: LookGroup,
+}
+
+/// A Film Look named by its ID (in a recipe, a preset, a share): what the
+/// pages show of it, and how the camera gets it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LookRef {
+    /// The camera's name of it, else the catalog's, else the firmware's,
+    /// else words made from its ID.
+    pub name: String,
+    /// Its cover on the camera, else in the catalog.
+    pub cover: Option<Cover>,
+    pub availability: Availability,
+}
+
+/// How the connected camera gets a Film Look.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Availability {
+    /// The camera has it.
+    OnCamera,
+    /// From the official catalog.
+    Catalog,
+    /// Made on the phone from the firmware of another camera.
+    Unlock(Firmware),
+    /// None of these: an imported Look, or one this app does not know.
+    Unknown,
+}
+
+/// The firmware Look (GR IV's, GR II Positive) whose effect ID `matches`:
+/// its name and the firmware that gives it.
+fn firmware_look(matches: impl Fn(&str) -> bool) -> Option<(String, Firmware)> {
+    use grkit_core::{gr2_looks, gr4_looks};
+    if [gr2_looks::EFFECT_ID, gr2_looks::GR4_EFFECT_ID]
+        .into_iter()
+        .any(&matches)
+    {
+        return Some((gr2_looks::NAME.to_owned(), Firmware::Gr2));
+    }
+    gr4_looks::LOOKS
+        .iter()
+        .find(|look| matches(look.effect_id))
+        .map(|look| (look.name.to_owned(), Firmware::Gr4))
+}
+
+/// Words for a Look ID, while nothing else names it.
+fn id_words(id: &str) -> String {
+    id.trim_end_matches("-v1")
+        .split('-')
+        .map(|word| {
+            let mut chars = word.chars();
+            chars
+                .next()
+                .map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 impl AppState {
@@ -50,25 +105,53 @@ impl AppState {
     /// import, or while the catalog is not read.
     pub fn default_look_name(self, look: &Look) -> Option<String> {
         match look.source {
-            LookSource::Official => self.looks.catalog.with(|catalog| {
-                catalog
-                    .as_ref()?
-                    .iter()
-                    .find(|item| item.look.id == look.id)
-                    .map(|item| item.look.name.clone())
-            }),
-            LookSource::Native => {
-                if look.id == grkit_core::gr2_looks::EFFECT_ID
-                    || look.id == grkit_core::gr2_looks::GR4_EFFECT_ID
-                {
-                    return Some(grkit_core::gr2_looks::NAME.to_owned());
-                }
-                grkit_core::gr4_looks::LOOKS
-                    .iter()
-                    .find(|native| native.effect_id == look.id)
-                    .map(|native| native.name.to_owned())
-            }
+            LookSource::Official => self.catalog_look(|id| id == look.id).map(|item| item.name),
+            LookSource::Native => firmware_look(|id| id == look.id).map(|(name, _)| name),
             LookSource::Custom | LookSource::Unknown => None,
+        }
+    }
+
+    /// The catalog Look whose ID `matches`, once the catalog is read.
+    fn catalog_look(self, matches: impl Fn(&str) -> bool) -> Option<CatalogLook> {
+        self.looks.catalog.with(|catalog| {
+            catalog
+                .as_ref()?
+                .iter()
+                .find(|item| matches(&item.look.id))
+                .map(|item| item.look.clone())
+        })
+    }
+
+    /// The name of the built-in Look whose ID `matches`: the catalog's, else
+    /// the firmware's.
+    pub(crate) fn builtin_look_name(self, matches: impl Fn(&str) -> bool) -> Option<String> {
+        self.catalog_look(&matches)
+            .map(|look| look.name)
+            .or_else(|| firmware_look(matches).map(|(name, _)| name))
+    }
+
+    /// The Film Look `id` as the pages show it, wherever it comes from.
+    pub fn look_ref(self, id: &str) -> LookRef {
+        let on_camera = self.look(id);
+        let catalog = self.catalog_look(|other| other == id);
+        let firmware = firmware_look(|other| other == id);
+        let availability = match (&on_camera, &catalog, &firmware) {
+            (Some(_), _, _) => Availability::OnCamera,
+            (None, Some(_), _) => Availability::Catalog,
+            (None, None, Some((_, firmware))) => Availability::Unlock(*firmware),
+            (None, None, None) => Availability::Unknown,
+        };
+        LookRef {
+            name: on_camera
+                .as_ref()
+                .map(|look| look.name.clone())
+                .or_else(|| catalog.as_ref().map(|look| look.name.clone()))
+                .or_else(|| firmware.map(|(name, _)| name))
+                .unwrap_or_else(|| id_words(id)),
+            cover: on_camera
+                .map(|look| look.shown_cover())
+                .or_else(|| catalog.map(|look| look.shown_cover())),
+            availability,
         }
     }
 
@@ -107,7 +190,7 @@ impl AppState {
             return;
         };
         let camera = (status.camera.model, status.camera.firmware);
-        let catalog = self.api().look_catalog(camera.0, &camera.1).await;
+        let catalog = self.api().look_catalog(camera.0, camera.1.as_deref()).await;
         // Another camera connected during the read.
         if self
             .status
@@ -134,7 +217,7 @@ impl AppState {
                         .looks
                         .into_iter()
                         .map(|look| CatalogItem {
-                            group: group_of(&look.id, look.monochrome),
+                            group: look.group(),
                             look,
                         })
                         .collect(),
@@ -152,10 +235,10 @@ impl AppState {
     /// A camera connected: forget the catalog and the base gamma of another
     /// model or firmware. The same camera keeps them, and so does the phone
     /// without a camera (`base_gamma`).
-    pub(crate) fn keep_catalog_for(self, model: CameraModel, firmware: &str) {
+    pub(crate) fn keep_catalog_for(self, model: CameraModel, firmware: Option<&str>) {
         let other = self.looks.catalog_for.with(|key| {
             key.as_ref()
-                .is_some_and(|(m, f)| *m != model || f != firmware)
+                .is_some_and(|(m, f)| *m != model || f.as_deref() != firmware)
         });
         if other {
             self.looks.catalog_for.with(|key| *key = None);
@@ -178,23 +261,18 @@ impl AppState {
         if self.looks.catalog.get().is_some() {
             return;
         }
-        self.root.run(|| {
-            spawn(async move {
-                self.ensure_catalog().await;
-            });
-        });
+        self.spawn_task(async move { self.ensure_catalog().await });
     }
 
     /// Add an official Look from the catalog.
     pub fn add_catalog_look(self, id: String) {
-        if self
+        if let Some(problem) = self
             .looks
             .snapshot
-            .get()
+            .live()
             .and_then(|snapshot| snapshot.room_problem())
-            .map(|problem| self.alert_look_error(problem))
-            .is_some()
         {
+            self.alert(Alert::Look(problem));
             return;
         }
         let Some(item) = self
@@ -207,10 +285,10 @@ impl AppState {
         };
         // The slot covers the download too: a second add waits its turn
         // instead of losing the slot after its download.
-        if !self.claim_look(&id, LookAction::Add) {
+        let work = (LookKey::Look(id.clone()), LookAction::Add);
+        if !self.looks.slot.claim(work.clone()) {
             return;
         }
-        let work = (id.clone(), LookAction::Add);
         self.looks.adding.update(|adding| {
             adding.insert(id.clone());
         });
@@ -218,11 +296,11 @@ impl AppState {
             let (grf, cover) = match self.official_grf(&item).await {
                 Ok(parts) => parts,
                 Err(error) => {
-                    self.release_look(&work);
+                    self.looks.slot.release_if(&work);
                     self.looks.adding.update(|a| {
                         a.remove(&id);
                     });
-                    self.alert_look_error(error);
+                    self.change_failed(Alert::Look(error));
                     return;
                 }
             };
@@ -250,7 +328,7 @@ impl AppState {
         let scheme = self
             .looks
             .snapshot
-            .get()
+            .live()
             .map(|snapshot| snapshot.official_covers)
             .unwrap_or_default();
         let film_box = scheme.variant(item.look.monochrome) == Variant::FilmBox;
@@ -282,18 +360,18 @@ impl AppState {
             .get()
             .and_then(|items| items.into_iter().find(|item| item.look.id == id))
             .ok_or_else(|| LookError::Service(tr("looks.catalog_offline", &[])))?;
-        if self.looks.snapshot.with(Option::is_none) {
+        if self.looks.snapshot.live().is_none() {
             return Err(LookError::Changed);
         }
         // The slot covers the download too.
-        if !self.claim_look(id, LookAction::Add) {
+        let work = (LookKey::Look(id.to_owned()), LookAction::Add);
+        if !self.looks.slot.claim(work.clone()) {
             return Err(LookError::Busy);
         }
-        let work = (id.to_owned(), LookAction::Add);
         let (grf, cover) = match self.official_grf(&item).await {
             Ok(parts) => parts,
             Err(error) => {
-                self.release_look(&work);
+                self.looks.slot.release_if(&work);
                 return Err(error);
             }
         };

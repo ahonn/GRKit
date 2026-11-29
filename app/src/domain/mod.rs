@@ -8,7 +8,6 @@ pub mod auto_connect;
 mod ble_setup;
 mod camera;
 pub mod camera_settings;
-pub mod camera_snapshot;
 pub mod changes;
 mod connect_flow;
 pub mod connect_policy;
@@ -23,6 +22,7 @@ pub mod look_preview;
 pub mod looks;
 pub mod modules;
 pub mod nearby_watch;
+mod peripheral;
 pub mod recipes;
 pub mod release_notes;
 mod remembered;
@@ -41,23 +41,24 @@ mod wifi_cred;
 
 pub use advertisement::{Advertisement, is_supported_camera, model_from_code, parse_advertisement};
 pub use ble_setup::{GattPort, run_ble_setup};
-pub use camera::{Camera, CameraModel, ConnectionState, PackageInfo};
+pub use camera::{Camera, CameraModel, PackageInfo};
 pub use connect_flow::{
     BleSetup, ConnectOptions, ConnectReport, ConnectStep, ConnectTransport, Join,
-    LocalNetworkAccess, Probe, WifiCredentials, run_connect, timing,
+    LocalNetworkAccess, Probe, WifiCredentials, run_connect,
 };
+pub use connect_policy::timing;
 pub use event_filter::{ApReadyLatch, is_ble_pairing_error, matches_operation};
 pub use http_api::{
     CAMERA_HTTP_BASE, PackageCamera, PackageMapError, PackageResponse, PropsResponse,
-    STATUS_POLL_BUDGET_MS, StatusAttempt, classify_props_response, in_ble_startup,
-    installed_to_models, package_to_models, parse_package, parse_props, should_retry_status,
-    status_backoff_ms, status_poll_timeout_error, version_at_least,
+    classify_props, in_ble_startup, installed_to_models, package_to_models, parse_package,
+    parse_props, should_retry_status, version_at_least,
 };
-pub use link::{CameraStatus, ErrorAction, LinkError, NearbyCamera, block_on_ready};
+pub use link::{CameraStatus, ErrorAction, LinkError, NearbyCamera};
 pub use looks::{
     Catalog, CatalogLook, CoverGroup, Look, LookError, LookFilter, LookGroup, LookSource,
     LooksSnapshot, PendingChange, group_of, parse_catalog, parse_looks, valid_name,
 };
+pub use peripheral::PeripheralId;
 pub use remembered::{
     RememberedCamera, SAVED_MAX, decode as decode_saved, encode as encode_saved,
     remove as remove_saved, upsert as upsert_saved,
@@ -65,6 +66,33 @@ pub use remembered::{
 pub use service::{ServiceError, TransportError};
 pub use update::{
     CARD_SPARE_BYTES, ReleaseProblem, RestartStep, SERVICE_PROTOCOL, UpdateError, UpdateKind,
-    UpdatePhase, cancel_body_key, card_shortfall, firmware_problem, needs_newer_app, update_step,
+    UpdatePhase, UpdateStep, cancel_body_key, card_shortfall, firmware_problem, needs_newer_app,
+    update_step,
 };
 pub use wifi_cred::decode_cred;
+
+/// Move the item at `from` to `to` (an Edit move of a list). Either index
+/// out of range leaves the list as it is.
+pub fn move_item<T>(items: &mut Vec<T>, from: usize, to: usize) {
+    if from < items.len() && to < items.len() {
+        let item = items.remove(from);
+        items.insert(to, item);
+    }
+}
+
+/// A future that may borrow for `'a`: an operation that a flow drives
+/// through its transport trait. `camera_api::Fut` is the `'static` kind.
+pub type BoxFut<'a, T> = std::pin::Pin<Box<dyn std::future::Future<Output = T> + 'a>>;
+
+/// Poll a future that is known to be ready (unit tests of the flows, whose
+/// scripted transports never wait).
+#[cfg(test)]
+pub(crate) fn block_on_ready<T>(fut: impl std::future::Future<Output = T>) -> T {
+    use std::task::{Context, Poll, Waker};
+    let mut fut = std::pin::pin!(fut);
+    let mut cx = Context::from_waker(Waker::noop());
+    match fut.as_mut().poll(&mut cx) {
+        Poll::Ready(v) => v,
+        Poll::Pending => panic!("future was not ready"),
+    }
+}

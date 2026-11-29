@@ -9,7 +9,7 @@ use super::parts::{
     STEP_INDICATOR, art_box, connection_shell, connection_shell_with_back, step_color,
     step_indicator,
 };
-use crate::domain::{CameraModel, LinkError};
+use crate::domain::{CameraModel, ConnectStep, LinkError};
 use crate::store::{AppState, link_error_body, link_error_title};
 use crate::strings::tr;
 use crate::ui::ty::text;
@@ -299,14 +299,15 @@ fn step_copy(app: AppState, model: CameraModel) -> [(String, String); 3] {
 /// explained.
 const SLOW_WIFI: Duration = Duration::from_secs(10);
 
-pub(super) fn connecting(app: AppState, step: u8) -> impl IntoElement {
+pub(super) fn connecting(app: AppState, step: ConnectStep) -> impl IntoElement {
     let model_kind = app.selected_model().unwrap_or(CameraModel::Gr3);
     let model = format!("RICOH {}", app.model_name());
+    let at = step.index();
     // The last step stays under way until the sheet closes.
-    let state = move |index: u8| {
-        if step > index && index < 2 {
+    let state = move |index: usize| {
+        if at > index {
             StepState::Done
-        } else if step == index || (index == 2 && step > 2) {
+        } else if at == index {
             StepState::Current
         } else {
             StepState::Waiting
@@ -314,10 +315,10 @@ pub(super) fn connecting(app: AppState, step: u8) -> impl IntoElement {
     };
     // A step changed at this step: it just finished, or just started. The
     // first step's start is the sheet's own entrance.
-    let changed = move |index: u8| step == index + 1 || (step == index && index > 0);
+    let changed = move |index: usize| at == index + 1 || (at == index && index > 0);
     // GR IV starts its Wi-Fi slowly; after a while on that step, say so.
     let slow = signal(false);
-    if step == 1 && model_kind == CameraModel::Gr4 {
+    if step == ConnectStep::Wifi && model_kind == CameraModel::Gr4 {
         spawn(async move {
             timer(SLOW_WIFI).await;
             slow.set(true);
@@ -380,17 +381,18 @@ pub(super) fn connect_error_sheet(app: AppState, error: LinkError) -> impl IntoE
     // The steps, dimmed and cut at the one that failed.
     let steps = error.failed_step().map(|failed| {
         let copy = step_copy(app, model);
+        let failed = failed.index();
         view().w_full().children((0..=failed).map(|index| {
             let state = if index == failed {
                 StepState::Failed
             } else {
                 StepState::Done
             };
-            let (title, _) = &copy[index as usize];
+            let (title, _) = &copy[index];
             connection_step(title, None, state, index == failed, false).into_element()
         }))
     });
-    let gr4_wifi = model == CameraModel::Gr4 && error.failed_step() == Some(1);
+    let gr4_wifi = model == CameraModel::Gr4 && error.failed_step() == Some(ConnectStep::Wifi);
     connection_shell(
         title,
         Some(body),

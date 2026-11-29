@@ -1,17 +1,10 @@
 //! What the demo screens (`dev::screens`) set directly, to show a state that
 //! the demo camera alone does not reach, or holds still for a screenshot.
-//! Debug builds and the `demo` feature only. The seeds of the Looks, recipes
-//! and modules are next to their stores.
-
-use std::time::Instant;
-
-use grkit_core::release_index::IndexPreset;
+//! Debug builds and the `demo` feature only. The seeds of the Looks, recipes,
+//! modules and the update are next to their stores.
 
 use super::AppState;
-use crate::domain::{
-    CameraStatus, JournalState, PackageInfo, ReleaseProblem, UpdatePhase,
-    release_notes::VersionNotes,
-};
+use crate::domain::{CameraStatus, PackageInfo};
 
 impl AppState {
     /// Choose `tab`, which shows once it is available.
@@ -19,8 +12,19 @@ impl AppState {
         self.tab.set(tab);
     }
 
+    /// The camera of the session; a status starts a link that answers.
     pub(crate) fn seed_status(self, status: Option<CameraStatus>) {
+        let online = status.is_some();
         self.status.set(status);
+        if online {
+            self.start_link_session();
+        }
+    }
+
+    /// The link went down; the status stays for the pages without a camera.
+    pub(crate) fn seed_link_down(self) {
+        self.link_state
+            .set(crate::domain::link_health::LinkState::Down);
     }
 
     pub(crate) fn seed_package(self, package: Option<PackageInfo>) {
@@ -29,44 +33,14 @@ impl AppState {
 
     /// The camera that the app connected to, as a connect picks it.
     pub(crate) fn seed_selected(self, peripheral_id: &str) {
-        self.selected_id.set(Some(peripheral_id.to_owned()));
-    }
-
-    pub(crate) fn seed_release_notes(self, notes: Vec<VersionNotes>) {
-        self.release_notes.set(notes);
-    }
-
-    pub(crate) fn seed_presets(self, presets: Vec<IndexPreset>) {
-        self.recipes.presets.set(presets);
-    }
-
-    pub(crate) fn seed_release_check(self, checking: bool, problem: Option<ReleaseProblem>) {
-        self.release_busy.set(checking);
-        self.release_problem.set(problem);
-    }
-
-    pub(crate) fn seed_update(self, phase: UpdatePhase, baseline: Option<&str>) {
-        self.update_shown.set(true);
-        self.phase.set(phase);
-        if let Some(baseline) = baseline {
-            self.baseline.set(Some(baseline.to_owned()));
-        }
-    }
-
-    pub(crate) fn seed_update_shown(self, shown: bool) {
-        self.update_shown.set(shown);
-    }
-
-    pub(crate) fn seed_journal(self, journal: Option<JournalState>) {
-        self.journal.set(journal);
+        self.selected_id.set(Some(peripheral_id.into()));
     }
 
     /// A restart for changed Looks, or the connect that ends it.
     pub(crate) fn seed_look_restart(self, restarting: bool, connect: bool) {
         self.camera_restarting.set(restarting);
-        self.restart_connect.set(connect);
         if connect {
-            self.connect_started.set(Some(Instant::now()));
+            self.attempt.set(super::connect::ConnectAttempt::Manual);
         }
     }
 

@@ -191,7 +191,7 @@ fn save_phone_cover(app: AppState, id: &str, cover: &Cover) {
     if app.set_phone_cover(id, cover) {
         app.close_route(&crate::store::Route::PhoneCover(id.to_owned()));
     } else {
-        app.show_toast(tr("phone.save_failed", &[]));
+        app.notify(crate::store::Notice::PhoneSaveFailed);
     }
 }
 

@@ -37,6 +37,15 @@ impl LinkState {
     pub fn online(self) -> bool {
         matches!(self, LinkState::Ready | LinkState::Degraded)
     }
+
+    /// A session is up: from its connect until the link goes down. A
+    /// recovering link still counts until its last probe decides.
+    pub fn connected(self) -> bool {
+        matches!(
+            self,
+            LinkState::Ready | LinkState::Degraded | LinkState::Recovering
+        )
+    }
 }
 
 /// What one probe of the connected camera found.

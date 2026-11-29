@@ -11,24 +11,27 @@
 //! - `GRKIT_START_TAB`: open a tab at launch (`looks`, `recipes`,
 //!   `modules`, `looks-add`), for simulator runs without taps.
 //!
-//! `GRKIT_CAMERA_URL` (HTTP only, without Bluetooth) is read by the store,
-//! under the same `cfg(demo)`.
+//! `GRKIT_CAMERA_URL` (HTTP only, without Bluetooth) picks the link
+//! (`link::HttpOnlyLink`), under the same `cfg(demo)`.
 
 mod fake;
 pub mod fake_looks;
 pub mod fake_modules;
 mod fake_recipes;
 mod screens;
+mod simulated_link;
 
 use std::{env, rc::Rc};
 
 use grkit_core::release_index::IndexPreset;
 
 use crate::camera_api::HttpCamera;
+use crate::records::PhoneRecords;
 use crate::store::{AppState, Tab};
 
 pub use fake::{DemoFail, FakeCamera, FakeConfig, ModuleSupport};
 pub use screens::{DemoScreen, demo_screen_from_env, demo_screens, parse_demo_screen};
+pub use simulated_link::SimulatedLink;
 
 /// The app state at launch: on the demo camera when demo mode is asked
 /// for, else on a real one. Opens the tab that `GRKIT_START_TAB` names.
@@ -38,7 +41,11 @@ pub fn launch() -> AppState {
             fail: DemoFail::from_env(),
             ..FakeConfig::default()
         });
-        let app = AppState::new(Rc::new(camera.clone()));
+        let app = AppState::new(
+            Rc::new(camera.clone()),
+            SimulatedLink::new(camera.clone()),
+            Rc::new(PhoneRecords::demo()),
+        );
         // The site's presets, as the release check gives them.
         app.seed_presets(IndexPreset::all(&Default::default()));
         open_start_tab(app);
@@ -47,7 +54,11 @@ pub fn launch() -> AppState {
         }
         app
     } else {
-        let app = AppState::new(Rc::new(HttpCamera));
+        let app = AppState::new(
+            Rc::new(HttpCamera),
+            crate::link::real(),
+            Rc::new(PhoneRecords::phone()),
+        );
         open_start_tab(app);
         app
     }

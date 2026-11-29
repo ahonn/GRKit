@@ -11,20 +11,17 @@ use serde::{Deserialize, Serialize};
 
 use super::{fake_looks, fake_modules, fake_recipes};
 use crate::camera_api::{
-    CameraApi, CatalogProblem, DownloadError, Fetched, Fut, ModuleAccess, ModuleCache,
-    ReleaseOffer, ReleasePackage, SiteError,
+    CameraApi, CatalogProblem, DownloadError, Fetched, Fut, ModuleAccess, ReleaseOffer,
+    ReleasePackage, SiteError,
 };
 use crate::domain::{
-    Camera, CameraModel, CameraStatus, Catalog, CatalogLook, ConnectionState, JournalState,
-    LinkError, LookError, LooksSnapshot, PackageCamera, PackageInfo, PackageResponse,
-    ReleaseProblem, RememberedCamera, ServiceError, UpdateError, UpdateIntent, UpdateSnapshot,
+    Camera, CameraModel, CameraStatus, Catalog, CatalogLook, JournalState, LinkError, LookError,
+    LooksSnapshot, PackageCamera, PackageInfo, PackageResponse, ReleaseProblem, ServiceError,
+    UpdateError, UpdateSnapshot,
     camera_settings::{CameraSettings, SettingChange, parse_camera_settings},
     look_media,
     looks::LookChange,
-    modules::{
-        CatalogAnswer, ModuleAnswer, ModuleCatalog, ModuleChange, ModuleDraft, ModulesState,
-        StateEdits,
-    },
+    modules::{CatalogAnswer, ModuleAnswer, ModuleCatalog, ModuleChange, ModulesState, StateEdits},
     recipes::{RecipeChange, RecipeError, RecipesSnapshot},
 };
 
@@ -124,11 +121,6 @@ struct State {
     module_support: ModuleSupport,
     settings: CameraSettings,
     picture: Option<Vec<u8>>,
-    // What the phone keeps, in memory: the demo leaves no files.
-    intent: Option<UpdateIntent>,
-    seen: BTreeMap<String, String>,
-    drafts: BTreeMap<String, ModuleDraft>,
-    saved: Vec<RememberedCamera>,
     /// The share links that the demo made, by code: their payload text.
     shares: BTreeMap<String, String>,
 }
@@ -143,9 +135,8 @@ impl State {
     fn camera(&self) -> Camera {
         Camera {
             model: self.config.model,
-            firmware: self.config.firmware.clone(),
+            firmware: Some(self.config.firmware.clone()),
             installed_version: self.installed.clone(),
-            connection: ConnectionState::Connected,
         }
     }
 
@@ -202,10 +193,6 @@ impl FakeCamera {
             module_support: ModuleSupport::Full,
             settings: demo_settings(),
             picture: None,
-            intent: None,
-            seen: BTreeMap::new(),
-            drafts: BTreeMap::new(),
-            saved: Vec::new(),
             shares: BTreeMap::new(),
         })))
     }
@@ -266,11 +253,16 @@ impl FakeCamera {
         let package = PackageInfo {
             installed: state.installed.clone(),
             available: Some(state.config.available.clone()),
-            firmware: state.config.firmware.clone(),
+            firmware: Some(state.config.firmware.clone()),
             release_notes: state.config.release_notes.clone(),
             package_bytes: state.config.package_bytes,
         };
         (status, package)
+    }
+
+    /// The camera starts again: a confirmed update installs.
+    pub fn start(&self) {
+        self.0.borrow_mut().start();
     }
 
     /// The file of a Look on the demo camera.
@@ -309,23 +301,11 @@ impl ReleasePackage for FakeRelease {
 }
 
 impl CameraApi for FakeCamera {
-    fn simulated(&self) -> Option<CameraModel> {
-        Some(self.0.borrow().config.model)
-    }
-
     fn read_package(
         &self,
         _fallback: CameraModel,
     ) -> Fut<Result<(CameraStatus, PackageInfo), LinkError>> {
         ready(Ok(self.session()))
-    }
-
-    fn finish(&self, power_off: bool) -> Fut<bool> {
-        if power_off {
-            // The demo camera is back at once.
-            self.0.borrow_mut().start();
-        }
-        ready(true)
     }
 
     fn looks(&self) -> Fut<Result<Fetched<LooksSnapshot>, LookError>> {
@@ -345,7 +325,7 @@ impl CameraApi for FakeCamera {
     fn look_catalog(
         &self,
         _model: CameraModel,
-        _firmware: &str,
+        _firmware: Option<&str>,
     ) -> Fut<Result<(String, Catalog), CatalogProblem>> {
         let looks = self
             .0
@@ -481,26 +461,6 @@ impl CameraApi for FakeCamera {
         })
     }
 
-    fn module_cache(&self, _camera: &str, _language: &str) -> Option<ModuleCache> {
-        None
-    }
-
-    fn module_draft(&self, camera: &str) -> ModuleDraft {
-        self.0
-            .borrow()
-            .drafts
-            .get(camera)
-            .cloned()
-            .unwrap_or_default()
-    }
-
-    fn save_module_draft(&self, camera: &str, draft: &ModuleDraft) {
-        self.0
-            .borrow_mut()
-            .drafts
-            .insert(camera.to_owned(), draft.clone());
-    }
-
     fn camera_settings(&self) -> Fut<Result<Option<CameraSettings>, ServiceError>> {
         ready(Ok(Some(self.0.borrow().settings.clone())))
     }
@@ -535,7 +495,7 @@ impl CameraApi for FakeCamera {
     fn latest_release(
         &self,
         _model: CameraModel,
-        _firmware: &str,
+        _firmware: Option<&str>,
     ) -> Fut<Result<ReleaseOffer, ReleaseProblem>> {
         let config = self.0.borrow().config.clone();
         ready(Ok(ReleaseOffer {
@@ -612,39 +572,6 @@ impl CameraApi for FakeCamera {
         state.staged = None;
         state.set_journal(JournalState::None);
         ready(Ok(()))
-    }
-
-    fn intent(&self) -> Option<UpdateIntent> {
-        self.0.borrow().intent.clone()
-    }
-
-    fn save_intent(&self, intent: &UpdateIntent) -> Result<(), UpdateError> {
-        self.0.borrow_mut().intent = Some(intent.clone());
-        Ok(())
-    }
-
-    fn clear_intent(&self) {
-        self.0.borrow_mut().intent = None;
-    }
-
-    fn seen_version(&self, camera: &str) -> Option<String> {
-        self.0.borrow().seen.get(camera).cloned()
-    }
-
-    fn save_seen_version(&self, camera: &str, version: &str) {
-        self.0
-            .borrow_mut()
-            .seen
-            .insert(camera.to_owned(), version.to_owned());
-    }
-
-    fn saved_cameras(&self) -> Vec<RememberedCamera> {
-        self.0.borrow().saved.clone()
-    }
-
-    fn save_cameras(&self, cameras: &[RememberedCamera]) -> Result<(), String> {
-        self.0.borrow_mut().saved = cameras.to_vec();
-        Ok(())
     }
 }
 

@@ -2,11 +2,17 @@
 
 The connection path is BLE discovery → encrypted Wi-Fi credentials → camera wake
 and AP start → AP warm-up → Wi-Fi join → readiness of the GRKit service. The
-shared flow is `run_connect` (`src/domain/connect_flow.rs`); its budgets are in
-`src/domain/connect_policy.rs`. iOS and Android supply the operations through
-`ConnectTransport`. Demo mode has no link: it steps through a connect on a
-timer (`src/store/simulated_link.rs`) and reaches the demo camera
-(`src/dev/fake.rs`) through `CameraApi`; updates use the
+shared flow is `run_connect` (`src/domain/connect_flow.rs`); its budgets,
+including those of the platform steps, are in `src/domain/connect_policy.rs`.
+iOS and Android supply the Bluetooth and Wi-Fi steps through a `Radio`
+(`src/platform/link_support.rs`); the camera service steps are shared.
+
+The store reaches a camera through `CameraLink` (`src/link/mod.rs`): the
+phone's Bluetooth and Wi-Fi, HTTP alone to `GRKIT_CAMERA_URL` in a
+development build (the same flow, without Bluetooth or a join), or the demo
+camera (`src/dev/simulated_link.rs`), which steps through a connect on a timer
+and answers through `CameraApi` (`src/dev/fake.rs`). What the phone keeps
+about a camera is `PhoneRecords` (`src/records/mod.rs`). Updates use the
 [camera update protocol](updates.md).
 
 ## Ownership and cancellation
@@ -19,7 +25,14 @@ in drop guards, including failures after BLE setup.
 One attempt is bounded by 90 s of foreground time; the system Wi-Fi dialog does
 not count. When the time runs out during the join, the error is a Wi-Fi timeout;
 otherwise it is a Bluetooth timeout. A user cancel after BLE connected closes the
-camera access point (`NETWORK_TYPE` 0x00); a timeout leaves it on.
+camera access point (`NETWORK_TYPE` 0x00); a timeout leaves it on. The attempt's
+native teardown learns which of the two ended it from the attempt itself
+(`platform::AttemptEnd`). The reconnect of an update after its restart has no
+such bound.
+
+The Android bridge reports errors by the stable codes of `LinkError::code`
+(`not-nearby`, `ble-timeout`, `wifi-join-failed`, …). An unknown code is
+logged and read as a lost connection.
 
 ASK joins have separate request ids. A late completion can only settle its own
 request. Cancelling a system Wi-Fi request does not cancel the underlying iOS
@@ -56,7 +69,9 @@ picker blocks another picker until it closes, and the picker has a 120 s limit.
 - Each join waits for the foreground. A join error that HTTP can still disprove
   is soft: the flow probes the service before it reports the error.
 - Readiness polls `GET /v1/props` on port 8080 every 600 ms, 1.5 s per probe,
-  within 15 s of foreground time. A soft-failed join off the camera subnet gets
+  within 15 s of foreground time. One classifier (`classify_props`) reads every
+  readiness answer: the connect, the silent connect, and the iOS check inside
+  a join. A soft-failed join off the camera subnet gets
   a 3 s probe and then one more join. A native join without a camera route is
   forced to reassociate (the saved configuration is removed first), except on
   GR IV when every probe was refused. At most 2 joins per attempt.
@@ -83,6 +98,17 @@ different camera, a failed probe right after the app returns to the foreground
 (2 tries of 2.5 s), or a power-off advertisement from the camera mark it
 disconnected at once. A lost camera never opens a system Wi-Fi dialog: the app
 reconnects by itself only when the phone is already on the camera network.
+
+A connect starts a camera session and the loss of the link ends it
+(`src/store/session.rs`). An answer of the camera is applied only in the session
+that asked for it. The Film Looks and recipes that a session read stay with
+that camera for the pages without a camera.
+
+One notice tells each loss of the link. A change that the loss cut off says
+that it was not saved; otherwise the notice says that the connection is lost.
+When a change fails first because the link went away, its notice is the one;
+the loss is over when the camera answers a probe or the change stream again,
+or when a new session starts.
 
 ## Hardware checks
 

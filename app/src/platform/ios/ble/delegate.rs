@@ -64,7 +64,7 @@ define_class!(
                 .map(|n| n.to_string())
                 .filter(|n| !n.is_empty());
             let nearby = NearbyCamera {
-                peripheral_id: id.clone(),
+                peripheral_id: id.clone().into(),
                 model,
                 powered_on: adv.shows_powered_on(),
                 name: name.clone(),
@@ -87,7 +87,7 @@ define_class!(
             // Every frame goes to the nearby watch, which owns freshness.
             if let Some(tx) = shared().nearby_tx.lock().unwrap().as_ref() {
                 let _ = tx.try_send(Frame {
-                    peripheral_id: id,
+                    peripheral_id: id.into(),
                     model,
                     power: advertised_power(adv.powered_on, adv.advertises_camera_information),
                     name,

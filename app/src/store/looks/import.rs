@@ -6,14 +6,15 @@ use grkit_core::{color::Encoding, cover::Cover, fit::Grade};
 use nsh_core::picker::FilePickRequest;
 use nsh_core::prelude::*;
 
-use super::{LookAction, off_thread};
+use super::{LookAction, LookKey};
 use crate::domain::{
     LookError, look_media,
     looks::{LookChange, import_id, name_from_file},
     valid_name,
 };
-use crate::store::{AppState, Route, Tab};
-use crate::strings::tr;
+use crate::store::alerts::HudTask;
+use crate::store::session::off_thread;
+use crate::store::{Alert, AppState, Route, Tab};
 
 /// A Look being made from a file on the phone. The page is a form, as the
 /// site's: nothing converts until Import, which shows its progress and then
@@ -69,7 +70,7 @@ impl AppState {
         let mut taken: BTreeSet<String> = self
             .looks
             .snapshot
-            .get()
+            .live()
             .map(|s| s.ids().into_iter().collect())
             .unwrap_or_default();
         if let Some(items) = self.looks.catalog.get() {
@@ -81,15 +82,13 @@ impl AppState {
     /// Pick a LUT or preset file and make a new Look from it.
     pub fn begin_import(self) {
         self.set_sheet(None);
-        self.root.run(|| {
-            spawn(async move {
-                let files = pick_files(FilePickRequest::new(false, 1)).await;
-                let Some(file) = files.into_iter().next() else {
-                    return;
-                };
-                let bytes = file.data.bytes().to_vec();
-                self.start_import(file.name, bytes);
-            });
+        self.spawn_task(async move {
+            let files = pick_files(FilePickRequest::new(false, 1)).await;
+            let Some(file) = files.into_iter().next() else {
+                return;
+            };
+            let bytes = file.data.bytes().to_vec();
+            self.start_import(file.name, bytes);
         });
     }
 
@@ -140,83 +139,90 @@ impl AppState {
             return;
         };
         let current = move |app: AppState| app.looks.draft.get().is_some_and(|d| d.run == run);
-        self.root.run(|| {
-            spawn(async move {
-                let Some(base_gamma) = self.base_gamma().await else {
-                    if current(self) {
-                        self.fail_draft(LookError::ImportFailed(crate::strings::tr(
-                            "looks.catalog_offline",
-                            &[],
-                        )));
-                    }
-                    return;
-                };
-                // The worker sends each whole percent; the channel closes
-                // with the work.
-                let (tx, rx) = async_channel::unbounded::<f32>();
-                spawn(async move {
-                    while let Ok(fraction) = rx.recv().await {
-                        if !current(self) {
-                            return;
-                        }
-                        self.looks.draft.update(|draft| {
-                            if let Some(draft) = draft.as_mut().filter(|d| d.progress.is_some()) {
-                                draft.progress = Some(fraction);
-                            }
-                        });
-                        self.set_hud_progress(fraction);
-                    }
-                });
-                let input = draft.input;
-                let (file_name, id, name) = (draft.file_name, draft.id, draft.name);
-                let result = off_thread(move || {
-                    let sent = std::cell::Cell::new(-1);
-                    let progress = |fraction: f64| {
-                        let percent = (fraction * 100.0) as i32;
-                        if percent > sent.get() {
-                            sent.set(percent);
-                            let _ = tx.try_send(fraction as f32);
-                        }
-                    };
-                    look_media::import(
-                        &bytes,
-                        &file_name,
-                        &id,
-                        &name,
-                        &base_gamma,
-                        input,
-                        &progress,
-                    )
-                })
-                .await;
-                if !current(self) {
-                    return;
+        self.spawn_task(async move {
+            let Some(base_gamma) = self.base_gamma().await else {
+                if current(self) {
+                    self.fail_draft(LookError::ImportFailed(crate::strings::tr(
+                        "looks.catalog_offline",
+                        &[],
+                    )));
                 }
-                match result {
-                    Some(Ok(imported)) => {
-                        self.looks
-                            .draft_grf
-                            .with(|g| *g.borrow_mut() = Some(imported.grf));
-                        self.looks.draft.update(|draft| {
-                            if let Some(draft) = draft {
-                                draft.progress = None;
-                                draft.converted = Some((imported.input, imported.grade));
-                            }
-                        });
-                        self.hide_hud();
+                return;
+            };
+            // The worker sends each whole percent; the channel closes
+            // with the work.
+            let (tx, rx) = async_channel::unbounded::<f32>();
+            spawn(async move {
+                while let Ok(fraction) = rx.recv().await {
+                    if !current(self) {
+                        return;
                     }
-                    Some(Err(error)) => {
-                        log::warn!("Import failed: {error:#}");
-                        self.fail_draft(LookError::ImportFailed(error.to_string()));
-                    }
-                    None => self.fail_draft(LookError::ImportFailed(String::new())),
+                    self.looks.draft.update(|draft| {
+                        if let Some(draft) = draft.as_mut().filter(|d| d.progress.is_some()) {
+                            draft.progress = Some(fraction);
+                        }
+                    });
+                    self.looks.draft_hud.with(|hud| {
+                        if let Some(hud) = hud {
+                            hud.progress(fraction);
+                        }
+                    });
                 }
             });
+            let input = draft.input;
+            let (file_name, id, name) = (draft.file_name, draft.id, draft.name);
+            let result = off_thread(move || {
+                let sent = std::cell::Cell::new(-1);
+                let progress = |fraction: f64| {
+                    let percent = (fraction * 100.0) as i32;
+                    if percent > sent.get() {
+                        sent.set(percent);
+                        let _ = tx.try_send(fraction as f32);
+                    }
+                };
+                look_media::import(
+                    &bytes,
+                    &file_name,
+                    &id,
+                    &name,
+                    &base_gamma,
+                    input,
+                    &progress,
+                )
+            })
+            .await;
+            if !current(self) {
+                return;
+            }
+            match result {
+                Some(Ok(imported)) => {
+                    self.looks
+                        .draft_grf
+                        .with(|g| *g.borrow_mut() = Some(imported.grf));
+                    self.looks.draft.update(|draft| {
+                        if let Some(draft) = draft {
+                            draft.progress = None;
+                            draft.converted = Some((imported.input, imported.grade));
+                        }
+                    });
+                    self.hide_import_hud();
+                }
+                Some(Err(error)) => {
+                    log::warn!("Import failed: {error:#}");
+                    self.fail_draft(LookError::ImportFailed(error.to_string()));
+                }
+                None => self.fail_draft(LookError::ImportFailed(String::new())),
+            }
         });
     }
 
+    /// The modal of the Import closes.
+    fn hide_import_hud(self) {
+        self.looks.draft_hud.with(Option::take);
+    }
+
     fn fail_draft(self, error: LookError) {
-        self.hide_hud();
+        self.hide_import_hud();
         self.looks.draft.update(|draft| {
             if let Some(draft) = draft {
                 draft.progress = None;
@@ -271,7 +277,7 @@ impl AppState {
             return;
         }
         if !valid_name(draft.name.trim()) {
-            self.alert_look_error(LookError::InvalidName);
+            self.alert(Alert::Look(LookError::InvalidName));
             return;
         }
         let run = draft.run + 1;
@@ -284,22 +290,23 @@ impl AppState {
                 draft.error = None;
             }
         });
-        self.show_hud_cancellable(
-            tr(
-                "looks.import_progress_title",
-                &[("name", draft.name.trim())],
-            ),
-            tr("looks.cancel", &[]),
-            move || self.stop_import(),
-        );
-        self.set_hud_progress(0.0);
+        self.show_import_hud(draft.name.trim().to_owned(), 0.0);
         self.convert_import(run);
+    }
+
+    /// Hold the app with the modal of the Import of `name`, at `progress`,
+    /// with a way to stop it.
+    fn show_import_hud(self, name: String, progress: f32) {
+        let hud =
+            self.show_hud_cancellable(HudTask::Importing { name }, move || self.stop_import());
+        hud.progress(progress);
+        self.looks.draft_hud.with(|slot| *slot = Some(hud));
     }
 
     /// Stop the Import under way: its result is dropped, and the form
     /// stays as it was.
     pub fn stop_import(self) {
-        self.hide_hud();
+        self.hide_import_hud();
         self.looks.draft.update(|draft| {
             if let Some(draft) = draft {
                 // A later run number drops the result of this one.
@@ -326,17 +333,16 @@ impl AppState {
         };
         let name = draft.name.trim().to_owned();
         if !valid_name(&name) {
-            self.alert_look_error(LookError::InvalidName);
+            self.alert(Alert::Look(LookError::InvalidName));
             return;
         }
-        if self
+        if let Some(problem) = self
             .looks
             .snapshot
-            .get()
+            .live()
             .and_then(|snapshot| snapshot.room_problem())
-            .map(|problem| self.alert_look_error(problem))
-            .is_some()
         {
+            self.alert(Alert::Look(problem));
             return;
         }
         let Some(cover) = self.import_cover() else {
@@ -344,7 +350,7 @@ impl AppState {
         };
         // The file has the name and cover it was converted with.
         let Ok(grf) = look_media::relabel(&grf, &draft.id, &name, &cover) else {
-            self.alert_look_error(LookError::InvalidName);
+            self.alert(Alert::Look(LookError::InvalidName));
             return;
         };
         self.looks.draft.update(|d| {
@@ -353,7 +359,7 @@ impl AppState {
             }
         });
         self.change(
-            draft.id.clone(),
+            LookKey::Look(draft.id.clone()),
             LookAction::Send,
             LookChange::Content {
                 id: draft.id.clone(),
@@ -387,27 +393,21 @@ impl AppState {
         };
         let name = draft.name.trim().to_owned();
         if !valid_name(&name) {
-            self.alert_look_error(LookError::InvalidName);
+            self.alert(Alert::Look(LookError::InvalidName));
             return;
         }
         let Some(cover) = self.import_cover() else {
             return;
         };
         let Ok(grf) = look_media::relabel(&grf, &draft.id, &name, &cover) else {
-            self.alert_look_error(LookError::InvalidName);
+            self.alert(Alert::Look(LookError::InvalidName));
             return;
         };
         self.save_import_to_phone(grkit_core::share::SharedLook { grf, cover }, name);
     }
 
     pub fn discard_import(self) {
-        if self
-            .looks
-            .draft
-            .with(|d| d.as_ref().is_some_and(|d| d.progress.is_some()))
-        {
-            self.hide_hud();
-        }
+        self.hide_import_hud();
         self.looks.draft.set(None);
         self.looks.draft_grf.with(|g| *g.borrow_mut() = None);
         self.looks.draft_source.with(|s| *s.borrow_mut() = None);
@@ -420,12 +420,7 @@ impl AppState {
     /// The import form while Import runs at `progress`, in its modal.
     pub(crate) fn seed_import_running(self, progress: f32) {
         self.seed_import_draft(None, Some(progress));
-        self.show_hud_cancellable(
-            tr("looks.import_progress_title", &[("name", "Kodak Gold 200")]),
-            tr("looks.cancel", &[]),
-            move || self.stop_import(),
-        );
-        self.set_hud_progress(progress);
+        self.show_import_hud("Kodak Gold 200".to_owned(), progress);
     }
 
     /// The import form after Import failed: the file is no LUT.

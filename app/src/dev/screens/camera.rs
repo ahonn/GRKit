@@ -52,7 +52,9 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             let app = seed.app;
             seed.disconnected();
             app.set_tab(Tab::Camera);
-            app.set_sheet(Some(Sheet::Connecting { step: 1 }));
+            app.set_sheet(Some(Sheet::Connecting {
+                step: crate::domain::ConnectStep::Wifi,
+            }));
         },
     },
     // A5 — connected, update available.
@@ -118,7 +120,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         seed: |seed| {
             let app = seed.app;
             seed.saved();
-            app.show_toast(crate::strings::tr("cam.lost_title", &[]));
+            app.notify(crate::store::Notice::LinkLost);
             app.set_tab(Tab::Camera);
             app.set_sheet(None);
         },

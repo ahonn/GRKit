@@ -5,11 +5,10 @@
 use super::client::{ServiceClient, decode};
 use crate::domain::{
     JournalState, PackageResponse, PropsResponse, SoftwareRequestSummary, UpdateError,
-    UpdateIntent, UpdateResource, UpdateSnapshot, service::ProblemCode, stage_error, waits,
+    UpdateResource, UpdateSnapshot, service::ProblemCode, stage_error, waits,
 };
 use grkit_protocol::routes;
-use nsh_core::prelude::data_dir;
-use std::{fs, time::Duration};
+use std::time::Duration;
 
 const READ: ServiceClient = ServiceClient::new(Duration::from_secs(5));
 /// The camera checks and writes the whole package before it answers.
@@ -126,58 +125,4 @@ pub async fn cancel(boot_id: &str) -> Result<(), UpdateError> {
 pub async fn free_bytes() -> Option<u64> {
     let props: PropsResponse = read(routes::PROPS).await.ok()?;
     props.storage?.free_bytes
-}
-
-fn seen_path() -> Option<std::path::PathBuf> {
-    Some(data_dir()?.join("seen_versions.json"))
-}
-
-fn seen_versions() -> std::collections::BTreeMap<String, String> {
-    seen_path()
-        .and_then(|path| fs::read(path).ok())
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
-}
-
-/// The GRKit version this phone last saw on the camera `camera_id`.
-pub fn seen_version(camera_id: &str) -> Option<String> {
-    seen_versions().remove(camera_id)
-}
-
-pub fn save_seen_version(camera_id: &str, version: &str) {
-    let mut versions = seen_versions();
-    if versions.get(camera_id).map(String::as_str) == Some(version) {
-        return;
-    }
-    versions.insert(camera_id.to_owned(), version.to_owned());
-    if let (Some(path), Ok(bytes)) = (seen_path(), serde_json::to_vec(&versions)) {
-        if let Some(dir) = path.parent() {
-            let _ = fs::create_dir_all(dir);
-        }
-        let _ = fs::write(path, bytes);
-    }
-}
-
-pub fn load_intent() -> Option<UpdateIntent> {
-    serde_json::from_slice(&fs::read(data_dir()?.join("pending_update.json")).ok()?).ok()
-}
-
-pub fn save_intent(intent: &UpdateIntent) -> Result<(), UpdateError> {
-    let save = || -> Result<(), Box<dyn std::error::Error>> {
-        let dir = data_dir().ok_or("App storage is unavailable")?;
-        fs::create_dir_all(&dir)?;
-        let temporary = dir.join("pending_update.tmp");
-        fs::write(&temporary, serde_json::to_vec(intent)?)?;
-        fs::rename(temporary, dir.join("pending_update.json"))?;
-        Ok(())
-    };
-    save().map_err(|_| {
-        UpdateError::Service("Could not save update recovery information. Try again.".into())
-    })
-}
-
-pub fn clear_intent() {
-    if let Some(dir) = data_dir() {
-        let _ = fs::remove_file(dir.join("pending_update.json"));
-    }
 }

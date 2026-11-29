@@ -13,7 +13,7 @@ use crate::domain::recipes::RecipeItem;
 use crate::pages::looks::Part;
 use crate::pages::looks::{ROW_COVER, ROW_GAP, RowMode, refresh_notice, section};
 use crate::pages::recipe_text::{glow_level, grain_level};
-use crate::store::{AppState, Route, app_store_url};
+use crate::store::{AppState, EditList, Route, app_store_url};
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::{
@@ -22,18 +22,8 @@ use crate::ui::{
     token,
 };
 
-/// Done in Edit: the moves go to the camera as one order. Done waits while
-/// the camera takes it; then Edit closes and the recipes are read again.
 fn finish_sort(app: AppState, editing: Signal<bool>) {
-    if app.recipe_order_saving() {
-        return;
-    }
-    app.commit_recipe_order(move |sent| {
-        editing.set(false);
-        if sent {
-            app.refresh_recipes();
-        }
-    });
+    crate::pages::looks::finish_edit(app, EditList::Recipes, editing);
 }
 
 pub fn recipes_root(app: AppState) -> impl IntoElement {
@@ -55,7 +45,7 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
                 return vec![
                     HeaderItem::new(tr("recipes.done", &[]))
                         .key("done")
-                        .disabled(app.recipe_order_saving())
+                        .disabled(app.order_saving(EditList::Recipes))
                         .on_press(move || finish_sort(app, editing)),
                 ];
             }
@@ -75,7 +65,7 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
                 crate::pages::looks::edit_add_buttons(
                     editing,
                     can_edit(app),
-                    app.recipe_order_saving(),
+                    app.order_saving(EditList::Recipes),
                     tr("recipes.add_title", &[]),
                     move || app.open_recipe_presets(),
                     move || finish_sort(app, editing),
@@ -90,7 +80,7 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
             move |edit| {
                 crate::pages::page_scroll()
                     .follows(true)
-                    .refresh((!edit).then(|| crate::store::page_refresh::RECIPES.to_owned()))
+                    .refresh((!edit).then_some(crate::store::Surface::Recipes))
                     .top_of(Some(crate::store::Tab::Recipes.key().to_owned()))
                     .flex_1()
                     .bg(move || token("list-background"))
@@ -101,7 +91,9 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
                             .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                             .gap(px(ROW_GAP))
                             .child(dynamic(move || {
-                                crate::pages::looks::order_saving_card(app.recipe_order_saving())
+                                crate::pages::looks::order_saving_card(
+                                    app.order_saving(EditList::Recipes),
+                                )
                             }))
                             .child(dynamic(move || {
                                 on_camera(app, editing.get(), expanded, part)

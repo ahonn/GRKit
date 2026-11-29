@@ -12,7 +12,7 @@ use nsh_core::prelude::*;
 use crate::domain::library::{Item, Kind};
 use crate::pages::looks::{ROW_GAP, section, section_counted};
 use crate::pages::recipe_pages::{Actions, line_name, shared_view};
-use crate::store::{AppState, RecipeAction, Route, Tab};
+use crate::store::{AppState, RecipeAction, RecipeKey, Route, ShareTarget, Tab};
 use crate::strings::tr;
 use crate::ui::{
     CaptionTone, cover_cell, cover_grid, cover_thumb, empty_state, glyph, list_row, list_section,
@@ -122,16 +122,7 @@ fn look_title(app: AppState, item: &Item) -> Option<String> {
     if let Some(name) = &item.file.look_name {
         return Some(name.clone());
     }
-    Some(
-        app.catalog_items()
-            .and_then(|items| {
-                items
-                    .into_iter()
-                    .find(|i| i.look.id == id)
-                    .map(|i| i.look.name)
-            })
-            .unwrap_or_else(|| crate::pages::recipe_pages::look_title(id)),
-    )
+    Some(app.look_ref(id).name)
 }
 
 /// The tile of a recipe item: the cover of its imported Look, else the
@@ -140,8 +131,13 @@ fn phone_recipe_tile(app: AppState, item: &Item, size: f32) -> AnyElement {
     if let Some(look) = &item.look {
         return cover_thumb(&look.cover, size, false);
     }
-    if let Some(look) = item.file.look_id.as_deref().and_then(|id| app.look(id)) {
-        return cover_thumb(&look.shown_cover(), size, false);
+    if let Some(cover) = item
+        .file
+        .look_id
+        .as_deref()
+        .and_then(|id| app.look_ref(id).cover)
+    {
+        return cover_thumb(&cover, size, false);
     }
     match item.file.recipe.as_ref().map(|r| &r.look) {
         Some(grkit_core::recipes::Look::Native(native)) => {
@@ -265,7 +261,7 @@ pub fn phone_item_page(
         let share = id.clone();
         crate::pages::recipe_pages::share_header_item(
             app,
-            format!("phone:{id}"),
+            ShareTarget::PhoneItem(id),
             false,
             move || app.share_phone_item(&share),
         )
@@ -275,7 +271,7 @@ pub fn phone_item_page(
         let share = id.clone();
         crate::pages::recipe_pages::share_header_button(
             app,
-            format!("phone:{id}"),
+            ShareTarget::PhoneItem(id),
             false,
             move || app.share_phone_item(&share),
         )
@@ -288,7 +284,7 @@ pub fn phone_item_page(
 
 fn item_content(app: AppState, item: Item) -> AnyElement {
     let id = item.id.clone();
-    let key = format!("phone:{id}");
+    let key = RecipeKey::PhoneItem(id.clone());
     let sub = match (item.file.kind, item.family()) {
         (Kind::Recipe, Some(line)) => tr("phone.recipe_sub", &[("line", &line_name(line))]),
         _ => tr("phone.look_sub", &[]),

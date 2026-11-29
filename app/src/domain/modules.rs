@@ -194,11 +194,7 @@ pub trait LayoutEdits {
 impl LayoutEdits for ModuleLayout {
     fn moved(&self, place: ModulePlace, from: usize, to: usize) -> ModuleLayout {
         let mut next = self.clone();
-        let ids = next.ids_mut(place);
-        if from < ids.len() && to < ids.len() {
-            let id = ids.remove(from);
-            ids.insert(to, id);
-        }
+        super::move_item(next.ids_mut(place), from, to);
         next
     }
 
@@ -351,10 +347,7 @@ impl StateEdits for ModulesState {
 
     fn moved_ids(&self, from: usize, to: usize) -> Vec<String> {
         let mut ids = self.orderable_ids();
-        if from < ids.len() && to < ids.len() {
-            let id = ids.remove(from);
-            ids.insert(to, id);
-        }
+        super::move_item(&mut ids, from, to);
         ids
     }
 
@@ -634,10 +627,7 @@ impl OptionChoices {
     /// These choices with the shown value at `from` moved to `to`.
     pub fn moved(&self, from: usize, to: usize) -> Self {
         let mut next = self.clone();
-        if from < next.shown.len() && to < next.shown.len() {
-            let value = next.shown.remove(from);
-            next.shown.insert(to, value);
-        }
+        super::move_item(&mut next.shown, from, to);
         next
     }
 

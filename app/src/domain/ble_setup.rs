@@ -2,15 +2,12 @@
 //! start its access point. Platforms supply the GATT operations through
 //! [`GattPort`]; the order, the retries and the tolerated failures live here.
 
-use std::future::Future;
-use std::pin::Pin;
 use std::time::Duration;
 
-use crate::domain::connect_flow::{BleSetup, WifiCredentials, timing};
+use crate::domain::connect_flow::{BleSetup, WifiCredentials};
+use crate::domain::connect_policy::timing;
 use crate::domain::uuids::{CAMERA_POWER, NETWORK_TYPE, PASSPHRASE, SSID};
-use crate::domain::{CameraModel, LinkError, decode_cred};
-
-type BoxFut<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
+use crate::domain::{BoxFut, CameraModel, LinkError, decode_cred};
 
 /// GATT operations on one camera link. Characteristics are the UUIDs of
 /// [`crate::domain::uuids`].

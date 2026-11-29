@@ -8,19 +8,16 @@
 use nsh_core::platform::Lifecycle;
 use nsh_core::prelude::*;
 
-use super::{AppState, Route, Tab, now_ms};
+use super::session::{SessionEvent, now_ms};
+use super::{AppState, Route, Tab};
 use crate::domain::auto_connect::{AutoTrigger, LEASE_DEBOUNCE, observe_lease};
 use crate::domain::link_health::{
     DownReason, FOREGROUND_RESUME_PROBE_TIMEOUT, FOREGROUND_RESUME_RETRY_DELAY,
     FOREGROUND_RESUME_TRIES, LOOP_INTERVAL, LinkHealth, LinkState, Next, ProbeOutcome,
     WARM_PROBE_TIMEOUT, same_camera,
 };
-use crate::domain::{ConnectionState, UpdatePhase};
+use crate::domain::{PeripheralId, UpdatePhase};
 use crate::platform;
-
-/// How long after a change that a lost link cut off the link may go down
-/// for the same loss.
-const LOST_CHANGE_WINDOW: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// What woke the loop.
 enum Wake {
@@ -37,9 +34,10 @@ impl AppState {
     /// return to the foreground; watch for a camera lease while disconnected.
     pub(super) fn watch_link(self) {
         let (tx, rx) = async_channel::unbounded();
-        platform::watch_disconnects(tx);
         let (loss_tx, loss_rx) = async_channel::unbounded();
-        platform::watch_network_loss(loss_tx);
+        // A link that hears no disconnects closes the channel, which ends
+        // the loop at once.
+        self.link().watch(tx, loss_tx);
         spawn(async move {
             use futures_util::future::{Either, select};
             let mut was_active = true;
@@ -74,7 +72,7 @@ impl AppState {
                 if !active || !matches!(self.flow_phase(), UpdatePhase::Idle) {
                     continue;
                 }
-                if !self.link_connected() {
+                if !self.camera_online() {
                     if resumed {
                         self.auto_connect(AutoTrigger::Foreground);
                     }
@@ -106,23 +104,30 @@ impl AppState {
         let Some(status) = self.status.get() else {
             return;
         };
-        let generation = self.connect_generation.get();
+        let session = self.session();
         let expected = status.device_id.clone();
         let model = status.camera.model;
+        let link = self.link();
         let probe = |timeout| {
             let expected = expected.clone();
+            let read = link.read_props(timeout);
             async move {
-                match crate::camera_api::service::read_props(timeout).await {
+                let outcome = match read.await {
                     None => ProbeOutcome::Failed,
                     Some(props) if same_camera(&props, expected.as_deref(), model) => {
                         ProbeOutcome::Ok
                     }
                     Some(_) => ProbeOutcome::Mismatch,
+                };
+                if outcome == ProbeOutcome::Ok && self.in_session(session) {
+                    self.link_answered();
                 }
+                outcome
             }
         };
-        // A connect, cancel, or sheet may have come up during a probe.
-        let current = move || self.connect_generation.get() == generation && self.sheet().is_none();
+        // A connect, cancel, the session's end, or a sheet may have come up
+        // during a probe.
+        let current = move || self.in_session(session) && self.sheet().is_none();
         let next = if resumed {
             let mut outcome = ProbeOutcome::Failed;
             for attempt in 0..FOREGROUND_RESUME_TRIES {
@@ -173,7 +178,6 @@ impl AppState {
 
     /// A connect succeeded: a new session starts ready.
     pub(super) fn start_link_session(self) {
-        self.lost_link_told.with(|told| told.set(false));
         self.health.with(|h| *h.borrow_mut() = LinkHealth::ready());
         self.link_state.set(LinkState::Ready);
     }
@@ -197,68 +201,68 @@ impl AppState {
     }
 
     fn end_session(self, power_off: bool) {
-        if !self.link_connected() || self.powering_off.get() {
+        if !self.camera_online() || self.powering_off.get() {
             return;
         }
         let peripheral = self.remembered().map(|r| r.peripheral_id);
         self.auto_suppressed.set(true);
         self.powering_off.set(power_off);
-        let api = self.api();
-        self.root.run(|| {
-            spawn(async move {
-                let mut finished = false;
-                if power_off {
-                    finished = api.finish(true).await;
-                    if !finished && let Some(id) = &peripheral {
-                        finished = platform::end_session_over_bluetooth(id, true).await;
-                    }
-                    app_info!("camera power off finished={finished}");
+        let link = self.link();
+        self.spawn_task(async move {
+            let mut finished = false;
+            if power_off {
+                finished = link.finish(true).await;
+                if !finished && let Some(id) = &peripheral {
+                    finished = link.end_session_over_bluetooth(id, true).await;
                 }
-                // The access point request goes out before the link stops.
-                let closing = (!finished).then(|| api.finish(false));
-                self.powering_off.set(false);
-                self.health_step(|h| h.down(DownReason::User));
-                if let Some(closing) = closing
-                    && !closing.await
-                    && let Some(id) = &peripheral
-                {
-                    platform::end_session_over_bluetooth(id, false).await;
-                }
-            })
+                app_info!("camera power off finished={finished}");
+            }
+            // The access point request goes out before the link stops.
+            let closing = (!finished).then(|| link.finish(false));
+            self.powering_off.set(false);
+            self.health_step(|h| h.down(DownReason::User));
+            if let Some(closing) = closing
+                && !closing.await
+                && let Some(id) = &peripheral
+            {
+                link.end_session_over_bluetooth(id, false).await;
+            }
         });
     }
 
-    /// Turn the camera off for an update's restart and end the link the
-    /// way the person's own power off does, without a notice.
-    pub(super) async fn power_off_for_update(self, peripheral_id: &str) {
+    /// Turn the camera off and end the link the way the person's own power
+    /// off does, without a notice: the first half of a restart by the phone
+    /// (for an update, or for changed Looks).
+    pub(super) async fn turn_camera_off(self, peripheral_id: &PeripheralId) {
         self.auto_suppressed.set(true);
         // Neither way may hold the restart step: a camera that does not
         // answer, or a phone without Bluetooth, falls back to a restart by
         // hand.
+        let link = self.link();
         let mut finished =
-            platform::with_timeout(self.api().finish(true), std::time::Duration::from_secs(8))
+            platform::with_timeout(link.finish(true), std::time::Duration::from_secs(8))
                 .await
                 .unwrap_or(false);
         if !finished {
             finished = platform::with_timeout(
-                platform::end_session_over_bluetooth(peripheral_id, true),
+                link.end_session_over_bluetooth(peripheral_id, true),
                 std::time::Duration::from_secs(10),
             )
             .await
             .unwrap_or(false);
         }
-        app_info!("update restart: power off finished={finished}");
-        if self.link_connected() {
+        app_info!("restart: power off finished={finished}");
+        if self.camera_online() {
             self.health_step(|h| h.down(DownReason::User));
         }
     }
 
     /// The connected camera advertised that it powered off: it is gone.
-    pub(super) fn camera_powered_off(self, peripheral_id: &str) {
+    pub(super) fn camera_powered_off(self, peripheral_id: &PeripheralId) {
         let ours = self
             .remembered()
-            .is_some_and(|r| r.peripheral_id.eq_ignore_ascii_case(peripheral_id));
-        if ours && self.link_connected() && self.sheet().is_none() {
+            .is_some_and(|r| r.peripheral_id == *peripheral_id);
+        if ours && self.camera_online() && self.sheet().is_none() {
             self.health_step(|h| h.down(DownReason::PoweredOff));
         }
     }
@@ -270,15 +274,9 @@ impl AppState {
     /// and one silent connect tries the network.
     fn link_down(self, reason: DownReason) {
         app_info!("camera link down: {reason:?}");
-        // A change under way is cut off; the reset below frees its slot.
-        let cut = self.look_busy().is_some()
-            || self.recipe_busy().is_some()
-            || self.module_busy().is_some();
-        if let Some(mut status) = self.status.get() {
-            status.camera.connection = ConnectionState::Disconnected;
-            self.status.set(Some(status));
-        }
-        self.reset_looks();
+        // A change under way is cut off; the session's end frees its slot.
+        let cut = self.look_busy().is_some() || self.recipe_busy().is_some() || self.module_busy();
+        self.session_event(SessionEvent::Ended);
         // The phone's own restart for an update keeps Software Update, which
         // shows its steps; the person's own restart goes to the camera tab.
         let phone_restart = matches!(self.flow_phase(), UpdatePhase::Restarting { .. });
@@ -287,8 +285,8 @@ impl AppState {
         }
         if let Some(remembered) = self.remembered() {
             self.suppress_nearby(&remembered.peripheral_id);
-            if self.connect_started.get().is_none() {
-                platform::release_link(&remembered.peripheral_id);
+            if self.attempt.get() != super::connect::ConnectAttempt::Manual {
+                self.link().release(&remembered.peripheral_id);
             }
         }
         // A restart for changed Looks or by the phone for an update keeps
@@ -311,15 +309,10 @@ impl AppState {
             return;
         }
         // One notice for the loss, read aloud as it shows: the change it cut
-        // off says it was not saved, which also tells the loss, and its own
-        // failure then says nothing. A change that failed just before
-        // already said so.
-        self.lost_link_told.with(|told| told.set(true));
-        if cut {
-            self.show_toast(crate::strings::tr("looks.lost_toast", &[]));
-        } else if !self.lost_change_told() {
-            self.show_toast(crate::strings::tr("cam.lost_title", &[]));
-        }
+        // off says it was not saved, which also tells the loss. A change
+        // that failed for this loss before the link went down already told
+        // it.
+        self.tell_loss(cut);
         self.leave_camera_pages(true);
         if lifecycle() == Lifecycle::Active {
             self.auto_connect(AutoTrigger::UnexpectedDrop);
@@ -354,24 +347,6 @@ impl AppState {
         }
     }
 
-    /// Say that a lost link cut off a change, which was not saved, unless
-    /// `link_down` told this loss.
-    pub(super) fn announce_lost_change(self) {
-        if self.lost_link_told.with(|told| told.get()) {
-            return;
-        }
-        self.lost_change_at
-            .with(|at| at.set(Some(std::time::Instant::now())));
-        self.show_toast(crate::strings::tr("looks.lost_toast", &[]));
-    }
-
-    /// A change said lately that a lost link cut it off: the loss that
-    /// follows is the same one.
-    fn lost_change_told(self) -> bool {
-        self.lost_change_at
-            .with(|at| at.get().is_some_and(|at| at.elapsed() < LOST_CHANGE_WINDOW))
-    }
-
     /// Software Update reads the camera: without one, it and the pages above
     /// it close. A sheet of an update under way stays over the camera tab.
     fn close_software_pages(self) {
@@ -399,8 +374,8 @@ impl AppState {
     /// One look at the route. Returns whether a probe waits for its debounce.
     async fn sample_lease(self) -> bool {
         let models: Vec<_> = self.remembered().map(|r| r.model).into_iter().collect();
-        let snapshot = platform::network_snapshot().await;
-        let disconnected = !self.link_connected() && !self.connect_in_flight();
+        let snapshot = self.link().network().await;
+        let disconnected = !self.camera_online() && !self.connect_in_flight();
         self.lease.with(|l| {
             l.borrow_mut()
                 .observe(observe_lease(snapshot, &models), disconnected, now_ms())

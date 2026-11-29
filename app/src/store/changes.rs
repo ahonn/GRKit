@@ -9,10 +9,8 @@ use nsh_core::platform::Lifecycle;
 use nsh_core::prelude::*;
 
 use super::AppState;
-use crate::camera_api::{
-    self,
-    changes::{ChangeStream, StreamEvent},
-};
+use super::session::SessionEvent;
+use crate::camera_api::changes::{ChangeStream, StreamEvent};
 use crate::domain::changes::{ChangeEvent, ChangeKind, FRESH, retry_delay};
 
 /// How often the watch looks at the link and the lifecycle.
@@ -21,10 +19,9 @@ const WATCH_INTERVAL: Duration = Duration::from_secs(1);
 impl AppState {
     /// Keep a change stream open while the camera link is up and the app is
     /// in the foreground. Not where no camera link exists.
+    /// Follow the camera's change stream while it is online. A link
+    /// without a change stream ends this when a camera first connects.
     pub(super) fn watch_changes(self) {
-        if !camera_api::changes::supported() {
-            return;
-        }
         spawn(async move {
             // The connect generation of the last stream while its link stays
             // up: a stream after it may have missed changes.
@@ -32,7 +29,7 @@ impl AppState {
             let mut failures = 0;
             loop {
                 if !self.stream_wanted() {
-                    if !self.link_connected() {
+                    if !self.camera_online() {
                         session = None;
                     }
                     failures = 0;
@@ -44,7 +41,9 @@ impl AppState {
                 // it again after its hello.
                 let reconnect = session == Some(generation);
                 session = Some(generation);
-                let stream = camera_api::changes::open(&camera_api::camera_http_base());
+                let Some(stream) = self.link().change_stream() else {
+                    return;
+                };
                 let greeted = self.follow_changes(&stream, generation, reconnect).await;
                 drop(stream);
                 self.stream_heard.with(|heard| heard.set(None));
@@ -68,7 +67,7 @@ impl AppState {
     }
 
     fn stream_wanted(self) -> bool {
-        self.link_connected() && lifecycle() == Lifecycle::Active
+        self.camera_online() && lifecycle() == Lifecycle::Active
     }
 
     /// Handle the events of one stream until it ends or is no longer
@@ -82,6 +81,8 @@ impl AppState {
                 Either::Left((Some(event), _)) => {
                     self.stream_heard
                         .with(|heard| heard.set(Some(Instant::now())));
+                    // The camera answers: a loss that a change told is over.
+                    self.link_answered();
                     match event {
                         StreamEvent::Change(ChangeEvent::Hello { .. }) => {
                             greeted = true;
@@ -106,28 +107,7 @@ impl AppState {
 
     /// Read again what changed, where the app shows it.
     fn camera_changed(self, kind: ChangeKind) {
-        app_info!("camera changed: {kind:?}");
-        if kind == ChangeKind::Software {
-            self.refresh_software();
-        }
-        // The Looks also show whether a software request blocks them. A
-        // change that the app itself makes reads them when it ends.
-        if self.looks_snapshot().is_some() && !self.looks_loading() && self.look_busy().is_none() {
-            self.refresh_looks();
-        }
-        // A recipe saved, applied, or moved on the camera.
-        if self.recipes_snapshot().is_some() && self.recipe_busy().is_none() {
-            self.refresh_recipes();
-        }
-        // A module changed in MENU or ADJ. The tabs follow what runs, and
-        // the Modules page shows the rest.
-        if self.module_busy().is_none() {
-            if self.modules_page_open() {
-                self.refresh_modules();
-            } else {
-                self.refresh_module_state();
-            }
-        }
+        self.session_event(SessionEvent::Changed(kind));
     }
 
     /// The change stream got a frame lately, so the camera service answers.

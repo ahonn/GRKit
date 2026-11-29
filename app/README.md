@@ -77,7 +77,9 @@ screen.
 In a debug build, a build with `--features demo`, or a build started with the
 variable set (as below), when demo mode is off and
 `GRKIT_CAMERA_URL` is set, Add Camera skips Bluetooth and
-Wi-Fi and talks HTTP to that base URL (status poll with 503 retry, then package).
+Wi-Fi and runs the connect's readiness poll and version read against that base
+URL. `GRKIT_RELEASE_BASE` (a local release fixture, `scripts/mock-release.py`)
+is read under the same conditions.
 Useful on the iOS simulator, which has no Bluetooth:
 
 ```sh
@@ -108,8 +110,10 @@ the app.
 ## Layout
 
 - `src/domain/` — camera model, update state machine, request and answer types
-- `src/camera_api/` — `CameraApi`, what the store reads and writes: the camera service, the release site, the phone's records
-- `src/store/` — tabs, sheets, the camera session and the update flow
+- `src/camera_api/` — `CameraApi`, what the store reads and writes: the camera service and the release site
+- `src/link/` — `CameraLink`: finding, reaching and letting go of a camera
+- `src/records/` — `PhoneRecords`: what the phone keeps about cameras
+- `src/store/` — tabs, sheets, the camera session (`session`) and the update flow
 - `src/dev/` — demo mode (debug builds and `--features demo`): `FakeCamera`, demo screens
 - `src/shell/` — tab bar and nav stacks
 - `src/pages/` — Camera, Settings, Software Update, update sheets

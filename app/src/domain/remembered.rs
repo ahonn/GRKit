@@ -2,12 +2,12 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::domain::CameraModel;
+use crate::domain::{CameraModel, PeripheralId};
 
 /// Saved after a successful connect so the app can reconnect later.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RememberedCamera {
-    pub peripheral_id: String,
+    pub peripheral_id: PeripheralId,
     pub model: CameraModel,
     pub last_ssid: String,
     /// The camera body's stable identity, once a connect has read it.
@@ -17,7 +17,7 @@ pub struct RememberedCamera {
 
 impl RememberedCamera {
     pub fn new(
-        peripheral_id: impl Into<String>,
+        peripheral_id: impl Into<PeripheralId>,
         model: CameraModel,
         last_ssid: impl Into<String>,
     ) -> Self {
@@ -51,14 +51,14 @@ pub fn decode(text: &str) -> Result<Vec<RememberedCamera>, String> {
 /// Put `camera` first, replacing the record of the same peripheral, and keep
 /// at most `SAVED_MAX` cameras.
 pub fn upsert(cameras: &mut Vec<RememberedCamera>, camera: RememberedCamera) {
-    cameras.retain(|c| !c.peripheral_id.eq_ignore_ascii_case(&camera.peripheral_id));
+    cameras.retain(|c| c.peripheral_id != camera.peripheral_id);
     cameras.insert(0, camera);
     cameras.truncate(SAVED_MAX);
 }
 
 /// Remove the camera with this peripheral id.
-pub fn remove(cameras: &mut Vec<RememberedCamera>, peripheral_id: &str) {
-    cameras.retain(|c| !c.peripheral_id.eq_ignore_ascii_case(peripheral_id));
+pub fn remove(cameras: &mut Vec<RememberedCamera>, peripheral_id: &PeripheralId) {
+    cameras.retain(|c| c.peripheral_id != *peripheral_id);
 }
 
 #[cfg(test)]
@@ -93,10 +93,10 @@ mod tests {
             RememberedCamera::new("id-5", CameraModel::Gr4, "GR"),
         );
         assert_eq!(cams.len(), SAVED_MAX);
-        assert_eq!(cams[0].peripheral_id, "id-5");
+        assert_eq!(cams[0].peripheral_id, PeripheralId::new("ID-5"));
         assert_eq!(
             cams.iter()
-                .filter(|c| c.peripheral_id.eq_ignore_ascii_case("id-5"))
+                .filter(|c| c.peripheral_id == cams[0].peripheral_id)
                 .count(),
             1
         );
@@ -105,8 +105,8 @@ mod tests {
             RememberedCamera::new("NEW", CameraModel::Gr3, "GR"),
         );
         assert_eq!(cams.len(), SAVED_MAX);
-        assert_eq!(cams[0].peripheral_id, "NEW");
-        remove(&mut cams, "new");
-        assert!(cams.iter().all(|c| c.peripheral_id != "NEW"));
+        assert_eq!(cams[0].peripheral_id, PeripheralId::new("NEW"));
+        remove(&mut cams, &PeripheralId::new("new"));
+        assert!(cams.iter().all(|c| c.peripheral_id.as_str() != "NEW"));
     }
 }

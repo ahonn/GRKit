@@ -51,6 +51,18 @@ impl LookGroup {
     pub fn monochrome(self) -> bool {
         self == LookGroup::Mono
     }
+
+    /// The group that the site's catalog names (`effectGroups.ts`).
+    fn from_site(name: &str) -> Option<Self> {
+        match name {
+            "negative" => Some(LookGroup::Negative),
+            "slide" => Some(LookGroup::Slide),
+            "cinema" => Some(LookGroup::Cinema),
+            "instant" => Some(LookGroup::Instant),
+            "mono" => Some(LookGroup::Mono),
+            _ => None,
+        }
+    }
 }
 
 /// The catalog filter of the All Looks list.
@@ -71,7 +83,8 @@ impl LookFilter {
     }
 }
 
-/// Catalog groups of the official Looks (the site's `effectGroups.ts`).
+/// Groups of the official Looks (the site's `effectGroups.ts`), for a
+/// catalog entry without its group and for a Look on the camera.
 const GROUPS: &[(&str, LookGroup)] = &[
     ("aerocolor-iv-v1", LookGroup::Negative),
     ("c200-premier-v1", LookGroup::Negative),
@@ -196,7 +209,75 @@ impl CoverGroup {
     }
 }
 
+/// What deleting a Look takes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Removal {
+    /// Recipes or dial modes use it: it cannot go.
+    Blocked,
+    Delete {
+        /// Where it leaves from, which the question names.
+        from: RemovalPlace,
+        /// The Look in use: the camera switches to Off with it.
+        active_off: bool,
+        /// Of an imported Look, whether the phone keeps a copy of it; a
+        /// copy can be saved first. `None` for a built-in Look.
+        phone_copy: Option<bool>,
+    },
+}
+
+/// Where a deleted Look leaves from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RemovalPlace {
+    /// It is the Look in use.
+    InUse,
+    /// The card only: it is off the camera.
+    Card,
+    /// The camera.
+    Camera,
+}
+
+/// What moving a Look off the camera, to the card only, takes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MoveOff {
+    /// Nothing uses it: it moves at once.
+    Now,
+    /// Ask first: recipes or dial modes use it (`used`), or it is the Look
+    /// in use, which the camera then switches to Off (`active_off`).
+    Ask { used: bool, active_off: bool },
+}
+
 impl Look {
+    /// What deleting it takes; `phone_copy`: the phone keeps its file.
+    pub fn removal(&self, phone_copy: bool) -> Removal {
+        if self.used_by != 0 {
+            return Removal::Blocked;
+        }
+        let from = if self.selected {
+            RemovalPlace::InUse
+        } else if self.stored {
+            RemovalPlace::Card
+        } else {
+            RemovalPlace::Camera
+        };
+        Removal::Delete {
+            from,
+            active_off: self.selected,
+            phone_copy: crate::domain::share::is_imported(&self.id).then_some(phone_copy),
+        }
+    }
+
+    /// What moving it to the card only takes.
+    pub fn move_off(&self) -> MoveOff {
+        if self.used_by == 0 && !self.selected {
+            MoveOff::Now
+        } else {
+            MoveOff::Ask {
+                used: self.used_by != 0,
+                active_off: self.selected,
+            }
+        }
+    }
+
     /// Phone-made and official Looks change their name and cover. The
     /// camera refuses changes to a Look of unknown source.
     pub fn editable(&self) -> bool {
@@ -680,10 +761,7 @@ pub fn move_shown<'a>(
         .into_iter()
         .filter_map(|(id, on)| on.then_some(id))
         .collect();
-    if from < shown.len() && to < shown.len() {
-        let id = shown.remove(from);
-        shown.insert(to, id);
-    }
+    super::move_item(&mut shown, from, to);
     let mut shown = shown.into_iter();
     looks
         .into_iter()
@@ -710,9 +788,21 @@ pub struct CatalogLook {
     /// photo (`domain::look_preview`).
     #[serde(default)]
     pub preview: Option<String>,
+    /// The film group as the catalog names it ([`CatalogLook::group`]).
+    #[serde(default)]
+    pub group: Option<String>,
 }
 
 impl CatalogLook {
+    /// The film group: the catalog's, else the one the app knows for the
+    /// ID ([`group_of`]).
+    pub fn group(&self) -> LookGroup {
+        self.group
+            .as_deref()
+            .and_then(LookGroup::from_site)
+            .unwrap_or_else(|| group_of(&self.id, self.monochrome))
+    }
+
     /// The cover of the catalog, when this app can read it.
     pub fn film_cover(&self) -> Option<Cover> {
         self.cover
@@ -762,50 +852,8 @@ pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, String> {
     Ok(catalog)
 }
 
-/// Where a dragged row lands: `offset` points from row `from`, past each
-/// row whose middle it reached. Rows differ in height at large text sizes.
-pub fn reorder_target(heights: &[f32], from: usize, offset: f32) -> usize {
-    let mut to = from;
-    let mut passed = 0.0;
-    let reach = offset.abs();
-    let mut pass = |index: usize| {
-        if reach < passed + heights[index] / 2.0 {
-            return false;
-        }
-        passed += heights[index];
-        to = index;
-        true
-    };
-    if offset > 0.0 {
-        for index in from + 1..heights.len() {
-            if !pass(index) {
-                break;
-            }
-        }
-    } else {
-        for index in (0..from).rev() {
-            if !pass(index) {
-                break;
-            }
-        }
-    }
-    to
-}
-
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn a_drag_lands_by_the_real_row_heights() {
-        let heights = [64.0, 120.0, 64.0];
-        assert_eq!(super::reorder_target(&heights, 0, 59.0), 0);
-        assert_eq!(super::reorder_target(&heights, 0, 60.0), 1);
-        assert_eq!(super::reorder_target(&heights, 0, 151.0), 1);
-        assert_eq!(super::reorder_target(&heights, 0, 152.0), 2);
-        assert_eq!(super::reorder_target(&heights, 2, -59.0), 2);
-        assert_eq!(super::reorder_target(&heights, 2, -60.0), 1);
-        assert_eq!(super::reorder_target(&heights, 2, -900.0), 0);
-    }
-
     use super::*;
 
     const LIST: &str = r#"{"looks":[
@@ -816,6 +864,41 @@ mod tests {
          "runtime":{"id":"portra-400-endura-v1","source":"official","loaded":true,"selected":true,"usedBy":1,"pending":null},"cover":null}],
         "counts":{"listed":2,"loaded":2},"limits":{"listedLooks":64,"loadedLooks":40},
         "bootId":"boot","cardId":"card"}"#;
+
+    #[test]
+    fn a_look_that_recipes_use_stays_and_the_look_in_use_goes_with_off() {
+        let snapshot = parse_looks(LIST.as_bytes()).unwrap();
+        let mut in_use = snapshot.get("portra-400-endura-v1").unwrap().clone();
+        assert_eq!(in_use.removal(false), Removal::Blocked);
+        assert_eq!(
+            in_use.move_off(),
+            MoveOff::Ask {
+                used: true,
+                active_off: true
+            }
+        );
+        in_use.used_by = 0;
+        assert_eq!(
+            in_use.removal(false),
+            Removal::Delete {
+                from: RemovalPlace::InUse,
+                active_off: true,
+                phone_copy: None,
+            }
+        );
+        let mut imported = snapshot.get("trix-400-mono-v1").unwrap().clone();
+        imported.id = "lut-kodak-gold".into();
+        imported.stored = true;
+        assert_eq!(imported.move_off(), MoveOff::Now);
+        assert_eq!(
+            imported.removal(true),
+            Removal::Delete {
+                from: RemovalPlace::Card,
+                active_off: false,
+                phone_copy: Some(true),
+            }
+        );
+    }
 
     #[test]
     fn a_look_of_a_later_grkit_stays_listed() {
@@ -1018,6 +1101,16 @@ mod tests {
         });
         let catalog = parse_catalog(&serde_json::to_vec(&body).unwrap()).unwrap();
         assert_eq!(catalog.looks[0].name, "Velvia 100");
+        assert_eq!(catalog.looks[0].group(), LookGroup::Slide);
+        // A group in the catalog decides; an unknown one falls back.
+        let mut grouped = body.clone();
+        grouped["effects"][0]["id"] = "new-film-v1".into();
+        grouped["effects"][0]["group"] = "cinema".into();
+        let catalog = parse_catalog(&serde_json::to_vec(&grouped).unwrap()).unwrap();
+        assert_eq!(catalog.looks[0].group(), LookGroup::Cinema);
+        grouped["effects"][0]["group"] = "documentary".into();
+        let catalog = parse_catalog(&serde_json::to_vec(&grouped).unwrap()).unwrap();
+        assert_eq!(catalog.looks[0].group(), LookGroup::Negative);
         assert_eq!(
             catalog.looks[0].shown_cover().to_json(),
             body["effects"][0]["cover"]

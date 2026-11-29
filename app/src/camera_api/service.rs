@@ -1,15 +1,15 @@
-//! The GRKit service of the camera: probes and polls after the Wi-Fi join
-//! (or against a development URL), and the end of a session.
+//! The GRKit service of the camera: the readiness probe of a connect and of
+//! the link check, the reads that a connect makes, and the end of a
+//! session.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use grkit_protocol::routes;
 use nsh_core::prelude::*;
 
 use crate::domain::{
-    CameraModel, CameraStatus, LinkError, PackageInfo, PackageMapError, Probe,
-    STATUS_POLL_BUDGET_MS, StatusAttempt, classify_props_response, in_ble_startup,
-    installed_to_models, parse_props, status_backoff_ms, status_poll_timeout_error,
+    CameraModel, CameraStatus, LinkError, PackageInfo, PackageMapError, Probe, classify_props,
+    in_ble_startup, installed_to_models, parse_props,
 };
 
 use super::{camera_http_base, client::ServiceClient};
@@ -32,75 +32,18 @@ async fn camera_api_get(url: String) -> Result<nsh_core::element::HttpResponse, 
     super::camera_request("GET", url, Vec::new(), REQUEST_TIMEOUT, &[]).await
 }
 
-/// Wait until `/v1/props` answers successfully.
-///
-/// Retries transport failures and HTTP 503 within the poll budget. A body that
-/// does not parse ends the connect at once. On timeout: all unreachable →
-/// [`LinkError::NeedsGrkit`] only if the camera API is reachable; otherwise
-/// [`LinkError::ConnectionLost`]. A last 503 answer means [`LinkError::CardNotReady`].
-/// Only the HTTP-only connect of a development build waits this way.
-#[cfg_attr(not(demo), allow(dead_code))]
-pub async fn wait_until_ready() -> Result<(), LinkError> {
-    let base = camera_http_base();
-    app_info!("HTTP wait props at {base}");
-    let deadline = Instant::now() + Duration::from_millis(STATUS_POLL_BUDGET_MS);
-    let mut attempt = 0u32;
-    loop {
-        let last_was_503 = match get_props_once().await {
-            StatusAttempt::Ready => {
-                app_info!("HTTP props ready");
-                return Ok(());
-            }
-            StatusAttempt::Fatal(err) => {
-                log::warn!("HTTP props fatal: {err:?}");
-                return Err(if service_needs_newer_app().await {
-                    LinkError::AppTooOld
-                } else {
-                    err
-                });
-            }
-            StatusAttempt::CardNotReady => true,
-            StatusAttempt::Unreachable => false,
-        };
-        if Instant::now() >= deadline {
-            log::warn!("HTTP props timed out (last_503={last_was_503})");
-            return Err(if last_was_503 {
-                status_poll_timeout_error(true)
-            } else if probe_camera_api(&base).await {
-                LinkError::NeedsGrkit
-            } else {
-                LinkError::ConnectionLost
-            });
-        }
-        let delay = status_backoff_ms(attempt);
-        attempt = attempt.saturating_add(1);
-        timer(Duration::from_millis(delay)).await;
-    }
-}
-
-/// A valid GRKit props response is stronger evidence than iOS association bookkeeping.
+/// A valid GRKit props answer is stronger evidence than iOS association
+/// bookkeeping: the check inside a join, which takes its turn at the service
+/// like any request.
 #[cfg(target_os = "ios")]
 pub(crate) async fn service_ready() -> bool {
-    get_props_once().await == StatusAttempt::Ready
-}
-
-#[cfg_attr(not(any(demo, target_os = "ios")), allow(dead_code))]
-async fn get_props_once() -> StatusAttempt {
-    let response = match service_get(routes::PROPS, REQUEST_TIMEOUT).await {
-        Ok(response) => response,
+    match service_get(routes::PROPS, REQUEST_TIMEOUT).await {
+        Ok(response) => classify_props(response.status(), &response.text()) == Probe::Reachable,
         Err(e) => {
             log::warn!("HTTP props unreachable: {e:?}");
-            return StatusAttempt::Unreachable;
+            false
         }
-    };
-    let body = response.text();
-    let attempt = classify_props_response(response.status(), &body);
-    if let StatusAttempt::Fatal(LinkError::Http(ref msg)) = attempt
-        && msg.contains("props body")
-    {
-        log::warn!("HTTP props parse failed len={} detail={msg}", body.len());
     }
-    attempt
 }
 
 /// GET `/v1/props` and map installed GRKit into UI models.
@@ -284,14 +227,6 @@ async fn probe_camera_api(base: &str) -> bool {
     }
 }
 
-/// Whether an HTTP answer is something other than camera JSON: an HTML
-/// router page or another non-JSON body under 500.
-fn non_camera_answer(status: u16, body: &str) -> bool {
-    status < 500
-        && !body.trim().is_empty()
-        && !serde_json::from_str::<serde_json::Value>(body).is_ok_and(|v| v.is_object())
-}
-
 /// `GET /v1/props` within `timeout`, parsed; `None` when the service did not
 /// answer with its properties.
 pub async fn read_props(timeout: Duration) -> Option<crate::domain::PropsResponse> {
@@ -320,35 +255,5 @@ pub async fn probe_props(timeout: Duration) -> Probe {
     if status != 200 {
         app_info!("probe /v1/props HTTP {status}");
     }
-    let body = response.text();
-    if crate::domain::should_retry_status(status) {
-        return Probe::CardNotReady;
-    }
-    if non_camera_answer(status, &body) {
-        return Probe::NotCamera;
-    }
-    if !(200..300).contains(&status) {
-        return Probe::Failed;
-    }
-    match parse_props(&body) {
-        Ok(_) => Probe::Reachable,
-        Err(error) => Probe::Fatal(LinkError::Http(format!(
-            "props body ({} bytes): {error}",
-            body.len()
-        ))),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn router_pages_are_not_camera_answers() {
-        assert!(non_camera_answer(404, "<html>Not Found</html>"));
-        assert!(non_camera_answer(200, "<html>login</html>"));
-        assert!(!non_camera_answer(404, r#"{"errCode":404}"#));
-        assert!(!non_camera_answer(502, "<html>bad gateway</html>"));
-        assert!(!non_camera_answer(404, ""));
-    }
+    classify_props(status, &response.text())
 }

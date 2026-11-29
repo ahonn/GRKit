@@ -1,21 +1,17 @@
-//! [`CameraApi`] over the camera's HTTP service and the release site, with
-//! the phone's records in its own storage. Each method hands its request to
+//! [`CameraApi`] over the camera's HTTP service and the release site. Each method hands its request to
 //! its client module in `camera_api`, which maps it to the wire.
 
 use std::rc::Rc;
 
 use super::{CameraApi, CatalogProblem, Fetched, Fut, ReleaseOffer, ReleasePackage, SiteError};
 use super::{looks, modules, recipes, release, service, update};
-use crate::camera_api::{DownloadError, ModuleAccess, ModuleCache};
+use crate::camera_api::{DownloadError, ModuleAccess};
 use crate::domain::{
     CameraModel, CameraStatus, Catalog, CatalogLook, LinkError, LookError, LooksSnapshot,
-    PackageInfo, PackageResponse, ReleaseProblem, RememberedCamera, ServiceError, UpdateError,
-    UpdateIntent, UpdateSnapshot,
+    PackageInfo, PackageResponse, ReleaseProblem, ServiceError, UpdateError, UpdateSnapshot,
     camera_settings::{CameraSettings, SettingChange},
     looks::LookChange,
-    modules::{
-        CatalogAnswer, ModuleAnswer, ModuleCatalog, ModuleChange, ModuleDraft, ModulesState,
-    },
+    modules::{CatalogAnswer, ModuleAnswer, ModuleCatalog, ModuleChange, ModulesState},
     recipes::{RecipeChange, RecipeError, RecipesSnapshot},
 };
 
@@ -46,10 +42,6 @@ impl CameraApi for HttpCamera {
         Box::pin(service::read_package(fallback))
     }
 
-    fn finish(&self, power_off: bool) -> Fut<bool> {
-        Box::pin(service::camera_finish(power_off))
-    }
-
     fn looks(&self) -> Fut<Result<Fetched<LooksSnapshot>, LookError>> {
         Box::pin(looks::list())
     }
@@ -67,7 +59,7 @@ impl CameraApi for HttpCamera {
     fn look_catalog(
         &self,
         model: CameraModel,
-        firmware: &str,
+        firmware: Option<&str>,
     ) -> Fut<Result<(String, Catalog), CatalogProblem>> {
         let target = looks::target(model, firmware);
         Box::pin(async move {
@@ -150,18 +142,6 @@ impl CameraApi for HttpCamera {
         Box::pin(async move { modules::change(&boot_id, change).await })
     }
 
-    fn module_cache(&self, camera: &str, language: &str) -> Option<ModuleCache> {
-        ModuleCache::open(camera, language)
-    }
-
-    fn module_draft(&self, camera: &str) -> ModuleDraft {
-        modules::load_draft(camera)
-    }
-
-    fn save_module_draft(&self, camera: &str, draft: &ModuleDraft) {
-        modules::save_draft(camera, draft);
-    }
-
     fn camera_settings(&self) -> Fut<Result<Option<CameraSettings>, ServiceError>> {
         Box::pin(modules::camera_settings())
     }
@@ -195,11 +175,11 @@ impl CameraApi for HttpCamera {
     fn latest_release(
         &self,
         model: CameraModel,
-        firmware: &str,
+        firmware: Option<&str>,
     ) -> Fut<Result<ReleaseOffer, ReleaseProblem>> {
-        let firmware = firmware.to_owned();
+        let firmware = firmware.map(str::to_owned);
         Box::pin(async move {
-            let release = release::latest(model, &firmware).await?;
+            let release = release::latest(model, firmware.as_deref()).await?;
             Ok(ReleaseOffer {
                 version: release.version.clone(),
                 notes: release.notes.clone(),
@@ -236,33 +216,5 @@ impl CameraApi for HttpCamera {
     fn cancel_update(&self, boot_id: &str) -> Fut<Result<(), UpdateError>> {
         let boot_id = boot_id.to_owned();
         Box::pin(async move { update::cancel(&boot_id).await })
-    }
-
-    fn intent(&self) -> Option<UpdateIntent> {
-        update::load_intent()
-    }
-
-    fn save_intent(&self, intent: &UpdateIntent) -> Result<(), UpdateError> {
-        update::save_intent(intent)
-    }
-
-    fn clear_intent(&self) {
-        update::clear_intent();
-    }
-
-    fn seen_version(&self, camera: &str) -> Option<String> {
-        update::seen_version(camera)
-    }
-
-    fn save_seen_version(&self, camera: &str, version: &str) {
-        update::save_seen_version(camera, version);
-    }
-
-    fn saved_cameras(&self) -> Vec<RememberedCamera> {
-        crate::platform::load_saved()
-    }
-
-    fn save_cameras(&self, cameras: &[RememberedCamera]) -> Result<(), String> {
-        crate::platform::save_saved(cameras)
     }
 }

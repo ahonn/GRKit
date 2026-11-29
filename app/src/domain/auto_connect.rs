@@ -3,13 +3,11 @@
 //! without Bluetooth, a sheet, or an error. Also the watch that notices the
 //! phone getting a lease from a camera network.
 
-use std::future::Future;
 use std::net::Ipv4Addr;
-use std::pin::Pin;
 use std::time::Duration;
 
-use super::CameraModel;
 use super::connect_policy::{NetworkSnapshot, camera_host_octet};
+use super::{BoxFut, CameraModel, Probe};
 
 /// The reachability poll of an automatic connect. Far shorter than the
 /// readiness budget of a join, because it runs speculatively.
@@ -44,12 +42,10 @@ impl AutoTrigger {
     }
 }
 
-type BoxFut<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
-
 /// The operations of the reachability poll.
 pub trait Reach {
-    /// One request to the GRKit service within `timeout`.
-    fn reachable(&mut self, timeout: Duration) -> BoxFut<'_, bool>;
+    /// One readiness probe of the GRKit service within `timeout`.
+    fn probe(&mut self, timeout: Duration) -> BoxFut<'_, Probe>;
     fn pause(&mut self, duration: Duration) -> BoxFut<'_, ()>;
     fn clock(&mut self) -> Duration;
 }
@@ -67,7 +63,7 @@ pub async fn poll_until_reachable<T: Reach>(transport: &mut T) -> bool {
         if remaining.is_zero() {
             break;
         }
-        if transport.reachable(remaining.min(PROBE_TIMEOUT)).await {
+        if transport.probe(remaining.min(PROBE_TIMEOUT)).await == Probe::Reachable {
             return true;
         }
         let left = PROBE_DEADLINE.saturating_sub(transport.clock() - start);
@@ -386,7 +382,7 @@ mod tests {
     }
 
     impl Reach for Clocked {
-        fn reachable(&mut self, timeout: Duration) -> BoxFut<'_, bool> {
+        fn probe(&mut self, timeout: Duration) -> BoxFut<'_, Probe> {
             Box::pin(async move {
                 self.requests += 1;
                 let (ok, cost) = if self.answers.len() > 1 {
@@ -395,7 +391,7 @@ mod tests {
                     self.answers[0]
                 };
                 self.now += cost.min(timeout);
-                ok
+                if ok { Probe::Reachable } else { Probe::Failed }
             })
         }
         fn pause(&mut self, duration: Duration) -> BoxFut<'_, ()> {
@@ -412,7 +408,7 @@ mod tests {
             now: Duration::ZERO,
             requests: 0,
         };
-        let reached = crate::domain::link::block_on_ready(poll_until_reachable(&mut transport));
+        let reached = crate::domain::block_on_ready(poll_until_reachable(&mut transport));
         (reached, transport)
     }
 

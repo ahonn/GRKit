@@ -7,9 +7,7 @@ use crate::dev::fake::{FakeCamera, FakeConfig, ModuleSupport};
 use crate::dev::fake_looks::DEMO_CUSTOM_ID;
 use crate::domain::images::jpeg_data_uri;
 use crate::domain::shutdown_picture::Photo;
-use crate::domain::{
-    ConnectionState, JournalState, ReleaseProblem, UpdateError, UpdateKind, UpdatePhase,
-};
+use crate::domain::{JournalState, ReleaseProblem, UpdateError, UpdateKind, UpdatePhase};
 use crate::store::{Alert, AppState, ModulesBlock, Route, Sheet, Tab, off_thread};
 
 /// What the screens set up, on the app and on the demo camera.
@@ -61,10 +59,11 @@ impl Seed<'_> {
         self.app.seed_status(Some(status));
         self.app.seed_package(Some(package));
         // As a connect: the home shows the Look in use, the current recipe
-        // and the modules.
+        // and the modules, and the Settings tab the GRKit settings.
         self.app.refresh_modules();
         self.app.refresh_looks();
         self.app.refresh_recipes();
+        self.app.refresh_camera_settings();
     }
 
     pub(super) fn connected_up_to_date(self) {
@@ -142,11 +141,8 @@ impl Seed<'_> {
         self.saved();
         self.looks();
         self.app.seed_look_restart(true, false);
-        self.app.reset_looks();
-        if let Some(mut status) = self.app.status() {
-            status.camera.connection = ConnectionState::Disconnected;
-            self.app.seed_status(Some(status));
-        }
+        self.app.seed_session_ended();
+        self.app.seed_link_down();
     }
 
     /// The import form, converted from a bundled Look when `converted`.
@@ -220,8 +216,7 @@ impl Seed<'_> {
     /// The update sheet stopped by `error`.
     pub(super) fn update_error(self, error: UpdateError) {
         self.connected_available();
-        self.app
-            .seed_update(UpdatePhase::Failed(error.clone()), None);
+        self.app.seed_update(UpdatePhase::Failed(error.clone()));
         self.app.set_tab(Tab::Camera);
         self.app.push(Route::SoftwareUpdate);
         self.app.set_sheet(Some(Sheet::Error(error)));
@@ -229,34 +224,25 @@ impl Seed<'_> {
 
     /// The send at `progress`.
     pub(super) fn sending(self, progress: f32) {
-        self.app.seed_update(
-            UpdatePhase::Sending {
-                progress,
-                kind: UpdateKind::Install,
-            },
-            Some(&self.demo.config().installed),
-        );
+        self.app.seed_update(UpdatePhase::Sending {
+            progress,
+            kind: UpdateKind::Install,
+        });
     }
 
     /// The camera waits for its confirmation.
     pub(super) fn waiting(self) {
-        self.app.seed_update(
-            UpdatePhase::WaitingConfirm {
-                kind: UpdateKind::Install,
-            },
-            Some(&self.demo.config().installed),
-        );
+        self.app.seed_update(UpdatePhase::WaitingConfirm {
+            kind: UpdateKind::Install,
+        });
         self.app.seed_journal(Some(JournalState::Waiting));
     }
 
     /// The camera confirmed: the restart step.
     pub(super) fn restart(self) {
-        self.app.seed_update(
-            UpdatePhase::Restart {
-                kind: UpdateKind::Install,
-            },
-            Some(&self.demo.config().installed),
-        );
+        self.app.seed_update(UpdatePhase::Restart {
+            kind: UpdateKind::Install,
+        });
         self.app.seed_journal(Some(JournalState::Confirmed));
     }
 }

@@ -3,26 +3,26 @@
 //! Platforms supply the operations through
 //! [`ConnectTransport`]; the flow owns every retry and classification.
 
-use std::future::Future;
-use std::pin::Pin;
 use std::time::Duration;
 
 use crate::domain::connect_policy::{
-    self as policy, JoinOutcome, NetworkSnapshot, RouteState, warmup_delay,
+    self as policy, JoinOutcome, NetworkSnapshot, RouteState, timing, warmup_delay,
 };
-use crate::domain::{CameraModel, LinkError};
+use crate::domain::{BoxFut, CameraModel, CameraStatus, LinkError, PackageInfo};
 
-/// Checklist steps shown on the connecting sheet (A4).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Checklist steps shown on the connecting sheet (A4), in order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ConnectStep {
-    Bluetooth = 0,
-    Wifi = 1,
-    Version = 2,
+    Bluetooth,
+    Wifi,
+    /// The camera answers and its version is read.
+    Version,
 }
 
 impl ConnectStep {
-    pub fn as_u8(self) -> u8 {
-        self as u8
+    /// The position of the step on the sheet, from 0.
+    pub fn index(self) -> usize {
+        self as usize
     }
 }
 
@@ -42,26 +42,6 @@ pub struct BleSetup {
     pub credentials: WifiCredentials,
     /// The camera notified that its access point is up.
     pub ap_ready: bool,
-}
-
-/// Bluetooth timing used by the platform links.
-pub mod timing {
-    use super::Duration;
-
-    pub const GATT_TIMEOUT: Duration = Duration::from_secs(15);
-    pub const BLE_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
-    pub const BLE_CONNECT_ATTEMPTS: u32 = 3;
-    pub const BLE_CONNECT_RETRY_DELAY: Duration = Duration::from_secs(2);
-    /// Connect timeouts retried inside one connect call.
-    pub const BLE_CONNECT_TIMEOUT_RETRIES: u32 = 1;
-    /// A camera no advertisement showed gets one pending connect this long,
-    /// with no timeout retry: long enough for a sleeping camera's next frame,
-    /// short enough that a camera left at home is answered quickly.
-    pub const UNSEEN_WAKE_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
-    pub const SCAN_CONNECT_SETTLE: Duration = Duration::from_millis(500);
-    pub const NETWORK_TYPE_NOTIFY_TIMEOUT: Duration = Duration::from_secs(2);
-    pub const NETWORK_TYPE_NOTIFY_ATTEMPTS: u32 = 2;
-    pub const NETWORK_TYPE_RETRY_DELAY: Duration = Duration::from_millis(500);
 }
 
 /// How a native join ended without a terminal error.
@@ -96,8 +76,6 @@ pub enum LocalNetworkAccess {
     Unknown,
 }
 
-type BoxFut<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
-
 /// Platform or fake operations the connect flow drives.
 pub trait ConnectTransport {
     fn ble_setup(&mut self, peripheral_id: &str) -> BoxFut<'_, Result<BleSetup, LinkError>>;
@@ -118,7 +96,11 @@ pub trait ConnectTransport {
     /// Whether the camera's own HTTP API answers, which tells a camera
     /// without the GRKit service apart from an unreachable one.
     fn camera_api_answers(&mut self) -> BoxFut<'_, bool>;
-    fn read_version(&mut self, model: CameraModel) -> BoxFut<'_, Result<(), LinkError>>;
+    /// The camera and its GRKit, once the service answers.
+    fn read_version(
+        &mut self,
+        model: CameraModel,
+    ) -> BoxFut<'_, Result<(CameraStatus, PackageInfo), LinkError>>;
     fn pause(&mut self, duration: Duration) -> BoxFut<'_, ()>;
     /// Monotonic time that advances only while the app is in the foreground.
     fn clock(&mut self) -> Duration;
@@ -172,6 +154,8 @@ impl ConnectOptions {
 /// A connected camera and what the attempt teaches the warm-up learner.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConnectReport {
+    pub status: CameraStatus,
+    pub package: PackageInfo,
     pub setup: BleSetup,
     pub first_join: JoinOutcome,
     pub first_join_elapsed: Duration,
@@ -306,23 +290,36 @@ async fn poll_readiness<T: ConnectTransport>(
     Ok(r)
 }
 
-/// The readiness budget after a join: a native `joined` keeps the full
-/// budget; a soft failure off the camera subnet gets a quick probe first.
+/// Which join of an attempt runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum JoinKind {
+    First,
+    /// Again after a soft-failed first join that the quick probe missed.
+    Rejoin,
+    /// A forced reassociation: the saved configuration is removed first.
+    Reassociate,
+}
+
+/// The readiness budget after a join: a native `joined` or a forced
+/// reassociation keeps the full budget; a soft failure off the camera
+/// subnet gets a quick probe first.
 fn readiness_deadline(
     join: &Join,
     snapshot: NetworkSnapshot,
     model: CameraModel,
-    rejoin: bool,
+    kind: JoinKind,
 ) -> Duration {
-    match join {
-        Join::Joined => policy::READINESS_DEADLINE,
-        Join::SoftFailed(_) if !rejoin && !snapshot.on_camera_subnet(model) => {
+    match (join, kind) {
+        (_, JoinKind::Reassociate) | (Join::Joined, _) => policy::READINESS_DEADLINE,
+        (Join::SoftFailed(_), JoinKind::First) if !snapshot.on_camera_subnet(model) => {
             policy::POST_JOIN_QUICK_PROBE
         }
-        Join::SoftFailed(_) if rejoin && snapshot.route(model) == RouteState::KnownOtherWifi => {
+        (Join::SoftFailed(_), JoinKind::Rejoin)
+            if snapshot.route(model) == RouteState::KnownOtherWifi =>
+        {
             policy::POST_JOIN_QUICK_PROBE
         }
-        Join::SoftFailed(_) => policy::READINESS_DEADLINE,
+        (Join::SoftFailed(_), _) => policy::READINESS_DEADLINE,
     }
 }
 
@@ -330,22 +327,19 @@ async fn join_and_poll<T: ConnectTransport>(
     transport: &mut T,
     creds: &WifiCredentials,
     model: CameraModel,
-    force: bool,
-    rejoin: bool,
+    kind: JoinKind,
     on_step: &mut impl FnMut(ConnectStep),
 ) -> Result<(Join, Duration, Readiness), LinkError> {
     on_step(ConnectStep::Wifi);
     transport.wait_foreground().await;
     let started = transport.clock();
-    let join = transport.join_wifi(creds, force).await?;
+    let join = transport
+        .join_wifi(creds, kind == JoinKind::Reassociate)
+        .await?;
     let elapsed = transport.clock() - started;
     on_step(ConnectStep::Version);
     let snapshot = transport.network().await;
-    let deadline = if force {
-        policy::READINESS_DEADLINE
-    } else {
-        readiness_deadline(&join, snapshot, model, rejoin)
-    };
+    let deadline = readiness_deadline(&join, snapshot, model, kind);
     let readiness = poll_readiness(transport, deadline).await?;
     if readiness.subnet_conflict {
         return Err(LinkError::SubnetConflict);
@@ -397,7 +391,7 @@ pub async fn run_connect<T: ConnectTransport>(
 
     let creds = setup.credentials.clone();
     let (mut join, first_elapsed, mut readiness) =
-        join_and_poll(transport, &creds, model, false, false, &mut on_step)
+        join_and_poll(transport, &creds, model, JoinKind::First, &mut on_step)
             .await
             .inspect_err(|e| app_info!("connect: wifi join failed: {e:?}"))?;
     app_info!(
@@ -421,7 +415,7 @@ pub async fn run_connect<T: ConnectTransport>(
     {
         joins += 1;
         (join, _, readiness) =
-            join_and_poll(transport, &creds, model, false, true, &mut on_step).await?;
+            join_and_poll(transport, &creds, model, JoinKind::Rejoin, &mut on_step).await?;
         app_info!(
             "connect: rejoin {join:?}, reachable={}",
             readiness.reachable
@@ -443,8 +437,14 @@ pub async fn run_connect<T: ConnectTransport>(
         if eligible {
             joins += 1;
             reassociated = true;
-            (join, _, readiness) =
-                join_and_poll(transport, &creds, model, true, false, &mut on_step).await?;
+            (join, _, readiness) = join_and_poll(
+                transport,
+                &creds,
+                model,
+                JoinKind::Reassociate,
+                &mut on_step,
+            )
+            .await?;
             app_info!(
                 "connect: reassociated {join:?}, reachable={}",
                 readiness.reachable
@@ -479,12 +479,14 @@ pub async fn run_connect<T: ConnectTransport>(
     }
 
     on_step(ConnectStep::Version);
-    transport
+    let (status, package) = transport
         .read_version(model)
         .await
         .inspect_err(|e| app_info!("connect: version read failed: {e:?}"))?;
     app_info!("connect: done in {joins} join(s)");
     Ok(ConnectReport {
+        status,
+        package,
         setup,
         first_join,
         first_join_elapsed: first_elapsed,
@@ -495,6 +497,7 @@ pub async fn run_connect<T: ConnectTransport>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::block_on_ready;
     use std::collections::VecDeque;
     use std::net::Ipv4Addr;
 
@@ -597,10 +600,30 @@ mod tests {
         fn camera_api_answers(&mut self) -> BoxFut<'_, bool> {
             Box::pin(async { self.camera_api })
         }
-        fn read_version(&mut self, _model: CameraModel) -> BoxFut<'_, Result<(), LinkError>> {
-            Box::pin(async {
+        fn read_version(
+            &mut self,
+            model: CameraModel,
+        ) -> BoxFut<'_, Result<(CameraStatus, PackageInfo), LinkError>> {
+            Box::pin(async move {
                 self.log.push("version".into());
-                Ok(())
+                let package = PackageInfo {
+                    installed: "1.7.0".into(),
+                    available: None,
+                    firmware: None,
+                    release_notes: String::new(),
+                    package_bytes: 0,
+                };
+                let camera = crate::domain::Camera {
+                    model,
+                    firmware: None,
+                    installed_version: package.installed.clone(),
+                };
+                let status = CameraStatus {
+                    camera,
+                    powered_on: true,
+                    device_id: None,
+                };
+                Ok((status, package))
             })
         }
         fn pause(&mut self, duration: Duration) -> BoxFut<'_, ()> {
@@ -618,26 +641,15 @@ mod tests {
         }
     }
 
-    fn block_on<T>(fut: impl Future<Output = T>) -> T {
-        use std::task::{Context, Poll, Waker};
-        let mut fut = Box::pin(fut);
-        let mut cx = Context::from_waker(Waker::noop());
-        loop {
-            if let Poll::Ready(v) = fut.as_mut().poll(&mut cx) {
-                return v;
-            }
-        }
-    }
-
     fn run(script: &mut Script) -> Result<ConnectReport, LinkError> {
-        block_on(run_connect(script, "id", ConnectOptions::default(), |_| {}))
+        block_on_ready(run_connect(script, "id", ConnectOptions::default(), |_| {}))
     }
 
     #[test]
     fn happy_path_joins_once_and_verifies() {
         let mut s = Script::new();
         let mut steps = Vec::new();
-        let report = block_on(run_connect(
+        let report = block_on_ready(run_connect(
             &mut s,
             "id",
             ConnectOptions::default(),
@@ -645,6 +657,7 @@ mod tests {
         ))
         .unwrap();
         assert!(report.first_join_verified);
+        assert_eq!(report.package.installed, "1.7.0");
         assert_eq!(s.log, ["ble", "join", "version"]);
         assert_eq!(
             steps,
@@ -804,7 +817,7 @@ mod tests {
         let mut s = Script::new();
         s.ble = VecDeque::from([Err(LinkError::BleTimeout)]);
         assert_eq!(
-            block_on(run_connect(&mut s, "id", unseen, |_| {})),
+            block_on_ready(run_connect(&mut s, "id", unseen, |_| {})),
             Err(LinkError::BleTimeout)
         );
         assert_eq!(s.log, ["ble"]);

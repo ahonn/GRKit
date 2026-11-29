@@ -1,6 +1,6 @@
 //! Wire state and persisted intent for an update. A missing journal is not proof of success.
 use super::{
-    UpdateError, UpdateKind,
+    PeripheralId, UpdateError, UpdateKind,
     service::{ProblemCode, ServiceError, problem_detail},
 };
 pub use grkit_protocol::update::{
@@ -24,7 +24,7 @@ pub struct UpdateSnapshot {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UpdateIntent {
-    pub camera_id: String,
+    pub camera_id: PeripheralId,
     pub kind: UpdateKind,
     pub baseline: String,
     /// The version the update installs; empty for an update another phone

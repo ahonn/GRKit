@@ -1,4 +1,4 @@
-//! A camera the app can update, and how far a connection has gone.
+//! A camera the app can update, and what is installed on it.
 
 use serde::{Deserialize, Serialize};
 
@@ -39,45 +39,23 @@ impl CameraModel {
     }
 }
 
-/// How far the phone has gotten toward talking to the camera.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ConnectionState {
-    Disconnected,
-    Nearby,
-    Connecting,
-    Connected,
-}
-
 /// What is installed on the camera and what an update would install.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PackageInfo {
     pub installed: String,
     pub available: Option<String>,
-    pub firmware: String,
+    /// The camera firmware, when the camera named it.
+    pub firmware: Option<String>,
     pub release_notes: String,
     pub package_bytes: u64,
 }
 
-/// Snapshot of a camera for the UI.
+/// Snapshot of a camera for the UI. Whether its link is up is the store's
+/// link state (`AppState::camera_online`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Camera {
     pub model: CameraModel,
-    pub firmware: String,
+    /// The camera firmware, when the camera named it.
+    pub firmware: Option<String>,
     pub installed_version: String,
-    pub connection: ConnectionState,
-}
-
-impl Camera {
-    pub fn new(
-        model: CameraModel,
-        firmware: impl Into<String>,
-        installed_version: impl Into<String>,
-    ) -> Self {
-        Self {
-            model,
-            firmware: firmware.into(),
-            installed_version: installed_version.into(),
-            connection: ConnectionState::Disconnected,
-        }
-    }
 }

@@ -15,14 +15,19 @@ use std::{
 use grkit_core::cover::Cover;
 use nsh_core::prelude::*;
 
-use super::{Alert, AppState, Route, Tab};
+use super::alerts::HudGuard;
+use super::resource::{CameraValue, ChangeSlot, ReadState, ReorderDraft};
+use super::session::{SessionEvent, Surface};
+use super::{Alert, AppState, Notice, Route, Tab};
 use crate::camera_api::Fetched;
+use crate::domain::PeripheralId;
 use crate::domain::{
-    CameraModel, CatalogLook, ConnectionState, JournalState, Look, LookError, LookFilter,
-    LooksSnapshot, camera_snapshot::Kind, look_media, looks::LookChange, valid_name,
+    CameraModel, CatalogLook, JournalState, Look, LookError, LookFilter, LooksSnapshot, look_media,
+    looks::LookChange, valid_name,
 };
+use crate::records::snapshot::Kind;
 
-pub use catalog::CatalogItem;
+pub use catalog::{Availability, CatalogItem, LookRef};
 pub use import::ImportDraft;
 
 /// What a change to the Looks does, so that only its own control shows it.
@@ -43,8 +48,17 @@ pub enum LookAction {
     Send,
 }
 
-/// The key of the Look (or `order`) being changed, and how.
-type LookWork = (String, LookAction);
+/// What a change to the Looks is about.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LookKey {
+    /// One Look, by ID.
+    Look(String),
+    /// The order of the camera's Looks.
+    Order,
+}
+
+/// The change under way: what it is about, and how.
+type LookWork = (LookKey, LookAction);
 
 /// Where the bytes of one Look content come from.
 #[derive(Clone, Debug)]
@@ -64,33 +78,28 @@ enum Source {
 /// Looks state, kept in the app state (`Copy` handles).
 #[derive(Clone, Copy)]
 pub struct LooksStore {
-    snapshot: Signal<Option<LooksSnapshot>>,
-    /// The Looks read before the camera went away, and the camera's
-    /// peripheral ID: the tab shows them read-only until it is back.
-    offline: Signal<Option<(String, LooksSnapshot)>>,
-    loading: Signal<bool>,
+    /// The camera's Looks, kept with the camera's peripheral ID: without a
+    /// camera, what the saved camera had (`offline_looks`).
+    snapshot: CameraValue<Option<PeripheralId>, LooksSnapshot>,
+    read: ReadState,
     error: Signal<Option<LookError>>,
-    /// The change under way.
-    busy: Signal<Option<LookWork>>,
-    /// Counts the starts and ends of changes, so a read that ran across one
-    /// does not undo it.
-    changes: Stored<u64>,
+    slot: ChangeSlot<LookWork>,
     filter: Signal<LookFilter>,
     catalog: Signal<Option<Vec<CatalogItem>>>,
     catalog_error: Signal<Option<String>>,
     catalog_target: Signal<Option<String>>,
     /// The camera model and firmware that the catalog, its error, and the
     /// base gamma are for.
-    catalog_for: Stored<Option<(CameraModel, String)>>,
+    catalog_for: Stored<Option<(CameraModel, Option<String>)>>,
     adding: Signal<BTreeSet<String>>,
     /// The camera's base gamma, from the catalog: imports fit to it.
     base_gamma: Stored<RefCell<Option<Vec<u16>>>>,
     draft: Signal<Option<ImportDraft>>,
+    /// The modal of the Import under way.
+    draft_hud: Stored<Option<HudGuard>>,
     /// The order of the camera's Looks that Edit made, sent on Done
     /// (`commit_look_order`): one request for all the moves of a visit.
-    order: Signal<Option<Vec<String>>>,
-    /// Done sent the order, and the camera has not answered yet.
-    order_saving: Signal<bool>,
+    order: ReorderDraft<Vec<String>>,
     draft_grf: Stored<RefCell<Option<Vec<u8>>>>,
     /// The file of the draft, kept to convert again with another input.
     draft_source: Stored<RefCell<Option<Vec<u8>>>>,
@@ -104,19 +113,13 @@ pub struct LooksStore {
     camera_reads: Stored<std::rc::Rc<futures_util::lock::Mutex<()>>>,
 }
 
-/// How often an order made in Edit checks whether the change before it
-/// ended.
-const ORDER_WAIT: std::time::Duration = std::time::Duration::from_millis(100);
-
 impl LooksStore {
     pub fn new() -> Self {
         Self {
-            snapshot: signal(None),
-            offline: signal(None),
-            loading: signal(false),
+            snapshot: CameraValue::new(),
+            read: ReadState::new(),
             error: signal(None),
-            busy: signal(None),
-            changes: stored(0),
+            slot: ChangeSlot::new(),
             filter: signal(LookFilter::All),
             catalog: signal(None),
             catalog_error: signal(None),
@@ -125,8 +128,8 @@ impl LooksStore {
             adding: signal(BTreeSet::new()),
             base_gamma: stored(RefCell::new(None)),
             draft: signal(None),
-            order: signal(None),
-            order_saving: signal(false),
+            draft_hud: stored(None),
+            order: ReorderDraft::new(),
             draft_grf: stored(RefCell::new(None)),
             draft_source: stored(RefCell::new(None)),
             previews: signal(BTreeMap::new()),
@@ -142,27 +145,12 @@ impl Default for LooksStore {
     }
 }
 
-/// Run `work` on a worker thread and await its result.
-pub(crate) async fn off_thread<T: Send + 'static>(
-    work: impl FnOnce() -> T + Send + 'static,
-) -> Option<T> {
-    let (tx, rx) = async_channel::bounded(1);
-    std::thread::spawn(move || {
-        let _ = tx.send_blocking(work());
-    });
-    rx.recv().await.ok()
-}
-
 impl AppState {
-    fn looks_store(self) -> LooksStore {
-        self.looks
-    }
-
     /// The camera's Looks, in the order that Edit made while it is not
     /// sent yet.
     pub fn looks_snapshot(self) -> Option<LooksSnapshot> {
         let order = self.looks.order.get();
-        self.looks.snapshot.get().map(|mut snapshot| {
+        self.looks.snapshot.live().map(|mut snapshot| {
             if let Some(ids) = order {
                 snapshot
                     .looks
@@ -179,15 +167,11 @@ impl AppState {
             return None;
         }
         let camera = self.remembered()?;
-        self.looks
-            .offline
-            .get()
-            .filter(|(id, _)| id.eq_ignore_ascii_case(&camera.peripheral_id))
-            .map(|(_, snapshot)| snapshot)
+        self.looks.snapshot.kept(&Some(camera.peripheral_id))
     }
 
     pub fn looks_loading(self) -> bool {
-        self.looks.loading.get()
+        self.looks.read.loading()
     }
 
     pub fn looks_error(self) -> Option<LookError> {
@@ -197,7 +181,7 @@ impl AppState {
     /// Why changes are not possible now: an update waits on the camera, as
     /// its update journal says (`camera_journal`).
     pub fn looks_blocked(self) -> Option<LookError> {
-        (self.connected()
+        (self.camera_online()
             && matches!(
                 self.camera_journal(),
                 Some(JournalState::Waiting | JournalState::Confirmed)
@@ -210,43 +194,33 @@ impl AppState {
             .and_then(|snapshot| snapshot.get(id).cloned())
     }
 
-    pub fn look_busy(self) -> Option<String> {
-        self.looks.busy.get().map(|(key, _)| key)
+    /// What the change under way is about.
+    pub fn look_busy(self) -> Option<LookKey> {
+        self.looks.slot.busy().map(|(key, _)| key)
     }
 
-    /// `action` is under way on the Look (or group) `key`.
-    pub fn look_working(self, key: &str, action: LookAction) -> bool {
+    /// `action` is under way on the Look `id`.
+    pub fn look_working(self, id: &str, action: LookAction) -> bool {
         self.looks
-            .busy
-            .with(|busy| matches!(busy, Some((k, a)) if k == key && *a == action))
+            .slot
+            .working(|(key, a)| *key == LookKey::Look(id.to_owned()) && *a == action)
     }
 
-    /// A change is under way on the Look `key`.
-    pub fn look_row_busy(self, key: &str) -> bool {
+    /// A change is under way on the Look `id`.
+    pub fn look_row_busy(self, id: &str) -> bool {
         self.looks
-            .busy
-            .with(|busy| matches!(busy, Some((k, _)) if k == key))
+            .slot
+            .working(|(key, _)| *key == LookKey::Look(id.to_owned()))
     }
 
     /// The list is being read, or its new order saved.
     pub fn looks_refreshing(self) -> bool {
-        self.looks.loading.get() || self.look_row_busy("order")
+        self.looks.read.loading() || self.looks.slot.working(|(key, _)| *key == LookKey::Order)
     }
 
-    /// Take the one change slot, unless a change holds it.
-    fn claim_look(self, key: &str, action: LookAction) -> bool {
-        if self.looks.busy.with(Option::is_some) {
-            return false;
-        }
-        self.looks.busy.set(Some((key.to_owned(), action)));
-        true
-    }
-
-    /// Give the slot back. A link loss may have given it to a newer change.
-    fn release_look(self, work: &LookWork) {
-        if self.looks.busy.with(|busy| busy.as_ref() == Some(work)) {
-            self.looks.busy.set(None);
-        }
+    /// Resolves once no Looks change holds the slot.
+    pub(super) async fn looks_free(self) {
+        self.looks.slot.free().await;
     }
 
     pub fn looks_filter(self) -> LookFilter {
@@ -257,77 +231,97 @@ impl AppState {
         self.looks.filter.set(filter);
     }
 
-    fn connected(self) -> bool {
-        self.status
-            .get()
-            .is_some_and(|s| s.camera.connection == ConnectionState::Connected)
-    }
-
-    /// The Looks tab became visible: read the camera's Looks.
-    pub fn open_looks(self) {
-        if self.connected() && !self.looks.loading.get() {
-            self.refresh_looks();
+    /// The session's part in the Looks: a connect reads them, a loss keeps
+    /// them for the pages without a camera, and a change of the camera, a
+    /// tab or page that shows them, or a pull reads them again.
+    pub(super) fn looks_on(self, event: SessionEvent) {
+        match event {
+            SessionEvent::Started => {
+                self.reset_looks();
+                if let Some(status) = self.status.get() {
+                    self.keep_catalog_for(status.camera.model, status.camera.firmware.as_deref());
+                }
+                // The camera tab shows the Look in use.
+                self.refresh_looks();
+            }
+            SessionEvent::Ended => self.reset_looks(),
+            // They also show whether a software request blocks them. A
+            // change that the app itself makes reads them when it ends.
+            SessionEvent::Changed(_)
+                if self.looks_snapshot().is_some() && self.look_busy().is_none() =>
+            {
+                self.refresh_looks()
+            }
+            SessionEvent::Shown(Surface::Looks)
+            | SessionEvent::Pulled(Surface::Looks | Surface::Camera) => self.refresh_looks(),
+            // Recipes and modules show the Looks they use.
+            SessionEvent::Shown(Surface::Recipes | Surface::Modules)
+                if self.looks_snapshot().is_none() =>
+            {
+                self.refresh_looks()
+            }
+            SessionEvent::Shown(Surface::Share) => {
+                self.refresh_looks();
+                self.load_catalog();
+            }
+            _ => {}
         }
     }
 
     /// Read the camera's Looks, and its update journal, which says whether
     /// they can change.
     pub fn refresh_looks(self) {
-        if !self.connected() {
+        if !self.camera_online() {
             return;
         }
         if !self.looks_available() {
             self.looks.error.set(None);
             return;
         }
-        if self.looks.loading.get() {
-            return;
-        }
-        let generation = self.connect_generation.get();
-        let changes = self.looks.changes.with(|count| *count);
-        self.looks.loading.set(true);
         let api = self.api();
-        self.run(async move {
-            let result = api.looks().await;
+        let read = async move {
+            let looks = api.looks().await;
             let journal = api.update_snapshot().await.map(|s| s.state);
-            if self.connect_generation.get() != generation {
-                return;
-            }
-            self.looks.loading.set(false);
-            // An update under way follows the journal itself.
-            if let Ok(journal) = journal
-                && !self.update_running()
-            {
-                self.note_journal(journal);
-            }
-            // A change made during the read has a newer list. A change that
-            // runs reads when it ends; one that ended may have found this
-            // read running, so read again.
-            if self.looks.changes.with(|count| *count) != changes
-                || self.looks.busy.with(Option::is_some)
-            {
-                if self.looks.busy.with(Option::is_none) {
-                    self.refresh_looks();
+            (looks, journal)
+        };
+        self.read_in_session(
+            self.looks.read,
+            self.looks.slot,
+            read,
+            move |(result, journal), fresh| {
+                // An update under way follows the journal itself.
+                if let Ok(journal) = journal
+                    && !self.update_running()
+                {
+                    self.note_journal(journal);
                 }
-                return;
-            }
-            match result {
-                Ok(Fetched {
-                    value: snapshot,
-                    body,
-                }) => {
-                    self.looks.snapshot.set(Some(snapshot));
-                    self.looks.error.set(None);
-                    self.save_snapshot(Kind::Looks, &body);
-                    // Covers for Looks that the camera sends without one.
-                    self.ensure_catalog().await;
+                // A change made during the read has a newer list. A change
+                // that runs reads when it ends; one that ended may have found
+                // this read running, so read again.
+                if !fresh {
+                    if !self.looks.slot.is_busy() {
+                        self.refresh_looks();
+                    }
+                    return;
                 }
-                Err(error) => {
-                    log::warn!("Could not read Looks: {error:?}");
-                    self.looks.error.set(Some(error));
+                match result {
+                    Ok(Fetched {
+                        value: snapshot,
+                        body,
+                    }) => {
+                        self.looks.snapshot.set(self.session_camera(), snapshot);
+                        self.looks.error.set(None);
+                        self.save_snapshot(Kind::Looks, &body);
+                        // Covers for Looks that the camera sends without one.
+                        self.run(async move { self.ensure_catalog().await });
+                    }
+                    Err(error) => {
+                        log::warn!("Could not read Looks: {error:?}");
+                        self.looks.error.set(Some(error));
+                    }
                 }
-            }
-        });
+            },
+        );
     }
 
     async fn source_bytes(self, source: &Source) -> Option<Vec<u8>> {
@@ -346,36 +340,36 @@ impl AppState {
         }
     }
 
-    /// Report a failed change: an alert, or for a lost link a notice.
-    pub fn alert_look_error(self, error: LookError) {
-        // A change that the lost link cut off: a notice, and the tab shows
-        // the camera as not connected once the link reports it.
-        if error == LookError::ConnectionLost {
-            self.clear_name_draft();
-            self.announce_lost_change();
-            self.pop_to(crate::store::Tab::Looks, 0);
-            return;
-        }
-        // An update that waits: the Looks read after every change reads the
-        // journal, which blocks the controls.
-        self.alert(Alert::Look(error));
-    }
-
     /// Apply one change on the camera, and read the Looks again, also after
     /// a failure. While another change runs, this one is refused and
     /// `settle` hears so.
     pub(super) fn change(
         self,
-        key: String,
+        key: LookKey,
         action: LookAction,
         change: LookChange,
         settle: impl FnOnce(AppState, bool) + 'static,
     ) {
-        if !self.claim_look(&key, action) {
+        self.run(async move {
+            self.look_change(key, action, change, settle).await;
+        });
+    }
+
+    /// [`Self::change`], awaited: whether the camera made it. A failure
+    /// shows its alert.
+    pub(super) async fn look_change(
+        self,
+        key: LookKey,
+        action: LookAction,
+        change: LookChange,
+        settle: impl FnOnce(AppState, bool),
+    ) -> bool {
+        let work = (key, action);
+        if !self.looks.slot.claim(work.clone()) {
             settle(self, false);
-            return;
+            return false;
         }
-        self.run_change((key, action), change, settle);
+        self.send_and_report(work, change, settle).await
     }
 
     /// Run a change that holds the slot, and give the slot back.
@@ -386,44 +380,59 @@ impl AppState {
         settle: impl FnOnce(AppState, bool) + 'static,
     ) {
         self.run(async move {
-            if let Some(Err(error)) = self.send_change(work, change, settle).await {
-                self.alert_look_error(error);
-            }
+            self.send_and_report(work, change, settle).await;
         });
+    }
+
+    async fn send_and_report(
+        self,
+        work: LookWork,
+        change: LookChange,
+        settle: impl FnOnce(AppState, bool),
+    ) -> bool {
+        match self.send_change(work, change, settle).await {
+            Some(Ok(())) => true,
+            Some(Err(error)) => {
+                self.change_failed(Alert::Look(error));
+                false
+            }
+            None => false,
+        }
     }
 
     /// Send a change that holds the slot `work`. One update then gives the
     /// slot back, reads the Looks again, and runs `settle` with whether the
-    /// change was made. `None`: the change did not run in this connection,
-    /// as a lost link reset its slot, and has nothing to report; `settle`
-    /// hears `false`.
+    /// change was made. `None`: the change did not run in this session, as
+    /// its end reset the slot, and has nothing to report; `settle` hears
+    /// `false`.
     async fn send_change(
         self,
         work: LookWork,
         change: LookChange,
         settle: impl FnOnce(AppState, bool),
     ) -> Option<Result<(), LookError>> {
-        let holds = self.looks.busy.with(|busy| busy.as_ref() == Some(&work));
-        let Some(snapshot) = self.looks.snapshot.get().filter(|_| holds) else {
-            self.release_look(&work);
+        let holds = self.looks.slot.holds(&work);
+        let Some(snapshot) = self.looks.snapshot.live().filter(|_| holds) else {
+            self.looks.slot.release_if(&work);
             settle(self, false);
             return None;
         };
-        let generation = self.connect_generation.get();
-        self.looks.changes.with(|count| *count += 1);
-        let result = self.api().change_look(&snapshot.boot_id, change).await;
-        // An answer from before a reconnect: the new connection has its own
-        // slot and Looks.
-        if self.connect_generation.get() != generation {
+        self.looks.slot.mark();
+        let answer = self
+            .within_session(self.api().change_look(&snapshot.boot_id, change))
+            .await;
+        // An answer from an earlier session: the new one has its own slot
+        // and Looks.
+        let Some(result) = answer else {
             settle(self, false);
             return None;
-        }
+        };
         let ok = result.is_ok();
         // A read that ran while the camera made the change is older too.
-        self.looks.changes.with(|count| *count += 1);
+        self.looks.slot.mark();
         // One update: the slot is free when the result shows.
         batch(|| {
-            self.release_look(&work);
+            self.looks.slot.release_if(&work);
             self.refresh_looks();
             settle(self, ok);
         });
@@ -435,14 +444,15 @@ impl AppState {
     /// Refused with `Busy` while another Looks change runs.
     pub(crate) async fn look_change_for(
         self,
-        key: String,
+        key: LookKey,
         action: LookAction,
         change: LookChange,
     ) -> Result<(), LookError> {
-        if !self.claim_look(&key, action) {
+        let work = (key, action);
+        if !self.looks.slot.claim(work.clone()) {
             return Err(LookError::Busy);
         }
-        self.send_change((key, action), change, |_, _| {})
+        self.send_change(work, change, |_, _| {})
             .await
             .unwrap_or(Err(LookError::ConnectionLost))
     }
@@ -450,17 +460,15 @@ impl AppState {
     pub fn set_look_enabled(self, id: String, enabled: bool) {
         let key_id = id.clone();
         self.change(
-            id.clone(),
+            LookKey::Look(id.clone()),
             LookAction::Toggle,
             LookChange::Enabled { id, enabled },
             // The switch keeps the new value while the list is read again,
             // instead of moving back until it arrives.
             move |app, ok| {
                 if ok {
-                    app.looks.snapshot.update(|snapshot| {
-                        if let Some(look) = snapshot
-                            .as_mut()
-                            .and_then(|s| s.looks.iter_mut().find(|look| look.id == key_id))
+                    app.looks.snapshot.update_live(|snapshot| {
+                        if let Some(look) = snapshot.looks.iter_mut().find(|look| look.id == key_id)
                         {
                             look.enabled = enabled;
                         }
@@ -476,17 +484,15 @@ impl AppState {
         let key_id = id.clone();
         let name = self.look(&id).map(|look| look.name).unwrap_or_default();
         self.change(
-            id.clone(),
+            LookKey::Look(id.clone()),
             LookAction::Apply,
             LookChange::Apply { id },
             move |app, ok| {
                 if ok {
-                    app.show_toast(crate::strings::tr("looks.applied", &[("name", &name)]));
-                    app.looks.snapshot.update(|snapshot| {
-                        if let Some(snapshot) = snapshot.as_mut() {
-                            for look in &mut snapshot.looks {
-                                look.selected = look.id == key_id;
-                            }
+                    app.notify(Notice::LookApplied { name });
+                    app.looks.snapshot.update_live(|snapshot| {
+                        for look in &mut snapshot.looks {
+                            look.selected = look.id == key_id;
                         }
                     });
                 }
@@ -497,11 +503,11 @@ impl AppState {
     pub fn rename_look(self, id: String, name: String) {
         let name = name.trim().to_owned();
         if !valid_name(&name) {
-            self.alert_look_error(LookError::InvalidName);
+            self.alert(Alert::Look(LookError::InvalidName));
             return;
         }
         self.change(
-            id.clone(),
+            LookKey::Look(id.clone()),
             LookAction::Rename,
             LookChange::Rename { id, name },
             move |app, ok| {
@@ -532,21 +538,21 @@ impl AppState {
             self.close_cover(&id);
             return;
         }
-        if !cover.fits() || !self.claim_look(&id, action) {
+        let work = (LookKey::Look(id.clone()), action);
+        if !cover.fits() || !self.looks.slot.claim(work.clone()) {
             return;
         }
-        let work = (id.clone(), action);
         self.run(async move {
             let Some(grf) = self.source_bytes(&Source::Camera { id: id.clone() }).await else {
-                self.release_look(&work);
-                self.alert_look_error(LookError::ConnectionLost);
+                self.looks.slot.release_if(&work);
+                self.change_failed(Alert::Look(LookError::ConnectionLost));
                 return;
             };
             let grf = match look_media::with_cover(&grf, &cover) {
                 Ok(grf) => grf,
                 Err(error) => {
-                    self.release_look(&work);
-                    self.alert_look_error(LookError::Service(error.to_string()));
+                    self.looks.slot.release_if(&work);
+                    self.change_failed(Alert::Look(LookError::Service(error.to_string())));
                     return;
                 }
             };
@@ -588,7 +594,7 @@ impl AppState {
     /// Look is in use.
     pub fn move_look(self, id: String, to_card: bool, active_off: bool) {
         self.change(
-            id.clone(),
+            LookKey::Look(id.clone()),
             LookAction::Move,
             LookChange::Place {
                 id,
@@ -597,6 +603,18 @@ impl AppState {
             },
             |_, _| {},
         );
+    }
+
+    /// What deleting `look` takes, with whether the phone keeps a copy.
+    pub fn look_removal(self, look: &Look) -> crate::domain::looks::Removal {
+        look.removal(self.phone_item_of_look(look).is_some())
+    }
+
+    /// Save a copy of the imported Look `id` on the phone, then delete it
+    /// from the camera (`active_off` as `delete_look`).
+    pub fn save_then_delete_look(self, id: String, active_off: bool) {
+        let delete = id.clone();
+        self.save_camera_look_then(id, move |app| app.delete_look(delete, active_off));
     }
 
     /// Take back an official Look just added on the Add page, which stays.
@@ -611,7 +629,7 @@ impl AppState {
             LookAction::TakeBack
         };
         self.change(
-            id.clone(),
+            LookKey::Look(id.clone()),
             action,
             LookChange::Delete { id, active_off },
             move |app, ok| {
@@ -640,102 +658,72 @@ impl AppState {
             from,
             to,
         );
-        self.looks.order.set(Some(ids));
+        self.looks.order.set(ids);
     }
 
     /// Done in Edit: send the order that Edit made, once, when it differs
-    /// from the camera's. A refused order leaves the camera's. `done` runs
-    /// when the camera answered, with whether an order went to it.
-    pub fn commit_look_order(self, done: impl FnOnce(bool) + 'static) {
-        self.commit_look_order_then(Box::new(done));
+    /// from the camera's, after a change under way. A refused order leaves
+    /// the camera's. Whether an order went to the camera.
+    pub(super) async fn commit_look_order(self) -> bool {
+        self.looks
+            .order
+            .commit(self.looks.slot, move |ids| async move {
+                let Some(snapshot) = self.looks.snapshot.live() else {
+                    return false;
+                };
+                let saved: Vec<String> =
+                    snapshot.looks.iter().map(|look| look.id.clone()).collect();
+                if saved == ids {
+                    return false;
+                }
+                let session = self.session();
+                let sort = move |app: AppState, order: &[String]| {
+                    app.looks.snapshot.update_live(|snapshot| {
+                        snapshot
+                            .looks
+                            .sort_by_key(|look| order.iter().position(|id| *id == look.id));
+                    });
+                };
+                // The list keeps the new order while the camera takes it.
+                sort(self, &ids);
+                self.look_change(
+                    LookKey::Order,
+                    LookAction::Order,
+                    LookChange::Order(ids),
+                    move |app, ok| {
+                        // The camera kept its order, also when it cannot be
+                        // read now. A new session read the Looks of its own.
+                        if !ok && app.in_session(session) {
+                            sort(app, &saved);
+                        }
+                    },
+                )
+                .await;
+                true
+            })
+            .await
     }
 
     /// Done sent the order, and the camera has not answered yet.
-    pub fn look_order_saving(self) -> bool {
-        self.looks.order_saving.get()
-    }
-
-    fn commit_look_order_then(self, done: Box<dyn FnOnce(bool)>) {
-        let Some(ids) = self.looks.order.get() else {
-            done(false);
-            return;
-        };
-        self.looks.order_saving.set(true);
-        // Done may come while another change runs: the order goes after
-        // it, and the list keeps showing it meanwhile.
-        if self.looks.busy.with(Option::is_some) {
-            self.run(async move {
-                while self.looks.busy.with(Option::is_some) {
-                    timer(ORDER_WAIT).await;
-                }
-                self.commit_look_order_then(done);
-            });
-            return;
-        }
-        self.looks.order.set(None);
-        let generation = self.connect_generation.get();
-        let finish = move |app: AppState, sent: bool| {
-            app.looks.order_saving.set(false);
-            done(sent);
-        };
-        let Some(snapshot) = self.looks.snapshot.get() else {
-            finish(self, false);
-            return;
-        };
-        let saved: Vec<String> = snapshot.looks.iter().map(|look| look.id.clone()).collect();
-        if saved == ids {
-            finish(self, false);
-            return;
-        }
-        let sort = move |app: AppState, order: &[String]| {
-            app.looks.snapshot.update(|snapshot| {
-                if let Some(snapshot) = snapshot {
-                    snapshot
-                        .looks
-                        .sort_by_key(|look| order.iter().position(|id| *id == look.id));
-                }
-            });
-        };
-        // The list keeps the new order while the camera takes it.
-        sort(self, &ids);
-        self.change(
-            "order".into(),
-            LookAction::Order,
-            LookChange::Order(ids),
-            move |app, ok| {
-                // The camera kept its order, also when it cannot be read now.
-                // A reconnect read the Looks of its own.
-                if !ok && app.connect_generation.get() == generation {
-                    sort(app, &saved);
-                }
-                finish(app, true);
-            },
-        );
+    pub(super) fn look_order_saving(self) -> bool {
+        self.looks.order.saving()
     }
 
     /// The Looks of the saved camera `camera` as the phone saved them, at
     /// start (`AppState::load_phone`).
-    pub(crate) fn restore_offline_looks(self, camera: String, snapshot: LooksSnapshot) {
-        if self.looks.offline.with(Option::is_none) {
-            self.looks.offline.set(Some((camera, snapshot)));
-        }
+    pub(crate) fn restore_offline_looks(self, camera: PeripheralId, snapshot: LooksSnapshot) {
+        self.looks.snapshot.restore(Some(camera), snapshot);
     }
 
-    /// Clear Looks state when the camera changes or disconnects.
-    pub(crate) fn reset_looks(self) {
-        let store = self.looks_store();
-        if let (Some(snapshot), Some(camera)) = (store.snapshot.get(), self.remembered()) {
-            store.offline.set(Some((camera.peripheral_id, snapshot)));
-        }
-        store.snapshot.set(None);
-        store.order.set(None);
-        store.order_saving.set(false);
+    /// A session started or ended: what it read stays for the pages without
+    /// a camera, and nothing it asked for reports back.
+    fn reset_looks(self) {
+        let store = self.looks;
+        store.snapshot.end_session();
+        store.order.discard();
         store.error.set(None);
-        store.busy.set(None);
-        // A read that the lost link cut off never reports back.
-        store.loading.set(false);
-        self.reset_recipe_read();
-        self.reset_module_read();
+        store.slot.reset();
+        store.read.reset();
     }
 }
 
@@ -743,8 +731,8 @@ impl AppState {
 #[cfg(demo)]
 impl AppState {
     pub(crate) fn seed_looks_failed(self) {
-        self.looks.snapshot.set(None);
-        self.looks.loading.set(false);
+        self.looks.snapshot.end_session();
+        self.looks.read.reset();
         self.looks.error.set(Some(LookError::ConnectionLost));
     }
 }

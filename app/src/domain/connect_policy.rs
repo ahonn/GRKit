@@ -40,6 +40,65 @@ pub const SILENT_VERIFY_TRIES: u32 = 3;
 pub const SILENT_VERIFY_DELAY: Duration = Duration::from_secs(3);
 pub const SILENT_VERIFY_PER_TRY: Duration = Duration::from_secs(5);
 
+/// Bluetooth timing that the platform links run with.
+pub mod timing {
+    use super::Duration;
+
+    pub const GATT_TIMEOUT: Duration = Duration::from_secs(15);
+    pub const BLE_CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+    pub const BLE_CONNECT_ATTEMPTS: u32 = 3;
+    pub const BLE_CONNECT_RETRY_DELAY: Duration = Duration::from_secs(2);
+    /// Connect timeouts retried inside one connect call.
+    pub const BLE_CONNECT_TIMEOUT_RETRIES: u32 = 1;
+    /// A camera no advertisement showed gets one pending connect this long,
+    /// with no timeout retry: long enough for a sleeping camera's next frame,
+    /// short enough that a camera left at home is answered quickly.
+    pub const UNSEEN_WAKE_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+    pub const SCAN_CONNECT_SETTLE: Duration = Duration::from_millis(500);
+    pub const NETWORK_TYPE_NOTIFY_TIMEOUT: Duration = Duration::from_secs(2);
+    pub const NETWORK_TYPE_NOTIFY_ATTEMPTS: u32 = 2;
+    pub const NETWORK_TYPE_RETRY_DELAY: Duration = Duration::from_millis(500);
+}
+
+/// Budgets of the platform steps, which each platform's transport runs
+/// with (`platform`). Foreground time, where a platform can count it.
+pub mod platform {
+    use super::Duration;
+
+    /// One native Wi-Fi join, in foreground time. Normal joins finish in 5
+    /// to 15 s; past this the system call is wedged.
+    pub const JOIN_TIMEOUT: Duration = Duration::from_secs(30);
+    /// The interval of the foreground count of a join and of the HTTP check
+    /// that may prove the join on iOS.
+    pub const JOIN_DEADLINE_POLL: Duration = Duration::from_millis(250);
+    pub const JOIN_HTTP_PROBE_INTERVAL: Duration = Duration::from_millis(600);
+    /// The iOS accessory picker gives up after this long and fails the join.
+    pub const ASK_AUTHORIZATION_LIMIT: Duration = Duration::from_secs(120);
+    /// Forced reassociation: after the saved camera network is removed, the
+    /// least wait, the poll interval, and the bound on the wait for the old
+    /// association to detach.
+    pub const REASSOCIATE_SETTLE_MIN: Duration = Duration::from_secs(1);
+    pub const REASSOCIATE_SETTLE_POLL: Duration = Duration::from_millis(500);
+    pub const REASSOCIATE_SETTLE_TIMEOUT: Duration = Duration::from_secs(3);
+
+    /// Android: the system dialog that grants the Wi-Fi permission a join
+    /// needs.
+    pub const JOIN_PERMISSION_TIMEOUT: Duration = Duration::from_secs(90);
+    /// Android 17: the system dialog of local network access.
+    pub const LOCAL_NETWORK_REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+    /// Android bridge calls, each bounding its native deadlines above with
+    /// room for the round trip: a Bluetooth connect or read (connection
+    /// retries, or a read that waits for the system pairing prompt), a join
+    /// (the permission dialog and the join), the local network check, and
+    /// ending a session over Bluetooth (a reconnect and one write).
+    pub const ANDROID_BLE_PAIRING_BUDGET: Duration = Duration::from_secs(240);
+    pub const ANDROID_JOIN_BUDGET: Duration = Duration::from_secs(130);
+    pub const ANDROID_LOCAL_NETWORK_BUDGET: Duration = Duration::from_secs(65);
+    pub const ANDROID_END_SESSION_BUDGET: Duration = Duration::from_secs(10);
+    /// Room over a native GATT deadline for the bridge round trip.
+    pub const ANDROID_BLE_BRIDGE_MARGIN: Duration = Duration::from_secs(5);
+}
+
 /// The camera access point's /24.
 pub const CAMERA_AP_PREFIX: [u8; 3] = [192, 168, 0];
 

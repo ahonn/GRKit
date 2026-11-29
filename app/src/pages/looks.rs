@@ -7,7 +7,7 @@ use nsh_core::element::header::HeaderItem;
 use nsh_core::prelude::*;
 
 use crate::domain::{Look, LookSource, group_of};
-use crate::store::{AppState, Route, Tab};
+use crate::store::{AppState, EditList, Route, Tab};
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::{
@@ -78,7 +78,7 @@ pub fn looks_root(app: AppState) -> impl IntoElement {
             edit_add_buttons(
                 editing,
                 can_sort(app, part),
-                app.look_order_saving(),
+                app.order_saving(EditList::Looks),
                 tr("looks.add_title", &[]),
                 move || app.open_add(),
                 move || finish_sort(app, editing),
@@ -87,18 +87,15 @@ pub fn looks_root(app: AppState) -> impl IntoElement {
         .child(looks_content(app, editing, part))
 }
 
-/// Done in Edit: the moves go to the camera as one order. Done waits while
-/// the camera takes it; then Edit closes and the Looks are read again.
+/// Done in Edit: the moves of `list` go to the camera as one order
+/// (`AppState::finish_edit`). Done waits while the camera takes it; then
+/// Edit closes.
+pub(crate) fn finish_edit(app: AppState, list: EditList, editing: Signal<bool>) {
+    app.finish_edit(list, move || editing.set(false));
+}
+
 fn finish_sort(app: AppState, editing: Signal<bool>) {
-    if app.look_order_saving() {
-        return;
-    }
-    app.commit_look_order(move |sent| {
-        editing.set(false);
-        if sent {
-            app.refresh_looks();
-        }
-    });
+    finish_edit(app, EditList::Looks, editing);
 }
 
 /// The line over an Edit list while Done sends its order (iOS: its bar
@@ -144,7 +141,7 @@ fn native_header(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> Ve
         return vec![
             HeaderItem::new(tr("recipes.done", &[]))
                 .key("done")
-                .disabled(app.look_order_saving())
+                .disabled(app.order_saving(EditList::Looks))
                 .on_press(move || finish_sort(app, editing)),
         ];
     }
@@ -203,7 +200,7 @@ fn looks_content(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> im
         move |edit| {
             crate::pages::page_scroll()
                 .follows(true)
-                .refresh((!edit).then(|| crate::store::page_refresh::LOOKS.to_owned()))
+                .refresh((!edit).then_some(crate::store::Surface::Looks))
                 .top_of(Some(crate::store::Tab::Looks.key().to_owned()))
                 .flex_1()
                 .bg(move || token("list-background"))
@@ -213,7 +210,9 @@ fn looks_content(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> im
                         .pt_4()
                         .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                         .gap(px(ROW_GAP))
-                        .child(dynamic(move || order_saving_card(app.look_order_saving())))
+                        .child(dynamic(move || {
+                            order_saving_card(app.order_saving(EditList::Looks))
+                        }))
                         .child(dynamic(move || on_camera(app, editing.get(), part))),
                 )
         },

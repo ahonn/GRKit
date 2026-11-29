@@ -1,6 +1,6 @@
 //! Desktop placeholder: no Bluetooth and no camera link in this build.
 
-use crate::domain::{CameraModel, ConnectOptions, ConnectStep, LinkError, RememberedCamera};
+use crate::domain::{CameraModel, ConnectOptions, ConnectStep, LinkError};
 
 pub(super) use super::generic::{
     camera_request, config, connect_socket, network_snapshot, open_app_settings, watch_network_loss,
@@ -8,14 +8,6 @@ pub(super) use super::generic::{
 
 pub fn bluetooth_unavailable() -> bool {
     true
-}
-
-pub fn load_saved() -> Vec<RememberedCamera> {
-    Vec::new()
-}
-
-pub fn save_saved(_cameras: &[RememberedCamera]) -> Result<(), String> {
-    Ok(())
 }
 
 pub async fn end_session(_peripheral_id: &str, _power_off: bool) -> bool {
@@ -40,7 +32,8 @@ pub async fn connect_camera(
     _model_hint: CameraModel,
     _options: ConnectOptions,
     _on_step: &mut dyn FnMut(ConnectStep),
-) -> Result<super::Connected, LinkError> {
+    _end: super::AttemptEnd,
+) -> Result<crate::domain::ConnectReport, LinkError> {
     Err(LinkError::BluetoothUnavailable)
 }
 
@@ -49,9 +42,13 @@ pub async fn share_sheet(_sheet: super::ShareSheet) -> bool {
     false
 }
 
-/// No system text alert here. Tests answer through `GRKIT_TEST_NAME`;
-/// `<keep>` saves the text the alert opened with.
+/// No system text alert here. Tests of a development build (`cfg(demo)`)
+/// answer through `GRKIT_TEST_NAME`; `<keep>` saves the text the alert
+/// opened with.
 pub async fn ask_name(prompt: super::NamePrompt) -> Option<String> {
+    if !cfg!(demo) {
+        return None;
+    }
     let answer = std::env::var("GRKIT_TEST_NAME").ok()?;
     Some(if answer == "<keep>" {
         prompt.value

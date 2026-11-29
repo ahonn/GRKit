@@ -5,7 +5,7 @@ use nsh_base::theme;
 use nsh_core::prelude::*;
 
 use super::parts::{STEP_INDICATOR, art_box, connection_shell, step_color, step_indicator};
-use crate::domain::{CameraModel, UpdateError, UpdatePhase, update_step};
+use crate::domain::{CameraModel, UpdateError, UpdatePhase, UpdateStep, update_step};
 use crate::store::AppState;
 use crate::strings::{format_bytes, tr};
 use crate::ui::ty::text;
@@ -23,9 +23,10 @@ pub(super) fn update_sheet(
     let phase = app.flow_phase();
     let step = match (&error, &installed) {
         (Some(error), _) => error.failed_step(),
-        (_, Some(_)) => 4,
+        (_, Some(_)) => UpdateStep::Done,
         _ => update_step(&phase),
-    };
+    }
+    .index();
     let version = installed
         .clone()
         // The version that this update sends, or that waits on the camera.

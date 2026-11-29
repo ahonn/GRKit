@@ -6,8 +6,8 @@ use nsh_core::prelude::*;
 use crate::ui::ty::text;
 
 use crate::domain::release_notes::{FOLDED_ITEMS, fold, history, items_of};
-use crate::domain::{ReleaseProblem, UpdateKind, version_at_least};
-use crate::store::{AppState, RELEASES_URL, Route, app_store_url};
+use crate::domain::{ReleaseProblem, UpdateKind};
+use crate::store::{AppState, RELEASES_URL, ReleaseState, Route, app_store_url};
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::{
@@ -27,29 +27,11 @@ pub fn software_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl Int
         .child(dynamic(move || software_content(app, expanded)))
 }
 
-/// What the version card says.
-pub(crate) enum CardState {
-    Available(String),
-    UpToDate,
-    Checking,
-    Problem(ReleaseProblem),
-}
-
-pub(crate) fn card_state(app: AppState) -> CardState {
-    let package = app.package();
-    let installed = package
-        .as_ref()
-        .map(|p| p.installed.clone())
-        .unwrap_or_default();
-    match package.as_ref().and_then(|p| p.available.clone()) {
-        Some(latest) if !version_at_least(&installed, &latest) => CardState::Available(latest),
-        Some(_) => CardState::UpToDate,
-        None if app.release_checking() => CardState::Checking,
-        None => match app.release_problem() {
-            Some(problem) => CardState::Problem(problem),
-            // No answer and no check under way: offer another try.
-            None => CardState::Problem(ReleaseProblem::Network),
-        },
+/// GRKit with the version of an update, when it is known.
+pub(crate) fn update_name(version: Option<String>) -> String {
+    match version.filter(|version| !version.is_empty()) {
+        Some(version) => format!("GRKit {version}"),
+        None => "GRKit".to_owned(),
     }
 }
 
@@ -67,10 +49,10 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
         .unwrap_or_default();
     let firmware = package
         .as_ref()
-        .map(|p| p.firmware.clone())
+        .map(|p| super::firmware_text(p.firmware.as_deref()))
         .unwrap_or_default();
     let model = format!("RICOH {}", app.model_name());
-    let state = card_state(app);
+    let state = app.release_state();
     let refresh = move || app.refresh_update_info();
     let changes = app.module_changes();
     let on_release = package
@@ -105,7 +87,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
         Option<AnyElement>,
     ) = match &state {
         // A check under way shows its spinner, not a line of its own (R5).
-        CardState::Available(version) => (
+        ReleaseState::Available(version) => (
             version.clone(),
             model.clone(),
             checking,
@@ -122,7 +104,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
         ),
         // The release is the installed version: a change of the modules
         // never installs an older GRKit.
-        CardState::UpToDate if !changes.is_empty() && on_release => (
+        ReleaseState::UpToDate if !changes.is_empty() && on_release => (
             installed.clone(),
             tr(
                 "software.module_changes",
@@ -133,7 +115,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
             Some(tr("software.module_note", &[])),
             None,
         ),
-        CardState::UpToDate => (
+        ReleaseState::UpToDate => (
             installed.clone(),
             if checking {
                 model.clone()
@@ -162,8 +144,8 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
             }),
         ),
         // The first check: a bar holds the line's place (`update_card`).
-        CardState::Checking => (installed.clone(), String::new(), false, None, None, None),
-        CardState::Problem(problem) => match problem {
+        ReleaseState::Checking => (installed.clone(), String::new(), false, None, None, None),
+        ReleaseState::Problem(problem) => match problem {
             ReleaseProblem::Network => (
                 installed.clone(),
                 tr("software.check_failed", &[]),
@@ -220,8 +202,10 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
     // The notes of the version on offer, or of the one installed.
     let notes = app.release_notes();
     let (items, notes_title) = match &state {
-        CardState::Available(version) => (items_of(&notes, version), tr("software.whats_new", &[])),
-        CardState::UpToDate => (
+        ReleaseState::Available(version) => {
+            (items_of(&notes, version), tr("software.whats_new", &[]))
+        }
+        ReleaseState::UpToDate => (
             items_of(&notes, &installed),
             tr("software.whats_new_here", &[]),
         ),
@@ -238,7 +222,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
 
     view().flex_1().bg(move || token("list-background")).child(
         crate::pages::page_scroll()
-            .refresh(Some(crate::store::page_refresh::SOFTWARE.to_owned()))
+            .refresh(Some(crate::store::Surface::SoftwareUpdate))
             .flex_1()
             .child(
                 view()
@@ -260,7 +244,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                                 version,
                                 subtitle,
                                 spinner,
-                                matches!(state, CardState::Checking),
+                                matches!(state, ReleaseState::Checking),
                                 pill,
                             ))
                             .child(caption.map(list_note))
@@ -511,16 +495,14 @@ fn pending_state(app: AppState) -> Option<Pending> {
 /// tint when the person has a step to take. The sheet has its steps and
 /// buttons, so the row opens it.
 fn pending_card(app: AppState, pending: Pending) -> impl IntoElement {
-    let version = app.pending_version().unwrap_or_default();
     let title = tr(
         if pending == Pending::Waiting {
             "cam.update_waiting"
         } else {
             "cam.update_ready"
         },
-        &[("version", &version)],
-    )
-    .replace("GRKit  ", "GRKit ");
+        &[("name", &update_name(app.pending_version()))],
+    );
     let subtitle = tr(
         match pending {
             Pending::Waiting => "cam.update_waiting_sub",

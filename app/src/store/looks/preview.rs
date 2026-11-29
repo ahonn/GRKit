@@ -1,10 +1,9 @@
 //! The sample photo with each Look, made once and kept.
 
-use nsh_core::prelude::*;
-
-use super::{CatalogItem, Source, off_thread};
+use super::{CatalogItem, Source};
 use crate::domain::look_media;
 use crate::store::AppState;
+use crate::store::session::off_thread;
 
 impl AppState {
     /// The sample photo with the Look `id` as a PNG `data:` URI, once made.
@@ -64,12 +63,10 @@ impl AppState {
             .preview_requests
             .with(|r| r.borrow_mut().insert(key.clone()));
         if first {
-            self.root.run(|| {
-                spawn(async move {
-                    let made = self.make_preview(&id, source).await;
-                    self.looks.previews.update(|p| {
-                        p.insert(key, made);
-                    });
+            self.spawn_task(async move {
+                let made = self.make_preview(&id, source).await;
+                self.looks.previews.update(|p| {
+                    p.insert(key, made);
                 });
             });
         }
@@ -88,24 +85,22 @@ impl AppState {
             .preview_requests
             .with(|r| r.borrow_mut().insert(KEY.to_owned()));
         if first {
-            self.root.run(|| {
-                spawn(async move {
-                    self.ensure_catalog().await;
-                    let made = match self.looks.catalog_target.get() {
-                        Some(target) => match self.api().standard_table(&target).await {
-                            Ok(table) => off_thread(move || {
-                                crate::domain::look_preview::sample_preview_png(&table).ok()
-                            })
-                            .await
-                            .flatten()
-                            .map(|png| crate::domain::images::data_uri("image/png", &png)),
-                            Err(_) => None,
-                        },
-                        None => None,
-                    };
-                    self.looks.previews.update(|p| {
-                        p.insert(KEY.to_owned(), made);
-                    });
+            self.spawn_task(async move {
+                self.ensure_catalog().await;
+                let made = match self.looks.catalog_target.get() {
+                    Some(target) => match self.api().standard_table(&target).await {
+                        Ok(table) => off_thread(move || {
+                            crate::domain::look_preview::sample_preview_png(&table).ok()
+                        })
+                        .await
+                        .flatten()
+                        .map(|png| crate::domain::images::data_uri("image/png", &png)),
+                        Err(_) => None,
+                    },
+                    None => None,
+                };
+                self.looks.previews.update(|p| {
+                    p.insert(KEY.to_owned(), made);
                 });
             });
         }

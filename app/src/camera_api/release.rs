@@ -251,7 +251,9 @@ async fn indexed_file(base: &str, index: &Index, path: &str) -> Result<Vec<u8>, 
 /// Read and authenticate release metadata before offering an update. The
 /// error says what the Software Update page tells the person; the details
 /// go to the log.
-pub async fn latest(model: CameraModel, firmware: &str) -> Result<Release, ReleaseProblem> {
+/// A camera that did not name its firmware is treated as one older than
+/// every supported firmware.
+pub async fn latest(model: CameraModel, firmware: Option<&str>) -> Result<Release, ReleaseProblem> {
     let camera = camera_for(model);
     let release = latest_for(camera).await.map_err(|(problem, detail)| {
         log::warn!("Release check failed: {detail}");
@@ -264,8 +266,8 @@ pub async fn latest(model: CameraModel, firmware: &str) -> Result<Release, Relea
         .iter()
         .map(String::as_str)
         .collect();
-    if let Some(problem) = firmware_problem(&supported, firmware) {
-        log::warn!("Unsupported {} firmware: {firmware}", camera.name);
+    if let Some(problem) = firmware_problem(&supported, firmware.unwrap_or_default()) {
+        log::warn!("Unsupported {} firmware: {firmware:?}", camera.name);
         return Err(problem);
     }
     Ok(release)

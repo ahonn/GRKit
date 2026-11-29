@@ -9,6 +9,9 @@
 //! - `store`: app state
 //! - `camera_api`: the camera service, the release site and the phone's
 //!   records, as the store uses them
+//! - `link`: finding, reaching and letting go of a camera: Bluetooth and
+//!   Wi-Fi, a development URL, or the demo camera
+//! - `records`: what the phone keeps about cameras and for itself
 //! - `domain`: camera model, update flow, request and answer types
 //! - `platform`: Bluetooth / Wi-Fi bridges (iOS / Android) or desktop stubs,
 //!   and the HTTP clients
@@ -38,8 +41,10 @@ mod camera_api;
 #[cfg(demo)]
 pub mod dev;
 pub mod domain;
+mod link;
 mod pages;
 mod platform;
+mod records;
 mod shell;
 pub mod store;
 mod strings;
@@ -69,13 +74,15 @@ fn native(registry: &mut Registry) {
 pub fn App() -> impl IntoElement {
     let app = launch();
     app.ensure_ticker();
-    pages::present_alerts(app);
+    // The notices outlive the pages that ask for them.
+    let toasts = ui::Toasts::new();
+    pages::present_alerts(app, toasts);
     provide_context(app.clone());
     view()
         .flex_1()
         .bg(move || theme().background)
         .text_color(move || theme().foreground)
-        .child(shell::shell(app.clone()))
+        .child(shell::shell(app.clone(), toasts))
         .child(pages::overlay(app))
 }
 
@@ -88,6 +95,10 @@ fn launch() -> AppState {
     }
     #[cfg(not(demo))]
     {
-        AppState::new(std::rc::Rc::new(camera_api::HttpCamera))
+        AppState::new(
+            std::rc::Rc::new(camera_api::HttpCamera),
+            link::real(),
+            std::rc::Rc::new(records::PhoneRecords::phone()),
+        )
     }
 }

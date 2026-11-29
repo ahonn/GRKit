@@ -1,4 +1,5 @@
 //! App-owned JNI bridge. Java owns system callbacks; Rust owns connection/update state.
+use super::link_support::{Radio, ServiceTransport};
 use crate::domain::connect_policy::NetworkSnapshot;
 use crate::domain::nearby_watch::{Frame, advertised_power};
 use crate::domain::*;
@@ -13,10 +14,8 @@ use jni::{
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
-    future::Future,
     io,
     net::{SocketAddr, TcpStream},
-    pin::Pin,
     sync::{
         Mutex, MutexGuard, OnceLock,
         atomic::{AtomicBool, AtomicI64, Ordering},
@@ -29,7 +28,7 @@ struct Bridge {
     class: GlobalRef,
 }
 static BRIDGE: OnceLock<Bridge> = OnceLock::new();
-static CONFIG: OnceLock<[String; 4]> = OnceLock::new();
+static CONFIG: OnceLock<HostConfig> = OnceLock::new();
 static NEXT: AtomicI64 = AtomicI64::new(1);
 type Reply = oneshot::Sender<Result<Value, BridgeError>>;
 static PENDING: Mutex<BTreeMap<i64, Reply>> = Mutex::new(BTreeMap::new());
@@ -38,18 +37,27 @@ static DISCONNECTS: Mutex<Option<Sender<String>>> = Mutex::new(None);
 static NETWORK_LOSS: Mutex<Option<Sender<()>>> = Mutex::new(None);
 static UNAVAILABLE: AtomicBool = AtomicBool::new(false);
 
+/// The build settings that the host passes in (`MainActivity`): empty in a
+/// release APK, and the development hooks read only by a development build
+/// (`cfg(demo)`), as elsewhere.
+struct HostConfig {
+    camera_url: String,
+    release_base: String,
+    demo_screen: String,
+    release_public_key: String,
+}
+
 pub fn config(name: &str) -> Option<String> {
-    let index = match name {
-        "GRKIT_CAMERA_URL" => 0,
-        "GRKIT_RELEASE_BASE" => 1,
-        "GRKIT_DEMO_SCREEN" => 2,
-        "GRKIT_RELEASE_PUBLIC_KEY" => 3,
+    let config = CONFIG.get()?;
+    let value = match name {
+        "GRKIT_CAMERA_URL" if cfg!(demo) => &config.camera_url,
+        "GRKIT_RELEASE_BASE" if cfg!(demo) => &config.release_base,
+        "GRKIT_DEMO_SCREEN" if cfg!(demo) => &config.demo_screen,
+        // The host passes it to a debuggable build only.
+        "GRKIT_RELEASE_PUBLIC_KEY" => &config.release_public_key,
         _ => return None,
     };
-    CONFIG
-        .get()
-        .map(|c| c[index].clone())
-        .filter(|v| !v.is_empty())
+    Some(value.clone()).filter(|v| !v.is_empty())
 }
 
 #[unsafe(no_mangle)]
@@ -62,12 +70,12 @@ pub extern "system" fn Java_studio_techflow_grkit_MainActivity_nativeInitialize(
     public_key: JString,
 ) {
     let result = (|| -> jni::errors::Result<()> {
-        let config = [
-            env.get_string(&camera)?.into(),
-            env.get_string(&release)?.into(),
-            env.get_string(&demo)?.into(),
-            env.get_string(&public_key)?.into(),
-        ];
+        let config = HostConfig {
+            camera_url: env.get_string(&camera)?.into(),
+            release_base: env.get_string(&release)?.into(),
+            demo_screen: env.get_string(&demo)?.into(),
+            release_public_key: env.get_string(&public_key)?.into(),
+        };
         let class = env.find_class("studio/techflow/grkit/CameraBridge")?;
         let bridge = Bridge {
             vm: env.get_java_vm()?,
@@ -140,8 +148,8 @@ impl Drop for RequestGuard {
 enum BridgeError {
     /// No completion within the budget, or the bridge dropped the call.
     NoAnswer,
-    /// The error that the bridge reported: a name that `link_error` knows,
-    /// or what failed.
+    /// The error that the bridge reported: a `LinkError` code, or what
+    /// failed.
     Native(String),
 }
 
@@ -352,15 +360,11 @@ pub async fn end_session(peripheral_id: &str, power_off: bool) -> bool {
     call(
         "endSession",
         json!({"id": peripheral_id, "characteristic": characteristic}),
-        END_SESSION_BUDGET,
+        ANDROID_END_SESSION_BUDGET,
     )
     .await
     .is_ok()
 }
-
-/// A reconnect and one write; a power off gets more time, as the camera
-/// drops the link while it shuts down.
-const END_SESSION_BUDGET: Duration = Duration::from_secs(10);
 
 pub fn load_saved() -> Vec<RememberedCamera> {
     let text = with_env(|env, class| {
@@ -391,61 +395,53 @@ pub fn save_saved(cameras: &[RememberedCamera]) -> Result<(), String> {
         .map(|_| ())
     })
 }
+/// The link error of a bridge failure. The bridge names its errors by
+/// their stable codes (`LinkError::code`). A call without an answer, or a
+/// code this build does not know, is a transport that failed without a more
+/// specific cause.
 fn link_error(error: BridgeError) -> LinkError {
-    let BridgeError::Native(error) = error else {
+    let BridgeError::Native(code) = error else {
         return LinkError::ConnectionLost;
     };
-    match error.as_str() {
-        "NotNearby" => LinkError::NotNearby,
-        "Busy" => LinkError::Busy,
-        "Cancelled" => LinkError::Cancelled,
-        "BluetoothUnavailable" => LinkError::BluetoothUnavailable,
-        "PairingFailed" => LinkError::PairingFailed,
-        "NotPaired" => LinkError::NotPaired,
-        "Disconnected" => LinkError::BleDisconnected,
-        "ConnectFailed" => LinkError::BleConnectFailed,
-        "Timeout" => LinkError::BleTimeout,
-        "Authentication" => LinkError::BleAuthentication,
-        "WifiJoinDenied" => LinkError::WifiJoinDenied,
-        "WifiJoinFailed" => LinkError::WifiJoinFailed,
-        "WifiJoinTimeout" => LinkError::WifiJoinTimeout,
-        "WifiJoinRejected" => LinkError::WifiJoinRejected,
-        _ => LinkError::ConnectionLost,
-    }
+    LinkError::from_code(&code).unwrap_or_else(|| {
+        log::warn!("Unknown bridge error: {code}");
+        LinkError::ConnectionLost
+    })
 }
 /// How a connect attempt ended, told to the Java bridge when it is dropped.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Outcome {
-    /// Dropped before the flow returned: the user cancelled.
-    Cancelled,
+    /// Dropped before the flow returned: cancelled, or out of time.
+    Dropped,
     Failed,
     Succeeded,
 }
-struct Attempt(Outcome);
+struct Attempt {
+    outcome: Outcome,
+    end: super::AttemptEnd,
+}
 impl Drop for Attempt {
     fn drop(&mut self) {
-        let _ = match self.0 {
+        let _ = match self.outcome {
             // Resume the scan the attempt paused.
             Outcome::Succeeded => dispatch(0, "finish", json!({})),
             // A camera the user cancelled is told to close its access point;
             // an attempt that ran out of time leaves it as it is.
-            Outcome::Cancelled if !super::connect_deadline_reached() => dispatch(
+            Outcome::Dropped if !self.end.timed_out() => dispatch(
                 0,
                 "cancel",
                 json!({"teardown": true, "network_type": uuids::NETWORK_TYPE}),
             ),
-            Outcome::Cancelled => dispatch(0, "cancel", json!({})),
-            Outcome::Failed => dispatch(0, "cancel", json!({})),
+            Outcome::Dropped | Outcome::Failed => dispatch(0, "cancel", json!({})),
         };
     }
 }
-type BoxFut<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
-
-/// A connect or a read: connection retries, or a read that waits for the
-/// system pairing prompt.
-const BLE_PAIRING_BUDGET: Duration = Duration::from_secs(240);
-/// Room over a native GATT deadline for the bridge round trip.
-const BLE_BRIDGE_MARGIN: Duration = Duration::from_secs(5);
+use crate::domain::connect_policy::platform::{
+    ANDROID_BLE_BRIDGE_MARGIN as BLE_BRIDGE_MARGIN, ANDROID_BLE_PAIRING_BUDGET,
+    ANDROID_END_SESSION_BUDGET, ANDROID_JOIN_BUDGET, ANDROID_LOCAL_NETWORK_BUDGET,
+    JOIN_PERMISSION_TIMEOUT, JOIN_TIMEOUT, LOCAL_NETWORK_REQUEST_TIMEOUT, REASSOCIATE_SETTLE_MIN,
+    REASSOCIATE_SETTLE_POLL, REASSOCIATE_SETTLE_TIMEOUT,
+};
 
 fn millis(duration: Duration) -> u64 {
     u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
@@ -473,7 +469,7 @@ impl GattPort for AndroidGatt {
     fn connect(&mut self) -> BoxFut<'_, Result<(), LinkError>> {
         let data = self.connect.clone();
         Box::pin(async move {
-            Self::gatt("bleConnect", data, BLE_PAIRING_BUDGET).await?;
+            Self::gatt("bleConnect", data, ANDROID_BLE_PAIRING_BUDGET).await?;
             self.connected = true;
             Ok(())
         })
@@ -483,7 +479,7 @@ impl GattPort for AndroidGatt {
         let read = Self::gatt(
             "bleRead",
             json!({"uuid": characteristic}),
-            BLE_PAIRING_BUDGET,
+            ANDROID_BLE_PAIRING_BUDGET,
         );
         Box::pin(async move {
             let value = read.await?;
@@ -533,16 +529,15 @@ impl GattPort for AndroidGatt {
     }
 }
 
-struct AndroidTransport {
+struct AndroidRadio {
     model_hint: CameraModel,
     /// A fresh advertisement says the camera is on: skip the wake write.
     powered_on: bool,
     /// Bluetooth connect timeout and the timeouts it retries.
     ble_budget: (Duration, u32),
-    package: Option<(CameraStatus, PackageInfo)>,
 }
 
-impl ConnectTransport for AndroidTransport {
+impl Radio for AndroidRadio {
     fn ble_setup(&mut self, peripheral_id: &str) -> BoxFut<'_, Result<BleSetup, LinkError>> {
         let id = peripheral_id.to_owned();
         let model = self.model_hint;
@@ -581,11 +576,19 @@ impl ConnectTransport for AndroidTransport {
         credentials: &WifiCredentials,
         force: bool,
     ) -> BoxFut<'_, Result<Join, LinkError>> {
-        let data =
-            json!({"ssid":credentials.ssid,"passphrase":credentials.passphrase,"force":force});
+        let data = json!({
+            "ssid": credentials.ssid,
+            "passphrase": credentials.passphrase,
+            "force": force,
+            "join_timeout_ms": millis(JOIN_TIMEOUT),
+            "permission_timeout_ms": millis(JOIN_PERMISSION_TIMEOUT),
+            "settle_min_ms": millis(REASSOCIATE_SETTLE_MIN),
+            "settle_poll_ms": millis(REASSOCIATE_SETTLE_POLL),
+            "settle_timeout_ms": millis(REASSOCIATE_SETTLE_TIMEOUT),
+        });
         Box::pin(async move {
             // Permission and network selection each have their own native deadline.
-            match call("join", data, Duration::from_secs(130))
+            match call("join", data, ANDROID_JOIN_BUDGET)
                 .await
                 .map_err(link_error)
             {
@@ -600,34 +603,12 @@ impl ConnectTransport for AndroidTransport {
         Box::pin(network_snapshot())
     }
 
-    fn probe(&mut self, timeout: Duration) -> BoxFut<'_, Probe> {
-        Box::pin(crate::camera_api::service::probe_props(timeout))
-    }
-
-    fn camera_api_answers(&mut self) -> BoxFut<'_, bool> {
-        Box::pin(crate::camera_api::service::camera_api_answers())
-    }
-
-    fn read_version(&mut self, model: CameraModel) -> BoxFut<'_, Result<(), LinkError>> {
-        Box::pin(async move {
-            self.package = Some(crate::camera_api::service::read_package(model).await?);
-            Ok(())
-        })
-    }
-
-    fn pause(&mut self, duration: Duration) -> BoxFut<'_, ()> {
-        Box::pin(nsh_core::prelude::timer(duration))
-    }
-
-    fn clock(&mut self) -> Duration {
-        super::link_support::foreground_clock()
-    }
-
     fn local_network_access(&mut self) -> BoxFut<'_, LocalNetworkAccess> {
-        Box::pin(async {
+        let data = json!({"request_ms": millis(LOCAL_NETWORK_REQUEST_TIMEOUT)});
+        Box::pin(async move {
             // The native request bounds the system dialog itself; a failed
             // check cannot tell.
-            match call("localNetwork", json!({}), Duration::from_secs(65)).await {
+            match call("localNetwork", data, ANDROID_LOCAL_NETWORK_BUDGET).await {
                 Ok(value) if value == "granted" => LocalNetworkAccess::Granted,
                 Ok(value) if value == "denied" => LocalNetworkAccess::Denied,
                 _ => LocalNetworkAccess::Unknown,
@@ -641,35 +622,24 @@ pub async fn connect_camera(
     model: CameraModel,
     options: ConnectOptions,
     on_step: &mut dyn FnMut(ConnectStep),
-) -> Result<super::Connected, LinkError> {
-    let mut attempt = Attempt(Outcome::Cancelled);
-    let mut transport = AndroidTransport {
+    end: super::AttemptEnd,
+) -> Result<ConnectReport, LinkError> {
+    let mut attempt = Attempt {
+        outcome: Outcome::Dropped,
+        end,
+    };
+    let mut transport = ServiceTransport(AndroidRadio {
         model_hint: model,
         powered_on: options.advertised_powered_on,
         ble_budget: options.ble_connect_budget(),
-        package: None,
+    });
+    let result = run_connect(&mut transport, id, options, on_step).await;
+    attempt.outcome = if result.is_ok() {
+        Outcome::Succeeded
+    } else {
+        Outcome::Failed
     };
-    let result = run_connect(&mut transport, id, options, on_step)
-        .await
-        .and_then(|report| {
-            let package = transport.package.take().ok_or(LinkError::ConnectionLost)?;
-            Ok((report, package))
-        });
-    attempt.0 = Outcome::Failed;
-    let (report, (status, package)) = result?;
-    let remembered = RememberedCamera::new(
-        report.setup.peripheral_id.clone(),
-        status.camera.model,
-        report.setup.credentials.ssid.clone(),
-    )
-    .with_device_id(status.device_id.clone());
-    attempt.0 = Outcome::Succeeded;
-    Ok(super::Connected {
-        status,
-        package,
-        remembered,
-        report: Some(report),
-    })
+    result
 }
 
 /// Open this app's details page in Android settings.

@@ -32,7 +32,8 @@ response, so preparation and upload show an indeterminate state.
 - Only journal `none` plus an exact installed target version means success.
   Journal disappearance at the baseline version reports an unconfirmed operation.
 - Reopening the app and reconnecting resumes the saved intent for that camera.
-  Recovery records are kept on uncertain failures. Unknown pending journals from
+  Recovery records are kept on uncertain failures. Forgetting the camera in
+  Settings keeps its intent too (`PhoneRecords::forget`). Unknown pending journals from
   another client require completion or cancellation on the camera first.
 - Preparation can be cancelled immediately. Once PUT starts, cancellation waits
   for it to settle, sends `DELETE /v1/update`, and reads the journal back. It does

@@ -1,19 +1,27 @@
-//! The alerts of the app: the ones the store asks for (`store::Alert`), and
-//! the question before an update stops.
+//! What the store tells the person, worded here: the alerts
+//! (`store::Alert`), the notices at the bottom of the screen
+//! (`store::Notice`), the modal of a task (`store::HudTask`), and the
+//! question before an update stops.
 
 use nsh_base::alert_dialog;
 use nsh_core::prelude::*;
 
 use crate::domain::{LookError, recipes::RecipeError};
-use crate::store::{Alert, AlertRequest, AppState};
+use crate::store::{Alert, AlertRequest, AppState, HudState, HudTask, Notice, Tab};
 use crate::strings::tr;
 
-/// Show each alert that the store asks for, for as long as the app runs.
-/// Alerts that come while one shows wait for none: each has its dialog.
-pub fn present_alerts(app: AppState) {
+/// Show each alert and notice that the store asks for, for as long as the
+/// app runs. Alerts that come while one shows wait for none: each has its
+/// dialog.
+pub fn present_alerts(app: AppState, toasts: crate::ui::Toasts) {
     spawn(async move {
         while let Some(request) = app.next_alert().await {
             spawn(present(app, request));
+        }
+    });
+    spawn(async move {
+        while let Some(notice) = app.next_notice().await {
+            show_notice(app, toasts, notice);
         }
     });
 }
@@ -22,14 +30,18 @@ async fn present(app: AppState, request: AlertRequest) {
     let AlertRequest { alert, closed } = request;
     let (title, body, ok) = words(app, &alert);
     let mut dialog = alert_dialog().title(title).description(body);
-    dialog = if alert == Alert::ManualRestart {
-        dialog.action("ok", ok)
-    } else {
-        dialog.cancel("ok", ok)
+    dialog = match alert {
+        Alert::ManualRestart => dialog.action("ok", ok),
+        // A question: its action confirms.
+        Alert::ShareRights => dialog
+            .cancel("cancel", tr("looks.cancel", &[]))
+            .action("ok", ok),
+        _ => dialog.cancel("ok", ok),
     };
-    let _ = dialog.show().await;
+    let answer = dialog.show().await;
+    let chose = matches!(answer, Ok(a) if a.action.as_deref() == Some("ok"));
     if let Some(closed) = closed {
-        let _ = closed.send(());
+        let _ = closed.send(chose);
     }
 }
 
@@ -81,15 +93,108 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
             };
             (tr(title, &[]), body, tr("looks.ok", &[]))
         }
+        Alert::Setting(error) => {
+            let (_, body) = error.keys();
+            let body = match error.detail() {
+                Some(detail) => format!("{} {detail}", tr(body, &[])),
+                None => tr(body, &[]),
+            };
+            (tr("grkit.save_failed", &[]), body, tr("looks.ok", &[]))
+        }
         Alert::Share(error) => {
             let (title, body) = error.keys();
             (tr(title, &[]), tr(body, &[]), tr("looks.ok", &[]))
         }
+        Alert::ShareRights => (
+            tr("share.rights_title", &[]),
+            tr("share.rights_body", &[]),
+            tr("share.rights_confirm", &[]),
+        ),
         Alert::ManualRestart => (
             tr("restart.title", &[]),
             tr("restart.manual_body", &[]),
             tr("update.ok", &[]),
         ),
+    }
+}
+
+/// Show a notice, with Undo after a recipe applied.
+fn show_notice(app: AppState, toasts: crate::ui::Toasts, notice: Notice) {
+    let list = |names: &[String], separator: &str| names.join(&tr(separator, &[]));
+    let text = match &notice {
+        Notice::LinkLost => tr("cam.lost_title", &[]),
+        Notice::ChangeLost => tr("looks.lost_toast", &[]),
+        Notice::LookApplied { name } => tr("looks.applied", &[("name", name)]),
+        Notice::RecipeApplied { name, skipped } => {
+            let message = if skipped.is_empty() {
+                tr("recipes.applied", &[("name", name)])
+            } else {
+                tr(
+                    "recipes.applied_partial",
+                    &[
+                        ("name", name),
+                        ("modules", &list(skipped, "recipes.list_separator")),
+                    ],
+                )
+            };
+            toasts.show_action(message, tr("recipes.undo", &[]), move || app.undo_recipe());
+            return;
+        }
+        Notice::RecipeUndoing => tr("recipes.undoing", &[]),
+        Notice::RecipeUndone => tr("recipes.undone", &[]),
+        Notice::RecipeAdded { name } => tr("recipes.added", &[("name", name)]),
+        Notice::ShareAdded { name, restart } => tr(
+            if *restart {
+                "share.added_restart"
+            } else {
+                "share.added"
+            },
+            &[("name", name)],
+        ),
+        Notice::LinkCopied => tr("share.copied", &[]),
+        Notice::PhoneSaved { name, new } => tr(
+            if *new {
+                "phone.saved"
+            } else {
+                "phone.already_saved"
+            },
+            &[("name", name)],
+        ),
+        Notice::PhoneSaveFailed => tr("phone.save_failed", &[]),
+        Notice::PhoneDeleteFailed => tr("phone.delete_failed", &[]),
+        Notice::PhoneNameInvalid => tr("phone.name_invalid", &[]),
+        Notice::FeatureOff(tab) => tr(
+            if *tab == Tab::Recipes {
+                "modules.recipes_off"
+            } else {
+                "modules.looks_off"
+            },
+            &[],
+        ),
+        Notice::FirmwareWrong(firmware) => tr(firmware.wrong_key(), &[]),
+        Notice::UnlockFailed { names } => tr(
+            "looks.unlock_failed",
+            &[("names", &list(names, "looks.use_separator"))],
+        ),
+        Notice::PictureFailed => tr("grkit.picture_failed", &[]),
+        Notice::PictureFormat => tr("grkit.picture_format", &[]),
+        Notice::Restarting => tr("restart.running_title", &[]),
+        Notice::Updated { version } => tr("update.updated_toast", &[("version", version)]),
+    };
+    toasts.show(text);
+}
+
+/// The modal of the task that holds the app, worded.
+pub fn hud_words(hud: HudState) -> crate::ui::Hud {
+    let title = match &hud.task {
+        HudTask::PreparingShare => tr("share.preparing", &[]),
+        HudTask::OpeningShare => tr("share.opening", &[]),
+        HudTask::Importing { name } => tr("looks.import_progress_title", &[("name", name)]),
+    };
+    crate::ui::Hud {
+        title,
+        progress: hud.progress,
+        cancel: hud.cancel.map(|cancel| (tr("looks.cancel", &[]), cancel)),
     }
 }
 

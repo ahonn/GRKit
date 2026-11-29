@@ -1,4 +1,4 @@
-//! The camera snapshot: each saved camera's last list of Looks and of
+//! The camera snapshot (a phone record): each saved camera's last list of Looks and of
 //! recipes, as the camera sent them, so the Film Looks and Recipes tabs show
 //! them while no camera is connected. A connection replaces them whole; they
 //! are read-only.
@@ -12,6 +12,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
+
+use super::write_atomic;
 
 /// What a snapshot keeps of a camera.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,7 +39,8 @@ pub fn root(data_dir: &Path) -> PathBuf {
 }
 
 /// The directory of a camera: its peripheral ID, with only letters, digits,
-/// and dashes.
+/// and dashes. A directory that names the camera in another case (an ID
+/// saved before IDs were upper case) is renamed to it.
 fn camera_dir(root: &Path, camera: &str) -> PathBuf {
     let name: String = camera
         .chars()
@@ -49,7 +52,19 @@ fn camera_dir(root: &Path, camera: &str) -> PathBuf {
             }
         })
         .collect();
-    root.join(name)
+    let dir = root.join(&name);
+    if !dir.exists()
+        && let Ok(entries) = fs::read_dir(root)
+        && let Some(other) = entries.flatten().find(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .eq_ignore_ascii_case(&name)
+        })
+    {
+        let _ = fs::rename(other.path(), &dir);
+    }
+    dir
 }
 
 fn file(kind: Kind) -> &'static str {
@@ -62,11 +77,7 @@ fn file(kind: Kind) -> &'static str {
 /// Save the answer `body` of `kind` for `camera`.
 pub fn write(root: &Path, camera: &str, kind: Kind, body: &[u8], now: u64) -> Result<()> {
     let dir = camera_dir(root, camera);
-    fs::create_dir_all(&dir)?;
-    let path = dir.join(file(kind));
-    let temporary = dir.join(format!(".{}.tmp", file(kind)));
-    fs::write(&temporary, body)?;
-    fs::rename(&temporary, &path)?;
+    write_atomic(&dir.join(file(kind)), body)?;
     fs::write(dir.join("saved"), now.to_string())?;
     Ok(())
 }
@@ -108,6 +119,10 @@ mod tests {
         assert!(camera_dir(&root, camera).starts_with(&root));
         remove(&root, camera);
         assert_eq!(read(&root, camera), Saved::default());
+        // A directory in another case is the same camera's.
+        write(&root, "ab-cd", Kind::Looks, b"[3]", 7).unwrap();
+        assert_eq!(read(&root, "AB-CD").looks.as_deref(), Some(&b"[3]"[..]));
+        assert!(root.join("AB-CD").exists());
         let _ = fs::remove_dir_all(&root);
     }
 }

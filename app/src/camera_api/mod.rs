@@ -1,11 +1,11 @@
-//! What the store reads and writes outside its own memory: the camera's
-//! service, the release site, and what the phone keeps about cameras.
+//! What the store reads and writes on the camera's service and the release
+//! site. What the phone keeps is `records::PhoneRecords`.
 //!
 //! [`CameraApi`] is the one way in. [`HttpCamera`] talks to a real camera
-//! over Wi-Fi and keeps its records on the phone; the demo camera
+//! over Wi-Fi; the demo camera
 //! (`dev::FakeCamera`) answers the same requests from memory, so the store
-//! has one flow for both. The Bluetooth and Wi-Fi link to a camera is not
-//! part of it: the store drives that through `platform`.
+//! has one flow for both. Finding, reaching and letting go of a camera is
+//! the link's (`link::CameraLink`).
 //!
 //! The modules under it are the HTTP clients that [`HttpCamera`] hands each
 //! request to: one module for each resource of the camera service, which
@@ -26,20 +26,21 @@ mod site;
 mod transport;
 mod update;
 
-use std::{future::Future, pin::Pin, rc::Rc};
+use std::rc::Rc;
 
 use grkit_core::release_index::{IndexPreset, ModuleInfo, VersionNotes};
 
 pub use http::HttpCamera;
-pub use modules::{ModuleAccess, ModuleCache};
+pub use modules::ModuleAccess;
 pub use release::DownloadError;
 pub use site::SiteError;
-pub(crate) use transport::{camera_http_base, camera_request, has_dev_camera_url};
+#[cfg(demo)]
+pub(crate) use transport::has_dev_camera_url;
+pub(crate) use transport::{camera_http_base, camera_request};
 
 use crate::domain::{
     CameraModel, CameraStatus, Catalog, CatalogLook, LinkError, LookError, LooksSnapshot,
-    PackageInfo, PackageResponse, ReleaseProblem, RememberedCamera, ServiceError, UpdateError,
-    UpdateIntent, UpdateSnapshot,
+    PackageInfo, PackageResponse, ReleaseProblem, ServiceError, UpdateError, UpdateSnapshot,
     camera_settings::{CameraSettings, SettingChange},
     looks::LookChange,
     modules::{CatalogAnswer, ModuleAnswer, ModuleCatalog, ModuleChange, ModulesState},
@@ -48,10 +49,10 @@ use crate::domain::{
 
 /// An answer that comes later. It owns what it needs, so a task can await
 /// it after the call that made it returns.
-pub type Fut<T> = Pin<Box<dyn Future<Output = T>>>;
+pub type Fut<T> = crate::domain::BoxFut<'static, T>;
 
 /// What the camera answered, with the body it was read from: the store
-/// keeps the body as the camera snapshot (`domain::camera_snapshot`).
+/// keeps the body as the camera snapshot (`records::snapshot`).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fetched<T> {
     pub value: T,
@@ -97,17 +98,10 @@ pub trait ReleasePackage {
     ) -> Fut<Result<Vec<u8>, DownloadError>>;
 }
 
-/// The camera, the release site and the phone's records, as the store uses
-/// them. Each method mirrors one request of the camera service or the site;
+/// The camera and the release site, as the store uses them. Each method
+/// mirrors one request of the camera service or the site;
 /// a change names the camera start (`boot_id`) that the phone read.
 pub trait CameraApi {
-    /// The model of a camera that the app reaches without Bluetooth or
-    /// Wi-Fi (the demo camera): the store steps through a connect and a
-    /// restart of it on a timer. `None` for a real camera.
-    fn simulated(&self) -> Option<CameraModel> {
-        None
-    }
-
     // The session.
 
     /// The camera and its GRKit, as a connect reads them.
@@ -115,9 +109,6 @@ pub trait CameraApi {
         &self,
         fallback: CameraModel,
     ) -> Fut<Result<(CameraStatus, PackageInfo), LinkError>>;
-    /// Close the camera's access point, or turn the camera off. Whether
-    /// the camera took it.
-    fn finish(&self, power_off: bool) -> Fut<bool>;
 
     // Film Looks.
 
@@ -129,7 +120,7 @@ pub trait CameraApi {
     fn look_catalog(
         &self,
         model: CameraModel,
-        firmware: &str,
+        firmware: Option<&str>,
     ) -> Fut<Result<(String, Catalog), CatalogProblem>>;
     fn catalog_file(&self, target: &str, look: &CatalogLook) -> Fut<Result<Vec<u8>, SiteError>>;
     /// The preview table of an official Look.
@@ -174,12 +165,6 @@ pub trait CameraApi {
         boot_id: &str,
         change: ModuleChange,
     ) -> Fut<Result<ModuleAnswer, ServiceError>>;
-    /// The phone's copy of the module catalog, icons and state of one
-    /// camera in one language.
-    fn module_cache(&self, camera: &str, language: &str) -> Option<ModuleCache>;
-    /// The module changes that wait for the next update of a camera.
-    fn module_draft(&self, camera: &str) -> crate::domain::modules::ModuleDraft;
-    fn save_module_draft(&self, camera: &str, draft: &crate::domain::modules::ModuleDraft);
 
     // GRKit settings.
 
@@ -204,7 +189,7 @@ pub trait CameraApi {
     fn latest_release(
         &self,
         model: CameraModel,
-        firmware: &str,
+        firmware: Option<&str>,
     ) -> Fut<Result<ReleaseOffer, ReleaseProblem>>;
     /// The camera's update journal and package.
     fn update_snapshot(&self) -> Fut<Result<UpdateSnapshot, UpdateError>>;
@@ -218,17 +203,4 @@ pub trait CameraApi {
     fn stage_update(&self, body: Vec<u8>, boot_id: &str) -> Fut<Result<(), UpdateError>>;
     /// Cancel the update that waits on the card.
     fn cancel_update(&self, boot_id: &str) -> Fut<Result<(), UpdateError>>;
-
-    // What the phone keeps.
-
-    /// The update this phone sent and has not seen end.
-    fn intent(&self) -> Option<UpdateIntent>;
-    fn save_intent(&self, intent: &UpdateIntent) -> Result<(), UpdateError>;
-    fn clear_intent(&self);
-    /// The GRKit version this phone last saw on a camera.
-    fn seen_version(&self, camera: &str) -> Option<String>;
-    fn save_seen_version(&self, camera: &str, version: &str);
-    /// The saved cameras, the most recent first.
-    fn saved_cameras(&self) -> Vec<RememberedCamera>;
-    fn save_cameras(&self, cameras: &[RememberedCamera]) -> Result<(), String>;
 }

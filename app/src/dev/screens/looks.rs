@@ -246,7 +246,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             let app = seed.app;
             seed.looks();
             app.seed_status(None);
-            app.alert_look_error(LookError::ConnectionLost);
+            app.change_failed(crate::store::Alert::Look(LookError::ConnectionLost));
         },
     },
     // L20 — a restart for changed Looks, on the Looks tab: without the
@@ -266,7 +266,9 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             let app = seed.app;
             seed.look_restart();
             app.seed_look_restart(false, true);
-            app.set_sheet(Some(Sheet::Connecting { step: 1 }));
+            app.set_sheet(Some(Sheet::Connecting {
+                step: crate::domain::ConnectStep::Wifi,
+            }));
         },
     },
     // L22 — that connect failed.

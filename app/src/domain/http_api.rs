@@ -1,4 +1,4 @@
-//! Parse camera HTTP props/package JSON and decide readiness retries.
+//! Parse camera HTTP props/package JSON and classify readiness answers.
 //!
 //! The props have the shapes of the wire contract
 //! (`grkit_protocol::props`); the package matches `grkit-serve`
@@ -8,14 +8,12 @@ pub use grkit_protocol::props::{PropsCamera, PropsResponse};
 use serde::Deserialize;
 
 use super::PackageInfo;
-use super::camera::{Camera, CameraModel, ConnectionState};
+use super::camera::{Camera, CameraModel};
+use super::connect_flow::Probe;
 use super::link::LinkError;
 
 /// Base URL of the GRKit service on the camera access point.
 pub const CAMERA_HTTP_BASE: &str = "http://192.168.0.1:8080";
-
-/// How long to keep polling `/v1/props` after joining Wi-Fi.
-pub const STATUS_POLL_BUDGET_MS: u64 = 30_000;
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct PackageCamera {
@@ -50,34 +48,34 @@ pub fn should_retry_status(status_code: u16) -> bool {
     matches!(status_code, 409 | 503)
 }
 
-/// Outcome of one `/v1/props` attempt (for the poll loop).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum StatusAttempt {
-    /// Parsed a successful props body.
-    Ready,
-    /// HTTP 503 or 409: the card is not ready yet; retry.
-    CardNotReady,
-    /// Could not reach the service (connection refused, no route, etc.); retry.
-    Unreachable,
-    /// Non-retryable failure (bad JSON, unexpected HTTP status).
-    Fatal(LinkError),
-}
-
-/// Classify an HTTP response to `/v1/props` (not transport failures).
-pub fn classify_props_response(status_code: u16, body: &str) -> StatusAttempt {
-    if should_retry_status(status_code) {
-        return StatusAttempt::CardNotReady;
+/// Classify an answer to `GET /v1/props`, the one readiness check: the
+/// connect's polls, the silent connect and the iOS check inside a join.
+/// A transport failure is [`Probe::Failed`] before it gets here.
+pub fn classify_props(status: u16, body: &str) -> Probe {
+    if should_retry_status(status) {
+        return Probe::CardNotReady;
     }
-    if !(200..300).contains(&status_code) {
-        return StatusAttempt::Fatal(LinkError::Http(format!("props HTTP {status_code}")));
+    if non_camera_answer(status, body) {
+        return Probe::NotCamera;
+    }
+    if !(200..300).contains(&status) {
+        return Probe::Failed;
     }
     match parse_props(body) {
-        Ok(_) => StatusAttempt::Ready,
-        Err(err) => StatusAttempt::Fatal(LinkError::Http(format!(
-            "props body ({} bytes): {err}",
+        Ok(_) => Probe::Reachable,
+        Err(error) => Probe::Fatal(LinkError::Http(format!(
+            "props body ({} bytes): {error}",
             body.len()
         ))),
     }
+}
+
+/// Whether an HTTP answer is something other than camera JSON: an HTML
+/// router page or another non-JSON body under 500.
+fn non_camera_answer(status: u16, body: &str) -> bool {
+    status < 500
+        && !body.trim().is_empty()
+        && !serde_json::from_str::<serde_json::Value>(body).is_ok_and(|v| v.is_object())
 }
 
 /// Whether the camera's own `/v1/props` says it is in `bleStartup`, the mode
@@ -92,15 +90,6 @@ pub fn in_ble_startup(native_props: &str) -> bool {
                 .map(|m| m == "bleStartup")
         })
         .unwrap_or(false)
-}
-
-/// Which error to surface when the props poll budget runs out.
-pub fn status_poll_timeout_error(last_was_503: bool) -> LinkError {
-    if last_was_503 {
-        LinkError::CardNotReady
-    } else {
-        LinkError::NeedsGrkit
-    }
 }
 
 /// Compare dotted numeric versions (`1.7.0`). Non-numeric parts sort as 0.
@@ -138,13 +127,11 @@ pub fn installed_to_models(
         .unwrap_or(fallback_model);
     let firmware = camera
         .and_then(|c| c.firmware_version.clone())
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "—".into());
+        .filter(|s| !s.is_empty());
     let camera = Camera {
         model,
         firmware: firmware.clone(),
         installed_version: installed.clone(),
-        connection: ConnectionState::Connected,
     };
     let info = PackageInfo {
         installed,
@@ -193,13 +180,6 @@ pub(crate) fn model_from_name(name: &str) -> Option<CameraModel> {
     }
 }
 
-/// Next delay before another props poll (ms), capped for the 30s budget.
-pub fn status_backoff_ms(attempt: u32) -> u64 {
-    let base = 600u64;
-    let delay = base.saturating_mul(1u64 << attempt.min(4));
-    delay.min(3_000)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -240,8 +220,8 @@ mod tests {
     #[test]
     fn parse_failure_is_fatal_not_retry() {
         let body = r#"{"bootId":1}"#;
-        match classify_props_response(200, body) {
-            StatusAttempt::Fatal(LinkError::Http(msg)) => {
+        match classify_props(200, body) {
+            Probe::Fatal(LinkError::Http(msg)) => {
                 assert!(msg.contains("props body"));
                 assert!(msg.contains(&format!("{} bytes", body.len())));
             }
@@ -252,41 +232,41 @@ mod tests {
     #[test]
     fn classifies_503_as_retry_card() {
         assert_eq!(
-            classify_props_response(
+            classify_props(
                 503,
                 r#"{"type":"about:blank","title":"Service Unavailable","status":503,"code":"card_unavailable","detail":"The card is not ready."}"#
             ),
-            StatusAttempt::CardNotReady
+            Probe::CardNotReady
         );
     }
 
     #[test]
     fn classifies_a_changed_card_context_as_retry() {
         assert_eq!(
-            classify_props_response(
+            classify_props(
                 409,
                 r#"{"type":"about:blank","title":"Conflict","status":409,"code":"context_changed","detail":"The card changed while reading properties."}"#
             ),
-            StatusAttempt::CardNotReady
+            Probe::CardNotReady
         );
     }
 
     #[test]
     fn classifies_ok_props_as_ready() {
-        assert_eq!(
-            classify_props_response(200, PROPS_READY),
-            StatusAttempt::Ready
-        );
+        assert_eq!(classify_props(200, PROPS_READY), Probe::Reachable);
     }
 
     #[test]
-    fn timeout_all_unreachable_needs_grkit() {
-        assert_eq!(status_poll_timeout_error(false), LinkError::NeedsGrkit);
-    }
-
-    #[test]
-    fn timeout_last_503_is_card_not_ready() {
-        assert_eq!(status_poll_timeout_error(true), LinkError::CardNotReady);
+    fn router_pages_are_not_camera_answers() {
+        assert!(non_camera_answer(404, "<html>Not Found</html>"));
+        assert!(non_camera_answer(200, "<html>login</html>"));
+        assert!(!non_camera_answer(404, r#"{"errCode":404}"#));
+        assert!(!non_camera_answer(502, "<html>bad gateway</html>"));
+        assert!(!non_camera_answer(404, ""));
+        // A router page is not a camera, and an error the service gives in
+        // JSON is retried.
+        assert_eq!(classify_props(200, "<html>login</html>"), Probe::NotCamera);
+        assert_eq!(classify_props(404, r#"{"errCode":404}"#), Probe::Failed);
     }
 
     #[test]
@@ -295,7 +275,7 @@ mod tests {
         let (cam, pkg) = package_to_models(&p, CameraModel::Gr3).unwrap();
         assert_eq!(cam.model, CameraModel::Gr3);
         assert_eq!(pkg.installed, "1.7.0");
-        assert_eq!(cam.firmware, "2.21");
+        assert_eq!(cam.firmware.as_deref(), Some("2.21"));
     }
 
     #[test]
@@ -304,8 +284,8 @@ mod tests {
         let (cam, pkg) = package_to_models(&p, CameraModel::Gr4).unwrap();
         assert_eq!(cam.model, CameraModel::Gr4);
         assert_eq!(pkg.installed, "1.7.0");
-        assert_eq!(cam.firmware, "—");
-        assert_eq!(pkg.firmware, "—");
+        assert_eq!(cam.firmware, None);
+        assert_eq!(pkg.firmware, None);
     }
 
     #[test]
@@ -337,7 +317,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(pkg.installed, "1.7.0");
-        assert_eq!(cam.firmware, "2.21");
+        assert_eq!(cam.firmware.as_deref(), Some("2.21"));
         assert_eq!(json!(props.storage.as_ref().unwrap().state), json!("ready"));
     }
 
@@ -354,12 +334,5 @@ mod tests {
         assert!(version_at_least("1.7.0", "1.7.0"));
         assert!(version_at_least("1.7.1", "1.7.0"));
         assert!(!version_at_least("1.6.9", "1.7.0"));
-    }
-
-    #[test]
-    fn backoff_grows() {
-        assert_eq!(status_backoff_ms(0), 600);
-        assert!(status_backoff_ms(3) >= status_backoff_ms(1));
-        assert_eq!(status_backoff_ms(10), 3_000);
     }
 }

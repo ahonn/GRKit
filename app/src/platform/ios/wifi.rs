@@ -22,24 +22,13 @@ use objc2_network_extension::{
 };
 use objc2_ui_kit::{UIColor, UIImage, UIImageRenderingMode};
 
+use crate::domain::connect_policy::platform::{
+    ASK_AUTHORIZATION_LIMIT, JOIN_DEADLINE_POLL, JOIN_HTTP_PROBE_INTERVAL, JOIN_TIMEOUT,
+    REASSOCIATE_SETTLE_MIN, REASSOCIATE_SETTLE_POLL, REASSOCIATE_SETTLE_TIMEOUT,
+};
 use crate::domain::connect_policy::{CAMERA_AP_PREFIX, NetworkSnapshot};
 use crate::domain::{Join, LinkError, WifiCredentials};
 use crate::platform::link_support;
-
-/// Hard ceiling for one native join, in foreground time. Normal joins
-/// finish in 5 to 15 s; past this the system call is wedged.
-const JOIN_TIMEOUT: Duration = Duration::from_secs(30);
-const JOIN_DEADLINE_POLL: Duration = Duration::from_millis(250);
-const JOIN_HTTP_PROBE_INTERVAL: Duration = Duration::from_millis(600);
-/// The accessory picker gives up after this long and fails the join.
-const ASK_AUTHORIZATION_LIMIT: Duration = Duration::from_secs(120);
-/// After a forced removal, the old association needs time to detach before
-/// a same-SSID join can redo the handshake instead of reusing it.
-const REASSOCIATE_SETTLE_POLL: Duration = Duration::from_millis(500);
-const REASSOCIATE_SETTLE_TIMEOUT: Duration = Duration::from_secs(3);
-/// The interface cannot show association while the default route is
-/// elsewhere, so the removal always gets this floor first.
-const REASSOCIATE_SETTLE_MIN: Duration = Duration::from_secs(1);
 
 struct PendingJoin {
     id: u64,
@@ -146,17 +135,20 @@ async fn wait_join(
     is_joining: impl Fn() -> bool,
 ) -> Result<(), LinkError> {
     let deadline = async {
-        let mut foreground = Duration::ZERO;
+        // Foreground time while the join runs: consent and suspension behind
+        // system dialogs do not count.
+        let mut counted = Duration::ZERO;
+        let mut last = link_support::foreground_clock();
         loop {
-            let active = lifecycle() == Lifecycle::Active;
             timer(JOIN_DEADLINE_POLL).await;
-            // Exclude consent time and suspension behind system dialogs.
-            if is_joining() && active && lifecycle() == Lifecycle::Active {
-                foreground += JOIN_DEADLINE_POLL;
-                if foreground >= JOIN_TIMEOUT {
+            let now = link_support::foreground_clock();
+            if is_joining() {
+                counted += now - last;
+                if counted >= JOIN_TIMEOUT {
                     return Err(LinkError::WifiJoinTimeout);
                 }
             }
+            last = now;
         }
     };
     let http_proof = async {
@@ -536,8 +528,10 @@ fn ios_major() -> u32 {
 
 /// Forced reassociation: forget the saved camera network, then wait until
 /// the old association has detached, so the join that follows redoes the
-/// handshake instead of resolving at once on the current network. False when
-/// the interface still looks attached at the end of the settle window.
+/// handshake instead of resolving at once on the current network. The
+/// interface cannot show association while the default route is elsewhere,
+/// so the removal always gets the settle floor first. False when the
+/// interface still looks attached at the end of the settle window.
 async fn reassociate_settled(ssid: &str) -> bool {
     app_info!("Wi-Fi reassociate start");
     remove_configuration(ssid);

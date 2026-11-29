@@ -10,8 +10,9 @@ use crate::ui::ty::text;
 
 use grkit_core::{color::Encoding, cover::Cover, fit::Grade};
 
-use crate::domain::{Look, LookSource, looks::NAME_MAX};
-use crate::store::{AppState, ImportDraft, LookAction, Route};
+use crate::domain::looks::{MoveOff, NAME_MAX, Removal, RemovalPlace};
+use crate::domain::{Look, LookSource};
+use crate::store::{AppState, ImportDraft, LookAction, Route, SaveTarget, ShareTarget};
 use crate::strings::tr;
 use crate::ui::{
     ButtonKind, ButtonSize, ChipTone, ListRow, SECTION_RADIUS, button, chip, cover_thumb,
@@ -54,7 +55,7 @@ pub fn look_page(app: AppState, id: String, on_dismiss: impl Fn() + 'static) -> 
             let share_id = id.clone();
             crate::pages::recipe_pages::share_header_item(
                 app,
-                format!("look:{id}"),
+                ShareTarget::Look(id),
                 true,
                 move || app.share_look(share_id.clone()),
             )
@@ -67,7 +68,7 @@ pub fn look_page(app: AppState, id: String, on_dismiss: impl Fn() + 'static) -> 
             let share_id = id.clone();
             crate::pages::recipe_pages::share_header_button(
                 app,
-                format!("look:{id}"),
+                ShareTarget::Look(id),
                 true,
                 move || app.share_look(share_id.clone()),
             )
@@ -136,7 +137,7 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
             ButtonSize::Large,
             move || app.save_camera_look(id.clone()),
         )
-        .loading(app.phone_saving(&format!("phone:look:{}", look.id)))
+        .loading(app.phone_saving(&SaveTarget::Look(look.id.clone())))
     });
 
     let mut header = detail_header(look.name.clone())
@@ -302,12 +303,12 @@ fn name_cover_rows(app: AppState, look: &Look, editable: bool) -> Vec<ListRow> {
 /// Ask before a Look leaves the camera when a recipe uses it or it is the
 /// Look in use; else move it at once.
 pub(crate) fn confirm_move_to_card(app: AppState, look: Look) {
-    if look.used_by == 0 && !look.selected {
+    let MoveOff::Ask { used, active_off } = look.move_off() else {
         app.move_look(look.id, true, false);
         return;
-    }
+    };
     spawn(async move {
-        let body = if look.used_by != 0 {
+        let body = if used {
             move_blocked_body(&look)
         } else {
             tr("looks.move_active_body", &[])
@@ -320,7 +321,7 @@ pub(crate) fn confirm_move_to_card(app: AppState, look: Look) {
             .show()
             .await;
         if matches!(answer, Ok(r) if r.action.as_deref() == Some("move")) {
-            app.move_look(look.id.clone(), true, look.selected);
+            app.move_look(look.id.clone(), true, active_off);
         }
     });
 }
@@ -350,8 +351,14 @@ fn move_blocked_body(look: &Look) -> String {
 /// Ask before deleting. A Look that recipes use cannot be deleted; the Look
 /// in use is deleted with the camera switching to Off.
 pub fn confirm_delete(app: AppState, look: Look) {
+    let removal = app.look_removal(&look);
     spawn(async move {
-        if look.used_by != 0 {
+        let Removal::Delete {
+            from,
+            active_off,
+            phone_copy,
+        } = removal
+        else {
             let _ = alert_dialog()
                 .title(tr("looks.cannot_delete_title", &[("name", &look.name)]))
                 .description(delete_blocked_body(&look))
@@ -359,26 +366,25 @@ pub fn confirm_delete(app: AppState, look: Look) {
                 .show()
                 .await;
             return;
-        }
-        // A Look on the card only leaves the card; any other leaves the camera.
-        let mut body = if look.selected {
-            tr("looks.delete_active_body", &[])
-        } else if look.stored {
-            tr("looks.delete_body", &[])
-        } else {
-            tr("looks.delete_camera_body", &[])
         };
-        let custom = crate::domain::share::is_imported(&look.id);
-        let saved = custom && app.phone_item_of_look(&look).is_some();
-        if saved {
-            body = format!("{body}{}", tr("phone.copy_stays", &[]));
-        } else if custom {
-            body = format!("{body}{}", tr("phone.not_saved", &[]));
+        // A Look on the card only leaves the card; any other leaves the camera.
+        let mut body = tr(
+            match from {
+                RemovalPlace::InUse => "looks.delete_active_body",
+                RemovalPlace::Card => "looks.delete_body",
+                RemovalPlace::Camera => "looks.delete_camera_body",
+            },
+            &[],
+        );
+        match phone_copy {
+            Some(true) => body.push_str(&tr("phone.copy_stays", &[])),
+            Some(false) => body.push_str(&tr("phone.not_saved", &[])),
+            None => {}
         }
         let mut dialog = alert_dialog()
             .title(tr("looks.delete_title", &[("name", &look.name)]))
             .description(body);
-        if custom && !saved {
+        if phone_copy == Some(false) {
             dialog = dialog.action("save", tr("phone.save_and_delete", &[]));
         }
         let answer = dialog
@@ -387,13 +393,8 @@ pub fn confirm_delete(app: AppState, look: Look) {
             .show()
             .await;
         match answer.ok().and_then(|r| r.action).as_deref() {
-            Some("delete") => app.delete_look(look.id.clone(), look.selected),
-            Some("save") => {
-                let (id, selected) = (look.id.clone(), look.selected);
-                app.save_camera_look_then(look.id.clone(), move |app| {
-                    app.delete_look(id, selected)
-                });
-            }
+            Some("delete") => app.delete_look(look.id.clone(), active_off),
+            Some("save") => app.save_then_delete_look(look.id.clone(), active_off),
             _ => {}
         }
     });
@@ -676,7 +677,7 @@ fn choose_input(app: AppState) {
 /// phone.
 fn import_result(app: AppState, draft: ImportDraft) -> impl IntoElement {
     let sending = draft.sending;
-    let saving = app.phone_saving("phone:import");
+    let saving = app.phone_saving(&SaveTarget::Import);
     let online = app.camera_online();
     let (input, grade) = draft.converted.unwrap_or((None, Grade::D));
     let kind = match input {

@@ -19,7 +19,7 @@ mod settings;
 mod sheets;
 mod software;
 
-pub use alerts::{ask_cancel_update, present_alerts};
+pub use alerts::{ask_cancel_update, hud_words, present_alerts};
 pub use camera::camera_root;
 pub use cover_editor::{CoverTarget, cover_page};
 pub use look_add::{add_page, unlock_page};
@@ -39,3 +39,9 @@ pub use recipes::recipes_root;
 pub use settings::{confirm_disconnect, confirm_power_off, saved_cameras_page, settings_root};
 pub use sheets::overlay;
 pub use software::{release_history_page, software_page};
+
+/// The camera firmware as the pages show it: a dash for a camera that did
+/// not name it.
+fn firmware_text(firmware: Option<&str>) -> String {
+    firmware.unwrap_or("—").to_owned()
+}

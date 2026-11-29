@@ -1,5 +1,6 @@
-//! Platform pieces the connect flow shares on iOS and Android: foreground
-//! time and the Wi-Fi interface address.
+//! Platform pieces the connect flow shares on iOS and Android: the camera
+//! service half of the connect transport, foreground time and the Wi-Fi
+//! interface address.
 // The desktop stub has no camera link; only the clock is used there.
 #![cfg_attr(not(any(target_os = "ios", target_os = "android")), allow(dead_code))]
 
@@ -10,7 +11,89 @@ use std::time::{Duration, Instant};
 use nsh_core::platform::Lifecycle;
 use nsh_core::prelude::{lifecycle, timer};
 
+use crate::camera_api::service;
 use crate::domain::connect_policy::NetworkSnapshot;
+use crate::domain::{
+    BleSetup, BoxFut, CameraModel, CameraStatus, ConnectTransport, Join, LinkError,
+    LocalNetworkAccess, PackageInfo, Probe, WifiCredentials,
+};
+
+/// What only the phone's system does in a connect: Bluetooth setup, the
+/// Wi-Fi join and the route. The camera service half is the same on every
+/// platform ([`ServiceTransport`]).
+pub(crate) trait Radio {
+    fn ble_setup(&mut self, peripheral_id: &str) -> BoxFut<'_, Result<BleSetup, LinkError>>;
+    fn wait_foreground(&mut self) -> BoxFut<'_, ()>;
+    fn join_wifi(
+        &mut self,
+        creds: &WifiCredentials,
+        force: bool,
+    ) -> BoxFut<'_, Result<Join, LinkError>>;
+    fn network(&mut self) -> BoxFut<'_, NetworkSnapshot>;
+    fn local_network_access(&mut self) -> BoxFut<'_, LocalNetworkAccess> {
+        Box::pin(async { LocalNetworkAccess::Granted })
+    }
+    /// The time that the flow's budgets count: foreground time.
+    fn clock(&mut self) -> Duration {
+        foreground_clock()
+    }
+}
+
+/// The connect transport of a [`Radio`]: the camera service is reached over
+/// HTTP at `camera_api::camera_http_base`.
+pub(crate) struct ServiceTransport<R>(pub R);
+
+impl<R: Radio> ConnectTransport for ServiceTransport<R> {
+    fn ble_setup(&mut self, peripheral_id: &str) -> BoxFut<'_, Result<BleSetup, LinkError>> {
+        self.0.ble_setup(peripheral_id)
+    }
+
+    fn wait_foreground(&mut self) -> BoxFut<'_, ()> {
+        self.0.wait_foreground()
+    }
+
+    fn join_wifi(
+        &mut self,
+        creds: &WifiCredentials,
+        force: bool,
+    ) -> BoxFut<'_, Result<Join, LinkError>> {
+        self.0.join_wifi(creds, force)
+    }
+
+    fn network(&mut self) -> BoxFut<'_, NetworkSnapshot> {
+        self.0.network()
+    }
+
+    fn probe(&mut self, timeout: Duration) -> BoxFut<'_, Probe> {
+        Box::pin(service::probe_props(timeout))
+    }
+
+    fn camera_api_answers(&mut self) -> BoxFut<'_, bool> {
+        Box::pin(service::camera_api_answers())
+    }
+
+    fn read_version(
+        &mut self,
+        model: CameraModel,
+    ) -> BoxFut<'_, Result<(CameraStatus, PackageInfo), LinkError>> {
+        Box::pin(async move {
+            app_info!("connect step Version");
+            service::read_package(model).await
+        })
+    }
+
+    fn pause(&mut self, duration: Duration) -> BoxFut<'_, ()> {
+        Box::pin(timer(duration))
+    }
+
+    fn clock(&mut self) -> Duration {
+        self.0.clock()
+    }
+
+    fn local_network_access(&mut self) -> BoxFut<'_, LocalNetworkAccess> {
+        self.0.local_network_access()
+    }
+}
 
 #[cfg_attr(not(target_os = "ios"), allow(dead_code))]
 const FOREGROUND_POLL: Duration = Duration::from_millis(250);

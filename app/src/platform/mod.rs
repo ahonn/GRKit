@@ -1,6 +1,6 @@
 //! The phone's own services: the Bluetooth and Wi-Fi link to a camera,
-//! the saved cameras, system alerts and settings, and the HTTP and socket
-//! transport. Each OS module (`ios`, `android`, and `stub` for the desktop)
+//! system alerts and settings, and the HTTP and socket transport (and on
+//! Android the host's storage of the saved cameras). Each OS module (`ios`, `android`, and `stub` for the desktop)
 //! has the same functions; this module forwards to the one it builds for.
 //! The camera service's clients over that transport are in `camera_api`.
 
@@ -22,12 +22,14 @@ use ios as imp;
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 use stub as imp;
 
+use std::cell::Cell;
 use std::io;
 use std::net::{SocketAddr, TcpStream};
+use std::rc::Rc;
 use std::time::Duration;
 
 #[cfg(demo)]
-use crate::camera_api::service;
+use crate::domain::BoxFut;
 use crate::domain::connect_policy::NetworkSnapshot;
 use crate::domain::nearby_watch::Frame;
 use crate::domain::{
@@ -77,13 +79,34 @@ pub(crate) async fn share_sheet(sheet: ShareSheet) -> bool {
     imp::share_sheet(sheet).await
 }
 
-/// A connected camera, and what the attempt taught the warm-up learner
-/// (none for an HTTP-only development connect).
+/// A connected camera.
 pub struct Connected {
     pub status: CameraStatus,
     pub package: PackageInfo,
-    pub remembered: RememberedCamera,
+    /// The record a saved connect reaches the camera by; `None` for a camera
+    /// the phone does not save (the demo camera).
+    pub remembered: Option<RememberedCamera>,
+    /// What the attempt taught the warm-up learner; none for a connect
+    /// without a Wi-Fi join.
     pub report: Option<ConnectReport>,
+}
+
+impl Connected {
+    /// A camera that a Bluetooth wake and a Wi-Fi join reached.
+    fn joined(report: ConnectReport) -> Self {
+        let remembered = RememberedCamera::new(
+            report.setup.peripheral_id.clone(),
+            report.status.camera.model,
+            report.setup.credentials.ssid.clone(),
+        )
+        .with_device_id(report.status.device_id.clone());
+        Self {
+            status: report.status.clone(),
+            package: report.package.clone(),
+            remembered: Some(remembered),
+            report: Some(report),
+        }
+    }
 }
 
 /// True when the central has reported that Bluetooth cannot be used (e.g. simulator Unsupported).
@@ -91,12 +114,14 @@ pub fn bluetooth_unavailable() -> bool {
     imp::bluetooth_unavailable()
 }
 
-/// Load the saved cameras, the most recent first.
+/// The saved cameras in the host's storage, the most recent first
+/// (`records::PhoneRecords`).
+#[cfg(target_os = "android")]
 pub fn load_saved() -> Vec<RememberedCamera> {
     imp::load_saved()
 }
 
-/// Persist the saved cameras.
+#[cfg(target_os = "android")]
 pub fn save_saved(cameras: &[RememberedCamera]) -> Result<(), String> {
     imp::save_saved(cameras)
 }
@@ -143,64 +168,187 @@ pub fn release_link(peripheral_id: &str) {
     imp::release_link(peripheral_id);
 }
 
-/// Full connect: BLE wake + Wi-Fi join + status/package. A development
-/// build with `GRKIT_CAMERA_URL` set connects over HTTP alone.
+/// How the caller ended a connect attempt that had not returned: a cancel,
+/// unless its time ran out. The attempt's native teardown reads it when it is
+/// dropped: a cancel closes the camera's access point, a timeout leaves it
+/// on.
+#[derive(Clone, Default)]
+pub(crate) struct AttemptEnd(Rc<Cell<bool>>);
+
+impl AttemptEnd {
+    /// The attempt is dropped because its time ran out.
+    #[cfg_attr(not(any(target_os = "ios", target_os = "android")), allow(dead_code))]
+    pub(crate) fn timed_out(&self) -> bool {
+        self.0.get()
+    }
+
+    fn time_out(&self) {
+        self.0.set(true);
+    }
+}
+
+/// Full connect: Bluetooth wake, Wi-Fi join, then status and package.
+/// `deadline` bounds the attempt in foreground time; the step it was on
+/// when the time ran out names the timeout.
 pub async fn connect_camera(
     peripheral_id: &str,
     model_hint: CameraModel,
     options: ConnectOptions,
-    mut on_step: impl FnMut(ConnectStep),
+    deadline: Option<Duration>,
+    on_step: &mut dyn FnMut(ConnectStep),
 ) -> Result<Connected, LinkError> {
-    #[cfg(demo)]
-    if crate::camera_api::has_dev_camera_url() {
-        return connect_http_only(model_hint, &mut on_step).await;
-    }
-    imp::connect_camera(peripheral_id, model_hint, options, &mut on_step).await
+    let end = AttemptEnd::default();
+    let last = Cell::new(ConnectStep::Bluetooth);
+    let mut steps = |step| {
+        last.set(step);
+        on_step(step);
+    };
+    let attempt = imp::connect_camera(peripheral_id, model_hint, options, &mut steps, end.clone());
+    within(deadline, &end, &last, attempt)
+        .await
+        .map(Connected::joined)
 }
 
-/// Skip Bluetooth and Wi-Fi; poll status then package against
-/// `camera_api::camera_http_base`.
+/// The peripheral ID of the camera of a development URL.
 #[cfg(demo)]
-async fn connect_http_only(
+pub(crate) const DEV_CAMERA: &str = "dev-url";
+
+/// Skip Bluetooth and Wi-Fi: the connect flow against
+/// `camera_api::camera_http_base`, as on the camera network.
+#[cfg(demo)]
+pub(crate) async fn connect_over_http(
     model_hint: CameraModel,
+    deadline: Option<Duration>,
     on_step: &mut dyn FnMut(ConnectStep),
 ) -> Result<Connected, LinkError> {
     app_info!(
         "connect HTTP-only against {}",
         crate::camera_api::camera_http_base()
     );
-    on_step(ConnectStep::Bluetooth);
-    on_step(ConnectStep::Wifi);
-    service::wait_until_ready().await?;
-    on_step(ConnectStep::Version);
-    let (status, package) = service::read_package(model_hint).await?;
-    let remembered = RememberedCamera::new("dev-url", status.camera.model, "dev".to_owned());
+    let last = Cell::new(ConnectStep::Bluetooth);
+    let mut steps = |step| {
+        last.set(step);
+        on_step(step);
+    };
+    let mut transport = link_support::ServiceTransport(HttpOnly::new(model_hint));
+    let attempt = crate::domain::run_connect(
+        &mut transport,
+        DEV_CAMERA,
+        ConnectOptions::default(),
+        &mut steps,
+    );
+    let report = within(deadline, &AttemptEnd::default(), &last, attempt).await?;
     Ok(Connected {
-        status,
-        package,
-        remembered,
+        remembered: Some(RememberedCamera::new(
+            DEV_CAMERA,
+            report.status.camera.model,
+            "dev".to_owned(),
+        )),
+        status: report.status,
+        package: report.package,
         report: None,
     })
 }
 
-static CONNECT_DEADLINE_REACHED: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
-
-/// A connect attempt starts: it has not run out of time.
-pub fn begin_connect_attempt() {
-    CONNECT_DEADLINE_REACHED.store(false, std::sync::atomic::Ordering::SeqCst);
+/// The radio of a development URL: no Bluetooth and no join, a camera
+/// network route, and wall-clock time.
+#[cfg(demo)]
+struct HttpOnly {
+    model: CameraModel,
+    started: std::time::Instant,
 }
 
-/// The attempt ran out of time and is about to be dropped. Unlike a user
-/// cancel, this leaves the camera's access point on.
-pub fn mark_connect_deadline() {
-    CONNECT_DEADLINE_REACHED.store(true, std::sync::atomic::Ordering::SeqCst);
+#[cfg(demo)]
+impl HttpOnly {
+    fn new(model: CameraModel) -> Self {
+        Self {
+            model,
+            started: std::time::Instant::now(),
+        }
+    }
 }
 
-/// Whether the attempt being dropped ran out of time.
-#[cfg_attr(not(any(target_os = "ios", target_os = "android")), allow(dead_code))]
-pub(crate) fn connect_deadline_reached() -> bool {
-    CONNECT_DEADLINE_REACHED.load(std::sync::atomic::Ordering::SeqCst)
+#[cfg(demo)]
+impl link_support::Radio for HttpOnly {
+    fn ble_setup(
+        &mut self,
+        peripheral_id: &str,
+    ) -> BoxFut<'_, Result<crate::domain::BleSetup, LinkError>> {
+        let setup = crate::domain::BleSetup {
+            peripheral_id: peripheral_id.to_owned(),
+            model: self.model,
+            powered_on_already: true,
+            credentials: crate::domain::WifiCredentials {
+                ssid: "dev".into(),
+                passphrase: String::new(),
+            },
+            ap_ready: true,
+        };
+        Box::pin(async { Ok(setup) })
+    }
+
+    fn wait_foreground(&mut self) -> BoxFut<'_, ()> {
+        Box::pin(async {})
+    }
+
+    fn join_wifi(
+        &mut self,
+        _creds: &crate::domain::WifiCredentials,
+        _force: bool,
+    ) -> BoxFut<'_, Result<crate::domain::Join, LinkError>> {
+        Box::pin(async { Ok(crate::domain::Join::Joined) })
+    }
+
+    fn network(&mut self) -> BoxFut<'_, NetworkSnapshot> {
+        // A lease of the camera network: the flow reads the service as on it.
+        Box::pin(async {
+            NetworkSnapshot {
+                wifi: true,
+                address: Some(std::net::Ipv4Addr::new(192, 168, 0, 2)),
+            }
+        })
+    }
+
+    fn clock(&mut self) -> Duration {
+        self.started.elapsed()
+    }
+}
+
+/// Await `attempt`, within `deadline` of foreground time when one is given.
+/// At the deadline, `end` says so and the attempt is dropped; the step it was
+/// on (`last`) names the timeout.
+async fn within<T>(
+    deadline: Option<Duration>,
+    end: &AttemptEnd,
+    last: &Cell<ConnectStep>,
+    attempt: impl std::future::Future<Output = Result<T, LinkError>>,
+) -> Result<T, LinkError> {
+    use futures_util::future::{Either, select};
+    let Some(deadline) = deadline else {
+        return attempt.await;
+    };
+    match select(Box::pin(attempt), Box::pin(foreground_deadline(deadline))).await {
+        Either::Left((result, _)) => result,
+        Either::Right((_, attempt)) => {
+            end.time_out();
+            drop(attempt);
+            Err(match last.get() {
+                ConnectStep::Wifi => LinkError::WifiJoinTimeout,
+                _ => LinkError::BleTimeout,
+            })
+        }
+    }
+}
+
+/// Resolves after `limit` of foreground time.
+async fn foreground_deadline(limit: Duration) {
+    let start = link_support::foreground_clock();
+    loop {
+        nsh_core::prelude::timer(Duration::from_millis(250)).await;
+        if link_support::foreground_clock() - start >= limit {
+            return;
+        }
+    }
 }
 
 /// Open this app's page in the system settings (permissions, Local Network).

@@ -2,8 +2,6 @@
 //! subscribe) and of the teardown after it.
 
 use std::cell::Cell;
-use std::future::Future;
-use std::pin::Pin;
 use std::time::Duration;
 
 use dispatch2::DispatchQueue;
@@ -18,7 +16,7 @@ use objc2_foundation::{NSArray, NSData};
 
 use crate::domain::uuids::{CAMERA_POWER, CAMERA_SERVICE, NETWORK_TYPE, WLAN_CONTROL_SERVICE};
 use crate::domain::{
-    BleSetup, CameraModel, GattPort, LinkError, matches_operation, run_ble_setup, timing,
+    BleSetup, BoxFut, CameraModel, GattPort, LinkError, matches_operation, run_ble_setup, timing,
 };
 
 use super::delegate::emit_missing;
@@ -60,8 +58,6 @@ pub async fn ble_setup(
     }
     result
 }
-
-type BoxFut<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
 
 /// The GATT port of one setup over CoreBluetooth.
 struct IosGatt<'a> {

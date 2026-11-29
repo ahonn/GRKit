@@ -193,7 +193,7 @@ fn settings_page(
         .on_dismiss(on_dismiss)
         .child(
             crate::pages::page_scroll()
-                .refresh(Some(crate::store::page_refresh::SETTINGS.to_owned()))
+                .refresh(Some(crate::store::Surface::Settings))
                 .flex_1()
                 .bg(move || token("list-background"))
                 .child(
@@ -257,7 +257,7 @@ pub fn shutdown_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl Int
         .on_dismiss(on_dismiss)
         .child(
             crate::pages::page_scroll()
-                .refresh(Some(crate::store::page_refresh::SETTINGS.to_owned()))
+                .refresh(Some(crate::store::Surface::Settings))
                 .flex_1()
                 .bg(move || token("list-background"))
                 .child(
@@ -341,7 +341,9 @@ fn camera_text(app: AppState, width: f32) -> Option<AnyElement> {
         return None;
     }
     let s = width / 720.0;
-    let version = app.package().and_then(|p| firmware_number(&p.firmware));
+    let version = app
+        .package()
+        .and_then(|p| firmware_number(p.firmware.as_deref()?));
     let label = |words: String| {
         text(words)
             .text_size(px(24.0 * s))
@@ -398,10 +400,18 @@ fn picture_image(uri: String) -> AnyElement {
 
 /// What the camera shows at power-off: the card's picture while Custom
 /// Picture is on, or else the camera's own, which the phone cannot read and
-/// names instead.
+/// names instead. A failed read says so in the frame's place.
 fn picture_preview(app: AppState, frame: Signal<f32>) -> Option<AnyElement> {
     let custom = camera_switch(app, SettingSwitch::CustomPicture) != Some(false);
     let content = match app.shutdown_picture() {
+        PictureRead::Failed => {
+            let placeholder = view().w_full().aspect_ratio(3.0 / 2.0).into_element();
+            return Some(crate::ui::load_failed(
+                placeholder,
+                tr("grkit.picture_read_failed", &[]),
+                move || app.refresh_shutdown_picture(),
+            ));
+        }
         PictureRead::Picture(uri) if custom => picture_image(uri),
         PictureRead::Picture(_) | PictureRead::None => default_picture(),
         // The camera is sending its picture: the frame waits for it, still.
@@ -431,7 +441,10 @@ fn default_picture() -> AnyElement {
 
 fn picture_buttons(app: AppState) -> Option<AnyElement> {
     let picture = app.shutdown_picture();
-    if matches!(picture, PictureRead::Unknown | PictureRead::Unsupported) {
+    if matches!(
+        picture,
+        PictureRead::Unknown | PictureRead::Unsupported | PictureRead::Failed
+    ) {
         return None;
     }
     let busy = app.shutdown_picture_busy();

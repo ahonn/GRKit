@@ -1,9 +1,7 @@
 //! Rename in the platform's own text alert. It closes on Save, so a name the
 //! camera refused comes back the next time the alert opens.
 
-use nsh_core::prelude::*;
-
-use super::AppState;
+use super::{AppState, Notice};
 use crate::domain::looks::NAME_MAX;
 use crate::platform::{self, NamePrompt};
 use crate::strings::tr;
@@ -70,28 +68,26 @@ impl AppState {
             save: tr("looks.save", &[]),
             cancel: tr("looks.cancel", &[]),
         };
-        self.root.run(|| {
-            spawn(async move {
-                let Some(name) = platform::ask_name(prompt).await else {
-                    self.name_draft.set(None);
-                    return;
-                };
-                // The alert keeps Save off for an invalid name; spaces at
-                // either end are not part of it.
-                let name = name.trim().to_owned();
-                self.name_draft.set(Some((target.clone(), name.clone())));
-                match target {
-                    NameTarget::Look(id) => self.rename_look(id, name),
-                    NameTarget::Recipe(id) => self.rename_recipe(id, name),
-                    NameTarget::Phone(id) => {
-                        if self.rename_phone_item(&id, &name) {
-                            self.clear_name_draft();
-                        } else {
-                            self.show_toast(tr("phone.name_invalid", &[]));
-                        }
+        self.spawn_task(async move {
+            let Some(name) = platform::ask_name(prompt).await else {
+                self.name_draft.set(None);
+                return;
+            };
+            // The alert keeps Save off for an invalid name; spaces at either
+            // end are not part of it.
+            let name = name.trim().to_owned();
+            self.name_draft.set(Some((target.clone(), name.clone())));
+            match target {
+                NameTarget::Look(id) => self.rename_look(id, name),
+                NameTarget::Recipe(id) => self.rename_recipe(id, name),
+                NameTarget::Phone(id) => {
+                    if self.rename_phone_item(&id, &name) {
+                        self.clear_name_draft();
+                    } else {
+                        self.notify(Notice::PhoneNameInvalid);
                     }
                 }
-            });
+            }
         });
     }
 

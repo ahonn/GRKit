@@ -1,7 +1,7 @@
 //! The link to a camera: what a connect reads, why it fails, and the
 //! cameras a scan sees. `camera_api::CameraApi` reaches a connected camera.
 
-use crate::domain::{Camera, CameraModel};
+use crate::domain::{Camera, CameraModel, ConnectStep, PeripheralId};
 
 /// Status returned while connecting or when already connected.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -12,8 +12,9 @@ pub struct CameraStatus {
     pub device_id: Option<String>,
 }
 
-/// Errors from the link itself (before an update flow starts). Each connect
-/// variant names its error code in its doc comment; the code picks the copy.
+/// Errors from the link itself (before an update flow starts). Each variant
+/// but `Http` has a stable code ([`LinkError::code`]): the Android bridge
+/// reports its errors by it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LinkError {
     NotNearby,
@@ -95,7 +96,79 @@ pub enum ErrorAction {
     None,
 }
 
+/// Every error that a code names alone (all but `Http`), for
+/// [`LinkError::from_code`].
+const CODED: [LinkError; 27] = [
+    LinkError::NotNearby,
+    LinkError::Busy,
+    LinkError::Cancelled,
+    LinkError::ConnectionLost,
+    LinkError::BluetoothUnavailable,
+    LinkError::BleConnectFailed,
+    LinkError::BleAuthentication,
+    LinkError::BleDisconnected,
+    LinkError::BleTimeout,
+    LinkError::BlePairingStale,
+    LinkError::PairingFailed,
+    LinkError::NotPaired,
+    LinkError::WifiJoinDenied,
+    LinkError::WifiWrongPassword,
+    LinkError::WifiInvalidSsid,
+    LinkError::WifiInvalidConfig,
+    LinkError::WifiJoinFailed,
+    LinkError::WifiJoinTimeout,
+    LinkError::WifiJoinRejected,
+    LinkError::VerifyNetworkNotReady,
+    LinkError::SubnetConflict,
+    LinkError::NotGrCamera,
+    LinkError::LocalNetworkDenied,
+    LinkError::VerifyFailed,
+    LinkError::CardNotReady,
+    LinkError::NeedsGrkit,
+    LinkError::AppTooOld,
+];
+
 impl LinkError {
+    /// The stable code of the error.
+    pub fn code(&self) -> &'static str {
+        match self {
+            LinkError::NotNearby => "not-nearby",
+            LinkError::Busy => "busy",
+            LinkError::Cancelled => "cancelled",
+            LinkError::ConnectionLost => "connection-lost",
+            LinkError::BluetoothUnavailable => "bluetooth-unavailable",
+            LinkError::BleConnectFailed => "ble-connect-failed",
+            LinkError::BleAuthentication => "ble-authentication",
+            LinkError::BleDisconnected => "ble-disconnected",
+            LinkError::BleTimeout => "ble-timeout",
+            LinkError::BlePairingStale => "ble-pairing-stale",
+            LinkError::PairingFailed => "ble-authentication-failed",
+            LinkError::NotPaired => "ble-pairing-required",
+            LinkError::WifiJoinDenied => "wifi-join-denied",
+            LinkError::WifiWrongPassword => "wifi-wrong-password",
+            LinkError::WifiInvalidSsid => "wifi-invalid-ssid",
+            LinkError::WifiInvalidConfig => "wifi-invalid-config",
+            LinkError::WifiJoinFailed => "wifi-join-failed",
+            LinkError::WifiJoinTimeout => "wifi-join-timeout",
+            LinkError::WifiJoinRejected => "wifi-join-rejected",
+            LinkError::VerifyNetworkNotReady => "verify-network-not-ready",
+            LinkError::SubnetConflict => "verify-subnet-conflict",
+            LinkError::NotGrCamera => "verify-not-gr-camera",
+            LinkError::LocalNetworkDenied => "verify-local-network-denied",
+            LinkError::VerifyFailed => "verify-failed",
+            LinkError::CardNotReady => "card-not-ready",
+            LinkError::NeedsGrkit => "needs-grkit",
+            LinkError::AppTooOld => "app-too-old",
+            LinkError::Http(_) => "http",
+        }
+    }
+
+    /// The error of a stable code; `None` for an unknown code and for
+    /// `http`, which needs its message.
+    pub fn from_code(code: &str) -> Option<LinkError> {
+        CODED.iter().find(|error| error.code() == code).cloned()
+    }
+
     /// String keys of the title and body (`strings.rs`), and the actions.
     pub fn copy(&self) -> (&'static str, &'static str, ErrorAction) {
         use ErrorAction::*;
@@ -160,9 +233,9 @@ impl LinkError {
         }
     }
 
-    /// The connect step that failed (0 Bluetooth, 1 Wi-Fi, 2 the camera),
-    /// or `None` for an error that comes before any step.
-    pub fn failed_step(&self) -> Option<u8> {
+    /// The connect step that failed, or `None` for an error that comes
+    /// before any step.
+    pub fn failed_step(&self) -> Option<ConnectStep> {
         match self {
             LinkError::BluetoothUnavailable | LinkError::LocalNetworkDenied => None,
             LinkError::BleConnectFailed
@@ -172,15 +245,15 @@ impl LinkError {
             | LinkError::BleDisconnected
             | LinkError::BlePairingStale
             | LinkError::BleTimeout
-            | LinkError::NotNearby => Some(0),
+            | LinkError::NotNearby => Some(ConnectStep::Bluetooth),
             LinkError::WifiJoinDenied
             | LinkError::WifiWrongPassword
             | LinkError::WifiInvalidSsid
             | LinkError::WifiInvalidConfig
             | LinkError::WifiJoinFailed
             | LinkError::WifiJoinTimeout
-            | LinkError::WifiJoinRejected => Some(1),
-            _ => Some(2),
+            | LinkError::WifiJoinRejected => Some(ConnectStep::Wifi),
+            _ => Some(ConnectStep::Version),
         }
     }
 
@@ -221,25 +294,13 @@ impl LinkError {
 /// A camera seen while scanning.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NearbyCamera {
-    pub peripheral_id: String,
+    pub peripheral_id: PeripheralId,
     pub model: CameraModel,
     pub powered_on: bool,
     /// The Bluetooth name (`GR_92910A`), once a frame carried it.
     pub name: Option<String>,
     /// Signal strength in dBm; absent when the peripheral was retrieved without an advertisement.
     pub rssi: Option<i32>,
-}
-
-/// Poll a future that is known to be ready (unit tests).
-pub fn block_on_ready<T>(fut: impl std::future::Future<Output = T>) -> T {
-    use std::task::{Context, Poll, Waker};
-    let mut fut = std::pin::pin!(fut);
-    let waker = Waker::noop();
-    let mut cx = Context::from_waker(waker);
-    match fut.as_mut().poll(&mut cx) {
-        Poll::Ready(v) => v,
-        Poll::Pending => panic!("future was not ready"),
-    }
 }
 
 #[cfg(test)]
@@ -272,6 +333,19 @@ mod tests {
             assert_eq!(action(error), ErrorAction::Retry);
         }
         assert_eq!(action(LinkError::NotGrCamera), ErrorAction::None);
+    }
+
+    #[test]
+    fn every_error_has_one_stable_code() {
+        let mut codes = std::collections::BTreeSet::new();
+        for error in &CODED {
+            assert!(codes.insert(error.code()), "{} is used twice", error.code());
+            assert_eq!(LinkError::from_code(error.code()).as_ref(), Some(error));
+        }
+        let http = LinkError::Http("x".into());
+        assert!(codes.insert(http.code()));
+        assert_eq!(LinkError::from_code(http.code()), None);
+        assert_eq!(LinkError::from_code("Timeout"), None);
     }
 
     #[test]

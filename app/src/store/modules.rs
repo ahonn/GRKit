@@ -8,11 +8,12 @@ use std::{collections::BTreeMap, rc::Rc};
 
 use nsh_core::prelude::*;
 
-use super::{Alert, AppState, MAX_DEPTH, Route, Tab};
-use crate::camera_api::modules::CachedIcon;
-use crate::camera_api::{CameraApi, ModuleCache};
+use super::resource::{CameraValue, ChangeSlot, ReadState, ReorderDraft};
+use super::session::{SessionEvent, Surface};
+use super::{Alert, AppState, MAX_DEPTH, Notice, Route, Tab};
+use crate::camera_api::CameraApi;
 use crate::domain::{
-    ServiceError, TransportError,
+    ServiceError,
     images::pixel_icon_svg,
     modules::{
         CatalogAnswer, LayoutEdits, Managed, ModuleCatalog, ModuleChange as Change, ModuleDraft,
@@ -20,7 +21,8 @@ use crate::domain::{
         module_rows, package_can_install, settle,
     },
 };
-use crate::strings::{app_language, tr};
+use crate::records::{CachedIcon, ModuleCache};
+use crate::strings::app_language;
 
 /// Why the tab shows a message in place of the modules.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -40,40 +42,46 @@ pub enum ModulePart {
     Option(i64),
     /// The order of the values.
     Options,
+}
+
+/// The change under way.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum ModuleWork {
+    /// A part of one module, by ID.
+    Part(String, ModulePart),
+    /// The order or layout that Edit made.
     Order,
 }
 
-type ModuleWork = (String, ModulePart);
+/// The saved camera and the language that module data is kept for.
+type ModuleKey = (String, String);
 
 /// Module settings state, kept in the app state (`Copy` handles).
 #[derive(Clone, Copy)]
 pub struct ModulesStore {
-    catalog: Signal<Option<ModuleCatalog>>,
-    state: Signal<Option<ModulesState>>,
+    /// The catalog and the state, kept with the saved camera and language
+    /// they are from: the page without a camera shows them.
+    catalog: CameraValue<ModuleKey, ModuleCatalog>,
+    state: CameraValue<ModuleKey, ModulesState>,
     /// `data:` URIs of the icons by module ID.
     icons: Signal<BTreeMap<String, String>>,
-    /// The saved camera and language the catalog and state are from.
-    owner: Signal<Option<(String, String)>>,
+    /// The saved camera and language that the shown data, the icons and the
+    /// draft were taken for (`adopt_module_cache`).
+    owner: Signal<Option<ModuleKey>>,
     /// The camera start of the last read, which changes must name.
     boot_id: Signal<Option<String>>,
     /// This session read the state, and the camera takes changes.
     writable: Signal<bool>,
     block: Signal<Option<ModulesBlock>>,
-    loading: Signal<bool>,
+    read: ReadState,
     error: Signal<Option<ServiceError>>,
-    busy: Signal<Option<ModuleWork>>,
-    /// Counts changes, so a read that started before one does not undo it.
-    changes: Stored<u64>,
+    slot: ChangeSlot<ModuleWork>,
     /// The state from before a change that shows at once, until it settles.
     rollback: Stored<Option<ModulesState>>,
     pub(crate) editing: Signal<bool>,
     /// The order or layout that Edit made, sent on Done
     /// (`commit_module_order`), with the state from before Edit moved it.
-    ordered: Signal<Option<(ModulesState, Change)>>,
-    /// Done sent the order, and the camera has not answered yet.
-    order_saving: Signal<bool>,
-    /// What runs when the order that Done sent settles.
-    order_done: Stored<Option<OrderDone>>,
+    order: ReorderDraft<(ModulesState, Change)>,
     /// The modules to add and remove with the next update.
     draft: Signal<ModuleDraft>,
 }
@@ -81,22 +89,19 @@ pub struct ModulesStore {
 impl ModulesStore {
     pub fn new() -> Self {
         Self {
-            catalog: signal(None),
-            state: signal(None),
+            catalog: CameraValue::new(),
+            state: CameraValue::new(),
             icons: signal(BTreeMap::new()),
             owner: signal(None),
             boot_id: signal(None),
             writable: signal(false),
             block: signal(None),
-            loading: signal(false),
+            read: ReadState::new(),
             error: signal(None),
-            busy: signal(None),
-            changes: stored(0),
+            slot: ChangeSlot::new(),
             rollback: stored(None),
             editing: signal(false),
-            ordered: signal(None),
-            order_saving: signal(false),
-            order_done: stored(None),
+            order: ReorderDraft::new(),
             draft: signal(ModuleDraft::default()),
         }
     }
@@ -108,15 +113,31 @@ impl Default for ModulesStore {
     }
 }
 
-/// What runs when an order that Done sent settles, with whether a change
-/// went to the camera.
-type OrderDone = Box<dyn FnOnce(bool)>;
-
 impl AppState {
+    /// The catalog of the saved camera in the app language.
+    fn module_catalog(self) -> Option<ModuleCatalog> {
+        self.modules.catalog.kept(&self.module_owner())
+    }
+
+    /// The state of the saved camera, as read last.
+    fn module_state(self) -> Option<ModulesState> {
+        self.modules.state.kept(&self.module_owner())
+    }
+
+    /// [`Self::module_state`], read in place.
+    fn with_module_state<R>(self, read: impl FnOnce(&ModulesState) -> R) -> Option<R> {
+        self.modules.state.kept_with(&self.module_owner(), read)
+    }
+
+    /// Keep `state` as the saved camera's.
+    fn keep_module_state(self, state: ModulesState) {
+        self.modules.state.set(self.module_owner(), state);
+    }
+
     /// The modules in ADJ order, when the catalog and a state are known.
     pub fn module_rows(self) -> Option<Vec<ModuleRow>> {
-        let catalog = self.modules.catalog.get()?;
-        let state = self.modules.state.get()?;
+        let catalog = self.module_catalog()?;
+        let state = self.module_state()?;
         Some(module_rows(&catalog, &state))
     }
 
@@ -137,15 +158,13 @@ impl AppState {
     }
 
     pub fn modules_loading(self) -> bool {
-        self.modules.loading.get()
+        self.modules.read.loading()
     }
 
     /// Controls work: the camera is connected, this session read its state,
     /// and no other change is running.
     pub fn modules_editable(self) -> bool {
-        self.camera_online()
-            && self.modules.writable.get()
-            && self.modules.busy.with(Option::is_none)
+        self.camera_online() && self.modules.writable.get() && !self.modules.slot.is_busy()
     }
 
     /// The camera can take changes now, whether or not one is running.
@@ -153,22 +172,21 @@ impl AppState {
         self.camera_online() && self.modules.writable.get()
     }
 
-    pub fn module_busy(self) -> Option<String> {
-        self.modules
-            .busy
-            .with(|b| b.as_ref().map(|(id, _)| id.clone()))
+    /// A module change is under way.
+    pub fn module_busy(self) -> bool {
+        self.modules.slot.is_busy()
     }
 
     pub fn module_part_busy(self, id: &str, part: &ModulePart) -> bool {
         self.modules
-            .busy
-            .with(|b| matches!(b, Some((i, p)) if i == id && p == part))
+            .slot
+            .working(|work| matches!(work, ModuleWork::Part(i, p) if i == id && p == part))
     }
 
-    fn module_owner(self) -> (String, String) {
+    fn module_owner(self) -> ModuleKey {
         let camera = self
             .remembered()
-            .map_or_else(|| "camera".to_owned(), |c| c.peripheral_id);
+            .map_or_else(|| "camera".to_owned(), |c| c.peripheral_id.to_string());
         (camera, app_language().to_owned())
     }
 
@@ -176,16 +194,18 @@ impl AppState {
     /// for this one until the camera answers.
     fn adopt_module_cache(self) -> Option<ModuleCache> {
         let owner = self.module_owner();
-        let cache = self.api().module_cache(&owner.0, &owner.1);
+        let cache = self.records().module_cache(&owner.0, &owner.1);
         if self.modules.owner.with(|o| o.as_ref() != Some(&owner)) {
-            self.modules.draft.set(self.api().module_draft(&owner.0));
-            self.modules.owner.set(Some(owner));
+            self.modules
+                .draft
+                .set(self.records().module_draft(&owner.0));
+            self.modules.owner.set(Some(owner.clone()));
             self.modules
                 .catalog
-                .set(cache.as_ref().and_then(ModuleCache::catalog));
+                .keep(owner.clone(), cache.as_ref().and_then(ModuleCache::catalog));
             self.modules
                 .state
-                .set(cache.as_ref().and_then(ModuleCache::state));
+                .keep(owner, cache.as_ref().and_then(ModuleCache::state));
             self.modules.icons.set(BTreeMap::new());
             if let Some(cache) = &cache {
                 self.load_cached_icons(cache);
@@ -195,7 +215,7 @@ impl AppState {
     }
 
     fn load_cached_icons(self, cache: &ModuleCache) {
-        let Some(catalog) = self.modules.catalog.get() else {
+        let Some(catalog) = self.module_catalog() else {
             return;
         };
         let icons = catalog
@@ -217,7 +237,7 @@ impl AppState {
         if !self.modules_page_open() {
             self.push(Route::Modules);
         }
-        self.open_modules();
+        self.shown(Surface::Modules);
     }
 
     /// Where the Modules page is on the camera tab's stack, when it is open.
@@ -236,46 +256,67 @@ impl AppState {
         }
     }
 
-    /// The Modules page became visible.
-    pub fn open_modules(self) {
-        if self.camera_online() {
-            if !self.modules.loading.get() {
-                self.refresh_modules();
+    /// Close the pages above the Modules page.
+    pub(super) fn close_module_subpages(self) {
+        if let Some(depth) = self.modules_page_depth() {
+            self.pop_to(Tab::Camera, depth + 1);
+        }
+    }
+
+    /// The session's part in the modules: the tabs follow what runs from
+    /// the first screen on, and the Modules page shows the rest. A loss
+    /// keeps the catalog and the state, for the page without a camera.
+    pub(super) fn modules_on(self, event: SessionEvent) {
+        match event {
+            SessionEvent::Started => {
+                self.reset_module_read();
+                self.refresh_modules_shown();
             }
-            if self.looks_snapshot().is_none() {
-                self.refresh_looks();
+            SessionEvent::Ended => self.reset_module_read(),
+            // A module changed in MENU or ADJ.
+            SessionEvent::Changed(_) => {
+                if !self.module_busy() {
+                    self.refresh_modules_shown();
+                }
             }
-            if self.recipes_snapshot().is_none() {
-                self.refresh_recipes();
+            SessionEvent::Shown(Surface::Modules) => {
+                if self.camera_online() {
+                    self.refresh_modules();
+                } else {
+                    self.adopt_module_cache();
+                }
             }
+            SessionEvent::Pulled(Surface::Modules | Surface::Camera) => self.refresh_modules(),
+            _ => {}
+        }
+    }
+
+    /// Read what the camera tab or the Modules page shows: the whole catalog
+    /// with the page, else what runs (`refresh_module_state`).
+    fn refresh_modules_shown(self) {
+        if self.modules_page_open() {
+            self.refresh_modules();
         } else {
-            self.adopt_module_cache();
+            self.refresh_module_state();
         }
     }
 
     pub fn refresh_modules(self) {
-        // The GRKit settings come and go with the modules: on a connect, a
-        // change on the camera, and a pull.
-        self.refresh_camera_settings();
-        if !self.camera_online() || self.modules.loading.get() {
+        if !self.camera_online() || self.modules.read.loading() {
             return;
         }
         let cache = self.adopt_module_cache();
         let language = app_language();
-        let generation = self.connect_generation.get();
-        let changes = self.modules.changes.with(|count| *count);
-        self.modules.loading.set(true);
         let api = self.api();
-        self.run(async move {
-            let result = read_modules(&api, language, cache.clone()).await;
-            self.modules.loading.set(false);
-            if self.connect_generation.get() != generation {
-                // A refresh for the new connection returned while this
-                // one loaded.
-                self.refresh_modules();
-                return;
-            }
-            match result {
+        let read = {
+            let cache = cache.clone();
+            async move { read_modules(&api, language, cache).await }
+        };
+        self.read_in_session(
+            self.modules.read,
+            self.modules.slot,
+            read,
+            move |result, fresh| match result {
                 Ok(ModulesRead::Blocked(block)) => {
                     self.modules.block.set(Some(block));
                     self.modules.writable.set(false);
@@ -291,11 +332,9 @@ impl AppState {
                     self.modules.error.set(None);
                     self.modules.boot_id.set(Some(boot_id));
                     self.modules.writable.set(write);
-                    self.modules.catalog.set(Some(catalog));
+                    self.modules.catalog.set(self.module_owner(), catalog);
                     // A change made during the read has the newer state.
-                    if self.modules.changes.with(|count| *count) == changes
-                        && self.modules.busy.with(Option::is_none)
-                    {
+                    if fresh {
                         if let Some(cache) = &cache {
                             cache.save_state(&state);
                         }
@@ -304,21 +343,28 @@ impl AppState {
                     if let Some(cache) = &cache {
                         self.load_cached_icons(cache);
                     }
-                    self.fetch_module_icons(cache.as_ref(), generation).await;
+                    let session = self.session();
+                    self.run(async move {
+                        self.fetch_module_icons(cache.as_ref(), session).await;
+                    });
                 }
                 Err(error) => {
                     log::warn!("Could not read modules: {error:?}");
                     self.modules.error.set(Some(error));
                 }
-            }
-        });
+            },
+        );
     }
 
     /// Fetch the icons the cache does not hold, one at a time. A module the
     /// camera had no icon for is asked again: a camera can answer so while
     /// its runtime still starts. Without a cache, each icon is fetched.
-    async fn fetch_module_icons(self, cache: Option<&ModuleCache>, generation: u64) {
-        let Some(catalog) = self.modules.catalog.get() else {
+    async fn fetch_module_icons(
+        self,
+        cache: Option<&ModuleCache>,
+        session: super::session::Session,
+    ) {
+        let Some(catalog) = self.module_catalog() else {
             return;
         };
         let api = self.api();
@@ -334,7 +380,7 @@ impl AppState {
                 // Not recorded: a later read tries again.
                 Err(_) => continue,
             };
-            if self.connect_generation.get() != generation {
+            if !self.in_session(session) {
                 return;
             }
             let uri = icon.as_deref().and_then(pixel_icon_svg);
@@ -352,101 +398,99 @@ impl AppState {
         }
     }
 
-    /// A read that a lost link cut off never reports back. The catalog and
-    /// the state stay, for the page without a camera.
-    pub(super) fn reset_module_read(self) {
-        self.reset_camera_settings();
-        self.modules.loading.set(false);
+    /// A session started or ended: a read or change that it cut off never
+    /// reports back. The catalog and the state stay, for the page without a
+    /// camera.
+    fn reset_module_read(self) {
+        self.modules.read.reset();
         self.modules.error.set(None);
-        self.modules.busy.set(None);
+        self.modules.slot.reset();
         self.modules.block.set(None);
         self.modules.writable.set(false);
         self.modules.boot_id.set(None);
         self.modules.editing.set(false);
-        self.modules.ordered.set(None);
-        self.modules.order_saving.set(false);
-        self.modules.order_done.with(|slot| *slot = None);
-        // A change the lost link cut off: the next read says what the camera
-        // kept.
+        self.modules.order.discard();
+        // A change the session's end cut off: the next read says what the
+        // camera kept.
         if let Some(before) = self.modules.rollback.with(Option::take) {
-            self.modules.state.set(Some(before));
+            self.keep_module_state(before);
         }
-    }
-
-    /// Report a failed change: an alert, or for a lost link a notice.
-    pub fn alert_module_error(self, error: ServiceError) {
-        if error.is_transport() {
-            self.announce_lost_change();
-            if let Some(depth) = self.modules_page_depth() {
-                self.pop_to(Tab::Camera, depth + 1);
-            }
-            return;
-        }
-        self.alert(Alert::Module(error));
     }
 
     /// Send one change. `shown` is the state to display until the camera
     /// answers, for a change that shows at once.
     fn send_module_change(self, work: ModuleWork, change: Change, shown: Option<ModulesState>) {
-        if self.modules.busy.with(Option::is_some) || !self.modules_writable() {
-            return;
+        self.run(async move {
+            self.module_change(work, change, shown).await;
+        });
+    }
+
+    /// [`Self::send_module_change`], awaited: whether the change went to
+    /// the camera.
+    async fn module_change(
+        self,
+        work: ModuleWork,
+        change: Change,
+        shown: Option<ModulesState>,
+    ) -> bool {
+        if !self.modules_writable() {
+            return false;
         }
-        let Some(before) = self.modules.state.get() else {
-            return;
+        let Some(before) = self.module_state() else {
+            return false;
         };
-        self.modules.busy.set(Some(work));
-        self.modules.changes.with(|count| *count += 1);
+        if !self.modules.slot.claim(work.clone()) {
+            return false;
+        }
+        self.modules.slot.mark();
         if let Some(shown) = shown {
             let saved = before.clone();
             self.modules.rollback.with(|slot| *slot = Some(saved));
-            self.modules.state.set(Some(shown));
+            self.keep_module_state(shown);
         }
         let boot_id = self.modules.boot_id.get().unwrap_or_default();
-        let generation = self.connect_generation.get();
         let api = self.api();
-        self.run(async move {
-            let answer = api
-                .change_modules(&boot_id, change)
-                .await
-                .map(|answer| answer.after(&before));
-            if self.connect_generation.get() != generation {
-                return;
-            }
-            self.finish_module_change(before, answer);
-        });
+        let answer = self
+            .within_session(async move { api.change_modules(&boot_id, change).await })
+            .await;
+        // The session's end freed the slot and put the state back.
+        let Some(answer) = answer else {
+            return true;
+        };
+        self.modules.slot.mark();
+        let answer = answer.map(|answer| answer.after(&before));
+        self.finish_module_change(work, before, answer);
+        true
     }
 
     fn finish_module_change(
         self,
+        work: ModuleWork,
         before: ModulesState,
         answer: Result<ModulesState, ServiceError>,
     ) {
         self.modules.rollback.with(|slot| *slot = None);
-        // Done waits for the order it sent.
-        if let Some(done) = self.modules.order_done.with(Option::take) {
-            self.modules.order_saving.set(false);
-            done(true);
-        }
         let (state, error) = settle(before, answer);
         if error.is_none()
             && let Some((camera, language)) = self.modules.owner.get()
-            && let Some(cache) = self.api().module_cache(&camera, &language)
+            && let Some(cache) = self.records().module_cache(&camera, &language)
         {
             cache.save_state(&state);
         }
-        let done = error.is_none();
         // One update: a switch shows the value asked for until the slot is
         // free, and must not show the old value between the two.
         batch(|| {
-            self.modules.busy.set(None);
+            self.modules.slot.release_if(&work);
             self.set_module_state(state);
         });
+        // The GRKit settings come and go with the modules.
+        self.refresh_camera_settings();
         if let Some(error) = error {
             if !error.is_transport() {
                 self.refresh_modules();
             }
-            self.alert_module_error(error);
-        } else if done {
+            self.change_failed(Alert::Module(error));
+        } else {
             // A change of Enable can start or stop a feature with its tab.
             self.refresh_module_state();
         }
@@ -455,16 +499,14 @@ impl AppState {
     /// Film Look runs, so the Looks tab shows. Before the first read, or on
     /// a camera that does not report it, the tab shows.
     pub fn looks_available(self) -> bool {
-        self.modules
-            .state
-            .with(|s| s.as_ref().and_then(|s| s.features))
+        self.with_module_state(|s| s.features)
+            .flatten()
             .is_none_or(|features| features.looks)
     }
 
     pub fn recipes_available(self) -> bool {
-        self.modules
-            .state
-            .with(|s| s.as_ref().and_then(|s| s.features))
+        self.with_module_state(|s| s.features)
+            .flatten()
             .is_none_or(|features| features.recipes)
     }
 
@@ -484,27 +526,21 @@ impl AppState {
 
     /// The GRKit switch or the mode dial stops every module.
     pub fn grkit_paused(self) -> bool {
-        self.modules
-            .state
-            .with(|s| s.as_ref().is_some_and(|s| !s.grkit_enabled))
+        self.with_module_state(|s| !s.grkit_enabled)
+            .unwrap_or(false)
     }
 
     pub fn safe_mode(self) -> bool {
-        self.modules.state.with(|s| {
-            s.as_ref()
-                .is_some_and(|s| s.modules.iter().any(|m| m.status == ModuleStatus::Safe))
-        })
+        self.with_module_state(|s| s.modules.iter().any(|m| m.status == ModuleStatus::Safe))
+            .unwrap_or(false)
     }
 
     /// Keep a state. A feature that stopped closes its tab, and one that
     /// started is read.
     fn set_module_state(self, state: ModulesState) {
-        let before = self
-            .modules
-            .state
-            .with(|s| s.as_ref().and_then(|s| s.features));
+        let before = self.with_module_state(|s| s.features).flatten();
         let after = state.features;
-        self.modules.state.set(Some(state));
+        self.keep_module_state(state);
         if before == after {
             return;
         }
@@ -515,64 +551,57 @@ impl AppState {
                 self.refresh_looks();
             }
         } else if self.tab() == Tab::Looks {
-            self.leave_stopped_tab(Tab::Looks, "modules.looks_off");
+            self.leave_stopped_tab(Tab::Looks);
         }
         if self.recipes_available() {
             if !recipes_were_on {
                 self.refresh_recipes();
             }
         } else if self.tab() == Tab::Recipes {
-            self.leave_stopped_tab(Tab::Recipes, "modules.recipes_off");
+            self.leave_stopped_tab(Tab::Recipes);
         }
     }
 
-    fn leave_stopped_tab(self, tab: Tab, message: &str) {
+    fn leave_stopped_tab(self, tab: Tab) {
         self.pop_to(tab, 0);
         self.set_tab(Tab::Camera);
-        self.show_toast(tr(message, &[]));
+        self.notify(Notice::FeatureOff(tab));
     }
 
     /// Read what runs on the camera, without its catalog: the tabs follow it
     /// from the first screen on.
     pub(super) fn refresh_module_state(self) {
-        // The Settings tab shows the GRKit settings whatever tab is open at a
-        // connect.
-        self.refresh_camera_settings();
-        if !self.camera_online() || self.modules.loading.get() {
+        if !self.camera_online() || self.modules.read.loading() {
             return;
         }
         let cache = self.adopt_module_cache();
-        let generation = self.connect_generation.get();
-        let changes = self.modules.changes.with(|count| *count);
+        // Not a read of the page: it does not hold `loading`.
+        let stamp = self.modules.slot.stamp();
         let api = self.api();
-        self.run(async move {
-            // A failed read says so on the home row instead of reading
-            // on there.
-            let failed = move |error: ServiceError| {
-                if self.connect_generation.get() == generation {
+        let read = async move {
+            let access = api.module_access().await?;
+            if !access.read {
+                return Ok(None);
+            }
+            let state = api.module_state().await?;
+            Ok::<_, ServiceError>(Some((access, state)))
+        };
+        self.run_in_session(read, move |result| {
+            let (access, state) = match result {
+                Ok(Some(read)) => read,
+                Ok(None) => return,
+                // A failed read says so on the home row instead of reading
+                // on there.
+                Err(error) => {
                     self.modules.error.set(Some(error));
+                    return;
                 }
             };
-            let access = match api.module_access().await {
-                Ok(access) => access,
-                Err(error) => return failed(error),
-            };
-            if !access.read {
-                return;
-            }
-            let state = match api.module_state().await {
-                Ok(state) => state,
-                Err(error) => return failed(error),
-            };
-            if self.connect_generation.get() != generation {
-                return;
-            }
             self.modules.error.set(None);
             self.modules.boot_id.set(Some(access.boot_id));
             self.modules.writable.set(access.write);
-            if self.modules.changes.with(|count| *count) == changes
-                && self.modules.busy.with(Option::is_none)
-            {
+            // A change made during the read has the newer state.
+            if !self.modules.slot.overtook(stamp) {
                 if let Some(cache) = &cache {
                     cache.save_state(&state);
                 }
@@ -580,7 +609,7 @@ impl AppState {
             }
             // The home row and the way to turn a feature on name the
             // modules, so a camera without a cached catalog reads it.
-            if self.modules.catalog.with(Option::is_none) {
+            if self.module_catalog().is_none() {
                 self.refresh_modules();
             }
         });
@@ -602,7 +631,7 @@ impl AppState {
         let mut draft = self.modules.draft.get();
         change(&mut draft);
         if let Some((camera, _)) = self.modules.owner.get() {
-            self.api().save_module_draft(&camera, &draft);
+            self.records().save_module_draft(&camera, &draft);
         }
         self.modules.draft.set(draft);
     }
@@ -626,16 +655,15 @@ impl AppState {
     }
 
     fn package_module_ids(self) -> Vec<String> {
-        self.modules.state.with(|state| {
-            state.as_ref().map_or_else(Vec::new, |state| {
-                state
-                    .modules
-                    .iter()
-                    .filter(|module| !module.custom)
-                    .map(|module| module.id.clone())
-                    .collect()
-            })
+        self.with_module_state(|state| {
+            state
+                .modules
+                .iter()
+                .filter(|module| !module.custom)
+                .map(|module| module.id.clone())
+                .collect()
         })
+        .unwrap_or_default()
     }
 
     /// The package modules that the next update installs, when the person
@@ -655,26 +683,20 @@ impl AppState {
         !draft.is_empty() && !package_can_install(&draft.after(&self.package_module_ids()))
     }
 
-    fn release_modules(self) -> Vec<(String, grkit_core::release_index::ModuleInfo)> {
-        // The package names the release, which a read of the site replaces.
-        let _ = self.package.get();
-        self.release.with(|slot| {
-            slot.borrow()
-                .as_ref()
-                .map_or_else(Vec::new, |release| release.modules.clone())
-        })
-    }
-
     /// The name of a module: from the camera, else from the release.
     pub(crate) fn module_title(self, id: &str) -> String {
-        if let Some(title) = self.modules.catalog.with(|catalog| {
-            catalog
-                .as_ref()?
-                .modules
-                .iter()
-                .find(|module| module.id == id)
-                .map(|module| module.title.clone())
-        }) && !title.is_empty()
+        if let Some(title) = self
+            .modules
+            .catalog
+            .kept_with(&self.module_owner(), |catalog| {
+                catalog
+                    .modules
+                    .iter()
+                    .find(|module| module.id == id)
+                    .map(|module| module.title.clone())
+            })
+            .flatten()
+            && !title.is_empty()
         {
             return title;
         }
@@ -693,14 +715,14 @@ impl AppState {
     /// The official modules that this camera can use and does not have, with
     /// their names.
     pub fn installable_modules(self) -> Vec<(String, String)> {
-        let (installed, monochrome): (Vec<String>, bool) = self.modules.state.with(|state| {
-            state.as_ref().map_or((Vec::new(), false), |state| {
+        let (installed, monochrome): (Vec<String>, bool) = self
+            .with_module_state(|state| {
                 (
                     state.modules.iter().map(|m| m.id.clone()).collect(),
                     state.monochrome,
                 )
             })
-        });
+            .unwrap_or_default();
         self.release_modules()
             .into_iter()
             .filter(|(id, info)| !installed.contains(id) && !(monochrome && info.color_only))
@@ -729,7 +751,7 @@ impl AppState {
 
     pub fn set_module_enabled(self, id: &str, enabled: bool) {
         self.send_module_change(
-            (id.to_owned(), ModulePart::Enabled),
+            ModuleWork::Part(id.to_owned(), ModulePart::Enabled),
             Change::Patch(id.to_owned(), ModulePatch::enabled(enabled)),
             None,
         );
@@ -737,7 +759,7 @@ impl AppState {
 
     pub fn set_module_value(self, id: &str, key: &str, value: i64) {
         self.send_module_change(
-            (id.to_owned(), ModulePart::Setting(key.to_owned())),
+            ModuleWork::Part(id.to_owned(), ModulePart::Setting(key.to_owned())),
             Change::Patch(id.to_owned(), ModulePatch::value(key, value)),
             None,
         );
@@ -780,13 +802,13 @@ impl AppState {
         part: ModulePart,
         show_at_once: bool,
     ) {
-        let Some(state) = self.modules.state.get() else {
+        let Some(state) = self.module_state() else {
             return;
         };
         let order = ordered.then(|| choices.order());
         let shown = show_at_once.then(|| state.with_choices(id, &choices, ordered));
         self.send_module_change(
-            (id.to_owned(), part),
+            ModuleWork::Part(id.to_owned(), part),
             Change::Patch(
                 id.to_owned(),
                 ModulePatch::options(choices.hidden.clone(), order),
@@ -798,7 +820,7 @@ impl AppState {
     /// Move an orderable module, both places counted among the orderable
     /// modules.
     pub fn move_module(self, from: usize, to: usize) {
-        let Some(state) = self.modules.state.get() else {
+        let Some(state) = self.module_state() else {
             return;
         };
         if from == to {
@@ -812,71 +834,43 @@ impl AppState {
     /// Show the order that Edit made at once, and keep it for Done: one
     /// request for all the moves of a visit to Edit.
     fn hold_order(self, state: ModulesState, shown: ModulesState, change: Change) {
-        let before = self
-            .modules
-            .ordered
-            .get()
-            .map_or(state, |(before, _)| before);
-        self.modules.ordered.set(Some((before, change)));
-        self.modules.state.set(Some(shown));
+        let before = self.modules.order.get().map_or(state, |(before, _)| before);
+        self.modules.order.set((before, change));
+        self.keep_module_state(shown);
     }
 
-    /// Done in Edit: send the order or layout that Edit made. Done during
-    /// another change sends it after that change. `done` runs when the
-    /// camera answered, with whether a change went to it.
-    pub fn commit_module_order(self, done: impl FnOnce(bool) + 'static) {
-        self.commit_module_order_then(Box::new(done));
-    }
-
-    fn commit_module_order_then(self, done: OrderDone) {
-        let Some((before, change)) = self.modules.ordered.get() else {
-            done(false);
-            return;
-        };
-        self.modules.order_saving.set(true);
-        if self.modules.busy.with(Option::is_some) {
-            self.run(async move {
-                while self.modules.busy.with(Option::is_some) {
-                    timer(std::time::Duration::from_millis(100)).await;
-                }
-                self.commit_module_order_then(done);
-            });
-            return;
-        }
-        self.modules.ordered.set(None);
-        let Some(shown) = self.modules.state.get() else {
-            self.modules.order_saving.set(false);
-            done(false);
-            return;
-        };
-        // The change goes from the state before Edit, so that a refused
-        // one goes back to it; the list keeps showing the new order.
-        self.modules.state.set(Some(before));
-        if !self.modules_writable() {
-            self.modules.order_saving.set(false);
-            done(false);
-            return;
-        }
-        self.modules.order_done.with(|slot| *slot = Some(done));
-        self.send_module_change((String::new(), ModulePart::Order), change, Some(shown));
+    /// Done in Edit: send the order or layout that Edit made, after a change
+    /// under way. Whether a change went to the camera.
+    pub(super) async fn commit_module_order(self) -> bool {
+        self.modules
+            .order
+            .commit(self.modules.slot, move |(before, change)| async move {
+                let Some(shown) = self.module_state() else {
+                    return false;
+                };
+                // The change goes from the state before Edit, so that a
+                // refused one goes back to it; the list keeps showing the
+                // new order.
+                self.keep_module_state(before);
+                self.module_change(ModuleWork::Order, change, Some(shown))
+                    .await
+            })
+            .await
     }
 
     /// Done sent the order or layout, and the camera has not answered yet.
-    pub fn module_order_saving(self) -> bool {
-        self.modules.order_saving.get()
+    pub(super) fn module_order_saving(self) -> bool {
+        self.modules.order.saving()
     }
 
     /// The layout of ADJ, from a GRKit that takes a whole layout.
     pub fn module_layout(self) -> Option<ModuleLayout> {
-        self.modules
-            .state
-            .with(|s| s.as_ref().and_then(|s| s.layout()))
+        self.with_module_state(ModulesState::layout).flatten()
     }
 
     pub fn toolbar_max(self) -> usize {
-        self.modules
-            .state
-            .with(|s| s.as_ref().and_then(|s| s.toolbar_max))
+        self.with_module_state(|s| s.toolbar_max)
+            .flatten()
             .unwrap_or(0)
     }
 
@@ -895,7 +889,7 @@ impl AppState {
     }
 
     fn save_layout(self, layout: ModuleLayout) {
-        let Some(state) = self.modules.state.get() else {
+        let Some(state) = self.module_state() else {
             return;
         };
         let shown = state.with_layout(&layout);
@@ -908,29 +902,31 @@ impl AppState {
 impl AppState {
     /// The modules as the phone last read them.
     pub(crate) fn seed_modules(self, catalog: ModuleCatalog, state: ModulesState) {
-        self.modules.catalog.set(Some(catalog));
-        self.modules.state.set(Some(state));
+        self.modules.catalog.set(self.module_owner(), catalog);
+        self.keep_module_state(state);
     }
 
     /// A read of the modules that has not answered yet.
     pub(crate) fn seed_modules_loading(self) {
-        self.modules.catalog.set(None);
-        self.modules.state.set(None);
-        self.modules.loading.set(true);
+        self.modules.catalog.keep(self.module_owner(), None);
+        self.modules.state.keep(self.module_owner(), None);
+        let _ = self.modules.read.begin(self.modules.slot);
     }
 
     pub(crate) fn seed_modules_failed(self) {
-        self.modules.catalog.set(None);
-        self.modules.state.set(None);
-        self.modules.loading.set(false);
-        self.modules
-            .error
-            .set(Some(ServiceError::Transport(TransportError::TimedOut)));
+        self.modules.catalog.keep(self.module_owner(), None);
+        self.modules.state.keep(self.module_owner(), None);
+        self.modules.read.reset();
+        self.modules.error.set(Some(ServiceError::Transport(
+            crate::domain::TransportError::TimedOut,
+        )));
     }
 
     /// A module change being saved.
     pub(crate) fn seed_module_saving(self, id: &str, part: ModulePart) {
-        self.modules.busy.set(Some((id.to_owned(), part)));
+        self.modules
+            .slot
+            .claim(ModuleWork::Part(id.to_owned(), part));
     }
 }
 

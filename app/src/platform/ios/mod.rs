@@ -1,11 +1,10 @@
-//! iOS Bluetooth central, Wi-Fi join, and remember.
+//! iOS Bluetooth central, Wi-Fi join, and the system's sheets and alerts.
 
 pub mod activity;
 pub mod ble;
 pub mod link;
 mod local_network;
 pub mod name_prompt;
-pub mod remember;
 pub mod share;
 pub mod wifi;
 
@@ -18,5 +17,4 @@ pub(super) use ble::{
 };
 pub(super) use link::connect as connect_camera;
 pub(super) use name_prompt::ask as ask_name;
-pub(super) use remember::{load as load_saved, save as save_saved};
 pub(super) use share::share as share_sheet;

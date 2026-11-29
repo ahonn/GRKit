@@ -15,6 +15,7 @@ pub fn camera_http_base() -> String {
 
 /// True when a development build has `GRKIT_CAMERA_URL` set: it connects
 /// over HTTP alone (simulator, local server).
+#[cfg(demo)]
 pub fn has_dev_camera_url() -> bool {
     dev_camera_url().is_some_and(|s| !s.trim().is_empty())
 }

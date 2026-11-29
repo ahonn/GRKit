@@ -108,10 +108,7 @@ impl RecipesSnapshot {
             .filter(|r| r.enabled)
             .map(|r| r.id)
             .collect();
-        if from < ids.len() && to < ids.len() {
-            let id = ids.remove(from);
-            ids.insert(to, id);
-        }
+        super::move_item(&mut ids, from, to);
         for &(at, id) in &self.unreadable_on {
             ids.insert(at.min(ids.len()), id);
         }

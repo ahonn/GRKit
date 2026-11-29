@@ -29,18 +29,36 @@ pub enum UpdateError {
 }
 
 impl UpdateError {
-    /// The step of the update sheet that this error stops at: 0 download,
-    /// 1 send.
-    pub fn failed_step(&self) -> usize {
+    /// The step of the update sheet that this error stops at.
+    pub fn failed_step(&self) -> UpdateStep {
         match self {
             UpdateError::Download(_)
             | UpdateError::ModuleNotKept(_)
-            | UpdateError::PackageInvalid => 0,
+            | UpdateError::PackageInvalid => UpdateStep::Download,
             UpdateError::CardFull { .. }
             | UpdateError::Service(_)
             | UpdateError::Refused
-            | UpdateError::ConnectionLost => 1,
+            | UpdateError::ConnectionLost => UpdateStep::Send,
         }
+    }
+}
+
+/// The steps of the update sheet, in order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum UpdateStep {
+    Download,
+    Send,
+    /// Confirm on the camera.
+    Confirm,
+    Restart,
+    /// All done.
+    Done,
+}
+
+impl UpdateStep {
+    /// The position of the step on the sheet, from 0.
+    pub fn index(self) -> usize {
+        self as usize
     }
 }
 
@@ -93,28 +111,27 @@ pub enum UpdatePhase {
     Failed(UpdateError),
 }
 
-/// The step of the update sheet a phase is at: 0 download, 1 send, 2
-/// confirm on the camera, 3 restart, 4 all done.
-pub fn update_step(phase: &UpdatePhase) -> usize {
+/// The step of the update sheet a phase is at.
+pub fn update_step(phase: &UpdatePhase) -> UpdateStep {
     match phase {
-        UpdatePhase::Idle | UpdatePhase::Downloading { .. } => 0,
-        UpdatePhase::Sending { .. } => 1,
-        UpdatePhase::WaitingConfirm { .. } => 2,
+        UpdatePhase::Idle | UpdatePhase::Downloading { .. } => UpdateStep::Download,
+        UpdatePhase::Sending { .. } => UpdateStep::Send,
+        UpdatePhase::WaitingConfirm { .. } => UpdateStep::Confirm,
         UpdatePhase::Confirmed { .. }
         | UpdatePhase::Restart { .. }
         | UpdatePhase::Restarting { .. }
-        | UpdatePhase::ManualRestart { .. } => 3,
-        UpdatePhase::Installed { .. } => 4,
+        | UpdatePhase::ManualRestart { .. } => UpdateStep::Restart,
+        UpdatePhase::Installed { .. } => UpdateStep::Done,
         UpdatePhase::Failed(error) => error.failed_step(),
     }
 }
 
 /// The body of the cancel confirmation at `step` ([`update_step`]).
-pub fn cancel_body_key(step: usize) -> &'static str {
+pub fn cancel_body_key(step: UpdateStep) -> &'static str {
     match step {
-        0 | 1 => "update.cancel_body_send",
-        2 => "update.cancel_body_confirm",
-        _ => "update.cancel_body_restart",
+        UpdateStep::Download | UpdateStep::Send => "update.cancel_body_send",
+        UpdateStep::Confirm => "update.cancel_body_confirm",
+        UpdateStep::Restart | UpdateStep::Done => "update.cancel_body_restart",
     }
 }
 
@@ -188,29 +205,38 @@ mod tests {
                 progress: 0.0,
                 kind
             }),
-            0
+            UpdateStep::Download
         );
         assert_eq!(
             update_step(&UpdatePhase::Sending {
                 progress: 0.0,
                 kind
             }),
-            1
+            UpdateStep::Send
         );
         assert_eq!(
             update_step(&UpdatePhase::Restarting {
                 kind,
                 step: RestartStep::PoweringOn
             }),
-            3
+            UpdateStep::Restart
         );
-        assert_eq!(update_step(&UpdatePhase::ManualRestart { kind }), 3);
-        assert_eq!(update_step(&UpdatePhase::Failed(UpdateError::Refused)), 1);
+        assert_eq!(
+            update_step(&UpdatePhase::ManualRestart { kind }),
+            UpdateStep::Restart
+        );
+        assert_eq!(
+            update_step(&UpdatePhase::Failed(UpdateError::Refused)),
+            UpdateStep::Send
+        );
         assert_eq!(
             update_step(&UpdatePhase::Failed(UpdateError::Download(String::new()))),
-            0
+            UpdateStep::Download
         );
-        assert_eq!(cancel_body_key(3), "update.cancel_body_restart");
+        assert_eq!(
+            cancel_body_key(UpdateStep::Restart),
+            "update.cancel_body_restart"
+        );
     }
 
     #[test]

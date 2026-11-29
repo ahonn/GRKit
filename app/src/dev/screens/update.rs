@@ -76,13 +76,10 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         seed: |seed| {
             let app = seed.app;
             seed.connected_up_to_date();
-            app.seed_update(
-                UpdatePhase::Installed {
-                    kind: UpdateKind::Install,
-                    version: "1.7.0".into(),
-                },
-                Some("1.6.1"),
-            );
+            app.seed_update(UpdatePhase::Installed {
+                kind: UpdateKind::Install,
+                version: "1.7.0".into(),
+            });
             app.set_tab(Tab::Camera);
             // The update sheet opens from Software Update.
             app.push(Route::SoftwareUpdate);
@@ -103,7 +100,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             let error = UpdateError::CardFull {
                 bytes_needed: 12 * 1024 * 1024,
             };
-            app.seed_update(UpdatePhase::Failed(error.clone()), None);
+            app.seed_update(UpdatePhase::Failed(error.clone()));
             app.set_tab(Tab::Camera);
             // The update sheet opens from Software Update.
             app.push(Route::SoftwareUpdate);
@@ -179,13 +176,10 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         seed: |seed| {
             let app = seed.app;
             seed.connected_available();
-            app.seed_update(
-                UpdatePhase::Downloading {
-                    progress: 0.35,
-                    kind: UpdateKind::Install,
-                },
-                None,
-            );
+            app.seed_update(UpdatePhase::Downloading {
+                progress: 0.35,
+                kind: UpdateKind::Install,
+            });
             app.set_tab(Tab::Camera);
             // The update sheet opens from Software Update.
             app.push(Route::SoftwareUpdate);
@@ -201,13 +195,10 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             let app = seed.app;
             seed.connected_available();
             seed.restart();
-            app.seed_update(
-                UpdatePhase::Restarting {
-                    kind: UpdateKind::Install,
-                    step: RestartStep::PoweringOn,
-                },
-                None,
-            );
+            app.seed_update(UpdatePhase::Restarting {
+                kind: UpdateKind::Install,
+                step: RestartStep::PoweringOn,
+            });
             app.set_tab(Tab::Camera);
             // The update sheet opens from Software Update.
             app.push(Route::SoftwareUpdate);
@@ -223,12 +214,9 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             let app = seed.app;
             seed.connected_available();
             seed.restart();
-            app.seed_update(
-                UpdatePhase::ManualRestart {
-                    kind: UpdateKind::Install,
-                },
-                None,
-            );
+            app.seed_update(UpdatePhase::ManualRestart {
+                kind: UpdateKind::Install,
+            });
             app.set_tab(Tab::Camera);
             // The update sheet opens from Software Update.
             app.push(Route::SoftwareUpdate);
@@ -327,10 +315,9 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.set_tab(Tab::Camera);
             app.set_sheet(None);
             app.refresh_looks();
-            app.show_toast(crate::strings::tr(
-                "update.updated_toast",
-                &[("version", "1.7.0")],
-            ));
+            app.notify(crate::store::Notice::Updated {
+                version: "1.7.0".into(),
+            });
         },
     },
     // U18 — The camera's GRKit is newer than the app.

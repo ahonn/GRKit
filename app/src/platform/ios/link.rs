@@ -1,22 +1,19 @@
-//! The iOS transport of the shared connect flow (`run_connect`).
+//! The iOS radio of the shared connect flow (`run_connect`).
 
 use std::cell::Cell;
-use std::future::Future;
-use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use crate::domain::connect_policy::NetworkSnapshot;
 use crate::domain::{
-    BleSetup, CameraModel, CameraStatus, ConnectOptions, ConnectStep, ConnectTransport, Join,
-    LinkError, LocalNetworkAccess, PackageInfo, Probe, RememberedCamera, WifiCredentials,
-    run_connect,
+    BleSetup, BoxFut, CameraModel, ConnectOptions, ConnectReport, ConnectStep, Join, LinkError,
+    LocalNetworkAccess, WifiCredentials, run_connect,
 };
 
 use super::{ble, local_network, wifi};
-use crate::camera_api::service;
-use crate::platform::{Connected, link_support};
+use crate::platform::AttemptEnd;
+use crate::platform::link_support::{self, Radio, ServiceTransport};
 
 /// The latest connect attempt. A cancelled attempt's teardown stops once a
 /// newer attempt starts, so it never drops the successor's link.
@@ -27,22 +24,16 @@ struct LinkAttempt {
     generation: u64,
     /// The Bluetooth link came up during this attempt.
     ble_connected: Rc<Cell<bool>>,
-    /// The attempt ran to a result; dropped before that, it was cancelled.
+    /// The attempt ran to a result; dropped before that, it was cancelled
+    /// or ran out of time.
     finished: bool,
     succeeded: bool,
-}
-
-impl LinkAttempt {
-    /// Dropped unfinished because the caller's attempt deadline expired,
-    /// not because the user cancelled.
-    fn timed_out(&self) -> bool {
-        crate::platform::connect_deadline_reached()
-    }
+    end: AttemptEnd,
 }
 
 impl Drop for LinkAttempt {
     fn drop(&mut self) {
-        let user_cancel = !self.finished && !self.timed_out();
+        let user_cancel = !self.finished && !self.end.timed_out();
         if user_cancel && self.ble_connected.get() {
             // Close the camera access point before dropping the link. Drop
             // cannot wait, so a bounded task does it.
@@ -60,17 +51,14 @@ impl Drop for LinkAttempt {
     }
 }
 
-type BoxFut<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
-
-struct IosTransport {
-    package: Option<(CameraStatus, PackageInfo)>,
+struct IosRadio {
     model_hint: CameraModel,
     powered_on: bool,
     ble_budget: (Duration, u32),
     ble_connected: Rc<Cell<bool>>,
 }
 
-impl ConnectTransport for IosTransport {
+impl Radio for IosRadio {
     fn ble_setup(&mut self, peripheral_id: &str) -> BoxFut<'_, Result<BleSetup, LinkError>> {
         let model_hint = self.model_hint;
         let peripheral_id = peripheral_id.to_owned();
@@ -111,43 +99,20 @@ impl ConnectTransport for IosTransport {
         Box::pin(async { link_support::network_snapshot() })
     }
 
-    fn probe(&mut self, timeout: Duration) -> BoxFut<'_, Probe> {
-        Box::pin(service::probe_props(timeout))
-    }
-
-    fn camera_api_answers(&mut self) -> BoxFut<'_, bool> {
-        Box::pin(service::camera_api_answers())
-    }
-
-    fn read_version(&mut self, model: CameraModel) -> BoxFut<'_, Result<(), LinkError>> {
-        Box::pin(async move {
-            app_info!("connect step Version");
-            let (status, package) = service::read_package(model).await?;
-            self.package = Some((status, package));
-            Ok(())
-        })
-    }
-
-    fn pause(&mut self, duration: Duration) -> BoxFut<'_, ()> {
-        Box::pin(nsh_core::prelude::timer(duration))
-    }
-
-    fn clock(&mut self) -> Duration {
-        link_support::foreground_clock()
-    }
-
     fn local_network_access(&mut self) -> BoxFut<'_, LocalNetworkAccess> {
         Box::pin(local_network::check_access())
     }
 }
 
-/// Connect to a nearby camera and return status, package, and remembered snapshot.
+/// Connect to a nearby camera. `end` says why the caller dropped an
+/// attempt that had not returned.
 pub async fn connect(
     peripheral_id: &str,
     model_hint: CameraModel,
     options: ConnectOptions,
     on_step: &mut dyn FnMut(ConnectStep),
-) -> Result<Connected, LinkError> {
+    end: AttemptEnd,
+) -> Result<ConnectReport, LinkError> {
     app_info!("link connect {}", short_id(peripheral_id));
     let ble_connected = Rc::new(Cell::new(false));
     let mut attempt = LinkAttempt {
@@ -156,34 +121,16 @@ pub async fn connect(
         ble_connected: ble_connected.clone(),
         finished: false,
         succeeded: false,
+        end,
     };
-    let mut transport = IosTransport {
+    let mut transport = ServiceTransport(IosRadio {
         model_hint,
-        package: None,
         powered_on: options.advertised_powered_on,
         ble_budget: options.ble_connect_budget(),
         ble_connected,
-    };
+    });
     let result = run_connect(&mut transport, peripheral_id, options, on_step).await;
     attempt.finished = true;
-    let result = result.and_then(|report| {
-        let (status, package) = transport
-            .package
-            .take()
-            .ok_or(LinkError::Http("missing package after connect".into()))?;
-        let remembered = RememberedCamera::new(
-            report.setup.peripheral_id.clone(),
-            status.camera.model,
-            report.setup.credentials.ssid.clone(),
-        )
-        .with_device_id(status.device_id.clone());
-        Ok(Connected {
-            status,
-            package,
-            remembered,
-            report: Some(report),
-        })
-    });
     attempt.succeeded = result.is_ok();
     match &result {
         Ok(_) => app_info!("connect ok {}", short_id(peripheral_id)),

@@ -10,8 +10,8 @@ pub use image_control::image_control_tile;
 
 mod loading;
 pub use loading::{
-    RowTile, cover_row_skeleton, grid_skeleton, hero_skeleton, load_failed, rows_skeleton,
-    skeleton_bar,
+    RowTile, button_skeleton, cover_row_skeleton, grid_skeleton, hero_skeleton, load_failed,
+    rows_skeleton, skeleton_bar,
 };
 
 // The shared components of the redesign. Pages move to them one by one,

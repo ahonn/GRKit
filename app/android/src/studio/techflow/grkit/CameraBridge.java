@@ -25,20 +25,9 @@ public final class CameraBridge {
     private static final int SINGLE_PERMISSION = 4702;
     /** The longest a read the camera refused for want of pairing waits for the system pairing dialog. */
     private static final long PAIRING_WAIT_MS = 90_000;
-    /**
-     * The longest a Wi-Fi join waits for the system to bring up the camera
-     * network, in foreground time: the system activity that searches for the
-     * network and asks the user covers the app, and that time does not count.
-     */
-    private static final long JOIN_TIMEOUT_MS = 30_000;
     private static final long JOIN_POLL_MS = 250;
     /** The activity is in front: no system dialog covers it. */
     private static volatile boolean resumed;
-    // Forced reassociation: the least wait after dropping the camera network,
-    // the poll interval, and the bound on the wait for the network to go away.
-    private static final long REASSOCIATE_SETTLE_MIN_MS = 1_000;
-    private static final long REASSOCIATE_SETTLE_POLL_MS = 500;
-    private static final long REASSOCIATE_SETTLE_TIMEOUT_MS = 3_000;
     // Closing the camera access point after a cancel: taking the link back,
     // and each command on it.
     private static final long TEARDOWN_RECONNECT_TIMEOUT_MS = 6_000;
@@ -46,7 +35,6 @@ public final class CameraBridge {
     /** Android 17 gates LAN traffic behind this permission for apps that target it. */
     private static final String LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK";
     private static final int LOCAL_NETWORK_API = 37;
-    private static final long LOCAL_NETWORK_REQUEST_MS = 60_000;
     // Camera service and characteristic UUIDs come from Rust with each
     // operation. This is the standard notification descriptor.
     private static final UUID CCCD = uuid("00002902-0000-1000-8000-00805f9b34fb");
@@ -152,7 +140,7 @@ public final class CameraBridge {
                 HttpURLConnection request = requests.remove(original);
                 if (request != null) request.disconnect();
                 complete(id, "null", null);
-            } catch (JSONException error) { complete(id, null, "ConnectionLost"); }
+            } catch (JSONException error) { complete(id, null, "connection-lost"); }
             return;
         }
         if (operation.equals("network")) {
@@ -222,9 +210,9 @@ public final class CameraBridge {
                     case "join": join(args, attempt); result = JSONObject.NULL; break;
                     case "endSession": endSession(args, attempt); result = JSONObject.NULL; break;
                     case "settings": openSettings(); result = JSONObject.NULL; break;
-                    case "localNetwork": result = JSONObject.quote(localNetworkAccess(attempt)); break;
+                    case "localNetwork": result = JSONObject.quote(localNetworkAccess(args, attempt)); break;
                     case "http": result = http(id, args); break;
-                    default: throw new Failure("ConnectionLost");
+                    default: throw new Failure("connection-lost");
                 }
                 complete(id, result.toString(), null);
             } catch (Exception error) { complete(id, null, errorName(error)); }
@@ -238,8 +226,8 @@ public final class CameraBridge {
         Throwable cause = error;
         while (cause instanceof ExecutionException && cause.getCause() != null) cause = cause.getCause();
         if (cause instanceof Failure) return cause.getMessage();
-        if (cause instanceof SecurityException) return "BluetoothUnavailable";
-        return "ConnectionLost";
+        if (cause instanceof SecurityException) return "bluetooth-unavailable";
+        return "connection-lost";
     }
 
     private static BluetoothAdapter adapter() {
@@ -350,15 +338,15 @@ public final class CameraBridge {
      * through {@link #gatt} and passes every timing value.
      */
     private static void bleConnect(JSONObject args, long attempt) throws Exception {
-        if (!radioPermissions()) throw new Failure("BluetoothUnavailable");
+        if (!radioPermissions()) throw new Failure("bluetooth-unavailable");
         BluetoothAdapter adapter = adapter();
-        if (adapter == null || !adapter.isEnabled()) throw new Failure("BluetoothUnavailable");
+        if (adapter == null || !adapter.isEnabled()) throw new Failure("bluetooth-unavailable");
         connecting = true;
         MAIN.post(CameraBridge::stopScan);
         pause(args.getLong("settle_ms"), attempt);
         BluetoothDevice device;
         try { device = adapter.getRemoteDevice(args.getString("id")); }
-        catch (IllegalArgumentException error) { throw new Failure("NotNearby"); }
+        catch (IllegalArgumentException error) { throw new Failure("not-nearby"); }
         connectWithRetries(device, args, attempt);
     }
 
@@ -369,7 +357,7 @@ public final class CameraBridge {
      */
     private static Object gatt(String operation, JSONObject args, long attempt) throws Exception {
         Session link = session;
-        if (link == null || link.attempt != attempt) throw new Failure("Cancelled");
+        if (link == null || link.attempt != attempt) throw new Failure("cancelled");
         UUID characteristic = uuid(args.getString("uuid"));
         try {
             switch (operation) {
@@ -382,16 +370,16 @@ public final class CameraBridge {
                 case "bleWaitNotify":
                     return link.awaitNotify(characteristic, (byte) args.getInt("value"), args.getLong("timeout_ms"));
                 case "bleUnsubscribe": link.unsubscribe(characteristic); return JSONObject.NULL;
-                default: throw new Failure("ConnectionLost");
+                default: throw new Failure("connection-lost");
             }
         } catch (Exception error) {
             String name = errorName(error);
             // A cancel aborted the operation, which the stack may still hold:
             // the teardown takes the camera back over a new link.
-            if (name.equals("Cancelled")) link.close();
+            if (name.equals("cancelled")) link.close();
             // The camera dropped the link. Rust retries this once, as a
             // transient drop, before asking to pair.
-            if (link.disconnected && name.equals("ConnectionLost")) throw new Failure("Disconnected");
+            if (link.disconnected && name.equals("connection-lost")) throw new Failure("ble-disconnected");
             throw error;
         }
     }
@@ -431,10 +419,10 @@ public final class CameraBridge {
                 link.close();
                 checkAttempt(attempt);
                 String name = errorName(error);
-                boolean timeoutRetry = name.equals("Timeout") && timeoutRetries < maxTimeoutRetries;
-                if ((!name.equals("ConnectFailed") && !timeoutRetry) || round == attempts) {
+                boolean timeoutRetry = name.equals("ble-timeout") && timeoutRetries < maxTimeoutRetries;
+                if ((!name.equals("ble-connect-failed") && !timeoutRetry) || round == attempts) {
                     // A drop after the link came up is a transient drop or a lost pairing.
-                    if (link.disconnected && name.equals("ConnectionLost")) throw new Failure("Disconnected");
+                    if (link.disconnected && name.equals("connection-lost")) throw new Failure("ble-disconnected");
                     throw error;
                 }
                 if (timeoutRetry) timeoutRetries++;
@@ -447,10 +435,10 @@ public final class CameraBridge {
      * Local network access as Android 17 reports it. Below Android 17, or for
      * an app that targets less, INTERNET implies LAN access and nothing is
      * requested. A permission missing from the manifest is a denial no dialog
-     * can lift; a request that gets no answer is unknown.
+     * can lift; a request that gets no answer within `request_ms` is unknown.
      */
     @SuppressWarnings("deprecation")
-    private static String localNetworkAccess(long attempt) throws Exception {
+    private static String localNetworkAccess(JSONObject args, long attempt) throws Exception {
         Activity host = activity;
         if (host == null) return "unknown";
         if (Build.VERSION.SDK_INT < LOCAL_NETWORK_API
@@ -463,7 +451,7 @@ public final class CameraBridge {
         } catch (PackageManager.NameNotFoundException error) { declared = null; }
         if (declared == null || !Arrays.asList(declared).contains(LOCAL_NETWORK)) return "denied";
         Boolean answer;
-        try { answer = requestPermission(LOCAL_NETWORK, attempt, LOCAL_NETWORK_REQUEST_MS); }
+        try { answer = requestPermission(LOCAL_NETWORK, attempt, args.getLong("request_ms")); }
         catch (TimeoutException error) { return "unknown"; }
         return answer == null ? "unknown" : answer ? "granted" : "denied";
     }
@@ -484,14 +472,14 @@ public final class CameraBridge {
     /** This app's details page, where its permissions are granted. */
     private static void openSettings() throws Failure {
         Activity host = activity;
-        if (host == null) throw new Failure("Cancelled");
+        if (host == null) throw new Failure("cancelled");
         Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.fromParts("package", host.getPackageName(), null));
         host.runOnUiThread(() -> host.startActivity(intent));
     }
 
     private static void checkAttempt(long attempt) throws Failure {
-        if (attempt != generation || activity == null) throw new Failure("Cancelled");
+        if (attempt != generation || activity == null) throw new Failure("cancelled");
     }
 
     private static void pause(long milliseconds, long attempt) throws Exception {
@@ -503,6 +491,7 @@ public final class CameraBridge {
         checkAttempt(attempt);
     }
 
+    /** A failure named by its stable code, as Rust's LinkError::code reads it. */
     private static final class Failure extends Exception {
         private static final long serialVersionUID = 1L;
         Failure(String message) { super(message); }
@@ -541,7 +530,7 @@ public final class CameraBridge {
         }
         void begin(String kind, UUID uuid) throws Failure {
             checkAttempt(attempt);
-            if (closed) throw new Failure("ConnectionLost");
+            if (closed) throw new Failure("connection-lost");
             operation = kind; expected = uuid; pending = new CompletableFuture<>();
         }
         Result await() throws Exception {
@@ -550,9 +539,9 @@ public final class CameraBridge {
                 // Android may hold the encrypted read while its pairing dialog is open.
                 if (operation.equals("read") && device.getBondState() == BluetoothDevice.BOND_BONDING) {
                     try { return pending.get(Math.max(1, PAIRING_WAIT_MS - timeoutMs), TimeUnit.MILLISECONDS); }
-                    catch (TimeoutException pairingTimeout) { close(); throw new Failure("Timeout"); }
+                    catch (TimeoutException pairingTimeout) { close(); throw new Failure("ble-timeout"); }
                 }
-                close(); throw new Failure("Timeout");
+                close(); throw new Failure("ble-timeout");
             }
         }
         void deliver(String kind, UUID uuid, int status, byte[] bytes) {
@@ -561,17 +550,17 @@ public final class CameraBridge {
                 waiting.complete(new Result(status, bytes));
         }
         void success(Result result) throws Failure {
-            if (result.status != BluetoothGatt.GATT_SUCCESS) throw new Failure("ConnectionLost");
+            if (result.status != BluetoothGatt.GATT_SUCCESS) throw new Failure("connection-lost");
         }
         void connect() throws Exception {
             begin("connect", null);
             gatt = device.connectGatt(activity, false, this, BluetoothDevice.TRANSPORT_LE);
-            if (gatt == null) throw new Failure("ConnectFailed");
-            if (await().status != BluetoothGatt.GATT_SUCCESS) throw new Failure("ConnectFailed");
+            if (gatt == null) throw new Failure("ble-connect-failed");
+            if (await().status != BluetoothGatt.GATT_SUCCESS) throw new Failure("ble-connect-failed");
         }
         void discover() throws Exception {
             begin("discover", null);
-            if (!gatt.discoverServices()) throw new Failure("ConnectionLost");
+            if (!gatt.discoverServices()) throw new Failure("connection-lost");
             success(await());
         }
         BluetoothGattCharacteristic characteristic(UUID uuid) throws Failure {
@@ -579,27 +568,27 @@ public final class CameraBridge {
                 BluetoothGattCharacteristic value = service.getCharacteristic(uuid);
                 if (value != null) return value;
             }
-            throw new Failure("NotPaired");
+            throw new Failure("ble-pairing-required");
         }
         byte[] read(UUID uuid) throws Exception {
             BluetoothGattCharacteristic value = characteristic(uuid);
             for (int retry = 0; retry < 2; retry++) {
                 begin("read", uuid);
-                if (!gatt.readCharacteristic(value)) throw new Failure("ConnectionLost");
+                if (!gatt.readCharacteristic(value)) throw new Failure("connection-lost");
                 Result result = await();
                 if (result.status == BluetoothGatt.GATT_SUCCESS) return result.data;
                 if (result.status != BluetoothGatt.GATT_INSUFFICIENT_AUTHENTICATION
                         && result.status != BluetoothGatt.GATT_INSUFFICIENT_ENCRYPTION
-                        && result.status != 137) throw new Failure("ConnectionLost");
+                        && result.status != 137) throw new Failure("connection-lost");
                 // The camera refused the read for want of pairing. Wait for one
                 // system pairing and read once more; any other outcome is an
                 // authentication failure the shared flow retries.
-                if (retry != 0) throw new Failure("Authentication");
+                if (retry != 0) throw new Failure("ble-authentication");
                 int bond = device.getBondState();
                 // A bond the camera no longer honours cannot be repaired from here.
                 if (bond == BluetoothDevice.BOND_BONDED
                         || (bond == BluetoothDevice.BOND_NONE && !device.createBond()))
-                    throw new Failure("Authentication");
+                    throw new Failure("ble-authentication");
                 long deadline = SystemClock.elapsedRealtime() + PAIRING_WAIT_MS;
                 long bondingGrace = SystemClock.elapsedRealtime() + 2000;
                 do {
@@ -607,11 +596,11 @@ public final class CameraBridge {
                     Thread.sleep(250);
                     if (device.getBondState() == BluetoothDevice.BOND_BONDED) break;
                     if (device.getBondState() == BluetoothDevice.BOND_NONE
-                            && SystemClock.elapsedRealtime() >= bondingGrace) throw new Failure("Authentication");
+                            && SystemClock.elapsedRealtime() >= bondingGrace) throw new Failure("ble-authentication");
                 } while (SystemClock.elapsedRealtime() < deadline);
-                if (device.getBondState() != BluetoothDevice.BOND_BONDED) throw new Failure("Timeout");
+                if (device.getBondState() != BluetoothDevice.BOND_BONDED) throw new Failure("ble-timeout");
             }
-            throw new Failure("Authentication");
+            throw new Failure("ble-authentication");
         }
         @SuppressWarnings("deprecation")
         void write(UUID uuid, byte[] bytes) throws Exception {
@@ -628,21 +617,21 @@ public final class CameraBridge {
                 value.setValue(bytes);
                 accepted = gatt.writeCharacteristic(value);
             }
-            if (!accepted) throw new Failure("ConnectionLost");
+            if (!accepted) throw new Failure("connection-lost");
             success(await());
         }
         @SuppressWarnings("deprecation")
         void subscribe(UUID uuid) throws Exception {
             BluetoothGattCharacteristic value = characteristic(uuid);
-            if (!gatt.setCharacteristicNotification(value, true)) throw new Failure("ConnectionLost");
+            if (!gatt.setCharacteristicNotification(value, true)) throw new Failure("connection-lost");
             BluetoothGattDescriptor descriptor = value.getDescriptor(CCCD);
-            if (descriptor == null) throw new Failure("ConnectionLost");
+            if (descriptor == null) throw new Failure("connection-lost");
             begin("descriptor", CCCD);
             byte[] bytes = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE;
             boolean accepted;
             if (Build.VERSION.SDK_INT >= 33) accepted = gatt.writeDescriptor(descriptor, bytes) == BluetoothStatusCodes.SUCCESS;
             else { descriptor.setValue(bytes); accepted = gatt.writeDescriptor(descriptor); }
-            if (!accepted) throw new Failure("ConnectionLost");
+            if (!accepted) throw new Failure("connection-lost");
             success(await());
         }
         /** Whether `uuid` notified a value that starts with `first` since the last write, waiting up to timeoutMs. */
@@ -669,12 +658,12 @@ public final class CameraBridge {
         /** Fail the operation in flight but keep the link, for a teardown that still needs it. */
         void abort() {
             CompletableFuture<Result> waiting = pending;
-            if (waiting != null) waiting.completeExceptionally(new Failure("Cancelled"));
+            if (waiting != null) waiting.completeExceptionally(new Failure("cancelled"));
         }
         void close() {
             closed = true;
             CompletableFuture<Result> waiting = pending;
-            if (waiting != null) waiting.completeExceptionally(new Failure("ConnectionLost"));
+            if (waiting != null) waiting.completeExceptionally(new Failure("connection-lost"));
             BluetoothGatt old = gatt;
             gatt = null;
             if (old != null) {
@@ -693,7 +682,7 @@ public final class CameraBridge {
                 // A connect the stack ends (status 133 and the like) failed; any
                 // later drop loses the link.
                 if (waiting != null) waiting.completeExceptionally(new Failure(
-                        "connect".equals(operation) ? "ConnectFailed" : "ConnectionLost"));
+                        "connect".equals(operation) ? "ble-connect-failed" : "connection-lost"));
                 event("disconnected", JSONObject.quote(device.getAddress()));
             }
         }
@@ -725,23 +714,24 @@ public final class CameraBridge {
 
     /**
      * Join the camera access point through a network request. Every failure
-     * the camera may still disprove over HTTP is a soft "WifiJoinFailed" or
-     * "WifiJoinTimeout": Android reports a declined system dialog and a camera
+     * the camera may still disprove over HTTP is a soft "wifi-join-failed" or
+     * "wifi-join-timeout": Android reports a declined system dialog and a camera
      * network it cannot find through the same onUnavailable. Camera traffic
      * is routed to the joined network per request (see http), so the process
      * stays on the default network and internet downloads keep working.
      */
     private static void join(JSONObject args, long attempt) throws Exception {
-        if (Build.VERSION.SDK_INT < 29) throw new Failure("WifiJoinFailed");
+        if (Build.VERSION.SDK_INT < 29) throw new Failure("wifi-join-failed");
         String permission = Build.VERSION.SDK_INT >= 33 ? Manifest.permission.NEARBY_WIFI_DEVICES
                 : Manifest.permission.ACCESS_FINE_LOCATION;
-        if (!granted(permission) && !Boolean.TRUE.equals(requestPermission(permission, attempt, 90_000))) {
+        if (!granted(permission) && !Boolean.TRUE.equals(
+                requestPermission(permission, attempt, args.getLong("permission_timeout_ms")))) {
             checkAttempt(attempt);
-            throw new Failure("WifiJoinDenied");
+            throw new Failure("wifi-join-denied");
         }
         checkAttempt(attempt);
         ConnectivityManager manager = activity.getSystemService(ConnectivityManager.class);
-        if (args.optBoolean("force")) reassociate(manager, attempt);
+        if (args.optBoolean("force")) reassociate(manager, args, attempt);
         String ssid = args.getString("ssid");
         CompletableFuture<Network> ready = new CompletableFuture<>();
         joining = ready;
@@ -768,7 +758,7 @@ public final class CameraBridge {
                     established = lost != null && lost.equals(cameraNetwork);
                     releaseNetwork();
                 }
-                ready.completeExceptionally(new Failure("WifiJoinFailed"));
+                ready.completeExceptionally(new Failure("wifi-join-failed"));
                 // Tell Rust at once: camera requests have no route from now on.
                 if (established) event("networkLost", "true");
             }
@@ -778,21 +768,23 @@ public final class CameraBridge {
             networkCallback = callback;
             manager.requestNetwork(request, callback);
         }
-        try { awaitJoin(ready, attempt); checkAttempt(attempt); }
+        try { awaitJoin(ready, args.getLong("join_timeout_ms"), attempt); checkAttempt(attempt); }
         catch (Exception error) {
             synchronized (CameraBridge.class) {
                 if (networkCallback == callback) releaseNetwork();
             }
-            if (error instanceof TimeoutException) throw new Failure("WifiJoinTimeout");
+            if (error instanceof TimeoutException) throw new Failure("wifi-join-timeout");
             throw error;
         } finally { if (joining == ready) joining = null; }
     }
 
     /**
-     * Wait for the camera network for JOIN_TIMEOUT_MS of foreground time.
+     * Wait for the camera network for `timeoutMs` of foreground time: the
+     * system activity that searches for the network and asks the user covers
+     * the app, and that time does not count.
      * While the system dialog covers the app, the wait does not count down.
      */
-    private static void awaitJoin(CompletableFuture<Network> ready, long attempt) throws Exception {
+    private static void awaitJoin(CompletableFuture<Network> ready, long timeoutMs, long attempt) throws Exception {
         long counted = 0;
         long last = SystemClock.elapsedRealtime();
         while (true) {
@@ -802,7 +794,7 @@ public final class CameraBridge {
             long now = SystemClock.elapsedRealtime();
             if (resumed) counted += now - last;
             last = now;
-            if (counted >= JOIN_TIMEOUT_MS) throw new TimeoutException();
+            if (counted >= timeoutMs) throw new TimeoutException();
         }
     }
 
@@ -812,17 +804,17 @@ public final class CameraBridge {
      * go away in time is a soft failure; joining over it would reuse the
      * route that never reached the camera.
      */
-    private static void reassociate(ConnectivityManager manager, long attempt) throws Exception {
+    private static void reassociate(ConnectivityManager manager, JSONObject args, long attempt) throws Exception {
         Network previous;
         synchronized (CameraBridge.class) {
             previous = cameraNetwork;
             releaseNetwork();
         }
-        long deadline = SystemClock.elapsedRealtime() + REASSOCIATE_SETTLE_TIMEOUT_MS;
-        pause(REASSOCIATE_SETTLE_MIN_MS, attempt);
+        long deadline = SystemClock.elapsedRealtime() + args.getLong("settle_timeout_ms");
+        pause(args.getLong("settle_min_ms"), attempt);
         while (previous != null && manager.getNetworkCapabilities(previous) != null) {
-            if (SystemClock.elapsedRealtime() >= deadline) throw new Failure("WifiJoinFailed");
-            pause(REASSOCIATE_SETTLE_POLL_MS, attempt);
+            if (SystemClock.elapsedRealtime() >= deadline) throw new Failure("wifi-join-failed");
+            pause(args.getLong("settle_poll_ms"), attempt);
         }
     }
 
@@ -881,7 +873,7 @@ public final class CameraBridge {
         HttpURLConnection connection = (HttpURLConnection) (network == null ? url.openConnection() : network.openConnection(url));
         requests.put(id, connection);
         try {
-            if (cancelledRequests.contains(id)) throw new Failure("Cancelled");
+            if (cancelledRequests.contains(id)) throw new Failure("cancelled");
             int timeout = Math.max(1, Math.min(180000, args.optInt("timeout_ms", 30000)));
             connection.setConnectTimeout(Math.min(3000, timeout));
             connection.setReadTimeout(timeout);
@@ -957,9 +949,9 @@ public final class CameraBridge {
             } else old.close();
         }
         CompletableFuture<Network> pendingJoin = joining;
-        if (pendingJoin != null) pendingJoin.completeExceptionally(new Failure("Cancelled"));
+        if (pendingJoin != null) pendingJoin.completeExceptionally(new Failure("cancelled"));
         CompletableFuture<Boolean> pendingPermission = permissionAnswer;
-        if (pendingPermission != null) pendingPermission.completeExceptionally(new Failure("Cancelled"));
+        if (pendingPermission != null) pendingPermission.completeExceptionally(new Failure("cancelled"));
         releaseNetwork();
         if (wantsScan) startScan();
     }
@@ -1002,12 +994,12 @@ public final class CameraBridge {
      * teardown. A power off may drop the link before the write is answered.
      */
     private static void endSession(JSONObject args, long attempt) throws Exception {
-        if (!radioPermissions()) throw new Failure("BluetoothUnavailable");
+        if (!radioPermissions()) throw new Failure("bluetooth-unavailable");
         BluetoothAdapter adapter = adapter();
-        if (adapter == null || !adapter.isEnabled()) throw new Failure("BluetoothUnavailable");
+        if (adapter == null || !adapter.isEnabled()) throw new Failure("bluetooth-unavailable");
         BluetoothDevice device;
         try { device = adapter.getRemoteDevice(args.getString("id")); }
-        catch (IllegalArgumentException error) { throw new Failure("NotNearby"); }
+        catch (IllegalArgumentException error) { throw new Failure("not-nearby"); }
         UUID characteristic = uuid(args.getString("characteristic"));
         Session current = session;
         boolean reuse = current != null && !current.closed && !current.disconnected && current.gatt != null

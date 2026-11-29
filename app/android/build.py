@@ -46,7 +46,7 @@ def main():
         # A development variable makes the Rust build compile the demo camera
         # (build.rs), which a release leaves out.
         env = {key: value for key, value in os.environ.items()
-               if not (args.release and key in ("GRKIT_DEMO", "GRKIT_CAMERA_URL", "GRKIT_DEMO_SCREEN"))}
+               if not (args.release and key in ("GRKIT_DEMO", "GRKIT_CAMERA_URL", "GRKIT_DEMO_SCREEN", "GRKIT_RELEASE_BASE"))}
 
         def package():
             run("nsh", "package", ROOT, "--target", "android", "--abi", args.abi, "--out", out / "runtime", env=env)
