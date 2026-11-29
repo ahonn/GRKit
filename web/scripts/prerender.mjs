@@ -4,7 +4,8 @@
 // browser, so this script renders the first screen of each page of each language into its own
 // file: the home page (dist/index.html for English, dist/<language>/index.html), the installer
 // (install/index.html under each), the fast-boot firmware page (fastboot/index.html under each),
-// the resources page (resources/index.html under each), and the docs (docs/ under each). Each page names its other languages
+// the resources page (resources/index.html under each), the pages that open share links
+// (recipe/ and filmlook/ under each), and the docs (docs/ under each). Each page names its other languages
 // with hreflang links. The edge worker sends a visitor of the root page to the home page of their
 // language.
 import { createHash } from 'node:crypto';
@@ -12,6 +13,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'vite';
+import { sharePagePlausible } from '../plausible.ts';
 
 const SITE = 'https://grkit.app';
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -94,6 +96,9 @@ const PAGES = [
   { page: 'fastboot', index: false },
   { page: 'resources', index: false },
   { page: 'app/privacy', index: false },
+  // The share pages show only what the fragment of a link holds.
+  { page: 'recipe', index: false, share: true },
+  { page: 'filmlook', index: false, share: true },
   ...DOCS_SITE_PAGES.map((page) => ({ page, index: true })),
 ];
 
@@ -124,11 +129,12 @@ function structuredData(code) {
 }
 
 /** The HTML of `page` in `code`, with its title, description, address, and other languages. */
-function htmlPage(code, { page, index }) {
+function htmlPage(code, { page, index, share = false }) {
   const text = pageText(code, page);
   const title = escape(text.title);
   const description = escape(text.description);
-  let html = template;
+  // The fragment of a share page is the shared payload, which analytics must not get.
+  let html = share ? sharePagePlausible(template) : template;
   html = replaceOne(html, /<html lang="[^"]*">/, `<html lang="${code}">`);
   html = replaceOne(html, /<title>[^<]*<\/title>/, `<title>${title}</title>`);
   html = replaceOne(html, /(<meta\s+name="description"\s+content=")[^"]*(")/, `$1${description}$2`);

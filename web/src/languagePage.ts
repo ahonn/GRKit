@@ -22,11 +22,21 @@ export function isLanguage(value: unknown): value is Language {
 }
 
 /**
- * The pages of each language: the home page with what GRKit does, the installer, the
- * fast-boot firmware page, the resources page, the privacy policy of the phone app, and the
- * docs. The other pages sit under the language page, at their own name.
+ * The pages that open a share link of the app: a recipe, or a Film Look. The payload is the
+ * fragment of the address, so the server never sees it.
  */
-export type Page = 'home' | 'install' | 'fastboot' | 'resources' | 'app/privacy' | DocsSitePage;
+export type SharePage = 'recipe' | 'filmlook';
+
+export const SHARE_PAGES: readonly SharePage[] = ['recipe', 'filmlook'];
+
+export const isSharePage = (page: Page): page is SharePage => page === 'recipe' || page === 'filmlook';
+
+/**
+ * The pages of each language: the home page with what GRKit does, the installer, the
+ * fast-boot firmware page, the resources page, the privacy policy of the phone app, the pages of
+ * share links, and the docs. The other pages sit under the language page, at their own name.
+ */
+export type Page = 'home' | 'install' | 'fastboot' | 'resources' | 'app/privacy' | SharePage | DocsSitePage;
 
 /** The address of `page` in `language`. */
 export function pagePath(language: Language, page: Page): string {
@@ -56,7 +66,15 @@ export function resourcesPath(language: Language): string {
 /** The path of `pathname` with one trailing slash, in lower case. */
 const normalized = (pathname: string) => pathname.toLowerCase().replace(/\/?$/, '/');
 
-const PAGES: readonly Page[] = ['home', 'install', 'fastboot', 'resources', 'app/privacy', ...DOCS_SITE_PAGES];
+const PAGES: readonly Page[] = [
+  'home',
+  'install',
+  'fastboot',
+  'resources',
+  'app/privacy',
+  ...SHARE_PAGES,
+  ...DOCS_SITE_PAGES,
+];
 
 /** The language and the page at `pathname`. Any other path is the English home page. */
 export function pathPage(pathname: string): { language: Language; page: Page } {

@@ -68,7 +68,7 @@ export const PRESET_PICTURES: Readonly<Record<string, { recipe: string; original
 const COUNT_NEAR = 5;
 
 /** The name of the look of a recipe: its effect, its native type, Film Look Off, or the camera's. */
-function lookName(recipe: Recipe, r: RecipeStrings, language: Language, effects: Props['effectNames']): string {
+export function lookName(recipe: Recipe, r: RecipeStrings, language: Language, effects: Props['effectNames']): string {
   const look = recipe.look;
   if (look.kind === 'effect') return effects.get(look.code) ?? r.lookEffect;
   if (look.kind === 'native') return TYPE_NAMES[language]?.[look.imageType] ?? r.lookNative;
@@ -384,15 +384,30 @@ function RecipeDetails({
             </a>
           </p>
         )}
-        <dl className="recipe-details">
-          {details(recipe, r, language, effectNames).map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <RecipeSettings recipe={recipe} language={language} effectNames={effectNames} />
       </div>
     </>
+  );
+}
+
+/** The settings of a recipe, as its dialog and the page of a share link show them. */
+export function RecipeSettings({
+  recipe,
+  language,
+  effectNames,
+}: {
+  recipe: Recipe;
+  language: Language;
+  effectNames: Props['effectNames'];
+}) {
+  return (
+    <dl className="recipe-details">
+      {details(recipe, RECIPE_STRINGS[language], language, effectNames).map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

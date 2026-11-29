@@ -3,6 +3,13 @@ import { createHash } from 'node:crypto';
 /** The Plausible script, with the extensions that the site uses. */
 const SCRIPT =
   '/js/script.file-downloads.hash.outbound-links.pageview-props.revenue.tagged-events.js';
+/**
+ * The Plausible script of the pages that open a share link (`/recipe/`, `/filmlook/`). Their
+ * fragment is the shared payload, so it has no `hash` extension and no automatic page view: the
+ * page sends its view and its events itself, with an address without the fragment
+ * (`trackSharePageView`). No outbound-link extension either: the `grkit://` link holds the payload.
+ */
+const SHARE_SCRIPT = '/js/script.manual.js';
 /** The site in Plausible. */
 const DOMAIN = 'grkit.app';
 /** Queues the events that the page sends before the script loads. */
@@ -25,6 +32,14 @@ export function addPlausible(html: string, origin: string): string {
     `  <script>${QUEUE}</script>\n  `;
   if (!html.includes('</head>')) throw new Error('index.html has no </head>');
   return html.replace('</head>', `${tags}</head>`);
+}
+
+/**
+ * `html` of a page with `addPlausible` with the script of the share pages instead
+ * (`SHARE_SCRIPT`). Without Plausible, `html` stays as it is.
+ */
+export function sharePagePlausible(html: string): string {
+  return html.replace(`${SCRIPT}"`, `${SHARE_SCRIPT}"`);
 }
 
 /**

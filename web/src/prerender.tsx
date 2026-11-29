@@ -7,6 +7,7 @@ import { HomePage } from './components/HomePage';
 import { DocsPage } from './components/DocsPage';
 import { PrivacyPage } from './components/PrivacyPage';
 import { ResourcesPage } from './components/ResourcesPage';
+import { SharePage } from './components/SharePage';
 import { en } from './docs/content/en';
 import { ja } from './docs/content/ja';
 import { ko } from './docs/content/ko';
@@ -47,5 +48,8 @@ export function render(language: Language, page: Page): string {
       return renderToString(<ResourcesPage initialLanguage={language} />);
     case 'app/privacy':
       return renderToString(<PrivacyPage initialLanguage={language} />);
+    case 'recipe':
+    case 'filmlook':
+      return renderToString(<SharePage initialLanguage={language} page={page} />);
   }
 }

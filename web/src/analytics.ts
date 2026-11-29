@@ -11,7 +11,7 @@ type Props = Record<string, string>;
 declare global {
   interface Window {
     /** Set only when the build adds Plausible (PLAUSIBLE_HOST). */
-    plausible?: (event: string, options: { props: Props }) => void;
+    plausible?: (event: string, options: { props?: Props; u?: string }) => void;
   }
 }
 
@@ -157,4 +157,35 @@ export function trackNativeLooks(outcome: NativeOutcome): void {
 /** Records a saved identity HALD image. */
 export function trackHaldImage(): void {
   track('HALD Image', {});
+}
+
+/** The kind of a share link: a recipe, or a Film Look. */
+export type ShareKind = 'recipe' | 'filmlook';
+
+/**
+ * The address that analytics gets for a share page: its origin and path. The fragment holds the
+ * shared payload, so it never leaves the page.
+ */
+export function sharePageUrl(at: Pick<Location, 'origin' | 'pathname'>): string {
+  return `${at.origin}${at.pathname}`;
+}
+
+/**
+ * Records the view of a share page. The share pages load Plausible without automatic page views
+ * (`sharePagePlausible`), so this is their only view.
+ */
+export function trackSharePageView(at: Pick<Location, 'origin' | 'pathname'> = location): void {
+  window.plausible?.('pageview', { u: sharePageUrl(at) });
+}
+
+/**
+ * Records a share link that the page opened, or a recipe or Film Look of a link that the person
+ * added. The event holds the kind only, never the payload.
+ */
+export function trackShare(
+  event: 'share_opened' | 'share_added',
+  kind: ShareKind,
+  at: Pick<Location, 'origin' | 'pathname'> = location,
+): void {
+  window.plausible?.(event, { u: sharePageUrl(at), props: { kind } });
 }

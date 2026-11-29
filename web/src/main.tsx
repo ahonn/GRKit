@@ -12,12 +12,14 @@ import { docPageText } from './docs/meta';
 import { loadDocsContent } from './docs/load';
 import type { DocsSitePage } from './docs/pages';
 import { showLanguage, showPageText, takeLegacyLanguage } from './i18n';
-import { installPath, isInstallAnchor, pagePath, pathPage } from './languagePage';
+import { installPath, isInstallAnchor, isSharePage, pagePath, pathPage, visitorLanguage } from './languagePage';
+import { trackSharePageView } from './analytics';
 import { DocsPage } from './components/DocsPage';
 import { FastbootPage } from './components/FastbootPage';
 import { HomePage } from './components/HomePage';
 import { PrivacyPage } from './components/PrivacyPage';
 import { ResourcesPage } from './components/ResourcesPage';
+import { SharePage } from './components/SharePage';
 // The site serves its fonts itself, so a page view sends no request to a font host.
 // loadFonts adds the Chinese, Japanese, or Korean fonts when a page in that language needs them.
 import '@fontsource/ibm-plex-sans/400.css';
@@ -32,7 +34,16 @@ import './styles.css';
 const { language, page } = pathPage(location.pathname);
 // A visitor who chose a language before each language had its own page goes to that page once.
 const legacy = takeLegacyLanguage();
-const chosen = legacy !== null && location.pathname === '/' ? legacy : language;
+// A share link opens the English page (`grkit.app/recipe#…`), so the page sends a visitor to the
+// language that they chose or that their browser asks for, as the edge worker does for the root.
+const shareLanguage = () =>
+  visitorLanguage({ cookie: document.cookie, acceptLanguage: navigator.languages.join(','), country: null });
+const chosen =
+  legacy !== null && location.pathname === '/'
+    ? legacy
+    : isSharePage(page) && location.pathname === pagePath('en', page)
+      ? shareLanguage()
+      : language;
 // The installer was part of the home page before it had its own page, so a saved or shared link
 // to one of its sections goes to that section of the installer.
 const target =
@@ -82,6 +93,14 @@ if (target !== null) {
     root.render(
       <StrictMode>
         <ResourcesPage initialLanguage={language} />
+      </StrictMode>,
+    );
+  } else if (isSharePage(page)) {
+    // The share pages load Plausible without automatic views: their fragment is the payload.
+    trackSharePageView();
+    root.render(
+      <StrictMode>
+        <SharePage initialLanguage={language} page={page} />
       </StrictMode>,
     );
   } else if (page === 'app/privacy') {

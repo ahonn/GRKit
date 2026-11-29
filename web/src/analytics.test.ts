@@ -1,5 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { downloadErrorProps, downloadProps, importProps, nativeLooksProps } from './analytics';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  downloadErrorProps,
+  downloadProps,
+  importProps,
+  nativeLooksProps,
+  trackShare,
+  trackSharePageView,
+} from './analytics';
 import { CAMERAS } from './cameras';
 import { planModules, type ModuleKey } from './modules';
 import { TransferError } from './transfer';
@@ -116,5 +123,30 @@ describe('nativeLooksProps', () => {
       result: 'failed',
       problem: 'unsupported',
     });
+  });
+});
+
+describe('share page analytics', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('sends the view and the events without the payload of the fragment', () => {
+    const payload = 'AQEBBQAAKJd-kR4AgTOW1ASQBAAAAAAAAApCZW5uZXQgODAw';
+    const plausible = vi.fn();
+    vi.stubGlobal('window', { plausible });
+    const at = {
+      origin: 'https://grkit.app',
+      pathname: '/zh-hans/recipe/',
+      hash: `#${payload}`,
+      href: `https://grkit.app/zh-hans/recipe/#${payload}`,
+    } as Location;
+    trackSharePageView(at);
+    trackShare('share_opened', 'recipe', at);
+    trackShare('share_added', 'filmlook', at);
+    expect(plausible.mock.calls).toEqual([
+      ['pageview', { u: 'https://grkit.app/zh-hans/recipe/' }],
+      ['share_opened', { u: 'https://grkit.app/zh-hans/recipe/', props: { kind: 'recipe' } }],
+      ['share_added', { u: 'https://grkit.app/zh-hans/recipe/', props: { kind: 'filmlook' } }],
+    ]);
+    expect(JSON.stringify(plausible.mock.calls)).not.toContain(payload.slice(0, 12));
   });
 });

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { addPlausible, allowPlausible, plausibleOrigin } from './plausible.ts';
+import { addPlausible, allowPlausible, plausibleOrigin, sharePagePlausible } from './plausible.ts';
 
 const origin = 'https://plausible.example.com';
 
@@ -19,6 +19,15 @@ describe('Plausible', () => {
       `<script defer data-domain="grkit.app" src="${origin}/js/script.file-downloads.hash.outbound-links.pageview-props.revenue.tagged-events.js"></script>`,
     );
     expect(html.indexOf('window.plausible')).toBeLessThan(html.indexOf('</head>'));
+  });
+
+  it('gives the share pages a script that reports no fragment and no outbound link', () => {
+    const html = sharePagePlausible(addPlausible('<html><head></head><body></body></html>', origin));
+    const src = /src="([^"]*)"/.exec(html)![1]!;
+    expect(src).toBe(`${origin}/js/script.manual.js`);
+    expect(src).not.toContain('hash');
+    expect(src).not.toContain('outbound-links');
+    expect(sharePagePlausible('<head></head>')).toBe('<head></head>');
   });
 
   it('lets the site policy load the script, run the queue, and send events', () => {

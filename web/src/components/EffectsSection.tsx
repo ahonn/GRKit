@@ -1027,7 +1027,7 @@ interface FrameProps {
 }
 
 /** The baseline development on the left and the effect on the right. */
-function PreviewFrame({
+export function PreviewFrame({
   source,
   effect,
   compareLabel,

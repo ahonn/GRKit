@@ -3356,6 +3356,65 @@ button.row-body {
   margin: 0;
 }
 
+/* The pages that open a share link: the cover and the name, the settings, then the actions. */
+.share {
+  display: grid;
+  gap: 20px;
+  max-width: 640px;
+}
+
+.share-item {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.share-item .effect-icon {
+  width: 96px;
+  height: 96px;
+  flex: none;
+}
+
+/* A native look has no cover: a site preset shows its picture, 4:3 as the camera records it. */
+.share-picture {
+  display: block;
+  width: 128px;
+  aspect-ratio: 4 / 3;
+  flex: none;
+  object-fit: cover;
+}
+
+.share-name {
+  margin: 0 0 4px;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.share-actions-group {
+  display: grid;
+  gap: 12px;
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Open in the GRKit App is a link that looks like the primary button: it keeps the paper ink on
+   hover, not the accent of links. */
+.share-actions a.button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.share-actions a.button.primary:hover {
+  color: var(--paper);
+}
+
 .shutdown {
   gap: 16px;
 }
