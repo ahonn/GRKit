@@ -2,54 +2,24 @@
 //!
 //! The camera describes its modules: the app has no list of modules, settings,
 //! values, or labels. Parsing skips what it cannot read, so a later GRKit with
-//! new fields, settings, values, or modules works with this app. Kept free of
-//! NSH so unit tests run without an engine.
+//! new fields, settings, values, or modules works with this app. The state
+//! and its changes have the shapes of the wire contract
+//! (`grkit_protocol::modules`). Kept free of NSH so unit tests run without an
+//! engine.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
+pub use grkit_protocol::modules::{
+    ModuleFeatures, ModuleLayout, ModulePatch, ModulePlace, ModuleState, ModuleStatus, ModulesState,
+};
+use grkit_protocol::{modules::ModulePatchAnswer, tolerant::readable_items};
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::{LookError, look_error};
+use super::service::{ServiceError, read_problem};
 
 /// The highest catalog `schema` this app understands.
 pub const CATALOG_SCHEMA: u64 = 1;
-
-/// The items of a list that this app can read. One that it cannot read is
-/// left out, and a field that is not a list reads as empty.
-fn readable_items<'de, D, T>(deserializer: D) -> Result<Vec<T>, D::Error>
-where
-    D: Deserializer<'de>,
-    T: DeserializeOwned,
-{
-    let value = Value::deserialize(deserializer)?;
-    Ok(value
-        .as_array()
-        .map(|items| {
-            items
-                .iter()
-                .filter_map(|item| serde_json::from_value(item.clone()).ok())
-                .collect()
-        })
-        .unwrap_or_default())
-}
-
-/// The whole-number entries of a JSON object.
-fn number_entries<'de, D>(deserializer: D) -> Result<BTreeMap<String, i64>, D::Error>
-where
-    D: Deserializer<'de>,
-{
-    let value = Value::deserialize(deserializer)?;
-    Ok(value
-        .as_object()
-        .map(|entries| {
-            entries
-                .iter()
-                .filter_map(|(key, value)| Some((key.clone(), value.as_i64()?)))
-                .collect()
-        })
-        .unwrap_or_default())
-}
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -152,48 +122,6 @@ fn has_unread_parts(module: &CatalogModule, sent: &Value) -> bool {
         })
 }
 
-/// A change to one module (`PATCH /v1/params/modules/<id>`): only the parts
-/// that are set change.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ModulePatch {
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub enabled: Option<bool>,
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    pub values: BTreeMap<String, i64>,
-    /// The values that ADJ does not show.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub hidden_values: Option<Vec<i64>>,
-    /// The order of the values in ADJ, for a module whose values have one.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub value_order: Option<Vec<i64>>,
-}
-
-impl ModulePatch {
-    pub fn enabled(enabled: bool) -> Self {
-        Self {
-            enabled: Some(enabled),
-            ..Self::default()
-        }
-    }
-
-    pub fn value(key: &str, value: i64) -> Self {
-        Self {
-            values: BTreeMap::from([(key.to_owned(), value)]),
-            ..Self::default()
-        }
-    }
-
-    /// Which values ADJ shows, and their order when it has one.
-    pub fn options(hidden: Vec<i64>, order: Option<Vec<i64>>) -> Self {
-        Self {
-            hidden_values: Some(hidden),
-            value_order: order,
-            ..Self::default()
-        }
-    }
-}
-
 /// The catalog to use after a conditional read.
 #[derive(Clone, Debug, PartialEq)]
 pub enum CatalogAnswer {
@@ -210,94 +138,61 @@ pub fn catalog_answer(
     status: u16,
     body: Vec<u8>,
     cached: Option<ModuleCatalog>,
-) -> Result<CatalogAnswer, LookError> {
+) -> Result<CatalogAnswer, ServiceError> {
     if status == 304 {
         return cached.map(CatalogAnswer::Cached).ok_or_else(|| {
-            LookError::Service("The camera answered 304 without a cached catalog.".into())
+            ServiceError::Decode("The camera answered 304 without a cached catalog.".into())
         });
     }
     if !(200..300).contains(&status) {
-        return Err(module_error(status, &String::from_utf8_lossy(&body)));
+        return Err(ServiceError::Problem(read_problem(status, &body)));
     }
-    match parse_module_catalog(&body).map_err(LookError::Service)? {
+    match parse_module_catalog(&body).map_err(ServiceError::Decode)? {
         CatalogRead::Ready(catalog) => Ok(CatalogAnswer::Fresh(catalog, body)),
         CatalogRead::TooNew => Ok(CatalogAnswer::TooNew),
     }
 }
 
-/// `GET /v1/params/modules`, in ADJ order.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct ModulesState {
-    pub revision: u64,
-    /// GRKit runs: neither its switch nor the mode dial stops the modules.
-    #[serde(rename = "grkitEnabled", default = "running")]
-    pub grkit_enabled: bool,
-    /// A camera with a monochrome sensor, which has no color-only module.
-    pub monochrome: bool,
-    /// What runs now. A camera that does not report it has each feature.
-    pub features: Option<ModuleFeatures>,
-    #[serde(deserialize_with = "readable_items")]
-    pub modules: Vec<ModuleState>,
-    /// The most modules in the ADJ toolbar, from a GRKit that takes a
-    /// whole layout.
-    #[serde(rename = "toolbarMax")]
-    pub toolbar_max: Option<usize>,
+/// What changes the modules: each changes the camera at once.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ModuleChange {
+    /// Change one module, by its ID.
+    Patch(String, ModulePatch),
+    /// The orderable modules in their new ADJ order.
+    Order(Vec<String>),
+    /// Where ADJ shows each placeable module.
+    Layout(ModuleLayout),
 }
 
-/// Where ADJ shows a module: in its toolbar, in the GRK root, or not.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ModulePlace {
-    Toolbar,
-    Root,
-    Hidden,
+/// What the camera answers a [`ModuleChange`] with.
+#[derive(Clone, Debug, PartialEq)]
+pub enum ModuleAnswer {
+    /// A patch: the module as the camera has it, and the new revision.
+    Module(ModuleState, u64),
+    /// An order or a layout: every module.
+    State(ModulesState),
 }
 
-impl ModulePlace {
-    pub const ALL: [ModulePlace; 3] =
-        [ModulePlace::Toolbar, ModulePlace::Root, ModulePlace::Hidden];
-
-    pub fn key(self) -> &'static str {
+impl ModuleAnswer {
+    /// The state after the change, from the state `before` it.
+    pub fn after(self, before: &ModulesState) -> ModulesState {
         match self {
-            ModulePlace::Toolbar => "toolbar",
-            ModulePlace::Root => "root",
-            ModulePlace::Hidden => "hidden",
+            ModuleAnswer::Module(module, revision) => before.with_module(module, revision),
+            ModuleAnswer::State(state) => state,
         }
-    }
-
-    fn of(key: &str) -> Option<ModulePlace> {
-        Self::ALL.into_iter().find(|place| place.key() == key)
     }
 }
 
-/// The placeable modules by place, each in ADJ order
-/// (`PUT /v1/params/modules/layout`).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct ModuleLayout {
-    pub toolbar: Vec<String>,
-    pub root: Vec<String>,
-    pub hidden: Vec<String>,
-}
-
-impl ModuleLayout {
-    pub fn ids(&self, place: ModulePlace) -> &Vec<String> {
-        match place {
-            ModulePlace::Toolbar => &self.toolbar,
-            ModulePlace::Root => &self.root,
-            ModulePlace::Hidden => &self.hidden,
-        }
-    }
-
-    fn ids_mut(&mut self, place: ModulePlace) -> &mut Vec<String> {
-        match place {
-            ModulePlace::Toolbar => &mut self.toolbar,
-            ModulePlace::Root => &mut self.root,
-            ModulePlace::Hidden => &mut self.hidden,
-        }
-    }
-
+/// The edits of a layout that the phone makes before it sends one.
+pub trait LayoutEdits {
     /// The module at `from` of `place` moved to `to` of the same place.
-    pub fn moved(&self, place: ModulePlace, from: usize, to: usize) -> ModuleLayout {
+    fn moved(&self, place: ModulePlace, from: usize, to: usize) -> ModuleLayout;
+    /// `id` at the end of `place`.
+    fn placed(&self, id: &str, place: ModulePlace) -> ModuleLayout;
+}
+
+impl LayoutEdits for ModuleLayout {
+    fn moved(&self, place: ModulePlace, from: usize, to: usize) -> ModuleLayout {
         let mut next = self.clone();
         let ids = next.ids_mut(place);
         if from < ids.len() && to < ids.len() {
@@ -307,8 +202,7 @@ impl ModuleLayout {
         next
     }
 
-    /// `id` at the end of `place`.
-    pub fn placed(&self, id: &str, place: ModulePlace) -> ModuleLayout {
+    fn placed(&self, id: &str, place: ModulePlace) -> ModuleLayout {
         let mut next = self.clone();
         for from in ModulePlace::ALL {
             next.ids_mut(from).retain(|other| other != id);
@@ -316,21 +210,6 @@ impl ModuleLayout {
         next.ids_mut(place).push(id.to_owned());
         next
     }
-
-    pub fn body(&self) -> Value {
-        serde_json::json!({"toolbar": self.toolbar, "root": self.root, "hidden": self.hidden})
-    }
-}
-
-fn running() -> bool {
-    true
-}
-
-/// The features of GRKit that have a tab of their own.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ModuleFeatures {
-    pub looks: bool,
-    pub recipes: bool,
 }
 
 /// Modules to add and remove with the next software update.
@@ -383,26 +262,6 @@ pub fn package_can_install(modules: &[String]) -> bool {
         .any(|id| grkit_core::modules::official(id).is_none_or(|module| !module.needs_effects))
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub struct ModuleState {
-    pub id: String,
-    pub enabled: bool,
-    pub status: String,
-    /// The person's own module, which only a card reader manages.
-    pub custom: bool,
-    pub place: String,
-    pub orderable: bool,
-    /// MENU > ADJ Order lists it: the layout of ADJ places it.
-    pub placeable: bool,
-    #[serde(deserialize_with = "number_entries")]
-    pub values: BTreeMap<String, i64>,
-    #[serde(deserialize_with = "readable_items")]
-    pub hidden_values: Vec<i64>,
-    #[serde(deserialize_with = "readable_items")]
-    pub value_order: Vec<i64>,
-}
-
 pub fn parse_modules_state(body: &[u8]) -> Result<ModulesState, String> {
     let mut state: ModulesState = serde_json::from_slice(body).map_err(|e| e.to_string())?;
     state.modules.retain(|module| !module.id.is_empty());
@@ -411,18 +270,35 @@ pub fn parse_modules_state(body: &[u8]) -> Result<ModulesState, String> {
 
 /// The answer of `PATCH /v1/params/modules/{id}`: the module and the revision.
 pub fn parse_module_patch(body: &[u8]) -> Result<(ModuleState, u64), String> {
-    let value: Value = serde_json::from_slice(body).map_err(|e| e.to_string())?;
-    let revision = value["revision"].as_u64().unwrap_or(0);
-    let module: ModuleState = serde_json::from_value(value).map_err(|e| e.to_string())?;
-    if module.id.is_empty() {
+    let answer: ModulePatchAnswer = serde_json::from_slice(body).map_err(|e| e.to_string())?;
+    if answer.module.id.is_empty() {
         return Err("The camera sent a module without an ID.".into());
     }
-    Ok((module, revision))
+    Ok((answer.module, answer.revision))
 }
 
-impl ModulesState {
+/// The edits of the state that the phone shows before the camera answers.
+pub trait StateEdits {
     /// This state with `module` as the camera answered it.
-    pub fn with_module(&self, module: ModuleState, revision: u64) -> Self {
+    fn with_module(&self, module: ModuleState, revision: u64) -> ModulesState;
+    /// The layout of ADJ, from a GRKit that takes a whole layout.
+    fn layout(&self) -> Option<ModuleLayout>;
+    /// This state with `layout`: the placeable modules in its order, then
+    /// the others as they were.
+    fn with_layout(&self, layout: &ModuleLayout) -> ModulesState;
+    fn orderable_ids(&self) -> Vec<String>;
+    /// The orderable IDs with the one at `from` moved to `to`, both counted
+    /// among them.
+    fn moved_ids(&self, from: usize, to: usize) -> Vec<String>;
+    /// This state with the orderable modules in the order of `ids`. Toolbar
+    /// and hidden modules keep their places.
+    fn with_order(&self, ids: &[String]) -> ModulesState;
+    /// This state with the shown and hidden values of one module.
+    fn with_choices(&self, id: &str, choices: &OptionChoices, ordered: bool) -> ModulesState;
+}
+
+impl StateEdits for ModulesState {
+    fn with_module(&self, module: ModuleState, revision: u64) -> Self {
         let mut next = self.clone();
         next.revision = revision;
         if let Some(slot) = next.modules.iter_mut().find(|m| m.id == module.id) {
@@ -431,13 +307,11 @@ impl ModulesState {
         next
     }
 
-    /// The layout of ADJ, from a GRKit that takes a whole layout.
-    pub fn layout(&self) -> Option<ModuleLayout> {
+    fn layout(&self) -> Option<ModuleLayout> {
         self.toolbar_max?;
         let mut layout = ModuleLayout::default();
         for module in self.modules.iter().filter(|m| m.placeable) {
-            let place = ModulePlace::of(&module.place).unwrap_or(ModulePlace::Root);
-            layout.ids_mut(place).push(module.id.clone());
+            layout.ids_mut(module.place).push(module.id.clone());
         }
         let placed = ModulePlace::ALL
             .into_iter()
@@ -445,16 +319,14 @@ impl ModulesState {
         placed.then_some(layout)
     }
 
-    /// This state with `layout`: the placeable modules in its order, then
-    /// the others as they were.
-    pub fn with_layout(&self, layout: &ModuleLayout) -> Self {
+    fn with_layout(&self, layout: &ModuleLayout) -> Self {
         let mut next = self.clone();
         let mut placed = Vec::new();
         for place in ModulePlace::ALL {
             for id in layout.ids(place) {
                 if let Some(module) = self.modules.iter().find(|m| &m.id == id) {
                     let mut module = module.clone();
-                    module.place = place.key().to_owned();
+                    module.place = place;
                     placed.push(module);
                 }
             }
@@ -469,7 +341,7 @@ impl ModulesState {
         next
     }
 
-    pub fn orderable_ids(&self) -> Vec<String> {
+    fn orderable_ids(&self) -> Vec<String> {
         self.modules
             .iter()
             .filter(|m| m.orderable)
@@ -477,9 +349,7 @@ impl ModulesState {
             .collect()
     }
 
-    /// The orderable IDs with the one at `from` moved to `to`, both counted
-    /// among them.
-    pub fn moved_ids(&self, from: usize, to: usize) -> Vec<String> {
+    fn moved_ids(&self, from: usize, to: usize) -> Vec<String> {
         let mut ids = self.orderable_ids();
         if from < ids.len() && to < ids.len() {
             let id = ids.remove(from);
@@ -488,9 +358,7 @@ impl ModulesState {
         ids
     }
 
-    /// This state with the orderable modules in the order of `ids`. Toolbar
-    /// and hidden modules keep their places.
-    pub fn with_order(&self, ids: &[String]) -> Self {
+    fn with_order(&self, ids: &[String]) -> Self {
         let mut movable: Vec<ModuleState> = ids
             .iter()
             .filter_map(|id| {
@@ -510,8 +378,7 @@ impl ModulesState {
         next
     }
 
-    /// This state with the shown and hidden values of one module.
-    pub fn with_choices(&self, id: &str, choices: &OptionChoices, ordered: bool) -> Self {
+    fn with_choices(&self, id: &str, choices: &OptionChoices, ordered: bool) -> Self {
         let mut next = self.clone();
         if let Some(module) = next.modules.iter_mut().find(|m| m.id == id) {
             module.hidden_values = choices.hidden.clone();
@@ -603,17 +470,17 @@ impl ModuleRow {
 
     /// Listed without controls: it did not load.
     pub fn failed(&self) -> bool {
-        self.state.status == "failed"
+        self.state.status == ModuleStatus::Failed
     }
 
     /// Enable is on, but the GRKit switch or the mode dial stops the module.
     pub fn paused(&self) -> bool {
-        self.state.enabled && self.state.status == "stopped"
+        self.state.enabled && self.state.status == ModuleStatus::Stopped
     }
 
     /// Safe mode kept the module out of this start.
     pub fn safe(&self) -> bool {
-        self.state.status == "safe"
+        self.state.status == ModuleStatus::Safe
     }
 
     /// The catalog lacks the module, or a part that this app cannot read.
@@ -793,20 +660,6 @@ impl OptionChoices {
     }
 }
 
-/// Map an error answer of the module routes.
-pub fn module_error(status: u16, body: &str) -> LookError {
-    let value = serde_json::from_str::<Value>(body).unwrap_or_default();
-    let problem = if value.get("code").is_some() {
-        &value
-    } else {
-        value.get("error").unwrap_or(&value)
-    };
-    match problem.get("code").and_then(Value::as_str) {
-        Some("runtime_changed") => LookError::Changed,
-        _ => look_error(status, body),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -839,12 +692,11 @@ mod tests {
         }
     }
 
-    fn module(id: &str, place: &str, orderable: bool) -> ModuleState {
+    fn module(id: &str, place: ModulePlace, orderable: bool) -> ModuleState {
         ModuleState {
             id: id.into(),
             enabled: true,
-            status: "running".into(),
-            place: place.into(),
+            place,
             orderable,
             ..ModuleState::default()
         }
@@ -896,8 +748,8 @@ mod tests {
     #[test]
     fn the_summary_follows_the_page_values() {
         let catalog = catalog();
-        let mut glow = module("G", "root", true);
-        glow.values = BTreeMap::from([("g.b".into(), 0), ("g.h".into(), 0)]);
+        let mut glow = module("G", ModulePlace::Root, true);
+        glow.values = std::collections::BTreeMap::from([("g.b".into(), 0), ("g.h".into(), 0)]);
         let row = |state: &ModuleState| ModuleRow {
             state: state.clone(),
             definition: catalog.modules.iter().find(|m| m.id == state.id).cloned(),
@@ -912,11 +764,11 @@ mod tests {
         let state = ModulesState {
             revision: 3,
             modules: vec![
-                module("T", "toolbar", false),
-                module("A", "root", true),
-                module("B", "root", true),
-                module("C", "root", true),
-                module("H", "hidden", false),
+                module("T", ModulePlace::Toolbar, false),
+                module("A", ModulePlace::Root, true),
+                module("B", ModulePlace::Root, true),
+                module("C", ModulePlace::Root, true),
+                module("H", ModulePlace::Hidden, false),
             ],
             ..ModulesState::default()
         };
@@ -925,14 +777,15 @@ mod tests {
         let shown = state.with_order(&ids);
         let order: Vec<&str> = shown.modules.iter().map(|m| m.id.as_str()).collect();
         assert_eq!(order, ["T", "C", "A", "B", "H"]);
-        let (kept, error) = settle(state.clone(), Err::<ModulesState, _>(LookError::CameraBusy));
-        assert_eq!((kept, error), (state, Some(LookError::CameraBusy)));
+        let busy = ServiceError::Decode("busy".into());
+        let (kept, error) = settle(state.clone(), Err::<ModulesState, _>(busy.clone()));
+        assert_eq!((kept, error), (state, Some(busy)));
     }
 
     #[test]
     fn options_keep_off_first_and_one_value_shown() {
         let catalog = catalog();
-        let mut state = module("A", "root", true);
+        let mut state = module("A", ModulePlace::Root, true);
         state.value_order = vec![0, 2, 1];
         state.hidden_values = vec![1];
         let row = ModuleRow {

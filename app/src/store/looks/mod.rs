@@ -16,9 +16,10 @@ use grkit_core::cover::Cover;
 use nsh_core::prelude::*;
 
 use super::{Alert, AppState, Route, Tab};
+use crate::camera_api::Fetched;
 use crate::domain::{
     CameraModel, CatalogLook, ConnectionState, JournalState, Look, LookError, LookFilter,
-    LooksSnapshot, look_media, looks::LookChange, valid_name,
+    LooksSnapshot, camera_snapshot::Kind, look_media, looks::LookChange, valid_name,
 };
 
 pub use catalog::CatalogItem;
@@ -311,10 +312,13 @@ impl AppState {
                 return;
             }
             match result {
-                Ok(snapshot) => {
+                Ok(Fetched {
+                    value: snapshot,
+                    body,
+                }) => {
                     self.looks.snapshot.set(Some(snapshot));
                     self.looks.error.set(None);
-                    self.save_snapshot(crate::camera_api::last_body::Kind::Looks);
+                    self.save_snapshot(Kind::Looks, &body);
                     // Covers for Looks that the camera sends without one.
                     self.ensure_catalog().await;
                 }

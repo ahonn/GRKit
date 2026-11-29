@@ -40,4 +40,4 @@ pub use record::{
     SoftwareContext, SoftwareIdentity, SoftwarePhase, SoftwareRequest, SoftwareStatus,
     REQUEST_REMOVED, SOFTWARE_REPLACED, STAGING_FAILED,
 };
-pub use stage::{stage, stage_request, Device, MAX_PACKAGE};
+pub use stage::{stage, stage_request, CardFull, Device, MAX_PACKAGE};

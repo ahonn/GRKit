@@ -3,11 +3,76 @@
 
 use grkit_core::recipes::{Family, Look};
 use grkit_core::release_index::IndexPreset;
+use grkit_protocol::recipes::{
+    ImageControl, RecipeCounts, RecipeLimits, RecipeList, RecipeStatus, Skipped,
+};
 
 use crate::domain::{
-    LookError, LooksSnapshot,
+    LooksSnapshot,
     recipes::{PresetItem, RecipeChange, RecipeError, RecipeItem, RecipesSnapshot},
+    service::{Problem, ProblemCode, ServiceError},
 };
+
+/// The answer of a request for what the demo camera does not have.
+fn not_found(code: ProblemCode) -> RecipeError {
+    RecipeError::Service(ServiceError::Problem(Problem::new(404, code, "")))
+}
+
+/// `f` as the camera service sends it (`GET /v1/recipes`), which the store
+/// keeps as the camera snapshot.
+pub fn body(f: &RecipesSnapshot) -> Vec<u8> {
+    let recipes = f
+        .recipes
+        .iter()
+        .map(|item| {
+            let mut value = serde_json::to_value(&item.recipe).expect("JSON encodes");
+            let status = RecipeStatus {
+                id: item.id,
+                name: item.name.clone(),
+                enabled: item.enabled,
+                current: item.current,
+                effect_id: item.effect_id.clone(),
+                effect_name: item.effect_name.clone(),
+                ready: item.ready,
+                effect_stored: item.effect_stored,
+            };
+            if let (Some(value), serde_json::Value::Object(status)) = (
+                value.as_object_mut(),
+                serde_json::to_value(status).expect("JSON encodes"),
+            ) {
+                value.extend(status);
+            }
+            value
+        })
+        .collect();
+    let list = RecipeList {
+        boot_id: f.boot_id.clone(),
+        revision: 0,
+        undo: f.undo,
+        counts: RecipeCounts {
+            listed: f.recipes.len(),
+            on: f.on_count(),
+        },
+        limits: RecipeLimits {
+            listed: f.max_listed,
+            on: f.max_on,
+        },
+        recipes,
+        image_control: f.image_control.map(|kind| ImageControl { kind }),
+        applied: None,
+        skipped: (!f.skipped.is_empty()).then(|| Skipped {
+            grain: f.skipped.iter().any(|id| id == "GRAIN"),
+            modules: f
+                .skipped
+                .iter()
+                .filter(|id| *id != "GRAIN")
+                .cloned()
+                .collect(),
+        }),
+        added: None,
+    };
+    serde_json::to_vec(&list).expect("JSON encodes")
+}
 
 /// The recipes as the camera serves them with `looks`: a recipe whose Film
 /// Look is on the card only does not apply (`recipe_look_missing`).
@@ -29,7 +94,7 @@ pub fn apply(f: &mut RecipesSnapshot, change: &RecipeChange) -> Result<(), Recip
         f.recipes
             .iter()
             .position(|r| r.id == id)
-            .ok_or(RecipeError::Look(LookError::NotFound))
+            .ok_or_else(|| not_found(ProblemCode::NotFound))
     };
     match change {
         RecipeChange::Enabled(id, on) => {
@@ -83,7 +148,7 @@ pub fn apply(f: &mut RecipesSnapshot, change: &RecipeChange) -> Result<(), Recip
                     PresetItem::for_family(&IndexPreset::all(&Default::default()), Family::Gr3)
                         .into_iter()
                         .find(|p| &p.id == preset)
-                        .ok_or(RecipeError::Look(LookError::NotFound))?
+                        .ok_or_else(|| not_found(ProblemCode::PresetNotFound))?
                         .recipe
                 }
                 _ => unreachable!("an add"),

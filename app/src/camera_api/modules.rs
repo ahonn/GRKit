@@ -1,4 +1,5 @@
-//! Module settings over HTTP, and their cache on the phone.
+//! Module settings, GRKit settings, and the Shutdown Screen picture over
+//! HTTP, and the cache of the modules on the phone.
 //!
 //! The cache holds the catalog, its icons, and the last state of each camera
 //! in each language, so the app can show them without a camera and read the
@@ -10,21 +11,25 @@ use std::{
     time::Duration,
 };
 
-use grkit_protocol::routes;
-use nsh_core::{element::HttpResponse, prelude::data_dir};
+use grkit_protocol::{
+    modules::{ModuleOrder, ModulePatch},
+    props::PropsResponse,
+    routes,
+};
+use nsh_core::prelude::data_dir;
 
-use super::camera_http_base;
+use super::client::{ServiceClient, decode};
 use crate::domain::{
-    LookError,
     camera_settings::{CameraSettings, SettingChange, parse_camera_settings},
     modules::{
-        CatalogAnswer, CatalogRead, ModuleCatalog, ModuleDraft, ModuleLayout, ModuleState,
-        ModulesState, catalog_answer, module_error, parse_module_catalog, parse_module_patch,
+        CatalogAnswer, CatalogRead, ModuleAnswer, ModuleCatalog, ModuleChange, ModuleDraft,
+        ModulesState, catalog_answer, parse_module_catalog, parse_module_patch,
         parse_modules_state,
     },
+    service::ServiceError,
 };
 
-const TIMEOUT: Duration = Duration::from_secs(15);
+const CLIENT: ServiceClient = ServiceClient::new(Duration::from_secs(15));
 const ICON_LIMIT: usize = 64 * 1024;
 
 /// What `GET /v1/props` says about module settings.
@@ -33,35 +38,6 @@ pub struct ModuleAccess {
     pub read: bool,
     pub write: bool,
     pub boot_id: String,
-}
-
-async fn request(
-    method: &str,
-    path: &str,
-    body: Option<serde_json::Value>,
-    headers: &[(&str, String)],
-) -> Result<HttpResponse, LookError> {
-    let mut all = headers.to_vec();
-    let body = match body {
-        Some(value) => {
-            all.push(("Content-Type", "application/json".to_owned()));
-            serde_json::to_vec(&value).expect("JSON encodes")
-        }
-        None => Vec::new(),
-    };
-    super::camera_request(
-        method,
-        format!("{}{path}", camera_http_base()),
-        body,
-        TIMEOUT,
-        &all,
-    )
-    .await
-    .map_err(|_| LookError::ConnectionLost)
-}
-
-fn failure(response: &HttpResponse) -> LookError {
-    module_error(response.status(), &response.text())
 }
 
 /// A module ID as one URL path segment.
@@ -77,20 +53,24 @@ fn segment(id: &str) -> String {
     out
 }
 
+/// A 404 answer: the camera has no such thing.
+fn missing(error: &ServiceError) -> bool {
+    error.status() == Some(404)
+}
+
+async fn props() -> Result<PropsResponse, ServiceError> {
+    decode(&CLIENT.get(routes::PROPS).await?)
+}
+
 /// Whether this GRKit serves module settings. A GRKit from before them has
 /// no such capability.
-pub async fn access() -> Result<ModuleAccess, LookError> {
-    let response = request("GET", routes::PROPS, None, &[]).await?;
-    if !response.ok() {
-        return Err(failure(&response));
-    }
-    let value: serde_json::Value =
-        serde_json::from_slice(&response.body).map_err(|e| LookError::Service(e.to_string()))?;
-    let capability = &value["capabilities"]["moduleSettings"];
+pub async fn access() -> Result<ModuleAccess, ServiceError> {
+    let props = props().await?;
+    let capability = props.capabilities.module_settings;
     Ok(ModuleAccess {
-        read: capability["read"].as_bool().unwrap_or(false),
-        write: capability["write"].as_bool().unwrap_or(false),
-        boot_id: value["bootId"].as_str().unwrap_or_default().to_owned(),
+        read: capability.read,
+        write: capability.write,
+        boot_id: props.boot_id,
     })
 }
 
@@ -99,77 +79,78 @@ pub async fn access() -> Result<ModuleAccess, LookError> {
 pub async fn catalog(
     language: &str,
     cached: Option<ModuleCatalog>,
-) -> Result<CatalogAnswer, LookError> {
+) -> Result<CatalogAnswer, ServiceError> {
     let mut headers = Vec::new();
     if let Some(cached) = &cached {
         headers.push(("If-None-Match", format!("\"{}\"", cached.catalog)));
     }
     let path = format!("{}?language={language}", routes::MODULES_CATALOG);
-    let response = request("GET", &path, None, &headers).await?;
+    let response = CLIENT.send("GET", &path, Vec::new(), headers, None).await?;
     let status = response.status();
     catalog_answer(status, response.body, cached)
 }
 
-pub async fn state() -> Result<ModulesState, LookError> {
-    let response = request("GET", routes::MODULES_PARAMS, None, &[]).await?;
-    if !response.ok() {
-        return Err(failure(&response));
-    }
-    parse_modules_state(&response.body).map_err(LookError::Service)
+pub async fn state() -> Result<ModulesState, ServiceError> {
+    let response = CLIENT.get(routes::MODULES_PARAMS).await?;
+    parse_modules_state(&response.body).map_err(ServiceError::Decode)
 }
 
 /// The icon of a module; `None` when it has no tile.
-pub async fn icon(id: &str) -> Result<Option<Vec<u8>>, LookError> {
-    let path = routes::module_icon(&segment(id));
-    let response = request("GET", &path, None, &[]).await?;
-    if response.status() == 404 {
-        return Ok(None);
+pub async fn icon(id: &str) -> Result<Option<Vec<u8>>, ServiceError> {
+    match CLIENT.get(&routes::module_icon(&segment(id))).await {
+        Ok(response) => Ok((response.body.len() <= ICON_LIMIT).then_some(response.body)),
+        Err(error) if missing(&error) => Ok(None),
+        Err(error) => Err(error),
     }
-    if !response.ok() {
-        return Err(failure(&response));
-    }
-    Ok((response.body.len() <= ICON_LIMIT).then_some(response.body))
 }
 
-/// Change one module. The answer is the module as the camera has it.
-pub async fn patch(
-    boot_id: &str,
-    id: &str,
-    body: serde_json::Value,
-) -> Result<(ModuleState, u64), LookError> {
-    let path = routes::module_params(&segment(id));
-    let headers = [("X-GRKit-Boot-Id", boot_id.to_owned())];
-    let response = request("PATCH", &path, Some(body), &headers).await?;
-    if !response.ok() {
-        return Err(failure(&response));
+/// Send one change; the answer is what the camera has after it.
+pub async fn change(boot_id: &str, change: ModuleChange) -> Result<ModuleAnswer, ServiceError> {
+    let boot_id = Some(boot_id);
+    match change {
+        ModuleChange::Patch(id, patch) => {
+            let path = routes::module_params(&segment(&id));
+            let response = CLIENT
+                .send_json::<ModulePatch>("PATCH", &path, Some(&patch), boot_id)
+                .await?;
+            let (module, revision) =
+                parse_module_patch(&response.body).map_err(ServiceError::Decode)?;
+            Ok(ModuleAnswer::Module(module, revision))
+        }
+        // The ADJ order of the orderable modules.
+        ModuleChange::Order(modules) => {
+            let body = ModuleOrder { modules };
+            let response = CLIENT
+                .send_json("PUT", routes::MODULES_ORDER, Some(&body), boot_id)
+                .await?;
+            Ok(ModuleAnswer::State(
+                parse_modules_state(&response.body).map_err(ServiceError::Decode)?,
+            ))
+        }
+        // The layout of ADJ: the toolbar, the GRK root, and the hidden
+        // modules.
+        ModuleChange::Layout(layout) => {
+            let response = CLIENT
+                .send_json("PUT", routes::MODULES_LAYOUT, Some(&layout), boot_id)
+                .await?;
+            Ok(ModuleAnswer::State(
+                parse_modules_state(&response.body).map_err(ServiceError::Decode)?,
+            ))
+        }
     }
-    parse_module_patch(&response.body).map_err(LookError::Service)
-}
-
-/// Replace the ADJ order of the orderable modules.
-pub async fn put_order(boot_id: &str, ids: &[String]) -> Result<ModulesState, LookError> {
-    let headers = [("X-GRKit-Boot-Id", boot_id.to_owned())];
-    let body = serde_json::json!({ "modules": ids });
-    let response = request("PUT", routes::MODULES_ORDER, Some(body), &headers).await?;
-    if !response.ok() {
-        return Err(failure(&response));
-    }
-    parse_modules_state(&response.body).map_err(LookError::Service)
 }
 
 /// The GRKit settings of the camera's MENU, or `None` for a GRKit from
 /// before the phone could change them.
-pub async fn camera_settings() -> Result<Option<CameraSettings>, LookError> {
-    let response = request("GET", routes::SETTINGS, None, &[]).await?;
-    if matches!(response.status(), 404 | 405) {
-        return Ok(None);
-    }
-    if !response.ok() {
-        return Err(failure(&response));
-    }
+pub async fn camera_settings() -> Result<Option<CameraSettings>, ServiceError> {
+    let response = match CLIENT.get(routes::SETTINGS).await {
+        Ok(response) => response,
+        Err(error) if matches!(error.status(), Some(404 | 405)) => return Ok(None),
+        Err(error) => return Err(error),
+    };
     parse_camera_settings(&response.body)
         .map(Some)
-        .map_err(LookError::Service)
+        .map_err(ServiceError::Decode)
 }
 
 /// Change one GRKit setting. The answer is every setting as the camera has
@@ -177,74 +158,55 @@ pub async fn camera_settings() -> Result<Option<CameraSettings>, LookError> {
 pub async fn patch_camera_setting(
     boot_id: &str,
     change: SettingChange,
-) -> Result<CameraSettings, LookError> {
-    let headers = [("X-GRKit-Boot-Id", boot_id.to_owned())];
-    let response = request("PATCH", routes::SETTINGS, Some(change.body()), &headers).await?;
-    if !response.ok() {
-        return Err(failure(&response));
-    }
-    parse_camera_settings(&response.body).map_err(LookError::Service)
-}
-
-/// Replace the layout of ADJ: the toolbar, the GRK root, and the hidden
-/// modules.
-pub async fn put_layout(boot_id: &str, layout: &ModuleLayout) -> Result<ModulesState, LookError> {
-    let headers = [("X-GRKit-Boot-Id", boot_id.to_owned())];
-    let response = request("PUT", routes::MODULES_LAYOUT, Some(layout.body()), &headers).await?;
-    if !response.ok() {
-        return Err(failure(&response));
-    }
-    parse_modules_state(&response.body).map_err(LookError::Service)
+) -> Result<CameraSettings, ServiceError> {
+    let response = CLIENT
+        .send_json(
+            "PATCH",
+            routes::SETTINGS,
+            Some(&change.body()),
+            Some(boot_id),
+        )
+        .await?;
+    parse_camera_settings(&response.body).map_err(ServiceError::Decode)
 }
 
 /// Whether this GRKit takes a picture of Shutdown Screen from the phone.
-pub async fn shutdown_picture_writable() -> Result<bool, LookError> {
-    let response = request("GET", routes::PROPS, None, &[]).await?;
-    if !response.ok() {
-        return Err(failure(&response));
-    }
-    let value: serde_json::Value =
-        serde_json::from_slice(&response.body).map_err(|e| LookError::Service(e.to_string()))?;
-    Ok(value["capabilities"]["shutdownPicture"]["write"]
-        .as_bool()
-        .unwrap_or(false))
+pub async fn shutdown_picture_writable() -> Result<bool, ServiceError> {
+    Ok(props().await?.capabilities.shutdown_picture.write)
 }
 
 /// The picture of Shutdown Screen on the card, or `None` without one.
-pub async fn shutdown_picture() -> Result<Option<Vec<u8>>, LookError> {
-    let response = request("GET", routes::SHUTDOWN_PICTURE, None, &[]).await?;
-    if response.status() == 404 {
-        return Ok(None);
+pub async fn shutdown_picture() -> Result<Option<Vec<u8>>, ServiceError> {
+    match CLIENT.get(routes::SHUTDOWN_PICTURE).await {
+        Ok(response) => Ok(Some(response.body)),
+        Err(error) if missing(&error) => Ok(None),
+        Err(error) => Err(error),
     }
-    if !response.ok() {
-        return Err(failure(&response));
-    }
-    Ok(Some(response.body))
 }
 
 /// Put `jpeg` on the card as the picture of Shutdown Screen, or remove it
 /// (`None`). The camera shows it after its next start.
-pub async fn put_shutdown_picture(boot_id: &str, jpeg: Option<Vec<u8>>) -> Result<(), LookError> {
-    let mut headers = vec![("X-GRKit-Boot-Id", boot_id.to_owned())];
-    let (method, body) = match jpeg {
-        Some(bytes) => {
-            headers.push(("Content-Type", "image/jpeg".to_owned()));
-            ("PUT", bytes)
-        }
-        None => ("DELETE", Vec::new()),
+pub async fn put_shutdown_picture(
+    boot_id: &str,
+    jpeg: Option<Vec<u8>>,
+) -> Result<(), ServiceError> {
+    let (method, body, headers) = match jpeg {
+        Some(bytes) => (
+            "PUT",
+            bytes,
+            vec![("Content-Type", "image/jpeg".to_owned())],
+        ),
+        None => ("DELETE", Vec::new(), Vec::new()),
     };
-    let response = super::camera_request(
-        method,
-        format!("{}{}", camera_http_base(), routes::SHUTDOWN_PICTURE),
-        body,
-        TIMEOUT,
-        &headers,
-    )
-    .await
-    .map_err(|_| LookError::ConnectionLost)?;
-    if !response.ok() {
-        return Err(failure(&response));
-    }
+    CLIENT
+        .send(
+            method,
+            routes::SHUTDOWN_PICTURE,
+            body,
+            headers,
+            Some(boot_id),
+        )
+        .await?;
     Ok(())
 }
 

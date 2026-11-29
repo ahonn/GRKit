@@ -11,7 +11,7 @@ use nsh_core::prelude::*;
 
 use super::AppState;
 use super::share::ShareLook;
-use crate::camera_api::last_body::{self, Kind as BodyKind};
+use crate::domain::camera_snapshot::Kind as BodyKind;
 use crate::domain::library::{self, Item, Kind, Origin};
 use crate::domain::recipes::RecipeItem;
 use crate::domain::share as link;
@@ -482,17 +482,14 @@ impl AppState {
         self.phone.snapshot_saved.get()
     }
 
-    /// Keep the camera's last answer of `kind` as the snapshot of the saved
-    /// camera.
-    pub(super) fn save_snapshot(self, kind: BodyKind) {
-        let Some(body) = last_body::take(kind) else {
-            return;
-        };
+    /// Keep the camera's answer `body` of `kind` as the snapshot of the
+    /// saved camera.
+    pub(super) fn save_snapshot(self, kind: BodyKind, body: &[u8]) {
         let (Some(root), Some(camera)) = (snapshot_root(self.demo), self.remembered()) else {
             return;
         };
         let time = now();
-        match camera_snapshot::write(&root, &camera.peripheral_id, kind, &body, time) {
+        match camera_snapshot::write(&root, &camera.peripheral_id, kind, body, time) {
             Ok(()) => self.phone.snapshot_saved.set(Some(time)),
             Err(error) => log::warn!("Could not save the camera snapshot: {error:#}"),
         }

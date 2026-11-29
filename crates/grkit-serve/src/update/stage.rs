@@ -31,6 +31,25 @@ pub const MAX_PACKAGE: usize = 16 * 1024 * 1024;
 /// The free space that the card keeps after the update folder.
 const SPARE_BYTES: u64 = 4 * 1024 * 1024;
 
+/// The card has no room for an update: it needs `bytes_needed` more free
+/// bytes. The service answers it as `card_full` with the count.
+#[derive(Debug, PartialEq, Eq)]
+pub struct CardFull {
+    pub bytes_needed: u64,
+}
+
+impl std::fmt::Display for CardFull {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "The card needs {} more bytes for the update",
+            self.bytes_needed
+        )
+    }
+}
+
+impl std::error::Error for CardFull {}
+
 /// What the service knows of the camera: the model and the firmware version
 /// that the camera's own HTTP API gives, and the free space of the card.
 pub struct Device {
@@ -170,11 +189,12 @@ fn stage_inner(
         .collect::<Result<_>>()?;
     let bytes: u64 = staged.iter().map(|(_, data)| data.len() as u64).sum();
     if let Some(free) = device.free_bytes {
-        ensure!(
-            free >= bytes + SPARE_BYTES,
-            "The card needs {} more bytes for the update",
-            bytes + SPARE_BYTES - free
-        );
+        if free < bytes + SPARE_BYTES {
+            return Err(CardFull {
+                bytes_needed: bytes + SPARE_BYTES - free,
+            }
+            .into());
+        }
     }
     // A new update replaces an update that has not been installed.
     card.cancel()?;

@@ -38,16 +38,7 @@ pub fn card_not_ready(error: &anyhow::Error) -> bool {
 }
 
 /// The state of the journal of an update on the card.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum JournalState {
-    /// No update waits.
-    None,
-    /// An update waits for the confirmation on the camera.
-    Waiting,
-    /// The camera confirmed the update, which it installs at the next power-on.
-    Confirmed,
-}
+pub use grkit_protocol::update::JournalState;
 
 /// Writes `bytes` over the file `path`, as the card cannot replace a file,
 /// and reads them back.

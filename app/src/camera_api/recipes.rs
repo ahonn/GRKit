@@ -6,78 +6,60 @@ use std::time::Duration;
 
 use grkit_protocol::routes;
 use nsh_core::element::HttpResponse;
+use serde_json::json;
 
-use super::camera_http_base;
+use super::{Fetched, client::ServiceClient};
 use crate::domain::{
-    LookError,
-    recipes::{RecipeError, RecipesSnapshot, parse_recipes, recipe_error},
+    recipes::{RecipeChange, RecipeError, RecipesSnapshot, parse_recipes},
+    service::ServiceError,
 };
 
-const TIMEOUT: Duration = Duration::from_secs(15);
+const CLIENT: ServiceClient = ServiceClient::new(Duration::from_secs(15));
 
-async fn request(
-    method: &str,
-    path: &str,
-    body: Option<serde_json::Value>,
-    boot_id: Option<&str>,
-) -> Result<HttpResponse, RecipeError> {
-    let mut headers = Vec::new();
-    if let Some(boot_id) = boot_id {
-        headers.push(("X-GRKit-Boot-Id", boot_id.to_owned()));
-    }
-    let body = match body {
-        Some(value) => {
-            headers.push(("Content-Type", "application/json".to_owned()));
-            serde_json::to_vec(&value).expect("JSON encodes")
-        }
-        None => Vec::new(),
-    };
-    super::camera_request(
-        method,
-        format!("{}{path}", camera_http_base()),
-        body,
-        TIMEOUT,
-        &headers,
-    )
-    .await
-    .map_err(|_| RecipeError::Look(LookError::ConnectionLost))
+fn snapshot(response: HttpResponse) -> Result<Fetched<RecipesSnapshot>, RecipeError> {
+    let value = parse_recipes(&response.body)
+        .map_err(|error| RecipeError::Service(ServiceError::Decode(error)))?;
+    Ok(Fetched {
+        value,
+        body: response.body,
+    })
 }
 
-fn snapshot(response: HttpResponse) -> Result<RecipesSnapshot, RecipeError> {
-    if !response.ok() {
-        let body = response.text();
-        log::warn!(
-            "Recipes: HTTP {}: {}",
-            response.status(),
-            body.chars().take(300).collect::<String>()
-        );
-        return Err(recipe_error(response.status(), &body));
-    }
-    let snapshot =
-        parse_recipes(&response.body).map_err(|e| RecipeError::Look(LookError::Service(e)))?;
-    super::last_body::keep(super::last_body::Kind::Recipes, &response.body);
-    Ok(snapshot)
-}
-
-/// The recipes of the camera.
-pub async fn list() -> Result<RecipesSnapshot, RecipeError> {
-    snapshot(request("GET", routes::RECIPES, None, None).await?)
+/// The recipes of the camera, with the answer they were read from.
+pub async fn list() -> Result<Fetched<RecipesSnapshot>, RecipeError> {
+    snapshot(CLIENT.get(routes::RECIPES).await?)
 }
 
 /// One change; the answer is the list after it.
-pub async fn change(
-    boot_id: &str,
-    method: &str,
-    path: &str,
-    body: Option<serde_json::Value>,
-) -> Result<RecipesSnapshot, RecipeError> {
-    snapshot(
-        request(
-            method,
-            &format!("{}{path}", routes::RECIPES),
-            body,
-            Some(boot_id),
-        )
-        .await?,
-    )
+pub async fn change(boot_id: &str, change: RecipeChange) -> Result<RecipesSnapshot, RecipeError> {
+    let (method, path, body) = match change {
+        RecipeChange::Enabled(id, on) => {
+            ("PATCH", routes::recipe(id), Some(json!({"enabled": on})))
+        }
+        RecipeChange::Rename(id, name) => {
+            ("PATCH", routes::recipe(id), Some(json!({"name": name})))
+        }
+        RecipeChange::Delete(id) => ("DELETE", routes::recipe(id), None),
+        RecipeChange::Order(ids) => (
+            "PUT",
+            routes::RECIPES_ORDER.to_owned(),
+            Some(json!({"ids": ids})),
+        ),
+        RecipeChange::Apply(id) => ("POST", routes::recipe_apply(id), None),
+        RecipeChange::Undo => ("POST", routes::RECIPES_UNDO.to_owned(), None),
+        RecipeChange::Add(preset) => (
+            "POST",
+            routes::RECIPES.to_owned(),
+            Some(json!({"preset": preset})),
+        ),
+        RecipeChange::AddRecipe(recipe) => (
+            "POST",
+            routes::RECIPES.to_owned(),
+            Some(json!({"recipe": recipe})),
+        ),
+    };
+    let response = CLIENT
+        .send_json(method, &path, body.as_ref(), Some(boot_id))
+        .await?;
+    Ok(snapshot(response)?.value)
 }

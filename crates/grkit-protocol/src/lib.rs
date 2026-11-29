@@ -7,7 +7,21 @@
 //! A field that the app can do without has a default, so that a body
 //! without it still reads.
 
+pub mod changes;
 pub mod looks;
+pub mod modules;
+pub mod problem;
 pub mod props;
 pub mod recipes;
 pub mod routes;
+pub mod tolerant;
+pub mod update;
+
+/// The header with which each change names the camera start (`bootId`)
+/// that the phone read. The service refuses a change with another start
+/// (`context_changed`).
+pub const BOOT_ID_HEADER: &str = "X-GRKit-Boot-Id";
+
+/// The most connections that the service answers at once. A connection
+/// beyond them waits until a request ends.
+pub const MAX_CONNECTIONS: usize = 4;

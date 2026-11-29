@@ -5,7 +5,7 @@ use std::io;
 use std::net::{SocketAddr, TcpStream};
 use std::time::Duration;
 
-use crate::domain::connect_policy::NetworkSnapshot;
+use crate::domain::{TransportError, connect_policy::NetworkSnapshot};
 
 /// No host settings: the process environment alone (`config_value`).
 pub fn config(_name: &str) -> Option<String> {
@@ -35,7 +35,7 @@ pub async fn camera_request(
     body: Vec<u8>,
     budget: Duration,
     headers: &[(&str, String)],
-) -> Result<nsh_core::element::HttpResponse, String> {
+) -> Result<nsh_core::element::HttpResponse, TransportError> {
     let mut request = nsh_core::platform::HttpRequest::new(method, url)
         .header("Cache-Control", "no-cache, no-store");
     for (name, value) in headers {
@@ -45,5 +45,6 @@ pub async fn camera_request(
     request.follow_redirects = false;
     super::with_timeout(nsh_core::prelude::fetch(request), budget)
         .await
-        .ok_or_else(|| "ConnectionLost".to_owned())?
+        .ok_or(TransportError::TimedOut)?
+        .map_err(|error| TransportError::Failed(error.to_string()))
 }

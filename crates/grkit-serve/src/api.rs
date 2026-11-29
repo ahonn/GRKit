@@ -5,9 +5,16 @@ use crate::update::{
 };
 use crate::{
     changes::{Changed, Changes},
-    protocol::Problem,
+    protocol::{Problem, ProblemCode},
     route::Route,
     Env, Request,
+};
+use grkit_protocol::{
+    props::{Access, Capabilities, PropsCamera, PropsGrkit, PropsResponse, PropsStorage},
+    update::{
+        RequestError, RequestPhase, RequestResult, RequestStatus, RequiredAction,
+        SoftwareRequestSummary, UpdateResource,
+    },
 };
 use serde_json::{json, Value};
 
@@ -76,7 +83,7 @@ impl Reply {
         {
             return Self::problem(Problem::new(
                 500,
-                "invalid_response_header",
+                ProblemCode::InvalidResponseHeader,
                 "The server could not construct a response header.",
             ));
         }
@@ -92,7 +99,7 @@ impl Reply {
     pub fn problem(problem: Problem) -> Self {
         Self::json(
             problem.status,
-            serde_json::to_value(problem).expect("problem JSON"),
+            serde_json::to_value(crate::protocol::Document::of(&problem)).expect("problem JSON"),
         )
     }
     pub fn to_bytes(&self) -> Vec<u8> {
@@ -174,7 +181,7 @@ impl Service {
         if !route.methods().contains(&method) {
             return Reply::problem(Problem::new(
                 405,
-                "method_not_allowed",
+                ProblemCode::MethodNotAllowed,
                 "This method is not supported for the resource.",
             ));
         }
@@ -221,10 +228,12 @@ impl Service {
     /// that the phone read, it has no query but the one of its route, and no
     /// software request waits, except for the cancel of that request.
     fn admit(&self, route: &Route, request: &Request, env: &Env<'_>) -> Result<(), Reply> {
-        if request.headers.get("x-grkit-boot-id") != Some(&self.boot_id) {
+        // `parse` keeps each header name in lowercase.
+        let boot_id = grkit_protocol::BOOT_ID_HEADER.to_ascii_lowercase();
+        if request.headers.get(&boot_id) != Some(&self.boot_id) {
             return Err(Reply::problem(Problem::new(
                 409,
-                "context_changed",
+                ProblemCode::ContextChanged,
                 "The camera started again. Read its state before changing it.",
             )));
         }
@@ -233,7 +242,7 @@ impl Service {
         {
             return Err(Reply::problem(Problem::new(
                 400,
-                "invalid_query",
+                ProblemCode::InvalidQuery,
                 "This request accepts no such query.",
             )));
         }
@@ -273,10 +282,10 @@ impl Service {
             Some(id) => self.looks.runtime_properties(id),
             None => json!({"state":"unavailable","busyReason":"card_identity_unavailable"}),
         };
-        let looks_capabilities = runtime
+        let looks_access = runtime
             .get("capabilities")
-            .cloned()
-            .unwrap_or_else(|| json!({"read":false,"write":false}));
+            .and_then(|capabilities| serde_json::from_value(capabilities.clone()).ok())
+            .unwrap_or_default();
         let camera = (env.device)().ok();
         let active = env
             .card
@@ -293,24 +302,55 @@ impl Service {
         // The runtime that answers CONTROL_SETTINGS_READ also answers
         // CONTROL_MODULES_LAYOUT: the two commands came together.
         let camera_settings = self.looks.camera_settings();
+        let access = |allowed: bool| Access {
+            read: allowed,
+            write: allowed,
+        };
+        let props = PropsResponse {
+            device_id: camera
+                .as_ref()
+                .and_then(|c| c.serial_number.as_ref())
+                .map(|serial| {
+                    format!(
+                        "camera-{}",
+                        grkit_core::packaging::sha256(serial.as_bytes())
+                    )
+                }),
+            boot_id: self.boot_id.clone(),
+            card_id,
+            camera: camera.as_ref().map(|c| PropsCamera {
+                model: Some(c.model.clone()),
+                firmware_version: Some(c.firmware.clone()),
+            }),
+            grkit: PropsGrkit {
+                version: env.card.package().ok().and_then(|package| package.version),
+            },
+            storage: Some(PropsStorage {
+                state: Some(if readable { "ready" } else { "unavailable" }.to_owned()),
+                writable,
+                free_bytes: camera.as_ref().and_then(|c| c.free_bytes),
+            }),
+            capabilities: Capabilities {
+                looks: looks_access,
+                recipes: access(true),
+                module_settings: access(module_settings),
+                camera_settings: access(camera_settings),
+                module_layout: access(module_settings && camera_settings),
+                shutdown_picture: access(writable),
+            },
+        };
         Reply::json(
             200,
-            json!({
-                "deviceId":camera.as_ref().and_then(|c| c.serial_number.as_ref()).map(|serial| format!("camera-{}", grkit_core::packaging::sha256(serial.as_bytes()))),"bootId":self.boot_id,"cardId":card_id,
-                "camera":camera.as_ref().map(|c| json!({"model":c.model,"firmwareVersion":c.firmware})),
-                "grkit":{"version":env.card.package().ok().and_then(|package|package["version"].as_str().map(str::to_owned))},
-                "storage":{"state":if readable {"ready"} else {"unavailable"},"writable":writable,"freeBytes":camera.as_ref().and_then(|c| c.free_bytes)},
-                "runtime":runtime,
-                "writeAccess":{"allowed":writable,"reason":if writable {None} else {Some("identity_unavailable")}},
-                "capabilities":{"looks":looks_capabilities,"recipes":{"read":true,"write":true},"moduleSettings":{"read":module_settings,"write":module_settings},
-                    "cameraSettings":{"read":camera_settings,"write":camera_settings},
-                    "moduleLayout":{"write":module_settings && camera_settings},
-                    "shutdownPicture":{"read":writable,"write":writable}},
-                "limits":{"loadedLooks":crate::resources::MAX_LOADED,"listedLooks":crate::looks::MAX_LISTED,
+            serde_json::to_value(Props {
+                props,
+                runtime,
+                write_access: json!({"allowed":writable,"reason":if writable {None} else {Some("identity_unavailable")}}),
+                limits: json!({"loadedLooks":crate::resources::MAX_LOADED,"listedLooks":crate::looks::MAX_LISTED,
                     "lookNameAsciiCharacters":grkit_core::effects::NAME_MAX,"maxLookBytes":grkit_core::effects::SIZE_WITH_LEVELS,
-                    "maxPackageBytes":crate::update::MAX_PACKAGE},
-                "activeRequests":active.into_iter().collect::<Vec<_>>()
-            }),
+                    "maxPackageBytes":crate::update::MAX_PACKAGE}),
+                active_requests: active.into_iter().collect(),
+            })
+            .expect("the props serialize"),
         )
     }
     /// The update resource: what the card holds, and the request that waits
@@ -321,11 +361,15 @@ impl Service {
             Ok(value) => value
                 .filter(|request| card_id.as_deref() == Some(&request.card_id))
                 .map(|request| software_summary(&request)),
-            Err(error) => return unavailable("recovery_required", &format!("{error:#}")),
+            Err(error) => return unavailable(ProblemCode::RecoveryRequired, &format!("{error:#}")),
         };
         match env.card.inventory() {
-            Ok(inventory) => Reply::json(200, json!({"inventory":inventory,"request":request})),
-            Err(error) => unavailable("card_unavailable", &format!("{error:#}")),
+            Ok(inventory) => Reply::json(
+                200,
+                serde_json::to_value(UpdateResource { inventory, request })
+                    .expect("the update resource serializes"),
+            ),
+            Err(error) => unavailable(ProblemCode::CardUnavailable, &format!("{error:#}")),
         }
     }
 
@@ -344,7 +388,7 @@ impl Service {
     fn software_card_id(&self, env: &Env<'_>) -> Result<String, Reply> {
         self.current_card_id(env.card.root()).map_err(|_| {
             unavailable(
-                "card_identity_unavailable",
+                ProblemCode::CardIdentityUnavailable,
                 "The card identity is unavailable.",
             )
         })
@@ -365,9 +409,14 @@ impl Service {
             Err(reply) => return reply,
         };
         let rejected = |error: anyhow::Error| {
+            if let Some(full) = error.downcast_ref::<crate::update::CardFull>() {
+                let mut problem = Problem::new(507, ProblemCode::CardFull, full.to_string());
+                problem.bytes_needed = Some(full.bytes_needed);
+                return Reply::problem(problem);
+            }
             Reply::problem(Problem::new(
                 if request.method == "PUT" { 422 } else { 409 },
-                "software_request_rejected",
+                ProblemCode::SoftwareRequestRejected,
                 format!("{error:#}"),
             ))
         };
@@ -379,11 +428,13 @@ impl Service {
                 Ok(_) => {
                     return Reply::problem(Problem::new(
                         409,
-                        "no_software_request",
+                        ProblemCode::NoSoftwareRequest,
                         "No request of this kind waits on the card.",
                     ))
                 }
-                Err(error) => return unavailable("recovery_required", &format!("{error:#}")),
+                Err(error) => {
+                    return unavailable(ProblemCode::RecoveryRequired, &format!("{error:#}"))
+                }
             }
         } else {
             let context = match (self.request_id)() {
@@ -392,11 +443,15 @@ impl Service {
                     boot_id: self.boot_id.clone(),
                     card_id: card_id.clone(),
                 },
-                Err(error) => return unavailable("coordinator_unavailable", &format!("{error:#}")),
+                Err(error) => {
+                    return unavailable(ProblemCode::CoordinatorUnavailable, &format!("{error:#}"))
+                }
             };
             let staged = match (env.device)() {
                 Ok(device) => crate::update::stage_request(env.card, body, &device, &context),
-                Err(error) => return unavailable("camera_unavailable", &format!("{error:#}")),
+                Err(error) => {
+                    return unavailable(ProblemCode::CameraUnavailable, &format!("{error:#}"))
+                }
             };
             // A failed journal publication can follow a durable request
             // checkpoint. Report that request instead of declaring failure.
@@ -425,60 +480,71 @@ impl Service {
                 } else {
                     200
                 };
-                Reply::json(status, software_summary(&result))
+                Reply::json(
+                    status,
+                    serde_json::to_value(software_summary(&result))
+                        .expect("the summary serializes"),
+                )
             }
             Err(error) => rejected(error),
         }
     }
 }
 
-/// The JSON of a software request, as the phone reads it.
+/// The props: what the app reads (`PropsResponse`), and what only a person
+/// who reads the service needs.
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-struct SoftwareSummary<'a> {
-    request_id: &'a str,
-    /// The kind of the request: an update is the only one.
-    domain: &'static str,
-    boot_id: &'a str,
-    card_id: &'a str,
-    status: SoftwareStatus,
-    phase: SoftwarePhase,
-    progress: Option<u32>,
-    cancellable: bool,
-    required_action: Option<&'static str>,
-    result: Option<Value>,
-    error: Option<Value>,
+struct Props {
+    #[serde(flatten)]
+    props: PropsResponse,
+    runtime: Value,
+    write_access: Value,
+    limits: Value,
+    active_requests: Vec<SoftwareRequestSummary>,
 }
 
-fn software_summary(request: &SoftwareRequest) -> Value {
+/// A software request of the card, as the phone reads it.
+fn software_summary(request: &SoftwareRequest) -> SoftwareRequestSummary {
     let detail = |code: &str| match code {
         crate::update::REQUEST_REMOVED => "The request left the card without an install.",
         crate::update::STAGING_FAILED => "The update could not be written to the card.",
         crate::update::SOFTWARE_REPLACED => "The card holds another signed release.",
         _ => "The request failed.",
     };
-    let summary = SoftwareSummary {
-        request_id: &request.request_id,
-        domain: "update",
-        boot_id: &request.boot_id,
-        card_id: &request.card_id,
-        status: request.status,
-        phase: request.phase,
+    SoftwareRequestSummary {
+        request_id: request.request_id.clone(),
+        domain: "update".to_owned(),
+        boot_id: request.boot_id.clone(),
+        card_id: request.card_id.clone(),
+        status: match request.status {
+            SoftwareStatus::Running => RequestStatus::Running,
+            SoftwareStatus::Succeeded => RequestStatus::Succeeded,
+            SoftwareStatus::Cancelled => RequestStatus::Cancelled,
+            SoftwareStatus::Failed => RequestStatus::Failed,
+        },
+        phase: match request.phase {
+            SoftwarePhase::AwaitingConfirmation => RequestPhase::AwaitingConfirmation,
+            SoftwarePhase::AwaitingRestart => RequestPhase::AwaitingRestart,
+            SoftwarePhase::Cancelling => RequestPhase::Cancelling,
+            SoftwarePhase::Recovering => RequestPhase::Recovering,
+            SoftwarePhase::Completed => RequestPhase::Completed,
+        },
         progress: None,
         cancellable: request.cancellable,
         required_action: match request.phase {
-            SoftwarePhase::AwaitingConfirmation => Some("confirmOnCamera"),
-            SoftwarePhase::AwaitingRestart => Some("restartCamera"),
+            SoftwarePhase::AwaitingConfirmation => Some(RequiredAction::ConfirmOnCamera),
+            SoftwarePhase::AwaitingRestart => Some(RequiredAction::RestartCamera),
             _ => None,
         },
-        result: (request.status == SoftwareStatus::Succeeded)
-            .then(|| json!({"identity": request.expected.digest})),
-        error: request
-            .error
-            .as_deref()
-            .map(|code| json!({"code": code, "detail": detail(code)})),
-    };
-    serde_json::to_value(summary).expect("the summary serializes")
+        result: (request.status == SoftwareStatus::Succeeded).then(|| RequestResult {
+            identity: request.expected.digest.clone(),
+        }),
+        error: request.error.as_deref().map(|code| RequestError {
+            code: code.to_owned(),
+            detail: detail(code).to_owned(),
+        }),
+    }
 }
 
 /// A request that waits on the camera, or an earlier one whose outcome is
@@ -487,31 +553,39 @@ fn software_pending(card: &crate::update::Card) -> Option<Reply> {
     let pending = || {
         Some(Reply::problem(Problem::new(
             409,
-            "software_pending",
+            ProblemCode::SoftwarePending,
             "Finish or cancel the pending software request first.",
         )))
     };
     match card.state() {
         Ok(JournalState::None) => {}
         Ok(_) => return pending(),
-        Err(error) => return Some(unavailable("card_not_ready", &format!("{error:#}"))),
+        Err(error) => {
+            return Some(unavailable(
+                ProblemCode::CardNotReady,
+                &format!("{error:#}"),
+            ))
+        }
     }
     match card.software_request() {
         Ok(Some(previous)) if previous.status == SoftwareStatus::Running => pending(),
         Ok(_) => None,
-        Err(error) => Some(unavailable("recovery_required", &format!("{error:#}"))),
+        Err(error) => Some(unavailable(
+            ProblemCode::RecoveryRequired,
+            &format!("{error:#}"),
+        )),
     }
 }
 
 fn not_found() -> Reply {
     Reply::problem(Problem::new(
         404,
-        "not_found",
+        ProblemCode::NotFound,
         "The resource does not exist.",
     ))
 }
 
-fn unavailable(code: &'static str, detail: &str) -> Reply {
+fn unavailable(code: ProblemCode, detail: &str) -> Reply {
     Reply::problem(Problem::new(503, code, detail))
 }
 
@@ -727,6 +801,38 @@ mod tests {
     }
 
     #[test]
+    fn a_full_card_names_the_bytes_that_it_needs() {
+        let (_root, card) = card();
+        let service = service("boot-test");
+        let package = update();
+        let request = request(&service, "PUT", "/v1/update", package.len());
+        let reply = service.handle(
+            &request,
+            &package,
+            &Env {
+                files: &crate::System,
+                connection: &crate::Connection {
+                    local: "127.0.0.1:8080".into(),
+                    peer: "127.0.0.1:50000".into(),
+                },
+                card: &card,
+                device: &|| {
+                    Ok(crate::update::Device {
+                        model: "RICOH GR III".into(),
+                        firmware: "2.21".into(),
+                        free_bytes: Some(0),
+                        serial_number: None,
+                    })
+                },
+            },
+        );
+        assert_eq!((reply.status, reply.code()), (507, "card_full".to_owned()));
+        assert!(body(&reply)["bytesNeeded"]
+            .as_u64()
+            .is_some_and(|bytes| bytes > 0));
+    }
+
+    #[test]
     fn the_request_of_another_card_is_not_shown_or_cancelled() {
         let (_root, card) = card();
         let service = service("boot-test");
@@ -763,17 +869,15 @@ mod tests {
         assert_eq!(props.card_id.as_deref(), Some("card-test"));
         // A camera without a runtime session has no settings commands; the
         // card takes the shutdown picture.
+        let capabilities = props.capabilities;
+        assert_eq!(capabilities.camera_settings, Access::default());
+        assert_eq!(capabilities.module_layout, Access::default());
         assert_eq!(
-            value["capabilities"]["cameraSettings"],
-            json!({"read":false,"write":false})
-        );
-        assert_eq!(
-            value["capabilities"]["moduleLayout"],
-            json!({"write":false})
-        );
-        assert_eq!(
-            value["capabilities"]["shutdownPicture"],
-            json!({"read":true,"write":true})
+            capabilities.shutdown_picture,
+            Access {
+                read: true,
+                write: true
+            }
         );
         let picture = call(&service, &card, "GET", "/v1/shutdown-picture", b"");
         assert_eq!(

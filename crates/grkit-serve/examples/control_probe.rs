@@ -33,7 +33,7 @@ fn main() -> Result<()> {
     let client = control::discover(Path::new(&args[0]))?;
     let mut backend = ControlBackend::new(client, nonce);
     let problem =
-        |problem: grkit_serve::protocol::Problem| anyhow!("{}: {}", problem.code, problem.detail);
+        |problem: grkit_serve::protocol::Problem| anyhow!("{:?}: {}", problem.code, problem.detail);
     if let Some((id, off)) = turn {
         camera_looks::turn(&mut backend, look_key(&id), off).map_err(problem)?;
     }

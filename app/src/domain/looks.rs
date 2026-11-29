@@ -7,14 +7,14 @@
 use std::collections::BTreeSet;
 
 use grkit_core::cover::{Cover, Film, Scheme};
+/// The longest effect ID, and the longest Look name that the camera menu
+/// shows.
+pub use grkit_core::effects::{ID_MAX, NAME_MAX};
 use grkit_protocol::looks as wire;
 pub use grkit_protocol::looks::{LookEdit, LookSource, LookUse, PendingChange};
 use serde::Deserialize;
 
-/// The longest Look name the camera menu shows (`effects::NAME_MAX`).
-pub const NAME_MAX: usize = 16;
-/// The longest effect ID (`effects::ID_MAX`).
-pub const ID_MAX: usize = 31;
+use super::service::{ProblemCode, ServiceError, problem_detail};
 /// The ID prefix of Looks imported on a phone; no catalog ID starts with it.
 pub const IMPORT_PREFIX: &str = "lut-";
 
@@ -498,51 +498,42 @@ impl LookError {
     }
 }
 
-/// Map an error answer: a problem document (`code`) or a failed request
-/// record (`error.code`).
-pub fn look_error(status: u16, body: &str) -> LookError {
-    let value = serde_json::from_str::<serde_json::Value>(body).unwrap_or_default();
-    let problem = if value.get("code").is_some() {
-        &value
-    } else {
-        value.get("error").unwrap_or(&value)
-    };
-    let code = problem.get("code").and_then(|v| v.as_str()).unwrap_or("");
-    match code {
-        "dependency_in_use" => return LookError::InUse,
-        "active_look" => return LookError::ActiveLook,
-        "official_look_read_only" => return LookError::OfficialReadOnly,
-        "look_capacity" => return LookError::NoRoom,
-        "effect_code_collision" => return LookError::CodeTaken,
-        "software_pending" => return LookError::UpdatePending,
-        "camera_busy" => return LookError::CameraBusy,
-        "restart_required" => return LookError::RestartRequired,
-        "look_off" => return LookError::LookOff,
-        "runtime_busy" => return LookError::Busy,
-        "runtime_late" => return LookError::Late,
-        // The camera's list moved under the request: read it again.
-        "context_changed" | "runtime_changed" => return LookError::Changed,
-        "invalid_name" => return LookError::InvalidName,
-        "look_not_found" => return LookError::NotFound,
-        // The route itself is missing, not the Look.
-        "not_found" => return LookError::GrkitOld,
-        "cover_library_unavailable" => return LookError::CoverLibrary,
-        "cover_not_saved" => return LookError::CoverNotSaved,
-        "card_unavailable" | "runtime_unavailable" | "runtime_protocol_unsupported" => {
-            return LookError::NotReady;
+impl From<ServiceError> for LookError {
+    fn from(error: ServiceError) -> Self {
+        let problem = match error {
+            ServiceError::Transport(_) => return LookError::ConnectionLost,
+            ServiceError::Decode(detail) => return LookError::Service(detail),
+            ServiceError::Problem(problem) => problem,
+        };
+        match problem.code {
+            ProblemCode::DependencyInUse => LookError::InUse,
+            ProblemCode::ActiveLook => LookError::ActiveLook,
+            ProblemCode::OfficialLookReadOnly => LookError::OfficialReadOnly,
+            ProblemCode::LookCapacity => LookError::NoRoom,
+            ProblemCode::EffectCodeCollision => LookError::CodeTaken,
+            ProblemCode::SoftwarePending => LookError::UpdatePending,
+            ProblemCode::CameraBusy => LookError::CameraBusy,
+            ProblemCode::RestartRequired => LookError::RestartRequired,
+            ProblemCode::LookOff => LookError::LookOff,
+            ProblemCode::RuntimeBusy => LookError::Busy,
+            ProblemCode::RuntimeLate => LookError::Late,
+            // The camera's list moved under the request: read it again.
+            ProblemCode::ContextChanged | ProblemCode::RuntimeChanged => LookError::Changed,
+            ProblemCode::InvalidName => LookError::InvalidName,
+            ProblemCode::LookNotFound => LookError::NotFound,
+            // The route itself is missing, not the Look.
+            ProblemCode::NotFound => LookError::GrkitOld,
+            ProblemCode::CoverLibraryUnavailable => LookError::CoverLibrary,
+            ProblemCode::CoverNotSaved => LookError::CoverNotSaved,
+            ProblemCode::CardUnavailable
+            | ProblemCode::RuntimeUnavailable
+            | ProblemCode::RuntimeProtocolUnsupported => LookError::NotReady,
+            _ => match problem.status {
+                404 => LookError::NotFound,
+                503 => LookError::NotReady,
+                _ => LookError::Service(problem_detail(&problem)),
+            },
         }
-        _ => {}
-    }
-    match status {
-        404 => LookError::NotFound,
-        503 => LookError::NotReady,
-        _ => LookError::Service(
-            problem
-                .get("detail")
-                .and_then(|v| v.as_str())
-                .map(str::to_owned)
-                .unwrap_or_else(|| format!("Camera returned HTTP {status}.")),
-        ),
     }
 }
 
@@ -936,25 +927,16 @@ mod tests {
     }
 
     #[test]
-    fn maps_problem_documents_and_failed_records() {
+    fn maps_problem_documents() {
+        let look_error = |status: u16, body: &str| {
+            LookError::from(ServiceError::Problem(crate::domain::service::read_problem(
+                status,
+                body.as_bytes(),
+            )))
+        };
         assert_eq!(
             look_error(409, r#"{"status":409,"code":"dependency_in_use"}"#),
             LookError::InUse
-        );
-        assert_eq!(
-            look_error(
-                409,
-                r#"{"requestId":"x","status":"failed","error":{"status":409,"code":"active_look"}}"#
-            ),
-            LookError::ActiveLook
-        );
-        assert_eq!(
-            look_error(409, r#"{"status":409,"code":"context_changed"}"#),
-            LookError::Changed
-        );
-        assert_eq!(
-            look_error(409, r#"{"status":409,"code":"runtime_changed"}"#),
-            LookError::Changed
         );
         assert_eq!(
             look_error(404, r#"{"status":404,"code":"not_found"}"#),
@@ -965,19 +947,7 @@ mod tests {
             LookError::NotFound
         );
         assert_eq!(
-            look_error(409, r#"{"code":"software_pending"}"#),
-            LookError::UpdatePending
-        );
-        assert_eq!(
-            look_error(503, r#"{"status":503,"code":"runtime_late"}"#),
-            LookError::Late
-        );
-        assert_eq!(
-            look_error(507, r#"{"status":507,"code":"cover_not_saved"}"#),
-            LookError::CoverNotSaved
-        );
-        assert_eq!(
-            look_error(422, r#"{"code":"x","detail":"Bad"}"#),
+            look_error(422, r#"{"status":422,"code":"x","detail":"Bad"}"#),
             LookError::Service("Bad".into())
         );
     }

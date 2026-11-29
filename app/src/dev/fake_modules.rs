@@ -3,11 +3,11 @@
 
 use serde_json::json;
 
-use crate::domain::LookError;
 use crate::domain::modules::{
-    CatalogRead, ModuleCatalog, ModulePatch, ModuleState, ModulesState, parse_module_catalog,
-    parse_modules_state,
+    CatalogRead, ModuleCatalog, ModulePatch, ModuleState, ModuleStatus, ModulesState,
+    parse_module_catalog, parse_modules_state,
 };
+use crate::domain::service::{Problem, ProblemCode, ServiceError};
 
 fn values(labels: &[&str]) -> serde_json::Value {
     labels
@@ -208,12 +208,15 @@ pub fn demo_state() -> ModulesState {
     parse_modules_state(body.to_string().as_bytes()).unwrap_or_default()
 }
 
-fn module_mut<'a>(state: &'a mut ModulesState, id: &str) -> Result<&'a mut ModuleState, LookError> {
+fn module_mut<'a>(
+    state: &'a mut ModulesState,
+    id: &str,
+) -> Result<&'a mut ModuleState, ServiceError> {
     state
         .modules
         .iter_mut()
         .find(|m| m.id == id)
-        .ok_or(LookError::NotFound)
+        .ok_or_else(|| ServiceError::Problem(Problem::new(404, ProblemCode::ModuleNotFound, "")))
 }
 
 /// Change one module as the camera would. The answer is the module and the
@@ -222,11 +225,15 @@ pub fn patch(
     state: &mut ModulesState,
     id: &str,
     patch: &ModulePatch,
-) -> Result<(ModuleState, u64), LookError> {
+) -> Result<(ModuleState, u64), ServiceError> {
     let module = module_mut(state, id)?;
     if let Some(on) = patch.enabled {
         module.enabled = on;
-        module.status = if on { "running" } else { "stopped" }.into();
+        module.status = if on {
+            ModuleStatus::Running
+        } else {
+            ModuleStatus::Stopped
+        };
     }
     for (key, value) in &patch.values {
         module.values.insert(key.clone(), *value);

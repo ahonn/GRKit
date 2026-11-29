@@ -5,7 +5,10 @@
 //! before (`api::Service`). The camera answers the commands of each
 //! handler in its mailbox (`runtime_backend`, `crate::codec`).
 
-use crate::{protocol::Problem, runtime_backend::RuntimeBackend};
+use crate::{
+    protocol::{Problem, ProblemCode},
+    runtime_backend::RuntimeBackend,
+};
 use std::{
     path::Path,
     sync::{Mutex, MutexGuard},
@@ -70,7 +73,7 @@ fn try_lock<T: ?Sized>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>> {
     crate::sync::try_lock(mutex).ok_or_else(|| {
         problem(
             503,
-            "runtime_busy",
+            ProblemCode::RuntimeBusy,
             "The camera is answering another request.",
         )
     })
@@ -82,6 +85,6 @@ fn write_checked(path: &Path, bytes: &[u8]) -> bool {
     crate::update::write_checked(path, bytes).is_ok()
 }
 
-fn problem(status: u16, code: &'static str, detail: &'static str) -> Problem {
+fn problem(status: u16, code: ProblemCode, detail: &'static str) -> Problem {
     Problem::new(status, code, detail)
 }

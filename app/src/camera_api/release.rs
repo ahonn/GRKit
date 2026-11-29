@@ -282,10 +282,7 @@ fn newer_app(detail: String) -> Problem {
 }
 
 async fn latest_for(camera: &'static camera::Camera) -> Result<Release, Problem> {
-    let base = crate::platform::config_value("GRKIT_RELEASE_BASE")
-        .unwrap_or_else(|| "https://grkit.app".into())
-        .trim_end_matches('/')
-        .to_owned();
+    let base = super::site::base();
     let keys = trusted_keys(&base).map_err(network)?;
     let cache = cache_dir();
     let index_name = format!(

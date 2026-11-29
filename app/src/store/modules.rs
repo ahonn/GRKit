@@ -12,11 +12,12 @@ use super::{Alert, AppState, MAX_DEPTH, Route, Tab};
 use crate::camera_api::modules::CachedIcon;
 use crate::camera_api::{CameraApi, ModuleCache};
 use crate::domain::{
-    LookError,
+    ServiceError, TransportError,
     images::pixel_icon_svg,
     modules::{
-        CatalogAnswer, Managed, ModuleCatalog, ModuleDraft, ModuleLayout, ModulePatch, ModulePlace,
-        ModuleRow, ModulesState, module_rows, package_can_install, settle,
+        CatalogAnswer, LayoutEdits, Managed, ModuleCatalog, ModuleChange as Change, ModuleDraft,
+        ModuleLayout, ModulePatch, ModulePlace, ModuleRow, ModuleStatus, ModulesState, StateEdits,
+        module_rows, package_can_install, settle,
     },
 };
 use crate::strings::{app_language, tr};
@@ -59,7 +60,7 @@ pub struct ModulesStore {
     writable: Signal<bool>,
     block: Signal<Option<ModulesBlock>>,
     loading: Signal<bool>,
-    error: Signal<Option<LookError>>,
+    error: Signal<Option<ServiceError>>,
     busy: Signal<Option<ModuleWork>>,
     /// Counts changes, so a read that started before one does not undo it.
     changes: Stored<u64>,
@@ -111,14 +112,6 @@ impl Default for ModulesStore {
 /// went to the camera.
 type OrderDone = Box<dyn FnOnce(bool)>;
 
-/// A change to send to the camera.
-#[derive(Clone, Debug, PartialEq)]
-enum Change {
-    Patch(String, ModulePatch),
-    Order(Vec<String>),
-    Layout(ModuleLayout),
-}
-
 impl AppState {
     /// The modules in ADJ order, when the catalog and a state are known.
     pub fn module_rows(self) -> Option<Vec<ModuleRow>> {
@@ -139,7 +132,7 @@ impl AppState {
         self.modules.block.get()
     }
 
-    pub fn modules_error(self) -> Option<LookError> {
+    pub fn modules_error(self) -> Option<ServiceError> {
         self.modules.error.get()
     }
 
@@ -337,7 +330,7 @@ impl AppState {
             }
             let icon = match api.module_icon(&module.id).await {
                 Ok(icon) => icon,
-                Err(LookError::ConnectionLost) => return,
+                Err(error) if error.is_transport() => return,
                 // Not recorded: a later read tries again.
                 Err(_) => continue,
             };
@@ -381,8 +374,8 @@ impl AppState {
     }
 
     /// Report a failed change: an alert, or for a lost link a notice.
-    pub fn alert_module_error(self, error: LookError) {
-        if error == LookError::ConnectionLost {
+    pub fn alert_module_error(self, error: ServiceError) {
+        if error.is_transport() {
             self.announce_lost_change();
             if let Some(depth) = self.modules_page_depth() {
                 self.pop_to(Tab::Camera, depth + 1);
@@ -412,14 +405,10 @@ impl AppState {
         let generation = self.connect_generation.get();
         let api = self.api();
         self.run(async move {
-            let answer = match change {
-                Change::Patch(id, patch) => api
-                    .patch_module(&boot_id, &id, patch)
-                    .await
-                    .map(|(module, revision)| before.with_module(module, revision)),
-                Change::Order(ids) => api.put_module_order(&boot_id, &ids).await,
-                Change::Layout(layout) => api.put_module_layout(&boot_id, &layout).await,
-            };
+            let answer = api
+                .change_modules(&boot_id, change)
+                .await
+                .map(|answer| answer.after(&before));
             if self.connect_generation.get() != generation {
                 return;
             }
@@ -427,7 +416,11 @@ impl AppState {
         });
     }
 
-    fn finish_module_change(self, before: ModulesState, answer: Result<ModulesState, LookError>) {
+    fn finish_module_change(
+        self,
+        before: ModulesState,
+        answer: Result<ModulesState, ServiceError>,
+    ) {
         self.modules.rollback.with(|slot| *slot = None);
         // Done waits for the order it sent.
         if let Some(done) = self.modules.order_done.with(Option::take) {
@@ -449,7 +442,7 @@ impl AppState {
             self.set_module_state(state);
         });
         if let Some(error) = error {
-            if error != LookError::ConnectionLost {
+            if !error.is_transport() {
                 self.refresh_modules();
             }
             self.alert_module_error(error);
@@ -499,7 +492,7 @@ impl AppState {
     pub fn safe_mode(self) -> bool {
         self.modules.state.with(|s| {
             s.as_ref()
-                .is_some_and(|s| s.modules.iter().any(|m| m.status == "safe"))
+                .is_some_and(|s| s.modules.iter().any(|m| m.status == ModuleStatus::Safe))
         })
     }
 
@@ -555,19 +548,21 @@ impl AppState {
         self.run(async move {
             // A failed read says so on the home row instead of reading
             // on there.
-            let failed = move || {
+            let failed = move |error: ServiceError| {
                 if self.connect_generation.get() == generation {
-                    self.modules.error.set(Some(LookError::ConnectionLost));
+                    self.modules.error.set(Some(error));
                 }
             };
-            let Ok(access) = api.module_access().await else {
-                return failed();
+            let access = match api.module_access().await {
+                Ok(access) => access,
+                Err(error) => return failed(error),
             };
             if !access.read {
                 return;
             }
-            let Ok(state) = api.module_state().await else {
-                return failed();
+            let state = match api.module_state().await {
+                Ok(state) => state,
+                Err(error) => return failed(error),
             };
             if self.connect_generation.get() != generation {
                 return;
@@ -928,7 +923,9 @@ impl AppState {
         self.modules.catalog.set(None);
         self.modules.state.set(None);
         self.modules.loading.set(false);
-        self.modules.error.set(Some(LookError::ConnectionLost));
+        self.modules
+            .error
+            .set(Some(ServiceError::Transport(TransportError::TimedOut)));
     }
 
     /// A module change being saved.
@@ -953,7 +950,7 @@ async fn read_modules(
     api: &Rc<dyn CameraApi>,
     language: &'static str,
     cache: Option<ModuleCache>,
-) -> Result<ModulesRead, LookError> {
+) -> Result<ModulesRead, ServiceError> {
     let access = api.module_access().await?;
     if !access.read {
         return Ok(ModulesRead::Blocked(ModulesBlock::Unsupported));
@@ -969,7 +966,9 @@ async fn read_modules(
         Ok(CatalogAnswer::Cached(catalog)) => catalog,
         Ok(CatalogAnswer::TooNew) => return Ok(ModulesRead::Blocked(ModulesBlock::AppTooOld)),
         // The capability said yes, but this GRKit has no such route.
-        Err(LookError::NotFound) => return Ok(ModulesRead::Blocked(ModulesBlock::Unsupported)),
+        Err(error) if error.status() == Some(404) => {
+            return Ok(ModulesRead::Blocked(ModulesBlock::Unsupported));
+        }
         Err(error) => return Err(error),
     };
     let state = api.module_state().await?;

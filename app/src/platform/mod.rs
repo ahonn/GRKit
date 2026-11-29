@@ -247,7 +247,7 @@ pub(crate) async fn camera_request_now(
     body: Vec<u8>,
     budget: Duration,
     headers: &[(&str, String)],
-) -> Result<nsh_core::element::HttpResponse, String> {
+) -> Result<nsh_core::element::HttpResponse, crate::domain::TransportError> {
     imp::camera_request(method, url, body, budget, headers).await
 }
 

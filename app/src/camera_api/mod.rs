@@ -8,18 +8,21 @@
 //! part of it: the store drives that through `platform`.
 //!
 //! The modules under it are the HTTP clients that [`HttpCamera`] hands each
-//! request to: the camera service and the release site, over the phone's
-//! transport in `platform`.
+//! request to: one module for each resource of the camera service, which
+//! maps it to and from the wire (`grkit_protocol`) through the one
+//! `client`, and the release site, over the phone's transport in
+//! `platform`.
 
 pub(crate) mod changes;
+mod client;
 mod http;
-pub mod last_body;
 mod looks;
 pub(crate) mod modules;
 mod recipes;
 mod release;
 pub(crate) mod service;
 mod share;
+mod site;
 mod transport;
 mod update;
 
@@ -30,15 +33,16 @@ use grkit_core::release_index::{IndexPreset, ModuleInfo, VersionNotes};
 pub use http::HttpCamera;
 pub use modules::{ModuleAccess, ModuleCache};
 pub use release::DownloadError;
+pub use site::SiteError;
 pub(crate) use transport::{camera_http_base, camera_request, has_dev_camera_url};
 
 use crate::domain::{
     CameraModel, CameraStatus, Catalog, CatalogLook, LinkError, LookError, LooksSnapshot,
-    PackageInfo, PackageResponse, ReleaseProblem, RememberedCamera, UpdateError, UpdateIntent,
-    UpdateSnapshot,
+    PackageInfo, PackageResponse, ReleaseProblem, RememberedCamera, ServiceError, UpdateError,
+    UpdateIntent, UpdateSnapshot,
     camera_settings::{CameraSettings, SettingChange},
     looks::LookChange,
-    modules::{CatalogAnswer, ModuleCatalog, ModuleLayout, ModulePatch, ModuleState, ModulesState},
+    modules::{CatalogAnswer, ModuleAnswer, ModuleCatalog, ModuleChange, ModulesState},
     recipes::{RecipeChange, RecipeError, RecipesSnapshot},
 };
 
@@ -46,13 +50,21 @@ use crate::domain::{
 /// it after the call that made it returns.
 pub type Fut<T> = Pin<Box<dyn Future<Output = T>>>;
 
+/// What the camera answered, with the body it was read from: the store
+/// keeps the body as the camera snapshot (`domain::camera_snapshot`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fetched<T> {
+    pub value: T,
+    pub body: Vec<u8>,
+}
+
 /// Why the official Look catalog is not there.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CatalogProblem {
     /// The site has no catalog for this camera.
     Unsupported,
     /// The site did not answer, and the phone keeps no copy.
-    Offline(String),
+    Offline(SiteError),
 }
 
 /// The GRKit release that the site offers for a camera.
@@ -109,7 +121,7 @@ pub trait CameraApi {
 
     // Film Looks.
 
-    fn looks(&self) -> Fut<Result<LooksSnapshot, LookError>>;
+    fn looks(&self) -> Fut<Result<Fetched<LooksSnapshot>, LookError>>;
     /// The GRF of a camera Look whose list entry had `content_hash`.
     fn look_content(&self, id: &str, content_hash: &str) -> Fut<Result<Vec<u8>, LookError>>;
     fn change_look(&self, boot_id: &str, change: LookChange) -> Fut<Result<(), LookError>>;
@@ -119,15 +131,15 @@ pub trait CameraApi {
         model: CameraModel,
         firmware: &str,
     ) -> Fut<Result<(String, Catalog), CatalogProblem>>;
-    fn catalog_file(&self, target: &str, look: &CatalogLook) -> Fut<Result<Vec<u8>, String>>;
+    fn catalog_file(&self, target: &str, look: &CatalogLook) -> Fut<Result<Vec<u8>, SiteError>>;
     /// The preview table of an official Look.
-    fn preview_table(&self, target: &str, look: &CatalogLook) -> Fut<Result<Vec<u8>, String>>;
+    fn preview_table(&self, target: &str, look: &CatalogLook) -> Fut<Result<Vec<u8>, SiteError>>;
     /// The preview table of the camera's own Standard.
-    fn standard_table(&self, target: &str) -> Fut<Result<Vec<u8>, String>>;
+    fn standard_table(&self, target: &str) -> Fut<Result<Vec<u8>, SiteError>>;
 
     // Recipes.
 
-    fn recipes(&self) -> Fut<Result<RecipesSnapshot, RecipeError>>;
+    fn recipes(&self) -> Fut<Result<Fetched<RecipesSnapshot>, RecipeError>>;
     fn change_recipe(
         &self,
         boot_id: &str,
@@ -146,34 +158,22 @@ pub trait CameraApi {
 
     // Modules.
 
-    fn module_access(&self) -> Fut<Result<ModuleAccess, LookError>>;
+    fn module_access(&self) -> Fut<Result<ModuleAccess, ServiceError>>;
     /// The catalog, naming the cached one so that an unchanged catalog
     /// costs no transfer.
     fn module_catalog(
         &self,
         language: &str,
         cached: Option<ModuleCatalog>,
-    ) -> Fut<Result<CatalogAnswer, LookError>>;
-    fn module_state(&self) -> Fut<Result<ModulesState, LookError>>;
+    ) -> Fut<Result<CatalogAnswer, ServiceError>>;
+    fn module_state(&self) -> Fut<Result<ModulesState, ServiceError>>;
     /// The icon tile of a module; `None` when it has none.
-    fn module_icon(&self, id: &str) -> Fut<Result<Option<Vec<u8>>, LookError>>;
-    /// Change one module: the answer is the module and the new revision.
-    fn patch_module(
+    fn module_icon(&self, id: &str) -> Fut<Result<Option<Vec<u8>>, ServiceError>>;
+    fn change_modules(
         &self,
         boot_id: &str,
-        id: &str,
-        patch: ModulePatch,
-    ) -> Fut<Result<(ModuleState, u64), LookError>>;
-    fn put_module_order(
-        &self,
-        boot_id: &str,
-        ids: &[String],
-    ) -> Fut<Result<ModulesState, LookError>>;
-    fn put_module_layout(
-        &self,
-        boot_id: &str,
-        layout: &ModuleLayout,
-    ) -> Fut<Result<ModulesState, LookError>>;
+        change: ModuleChange,
+    ) -> Fut<Result<ModuleAnswer, ServiceError>>;
     /// The phone's copy of the module catalog, icons and state of one
     /// camera in one language.
     fn module_cache(&self, camera: &str, language: &str) -> Option<ModuleCache>;
@@ -184,20 +184,20 @@ pub trait CameraApi {
     // GRKit settings.
 
     /// `None` for a GRKit from before the phone could change them.
-    fn camera_settings(&self) -> Fut<Result<Option<CameraSettings>, LookError>>;
+    fn camera_settings(&self) -> Fut<Result<Option<CameraSettings>, ServiceError>>;
     fn change_camera_setting(
         &self,
         boot_id: &str,
         change: SettingChange,
-    ) -> Fut<Result<CameraSettings, LookError>>;
-    fn shutdown_picture_writable(&self) -> Fut<Result<bool, LookError>>;
-    fn shutdown_picture(&self) -> Fut<Result<Option<Vec<u8>>, LookError>>;
+    ) -> Fut<Result<CameraSettings, ServiceError>>;
+    fn shutdown_picture_writable(&self) -> Fut<Result<bool, ServiceError>>;
+    fn shutdown_picture(&self) -> Fut<Result<Option<Vec<u8>>, ServiceError>>;
     /// Put `jpeg` on the card, or remove the picture (`None`).
     fn put_shutdown_picture(
         &self,
         boot_id: &str,
         jpeg: Option<Vec<u8>>,
-    ) -> Fut<Result<(), LookError>>;
+    ) -> Fut<Result<(), ServiceError>>;
 
     // Software.
 

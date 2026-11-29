@@ -6,7 +6,7 @@
 use crate::{
     api::{Reply, Service},
     head_end, parse,
-    protocol::Problem,
+    protocol::{Problem, ProblemCode},
     read_head,
     route::Route,
     transport::{admit, DeadlineReader, IDLE_TIMEOUT},
@@ -38,7 +38,7 @@ fn lock_card(card_access: &Mutex<()>) -> Result<MutexGuard<'_, ()>, Reply> {
         if Instant::now() >= deadline {
             return Err(Reply::problem(Problem::new(
                 503,
-                "card_busy",
+                ProblemCode::CardBusy,
                 "Another request is using the card. Try again.",
             )));
         }

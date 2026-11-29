@@ -1,26 +1,20 @@
 //! [`CameraApi`] over the camera's HTTP service and the release site, with
 //! the phone's records in its own storage. Each method hands its request to
-//! its client module in `camera_api`.
+//! its client module in `camera_api`, which maps it to the wire.
 
 use std::rc::Rc;
 
-use serde_json::json;
-
-use super::{CameraApi, CatalogProblem, Fut, ReleaseOffer, ReleasePackage};
-use super::{
-    looks::{self, CameraContext},
-    modules, recipes, release, service, update,
-};
+use super::{CameraApi, CatalogProblem, Fetched, Fut, ReleaseOffer, ReleasePackage, SiteError};
+use super::{looks, modules, recipes, release, service, update};
 use crate::camera_api::{DownloadError, ModuleAccess, ModuleCache};
 use crate::domain::{
     CameraModel, CameraStatus, Catalog, CatalogLook, LinkError, LookError, LooksSnapshot,
-    PackageInfo, PackageResponse, ReleaseProblem, RememberedCamera, UpdateError, UpdateIntent,
-    UpdateSnapshot,
+    PackageInfo, PackageResponse, ReleaseProblem, RememberedCamera, ServiceError, UpdateError,
+    UpdateIntent, UpdateSnapshot,
     camera_settings::{CameraSettings, SettingChange},
     looks::LookChange,
     modules::{
-        CatalogAnswer, ModuleCatalog, ModuleDraft, ModuleLayout, ModulePatch, ModuleState,
-        ModulesState,
+        CatalogAnswer, ModuleAnswer, ModuleCatalog, ModuleChange, ModuleDraft, ModulesState,
     },
     recipes::{RecipeChange, RecipeError, RecipesSnapshot},
 };
@@ -56,7 +50,7 @@ impl CameraApi for HttpCamera {
         Box::pin(service::camera_finish(power_off))
     }
 
-    fn looks(&self) -> Fut<Result<LooksSnapshot, LookError>> {
+    fn looks(&self) -> Fut<Result<Fetched<LooksSnapshot>, LookError>> {
         Box::pin(looks::list())
     }
 
@@ -66,30 +60,8 @@ impl CameraApi for HttpCamera {
     }
 
     fn change_look(&self, boot_id: &str, change: LookChange) -> Fut<Result<(), LookError>> {
-        let context = CameraContext {
-            boot_id: boot_id.to_owned(),
-        };
-        Box::pin(async move {
-            match change {
-                LookChange::Enabled { id, enabled } => {
-                    looks::set_enabled(&context, &id, enabled).await
-                }
-                LookChange::Apply { id } => looks::apply(&context, &id).await,
-                LookChange::Rename { id, name } => looks::rename(&context, &id, &name).await,
-                LookChange::Delete { id, active_off } => {
-                    looks::delete(&context, &id, active_off).await
-                }
-                LookChange::Place {
-                    id,
-                    to_card,
-                    active_off,
-                } => looks::set_place(&context, &id, to_card, active_off).await,
-                LookChange::Order(ids) => looks::set_order(&context, &ids).await,
-                LookChange::Content { id, grf, cover } => {
-                    looks::put_content(&context, &id, grf, cover.as_ref()).await
-                }
-            }
-        })
+        let boot_id = boot_id.to_owned();
+        Box::pin(async move { looks::change(&boot_id, change).await })
     }
 
     fn look_catalog(
@@ -107,22 +79,22 @@ impl CameraApi for HttpCamera {
         })
     }
 
-    fn catalog_file(&self, target: &str, look: &CatalogLook) -> Fut<Result<Vec<u8>, String>> {
+    fn catalog_file(&self, target: &str, look: &CatalogLook) -> Fut<Result<Vec<u8>, SiteError>> {
         let (target, look) = (target.to_owned(), look.clone());
         Box::pin(async move { looks::catalog_file(&target, &look).await })
     }
 
-    fn preview_table(&self, target: &str, look: &CatalogLook) -> Fut<Result<Vec<u8>, String>> {
+    fn preview_table(&self, target: &str, look: &CatalogLook) -> Fut<Result<Vec<u8>, SiteError>> {
         let (target, look) = (target.to_owned(), look.clone());
         Box::pin(async move { looks::preview_table(&target, &look).await })
     }
 
-    fn standard_table(&self, target: &str) -> Fut<Result<Vec<u8>, String>> {
+    fn standard_table(&self, target: &str) -> Fut<Result<Vec<u8>, SiteError>> {
         let target = target.to_owned();
         Box::pin(async move { looks::standard_table(&target).await })
     }
 
-    fn recipes(&self) -> Fut<Result<RecipesSnapshot, RecipeError>> {
+    fn recipes(&self) -> Fut<Result<Fetched<RecipesSnapshot>, RecipeError>> {
         Box::pin(recipes::list())
     }
 
@@ -132,23 +104,7 @@ impl CameraApi for HttpCamera {
         change: RecipeChange,
     ) -> Fut<Result<RecipesSnapshot, RecipeError>> {
         let boot_id = boot_id.to_owned();
-        let (method, path, body) = match change {
-            RecipeChange::Enabled(id, on) => {
-                ("PATCH", format!("/{id}"), Some(json!({"enabled": on})))
-            }
-            RecipeChange::Rename(id, name) => {
-                ("PATCH", format!("/{id}"), Some(json!({"name": name})))
-            }
-            RecipeChange::Delete(id) => ("DELETE", format!("/{id}"), None),
-            RecipeChange::Order(ids) => ("PUT", "/order".to_owned(), Some(json!({"ids": ids}))),
-            RecipeChange::Apply(id) => ("POST", format!("/{id}/apply"), None),
-            RecipeChange::Undo => ("POST", "/undo".to_owned(), None),
-            RecipeChange::Add(preset) => ("POST", String::new(), Some(json!({"preset": preset}))),
-            RecipeChange::AddRecipe(recipe) => {
-                ("POST", String::new(), Some(json!({"recipe": recipe})))
-            }
-        };
-        Box::pin(async move { recipes::change(&boot_id, method, &path, body).await })
+        Box::pin(async move { recipes::change(&boot_id, change).await })
     }
 
     fn create_share(
@@ -163,7 +119,7 @@ impl CameraApi for HttpCamera {
         Box::pin(async move { super::share::resolve(&code).await })
     }
 
-    fn module_access(&self) -> Fut<Result<ModuleAccess, LookError>> {
+    fn module_access(&self) -> Fut<Result<ModuleAccess, ServiceError>> {
         Box::pin(modules::access())
     }
 
@@ -171,47 +127,27 @@ impl CameraApi for HttpCamera {
         &self,
         language: &str,
         cached: Option<ModuleCatalog>,
-    ) -> Fut<Result<CatalogAnswer, LookError>> {
+    ) -> Fut<Result<CatalogAnswer, ServiceError>> {
         let language = language.to_owned();
         Box::pin(async move { modules::catalog(&language, cached).await })
     }
 
-    fn module_state(&self) -> Fut<Result<ModulesState, LookError>> {
+    fn module_state(&self) -> Fut<Result<ModulesState, ServiceError>> {
         Box::pin(modules::state())
     }
 
-    fn module_icon(&self, id: &str) -> Fut<Result<Option<Vec<u8>>, LookError>> {
+    fn module_icon(&self, id: &str) -> Fut<Result<Option<Vec<u8>>, ServiceError>> {
         let id = id.to_owned();
         Box::pin(async move { modules::icon(&id).await })
     }
 
-    fn patch_module(
+    fn change_modules(
         &self,
         boot_id: &str,
-        id: &str,
-        patch: ModulePatch,
-    ) -> Fut<Result<(ModuleState, u64), LookError>> {
-        let (boot_id, id) = (boot_id.to_owned(), id.to_owned());
-        let body = serde_json::to_value(patch).expect("JSON encodes");
-        Box::pin(async move { modules::patch(&boot_id, &id, body).await })
-    }
-
-    fn put_module_order(
-        &self,
-        boot_id: &str,
-        ids: &[String],
-    ) -> Fut<Result<ModulesState, LookError>> {
-        let (boot_id, ids) = (boot_id.to_owned(), ids.to_vec());
-        Box::pin(async move { modules::put_order(&boot_id, &ids).await })
-    }
-
-    fn put_module_layout(
-        &self,
-        boot_id: &str,
-        layout: &ModuleLayout,
-    ) -> Fut<Result<ModulesState, LookError>> {
-        let (boot_id, layout) = (boot_id.to_owned(), layout.clone());
-        Box::pin(async move { modules::put_layout(&boot_id, &layout).await })
+        change: ModuleChange,
+    ) -> Fut<Result<ModuleAnswer, ServiceError>> {
+        let boot_id = boot_id.to_owned();
+        Box::pin(async move { modules::change(&boot_id, change).await })
     }
 
     fn module_cache(&self, camera: &str, language: &str) -> Option<ModuleCache> {
@@ -226,7 +162,7 @@ impl CameraApi for HttpCamera {
         modules::save_draft(camera, draft);
     }
 
-    fn camera_settings(&self) -> Fut<Result<Option<CameraSettings>, LookError>> {
+    fn camera_settings(&self) -> Fut<Result<Option<CameraSettings>, ServiceError>> {
         Box::pin(modules::camera_settings())
     }
 
@@ -234,16 +170,16 @@ impl CameraApi for HttpCamera {
         &self,
         boot_id: &str,
         change: SettingChange,
-    ) -> Fut<Result<CameraSettings, LookError>> {
+    ) -> Fut<Result<CameraSettings, ServiceError>> {
         let boot_id = boot_id.to_owned();
         Box::pin(async move { modules::patch_camera_setting(&boot_id, change).await })
     }
 
-    fn shutdown_picture_writable(&self) -> Fut<Result<bool, LookError>> {
+    fn shutdown_picture_writable(&self) -> Fut<Result<bool, ServiceError>> {
         Box::pin(modules::shutdown_picture_writable())
     }
 
-    fn shutdown_picture(&self) -> Fut<Result<Option<Vec<u8>>, LookError>> {
+    fn shutdown_picture(&self) -> Fut<Result<Option<Vec<u8>>, ServiceError>> {
         Box::pin(modules::shutdown_picture())
     }
 
@@ -251,7 +187,7 @@ impl CameraApi for HttpCamera {
         &self,
         boot_id: &str,
         jpeg: Option<Vec<u8>>,
-    ) -> Fut<Result<(), LookError>> {
+    ) -> Fut<Result<(), ServiceError>> {
         let boot_id = boot_id.to_owned();
         Box::pin(async move { modules::put_shutdown_picture(&boot_id, jpeg).await })
     }

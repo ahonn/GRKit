@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub const MAX_CONNECTIONS: usize = 4;
+pub use grkit_protocol::MAX_CONNECTIONS;
 pub const IDLE_TIMEOUT: Duration = Duration::from_secs(5);
 // A separate total bound prevents a peer from keeping a worker forever by
 // sending one byte before each idle timeout. Measure this on physical Wi-Fi.

@@ -13,9 +13,7 @@ use crate::store::APP_VERSION;
 const TIMEOUT: Duration = Duration::from_secs(15);
 
 fn share_endpoint() -> String {
-    let base = crate::platform::config_value("GRKIT_RELEASE_BASE")
-        .unwrap_or_else(|| "https://grkit.app".into());
-    format!("{}/api/share", base.trim_end_matches('/'))
+    format!("{}/api/share", super::site::base())
 }
 
 /// The short link of `payload`, `https://s.grkit.app/<code>`.

@@ -3,14 +3,14 @@
 //! time.
 
 use crate::{
-    protocol::Problem,
+    protocol::{Problem, ProblemCode},
     runtime_backend::{camera_busy, RuntimeBackend},
 };
 use grkit_core::abi::{CONTROL_BUSY, CONTROL_CHANGED, CONTROL_INVALID, CONTROL_UNSUPPORTED};
 
 type Result<T> = std::result::Result<T, Problem>;
 
-fn problem(status: u16, code: &'static str, detail: &'static str) -> Problem {
+fn problem(status: u16, code: ProblemCode, detail: &'static str) -> Problem {
     Problem::new(status, code, detail)
 }
 
@@ -36,7 +36,7 @@ impl Codes {
     pub(crate) fn malformed(&self) -> Problem {
         Problem::new(
             503,
-            "runtime_invalid",
+            ProblemCode::RuntimeInvalid,
             format!("{} of the camera is malformed.", self.list),
         )
     }
@@ -46,11 +46,11 @@ impl Codes {
         match result {
             0 => Ok(bytes),
             CONTROL_BUSY => Err(camera_busy()),
-            CONTROL_CHANGED => Err(problem(409, "runtime_changed", self.changed)),
+            CONTROL_CHANGED => Err(problem(409, ProblemCode::RuntimeChanged, self.changed)),
             CONTROL_INVALID => Err(self.invalid.map_or_else(rejected, |invalid| invalid())),
             CONTROL_UNSUPPORTED => Err(problem(
                 503,
-                "runtime_protocol_unsupported",
+                ProblemCode::RuntimeProtocolUnsupported,
                 self.unsupported,
             )),
             _ => Err(rejected()),
@@ -87,7 +87,11 @@ impl Codes {
 }
 
 fn rejected() -> Problem {
-    problem(503, "runtime_invalid", "The camera rejected the command.")
+    problem(
+        503,
+        ProblemCode::RuntimeInvalid,
+        "The camera rejected the command.",
+    )
 }
 
 /// What a page of a list gives.

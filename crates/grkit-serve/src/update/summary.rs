@@ -8,7 +8,7 @@ use grkit_core::{
     packaging::{self, PackageList},
     runtime, Files,
 };
-use serde_json::{json, Value};
+use grkit_protocol::update::{InstalledPackage, Inventory};
 use std::{collections::BTreeMap, fs, sync::Arc, time::SystemTime};
 
 /// The name, size, and modification time of each file that `live_files`
@@ -20,25 +20,26 @@ pub(super) type CachedSummary = (Stamp, Arc<Summary>);
 
 /// What `Card::summary` derives from the package files.
 pub(super) struct Summary {
-    package: Value,
+    package: InstalledPackage,
     hashes: Option<BTreeMap<String, String>>,
 }
 
 impl Card {
     /// Actual installed bytes, including the startup script. The content
     /// identity changes even when two builds have the same version label.
-    pub fn inventory(&self) -> Result<Value> {
+    pub fn inventory(&self) -> Result<Inventory> {
         let summary = self.summary(true)?;
-        Ok(
-            json!({"package": summary.package, "contentHashes": summary.hashes,
-            "state": self.state()?}),
-        )
+        Ok(Inventory {
+            package: summary.package.clone(),
+            content_hashes: summary.hashes.clone(),
+            state: self.state()?,
+        })
     }
 
     /// The installed package: its GRKit version, the module IDs and effect
     /// file names of `PACKAGE_LIST`, and the effects that the list leaves
     /// out. An error means the package folder cannot be read.
-    pub fn package(&self) -> Result<Value> {
+    pub fn package(&self) -> Result<InstalledPackage> {
         Ok(self.summary(false).context(CardNotReady)?.package.clone())
     }
 
@@ -129,17 +130,17 @@ impl Card {
 }
 
 /// The package of the package files `files`.
-fn package_of(files: &Files) -> Value {
+fn package_of(files: &Files) -> InstalledPackage {
     let list = files
         .get(PACKAGE_LIST)
         .map(|bytes| PackageList::parse(bytes))
         .unwrap_or_default();
-    json!({
-        "version": version_of(files),
-        "modules": list.modules().collect::<Vec<_>>(),
-        "effects": list.effects().collect::<Vec<_>>(),
-        "left_out": list.left_out,
-    })
+    InstalledPackage {
+        version: version_of(files),
+        modules: list.modules().map(str::to_owned).collect(),
+        effects: list.effects().map(str::to_owned).collect(),
+        left_out: list.left_out.iter().cloned().collect(),
+    }
 }
 
 /// The GRKit version that the core files of the package files `files` name.

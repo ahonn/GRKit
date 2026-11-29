@@ -11,19 +11,19 @@ use serde::{Deserialize, Serialize};
 
 use super::{fake_looks, fake_modules, fake_recipes};
 use crate::camera_api::{
-    CameraApi, CatalogProblem, DownloadError, Fut, ModuleAccess, ModuleCache, ReleaseOffer,
-    ReleasePackage,
+    CameraApi, CatalogProblem, DownloadError, Fetched, Fut, ModuleAccess, ModuleCache,
+    ReleaseOffer, ReleasePackage, SiteError,
 };
 use crate::domain::{
     Camera, CameraModel, CameraStatus, Catalog, CatalogLook, ConnectionState, JournalState,
     LinkError, LookError, LooksSnapshot, PackageCamera, PackageInfo, PackageResponse,
-    ReleaseProblem, RememberedCamera, UpdateError, UpdateIntent, UpdateSnapshot,
+    ReleaseProblem, RememberedCamera, ServiceError, UpdateError, UpdateIntent, UpdateSnapshot,
     camera_settings::{CameraSettings, SettingChange, parse_camera_settings},
     look_media,
     looks::LookChange,
     modules::{
-        CatalogAnswer, ModuleCatalog, ModuleDraft, ModuleLayout, ModulePatch, ModuleState,
-        ModulesState,
+        CatalogAnswer, ModuleAnswer, ModuleCatalog, ModuleChange, ModuleDraft, ModulesState,
+        StateEdits,
     },
     recipes::{RecipeChange, RecipeError, RecipesSnapshot},
 };
@@ -328,8 +328,10 @@ impl CameraApi for FakeCamera {
         ready(true)
     }
 
-    fn looks(&self) -> Fut<Result<LooksSnapshot, LookError>> {
-        ready(Ok(self.0.borrow().looks.snapshot()))
+    fn looks(&self) -> Fut<Result<Fetched<LooksSnapshot>, LookError>> {
+        let value = self.0.borrow().looks.snapshot();
+        let body = fake_looks::body(&value);
+        ready(Ok(Fetched { value, body }))
     }
 
     fn look_content(&self, id: &str, _content_hash: &str) -> Fut<Result<Vec<u8>, LookError>> {
@@ -360,45 +362,44 @@ impl CameraApi for FakeCamera {
         ready(Ok(("demo".into(), catalog)))
     }
 
-    fn catalog_file(&self, _target: &str, look: &CatalogLook) -> Fut<Result<Vec<u8>, String>> {
+    fn catalog_file(&self, _target: &str, look: &CatalogLook) -> Fut<Result<Vec<u8>, SiteError>> {
         ready(catalog_grf(&self.0.borrow(), look))
     }
 
-    fn preview_table(&self, _target: &str, look: &CatalogLook) -> Fut<Result<Vec<u8>, String>> {
+    fn preview_table(&self, _target: &str, look: &CatalogLook) -> Fut<Result<Vec<u8>, SiteError>> {
         // The site's table of an official Look, made here from its file.
         let grf = catalog_grf(&self.0.borrow(), look);
         Box::pin(async move {
             let grf = grf?;
             crate::store::off_thread(move || {
                 look_media::preview_table(&grf, &look_media::builtin_base_gamma())
-                    .map_err(|error| error.to_string())
+                    .map_err(|error| SiteError::Invalid(error.to_string()))
             })
             .await
-            .unwrap_or_else(|| Err("The preview was not made.".into()))
+            .unwrap_or_else(|| Err(SiteError::Invalid("The preview was not made.".into())))
         })
     }
 
-    fn standard_table(&self, _target: &str) -> Fut<Result<Vec<u8>, String>> {
+    fn standard_table(&self, _target: &str) -> Fut<Result<Vec<u8>, SiteError>> {
         // The site's table of the camera's Standard, made here as the site
         // makes it.
         Box::pin(async move {
             crate::store::off_thread(|| {
                 let base: [u16; 256] = look_media::builtin_base_gamma()
                     .try_into()
-                    .map_err(|_| "Expected 256 base gamma values".to_owned())?;
+                    .map_err(|_| SiteError::Invalid("Expected 256 base gamma values".into()))?;
                 Ok(grkit_core::site::standard_linear_preview_lut(&base))
             })
             .await
-            .unwrap_or_else(|| Err("The preview was not made.".into()))
+            .unwrap_or_else(|| Err(SiteError::Invalid("The preview was not made.".into())))
         })
     }
 
-    fn recipes(&self) -> Fut<Result<RecipesSnapshot, RecipeError>> {
+    fn recipes(&self) -> Fut<Result<Fetched<RecipesSnapshot>, RecipeError>> {
         let state = self.0.borrow();
-        ready(Ok(fake_recipes::served(
-            &state.recipes,
-            &state.looks.snapshot(),
-        )))
+        let value = fake_recipes::served(&state.recipes, &state.looks.snapshot());
+        let body = fake_recipes::body(&value);
+        ready(Ok(Fetched { value, body }))
     }
 
     fn change_recipe(
@@ -429,7 +430,7 @@ impl CameraApi for FakeCamera {
         ready(text.ok_or(crate::domain::share::ShareError::Removed))
     }
 
-    fn module_access(&self) -> Fut<Result<ModuleAccess, LookError>> {
+    fn module_access(&self) -> Fut<Result<ModuleAccess, ServiceError>> {
         let served = self.0.borrow().module_support != ModuleSupport::None;
         ready(Ok(ModuleAccess {
             read: served,
@@ -442,54 +443,42 @@ impl CameraApi for FakeCamera {
         &self,
         language: &str,
         _cached: Option<ModuleCatalog>,
-    ) -> Fut<Result<CatalogAnswer, LookError>> {
+    ) -> Fut<Result<CatalogAnswer, ServiceError>> {
         ready(Ok(match self.0.borrow().module_support {
             ModuleSupport::TooNew => CatalogAnswer::TooNew,
             _ => CatalogAnswer::Fresh(fake_modules::demo_catalog(language), Vec::new()),
         }))
     }
 
-    fn module_state(&self) -> Fut<Result<ModulesState, LookError>> {
+    fn module_state(&self) -> Fut<Result<ModulesState, ServiceError>> {
         ready(Ok(self.0.borrow().modules.clone()))
     }
 
-    fn module_icon(&self, id: &str) -> Fut<Result<Option<Vec<u8>>, LookError>> {
+    fn module_icon(&self, id: &str) -> Fut<Result<Option<Vec<u8>>, ServiceError>> {
         ready(Ok(fake_modules::demo_icon(id).map(<[u8]>::to_vec)))
     }
 
-    fn patch_module(
+    fn change_modules(
         &self,
         _boot_id: &str,
-        id: &str,
-        patch: ModulePatch,
-    ) -> Fut<Result<(ModuleState, u64), LookError>> {
-        ready(fake_modules::patch(
-            &mut self.0.borrow_mut().modules,
-            id,
-            &patch,
-        ))
-    }
-
-    fn put_module_order(
-        &self,
-        _boot_id: &str,
-        ids: &[String],
-    ) -> Fut<Result<ModulesState, LookError>> {
+        change: ModuleChange,
+    ) -> Fut<Result<ModuleAnswer, ServiceError>> {
         let mut state = self.0.borrow_mut();
-        state.modules = state.modules.with_order(ids);
-        state.modules.revision += 1;
-        ready(Ok(state.modules.clone()))
-    }
-
-    fn put_module_layout(
-        &self,
-        _boot_id: &str,
-        layout: &ModuleLayout,
-    ) -> Fut<Result<ModulesState, LookError>> {
-        let mut state = self.0.borrow_mut();
-        state.modules = state.modules.with_layout(layout);
-        state.modules.revision += 1;
-        ready(Ok(state.modules.clone()))
+        let state = &mut state.modules;
+        ready(match change {
+            ModuleChange::Patch(id, patch) => fake_modules::patch(state, &id, &patch)
+                .map(|(module, revision)| ModuleAnswer::Module(module, revision)),
+            ModuleChange::Order(ids) => {
+                *state = state.with_order(&ids);
+                state.revision += 1;
+                Ok(ModuleAnswer::State(state.clone()))
+            }
+            ModuleChange::Layout(layout) => {
+                *state = state.with_layout(&layout);
+                state.revision += 1;
+                Ok(ModuleAnswer::State(state.clone()))
+            }
+        })
     }
 
     fn module_cache(&self, _camera: &str, _language: &str) -> Option<ModuleCache> {
@@ -512,7 +501,7 @@ impl CameraApi for FakeCamera {
             .insert(camera.to_owned(), draft.clone());
     }
 
-    fn camera_settings(&self) -> Fut<Result<Option<CameraSettings>, LookError>> {
+    fn camera_settings(&self) -> Fut<Result<Option<CameraSettings>, ServiceError>> {
         ready(Ok(Some(self.0.borrow().settings.clone())))
     }
 
@@ -520,17 +509,17 @@ impl CameraApi for FakeCamera {
         &self,
         _boot_id: &str,
         change: SettingChange,
-    ) -> Fut<Result<CameraSettings, LookError>> {
+    ) -> Fut<Result<CameraSettings, ServiceError>> {
         let mut state = self.0.borrow_mut();
         state.settings = state.settings.with(change);
         ready(Ok(state.settings.clone()))
     }
 
-    fn shutdown_picture_writable(&self) -> Fut<Result<bool, LookError>> {
+    fn shutdown_picture_writable(&self) -> Fut<Result<bool, ServiceError>> {
         ready(Ok(true))
     }
 
-    fn shutdown_picture(&self) -> Fut<Result<Option<Vec<u8>>, LookError>> {
+    fn shutdown_picture(&self) -> Fut<Result<Option<Vec<u8>>, ServiceError>> {
         ready(Ok(self.0.borrow().picture.clone()))
     }
 
@@ -538,7 +527,7 @@ impl CameraApi for FakeCamera {
         &self,
         _boot_id: &str,
         jpeg: Option<Vec<u8>>,
-    ) -> Fut<Result<(), LookError>> {
+    ) -> Fut<Result<(), ServiceError>> {
         self.0.borrow_mut().picture = jpeg;
         ready(Ok(()))
     }
@@ -659,13 +648,13 @@ impl CameraApi for FakeCamera {
     }
 }
 
-fn catalog_grf(state: &State, look: &CatalogLook) -> Result<Vec<u8>, String> {
+fn catalog_grf(state: &State, look: &CatalogLook) -> Result<Vec<u8>, SiteError> {
     state
         .catalog
         .iter()
         .find(|(l, _)| l.id == look.id)
         .map(|(_, grf)| grf.clone())
-        .ok_or_else(|| format!("{} is not in the demo catalog", look.name))
+        .ok_or(SiteError::Status(404))
 }
 
 /// The GRKit settings of the demo camera.

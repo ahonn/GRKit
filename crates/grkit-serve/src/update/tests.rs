@@ -13,7 +13,6 @@ use grkit_core::{
     runtime::update::update_paths,
     testing, Files,
 };
-use serde_json::json;
 use std::{fs, io::Write};
 
 /// A package with `effects`, which the key of the tests signed. An
@@ -477,11 +476,13 @@ fn a_package_that_is_not_valid_or_does_not_fit_changes_nothing() {
         free_bytes: Some(1024),
         ..gr3()
     };
-    let message = format!(
-        "{:#}",
-        stage(&card, &package(&["other-effect"]), &full).unwrap_err()
+    let error = stage(&card, &package(&["other-effect"]), &full).unwrap_err();
+    assert!(
+        error
+            .downcast_ref::<CardFull>()
+            .is_some_and(|full| full.bytes_needed > 0),
+        "{error:#}"
     );
-    assert!(message.contains("more bytes"), "{message}");
     assert_eq!(card.state().unwrap(), JournalState::None);
     assert!(!card.path(UPDATE_FOLDER).exists());
 }
@@ -539,20 +540,18 @@ fn run_journal(card: &Card) {
 fn the_package_lists_its_modules_effects_and_left_out() {
     let (_dir, card) = card_with(&package(&["test-effect"]));
     let info = card.package().unwrap();
-    assert_eq!(info["version"], "1.7.0");
-    let modules = info["modules"].as_array().unwrap();
+    assert_eq!(info.version.as_deref(), Some("1.7.0"));
+    let modules = &info.modules;
     assert!(modules.iter().any(|id| id == "FILMLOOK"));
-    assert!(modules
-        .windows(2)
-        .all(|pair| { pair[0].as_str().unwrap() <= pair[1].as_str().unwrap() }));
+    assert!(modules.windows(2).all(|pair| pair[0] <= pair[1]));
     let effect = grkit_core::effects::filename("test-effect").unwrap();
-    assert_eq!(info["effects"], json!([effect]));
-    assert_eq!(info["left_out"], json!([]));
+    assert_eq!(info.effects, [effect]);
+    assert!(info.left_out.is_empty());
     let list = card.path(PACKAGE_LIST);
     let mut text = String::from_utf8(fs::read(&list).unwrap()).unwrap();
     text.push_str("-LEFT_OUT.GRF\n");
     fs::write(&list, text).unwrap();
-    assert_eq!(card.package().unwrap()["left_out"], json!(["LEFT_OUT.GRF"]));
+    assert_eq!(card.package().unwrap().left_out, ["LEFT_OUT.GRF"]);
 }
 
 /// The summary of the package files answers repeated reads without
@@ -578,8 +577,8 @@ fn the_package_summary_follows_each_change_of_the_card() {
         .unwrap();
     card.forget_summary();
     let after = card.inventory().unwrap();
-    assert_ne!(after["contentHashes"], first["contentHashes"]);
-    assert_ne!(after["package"], first["package"]);
+    assert_ne!(after.content_hashes, first.content_hashes);
+    assert_ne!(after.package, first.package);
 }
 
 #[test]

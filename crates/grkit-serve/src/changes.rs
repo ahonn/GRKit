@@ -7,9 +7,9 @@
 //! the stream through the count of setting changes that the App task copies
 //! into the control mailbox. The stream reads that word from memory: it sends
 //! no command to the camera and does not read the card.
-use crate::protocol::Problem;
+use crate::protocol::{Problem, ProblemCode};
 use anyhow::{anyhow, bail, Context, Result};
-use serde_json::json;
+use grkit_protocol::changes::{ChangeEvent, ChangeKind};
 use std::{
     io::{self, Cursor, Read, Write},
     net::TcpStream,
@@ -43,14 +43,19 @@ pub enum Changed {
     /// A GRKit setting, changed on the camera.
     Settings,
 }
-impl Changed {
-    fn name(self) -> &'static str {
-        match self {
-            Self::Looks => "looks",
-            Self::Software => "software",
-            Self::Settings => "settings",
+impl From<Changed> for ChangeKind {
+    fn from(kind: Changed) -> Self {
+        match kind {
+            Changed::Looks => ChangeKind::Looks,
+            Changed::Software => ChangeKind::Software,
+            Changed::Settings => ChangeKind::Settings,
         }
     }
+}
+
+/// The text frame of `event`.
+fn frame(event: &ChangeEvent) -> Message {
+    Message::text(serde_json::to_string(event).expect("an event serializes"))
 }
 
 /// The counts of the changes of each kind. A subscriber sends an event when
@@ -81,7 +86,7 @@ impl Changes {
             if count >= MAX_SUBSCRIBERS {
                 return Err(Problem::new(
                     503,
-                    "subscriber_capacity",
+                    ProblemCode::SubscriberCapacity,
                     "The change subscription limit has been reached.",
                 ));
             }
@@ -154,9 +159,9 @@ impl Subscription {
         let mut seen = self.changes.counts();
         let mut seen_settings = settings();
         socket.get_mut().begin_write();
-        socket.send(Message::text(
-            json!({"type":"hello","bootId":self.boot_id}).to_string(),
-        ))?;
+        socket.send(frame(&ChangeEvent::Hello {
+            boot_id: self.boot_id.clone(),
+        }))?;
         let mut next_ping = Instant::now() + PING_INTERVAL;
         let mut awaiting_pong = None;
         loop {
@@ -180,9 +185,9 @@ impl Subscription {
             seen = counts;
             for kind in changed {
                 socket.get_mut().begin_write();
-                socket.send(Message::text(
-                    json!({"type":"changed","changed":kind.name()}).to_string(),
-                ))?;
+                socket.send(frame(&ChangeEvent::Changed {
+                    changed: kind.into(),
+                }))?;
             }
             let now = Instant::now();
             if awaiting_pong.is_some_and(|sent| now.duration_since(sent) >= PONG_TIMEOUT) {
@@ -287,7 +292,7 @@ impl Write for SubscriptionIo {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::Value;
+    use serde_json::{json, Value};
     use std::{net::TcpListener, sync::Mutex, thread};
     use tungstenite::WebSocket;
 
@@ -384,7 +389,7 @@ mod tests {
             .collect();
         assert_eq!(
             changes.reserve("boot-test").err().unwrap().code,
-            "subscriber_capacity"
+            ProblemCode::SubscriberCapacity
         );
         drop(held);
         assert!(changes.reserve("boot-test").is_ok());

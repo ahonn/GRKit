@@ -136,17 +136,18 @@ pub(crate) fn reason(status: u16) -> &'static str {
         _ => "Error",
     }
 }
-pub(crate) fn error_code(status: u16) -> &'static str {
+pub(crate) fn error_code(status: u16) -> protocol::ProblemCode {
+    use protocol::ProblemCode;
     match status {
-        400 => "invalid_request",
-        403 => "access_denied",
-        404 => "not_found",
-        405 => "method_not_allowed",
-        409 => "conflict",
-        413 => "body_too_large",
-        417 => "unsupported_expectation",
-        503 => "unavailable",
-        _ => "request_failed",
+        400 => ProblemCode::InvalidRequest,
+        403 => ProblemCode::AccessDenied,
+        404 => ProblemCode::NotFound,
+        405 => ProblemCode::MethodNotAllowed,
+        409 => ProblemCode::Conflict,
+        413 => ProblemCode::BodyTooLarge,
+        417 => ProblemCode::UnsupportedExpectation,
+        503 => ProblemCode::Unavailable,
+        _ => ProblemCode::RequestFailed,
     }
 }
 

@@ -1,7 +1,7 @@
 //! The boundary to the running camera: its control mailbox
 //! (`runtime/control.h`). The camera answers each command in one poll of its
 //! App task. The resources read the answers (`codec`, `camera_looks`).
-use crate::protocol::Problem;
+use crate::protocol::{Problem, ProblemCode};
 use std::time::Duration;
 
 type Result<T> = std::result::Result<T, Problem>;
@@ -42,7 +42,7 @@ impl RuntimeBackend for UnavailableBackend {}
 fn unavailable() -> Problem {
     Problem::new(
         503,
-        "runtime_unavailable",
+        ProblemCode::RuntimeUnavailable,
         "GRKit does not run, or its control mailbox was not found.",
     )
 }
@@ -50,12 +50,12 @@ fn unavailable() -> Problem {
 pub fn camera_busy() -> Problem {
     Problem::new(
         503,
-        "camera_busy",
+        ProblemCode::CameraBusy,
         "Close the GRKit page on the camera and try again.",
     )
 }
 pub(crate) fn invalid(detail: &'static str) -> Problem {
-    Problem::new(503, "runtime_invalid", detail)
+    Problem::new(503, ProblemCode::RuntimeInvalid, detail)
 }
 
 /// The mailbox of a camera that runs GRKit.
@@ -104,14 +104,14 @@ impl<M: crate::control::MailboxIo> ControlBackend<M> {
             Exchange::Answered(reply) => Ok((reply.result, reply.bytes)),
             Exchange::NotSent => Err(Problem::new(
                 503,
-                "runtime_busy",
+                ProblemCode::RuntimeBusy,
                 "The camera did not answer. Try again.",
             )),
             // The camera can still make the change: a second send of an add
             // or an undo would make it twice.
             Exchange::Unanswered => Err(Problem::new(
                 503,
-                "runtime_late",
+                ProblemCode::RuntimeLate,
                 "The camera did not answer in time and can still make the change. Read it again before you try again.",
             )),
         }
@@ -255,7 +255,7 @@ mod tests {
                 .exchange(CONTROL_LOOKS_READ, &[])
                 .unwrap_err()
                 .code,
-            "runtime_unavailable"
+            ProblemCode::RuntimeUnavailable
         );
     }
 
@@ -311,7 +311,7 @@ mod tests {
             let started = Instant::now();
             assert_eq!(
                 backend.exchange(CONTROL_LOOKS_READ, &[]).unwrap_err().code,
-                "runtime_unavailable"
+                ProblemCode::RuntimeUnavailable
             );
             assert!(started.elapsed() < Duration::from_secs(1));
         }

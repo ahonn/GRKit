@@ -496,10 +496,10 @@ fn place_menu(app: AppState, id: String, title: String, place: ModulePlace, full
 }
 
 fn place_label(row: &ModuleRow) -> String {
-    match row.state.place.as_str() {
-        "toolbar" => tr("modules.place_toolbar", &[]),
-        "hidden" => tr("modules.place_hidden", &[]),
-        _ => String::new(),
+    match row.state.place {
+        ModulePlace::Toolbar => tr("modules.place_toolbar", &[]),
+        ModulePlace::Hidden => tr("modules.place_hidden", &[]),
+        ModulePlace::Root => String::new(),
     }
 }
 

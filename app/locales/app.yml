@@ -3000,6 +3000,114 @@ recipes.error.unsupported_body:
   zh-Hant: "這台相機不支援這個配方的部分設定。"
   ja: "このカメラでは、このレシピの一部の設定を使えません。"
   ko: "이 카메라에서는 이 레시피의 일부 설정을 쓸 수 없습니다."
+service.error.lost_title:
+  en: Camera Disconnected
+  zh-Hans: 相机已断开
+  zh-Hant: "相機已中斷連線"
+  ja: "カメラとの接続が切れました"
+  ko: "카메라 연결이 끊김"
+service.error.lost_body:
+  en: Reconnect to the camera and try again.
+  zh-Hans: 请重新连接相机后再试。
+  zh-Hant: "請重新連線相機後再試。"
+  ja: "カメラに再接続して、もう一度お試しください。"
+  ko: "카메라를 다시 연결한 후 다시 시도하세요."
+service.error.not_ready_title:
+  en: Camera Not Ready
+  zh-Hans: 相机未就绪
+  zh-Hant: "相機尚未就緒"
+  ja: "カメラの準備ができていません"
+  ko: "카메라가 준비되지 않음"
+service.error.not_ready_body:
+  en: The card or the camera is busy. Try again in a moment.
+  zh-Hans: 存储卡或相机正忙，请稍后再试。
+  zh-Hant: "記憶卡或相機忙碌中，請稍後再試。"
+  ja: "カードまたはカメラが処理中です。少し待ってからもう一度お試しください。"
+  ko: "카드나 카메라가 사용 중입니다. 잠시 후 다시 시도하세요."
+service.error.camera_title:
+  en: Camera Busy
+  zh-Hans: 相机正忙
+  zh-Hant: "相機忙碌中"
+  ja: "カメラは使用中です"
+  ko: "카메라 사용 중"
+service.error.camera_body:
+  en: Close the GRKit page on the camera, then try again.
+  zh-Hans: 请关闭相机上的 GRKit 页面后再试。
+  zh-Hant: "請關閉相機上的 GRKit 頁面後再試。"
+  ja: "カメラの GRKit ページを閉じてから、もう一度お試しください。"
+  ko: "카메라의 GRKit 페이지를 닫은 후 다시 시도하세요."
+service.error.busy_title:
+  en: Camera Busy
+  zh-Hans: 相机正忙
+  zh-Hant: "相機忙碌中"
+  ja: "カメラは使用中です"
+  ko: "카메라 사용 중"
+service.error.busy_body:
+  en: Another change is running. Try again in a moment.
+  zh-Hans: 另一项修改正在进行，请稍后再试。
+  zh-Hant: "另一項修改正在進行，請稍後再試。"
+  ja: "別の変更を実行中です。少し待ってからもう一度お試しください。"
+  ko: "다른 변경이 진행 중입니다. 잠시 후 다시 시도하세요."
+service.error.late_title:
+  en: Camera Did Not Answer
+  zh-Hans: 相机未及时响应
+  zh-Hant: "相機未及時回應"
+  ja: "カメラが時間内に応答しませんでした"
+  ko: "카메라가 제때 응답하지 않음"
+service.error.late_body:
+  en: The camera may still make the change. Check it before you try again.
+  zh-Hans: 相机可能仍会完成这项修改。请先确认，再重试。
+  zh-Hant: "相機可能仍會完成這項修改。請先確認，再重試。"
+  ja: "カメラがこの変更をまだ行う可能性があります。確認してからもう一度お試しください。"
+  ko: "카메라가 아직 이 변경을 적용할 수 있습니다. 확인한 뒤 다시 시도하세요."
+service.error.grkit_old_title:
+  en: "GRKit Update Needed"
+  zh-Hans: "需要更新 GRKit"
+  zh-Hant: "需要更新 GRKit"
+  ja: "GRKit のアップデートが必要です"
+  ko: "GRKit 업데이트 필요"
+service.error.grkit_old_body:
+  en: "The GRKit on the camera can't do this yet. Update GRKit first."
+  zh-Hans: "相机上的 GRKit 还不支持这项操作。请先更新 GRKit。"
+  zh-Hant: "相機上的 GRKit 還不支援這項操作。請先更新 GRKit。"
+  ja: "カメラの GRKit はまだこの操作に対応していません。先に GRKit をアップデートしてください。"
+  ko: "카메라의 GRKit이 아직 이 작업을 지원하지 않습니다. 먼저 GRKit을 업데이트하세요."
+service.error.pending_title:
+  en: An Update Is Waiting
+  zh-Hans: 有等待中的更新
+  zh-Hant: "有等待中的更新"
+  ja: "アップデートが待機中です"
+  ko: "대기 중인 업데이트 있음"
+service.error.pending_body:
+  en: "Install or cancel it on the camera first."
+  zh-Hans: "请先在相机上安装或取消它。"
+  zh-Hant: "請先在相機上安裝或取消它。"
+  ja: "先にカメラでインストールまたはキャンセルしてください。"
+  ko: "먼저 카메라에서 설치하거나 취소하세요."
+service.error.failed_title:
+  en: Change Failed
+  zh-Hans: 修改失败
+  zh-Hant: "修改失敗"
+  ja: "変更できませんでした"
+  ko: "변경 실패"
+service.error.failed_body:
+  en: "The camera refused the change. Try again."
+  zh-Hans: "相机拒绝了这次修改，请重试。"
+  zh-Hant: "相機拒絕了這次修改，請重試。"
+  ja: "カメラが変更を拒否しました。もう一度お試しください。"
+  ko: "카메라가 변경을 거부했습니다. 다시 시도하세요."
+service.error.changed_title:
+  en: Camera Changed
+  zh-Hans: 相机已变化
+  zh-Hant: "相機已變更"
+  ja: "カメラが変更されました"
+  ko: "카메라가 변경됨"
+service.error.changed_body:
+  en: The camera changed since the app read it. Check it and try again.
+  zh-Hans: 相机在 App 读取后有变化，请确认后再试。
+  zh-Hant: "相機在 App 讀取後有變更，請確認後再試。"
+  ja: "アプリが読み込んだ後にカメラが変更されました。確認してもう一度お試しください。"
+  ko: "앱이 읽은 뒤 카메라가 변경되었습니다. 확인한 후 다시 시도하세요."
 recipes.grain.0:
   en: "Off"
   zh-Hans: "关闭"

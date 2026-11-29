@@ -1,56 +1,17 @@
 //! Wire state and persisted intent for an update. A missing journal is not proof of success.
-use super::{UpdateError, UpdateKind};
+use super::{
+    UpdateError, UpdateKind,
+    service::{ProblemCode, ServiceError, problem_detail},
+};
+pub use grkit_protocol::update::{
+    JournalState, RequestStatus, SoftwareRequestSummary, UpdateResource,
+};
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum JournalState {
-    None,
-    Waiting,
-    Confirmed,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-pub struct InventoryPackage {
-    pub version: Option<String>,
-    pub modules: Option<serde_json::Value>,
-    pub effects: Option<serde_json::Value>,
-    pub left_out: Option<serde_json::Value>,
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct InventoryBody {
-    pub package: InventoryPackage,
-    pub state: JournalState,
-}
-
-/// A software request of the card: the `request` of `GET /v1/update`, and
-/// the answer of a stage or a cancel.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SoftwareRequestSummary {
-    pub request_id: String,
-    pub domain: String,
-    #[serde(default)]
-    pub status: Option<String>,
-    #[serde(default)]
-    pub phase: Option<String>,
-}
-
-impl SoftwareRequestSummary {
-    /// The request waits on the camera: for its confirmation or a restart.
-    pub fn waits(&self) -> bool {
-        self.status.as_deref() == Some("running")
-    }
-}
-
-#[derive(Clone, Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpdateResource {
-    pub inventory: InventoryBody,
-    #[serde(default)]
-    pub request: Option<SoftwareRequestSummary>,
+/// A software request that waits on the camera: for its confirmation or
+/// a restart.
+pub fn waits(request: &SoftwareRequestSummary) -> bool {
+    request.status == RequestStatus::Running
 }
 
 #[derive(Clone, Debug)]
@@ -121,50 +82,31 @@ pub fn observe_update(
     }
 }
 
-pub fn response_error(status: u16, body: &str) -> UpdateError {
-    let parsed = serde_json::from_str::<serde_json::Value>(body).ok();
-    let message = parsed
-        .as_ref()
-        .and_then(|v| {
-            v.get("detail")
-                .and_then(|v| v.as_str())
-                .or_else(|| v.get("error").and_then(|v| v.as_str()))
-                .map(str::to_owned)
-        })
-        .unwrap_or_else(|| format!("Camera returned HTTP {status}."));
-    if let Some(bytes) = message
-        .strip_prefix("The card needs ")
-        .and_then(|s| s.strip_suffix(" more bytes for the update"))
-        .and_then(|s| s.parse::<u64>().ok())
-    {
-        UpdateError::CardFull {
-            bytes_needed: bytes,
+impl From<ServiceError> for UpdateError {
+    fn from(error: ServiceError) -> Self {
+        match error {
+            ServiceError::Transport(_) => UpdateError::ConnectionLost,
+            ServiceError::Problem(problem) => match (problem.code, problem.bytes_needed) {
+                (ProblemCode::CardFull, Some(bytes_needed)) => {
+                    UpdateError::CardFull { bytes_needed }
+                }
+                _ => UpdateError::Service(problem_detail(&problem)),
+            },
+            ServiceError::Decode(_) => {
+                UpdateError::Service("The camera returned an invalid response.".into())
+            }
         }
-    } else {
-        UpdateError::Service(message)
     }
 }
 
 /// Why the camera did not stage a package. A package that the camera checked
 /// and did not take, for its camera, firmware, or signature, is refused;
 /// the free space it needs stays a card-full error.
-pub fn stage_error(status: u16, body: &str) -> UpdateError {
-    let error = response_error(status, body);
-    if matches!(error, UpdateError::Service(_))
-        && problem_code(body).as_deref() == Some("software_request_rejected")
-    {
+pub fn stage_error(error: ServiceError) -> UpdateError {
+    if error.code() == Some(ProblemCode::SoftwareRequestRejected) {
         return UpdateError::Refused;
     }
-    error
-}
-
-/// The `code` of a problem document.
-pub fn problem_code(body: &str) -> Option<String> {
-    serde_json::from_str::<serde_json::Value>(body)
-        .ok()?
-        .get("code")?
-        .as_str()
-        .map(str::to_owned)
+    error.into()
 }
 
 #[cfg(test)]
@@ -209,70 +151,34 @@ mod tests {
         );
     }
     #[test]
-    fn a_rejected_package_is_refused_unless_the_card_is_full() {
-        let rejected = |detail: &str| {
-            serde_json::json!({ "code": "software_request_rejected", "detail": detail }).to_string()
+    fn a_rejected_package_is_refused_and_a_full_card_names_its_bytes() {
+        let problem = |status, body: serde_json::Value| {
+            ServiceError::Problem(crate::domain::service::read_problem(
+                status,
+                body.to_string().as_bytes(),
+            ))
         };
         assert_eq!(
-            stage_error(
+            stage_error(problem(
                 422,
-                &rejected("The package does not support firmware 2.20 of the GR III")
-            ),
+                serde_json::json!({"code": "software_request_rejected", "detail": "Firmware"})
+            )),
             UpdateError::Refused
         );
         assert_eq!(
-            stage_error(
-                422,
-                &rejected("The card needs 1024 more bytes for the update")
-            ),
+            stage_error(problem(
+                507,
+                serde_json::json!({"code": "card_full", "detail": "x", "bytesNeeded": 1024})
+            )),
             UpdateError::CardFull { bytes_needed: 1024 }
         );
-        let busy =
-            serde_json::json!({ "code": "camera_unavailable", "detail": "Busy" }).to_string();
-        assert_eq!(stage_error(503, &busy), UpdateError::Service("Busy".into()));
-    }
-    #[test]
-    fn maps_service_errors_without_inventing_free_space() {
         assert_eq!(
-            response_error(
-                400,
-                r#"{"error":"The card needs 123 more bytes for the update"}"#
-            ),
-            UpdateError::CardFull { bytes_needed: 123 }
+            stage_error(problem(
+                503,
+                serde_json::json!({"code": "camera_unavailable", "detail": "Busy"})
+            )),
+            UpdateError::Service("Busy".into())
         );
-        assert!(
-            matches!(response_error(409, r#"{"error":"No update"}"#), UpdateError::Service(s) if s == "No update")
-        );
-        assert!(matches!(
-            response_error(
-                409,
-                r#"{"type":"about:blank","title":"Conflict","status":409,"code":"software_pending","detail":"Finish the pending request."}"#
-            ),
-            UpdateError::Service(s) if s == "Finish the pending request."
-        ));
-    }
-    #[test]
-    fn reads_the_problem_code() {
-        assert_eq!(
-            problem_code(r#"{"status":409,"code":"software_pending","detail":"x"}"#).as_deref(),
-            Some("software_pending")
-        );
-        assert_eq!(problem_code(r#"{"error":"x"}"#), None);
-        assert_eq!(problem_code("not json"), None);
-    }
-    #[test]
-    fn a_running_request_waits() {
-        let summary = |status: &str| -> SoftwareRequestSummary {
-            serde_json::from_value(serde_json::json!({
-                "requestId": "r", "domain": "update", "bootId": "b", "cardId": "c",
-                "status": status, "phase": "awaitingConfirmation", "progress": null,
-                "cancellable": true, "requiredAction": "confirmOnCamera",
-                "result": null, "error": null
-            }))
-            .unwrap()
-        };
-        assert!(summary("running").waits());
-        assert!(!summary("cancelled").waits());
     }
     #[test]
     fn an_intent_saved_with_a_request_id_still_loads() {

@@ -12,21 +12,24 @@ use crate::domain::{
     installed_to_models, parse_props, status_backoff_ms, status_poll_timeout_error,
 };
 
-use super::camera_http_base;
+use super::{camera_http_base, client::ServiceClient};
+use crate::domain::TransportError;
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(3);
 
-async fn camera_get(url: String) -> Result<nsh_core::element::HttpResponse, LinkError> {
-    camera_get_within(url, REQUEST_TIMEOUT).await
+/// One GET of the GRKit service within `timeout`, whatever its status.
+async fn service_get(
+    path: &str,
+    timeout: Duration,
+) -> Result<nsh_core::element::HttpResponse, TransportError> {
+    ServiceClient::new(timeout)
+        .answer("GET", path, Vec::new(), &[])
+        .await
 }
 
-async fn camera_get_within(
-    url: String,
-    timeout: Duration,
-) -> Result<nsh_core::element::HttpResponse, LinkError> {
-    super::camera_request("GET", url, Vec::new(), timeout, &[])
-        .await
-        .map_err(|_| LinkError::ConnectionLost)
+/// One GET of the camera's own HTTP API (port 80) at `url`.
+async fn camera_api_get(url: String) -> Result<nsh_core::element::HttpResponse, TransportError> {
+    super::camera_request("GET", url, Vec::new(), REQUEST_TIMEOUT, &[]).await
 }
 
 /// Wait until `/v1/props` answers successfully.
@@ -43,14 +46,14 @@ pub async fn wait_until_ready() -> Result<(), LinkError> {
     let deadline = Instant::now() + Duration::from_millis(STATUS_POLL_BUDGET_MS);
     let mut attempt = 0u32;
     loop {
-        let last_was_503 = match get_props_once(&base).await {
+        let last_was_503 = match get_props_once().await {
             StatusAttempt::Ready => {
                 app_info!("HTTP props ready");
                 return Ok(());
             }
             StatusAttempt::Fatal(err) => {
                 log::warn!("HTTP props fatal: {err:?}");
-                return Err(if service_needs_newer_app(&base).await {
+                return Err(if service_needs_newer_app().await {
                     LinkError::AppTooOld
                 } else {
                     err
@@ -78,13 +81,12 @@ pub async fn wait_until_ready() -> Result<(), LinkError> {
 /// A valid GRKit props response is stronger evidence than iOS association bookkeeping.
 #[cfg(target_os = "ios")]
 pub(crate) async fn service_ready() -> bool {
-    get_props_once(&camera_http_base()).await == StatusAttempt::Ready
+    get_props_once().await == StatusAttempt::Ready
 }
 
 #[cfg_attr(not(any(demo, target_os = "ios")), allow(dead_code))]
-async fn get_props_once(base: &str) -> StatusAttempt {
-    let url = format!("{base}{}", routes::PROPS);
-    let response = match camera_get(url).await {
+async fn get_props_once() -> StatusAttempt {
+    let response = match service_get(routes::PROPS, REQUEST_TIMEOUT).await {
         Ok(response) => response,
         Err(e) => {
             log::warn!("HTTP props unreachable: {e:?}");
@@ -113,17 +115,17 @@ pub async fn read_package_within(
     fallback_model: CameraModel,
     timeout: Duration,
 ) -> Result<(CameraStatus, PackageInfo), LinkError> {
-    let base = camera_http_base();
-    let url = format!("{base}{}", routes::PROPS);
-    app_info!("HTTP read props at {base}");
-    let response = camera_get_within(url, timeout).await?;
+    app_info!("HTTP read props at {}", camera_http_base());
+    let response = service_get(routes::PROPS, timeout)
+        .await
+        .map_err(|_| LinkError::ConnectionLost)?;
     if crate::domain::should_retry_status(response.status()) {
         return Err(LinkError::CardNotReady);
     }
     if !response.ok() {
         return Err(LinkError::Http(format!("props HTTP {}", response.status())));
     }
-    if service_needs_newer_app(&base).await {
+    if service_needs_newer_app().await {
         return Err(LinkError::AppTooOld);
     }
     let text = response.text();
@@ -154,8 +156,8 @@ pub async fn read_package_within(
 
 /// The service speaks a newer protocol than this app (`GET /v1/ping`). A
 /// service that does not answer the ping is not newer.
-async fn service_needs_newer_app(base: &str) -> bool {
-    match camera_get(format!("{base}{}", routes::PING)).await {
+async fn service_needs_newer_app() -> bool {
+    match service_get(routes::PING, REQUEST_TIMEOUT).await {
         Ok(response) if response.ok() => crate::domain::needs_newer_app(&response.text()),
         _ => false,
     }
@@ -224,7 +226,7 @@ pub(crate) async fn leave_ble_startup() {
     let Some(host) = camera_host(&base) else {
         return;
     };
-    let in_startup = match camera_get(format!("http://{host}/v1/props")).await {
+    let in_startup = match camera_api_get(format!("http://{host}/v1/props")).await {
         Ok(response) if response.ok() => in_ble_startup(&response.text()),
         _ => false,
     };
@@ -273,7 +275,7 @@ async fn probe_camera_api(base: &str) -> bool {
     let Some(host) = camera_host(base) else {
         return false;
     };
-    match camera_get(format!("http://{host}/v1/props")).await {
+    match camera_api_get(format!("http://{host}/v1/props")).await {
         Ok(response) if response.ok() => {
             serde_json::from_str::<serde_json::Value>(&response.text())
                 .is_ok_and(|body| body.get("model").is_some() || body.get("errCode").is_some())

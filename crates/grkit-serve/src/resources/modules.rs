@@ -6,12 +6,20 @@
 use super::{lock, problem, try_lock, RequestContext, Resources, Result};
 use crate::codec::{word, Codes, Page};
 use crate::{
-    api::Reply, protocol::Problem, route::ModuleRoute, runtime_backend::RuntimeBackend, Request,
+    api::Reply,
+    protocol::{Problem, ProblemCode},
+    route::ModuleRoute,
+    runtime_backend::RuntimeBackend,
+    Request,
 };
 use grkit_core::{
     abi::*, capabilities, card, effects::ICON_SIZE, language::Language, packaging::sha256,
 };
-use serde_json::{json, Map, Value};
+use grkit_protocol::modules::{
+    ModuleFeatures, ModuleLayout, ModuleOrder, ModulePatch, ModulePatchAnswer, ModulePlace,
+    ModuleState, ModuleStatus, ModulesState,
+};
+use serde_json::{json, Value};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -89,12 +97,12 @@ fn malformed() -> Problem {
 fn not_found() -> Problem {
     problem(
         404,
-        "module_not_found",
+        ProblemCode::ModuleNotFound,
         "The camera has no module with this ID.",
     )
 }
 fn invalid(detail: &'static str) -> Problem {
-    problem(422, "invalid_request", detail)
+    problem(422, ProblemCode::InvalidRequest, detail)
 }
 fn checked(result: u32, bytes: Vec<u8>) -> Result<Vec<u8>> {
     CODES.checked((result, bytes))
@@ -175,43 +183,62 @@ fn read_states(backend: &mut dyn RuntimeBackend) -> Result<States> {
     })
 }
 
-fn state_json(state: &State, view: &ModuleView) -> Value {
+fn module_state(state: &State, view: &ModuleView) -> ModuleState {
     let status = match state.word >> CONTROL_MODULE_STATUS_SHIFT & CONTROL_MODULE_STATUS_MASK {
-        CONTROL_MODULE_RUNNING => "running",
-        CONTROL_MODULE_STOPPED => "stopped",
-        CONTROL_MODULE_SAFE => "safe",
-        _ => "failed",
+        CONTROL_MODULE_RUNNING => ModuleStatus::Running,
+        CONTROL_MODULE_STOPPED => ModuleStatus::Stopped,
+        CONTROL_MODULE_SAFE => ModuleStatus::Safe,
+        _ => ModuleStatus::Failed,
     };
     let place = match state.word >> CONTROL_MODULE_PLACE_SHIFT & CONTROL_MODULE_PLACE_MASK {
-        CONTROL_MODULE_TOOLBAR => "toolbar",
-        CONTROL_MODULE_HIDDEN => "hidden",
-        _ => "root",
+        CONTROL_MODULE_TOOLBAR => ModulePlace::Toolbar,
+        CONTROL_MODULE_HIDDEN => ModulePlace::Hidden,
+        _ => ModulePlace::Root,
     };
-    let values: Map<String, Value> = state
-        .values
-        .iter()
-        .map(|(key, value)| (key_text(*key), json!(value)))
-        .collect();
     let custom = view
         .package
         .as_ref()
         .is_some_and(|package| !package.contains(&state.id));
-    json!({"id":state.id,"enabled":state.word & CONTROL_MODULE_ENABLED != 0,"status":status,"place":place,
-        "custom":custom,
-        "orderable":state.word & CONTROL_MODULE_ORDERABLE != 0,
-        "placeable":state.word & CONTROL_MODULE_PLACEABLE != 0,"values":values,
-        "hiddenValues":bits(state.hidden),"valueOrder":state.order})
+    ModuleState {
+        id: state.id.clone(),
+        enabled: state.word & CONTROL_MODULE_ENABLED != 0,
+        status,
+        custom,
+        place,
+        orderable: state.word & CONTROL_MODULE_ORDERABLE != 0,
+        placeable: state.word & CONTROL_MODULE_PLACEABLE != 0,
+        values: state
+            .values
+            .iter()
+            .map(|(key, value)| (key_text(*key), i64::from(*value)))
+            .collect(),
+        hidden_values: bits(state.hidden).into_iter().map(i64::from).collect(),
+        value_order: state.order.iter().map(|value| i64::from(*value)).collect(),
+    }
 }
-fn states_json(states: &States, view: &ModuleView) -> Value {
-    let modules: Vec<Value> = states
-        .modules
-        .iter()
-        .map(|state| state_json(state, view))
-        .collect();
+fn modules_state(states: &States, view: &ModuleView) -> ModulesState {
     let runs = |key: &str| states.capabilities & capabilities::bit_of(key) != 0;
-    json!({"revision":states.revision,"grkitEnabled":states.running,"monochrome":view.monochrome,
-        "features":{"looks":runs("TONE"),"recipes":runs("RECIPE")},"toolbarMax":capabilities::ADJ_ENTRIES,
-        "modules":modules})
+    ModulesState {
+        revision: u64::from(states.revision),
+        grkit_enabled: states.running,
+        monochrome: view.monochrome,
+        features: Some(ModuleFeatures {
+            looks: runs("TONE"),
+            recipes: runs("RECIPE"),
+        }),
+        modules: states
+            .modules
+            .iter()
+            .map(|state| module_state(state, view))
+            .collect(),
+        toolbar_max: Some(capabilities::ADJ_ENTRIES as usize),
+    }
+}
+fn json_reply(body: impl serde::Serialize) -> Reply {
+    Reply::json(
+        200,
+        serde_json::to_value(body).expect("the module state serializes"),
+    )
 }
 
 /// The records of a module in one language, across as many commands as they
@@ -301,57 +328,33 @@ fn cached_reply(request: &Request, cached: &Cached, content_type: &str) -> Reply
     Reply::binary(200, cached.body.clone(), content_type).header("ETag", cached.tag.clone())
 }
 
-fn numbers(value: &Value) -> Result<Vec<u32>> {
-    value
-        .as_array()
-        .and_then(|items| {
-            items
-                .iter()
-                .map(|item| item.as_u64().and_then(|item| u32::try_from(item).ok()))
-                .collect()
-        })
+fn numbers(items: &[i64]) -> Result<Vec<u32>> {
+    items
+        .iter()
+        .map(|item| u32::try_from(*item).ok())
+        .collect::<Option<_>>()
         .ok_or_else(|| invalid("Use arrays of whole numbers."))
 }
 
 /// The payload of `CONTROL_MODULE_SET` for the body of a PATCH.
-fn patch_payload(index: u32, value: &Value) -> Result<Vec<u8>> {
-    let object = value
-        .as_object()
-        .filter(|object| !object.is_empty())
-        .ok_or_else(|| invalid("Change enabled, values, hiddenValues, or valueOrder."))?;
-    if object.keys().any(|key| {
-        !matches!(
-            key.as_str(),
-            "enabled" | "values" | "hiddenValues" | "valueOrder"
-        )
-    }) {
-        return Err(invalid(
-            "Change enabled, values, hiddenValues, or valueOrder.",
-        ));
+fn patch_payload(index: u32, value: Value) -> Result<Vec<u8>> {
+    let change = || invalid("Change enabled, values, hiddenValues, or valueOrder.");
+    let patch: ModulePatch = serde_json::from_value(value).map_err(|_| change())?;
+    if patch == ModulePatch::default() {
+        return Err(change());
     }
     let (mut fields, mut off, mut mask) = (0, 0, 0u32);
-    if let Some(enabled) = object.get("enabled") {
-        let enabled = enabled
-            .as_bool()
-            .ok_or_else(|| invalid("enabled is true or false."))?;
+    if let Some(enabled) = patch.enabled {
         fields |= CONTROL_MODULE_SET_ENABLED;
         off = u32::from(!enabled);
     }
     let mut pairs = Vec::new();
-    if let Some(values) = object.get("values") {
-        for (key, item) in values
-            .as_object()
-            .ok_or_else(|| invalid("values maps a key to a number."))?
-        {
-            let key = key_value(key).ok_or_else(|| invalid("The module has no such setting."))?;
-            let item = item
-                .as_u64()
-                .and_then(|item| u32::try_from(item).ok())
-                .ok_or_else(|| invalid("A value is a whole number."))?;
-            pairs.push((key, item));
-        }
+    for (key, item) in &patch.values {
+        let key = key_value(key).ok_or_else(|| invalid("The module has no such setting."))?;
+        let item = u32::try_from(*item).map_err(|_| invalid("A value is a whole number."))?;
+        pairs.push((key, item));
     }
-    if let Some(hidden) = object.get("hiddenValues") {
+    if let Some(hidden) = &patch.hidden_values {
         fields |= CONTROL_MODULE_SET_HIDDEN;
         for bit in numbers(hidden)? {
             if bit >= 32 || mask >> bit & 1 != 0 {
@@ -360,7 +363,7 @@ fn patch_payload(index: u32, value: &Value) -> Result<Vec<u8>> {
             mask |= 1 << bit;
         }
     }
-    let order = match object.get("valueOrder") {
+    let order = match &patch.value_order {
         Some(order) => {
             fields |= CONTROL_MODULE_SET_ORDER;
             numbers(order)?
@@ -416,7 +419,7 @@ impl Resources {
             ModuleRoute::Icon(id) => self.icon(request, id),
             ModuleRoute::Params => try_lock(&self.backend)
                 .and_then(|mut backend| read_states(backend.as_mut()))
-                .map(|states| Reply::json(200, states_json(&states, &ModuleView::of(context)))),
+                .map(|states| json_reply(modules_state(&states, &ModuleView::of(context)))),
             ModuleRoute::Order => self.put_order(body, context),
             ModuleRoute::Layout => self.put_layout(body, context),
             ModuleRoute::Module(id) => self.patch_module(id, body, context),
@@ -483,7 +486,11 @@ impl Resources {
                         .collect::<Vec<u8>>();
                     let (result, bytes) = backend.exchange(CONTROL_MODULE_TILE, &payload)?;
                     if result == CONTROL_INVALID {
-                        return Err(problem(404, "icon_not_found", "This module has no icon."));
+                        return Err(problem(
+                            404,
+                            ProblemCode::IconNotFound,
+                            "This module has no icon.",
+                        ));
                     }
                     let bytes = checked(result, bytes)?;
                     if bytes.is_empty() || bytes.len() > ICON_SIZE - pixels.len() {
@@ -509,7 +516,7 @@ impl Resources {
     /// The JSON body of a change.
     pub(super) fn json_body(body: &[u8]) -> Result<Value> {
         serde_json::from_slice(body)
-            .map_err(|_| problem(400, "invalid_json", "The body is not valid JSON."))
+            .map_err(|_| problem(400, ProblemCode::InvalidJson, "The body is not valid JSON."))
     }
 
     fn patch_module(&self, id: &str, body: &[u8], context: &RequestContext<'_>) -> Result<Reply> {
@@ -521,7 +528,7 @@ impl Resources {
             .iter()
             .find(|state| state.id == id)
             .ok_or_else(not_found)?;
-        let payload = patch_payload(state.index, &value)?;
+        let payload = patch_payload(state.index, value)?;
         let (result, bytes) = backend.exchange(CONTROL_MODULE_SET, &payload)?;
         // More settings or values than any page has.
         if result == CONTROL_BAD_LENGTH {
@@ -534,19 +541,16 @@ impl Resources {
             .iter()
             .find(|state| state.id == id)
             .ok_or_else(not_found)?;
-        let mut body = state_json(state, &ModuleView::of(context));
-        body["revision"] = json!(states.revision);
-        Ok(Reply::json(200, body))
+        Ok(json_reply(ModulePatchAnswer {
+            module: module_state(state, &ModuleView::of(context)),
+            revision: u64::from(states.revision),
+        }))
     }
 
     fn put_order(&self, body: &[u8], context: &RequestContext<'_>) -> Result<Reply> {
-        let value = Self::json_body(body)?;
-        let ids: Vec<&str> = value
-            .as_object()
-            .filter(|object| object.len() == 1)
-            .and_then(|object| object.get("modules")?.as_array())
-            .and_then(|ids| ids.iter().map(Value::as_str).collect())
-            .ok_or_else(|| invalid("Send the IDs of the orderable modules."))?;
+        let order: ModuleOrder = serde_json::from_value(Self::json_body(body)?)
+            .map_err(|_| invalid("Send the IDs of the orderable modules."))?;
+        let ids: Vec<&str> = order.modules.iter().map(String::as_str).collect();
         let mut backend = try_lock(&self.backend)?;
         let states = read_states(backend.as_mut())?;
         let orderable = states
@@ -567,44 +571,34 @@ impl Resources {
             .collect();
         let (result, bytes) = backend.exchange(CONTROL_MODULES_ORDER, &payload)?;
         checked(result, bytes)?;
-        Ok(Reply::json(
-            200,
-            states_json(&read_states(backend.as_mut())?, &ModuleView::of(context)),
-        ))
+        Ok(json_reply(modules_state(
+            &read_states(backend.as_mut())?,
+            &ModuleView::of(context),
+        )))
     }
 }
 
 fn invalid_layout() -> Problem {
     problem(
         400,
-        "invalid_layout",
+        ProblemCode::InvalidLayout,
         "Send toolbar, root, and hidden: arrays of module IDs, each once, at most toolbarMax in the toolbar.",
     )
 }
 fn layout_changed() -> Problem {
     problem(
         409,
-        "layout_changed",
+        ProblemCode::LayoutChanged,
         "The modules that ADJ can show differ. Read the modules again.",
     )
 }
 
 /// The module IDs of each place of a layout body, in order: toolbar, root,
 /// hidden.
-fn layout_places(value: &Value) -> Result<[Vec<&str>; 3]> {
-    let object = value
-        .as_object()
-        .filter(|object| object.len() == 3)
-        .ok_or_else(invalid_layout)?;
-    let place = |key: &str| -> Result<Vec<&str>> {
-        object
-            .get(key)
-            .and_then(Value::as_array)
-            .and_then(|ids| ids.iter().map(Value::as_str).collect())
-            .ok_or_else(invalid_layout)
-    };
-    let places = [place("toolbar")?, place("root")?, place("hidden")?];
-    let ids: Vec<&str> = places.iter().flatten().copied().collect();
+fn layout_places(value: Value) -> Result<[Vec<String>; 3]> {
+    let layout: ModuleLayout = serde_json::from_value(value).map_err(|_| invalid_layout())?;
+    let places = [layout.toolbar, layout.root, layout.hidden];
+    let ids: Vec<&str> = places.iter().flatten().map(String::as_str).collect();
     if places[0].len() > capabilities::ADJ_ENTRIES as usize
         || ids.iter().collect::<BTreeSet<_>>().len() != ids.len()
     {
@@ -617,7 +611,7 @@ impl Resources {
     /// Place each module that ADJ can show, as MENU > ADJ Order does.
     fn put_layout(&self, body: &[u8], context: &RequestContext<'_>) -> Result<Reply> {
         let value = Self::json_body(body)?;
-        let places = layout_places(&value)?;
+        let places = layout_places(value)?;
         let mut backend = try_lock(&self.backend)?;
         let states = read_states(backend.as_mut())?;
         let placeable: BTreeSet<&str> = states
@@ -626,7 +620,7 @@ impl Resources {
             .filter(|state| state.word & CONTROL_MODULE_PLACEABLE != 0)
             .map(|state| state.id.as_str())
             .collect();
-        let sent: BTreeSet<&str> = places.iter().flatten().copied().collect();
+        let sent: BTreeSet<&str> = places.iter().flatten().map(String::as_str).collect();
         if sent != placeable {
             return Err(layout_changed());
         }
@@ -648,10 +642,10 @@ impl Resources {
             CONTROL_INVALID => return Err(invalid_layout()),
             _ => checked(result, bytes)?,
         };
-        Ok(Reply::json(
-            200,
-            states_json(&read_states(backend.as_mut())?, &ModuleView::of(context)),
-        ))
+        Ok(json_reply(modules_state(
+            &read_states(backend.as_mut())?,
+            &ModuleView::of(context),
+        )))
     }
 }
 
@@ -748,7 +742,7 @@ mod tests {
             answer: 0,
         };
         let states = read_states(&mut camera).unwrap();
-        let value = states_json(&states, &ModuleView::default());
+        let value = serde_json::to_value(modules_state(&states, &ModuleView::default())).unwrap();
         assert_eq!(value["features"], json!({"looks": true, "recipes": false}));
         assert_eq!(value["revision"], 12);
         assert_eq!(value["modules"][0]["id"], "GUIDES");
@@ -848,7 +842,7 @@ mod tests {
     fn a_patch_packs_every_field_and_rejects_a_bad_one() {
         let payload = patch_payload(
             2,
-            &json!({"enabled":false,"values":{"00000007":3},"hiddenValues":[5],"valueOrder":[0,2,1]}),
+            json!({"enabled":false,"values":{"00000007":3},"hiddenValues":[5],"valueOrder":[0,2,1]}),
         )
         .unwrap();
         assert_eq!(
@@ -876,8 +870,8 @@ mod tests {
             json!({"hiddenValues":[1,1]}),
         ] {
             assert_eq!(
-                patch_payload(0, &bad).unwrap_err().code,
-                "invalid_request",
+                patch_payload(0, bad.clone()).unwrap_err().code,
+                ProblemCode::InvalidRequest,
                 "{bad}"
             );
         }

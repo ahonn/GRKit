@@ -8,8 +8,10 @@ use grkit_core::recipes::Family;
 use grkit_core::release_index::IndexPreset;
 
 use super::{Alert, AppState, Route, Tab};
+use crate::camera_api::Fetched;
 use crate::domain::{
-    ConnectionState, LookError,
+    ConnectionState,
+    camera_snapshot::Kind,
     recipes::{PresetItem, RecipeChange, RecipeError, RecipeItem, RecipesSnapshot, family_of},
 };
 use crate::strings::tr;
@@ -275,13 +277,16 @@ impl AppState {
                 return;
             }
             match result {
-                Ok(snapshot) => {
+                Ok(Fetched {
+                    value: snapshot,
+                    body,
+                }) => {
                     self.recipes.snapshot.set(Some(snapshot));
                     self.recipes
                         .owner
                         .set(self.remembered().map(|c| c.peripheral_id));
                     self.recipes.error.set(None);
-                    self.save_snapshot(crate::camera_api::last_body::Kind::Recipes);
+                    self.save_snapshot(Kind::Recipes, &body);
                 }
                 Err(error) => {
                     log::warn!("Could not read recipes: {error:?}");
@@ -293,7 +298,7 @@ impl AppState {
 
     /// Report a failed change: an alert, or for a lost link a notice.
     pub fn alert_recipe_error(self, error: RecipeError) {
-        if error == RecipeError::Look(LookError::ConnectionLost) {
+        if error.is_transport() {
             self.clear_name_draft();
             self.announce_lost_change();
             self.pop_to(Tab::Recipes, 0);
@@ -388,7 +393,7 @@ impl AppState {
     pub fn rename_recipe(self, id: u32, name: String) {
         let name = name.trim().to_owned();
         if !name.is_empty() && !crate::domain::valid_name(&name) {
-            self.alert_recipe_error(RecipeError::Look(LookError::InvalidName));
+            self.alert_recipe_error(RecipeError::InvalidName);
             return;
         }
         let name = (!name.is_empty()).then_some(name);
@@ -629,9 +634,9 @@ impl AppState {
     pub(crate) fn seed_recipes_failed(self) {
         self.recipes.snapshot.set(None);
         self.recipes.loading.set(false);
-        self.recipes
-            .error
-            .set(Some(RecipeError::Look(LookError::ConnectionLost)));
+        self.recipes.error.set(Some(RecipeError::Service(
+            crate::domain::ServiceError::Transport(crate::domain::TransportError::TimedOut),
+        )));
     }
 }
 

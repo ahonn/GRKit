@@ -2,7 +2,7 @@
 //! refused, or a restart the person must do. The store says what happened;
 //! `pages::present_alerts` words it and shows it.
 
-use crate::domain::{LookError, recipes::RecipeError};
+use crate::domain::{LookError, ServiceError, recipes::RecipeError};
 
 use super::AppState;
 
@@ -12,7 +12,7 @@ pub enum Alert {
     /// A change to the Looks failed.
     Look(LookError),
     /// A change to the modules failed.
-    Module(LookError),
+    Module(ServiceError),
     /// A change to the recipes failed.
     Recipe(RecipeError),
     /// The camera has no standby to wake from: the person restarts it.

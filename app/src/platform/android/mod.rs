@@ -31,7 +31,7 @@ struct Bridge {
 static BRIDGE: OnceLock<Bridge> = OnceLock::new();
 static CONFIG: OnceLock<[String; 4]> = OnceLock::new();
 static NEXT: AtomicI64 = AtomicI64::new(1);
-type Reply = oneshot::Sender<Result<Value, String>>;
+type Reply = oneshot::Sender<Result<Value, BridgeError>>;
 static PENDING: Mutex<BTreeMap<i64, Reply>> = Mutex::new(BTreeMap::new());
 static SCANS: Mutex<Option<Sender<Frame>>> = Mutex::new(None);
 static DISCONNECTS: Mutex<Option<Sender<String>>> = Mutex::new(None);
@@ -135,16 +135,35 @@ impl Drop for RequestGuard {
         }
     }
 }
-async fn call(operation: &str, data: Value, budget: Duration) -> Result<Value, String> {
+/// Why a bridge call gave no value.
+#[derive(Debug)]
+enum BridgeError {
+    /// No completion within the budget, or the bridge dropped the call.
+    NoAnswer,
+    /// The error that the bridge reported: a name that `link_error` knows,
+    /// or what failed.
+    Native(String),
+}
+
+impl std::fmt::Display for BridgeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            BridgeError::NoAnswer => f.write_str("The bridge did not answer"),
+            BridgeError::Native(error) => f.write_str(error),
+        }
+    }
+}
+
+async fn call(operation: &str, data: Value, budget: Duration) -> Result<Value, BridgeError> {
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     let (tx, rx) = oneshot::channel();
     lock(&PENDING).insert(id, tx);
     let _guard = RequestGuard(id);
-    dispatch(id, operation, data)?;
+    dispatch(id, operation, data).map_err(BridgeError::Native)?;
     super::with_timeout(rx, budget)
         .await
-        .ok_or("ConnectionLost")?
-        .map_err(|_| "ConnectionLost".to_owned())?
+        .ok_or(BridgeError::NoAnswer)?
+        .map_err(|_| BridgeError::NoAnswer)?
 }
 /// An open alert waits for the person, so its budget is not a network one.
 const NAME_PROMPT_BUDGET: Duration = Duration::from_secs(24 * 60 * 60);
@@ -185,15 +204,17 @@ pub extern "system" fn Java_studio_techflow_grkit_CameraBridge_complete(
     error: JString,
 ) {
     let result = if !error.is_null() {
-        Err(env
-            .get_string(&error)
-            .map(String::from)
-            .unwrap_or_else(|_| "ConnectionLost".into()))
+        Err(BridgeError::Native(
+            env.get_string(&error)
+                .map(String::from)
+                .unwrap_or_else(|_| "The bridge error does not read".into()),
+        ))
     } else {
         env.get_string(&value)
             .map(String::from)
             .map_err(|e| e.to_string())
             .and_then(|s| serde_json::from_str(&s).map_err(|e| e.to_string()))
+            .map_err(BridgeError::Native)
     };
     if result.is_err() {
         let _ = env.exception_clear();
@@ -370,7 +391,10 @@ pub fn save_saved(cameras: &[RememberedCamera]) -> Result<(), String> {
         .map(|_| ())
     })
 }
-fn link_error(error: String) -> LinkError {
+fn link_error(error: BridgeError) -> LinkError {
+    let BridgeError::Native(error) = error else {
+        return LinkError::ConnectionLost;
+    };
     match error.as_str() {
         "NotNearby" => LinkError::NotNearby,
         "Busy" => LinkError::Busy,
@@ -729,7 +753,8 @@ pub async fn camera_request(
     body: Vec<u8>,
     budget: Duration,
     headers: &[(&str, String)],
-) -> Result<nsh_core::element::HttpResponse, String> {
+) -> Result<nsh_core::element::HttpResponse, TransportError> {
+    let invalid = |what: &str| TransportError::Failed(format!("Invalid HTTP {what}"));
     let mut header_map = serde_json::Map::new();
     header_map.insert("Cache-Control".into(), json!("no-cache, no-store"));
     for (name, value) in headers {
@@ -746,11 +771,15 @@ pub async fn camera_request(
         }),
         budget,
     )
-    .await?;
+    .await
+    .map_err(|error| match error {
+        BridgeError::NoAnswer => TransportError::TimedOut,
+        BridgeError::Native(error) => TransportError::Failed(error),
+    })?;
     let status = value["status"]
         .as_u64()
         .and_then(|v| u16::try_from(v).ok())
-        .ok_or("Invalid HTTP status")?;
+        .ok_or_else(|| invalid("status"))?;
     let response_headers = value["headers"]
         .as_object()
         .map(|h| {
@@ -760,8 +789,8 @@ pub async fn camera_request(
         })
         .unwrap_or_default();
     let body = STANDARD
-        .decode(value["body"].as_str().ok_or("Invalid HTTP body")?)
-        .map_err(|e| e.to_string())?;
+        .decode(value["body"].as_str().ok_or_else(|| invalid("body"))?)
+        .map_err(|_| invalid("body"))?;
     Ok(nsh_core::element::HttpResponse {
         head: nsh_core::platform::HttpHead {
             status,

@@ -5,7 +5,6 @@
 use nsh_core::prelude::*;
 
 use super::AppState;
-use crate::domain::LookError;
 use std::rc::Rc;
 
 use crate::domain::camera_settings::{CameraSettings, SettingChange, SettingSwitch};
@@ -152,7 +151,7 @@ impl AppState {
                 Ok(settings) => self.camera_settings.read.set(SettingsRead::Ready(settings)),
                 Err(error) => {
                     self.camera_settings.read.set(SettingsRead::Ready(before));
-                    if error != LookError::ConnectionLost {
+                    if !error.is_transport() {
                         self.show_toast(tr("grkit.save_failed", &[]));
                     }
                 }
@@ -345,7 +344,7 @@ impl AppState {
                     }
                     done();
                 }
-                Err(error) if error != LookError::ConnectionLost => {
+                Err(error) if !error.is_transport() => {
                     self.show_toast(tr("grkit.save_failed", &[]));
                 }
                 Err(_) => {}

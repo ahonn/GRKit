@@ -1,6 +1,8 @@
 //! Where the camera service is, and the turns its requests take.
 
-use crate::domain::CAMERA_HTTP_BASE;
+use std::sync::LazyLock;
+
+use crate::domain::{CAMERA_HTTP_BASE, TransportError};
 
 /// Base URL for camera HTTP. In a development build, `GRKIT_CAMERA_URL`
 /// overrides the on-camera default when set.
@@ -26,37 +28,38 @@ fn dev_camera_url() -> Option<String> {
     }
 }
 
-/// The camera service answers at most four connections at once
-/// (grkit-serve `MAX_CONNECTIONS`); a connection beyond them waits until a
-/// request ends. The change feed holds one and the link check
-/// (`platform::camera_request_now`) one,
+/// The camera service answers at most `MAX_CONNECTIONS` connections at
+/// once; a connection beyond them waits until a request ends. The change
+/// feed holds one and the link check (`platform::camera_request_now`) one,
 /// so the other requests to the service take turns in the rest.
-const SERVICE_SLOTS: usize = 2;
-static SERVICE_IN_FLIGHT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+const SERVICE_SLOTS: usize = grkit_protocol::MAX_CONNECTIONS - 2;
+
+/// The free turns at the service. A request takes one from the channel and
+/// puts it back when it ends; the channel wakes the requests that wait in
+/// the order they came.
+static TURNS: LazyLock<(async_channel::Sender<()>, async_channel::Receiver<()>)> =
+    LazyLock::new(|| {
+        let (tx, rx) = async_channel::bounded(SERVICE_SLOTS);
+        for _ in 0..SERVICE_SLOTS {
+            tx.try_send(()).expect("the channel holds each turn");
+        }
+        (tx, rx)
+    });
 
 /// A turn at the camera service, given back when dropped.
 struct ServiceTurn;
 
 impl ServiceTurn {
     async fn take() -> Self {
-        use std::sync::atomic::Ordering;
-        loop {
-            let current = SERVICE_IN_FLIGHT.load(Ordering::Acquire);
-            if current < SERVICE_SLOTS
-                && SERVICE_IN_FLIGHT
-                    .compare_exchange(current, current + 1, Ordering::AcqRel, Ordering::Acquire)
-                    .is_ok()
-            {
-                return Self;
-            }
-            nsh_core::prelude::timer(std::time::Duration::from_millis(10)).await;
-        }
+        // The sender lives in the static, so the channel stays open.
+        let _ = TURNS.1.recv().await;
+        Self
     }
 }
 
 impl Drop for ServiceTurn {
     fn drop(&mut self) {
-        SERVICE_IN_FLIGHT.fetch_sub(1, std::sync::atomic::Ordering::AcqRel);
+        let _ = TURNS.0.try_send(());
     }
 }
 
@@ -68,7 +71,7 @@ pub(crate) async fn camera_request(
     body: Vec<u8>,
     budget: std::time::Duration,
     headers: &[(&str, String)],
-) -> Result<nsh_core::element::HttpResponse, String> {
+) -> Result<nsh_core::element::HttpResponse, TransportError> {
     let _turn = if url.starts_with(&camera_http_base()) {
         Some(ServiceTurn::take().await)
     } else {

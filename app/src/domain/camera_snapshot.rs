@@ -13,7 +13,12 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 
-use crate::camera_api::last_body::Kind;
+/// What a snapshot keeps of a camera.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Looks,
+    Recipes,
+}
 
 /// The directory of the snapshots under the app's data directory.
 pub const DIR: &str = "snapshots-v1";

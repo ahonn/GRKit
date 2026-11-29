@@ -314,8 +314,10 @@ pub fn start_phone_with(
                     },
                     storage: Some(props::PropsStorage {
                         state: Some("ready".into()),
+                        writable: true,
                         free_bytes: None,
                     }),
+                    capabilities: props::Capabilities::default(),
                 })
                 .unwrap(),
             ),

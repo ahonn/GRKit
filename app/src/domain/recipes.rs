@@ -6,10 +6,13 @@ use std::collections::BTreeMap;
 
 use grkit_core::recipes::{Family, Look, Recipe};
 use grkit_core::release_index::IndexPreset;
-use grkit_protocol::recipes::RecipeStatus;
+use grkit_protocol::recipes::{RecipeList, RecipeStatus};
 use serde_json::Value;
 
-use super::LookError;
+use super::{
+    LookError,
+    service::{ProblemCode, ServiceError},
+};
 
 /// A recipe on the camera.
 #[derive(Clone, Debug, PartialEq)]
@@ -138,12 +141,9 @@ fn read_item(value: &Value) -> Option<RecipeItem> {
 
 /// The answer of `GET /v1/recipes` and of each change.
 pub fn parse_recipes(body: &[u8]) -> Result<RecipesSnapshot, String> {
-    let value: Value = serde_json::from_slice(body).map_err(|e| e.to_string())?;
+    let list: RecipeList = serde_json::from_slice(body).map_err(|e| e.to_string())?;
     let (mut recipes, mut unreadable, mut unreadable_on, mut on) = (Vec::new(), 0, Vec::new(), 0);
-    for item in value["recipes"]
-        .as_array()
-        .ok_or("The camera sent no recipes.")?
-    {
+    for item in &list.recipes {
         let enabled = item["enabled"].as_bool().unwrap_or(false);
         match read_item(item) {
             Some(recipe) => recipes.push(recipe),
@@ -158,40 +158,28 @@ pub fn parse_recipes(body: &[u8]) -> Result<RecipesSnapshot, String> {
         }
         on += usize::from(enabled);
     }
-    let limit = |key: &str, default: usize| {
-        value["limits"][key]
-            .as_u64()
-            .map_or(default, |n| n as usize)
-    };
     Ok(RecipesSnapshot {
-        boot_id: value["bootId"].as_str().unwrap_or_default().to_owned(),
+        boot_id: list.boot_id,
         recipes,
-        max_on: limit("on", 40),
-        max_listed: limit("listed", 64),
-        undo: value["undo"].as_u64().unwrap_or(0) as u32,
+        max_on: list.limits.on,
+        max_listed: list.limits.listed,
+        undo: list.undo,
         unreadable,
         unreadable_on,
-        skipped: skipped_modules(&value["skipped"]),
-        image_control: value["imageControl"]["type"]
-            .as_u64()
-            .map(|kind| kind as usize),
+        // Grain is a setting of the recipe, not a module: it names itself.
+        skipped: list
+            .skipped
+            .map(|skipped| {
+                skipped
+                    .grain
+                    .then(|| "GRAIN".to_owned())
+                    .into_iter()
+                    .chain(skipped.modules)
+                    .collect()
+            })
+            .unwrap_or_default(),
+        image_control: list.image_control.map(|control| control.kind),
     })
-}
-
-/// The modules of the `skipped` answer of an Apply.
-fn skipped_modules(value: &Value) -> Vec<String> {
-    let grain = value["grain"].as_bool().unwrap_or(false);
-    grain
-        .then(|| "GRAIN".to_owned())
-        .into_iter()
-        .chain(
-            value["modules"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|id| id.as_str().map(str::to_owned)),
-        )
-        .collect()
 }
 
 /// The recipe family of a camera model.
@@ -275,7 +263,12 @@ pub enum RecipeChange {
 /// A failed recipe change.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum RecipeError {
+    /// A failure that each request to the camera service can have.
+    Service(ServiceError),
+    /// The Film Look that the recipe needs did not go on the camera.
     Look(LookError),
+    /// A name that the camera does not take.
+    InvalidName,
     /// The camera menu shows as many recipes as it can.
     MenuFull,
     /// The card holds as many recipes as it can.
@@ -292,12 +285,19 @@ pub enum RecipeError {
 }
 
 impl RecipeError {
+    /// The change did not reach the camera.
+    pub fn is_transport(&self) -> bool {
+        matches!(self, RecipeError::Service(error) if error.is_transport())
+    }
+
     pub fn keys(&self) -> (&'static str, &'static str) {
         match self {
-            RecipeError::Look(LookError::CameraBusy) => {
+            RecipeError::Service(error) if error.code() == Some(ProblemCode::CameraBusy) => {
                 ("recipes.error.busy_title", "recipes.error.busy_body")
             }
+            RecipeError::Service(error) => error.keys(),
             RecipeError::Look(error) => error.keys(),
+            RecipeError::InvalidName => ("looks.error.name_title", "looks.error.name_body"),
             RecipeError::MenuFull => (
                 "recipes.error.menu_full_title",
                 "recipes.error.menu_full_body",
@@ -318,19 +318,19 @@ impl RecipeError {
     }
 }
 
-/// Map an error answer of the recipe routes.
-pub fn recipe_error(status: u16, body: &str) -> RecipeError {
-    let value = serde_json::from_str::<Value>(body).unwrap_or_default();
-    match value["code"].as_str().unwrap_or("") {
-        "menu_full" => RecipeError::MenuFull,
-        "card_full" => RecipeError::CardFull,
-        "nothing_to_undo" => RecipeError::NothingToUndo,
-        "recipe_look_missing" => RecipeError::LookMissing,
-        "recipe_unsupported" => RecipeError::Unsupported,
-        "recipe_family" => RecipeError::OtherFamily,
-        "invalid_recipe" => RecipeError::Invalid,
-        "runtime_changed" => RecipeError::Look(LookError::Changed),
-        _ => RecipeError::Look(super::look_error(status, body)),
+impl From<ServiceError> for RecipeError {
+    fn from(error: ServiceError) -> Self {
+        match error.code() {
+            Some(ProblemCode::MenuFull) => RecipeError::MenuFull,
+            Some(ProblemCode::CardFull) => RecipeError::CardFull,
+            Some(ProblemCode::NothingToUndo) => RecipeError::NothingToUndo,
+            Some(ProblemCode::RecipeLookMissing) => RecipeError::LookMissing,
+            Some(ProblemCode::RecipeUnsupported) => RecipeError::Unsupported,
+            Some(ProblemCode::RecipeFamily) => RecipeError::OtherFamily,
+            Some(ProblemCode::InvalidRecipe) => RecipeError::Invalid,
+            Some(ProblemCode::InvalidName) => RecipeError::InvalidName,
+            _ => RecipeError::Service(error),
+        }
     }
 }
 
@@ -375,8 +375,8 @@ mod tests {
             }
             items.push(value);
         }
-        serde_json::json!({"bootId":"b","undo":1,"limits":{"on":40,"listed":64},"recipes":items,
-            "imageControl":{"type":6}})
+        serde_json::json!({"bootId":"b","revision":1,"undo":1,"counts":{"listed":3,"on":2},
+            "limits":{"on":40,"listed":64},"recipes":items,"imageControl":{"type":6}})
     }
 
     fn snapshot() -> RecipesSnapshot {
@@ -391,13 +391,11 @@ mod tests {
             1,
             serde_json::json!({"id": 9, "enabled": true, "look": {"kind": "later"}}),
         );
+        value["skipped"] = serde_json::json!({"grain": true, "modules": ["BORDER"]});
         let s = parse_recipes(&serde_json::to_vec(&value).unwrap()).unwrap();
         assert_eq!((s.recipes.len(), s.unreadable, s.on_count()), (3, 1, 3));
         assert_eq!(s.moved(1, 0), vec![2, 9, 1]);
-        assert_eq!(
-            skipped_modules(&serde_json::json!({"grain": true, "modules": ["BORDER"]})),
-            ["GRAIN", "BORDER"]
-        );
+        assert_eq!(s.skipped, ["GRAIN", "BORDER"]);
     }
 
     #[test]
@@ -436,13 +434,14 @@ mod tests {
 
     #[test]
     fn errors_map_by_code() {
-        assert_eq!(
-            recipe_error(409, r#"{"code":"menu_full"}"#),
-            RecipeError::MenuFull
-        );
-        assert_eq!(
-            recipe_error(503, r#"{"code":"camera_busy"}"#),
-            RecipeError::Look(LookError::CameraBusy)
-        );
+        let error = |status, body: &str| {
+            RecipeError::from(ServiceError::Problem(crate::domain::service::read_problem(
+                status,
+                body.as_bytes(),
+            )))
+        };
+        assert_eq!(error(409, r#"{"code":"menu_full"}"#), RecipeError::MenuFull);
+        let busy = error(503, r#"{"code":"camera_busy"}"#);
+        assert_eq!(busy.keys().0, "recipes.error.busy_title");
     }
 }

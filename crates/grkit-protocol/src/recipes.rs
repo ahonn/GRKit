@@ -1,5 +1,67 @@
-//! The recipes of `GET /v1/recipes`.
+//! The recipes of `GET /v1/recipes` and of the answer of each change.
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+/// The answer of `GET /v1/recipes`, and of each change with the list as it
+/// is after the change.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecipeList {
+    pub boot_id: String,
+    pub revision: u32,
+    /// The undo steps of the camera (ADJ and the phone share them).
+    pub undo: u32,
+    pub counts: RecipeCounts,
+    pub limits: RecipeLimits,
+    /// The recipes in camera menu order, the ones that are on first. Each
+    /// holds the settings of the recipe (`grkit_core::recipes::Recipe`) and
+    /// its `RecipeStatus`. A reader keeps a recipe that it cannot read as a
+    /// value, so that an order still names it.
+    pub recipes: Vec<Value>,
+    /// The camera's own Image Control, which shows while no recipe or Look
+    /// is in use.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_control: Option<ImageControl>,
+    /// After an Apply: the recipe that applied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub applied: Option<u32>,
+    /// After an Apply: the settings that it left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skipped: Option<Skipped>,
+    /// After an add: the ID of the new recipe.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added: Option<u32>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecipeCounts {
+    pub listed: usize,
+    pub on: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecipeLimits {
+    /// The most recipes on the card.
+    pub listed: usize,
+    /// The most recipes in the camera menu.
+    pub on: usize,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImageControl {
+    /// The native Image Control type (`grkit_core::native::TYPES`).
+    #[serde(rename = "type")]
+    pub kind: usize,
+}
+
+/// The settings that an Apply left out.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Skipped {
+    pub grain: bool,
+    /// The modules whose settings it left out.
+    pub modules: Vec<String>,
+}
 
 /// What the service tells of one recipe of the list. The same object also
 /// holds the settings of the recipe (`grkit_core::recipes::Recipe`).

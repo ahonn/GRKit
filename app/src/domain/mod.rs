@@ -27,13 +27,14 @@ pub mod recipes;
 pub mod release_notes;
 mod remembered;
 pub mod saved_connect;
+pub mod service;
 pub mod share;
 pub mod shutdown_picture;
 mod update;
 mod update_api;
 pub use update_api::{
     JournalState, SoftwareRequestSummary, UpdateIntent, UpdateObservation, UpdateResource,
-    UpdateSnapshot, observe_update, problem_code, response_error, stage_error,
+    UpdateSnapshot, observe_update, stage_error, waits,
 };
 pub mod uuids;
 mod wifi_cred;
@@ -55,12 +56,13 @@ pub use http_api::{
 pub use link::{CameraStatus, ErrorAction, LinkError, NearbyCamera, block_on_ready};
 pub use looks::{
     Catalog, CatalogLook, CoverGroup, Look, LookError, LookFilter, LookGroup, LookSource,
-    LooksSnapshot, PendingChange, group_of, look_error, parse_catalog, parse_looks, valid_name,
+    LooksSnapshot, PendingChange, group_of, parse_catalog, parse_looks, valid_name,
 };
 pub use remembered::{
     RememberedCamera, SAVED_MAX, decode as decode_saved, encode as encode_saved,
     remove as remove_saved, upsert as upsert_saved,
 };
+pub use service::{ServiceError, TransportError};
 pub use update::{
     CARD_SPARE_BYTES, ReleaseProblem, RestartStep, SERVICE_PROTOCOL, UpdateError, UpdateKind,
     UpdatePhase, cancel_body_key, card_shortfall, firmware_problem, needs_newer_app, update_step,

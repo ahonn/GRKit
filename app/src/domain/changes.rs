@@ -3,12 +3,14 @@
 //!
 //! An event names a kind of change and carries no data: the app reads that
 //! resource again over HTTP. The stream keeps no history, so after a new
-//! connection the app reads what it shows again. Shapes match `grkit-serve`
-//! (`changes.rs`). Kept free of NSH so unit tests run without an engine.
+//! connection the app reads what it shows again. The events have the shapes
+//! of the wire contract (`grkit_protocol::changes`). Kept free of NSH so unit
+//! tests run without an engine.
 
 use std::time::Duration;
 
-use serde::Deserialize;
+use grkit_protocol::changes::ChangeEvent as WireEvent;
+pub use grkit_protocol::changes::ChangeKind;
 
 /// The path of the change stream on the camera service.
 pub const PATH: &str = grkit_protocol::routes::CHANGES;
@@ -23,17 +25,6 @@ pub const MAX_PAYLOAD: usize = 4096;
 /// The largest handshake answer the app reads.
 pub const MAX_HEAD: usize = 4096;
 
-/// A kind of change, as the `changed` field of an event names it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChangeKind {
-    /// A phone request changed the Looks.
-    Looks,
-    /// An update request was staged or cancelled.
-    Software,
-    /// A GRKit setting changed on the camera (menu, ADJ, recipe, mode dial).
-    Settings,
-}
-
 /// One text frame of the stream.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ChangeEvent {
@@ -44,29 +35,12 @@ pub enum ChangeEvent {
     Changed(ChangeKind),
 }
 
-#[derive(Deserialize)]
-#[serde(tag = "type", rename_all = "lowercase")]
-enum WireEvent {
-    Hello {
-        #[serde(rename = "bootId")]
-        boot_id: String,
-    },
-    Changed {
-        changed: String,
-    },
-}
-
 /// Parse a text frame. An event of another type or kind is `None`: a later
 /// service may send more.
 pub fn parse_event(text: &str) -> Option<ChangeEvent> {
     match serde_json::from_str(text).ok()? {
         WireEvent::Hello { boot_id } => Some(ChangeEvent::Hello { boot_id }),
-        WireEvent::Changed { changed } => Some(ChangeEvent::Changed(match changed.as_str() {
-            "looks" => ChangeKind::Looks,
-            "software" => ChangeKind::Software,
-            "settings" => ChangeKind::Settings,
-            _ => return None,
-        })),
+        WireEvent::Changed { changed } => Some(ChangeEvent::Changed(changed)),
     }
 }
 

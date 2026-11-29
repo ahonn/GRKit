@@ -4,7 +4,10 @@ use nsh_core::prelude::*;
 
 use super::DemoScreen;
 use crate::dev::fake_modules;
-use crate::domain::LookError;
+use crate::domain::{
+    modules::ModuleStatus,
+    service::{Problem, ProblemCode, ServiceError},
+};
 use crate::store::{ModulePart, ModulesBlock, Route, Tab};
 
 pub(super) const SCREENS: &[DemoScreen] = &[
@@ -115,7 +118,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
                 for module in &mut state.modules {
                     if matches!(module.id.as_str(), "GRAIN" | "BORDER" | "DATE") {
                         module.enabled = false;
-                        module.status = "stopped".into();
+                        module.status = ModuleStatus::Stopped;
                     }
                 }
             });
@@ -145,7 +148,11 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         seed: |seed| {
             let app = seed.app;
             seed.modules();
-            app.alert_module_error(LookError::CameraBusy);
+            app.alert_module_error(ServiceError::Problem(Problem::new(
+                503,
+                ProblemCode::CameraBusy,
+                "",
+            )));
         },
     },
     // M12 — A value being saved.

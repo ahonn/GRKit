@@ -237,6 +237,7 @@ pub fn look_key(id: &str) -> u32 {
 mod tests {
     use super::*;
     use crate::control::{tests::Memory, Client};
+    use crate::protocol::ProblemCode;
     use crate::runtime_backend::ControlBackend;
 
     /// `codes` are the words of the uses, `count` how many uses they hold.
@@ -360,15 +361,18 @@ mod tests {
         let backend = &mut backend;
         assert_eq!(read(backend).unwrap().looks[0].key, 10);
         turn(backend, 10, true).unwrap();
-        assert_eq!(turn(backend, 10, false).unwrap_err().code, "camera_busy");
+        assert_eq!(
+            turn(backend, 10, false).unwrap_err().code,
+            ProblemCode::CameraBusy
+        );
         assert_eq!(
             turn(backend, 11, false).unwrap_err().code,
-            "runtime_changed"
+            ProblemCode::RuntimeChanged
         );
         order(backend, &[10]).unwrap();
         assert_eq!(
             order(backend, &[10, 11]).unwrap_err().code,
-            "runtime_protocol_unsupported"
+            ProblemCode::RuntimeProtocolUnsupported
         );
     }
 

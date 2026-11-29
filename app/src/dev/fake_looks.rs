@@ -8,6 +8,8 @@ use grkit_core::{
     effects,
 };
 
+use grkit_protocol::looks as wire;
+
 use crate::domain::look_media;
 use crate::domain::looks::{
     CatalogLook, CoverGroup, Look, LookChange, LookError, LookSource, LookUse, LooksSnapshot,
@@ -603,6 +605,56 @@ impl FakeLooks {
         });
         Ok(())
     }
+}
+
+/// `snapshot` as the camera service sends it (`GET /v1/looks`), which the
+/// store keeps as the camera snapshot.
+pub fn body(snapshot: &LooksSnapshot) -> Vec<u8> {
+    let look = |look: &Look| wire::Look {
+        configuration: wire::LookConfiguration {
+            id: look.id.clone(),
+            name: look.name.clone(),
+            content_hash: look.content_hash.clone(),
+            enabled: look.enabled,
+            place: if look.stored {
+                wire::Place::Card
+            } else {
+                wire::Place::Camera
+            },
+            cover: look.cover.as_ref().map(Cover::to_json),
+            default_cover: look.default_cover.as_ref().map(Cover::to_json),
+        },
+        position: look.position,
+        runtime: wire::LookRuntime {
+            id: look.id.clone(),
+            source: look.source,
+            loaded: look.loaded,
+            selected: look.selected,
+            used_by: look.used_by,
+            uses: look.uses.clone(),
+            pending: look.pending,
+            edits: look.edits.clone(),
+        },
+    };
+    let list = wire::LookList {
+        looks: snapshot.looks.iter().map(look).collect(),
+        stored: snapshot.stored.iter().map(look).collect(),
+        official_covers: Some(snapshot.official_covers.id().to_owned()),
+        counts: wire::Counts {
+            listed: snapshot.looks.len(),
+            loaded: snapshot.loaded,
+            stored: snapshot.stored.len(),
+        },
+        limits: wire::Limits {
+            listed_looks: snapshot.max_listed,
+            loaded_looks: snapshot.max_loaded,
+            stored_looks: snapshot.max_camera,
+        },
+        diagnostics: Vec::new(),
+        boot_id: snapshot.boot_id.clone(),
+        card_id: snapshot.card_id.clone(),
+    };
+    serde_json::to_vec(&list).expect("JSON encodes")
 }
 
 #[cfg(test)]

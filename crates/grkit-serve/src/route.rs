@@ -4,7 +4,7 @@
 //! the service admits each change once (`api::Service`) and gives the
 //! handler of the route its typed route.
 
-use crate::protocol::Problem;
+use crate::protocol::{Problem, ProblemCode};
 use grkit_core::effects;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -93,14 +93,14 @@ impl Body {
             if !lengths.contains(&length) {
                 return Err(Problem::new(
                     413,
-                    "invalid_content_length",
+                    ProblemCode::InvalidContentLength,
                     "The body does not have a length that this resource takes.",
                 ));
             }
         } else if length > self.limit {
             return Err(Problem::new(
                 413,
-                "body_too_large",
+                ProblemCode::BodyTooLarge,
                 "The body exceeds this resource's limit.",
             ));
         }
@@ -108,7 +108,7 @@ impl Body {
         if media != Some(self.media) {
             return Err(Problem::new(
                 415,
-                "unsupported_media_type",
+                ProblemCode::UnsupportedMediaType,
                 "The request content type is not supported.",
             ));
         }
@@ -297,11 +297,11 @@ mod tests {
                 .check(100, Some("application/octet-stream"))
                 .unwrap_err()
                 .code,
-            "invalid_content_length"
+            ProblemCode::InvalidContentLength
         );
         assert_eq!(
             JSON_SMALL.check(10, Some("text/plain")).unwrap_err().code,
-            "unsupported_media_type"
+            ProblemCode::UnsupportedMediaType
         );
     }
 }

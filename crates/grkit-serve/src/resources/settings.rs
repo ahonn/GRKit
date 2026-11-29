@@ -4,7 +4,11 @@
 use super::{lock, problem, try_lock, write_checked, RequestContext, Resources, Result};
 use crate::codec::Codes;
 use crate::{
-    api::Reply, protocol::Problem, route::SettingsRoute, runtime_backend::RuntimeBackend, Request,
+    api::Reply,
+    protocol::{Problem, ProblemCode},
+    route::SettingsRoute,
+    runtime_backend::RuntimeBackend,
+    Request,
 };
 use grkit_core::{abi::*, goodbye};
 use serde_json::{json, Map, Value};
@@ -43,14 +47,14 @@ fn malformed() -> Problem {
 fn invalid_setting() -> Problem {
     problem(
         400,
-        "invalid_setting",
+        ProblemCode::InvalidSetting,
         "Send an object of known settings, each with a value that it takes.",
     )
 }
 fn unavailable() -> Problem {
     problem(
         409,
-        "setting_unavailable",
+        ProblemCode::SettingUnavailable,
         "This camera does not have the setting.",
     )
 }
@@ -193,7 +197,7 @@ fn read_picture(root: &Path) -> Result<Reply> {
         Ok(bytes) => Ok(Reply::binary(200, bytes, "image/jpeg")),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Err(problem(
             404,
-            "not_found",
+            ProblemCode::NotFound,
             "The card has no shutdown picture.",
         )),
         Err(_) => Err(card_unreadable()),
@@ -205,21 +209,21 @@ fn write_picture(root: &Path, body: &[u8]) -> Result<Reply> {
     if body.len() > goodbye::MAX_BYTES {
         return Err(problem(
             413,
-            "body_too_large",
+            ProblemCode::BodyTooLarge,
             "The picture is larger than the camera reads.",
         ));
     }
     if !goodbye::usable(body) {
         return Err(problem(
             400,
-            "invalid_picture",
+            ProblemCode::InvalidPicture,
             "The picture is not a baseline JPEG of 720 by 480 pixels with 4:2:0 chroma.",
         ));
     }
     if !write_checked(&picture_path(root), body) {
         return Err(problem(
             507,
-            "card_write_failed",
+            ProblemCode::CardWriteFailed,
             "The picture could not be written to the card.",
         ));
     }
@@ -242,7 +246,7 @@ fn remove_picture(root: &Path) -> Result<Reply> {
         Err(_) => {
             return Err(problem(
                 507,
-                "card_write_failed",
+                ProblemCode::CardWriteFailed,
                 "The picture could not be removed from the card.",
             ))
         }
@@ -250,7 +254,11 @@ fn remove_picture(root: &Path) -> Result<Reply> {
     Ok(Reply::empty(204))
 }
 fn card_unreadable() -> Problem {
-    problem(503, "card_unavailable", "The card cannot be read.")
+    problem(
+        503,
+        ProblemCode::CardUnavailable,
+        "The card cannot be read.",
+    )
 }
 
 #[cfg(test)]

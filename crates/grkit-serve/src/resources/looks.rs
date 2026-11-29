@@ -34,7 +34,7 @@ use crate::{
     camera_looks::{self, look_key, RuntimeLooks, UseOrigin},
     changes::{Changed, Changes},
     looks::{self, LookFile, MAX_LISTED},
-    protocol::Problem,
+    protocol::{Problem, ProblemCode},
     route::LookRoute,
     runtime_backend::RuntimeBackend,
     Request,
@@ -317,9 +317,13 @@ pub(super) struct View {
 }
 impl View {
     fn get(&self, id: &str) -> Result<&Look> {
-        self.all()
-            .find(|look| look.file.id == id)
-            .ok_or_else(|| problem(404, "look_not_found", "The card has no Look with this ID."))
+        self.all().find(|look| look.file.id == id).ok_or_else(|| {
+            problem(
+                404,
+                ProblemCode::LookNotFound,
+                "The card has no Look with this ID.",
+            )
+        })
     }
     fn all(&self) -> impl Iterator<Item = &Look> {
         self.looks.iter().chain(&self.stored)
@@ -449,7 +453,7 @@ impl Resources {
         let Some(card_id) = context.card_id.as_deref() else {
             return Err(problem(
                 503,
-                "card_identity_unavailable",
+                ProblemCode::CardIdentityUnavailable,
                 "The card identity is not available yet.",
             ));
         };
@@ -488,7 +492,7 @@ impl Resources {
             LookRoute::Apply(_) => {
                 return Err(problem(
                     405,
-                    "method_not_allowed",
+                    ProblemCode::MethodNotAllowed,
                     "Apply a Look with POST.",
                 ))
             }
@@ -510,7 +514,7 @@ impl Resources {
         {
             return Err(problem(
                 413,
-                "cover_too_large",
+                ProblemCode::CoverTooLarge,
                 "The cover exceeds its size limit.",
             ));
         }
@@ -568,7 +572,7 @@ impl Resources {
                 LookRoute::Collection => {
                     return Err(problem(
                         405,
-                        "method_not_allowed",
+                        ProblemCode::MethodNotAllowed,
                         "This resource is not mutable.",
                     ))
                 }
@@ -743,7 +747,7 @@ fn remove_file(root: &Path, stored: bool, name: &str) -> Result<()> {
     fs::remove_file(directory.join(name)).map_err(|_| {
         problem(
             507,
-            "card_write_failed",
+            ProblemCode::CardWriteFailed,
             "The Look could not be removed from the card.",
         )
     })?;
@@ -753,11 +757,11 @@ fn remove_file(root: &Path, stored: bool, name: &str) -> Result<()> {
 
 fn decode(id: &str, bytes: &[u8]) -> Result<(effects::Effect, Vec<u8>)> {
     let (effect, icon) = effects::decode(bytes)
-        .map_err(|_| problem(422, "invalid_grf", "The GRF content is invalid."))?;
+        .map_err(|_| problem(422, ProblemCode::InvalidGrf, "The GRF content is invalid."))?;
     if effect.id != id {
         return Err(problem(
             422,
-            "id_mismatch",
+            ProblemCode::IdMismatch,
             "The GRF ID does not match the resource ID.",
         ));
     }
@@ -778,7 +782,7 @@ fn cover_header(request: &Request, icon: &[u8]) -> Result<Option<Cover>> {
         .ok_or_else(|| {
             problem(
                 422,
-                "cover_mismatch",
+                ProblemCode::CoverMismatch,
                 "The cover is invalid or does not draw the icon of the GRF.",
             )
         })
@@ -853,7 +857,7 @@ fn put_content(
             {
                 return Err(problem(
                     409,
-                    "effect_code_collision",
+                    ProblemCode::EffectCodeCollision,
                     "Choose another Look ID because its runtime code is already in use.",
                 ));
             }
@@ -944,7 +948,7 @@ fn patch(
     let invalid = || {
         problem(
             422,
-            "invalid_patch",
+            ProblemCode::InvalidPatch,
             "Supply only a name string or an enabled boolean, or a place with activeOff.",
         )
     };
@@ -1005,7 +1009,7 @@ fn patch(
         {
             return Err(Problem::new(
                 422,
-                "invalid_name",
+                ProblemCode::InvalidName,
                 format!("Use 1 to {} printable ASCII characters.", effects::NAME_MAX),
             ));
         }
@@ -1041,7 +1045,13 @@ fn patch(
         effect.name = name.to_owned();
         let bytes = effect
             .encode(redrawn.as_ref().map_or(&icon, |(pixels, _)| pixels))
-            .map_err(|_| problem(422, "invalid_grf", "The renamed Look cannot be encoded."))?;
+            .map_err(|_| {
+                problem(
+                    422,
+                    ProblemCode::InvalidGrf,
+                    "The renamed Look cannot be encoded.",
+                )
+            })?;
         let id = &look.file.id;
         if look.source == "official" {
             // The import of an official Look records its name, so the
@@ -1127,7 +1137,7 @@ fn move_look(
         {
             return Err(problem(
                 409,
-                "effect_code_collision",
+                ProblemCode::EffectCodeCollision,
                 "Choose another Look ID because its runtime code is already in use.",
             ));
         }
@@ -1162,7 +1172,7 @@ fn delete(
     if look.used_by != 0 {
         return Err(problem(
             409,
-            "dependency_in_use",
+            ProblemCode::DependencyInUse,
             "Recipes or mode-dial settings use this Look.",
         ));
     }
@@ -1208,7 +1218,7 @@ fn apply(backend: &mut dyn RuntimeBackend, look: &Look) -> Result<()> {
 }
 
 fn order(backend: &mut dyn RuntimeBackend, view: &View, body: &[u8]) -> Result<()> {
-    let invalid = |detail: &'static str| problem(422, "invalid_order", detail);
+    let invalid = |detail: &'static str| problem(422, ProblemCode::InvalidOrder, detail);
     let value = effects::parse_json(body).map_err(|_| invalid("The order JSON is invalid."))?;
     let object = value
         .as_object()
@@ -1234,82 +1244,82 @@ fn order(backend: &mut dyn RuntimeBackend, view: &View, body: &[u8]) -> Result<(
 fn active_look() -> Problem {
     problem(
         409,
-        "active_look",
+        ProblemCode::ActiveLook,
         "Removing the selected Look requires active=off.",
     )
 }
 fn cover_not_saved() -> Problem {
     problem(
         507,
-        "cover_not_saved",
+        ProblemCode::CoverNotSaved,
         "The Look was written, but its cover could not be saved.",
     )
 }
 fn card_write_failed() -> Problem {
     problem(
         507,
-        "card_write_failed",
+        ProblemCode::CardWriteFailed,
         "The Look could not be written to the card.",
     )
 }
 fn coordinator() -> Problem {
     problem(
         503,
-        "coordinator_unavailable",
+        ProblemCode::CoordinatorUnavailable,
         "The coordinator is unavailable.",
     )
 }
 fn official_read_only() -> Problem {
     problem(
         409,
-        "official_look_read_only",
+        ProblemCode::OfficialLookReadOnly,
         "An official Look keeps its color content. A new icon needs its cover in X-GRKit-Cover.",
     )
 }
 fn library_unavailable() -> Problem {
     problem(
         409,
-        "cover_library_unavailable",
+        ProblemCode::CoverLibraryUnavailable,
         "The import library of the card cannot be read or cannot take the cover.",
     )
 }
 fn look_off() -> Problem {
     problem(
         409,
-        "look_off",
+        ProblemCode::LookOff,
         "Only a Look that is on in the camera menu can become Film Look.",
     )
 }
 fn restart_required() -> Problem {
     problem(
         409,
-        "restart_required",
+        ProblemCode::RestartRequired,
         "The camera lists this Look after it starts again.",
     )
 }
 fn capacity() -> Problem {
     problem(
         409,
-        "look_capacity",
+        ProblemCode::LookCapacity,
         "The camera cannot list or load another Look.",
     )
 }
 fn looks_unavailable() -> Problem {
     problem(
         503,
-        "library_unavailable",
+        ProblemCode::LibraryUnavailable,
         "The Looks of the card cannot be read.",
     )
 }
 fn ambiguous() -> Problem {
     problem(
         409,
-        "ambiguous_look",
+        ProblemCode::AmbiguousLook,
         "Two files of the card have this Look ID or its file name.",
     )
 }
 fn invalid_id() -> Problem {
-    problem(422, "invalid_id", "The Look ID is invalid.")
+    problem(422, ProblemCode::InvalidId, "The Look ID is invalid.")
 }
 
 mod covers;

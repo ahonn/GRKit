@@ -9,79 +9,37 @@
 
 use std::{fs, path::PathBuf, time::Duration};
 
-use grkit_core::{camera, cover::Cover, packaging};
+use grkit_core::{camera, packaging};
 use grkit_protocol::routes;
-use nsh_core::{
-    element::HttpResponse,
-    platform::HttpRequest,
-    prelude::{data_dir, fetch},
-};
+use nsh_core::prelude::data_dir;
+use serde_json::json;
 
-use super::camera_http_base;
+use super::{
+    Fetched,
+    client::ServiceClient,
+    site::{self, SiteError},
+};
 use crate::domain::{
-    CameraModel, Catalog, CatalogLook, LookError, LooksSnapshot, look_error, parse_catalog,
+    CameraModel, Catalog, CatalogLook, LookError, LooksSnapshot, looks::LookChange, parse_catalog,
     parse_looks,
 };
 
 /// A Looks read: the camera service reads each Look file from the card.
-const READ_TIMEOUT: Duration = Duration::from_secs(15);
-const WRITE_TIMEOUT: Duration = Duration::from_secs(15);
+/// A change answers when it ends.
+const CLIENT: ServiceClient = ServiceClient::new(Duration::from_secs(15));
 const CATALOG_LIMIT: usize = 4 * 1024 * 1024;
 const GRF_LIMIT: usize = 16 * 1024;
 /// A preview table: 33 points on each axis take 108 KB.
 const PREVIEW_LIMIT: usize = 1024 * 1024;
 
-/// The camera start of the last Looks read.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CameraContext {
-    pub boot_id: String,
-}
-
-impl From<&LooksSnapshot> for CameraContext {
-    fn from(snapshot: &LooksSnapshot) -> Self {
-        Self {
-            boot_id: snapshot.boot_id.clone(),
-        }
-    }
-}
-
-async fn request(
-    method: &str,
-    path: &str,
-    body: Vec<u8>,
-    budget: Duration,
-    headers: &[(&str, String)],
-) -> Result<HttpResponse, LookError> {
-    super::camera_request(
-        method,
-        format!("{}{path}", camera_http_base()),
-        body,
-        budget,
-        headers,
-    )
-    .await
-    .map_err(|_| LookError::ConnectionLost)
-}
-
-fn failure(response: &HttpResponse) -> LookError {
-    look_error(response.status(), &response.text())
-}
-
-/// The camera's Looks in menu order.
-pub async fn list() -> Result<LooksSnapshot, LookError> {
-    let response = request("GET", routes::LOOKS, Vec::new(), READ_TIMEOUT, &[]).await?;
-    if !response.ok() {
-        let body = response.text();
-        log::warn!(
-            "GET /v1/looks: HTTP {}: {}",
-            response.status(),
-            body.chars().take(400).collect::<String>()
-        );
-        return Err(failure(&response));
-    }
-    let snapshot = parse_looks(&response.body).map_err(LookError::Service)?;
-    super::last_body::keep(super::last_body::Kind::Looks, &response.body);
-    Ok(snapshot)
+/// The camera's Looks in menu order, with the answer they were read from.
+pub async fn list() -> Result<Fetched<LooksSnapshot>, LookError> {
+    let response = CLIENT.get(routes::LOOKS).await?;
+    let value = parse_looks(&response.body).map_err(LookError::Service)?;
+    Ok(Fetched {
+        value,
+        body: response.body,
+    })
 }
 
 fn cache_dir() -> Option<PathBuf> {
@@ -122,18 +80,7 @@ pub async fn content(id: &str, content_hash: &str) -> Result<Vec<u8>, LookError>
     if let Some(bytes) = cached(content_hash) {
         return Ok(bytes);
     }
-    let response = request(
-        "GET",
-        &routes::look_content(id),
-        Vec::new(),
-        READ_TIMEOUT,
-        &[],
-    )
-    .await?;
-    if !response.ok() {
-        return Err(failure(&response));
-    }
-    let bytes = response.body;
+    let bytes = CLIENT.get(&routes::look_content(id)).await?.body;
     if bytes.len() > GRF_LIMIT {
         return Err(LookError::Service("The Look file is too large.".into()));
     }
@@ -146,154 +93,72 @@ pub async fn content(id: &str, content_hash: &str) -> Result<Vec<u8>, LookError>
     Ok(bytes)
 }
 
-/// Send one mutation. The camera answers when the change ends.
-async fn mutate(
-    method: &str,
-    path: &str,
-    body: Vec<u8>,
-    mut headers: Vec<(&str, String)>,
-    context: &CameraContext,
-) -> Result<(), LookError> {
-    headers.push(("X-GRKit-Boot-Id", context.boot_id.clone()));
-    let response = request(method, path, body, WRITE_TIMEOUT, &headers).await?;
-    if response.ok() {
-        Ok(())
-    } else {
-        Err(failure(&response))
-    }
-}
-
-fn json_body(value: serde_json::Value) -> Vec<u8> {
-    serde_json::to_vec(&value).expect("JSON encodes")
-}
-
-fn json_type() -> Vec<(&'static str, String)> {
-    vec![("Content-Type", "application/json".into())]
-}
-
-/// Show or hide a Look in the camera menu.
-pub async fn set_enabled(
-    context: &CameraContext,
-    id: &str,
-    enabled: bool,
-) -> Result<(), LookError> {
-    mutate(
-        "PATCH",
-        &routes::look(id),
-        json_body(serde_json::json!({ "enabled": enabled })),
-        json_type(),
-        context,
-    )
-    .await
-}
-
-/// Make a Look the camera's Film Look. The camera menu must show it.
-pub async fn apply(context: &CameraContext, id: &str) -> Result<(), LookError> {
-    mutate(
-        "POST",
-        &routes::look_apply(id),
-        Vec::new(),
-        Vec::new(),
-        context,
-    )
-    .await
-}
-
-/// Rename an imported Look. The camera redraws a default cover for the new
-/// name.
-pub async fn rename(context: &CameraContext, id: &str, name: &str) -> Result<(), LookError> {
-    mutate(
-        "PATCH",
-        &routes::look(id),
-        json_body(serde_json::json!({ "name": name })),
-        json_type(),
-        context,
-    )
-    .await
-}
-
-/// Remove a Look. `active_off` switches the camera to Off when it is in use.
-pub async fn delete(context: &CameraContext, id: &str, active_off: bool) -> Result<(), LookError> {
-    let query = if active_off { "?active=off" } else { "" };
-    mutate(
-        "DELETE",
-        &format!("{}{query}", routes::look(id)),
-        Vec::new(),
-        Vec::new(),
-        context,
-    )
-    .await
-}
-
-/// Move a Look to the card only (`to_card`), or back to the camera.
-/// `active_off` switches the camera to Off when the Look is in use.
-pub async fn set_place(
-    context: &CameraContext,
-    id: &str,
-    to_card: bool,
-    active_off: bool,
-) -> Result<(), LookError> {
-    let place = if to_card { "card" } else { "camera" };
-    mutate(
-        "PATCH",
-        &routes::look(id),
-        json_body(serde_json::json!({ "place": place, "activeOff": active_off })),
-        json_type(),
-        context,
-    )
-    .await
-}
-
-/// Replace the camera menu order with the complete list of IDs.
-pub async fn set_order(context: &CameraContext, ids: &[String]) -> Result<(), LookError> {
-    mutate(
-        "PUT",
-        routes::LOOKS_ORDER,
-        json_body(serde_json::json!({ "ids": ids })),
-        json_type(),
-        context,
-    )
-    .await
-}
-
-/// Add a Look, replace the content of an imported one with this ID, or give
-/// a Look another cover. `cover` must draw the icon of `grf`; the camera
-/// keeps it for the Look.
-pub async fn put_content(
-    context: &CameraContext,
-    id: &str,
-    grf: Vec<u8>,
-    cover: Option<&Cover>,
-) -> Result<(), LookError> {
-    let mut headers = vec![("Content-Type", "application/octet-stream".to_owned())];
-    if let Some(cover) = cover {
-        // Compact JSON: cover texts are printable ASCII.
-        headers.push(("X-GRKit-Cover", cover.to_json().to_string()));
-    }
-    mutate("PUT", &routes::look_content(id), grf, headers, context).await
-}
-
-fn site_base() -> String {
-    crate::platform::config_value("GRKIT_RELEASE_BASE")
-        .unwrap_or_else(|| "https://grkit.app".into())
-        .trim_end_matches('/')
-        .to_owned()
-}
-
-async fn site_get(path: &str, limit: usize) -> Result<Vec<u8>, String> {
-    let mut request =
-        HttpRequest::get(format!("{}/{path}", site_base())).header("Cache-Control", "no-cache");
-    request.follow_redirects = false;
-    let response = crate::platform::with_timeout(fetch(request), Duration::from_secs(15))
-        .await
-        .ok_or_else(|| format!("Timed out downloading {path}"))??;
-    if !response.ok() {
-        return Err(format!("HTTP {}: {path}", response.status()));
-    }
-    if response.body.len() > limit {
-        return Err(format!("{path} exceeds its size limit"));
-    }
-    Ok(response.body)
+/// Send one change, which names the camera start `boot_id` that the phone
+/// read the Looks in.
+pub async fn change(boot_id: &str, change: LookChange) -> Result<(), LookError> {
+    let boot_id = Some(boot_id);
+    let path = |id: &str| routes::look(id);
+    match change {
+        // Show or hide a Look in the camera menu.
+        LookChange::Enabled { id, enabled } => {
+            let body = json!({ "enabled": enabled });
+            CLIENT
+                .send_json("PATCH", &path(&id), Some(&body), boot_id)
+                .await?
+        }
+        // Make a Look the camera's Film Look. The camera menu must show it.
+        LookChange::Apply { id } => {
+            let route = routes::look_apply(&id);
+            CLIENT
+                .send_json::<()>("POST", &route, None, boot_id)
+                .await?
+        }
+        // The camera redraws a default cover for the new name.
+        LookChange::Rename { id, name } => {
+            let body = json!({ "name": name });
+            CLIENT
+                .send_json("PATCH", &path(&id), Some(&body), boot_id)
+                .await?
+        }
+        // `active_off` switches the camera to Off when the Look is in use.
+        LookChange::Delete { id, active_off } => {
+            let query = if active_off { "?active=off" } else { "" };
+            let route = format!("{}{query}", path(&id));
+            CLIENT
+                .send_json::<()>("DELETE", &route, None, boot_id)
+                .await?
+        }
+        LookChange::Place {
+            id,
+            to_card,
+            active_off,
+        } => {
+            let place = if to_card { "card" } else { "camera" };
+            let body = json!({ "place": place, "activeOff": active_off });
+            CLIENT
+                .send_json("PATCH", &path(&id), Some(&body), boot_id)
+                .await?
+        }
+        // The complete list of IDs.
+        LookChange::Order(ids) => {
+            let body = json!({ "ids": ids });
+            CLIENT
+                .send_json("PUT", routes::LOOKS_ORDER, Some(&body), boot_id)
+                .await?
+        }
+        // `cover` must draw the icon of `grf`; the camera keeps it for the
+        // Look.
+        LookChange::Content { id, grf, cover } => {
+            let mut headers = vec![("Content-Type", "application/octet-stream".to_owned())];
+            if let Some(cover) = cover {
+                // Compact JSON: cover texts are printable ASCII.
+                headers.push(("X-GRKit-Cover", cover.to_json().to_string()));
+            }
+            let route = routes::look_content(&id);
+            CLIENT.send("PUT", &route, grf, headers, boot_id).await?
+        }
+    };
+    Ok(())
 }
 
 fn camera_for(model: CameraModel) -> &'static camera::Camera {
@@ -317,12 +182,12 @@ pub fn target(model: CameraModel, firmware: &str) -> Option<&'static str> {
 
 /// The official Look catalog of a firmware target. A cached copy serves
 /// when the phone is offline.
-pub async fn catalog(target: &str) -> Result<Catalog, String> {
+pub async fn catalog(target: &str) -> Result<Catalog, SiteError> {
     let name = format!("catalog-{target}.json");
     let cache = cache_dir();
-    match site_get(&format!("effects/{target}/catalog.json"), CATALOG_LIMIT).await {
+    match site::get(&format!("effects/{target}/catalog.json"), CATALOG_LIMIT).await {
         Ok(bytes) => {
-            let catalog = parse_catalog(&bytes)?;
+            let catalog = parse_catalog(&bytes).map_err(SiteError::Invalid)?;
             if let Some(dir) = cache {
                 let _ = fs::create_dir_all(&dir).and_then(|_| fs::write(dir.join(&name), &bytes));
             }
@@ -332,7 +197,7 @@ pub async fn catalog(target: &str) -> Result<Catalog, String> {
             let bytes = cache
                 .and_then(|dir| fs::read(dir.join(&name)).ok())
                 .ok_or(error)?;
-            parse_catalog(&bytes)
+            parse_catalog(&bytes).map_err(SiteError::Invalid)
         }
     }
 }
@@ -343,7 +208,7 @@ async fn preview_table_at(
     target: &str,
     path: &str,
     cache: Option<String>,
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, SiteError> {
     let name = path.strip_prefix("preview/").unwrap_or_default();
     if name.is_empty()
         || !name
@@ -351,7 +216,9 @@ async fn preview_table_at(
             .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
         || name.starts_with('.')
     {
-        return Err(format!("Unexpected preview path {path}"));
+        return Err(SiteError::Invalid(format!(
+            "Unexpected preview path {path}"
+        )));
     }
     let file = cache.and_then(|name| Some(cache_dir()?.join(name)));
     if let Some(bytes) = file
@@ -361,9 +228,9 @@ async fn preview_table_at(
     {
         return Ok(bytes);
     }
-    let bytes = site_get(&format!("effects/{target}/{path}"), PREVIEW_LIMIT).await?;
+    let bytes = site::get(&format!("effects/{target}/{path}"), PREVIEW_LIMIT).await?;
     if crate::domain::look_preview::table_size(bytes.len()).is_none() {
-        return Err(format!("{path} is no preview table"));
+        return Err(SiteError::Invalid(format!("{path} is no preview table")));
     }
     if let Some(file) = file {
         let saved = file
@@ -379,14 +246,17 @@ async fn preview_table_at(
 
 /// The preview table of a catalog Look, cached under the digest of its GRF,
 /// so a new version of the Look fetches its own.
-pub async fn preview_table(target: &str, look: &CatalogLook) -> Result<Vec<u8>, String> {
-    let path = look.preview.as_deref().ok_or("The Look has no preview")?;
+pub async fn preview_table(target: &str, look: &CatalogLook) -> Result<Vec<u8>, SiteError> {
+    let path = look
+        .preview
+        .as_deref()
+        .ok_or_else(|| SiteError::Invalid("The Look has no preview".into()))?;
     let cache = checked_hash(&look.sha256).then(|| format!("{}-{target}.lut", look.sha256));
     preview_table_at(target, path, cache).await
 }
 
 /// The preview table of the camera's own Standard, without a Look.
-pub async fn standard_table(target: &str) -> Result<Vec<u8>, String> {
+pub async fn standard_table(target: &str) -> Result<Vec<u8>, SiteError> {
     preview_table_at(
         target,
         "preview/standard.lut",
@@ -396,13 +266,16 @@ pub async fn standard_table(target: &str) -> Result<Vec<u8>, String> {
 }
 
 /// The GRF of a catalog Look, checked against the catalog digest.
-pub async fn catalog_file(target: &str, look: &CatalogLook) -> Result<Vec<u8>, String> {
+pub async fn catalog_file(target: &str, look: &CatalogLook) -> Result<Vec<u8>, SiteError> {
     if let Some(bytes) = cached(&look.sha256) {
         return Ok(bytes);
     }
-    let bytes = site_get(&format!("effects/{target}/{}", look.file), GRF_LIMIT).await?;
+    let bytes = site::get(&format!("effects/{target}/{}", look.file), GRF_LIMIT).await?;
     if packaging::sha256(&bytes) != look.sha256 {
-        return Err(format!("{} failed its integrity check", look.name));
+        return Err(SiteError::Invalid(format!(
+            "{} failed its integrity check",
+            look.name
+        )));
     }
     store(&look.sha256, &bytes);
     Ok(bytes)

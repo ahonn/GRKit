@@ -2,62 +2,40 @@
 //! a time. A mutation names the camera start that the phone read
 //! (`X-GRKit-Boot-Id`) and is never replayed automatically: after an unknown
 //! result the phone reads the resource again.
-use super::camera_http_base;
+use super::client::{ServiceClient, decode};
 use crate::domain::{
-    JournalState, PackageResponse, SoftwareRequestSummary, UpdateError, UpdateIntent,
-    UpdateResource, UpdateSnapshot, problem_code, response_error, stage_error,
+    JournalState, PackageResponse, PropsResponse, SoftwareRequestSummary, UpdateError,
+    UpdateIntent, UpdateResource, UpdateSnapshot, service::ProblemCode, stage_error, waits,
 };
 use grkit_protocol::routes;
 use nsh_core::prelude::data_dir;
 use std::{fs, time::Duration};
 
-const READ_TIMEOUT: Duration = Duration::from_secs(5);
+const READ: ServiceClient = ServiceClient::new(Duration::from_secs(5));
+/// The camera checks and writes the whole package before it answers.
+const STAGE: ServiceClient = ServiceClient::new(Duration::from_secs(180));
+const CANCEL: ServiceClient = ServiceClient::new(Duration::from_secs(15));
 
-async fn raw_request(
-    method: &str,
-    path: &str,
-    body: Vec<u8>,
-    budget: Duration,
-    headers: &[(&str, String)],
-) -> Result<nsh_core::element::HttpResponse, UpdateError> {
-    super::camera_request(
-        method,
-        format!("{}{path}", camera_http_base()),
-        body,
-        budget,
-        headers,
-    )
-    .await
-    .map_err(|_| UpdateError::ConnectionLost)
-}
-
-fn decode_json<T: serde::de::DeserializeOwned>(
-    response: &nsh_core::element::HttpResponse,
-) -> Result<T, UpdateError> {
-    if !response.ok() {
-        return Err(response_error(response.status(), &response.text()));
-    }
-    serde_json::from_slice(&response.body)
-        .map_err(|_| UpdateError::Service("The camera returned an invalid response.".into()))
-}
-
-async fn read(path: &str) -> Result<nsh_core::element::HttpResponse, UpdateError> {
-    let response = raw_request("GET", path, Vec::new(), READ_TIMEOUT, &[]).await?;
-    if response.status() == 503 {
-        return Err(UpdateError::Service(
+/// `GET path` as `T`. A 503 is a card that is not ready yet.
+async fn read<T: serde::de::DeserializeOwned>(path: &str) -> Result<T, UpdateError> {
+    match READ.get(path).await {
+        Ok(response) => Ok(decode(&response)?),
+        Err(error) if error.status() == Some(503) => Err(UpdateError::Service(
             "The card is not ready. Try again.".into(),
-        ));
+        )),
+        Err(error) => Err(error.into()),
     }
-    Ok(response)
 }
 
 pub async fn snapshot() -> Result<UpdateSnapshot, UpdateError> {
-    let resource: UpdateResource = decode_json(&read(routes::UPDATE).await?)?;
+    let resource: UpdateResource = read(routes::UPDATE).await?;
+    let installed = resource.inventory.package;
+    let list = |ids: Vec<String>| Some(serde_json::json!(ids));
     let package = PackageResponse {
-        version: resource.inventory.package.version,
-        modules: resource.inventory.package.modules,
-        effects: resource.inventory.package.effects,
-        left_out: resource.inventory.package.left_out,
+        version: installed.version,
+        modules: list(installed.modules),
+        effects: list(installed.effects),
+        left_out: list(installed.left_out),
         camera: None,
     };
     Ok(UpdateSnapshot {
@@ -69,9 +47,8 @@ pub async fn snapshot() -> Result<UpdateSnapshot, UpdateError> {
 
 pub async fn package() -> Result<PackageResponse, UpdateError> {
     let mut package = snapshot().await?.package;
-    if let Ok(response) = raw_request("GET", routes::PROPS, Vec::new(), READ_TIMEOUT, &[]).await
-        && response.ok()
-        && let Ok(props) = serde_json::from_slice::<crate::domain::PropsResponse>(&response.body)
+    if let Ok(response) = READ.get(routes::PROPS).await
+        && let Ok(props) = decode::<PropsResponse>(&response)
     {
         package.camera = props.camera.map(|camera| crate::domain::PackageCamera {
             model: camera.model,
@@ -87,44 +64,29 @@ pub async fn package() -> Result<PackageResponse, UpdateError> {
 /// The camera start that the phone reads now. A software request names it,
 /// so a request after a restart of the camera is refused.
 pub async fn boot_id() -> Result<String, UpdateError> {
-    let props: crate::domain::PropsResponse = decode_json(&read(routes::PROPS).await?)?;
+    let props: PropsResponse = read(routes::PROPS).await?;
     Ok(props.boot_id)
-}
-
-fn boot_header(boot_id: &str) -> (&'static str, String) {
-    ("X-GRKit-Boot-Id", boot_id.to_owned())
 }
 
 /// Stage an update with the package `body`. The camera checks and writes the
 /// whole package before it answers. When the answer does not arrive, or a
 /// request already waits, the resource tells whether an update waits now.
 pub async fn stage(body: Vec<u8>, boot_id: &str) -> Result<(), UpdateError> {
-    let headers = [
-        ("Content-Type", "application/zip".to_owned()),
-        boot_header(boot_id),
-    ];
-    let response = raw_request(
-        "PUT",
-        routes::UPDATE,
-        body,
-        Duration::from_secs(180),
-        &headers,
-    )
-    .await;
-    let error = match response {
-        Ok(response) if response.ok() => return Ok(()),
-        Ok(response) => {
-            let body = response.text();
-            let error = stage_error(response.status(), &body);
-            if problem_code(&body).as_deref() != Some("software_pending") {
-                return Err(error);
-            }
-            error
-        }
+    let headers = vec![("Content-Type", "application/zip".to_owned())];
+    let error = match STAGE
+        .send("PUT", routes::UPDATE, body, headers, Some(boot_id))
+        .await
+    {
+        Ok(_) => return Ok(()),
         Err(error) => error,
     };
+    let unknown = error.is_transport() || error.code() == Some(ProblemCode::SoftwarePending);
+    let error = stage_error(error);
+    if !unknown {
+        return Err(error);
+    }
     let waiting = snapshot().await.ok().and_then(|s| s.request);
-    if waiting.is_some_and(|request| request.waits()) {
+    if waiting.as_ref().is_some_and(waits) {
         Ok(())
     } else {
         Err(error)
@@ -134,29 +96,23 @@ pub async fn stage(body: Vec<u8>, boot_id: &str) -> Result<(), UpdateError> {
 /// Cancel the update that waits on the card, then check that the camera
 /// journal no longer has one.
 pub async fn cancel(boot_id: &str) -> Result<(), UpdateError> {
-    let response = raw_request(
-        "POST",
-        routes::UPDATE_CANCEL,
-        Vec::new(),
-        Duration::from_secs(15),
-        &[boot_header(boot_id)],
-    )
-    .await?;
-    if response.ok() {
-        let cancelled: SoftwareRequestSummary = decode_json(&response)?;
-        log::info!(
-            "Cancelled {} request {}: {:?}",
-            cancelled.domain,
-            cancelled.request_id,
-            cancelled.status
-        );
-    } else {
-        let body = response.text();
-        // Nothing waits, as after a cancel whose answer was lost: the journal
-        // decides.
-        if problem_code(&body).as_deref() != Some("no_software_request") {
-            return Err(response_error(response.status(), &body));
+    match CANCEL
+        .send_json::<()>("POST", routes::UPDATE_CANCEL, None, Some(boot_id))
+        .await
+    {
+        Ok(response) => {
+            let cancelled: SoftwareRequestSummary = decode(&response)?;
+            log::info!(
+                "Cancelled {} request {}: {:?}",
+                cancelled.domain,
+                cancelled.request_id,
+                cancelled.status
+            );
         }
+        // Nothing waits, as after a cancel whose answer was lost: the
+        // journal decides.
+        Err(error) if error.code() == Some(ProblemCode::NoSoftwareRequest) => {}
+        Err(error) => return Err(error.into()),
     }
     if snapshot().await?.state != JournalState::None {
         return Err(UpdateError::Service(
@@ -168,7 +124,7 @@ pub async fn cancel(boot_id: &str) -> Result<(), UpdateError> {
 
 /// Free bytes on the card, when the camera reports them.
 pub async fn free_bytes() -> Option<u64> {
-    let props: crate::domain::PropsResponse = decode_json(&read(routes::PROPS).await.ok()?).ok()?;
+    let props: PropsResponse = read(routes::PROPS).await.ok()?;
     props.storage?.free_bytes
 }
 

@@ -54,9 +54,9 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
         }
         Alert::Module(error) => {
             let (title, body) = error.keys();
-            let body = match error {
-                LookError::Service(detail) => format!("{} {detail}", tr(body, &[])),
-                _ => tr(body, &[]),
+            let body = match error.detail() {
+                Some(detail) => format!("{} {detail}", tr(body, &[])),
+                None => tr(body, &[]),
             };
             (tr(title, &[]), body, tr("looks.ok", &[]))
         }
@@ -70,11 +70,14 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
             }
             .unwrap_or_default()
             .to_string();
-            let body = match error {
-                RecipeError::Look(LookError::Service(detail)) => {
-                    format!("{} {detail}", tr(body, &[]))
-                }
-                _ => tr(body, &[("max", &max)]),
+            let detail = match error {
+                RecipeError::Service(error) => error.detail(),
+                RecipeError::Look(LookError::Service(detail)) => Some(detail.clone()),
+                _ => None,
+            };
+            let body = match detail {
+                Some(detail) => format!("{} {detail}", tr(body, &[])),
+                None => tr(body, &[("max", &max)]),
             };
             (tr(title, &[]), body, tr("looks.ok", &[]))
         }

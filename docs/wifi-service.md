@@ -19,7 +19,7 @@ Each start of the service has a new `bootId`. A camera without a connected phone
 
 The service listens on port 8080 of the camera, next to the camera's own HTTP API on port 80. Each path starts with `/v1/`. The service answers one request on each connection and then closes it. `/v1/changes` is a WebSocket that stays open and reports which resource changed.
 
-JSON uses camelCase. An error is `application/problem+json` (RFC 9457). The app reads its `code` field. The `detail` field is only for diagnostics.
+JSON uses camelCase. An error is `application/problem+json` (RFC 9457), with the same shape for each resource. The app reads its `code` field. The `detail` field is only for diagnostics. [`crates/grkit-protocol/`](../crates/grkit-protocol/) lists each code.
 
 [`crates/grkit-serve/src/route.rs`](../crates/grkit-serve/src/route.rs) gives each path, its methods, and its body. The areas are:
 
@@ -80,6 +80,8 @@ A failed move or a power loss can leave the same file in both folders. The servi
 3. The camera shows an Update row on the MOD page of ADJ and in GRKit Settings of MENU. The person confirms the update in one of them.
 4. The camera installs the update at its next start.
 
+If the card does not have the space for the update, `PUT /update` returns 507 `card_full`. Its `bytesNeeded` field gives the free bytes that the card still needs.
+
 The app can cancel an update with `POST /update/cancel` until the person confirms it. A cancel of a request that is already cancelled answers 200 with the same request, so the app can send a cancel again. While an update waits, the service rejects other changes with 409 `software_pending`.
 
 The service sends a `software` event on `/v1/changes` only when a request of the app stages or cancels an update. It sends no event when the person confirms the update or when the camera installs it. The app reads `GET /update` to see the outcome. After the confirmation, `phase` is `awaitingRestart`. After the install, `status` is `succeeded`.
@@ -103,7 +105,7 @@ Linux reaches the card through `ipcufs`, which sends each file operation by path
 | Path | Contents |
 | --- | --- |
 | [`crates/grkit-serve/`](../crates/grkit-serve/) | The service: transport, routes, resources, updates, and the mailbox client |
-| [`crates/grkit-protocol/`](../crates/grkit-protocol/) | The wire contract with the app: the paths, and the bodies of the Looks list, the recipes, and the props |
+| [`crates/grkit-protocol/`](../crates/grkit-protocol/) | The wire contract with the app: the paths, the boot ID header, the connection limit, the problem codes, and the bodies of the props, the Looks, the recipes, the modules, the update resource, and the change events |
 | [`runtime/control*.h`](../runtime/) | The commands of the mailbox in the camera runtime |
 | [`runtime/menu_update.h`](../runtime/menu_update.h) | The Update row and its confirmation |
 | [`crates/grkit-core/src/abi/control.rs`](../crates/grkit-core/src/abi/control.rs) | The mailbox layout, its commands, and its result codes |
