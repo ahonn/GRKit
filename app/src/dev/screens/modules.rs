@@ -11,7 +11,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // M1 — Modules list.
     DemoScreen {
         id: "M1",
-        key_text: "Same order as ADJ on the camera. A switch applies at once.",
+        key_text: "A switch applies at once.",
         alert: false,
         seed: |seed| seed.modules(),
     },

@@ -60,7 +60,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // R6 — Preset recipes.
     DemoScreen {
         id: "R6",
-        key_text: "Presets for GR III.",
+        key_text: "Add from Link",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -166,10 +166,10 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.push(Route::RecipeDetail(2));
         },
     },
-    // R13 — The Recipes tab without a camera: the home page shows.
+    // R13 — The Recipes tab without a camera and with nothing kept.
     DemoScreen {
         id: "R13",
-        key_text: "Add Your Camera",
+        key_text: "No Recipes on This Phone",
         alert: false,
         seed: |seed| {
             let app = seed.app;

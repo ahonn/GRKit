@@ -14,7 +14,8 @@
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <application android:label="GRKit" android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher" android:usesCleartextTraffic="true"
-        android:allowBackup="false" android:extractNativeLibs="false"
+        android:allowBackup="true" android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules" android:extractNativeLibs="false"
         android:enableOnBackInvokedCallback="true" android:supportsRtl="true"
         android:localeConfig="@xml/locales_config"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">

@@ -13,6 +13,7 @@
 
 pub(crate) mod changes;
 mod http;
+pub mod last_body;
 mod looks;
 pub(crate) mod modules;
 mod recipes;

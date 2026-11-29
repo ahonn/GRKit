@@ -49,8 +49,16 @@ type LookWork = (String, LookAction);
 /// Where the bytes of one Look content come from.
 #[derive(Clone, Debug)]
 enum Source {
-    Camera { id: String },
-    Catalog { look: CatalogLook },
+    Camera {
+        id: String,
+    },
+    Catalog {
+        look: CatalogLook,
+    },
+    /// A Look file that the phone keeps (`domain::library`).
+    Phone {
+        grf: Vec<u8>,
+    },
 }
 
 /// Looks state, kept in the app state (`Copy` handles).
@@ -82,6 +90,9 @@ pub struct LooksStore {
     previews: Signal<BTreeMap<String, Option<String>>>,
     /// The previews asked for, so each is made once.
     preview_requests: Stored<RefCell<BTreeSet<String>>>,
+    /// Held while a preview reads a Look file from the camera: one read at
+    /// a time, so a card of many Looks does not load the camera.
+    camera_reads: Stored<std::rc::Rc<futures_util::lock::Mutex<()>>>,
 }
 
 impl LooksStore {
@@ -104,6 +115,7 @@ impl LooksStore {
             draft_source: stored(RefCell::new(None)),
             previews: signal(BTreeMap::new()),
             preview_requests: stored(RefCell::new(BTreeSet::new())),
+            camera_reads: stored(std::rc::Rc::new(futures_util::lock::Mutex::new(()))),
         }
     }
 }
@@ -254,6 +266,7 @@ impl AppState {
                 Ok(snapshot) => {
                     self.looks.snapshot.set(Some(snapshot));
                     self.looks.error.set(None);
+                    self.save_snapshot(crate::camera_api::last_body::Kind::Looks);
                 }
                 Err(error) => {
                     log::warn!("Could not read Looks: {error:?}");
@@ -267,8 +280,11 @@ impl AppState {
         match source {
             Source::Camera { id } => {
                 let hash = self.look(id).map(|look| look.content_hash)?;
+                let reads = self.looks.camera_reads.with(|r| r.clone());
+                let _one_at_a_time = reads.lock().await;
                 self.api().look_content(id, &hash).await.ok()
             }
+            Source::Phone { grf } => Some(grf.clone()),
             Source::Catalog { look } => {
                 let target = self.looks.catalog_target.get()?;
                 self.api().catalog_file(&target, look).await.ok()
@@ -554,6 +570,14 @@ impl AppState {
                 }
             },
         );
+    }
+
+    /// The Looks of the saved camera `camera` as the phone saved them, at
+    /// start (`AppState::load_phone`).
+    pub(crate) fn restore_offline_looks(self, camera: String, snapshot: LooksSnapshot) {
+        if self.looks.offline.with(Option::is_none) {
+            self.looks.offline.set(Some((camera, snapshot)));
+        }
     }
 
     /// Clear Looks state when the camera changes or disconnects.

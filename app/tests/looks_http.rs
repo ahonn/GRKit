@@ -71,7 +71,7 @@ fn a_look_moves_off_the_camera_and_back() {
 }
 
 #[test]
-fn a_disconnected_camera_shows_only_the_home_page() {
+fn a_disconnected_camera_keeps_the_looks_it_last_read() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let environment = TestEnvironment::new();
     let mut state = Camera::new();
@@ -84,7 +84,9 @@ fn a_disconnected_camera_shows_only_the_home_page() {
     app.press("label:More").unwrap();
     app.wait_for_gone("label:/^Software Update/", WAIT).unwrap();
     app.wait_for_within("role:button[Connect]", WAIT).unwrap();
-    app.wait_for_gone("role:button[Film Looks]", WAIT).unwrap();
+    // The Film Looks tab stays, with the Looks that the phone last read.
+    app.press("role:button[Film Looks]").unwrap();
+    app.wait_for_within("Camera Not Connected", WAIT).unwrap();
 }
 
 #[test]

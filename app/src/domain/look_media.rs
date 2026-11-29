@@ -9,12 +9,14 @@ pub const MAX_LUT_SIZE: usize = 128 * 1024 * 1024;
 /// The side of the camera icon, in pixels.
 pub const ICON_SIDE: usize = 40;
 
-/// The camera's base gamma for demo imports (GR III 2.21 site catalog).
-const DEMO_BASE_GAMMA: &str = include_str!("../../data/demo-base-gamma.json");
+/// The camera's base gamma, for imports and previews without a camera: the
+/// same on GR III 2.10/2.21 and GR IV 1.11/1.20/1.21 (site catalog). A
+/// connected camera's catalog gives its own.
+const BUILTIN_BASE_GAMMA: &str = include_str!("../../data/base-gamma.json");
 
-/// The demo base gamma table.
-pub fn demo_base_gamma() -> Vec<u16> {
-    serde_json::from_str(DEMO_BASE_GAMMA).expect("bundled base gamma parses")
+/// The built-in base gamma table.
+pub fn builtin_base_gamma() -> Vec<u16> {
+    serde_json::from_str(BUILTIN_BASE_GAMMA).expect("bundled base gamma parses")
 }
 
 /// The preview table of a GRF effect for the sample photo, on the camera's
@@ -130,7 +132,7 @@ mod tests {
     #[test]
     fn a_look_file_gives_a_preview_table_on_the_base_gamma() {
         let grf = compile(VELVIA).unwrap();
-        let table = preview_table(&grf, &demo_base_gamma()).unwrap();
+        let table = preview_table(&grf, &builtin_base_gamma()).unwrap();
         assert!(crate::domain::look_preview::table_size(table.len()).is_some());
         assert!(preview_table(&grf, &[0; 3]).is_err());
     }
@@ -177,7 +179,7 @@ mod tests {
             "identity.cube",
             "lut-identity",
             "Identity",
-            &demo_base_gamma(),
+            &builtin_base_gamma(),
             Some(Encoding::Srgb),
         )
         .unwrap();
@@ -190,7 +192,7 @@ mod tests {
                 "x.cube",
                 "lut-x",
                 "X",
-                &demo_base_gamma(),
+                &builtin_base_gamma(),
                 None
             )
             .is_err()

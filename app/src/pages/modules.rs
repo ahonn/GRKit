@@ -89,7 +89,7 @@ fn on_camera(app: AppState, editing: bool) -> AnyElement {
             }
             ModulesBlock::AppTooOld => {
                 empty_state(glyph::DOWNLOAD, tr("modules.app_old_title", &[]))
-                    .body(tr("modules.app_old_body", &[]))
+                    .body(tr("conn.app_old.body", &[]))
                     .into_element()
             }
         };

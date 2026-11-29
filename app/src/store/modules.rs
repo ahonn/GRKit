@@ -460,8 +460,9 @@ impl AppState {
     pub fn tab_available(self, tab: Tab) -> bool {
         match tab {
             Tab::Camera | Tab::Settings => true,
-            Tab::Looks => self.tabs_shown() && self.looks_available(),
-            Tab::Recipes => self.tabs_shown() && self.recipes_available(),
+            // Without a camera, the tabs show what the phone keeps.
+            Tab::Looks => self.looks_available(),
+            Tab::Recipes => self.recipes_available(),
         }
     }
 

@@ -37,6 +37,24 @@ impl AppState {
     }
 
     /// Load the official catalog for the camera firmware.
+    /// The base gamma of imports and previews: the connected camera's, from
+    /// its catalog; without a camera, the built-in one (the same on each
+    /// camera so far). `None` while a connected camera's catalog is missing.
+    pub(super) async fn base_gamma(self) -> Option<Vec<u16>> {
+        if !self.camera_online() {
+            return Some(
+                self.looks
+                    .base_gamma
+                    .with(|b| b.borrow().clone())
+                    .unwrap_or_else(crate::domain::look_media::builtin_base_gamma),
+            );
+        }
+        if self.looks.base_gamma.with(|b| b.borrow().is_none()) {
+            self.ensure_catalog().await;
+        }
+        self.looks.base_gamma.with(|b| b.borrow().clone())
+    }
+
     pub(super) async fn ensure_catalog(self) {
         if self.looks.catalog.get().is_some() {
             return;

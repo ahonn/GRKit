@@ -53,7 +53,10 @@ fn snapshot(response: HttpResponse) -> Result<RecipesSnapshot, RecipeError> {
         );
         return Err(recipe_error(response.status(), &body));
     }
-    parse_recipes(&response.body).map_err(|e| RecipeError::Look(LookError::Service(e)))
+    let snapshot =
+        parse_recipes(&response.body).map_err(|e| RecipeError::Look(LookError::Service(e)))?;
+    super::last_body::keep(super::last_body::Kind::Recipes, &response.body);
+    Ok(snapshot)
 }
 
 /// The recipes of the camera.

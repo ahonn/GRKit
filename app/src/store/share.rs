@@ -64,7 +64,11 @@ impl AppState {
         let look = look_id.as_deref().and_then(|id| self.look(id));
         let title = format!("{} · GRKit", self.recipe_name(&item));
         let imported = look_id.as_deref().is_some_and(link::is_imported);
-        self.share_flow(format!("recipe:{id}"), title, look, imported, move |data| {
+        let source = match look {
+            Some(look) if imported => ShareLook::Camera(Box::new(look)),
+            _ => ShareLook::None,
+        };
+        self.share_flow(format!("recipe:{id}"), title, source, move |data| {
             link::recipe_payload(&item.recipe, look_id.as_deref(), data.as_ref())
         });
     }
@@ -76,8 +80,7 @@ impl AppState {
         self.share_flow(
             format!("look:{id}"),
             title,
-            Some(look),
-            true,
+            ShareLook::Camera(Box::new(look)),
             |data| match data {
                 Some(data) => link::look_payload(&data),
                 None => Err("no Look data".into()),
@@ -85,12 +88,11 @@ impl AppState {
         );
     }
 
-    fn share_flow(
+    pub(super) fn share_flow(
         self,
         key: String,
         title: String,
-        look: Option<Look>,
-        imported: bool,
+        look: ShareLook,
         payload: impl FnOnce(Option<SharedLook>) -> Result<Vec<u8>, String> + 'static,
     ) {
         if self.share.sharing.with(Option::is_some) {
@@ -99,12 +101,13 @@ impl AppState {
         self.share.sharing.set(Some(key));
         self.run(async move {
             let result = async {
-                if imported && !self.confirm_share_rights().await {
+                if !matches!(look, ShareLook::None) && !self.confirm_share_rights().await {
                     return Ok(None);
                 }
-                let data = match (&look, imported) {
-                    (Some(look), true) => Some(self.shared_look_data(look).await?),
-                    _ => None,
+                let data = match &look {
+                    ShareLook::Camera(look) => Some(self.shared_look_data(look).await?),
+                    ShareLook::Phone(data) => Some(data.clone()),
+                    ShareLook::None => None,
                 };
                 let payload = payload(data).map_err(ShareError::Service)?;
                 self.api().create_share(payload).await.map(Some)
@@ -113,7 +116,11 @@ impl AppState {
             self.share.sharing.set(None);
             match result {
                 Ok(Some(url)) => {
-                    let image = look.as_ref().and_then(|l| cover_png(&l.shown_cover()));
+                    let image = match &look {
+                        ShareLook::Camera(look) => cover_png(&look.shown_cover()),
+                        ShareLook::Phone(data) => cover_png(&data.cover),
+                        ShareLook::None => None,
+                    };
                     let sheet = ShareSheet {
                         url: url.clone(),
                         title,
@@ -132,7 +139,7 @@ impl AppState {
 
     /// The GRF of an imported Look of the camera, with the cover that draws
     /// its icon.
-    async fn shared_look_data(self, look: &Look) -> Result<SharedLook, ShareError> {
+    pub(super) async fn shared_look_data(self, look: &Look) -> Result<SharedLook, ShareError> {
         let grf = self
             .api()
             .look_content(&look.id, &look.content_hash)
@@ -247,12 +254,17 @@ impl AppState {
     /// What adding the open share takes on the connected camera, or `None`
     /// while the camera, its Looks, or its recipes are not read.
     pub fn share_plan(self) -> Option<Plan> {
-        let shared = self.incoming_share()?;
+        self.plan_for(&self.incoming_share()?)
+    }
+
+    /// What adding `shared` (a share, or an item of the phone) takes on the
+    /// connected camera, or `None` while it is not read.
+    pub fn plan_for(self, shared: &Shared) -> Option<Plan> {
         let family = self.recipe_family()?;
         let looks = self.looks_snapshot()?;
         let recipes = self.recipes_snapshot()?;
         let names = recipes.clone();
-        Some(link::plan(&shared, family, &looks, &recipes, |id| {
+        Some(link::plan(shared, family, &looks, &recipes, |id| {
             names
                 .recipes
                 .iter()
@@ -264,13 +276,31 @@ impl AppState {
 
     /// Add the open share: its Look first, then the recipe.
     pub fn add_share(self) {
-        let Some(Plan::Add { recipe, look }) = self.share_plan() else {
+        let Some(shared) = self.incoming_share() else {
             return;
         };
-        if !self.claim_recipe("share", RecipeAction::Add) {
+        self.add_shared(shared, "share", |app| {
+            app.share.incoming.set(None);
+            app.close_share_page();
+        });
+    }
+
+    /// Add `shared` to the connected camera, its Look first, then the recipe,
+    /// as the work `key` (`recipe_working(key, RecipeAction::Add)`); `done`
+    /// runs once it is added.
+    pub(crate) fn add_shared(
+        self,
+        shared: Shared,
+        key: &str,
+        done: impl FnOnce(AppState) + 'static,
+    ) {
+        let Some(Plan::Add { recipe, look }) = self.plan_for(&shared) else {
+            return;
+        };
+        if !self.claim_recipe(key, RecipeAction::Add) {
             return;
         }
-        let work = ("share".to_owned(), RecipeAction::Add);
+        let work = (key.to_owned(), RecipeAction::Add);
         self.run(async move {
             let restart = !matches!(
                 look,
@@ -312,16 +342,14 @@ impl AppState {
                     RecipeChange::AddRecipe(recipe),
                     move |app| {
                         app.show_toast(toast);
-                        app.share.incoming.set(None);
-                        app.close_share_page();
+                        done(app);
                     },
                     |_| {},
                 ),
                 None => {
                     self.release_recipe(&work);
                     self.show_toast(toast);
-                    self.share.incoming.set(None);
-                    self.close_share_page();
+                    done(self);
                 }
             }
         });
@@ -342,6 +370,14 @@ impl AppState {
             }
         });
     }
+}
+
+/// The imported Look of a share, which travels as data: none, a Look of the
+/// camera (read from it), or one that the phone keeps.
+pub(super) enum ShareLook {
+    None,
+    Camera(Box<Look>),
+    Phone(SharedLook),
 }
 
 /// The tab whose page lists what the share adds.

@@ -354,7 +354,7 @@ impl CameraApi for FakeCamera {
             .collect();
         let catalog = Catalog {
             target: "demo".into(),
-            base_gamma: look_media::demo_base_gamma(),
+            base_gamma: look_media::builtin_base_gamma(),
             looks,
         };
         ready(Ok(("demo".into(), catalog)))
@@ -370,7 +370,7 @@ impl CameraApi for FakeCamera {
         Box::pin(async move {
             let grf = grf?;
             crate::store::off_thread(move || {
-                look_media::preview_table(&grf, &look_media::demo_base_gamma())
+                look_media::preview_table(&grf, &look_media::builtin_base_gamma())
                     .map_err(|error| error.to_string())
             })
             .await
@@ -383,7 +383,7 @@ impl CameraApi for FakeCamera {
         // makes it.
         Box::pin(async move {
             crate::store::off_thread(|| {
-                let base: [u16; 256] = look_media::demo_base_gamma()
+                let base: [u16; 256] = look_media::builtin_base_gamma()
                     .try_into()
                     .map_err(|_| "Expected 256 base gamma values".to_owned())?;
                 Ok(grkit_core::site::standard_linear_preview_lut(&base))

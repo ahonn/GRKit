@@ -52,9 +52,12 @@ pub fn look_page(app: AppState, id: String, on_dismiss: impl Fn() + 'static) -> 
                 return Vec::new();
             }
             let share_id = id.clone();
-            crate::pages::recipe_pages::share_header_item(app, format!("look:{id}"), move || {
-                app.share_look(share_id.clone())
-            })
+            crate::pages::recipe_pages::share_header_item(
+                app,
+                format!("look:{id}"),
+                true,
+                move || app.share_look(share_id.clone()),
+            )
         })
         .header_right(dynamic(move || {
             let id = android_id.clone();
@@ -62,9 +65,12 @@ pub fn look_page(app: AppState, id: String, on_dismiss: impl Fn() + 'static) -> 
                 return None;
             }
             let share_id = id.clone();
-            crate::pages::recipe_pages::share_header_button(app, format!("look:{id}"), move || {
-                app.share_look(share_id.clone())
-            })
+            crate::pages::recipe_pages::share_header_button(
+                app,
+                format!("look:{id}"),
+                true,
+                move || app.share_look(share_id.clone()),
+            )
         }))
         .on_dismiss(on_dismiss)
         .child(dynamic(move || match app.look(&id) {
@@ -116,6 +122,22 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
     if look.stored {
         subtitle = tr("looks.stored_subtitle", &[]);
     }
+    // An imported Look can be kept on the phone (`domain::library`).
+    let custom = crate::domain::share::is_imported(&look.id);
+    let saved = custom && app.phone_item_of_look(&look).is_some();
+    if saved {
+        subtitle = format!("{subtitle} · {}", tr("phone.saved_subtitle", &[]));
+    }
+    let save = (custom && !saved).then(|| {
+        let id = look.id.clone();
+        button(
+            tr("phone.save", &[]),
+            ButtonKind::Tinted,
+            ButtonSize::Large,
+            move || app.save_camera_look(id.clone()),
+        )
+        .loading(app.phone_saving(&format!("phone:look:{}", look.id)))
+    });
 
     let mut header = detail_header(look.name.clone())
         .subtitle(subtitle)
@@ -146,6 +168,7 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
                         .pt(px(24.0))
                         .gap(px(28.0))
                         .child(content)
+                        .child(save)
                         .child(list_section([delete])),
                 ),
             ),
@@ -247,7 +270,7 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
         view()
             .gap(px(28.0))
             .child(apply)
-            .child(list_section(settings).footer(tr("looks.show_note", &[])))
+            .child(list_section(settings))
             .child(to_card)
             .into_element(),
     )
@@ -314,20 +337,38 @@ pub fn confirm_delete(app: AppState, look: Look) {
                 .await;
             return;
         }
-        let body = if look.selected {
+        let mut body = if look.selected {
             tr("looks.delete_active_body", &[])
         } else {
             tr("looks.delete_body", &[])
         };
-        let answer = alert_dialog()
+        let custom = crate::domain::share::is_imported(&look.id);
+        let saved = custom && app.phone_item_of_look(&look).is_some();
+        if saved {
+            body = format!("{body}{}", tr("phone.copy_stays", &[]));
+        } else if custom {
+            body = format!("{body}{}", tr("phone.not_saved", &[]));
+        }
+        let mut dialog = alert_dialog()
             .title(tr("looks.delete_title", &[("name", &look.name)]))
-            .description(body)
-            .cancel("cancel", tr("looks.cancel", &[]))
+            .description(body);
+        if custom && !saved {
+            dialog = dialog.action("save", tr("phone.save_and_delete", &[]));
+        }
+        let answer = dialog
             .destructive("delete", tr("looks.delete_action", &[]))
+            .cancel("cancel", tr("looks.cancel", &[]))
             .show()
             .await;
-        if matches!(answer, Ok(r) if r.action.as_deref() == Some("delete")) {
-            app.delete_look(look.id.clone(), look.selected);
+        match answer.ok().and_then(|r| r.action).as_deref() {
+            Some("delete") => app.delete_look(look.id.clone(), look.selected),
+            Some("save") => {
+                let (id, selected) = (look.id.clone(), look.selected);
+                app.save_camera_look_then(look.id.clone(), move |app| {
+                    app.delete_look(id, selected)
+                });
+            }
+            _ => {}
         }
     });
 }
@@ -658,22 +699,34 @@ fn import_result(app: AppState, draft: ImportDraft) -> impl IntoElement {
         ))
         .child(
             // Over the floating tab bar, as the main button of the Connect page.
-            view().px_4().pb(px(TAB_BAR_CLEARANCE + 20.0)).child(
-                button(
-                    tr(
-                        if sending {
-                            "looks.sending"
-                        } else {
-                            "looks.send"
-                        },
-                        &[],
-                    ),
-                    ButtonKind::Primary,
-                    ButtonSize::Large,
-                    move || app.send_import(),
-                )
-                .enabled(!sending),
-            ),
+            // Without a camera, the Look is kept on the phone.
+            view()
+                .px_4()
+                .pb(px(TAB_BAR_CLEARANCE + 20.0))
+                .child(if app.camera_online() {
+                    button(
+                        tr(
+                            if sending {
+                                "looks.sending"
+                            } else {
+                                "looks.send"
+                            },
+                            &[],
+                        ),
+                        ButtonKind::Primary,
+                        ButtonSize::Large,
+                        move || app.send_import(),
+                    )
+                    .enabled(!sending)
+                } else {
+                    button(
+                        tr("phone.save", &[]),
+                        ButtonKind::Primary,
+                        ButtonSize::Large,
+                        move || app.save_import(),
+                    )
+                    .loading(app.phone_saving("phone:import"))
+                }),
         )
 }
 

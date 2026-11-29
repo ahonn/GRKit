@@ -263,7 +263,7 @@ impl Seed<'_> {
 /// The sample photo as the camera's Standard renders it, read as a picked
 /// photo, and its preview.
 fn sample_photo() -> Option<(Photo, Vec<u8>)> {
-    let base: [u16; 256] = crate::domain::look_media::demo_base_gamma()
+    let base: [u16; 256] = crate::domain::look_media::builtin_base_gamma()
         .try_into()
         .ok()?;
     let table = grkit_core::site::standard_linear_preview_lut(&base);

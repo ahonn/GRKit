@@ -10,9 +10,8 @@ use crate::ui::ty::text;
 use grkit_core::recipes::Look;
 
 use crate::domain::recipes::RecipeItem;
-use crate::pages::looks::{
-    ROW_COVER, ROW_GAP, RowMode, loading_card, no_camera, offline_card, refresh_notice, section,
-};
+use crate::pages::looks::Part;
+use crate::pages::looks::{ROW_COVER, ROW_GAP, RowMode, loading_card, refresh_notice, section};
 use crate::pages::recipe_text::{glow_level, grain_level};
 use crate::store::{AppState, Route, app_store_url};
 use crate::strings::tr;
@@ -26,12 +25,16 @@ use crate::ui::{
 pub fn recipes_root(app: AppState) -> impl IntoElement {
     // Edit shows the checks and the handles; Browse opens and applies.
     let editing = signal(false);
+    // The phone's recipes of other camera lines are one row until opened.
+    let expanded = signal(false);
+    let part = app.recipes_part_signal();
     crate::ui::app_page()
         .page_title(move || tr("recipes.title", &[]), true)
         // Without recipes the page's own button adds the presets: the header
         // stays empty, so that one thing has one way in.
         .header_right_items(move || {
-            if !can_edit(app) {
+            // Sort and Add are for the camera's recipes.
+            if !can_edit(app) || part.get() != Part::Camera {
                 return Vec::new();
             }
             if editing.get() {
@@ -53,7 +56,7 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
             items
         })
         .header_right(dynamic(move || {
-            can_edit(app).then(|| {
+            (can_edit(app) && part.get() == Part::Camera).then(|| {
                 crate::pages::looks::edit_add_buttons(
                     editing,
                     can_edit(app),
@@ -76,7 +79,9 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
                         .pt_4()
                         .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                         .gap(px(ROW_GAP))
-                        .child(dynamic(move || on_camera(app, editing.get()))),
+                        .child(dynamic(move || {
+                            on_camera(app, editing.get(), expanded, part)
+                        })),
                 ),
         )
 }
@@ -93,12 +98,33 @@ fn can_edit(app: AppState) -> bool {
             .is_some_and(|s| !s.recipes.is_empty())
 }
 
-fn on_camera(app: AppState, editing: bool) -> AnyElement {
+fn on_camera(
+    app: AppState,
+    editing: bool,
+    expanded: Signal<bool>,
+    part: Signal<Part>,
+) -> AnyElement {
     if !app.camera_online() {
-        if let Some(snapshot) = app.offline_recipes() {
-            return offline_recipes(app, snapshot).into_element();
-        }
-        return no_camera(app, "recipes.no_camera_body").into_element();
+        return crate::pages::phone::offline_recipes(app, expanded);
+    }
+    let control = (!editing).then(|| {
+        crate::pages::looks::part_control(
+            part,
+            &[
+                (Part::Camera, "phone.part_camera"),
+                (Part::Phone, "phone.part_phone"),
+            ],
+        )
+    });
+    if part.get() == Part::Phone {
+        let sections = crate::pages::phone::phone_recipe_sections(app, expanded);
+        let none = sections.is_empty();
+        return view()
+            .gap(px(ROW_GAP))
+            .child(control)
+            .children(sections)
+            .child(none.then(|| crate::pages::looks::part_empty(tr("phone.recipes_none", &[]))))
+            .into_element();
     }
     let Some(snapshot) = app.recipes_snapshot() else {
         if app.recipes_error().is_some() {
@@ -109,11 +135,15 @@ fn on_camera(app: AppState, editing: bool) -> AnyElement {
         return loading_card(tr("recipes.loading", &[])).into_element();
     };
     if snapshot.recipes.is_empty() && snapshot.unreadable == 0 {
-        return empty_state(glyph::RECIPE, tr("recipes.empty_title", &[]))
-            .body(tr("recipes.empty_body", &[]))
-            .action(tr("recipes.add_title", &[]), move || {
-                app.open_recipe_presets()
-            })
+        return view()
+            .child(control)
+            .child(
+                empty_state(glyph::RECIPE, tr("recipes.empty_title", &[]))
+                    .body(tr("recipes.empty_body", &[]))
+                    .action(tr("recipes.add_title", &[]), move || {
+                        app.open_recipe_presets()
+                    }),
+            )
             .into_element();
     }
     let editable = app.recipe_busy().is_none();
@@ -151,6 +181,7 @@ fn on_camera(app: AppState, editing: bool) -> AnyElement {
                 refresh_notice(app.recipes_loading(), move || app.refresh_recipes()).into_element()
             })
         }))
+        .child(control)
         .child(look_off_notice(app, &snapshot))
         .child(section(
             tr("recipes.menu", &[]),
@@ -219,25 +250,9 @@ fn newer_app_row(count: usize) -> impl IntoElement {
 
 /// The recipes as the phone last read them, while no camera is connected:
 /// read-only, with a way to connect.
-fn offline_recipes(
-    app: AppState,
-    snapshot: crate::domain::recipes::RecipesSnapshot,
-) -> impl IntoElement {
-    let (on, off): (Vec<RecipeItem>, Vec<RecipeItem>) =
-        snapshot.recipes.into_iter().partition(|r| r.enabled);
-    let rows = |items: Vec<RecipeItem>| {
-        list_section(
-            items
-                .into_iter()
-                .map(|item| recipe_row(app, item, RowMode::ReadOnly, false)),
-        )
-    };
-    let has_off = !off.is_empty();
-    view()
-        .gap(px(ROW_GAP))
-        .child(offline_card(app))
-        .child(section(tr("recipes.menu", &[]), || false, rows(on), None))
-        .child(has_off.then(|| section(tr("recipes.off", &[]), || false, rows(off), None)))
+/// A recipe of the saved camera's snapshot, read-only.
+pub(crate) fn read_only_row(app: AppState, item: RecipeItem) -> ListRow {
+    recipe_row(app, item, RowMode::ReadOnly, false)
 }
 
 /// The tile of a recipe: the cover of its Film Look, else the camera's icon
@@ -311,19 +326,29 @@ pub fn recipe_summary(app: AppState, item: &RecipeItem) -> String {
             &[],
         );
     }
-    let mut parts = vec![match &item.recipe.look {
+    summary_of(app, &item.recipe, item.effect_name.clone())
+}
+
+/// The summary of `recipe` whose GRKit Look is named `look_name`: its Look,
+/// Grain, and Halation.
+pub(crate) fn summary_of(
+    app: AppState,
+    recipe: &grkit_core::recipes::Recipe,
+    look_name: Option<String>,
+) -> String {
+    let mut parts = vec![match &recipe.look {
         Look::Native(native) => crate::store::native_type_name(native.image_type),
-        Look::Effect { .. } => item.effect_name.clone().unwrap_or_default(),
+        Look::Effect { .. } => look_name.unwrap_or_default(),
         _ => tr("recipes.look_kept", &[]),
     }];
-    if let Some(grain) = item.recipe.grain.filter(|g| g.level > 0) {
+    if let Some(grain) = recipe.grain.filter(|g| g.level > 0) {
         parts.push(format!(
             "{} {}",
             tr("recipes.grain", &[]),
             grain_level(grain.level)
         ));
     }
-    if let Some(glow) = item.recipe.glow.filter(|g| g.halation > 0) {
+    if let Some(glow) = recipe.glow.filter(|g| g.halation > 0) {
         parts.push(format!(
             "{} {}",
             tr("recipes.halation", &[]),
@@ -424,16 +449,32 @@ fn edit_row(
 }
 
 pub fn confirm_delete_recipe(app: AppState, id: u32, name: String) {
+    let saved = app
+        .recipe(id)
+        .is_some_and(|item| app.phone_item_of_recipe(&item).is_some());
     spawn(async move {
-        let answer = alert_dialog()
+        let body = tr("recipes.delete_body", &[]);
+        let body = if saved {
+            format!("{body}{}", tr("phone.copy_stays", &[]))
+        } else {
+            format!("{body}{}", tr("phone.not_saved", &[]))
+        };
+        let mut dialog = alert_dialog()
             .title(tr("recipes.delete_title", &[("name", &name)]))
-            .description(tr("recipes.delete_body", &[]))
-            .cancel("cancel", tr("looks.cancel", &[]))
+            .description(body);
+        if !saved {
+            // Kept on the phone first, so it can come back to a camera.
+            dialog = dialog.action("save", tr("phone.save_and_delete", &[]));
+        }
+        let answer = dialog
             .destructive("delete", tr("looks.delete_action", &[]))
+            .cancel("cancel", tr("looks.cancel", &[]))
             .show()
             .await;
-        if answer.ok().and_then(|a| a.action).as_deref() == Some("delete") {
-            app.delete_recipe(id);
+        match answer.ok().and_then(|a| a.action).as_deref() {
+            Some("delete") => app.delete_recipe(id),
+            Some("save") => app.save_camera_recipe_then(id, move |app| app.delete_recipe(id)),
+            _ => {}
         }
     });
 }

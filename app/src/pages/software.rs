@@ -144,7 +144,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
             },
             checking,
             None,
-            failed.then(|| tr("software.check_failed_body", &[])),
+            failed.then(|| tr("update.download_body", &[])),
             // A check under way shows its spinner in the card.
             (!checking).then(|| {
                 link_button(
@@ -176,7 +176,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                     )
                     .into_element(),
                 ),
-                Some(tr("software.check_failed_body", &[])),
+                Some(tr("update.download_body", &[])),
                 None,
             ),
             ReleaseProblem::FirmwareTooOld { required } => (
@@ -504,7 +504,7 @@ fn pending_card(app: AppState, pending: Pending) -> impl IntoElement {
             Pending::Waiting => "cam.update_waiting_sub",
             Pending::Ready => "cam.update_ready_sub",
             Pending::Restarting => "restart.running_title",
-            Pending::Manual => "software.restart_manual",
+            Pending::Manual => "restart.manual_body",
         },
         &[],
     );

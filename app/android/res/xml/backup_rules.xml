@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: only the Film Looks and recipes kept on the phone
+     (domain::library), not the saved cameras, snapshots, or caches. -->
+<full-backup-content>
+    <include domain="file" path="nsh/studio.techflow.grkit/library-v1/" />
+</full-backup-content>

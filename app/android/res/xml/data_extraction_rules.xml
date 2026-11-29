@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer: only the Film Looks and recipes kept on the phone
+     (domain::library), to the cloud and to a new phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="nsh/studio.techflow.grkit/library-v1/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="nsh/studio.techflow.grkit/library-v1/" />
+    </device-transfer>
+</data-extraction-rules>

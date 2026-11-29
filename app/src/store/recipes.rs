@@ -85,6 +85,15 @@ impl AppState {
             .flatten()
     }
 
+    /// The recipes of the saved camera `camera` as the phone saved them, at
+    /// start (`AppState::load_phone`).
+    pub(super) fn restore_offline_recipes(self, camera: String, snapshot: RecipesSnapshot) {
+        if self.recipes.snapshot.with(Option::is_none) {
+            self.recipes.snapshot.set(Some(snapshot));
+            self.recipes.owner.set(Some(camera));
+        }
+    }
+
     pub fn recipes_error(self) -> Option<RecipeError> {
         self.recipes.error.get()
     }
@@ -206,6 +215,7 @@ impl AppState {
                         .owner
                         .set(self.remembered().map(|c| c.peripheral_id));
                     self.recipes.error.set(None);
+                    self.save_snapshot(crate::camera_api::last_body::Kind::Recipes);
                 }
                 Err(error) => {
                     log::warn!("Could not read recipes: {error:?}");

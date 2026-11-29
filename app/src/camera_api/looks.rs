@@ -79,7 +79,9 @@ pub async fn list() -> Result<LooksSnapshot, LookError> {
         );
         return Err(failure(&response));
     }
-    parse_looks(&response.body).map_err(LookError::Service)
+    let snapshot = parse_looks(&response.body).map_err(LookError::Service)?;
+    super::last_body::keep(super::last_body::Kind::Looks, &response.body);
+    Ok(snapshot)
 }
 
 fn cache_dir() -> Option<PathBuf> {

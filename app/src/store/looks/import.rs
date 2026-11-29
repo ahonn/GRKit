@@ -13,7 +13,6 @@ use crate::domain::{
     valid_name,
 };
 use crate::store::{AppState, Route, Tab};
-use crate::strings::tr;
 
 /// A Look being made from a file on the phone. The file converts again
 /// whenever its LUT input changes; the result shows after Import.
@@ -138,11 +137,11 @@ impl AppState {
         };
         self.root.run(|| {
             spawn(async move {
-                if self.looks.base_gamma.with(|b| b.borrow().is_none()) {
-                    self.ensure_catalog().await;
-                }
-                let Some(base_gamma) = self.looks.base_gamma.with(|b| b.borrow().clone()) else {
-                    self.fail_draft(LookError::ImportFailed(tr("looks.catalog_offline", &[])));
+                let Some(base_gamma) = self.base_gamma().await else {
+                    self.fail_draft(LookError::ImportFailed(crate::strings::tr(
+                        "looks.catalog_offline",
+                        &[],
+                    )));
                     return;
                 };
                 let input = draft.input;
@@ -299,6 +298,30 @@ impl AppState {
                 }
             },
         );
+    }
+
+    /// Keep the converted Look on the phone (Import LUT without a camera,
+    /// or Save to Phone on the import page).
+    pub fn save_import(self) {
+        let Some(draft) = self.looks.draft.get() else {
+            return;
+        };
+        let Some(grf) = self.looks.draft_grf.with(|g| g.borrow().clone()) else {
+            return;
+        };
+        let name = draft.name.trim().to_owned();
+        if !valid_name(&name) {
+            self.alert_look_error(LookError::InvalidName);
+            return;
+        }
+        let Some(cover) = self.import_cover() else {
+            return;
+        };
+        let Ok(grf) = look_media::relabel(&grf, &draft.id, &name, &cover) else {
+            self.alert_look_error(LookError::InvalidName);
+            return;
+        };
+        self.save_import_to_phone(grkit_core::share::SharedLook { grf, cover }, name);
     }
 
     pub fn discard_import(self) {

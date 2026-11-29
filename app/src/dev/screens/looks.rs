@@ -115,10 +115,10 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.push(Route::LookImport);
         },
     },
-    // L10 — The Looks tab without a camera: the home page shows.
+    // L10 — The Looks tab without a camera and with nothing kept.
     DemoScreen {
         id: "L10",
-        key_text: "Add Your Camera",
+        key_text: "No Film Looks on This Phone",
         alert: false,
         seed: |seed| {
             let app = seed.app;

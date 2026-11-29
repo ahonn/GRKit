@@ -1,7 +1,7 @@
 //! A page with nothing to list: not connected, nothing on the camera yet,
-//! or a list that could not be read. A faint symbol, a title, a note and at
-//! most one button, in the middle of the space between the bars, on the
-//! page's background and not on a card.
+//! or a list that could not be read. A faint symbol, a title, a note and
+//! its buttons, one above the other, in the middle of the space between the
+//! bars, on the page's background and not on a card.
 
 use nsh_base::theme;
 use nsh_core::element::ImageSrc;
@@ -29,7 +29,7 @@ pub struct EmptyState {
     icon: &'static str,
     title: String,
     body: Option<String>,
-    action: Option<(String, Box<dyn Fn()>)>,
+    actions: Vec<(String, Box<dyn Fn()>)>,
 }
 
 /// An empty page titled `title` under `icon`, one of [`crate::ui::glyph`].
@@ -38,7 +38,7 @@ pub fn empty_state(icon: &'static str, title: impl Into<String>) -> EmptyState {
         icon,
         title: title.into(),
         body: None,
-        action: None,
+        actions: Vec::new(),
     }
 }
 
@@ -49,9 +49,9 @@ impl EmptyState {
         self
     }
 
-    /// The one button under the note.
+    /// A button under the note; each next one under the last.
     pub fn action(mut self, title: impl Into<String>, on_press: impl Fn() + 'static) -> Self {
-        self.action = Some((title.into(), Box::new(on_press)));
+        self.actions.push((title.into(), Box::new(on_press)));
         self
     }
 }
@@ -68,7 +68,7 @@ impl IntoElement for EmptyState {
             icon,
             title,
             body,
-            action,
+            actions,
         } = self;
         let markup = format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{icon}</svg>"#
@@ -102,8 +102,12 @@ impl IntoElement for EmptyState {
                             .text_center()
                             .text_color(move || token("list-secondary"))
                     }))
-                    .child(action.map(|(title, on_press)| {
-                        view().mt(px(8.0)).child(capsule(title, on_press))
+                    .child((!actions.is_empty()).then(|| {
+                        let mut buttons = view().mt(px(8.0)).gap(px(12.0)).items_center();
+                        for (title, on_press) in actions {
+                            buttons = buttons.child(capsule(title, on_press));
+                        }
+                        buttons
                     })),
             )
             .into_element()

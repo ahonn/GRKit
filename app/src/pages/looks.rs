@@ -14,27 +14,65 @@ use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::{
     ButtonKind, ButtonSize, CaptionTone, RowGestures, SECTION_RADIUS, button, check_circle,
-    cover_cell, cover_grid, cover_grid_of, cover_thumb, drag_handle, empty_state, glyph,
-    header_buttons, header_icon, header_text, list, list_row, list_section, notice_card,
-    quiet_spinner, reorder_list, token,
+    cover_cell, cover_grid, cover_thumb, drag_handle, empty_state, glyph, header_buttons,
+    header_icon, header_text, list, list_row, list_section, notice_card, quiet_spinner,
+    reorder_list, token,
 };
 
 const PLUS: &str = "M12 5v14M5 12h14";
 /// Up and down arrows: sort.
 const SORT: &str = "M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4";
 pub const ROW_GAP: f32 = 18.0;
-/// The Looks on the card only show as covers alone, smaller than the
-/// sample photos of the camera's Looks.
-const STORED_COLUMNS: u16 = 4;
+
+pub(crate) use crate::store::Part;
+
+/// The segmented control over a tab's parts: each part is one press away,
+/// and none waits at the bottom of a long list.
+pub(crate) fn part_control(part: Signal<Part>, parts: &[(Part, &'static str)]) -> AnyElement {
+    let chosen = part.get();
+    crate::ui::system_segmented(
+        parts
+            .iter()
+            .map(|&(value, key)| -> crate::ui::Segment {
+                (
+                    tr(key, &[]),
+                    chosen == value,
+                    Box::new(move || part.set(value)),
+                )
+            })
+            .collect(),
+    )
+}
+
+/// A part with nothing in it: a short note.
+pub(crate) fn part_empty(note: String) -> AnyElement {
+    crate::ui::list_note(note).into_element()
+}
 
 pub fn looks_root(app: AppState) -> impl IntoElement {
     // Edit shows the checks and the handles; Browse opens and applies.
     let editing = signal(false);
+    let part = app.looks_part_signal();
     crate::ui::app_page()
         .page_title(move || tr("looks.title", &[]), true)
-        .header_right_items(move || native_header(app, editing))
+        .header_right_items(move || {
+            // Sort and Add are for the camera's Looks.
+            if app.camera_online() && part.get() != Part::Camera {
+                return Vec::new();
+            }
+            native_header(app, editing)
+        })
         .header_right(dynamic(move || {
-            can_add(app).then(|| {
+            if !app.camera_online() {
+                // Without a camera, + imports a LUT to the phone.
+                return Some(edit_add_buttons(
+                    editing,
+                    false,
+                    tr("phone.import", &[]),
+                    move || app.set_sheet(Some(crate::store::Sheet::ImportLook)),
+                ));
+            }
+            (can_add(app) && part.get() == Part::Camera).then(|| {
                 edit_add_buttons(
                     editing,
                     can_edit(app),
@@ -43,7 +81,7 @@ pub fn looks_root(app: AppState) -> impl IntoElement {
                 )
             })
         }))
-        .child(looks_content(app, editing))
+        .child(looks_content(app, editing, part))
 }
 
 /// Add opens with a camera whose Looks the phone read.
@@ -59,6 +97,14 @@ fn can_edit(app: AppState) -> bool {
 /// Edit (or Done) and Add in the system bar (iOS), listed from the
 /// trailing edge.
 fn native_header(app: AppState, editing: Signal<bool>) -> Vec<HeaderItem> {
+    if !app.camera_online() {
+        return vec![
+            HeaderItem::symbol("plus")
+                .key("add")
+                .label(tr("phone.import", &[]))
+                .on_press(move || app.set_sheet(Some(crate::store::Sheet::ImportLook))),
+        ];
+    }
     if !can_add(app) {
         return Vec::new();
     }
@@ -115,7 +161,7 @@ pub(crate) fn edit_add_buttons(
 
 /// The scroll view stays while the Looks change: only its content follows
 /// them, so a change does not move the list back to the top.
-fn looks_content(app: AppState, editing: Signal<bool>) -> impl IntoElement {
+fn looks_content(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> impl IntoElement {
     crate::pages::page_scroll()
         .refresh(Some(crate::store::page_refresh::LOOKS.to_owned()))
         .top_of(Some(crate::store::Tab::Looks.key().to_owned()))
@@ -127,16 +173,13 @@ fn looks_content(app: AppState, editing: Signal<bool>) -> impl IntoElement {
                 .pt_4()
                 .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                 .gap(px(ROW_GAP))
-                .child(dynamic(move || on_camera(app, editing.get()))),
+                .child(dynamic(move || on_camera(app, editing.get(), part))),
         )
 }
 
-fn on_camera(app: AppState, editing: bool) -> AnyElement {
+fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
     if !app.camera_online() {
-        return match app.offline_looks() {
-            Some(snapshot) => offline_looks(app, snapshot).into_element(),
-            None => no_camera(app, "looks.no_camera_body").into_element(),
-        };
+        return crate::pages::phone::offline_looks(app);
     }
     let Some(snapshot) = app.looks_snapshot() else {
         if app.looks_error().is_some() {
@@ -154,6 +197,53 @@ fn on_camera(app: AppState, editing: bool) -> AnyElement {
         RowMode::Browse
     };
     let pending = snapshot.looks.iter().any(|look| look.pending.is_some());
+    // The card part shows for a camera that keeps Looks on the card only.
+    let has_card = snapshot.max_camera.is_some();
+    let mut chosen = part.get();
+    if chosen == Part::Card && !has_card {
+        chosen = Part::Camera;
+    }
+    let mut parts = vec![(Part::Camera, "phone.part_camera")];
+    if has_card {
+        parts.push((Part::Card, "phone.part_card"));
+    }
+    parts.push((Part::Phone, "phone.part_phone"));
+    let control = (mode != RowMode::Edit).then(|| part_control(part, &parts));
+    let notices = view()
+        .gap(px(ROW_GAP))
+        .child(dynamic(move || {
+            app.looks_error().map(|_| {
+                refresh_notice(app.looks_refreshing(), move || app.refresh_looks()).into_element()
+            })
+        }))
+        .child(blocked.then(|| banner(tr("looks.pending_title", &[]), "looks.error.pending_body")))
+        .child(pending.then(|| restart_banner(app, &snapshot.looks, editable)));
+    match chosen {
+        Part::Card => {
+            return view()
+                .gap(px(ROW_GAP))
+                .child(control)
+                .child(notices)
+                .child(
+                    stored_section(app, snapshot.stored, mode)
+                        .map(IntoElement::into_element)
+                        .unwrap_or_else(|| part_empty(tr("phone.card_empty", &[]))),
+                )
+                .into_element();
+        }
+        Part::Phone => {
+            return view()
+                .gap(px(ROW_GAP))
+                .child(control)
+                .child(notices)
+                .child(
+                    crate::pages::phone::phone_looks_section(app)
+                        .unwrap_or_else(|| part_empty(tr("phone.looks_none", &[]))),
+                )
+                .into_element();
+        }
+        Part::Camera => {}
+    }
     let (shown, hidden): (Vec<Look>, Vec<Look>) = snapshot
         .looks
         .iter()
@@ -166,13 +256,8 @@ fn on_camera(app: AppState, editing: bool) -> AnyElement {
     };
     view()
         .gap(px(ROW_GAP))
-        .child(dynamic(move || {
-            app.looks_error().map(|_| {
-                refresh_notice(app.looks_refreshing(), move || app.refresh_looks()).into_element()
-            })
-        }))
-        .child(blocked.then(|| banner(tr("looks.pending_title", &[]), "looks.error.pending_body")))
-        .child(pending.then(|| restart_banner(app, &snapshot.looks, editable)))
+        .child(control)
+        .child(notices)
         .child(section_counted(
             tr("looks.menu", &[]),
             camera_count(&snapshot),
@@ -212,11 +297,6 @@ fn on_camera(app: AppState, editing: bool) -> AnyElement {
                 (mode == RowMode::Edit).then(|| tr("looks.off_edit_note", &[])),
             )
         }))
-        .child(
-            (mode != RowMode::Edit)
-                .then(|| stored_section(app, snapshot.stored, mode))
-                .flatten(),
-        )
         .into_element()
 }
 
@@ -247,13 +327,16 @@ pub(crate) struct Count {
     pub alert: bool,
 }
 
-/// The Looks on the card only, as covers alone, four in a row.
+/// The Looks on the card only, with their sample photos as the camera's
+/// Looks. A preview reads the Look's file, one at a time
+/// (`AppState::look_preview`); the cover shows until it is ready.
 fn stored_section(app: AppState, looks: Vec<Look>, mode: RowMode) -> Option<impl IntoElement> {
     if looks.is_empty() {
         return None;
     }
     let cells = looks.into_iter().map(|look| {
         let cell = cover_cell(look.shown_cover(), look.name.clone())
+            .photo(app.look_preview(&look.id).map(ImageSrc::from))
             .test_id(format!("stored:{}", look.id));
         if mode == RowMode::Browse {
             let id = look.id.clone();
@@ -262,41 +345,13 @@ fn stored_section(app: AppState, looks: Vec<Look>, mode: RowMode) -> Option<impl
             cell
         }
     });
+    // The Card segment names it.
     Some(section(
-        tr("looks.stored_section", &[]),
+        String::new(),
         || false,
-        cover_grid_of(STORED_COLUMNS, cells),
+        cover_grid(cells),
         Some(tr("looks.stored_note", &[])),
     ))
-}
-
-/// The Looks as the phone last read them, while no camera is connected:
-/// read-only, with a way to connect.
-fn offline_looks(app: AppState, snapshot: crate::domain::LooksSnapshot) -> impl IntoElement {
-    let count = camera_count(&snapshot);
-    let stored = snapshot.stored;
-    let (shown, hidden): (Vec<Look>, Vec<Look>) =
-        snapshot.looks.into_iter().partition(|look| look.enabled);
-    let has_hidden = !hidden.is_empty();
-    view()
-        .gap(px(ROW_GAP))
-        .child(offline_card(app))
-        .child(section_counted(
-            tr("looks.menu", &[]),
-            count,
-            || false,
-            look_grid(app, shown, RowMode::ReadOnly),
-            None,
-        ))
-        .child(has_hidden.then(|| {
-            section(
-                tr("looks.off_section", &[]),
-                || false,
-                look_grid(app, hidden, RowMode::ReadOnly),
-                None,
-            )
-        }))
-        .child(stored_section(app, stored, RowMode::ReadOnly))
 }
 
 /// Not connected, and the list below is the last one read: Connect.
@@ -369,9 +424,11 @@ pub(crate) fn section_counted(
             .line_height(px(18.0))
             .text_color(move || token("list-secondary"))
     };
+    // A part of a segmented tab needs no title: the segment names it.
+    let titled = !title.is_empty() || count.is_some();
     view()
         .gap_2()
-        .child(
+        .child(titled.then(|| {
             view()
                 .flex_row()
                 .items_center()
@@ -383,15 +440,15 @@ pub(crate) fn section_counted(
                 .child(count.map(|count| {
                     let alert = count.alert;
                     words(count.words).when(alert, |words| words.text_color(move || token("tint")))
-                })),
-        )
+                }))
+        }))
         .child(content)
         .child(note.map(|note| words(note).px_4()))
 }
 
 /// The Looks of a group as covers. Browse opens a Look when it is
 /// pressed; ReadOnly only shows them.
-fn look_grid(app: AppState, looks: Vec<Look>, mode: RowMode) -> AnyElement {
+pub(crate) fn look_grid(app: AppState, looks: Vec<Look>, mode: RowMode) -> AnyElement {
     let cells = looks.into_iter().map(|look| {
         let mut cell = cover_cell(look.shown_cover(), look.name.clone())
             .photo(app.look_preview(&look.id).map(ImageSrc::from))

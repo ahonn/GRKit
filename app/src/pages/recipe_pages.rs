@@ -1,6 +1,8 @@
 //! The page of one recipe and the presets of the site.
 //! The settings of a recipe show read-only: the camera saves recipes.
 
+use std::rc::Rc;
+
 use nsh_core::prelude::*;
 
 use crate::ui::ty::text;
@@ -25,7 +27,7 @@ use crate::ui::{
 /// A page's scroll view around `content`. The scroll view stays while the
 /// data changes: only the content follows it, so a change does not move
 /// the page back to the top. `content` draws its own top and sides.
-fn page_body<E: IntoElements>(content: impl Fn() -> E + 'static) -> impl IntoElement {
+pub(crate) fn page_body<E: IntoElements>(content: impl Fn() -> E + 'static) -> impl IntoElement {
     crate::pages::page_scroll()
         .flex_1()
         .bg(move || token("list-background"))
@@ -37,7 +39,7 @@ fn page_body<E: IntoElements>(content: impl Fn() -> E + 'static) -> impl IntoEle
 }
 
 /// The part of a page under its top, with the margins of a list.
-fn page_rest() -> View {
+pub(crate) fn page_rest() -> View {
     view().px_4().pt(px(24.0)).gap(px(24.0))
 }
 
@@ -132,7 +134,7 @@ fn module_icon(app: AppState, id: &str, name: &str) -> AnyElement {
 /// The top of a recipe or preset page: its tile, name, the line under it
 /// and, for the current recipe, Current. No sample photo: the page of its
 /// Film Look shows that, and the settings come first here.
-fn page_top(tile: AnyElement, name: String, sub: String, current: bool) -> AnyElement {
+pub(crate) fn page_top(tile: AnyElement, name: String, sub: String, current: bool) -> AnyElement {
     view()
         .px_4()
         .pt_4()
@@ -235,10 +237,10 @@ pub fn recipe_page(app: AppState, id: u32, on_dismiss: impl Fn() + 'static) -> i
     // The page shows the name under the tile, so the bar has no title.
     crate::ui::photo_page(|| false)
         .header_right_items(move || {
-            share_header_item(app, key.clone(), move || app.share_recipe(id))
+            share_header_item(app, key.clone(), true, move || app.share_recipe(id))
         })
         .header_right(dynamic(move || {
-            share_header_button(app, android_key.clone(), move || app.share_recipe(id))
+            share_header_button(app, android_key.clone(), true, move || app.share_recipe(id))
         }))
         .on_dismiss(on_dismiss)
         .child(page_body(move || {
@@ -268,7 +270,23 @@ fn recipe_content(app: AppState, item: RecipeItem) -> impl IntoElement {
     } else {
         recipe_summary(app, &item)
     };
+    // The recipe can be kept on the phone (`domain::library`).
+    let saved = app.phone_item_of_recipe(&item).is_some();
+    let sub = if saved {
+        format!("{sub} · {}", tr("phone.saved_subtitle", &[]))
+    } else {
+        sub
+    };
     let id = item.id;
+    let save = (!saved).then(|| {
+        button(
+            tr("phone.save", &[]),
+            ButtonKind::Tinted,
+            ButtonSize::Large,
+            move || app.save_camera_recipe(id),
+        )
+        .loading(app.phone_saving(&format!("phone:recipe:{id}")))
+    });
     let (enabled, hidden) = (item.enabled, item.recipe.hidden);
     let open_look = recipe_look(app, &item).map(|look| look.id);
     let settings = settings_view(
@@ -326,6 +344,7 @@ fn recipe_content(app: AppState, item: RecipeItem) -> impl IntoElement {
         ))
         .child(
             rest.child(shown)
+                .child(save)
                 .child(list_section([list_row(tr("recipes.delete", &[]))
                     .destructive()
                     .busy(deleting)
@@ -434,10 +453,6 @@ fn presets_content(app: AppState, filter: Signal<Filter>) -> impl IntoElement {
         })
         .collect(),
     );
-    let model = app
-        .status()
-        .map(|s| s.camera.model.display_name().to_owned())
-        .unwrap_or_default();
     let all = app.recipe_presets();
     let none = all.is_empty();
     let presets: Vec<PresetItem> = all
@@ -482,10 +497,6 @@ fn presets_content(app: AppState, filter: Signal<Filter>) -> impl IntoElement {
             "share.from_link_recipe_sub",
         ))
         .child(chips)
-        .child(crate::ui::list_note(tr(
-            "recipes.presets_note",
-            &[("model", &model)],
-        )))
         .child(state)
         .child(has_presets.then(|| list_section(rows)))
 }
@@ -534,7 +545,7 @@ fn missing_look(app: AppState, preset: &PresetItem) -> Option<String> {
 }
 
 /// A readable name from a Look ID, while the catalog is not loaded.
-fn look_title(id: &str) -> String {
+pub(crate) fn look_title(id: &str) -> String {
     id.trim_end_matches("-v1")
         .split('-')
         .map(|word| {
@@ -678,16 +689,48 @@ pub fn shared_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoE
 }
 
 fn shared_content(app: AppState, shared: Shared) -> AnyElement {
-    let plan = app.share_plan();
-    let adding = app.recipe_working("share", RecipeAction::Add);
+    let actions = Actions {
+        plan: app.share_plan(),
+        adding: app.recipe_working("share", RecipeAction::Add),
+        add: Rc::new(move || app.add_share()),
+        connect: Rc::new(move || app.connect_for_share()),
+        save: Some((
+            app.phone_saving("phone:share"),
+            Rc::new(move || app.save_share_to_phone()),
+        )),
+    };
+    shared_view(app, shared, actions, None)
+}
+
+/// A share or an item of the phone: its recipe or Look, and what adding it
+/// to the connected camera takes. `sub` replaces the line under the name.
+pub(crate) fn shared_view(
+    app: AppState,
+    shared: Shared,
+    actions: Actions,
+    sub: Option<String>,
+) -> AnyElement {
     match shared {
         Shared::Recipe {
             recipe,
             look_id,
             look,
-        } => shared_recipe(app, recipe, look_id, look, plan, adding),
-        Shared::Look(look) => shared_look(app, look, plan, adding),
+        } => shared_recipe(app, recipe, look_id, look, actions, sub),
+        Shared::Look(look) => shared_look(app, look, actions, sub),
     }
+}
+
+/// What the buttons of a share page do.
+pub(crate) struct Actions {
+    /// What adding takes on the connected camera, or `None` while it is not
+    /// read or without a camera.
+    pub plan: Option<Plan>,
+    pub adding: bool,
+    pub add: Rc<dyn Fn()>,
+    pub connect: Rc<dyn Fn()>,
+    /// Save to Phone, and whether it is under way; `None` for an item that
+    /// the phone keeps.
+    pub save: Option<(bool, Rc<dyn Fn()>)>,
 }
 
 /// The name of the GRKit Look `id` of a share: its data, the camera, the
@@ -739,7 +782,7 @@ fn shared_tile(
     }
 }
 
-fn line_name(family: Family) -> String {
+pub(crate) fn line_name(family: Family) -> String {
     tr(
         match family {
             Family::Gr3 => "share.line.gr3",
@@ -762,31 +805,59 @@ fn unlock_firmware(id: &str) -> Firmware {
 /// The action and notes of a share for the connected camera.
 fn share_actions(
     app: AppState,
-    plan: Option<Plan>,
-    adding: bool,
+    actions: Actions,
     look_name: &str,
     add_label: String,
 ) -> Vec<AnyElement> {
+    let Actions {
+        plan,
+        adding,
+        add,
+        connect,
+        save,
+    } = actions;
     let note = |text: String| notice_card(text).into_element();
     let add = move |label: String| {
-        button(label, ButtonKind::Primary, ButtonSize::Large, move || {
-            app.add_share()
+        let add = add.clone();
+        button(label, ButtonKind::Primary, ButtonSize::Large, move || add())
+            .enabled(adding || app.recipe_busy().is_none())
+            .loading(adding)
+            .into_element()
+    };
+    let save_button = |kind: ButtonKind| {
+        save.clone().map(|(saving, on_save)| {
+            button(tr("phone.save", &[]), kind, ButtonSize::Large, move || {
+                on_save()
+            })
+            .loading(saving)
+            .into_element()
         })
-        .enabled(adding || app.recipe_busy().is_none())
-        .loading(adding)
+    };
+    let connect_button = |kind: ButtonKind| {
+        let connect = connect.clone();
+        button(
+            tr("share.connect", &[]),
+            kind,
+            ButtonSize::Large,
+            move || connect(),
+        )
         .into_element()
     };
-    match plan {
-        None if !app.camera_online() => vec![
-            button(
-                tr("share.connect", &[]),
-                ButtonKind::Primary,
-                ButtonSize::Large,
-                move || app.connect_for_share(),
-            )
-            .into_element(),
-            note(tr("share.connect_note", &[])),
-        ],
+    let mut parts = match plan {
+        // Without a camera, a share is kept on the phone first.
+        None if !app.camera_online() => match save_button(ButtonKind::Primary) {
+            Some(save) => {
+                return vec![
+                    save,
+                    connect_button(ButtonKind::Tinted),
+                    note(tr("phone.save_note", &[])),
+                ];
+            }
+            None => vec![
+                connect_button(ButtonKind::Primary),
+                note(tr("share.connect_note", &[])),
+            ],
+        },
         None => vec![quiet_spinner(24.0)],
         Some(Plan::OtherFamily(line)) => {
             let have = app.recipe_family().map(line_name).unwrap_or_default();
@@ -799,9 +870,10 @@ fn share_actions(
         Some(Plan::HaveLook(_)) => vec![note(tr("share.have_look", &[]))],
         Some(Plan::Add { look, .. }) => {
             let mut parts = vec![add(add_label)];
+            parts.extend(save_button(ButtonKind::Tinted));
             match look {
                 LookStep::Catalog(_) | LookStep::Put { .. } => {
-                    parts.push(note(tr("share.adds_look", &[("look", look_name)])))
+                    parts.push(note(tr("recipes.adds_look_note", &[("look", look_name)])))
                 }
                 LookStep::Stored(_) => {
                     parts.push(note(tr("share.look_stored", &[("look", look_name)])))
@@ -821,9 +893,12 @@ fn share_actions(
                 }
                 LookStep::None => {}
             }
-            parts
+            return parts;
         }
-    }
+    };
+    // A share that the camera cannot take can still be kept.
+    parts.extend(save_button(ButtonKind::Tinted));
+    parts
 }
 
 fn shared_recipe(
@@ -831,8 +906,8 @@ fn shared_recipe(
     recipe: grkit_core::recipes::Recipe,
     look_id: Option<String>,
     data: Option<SharedLook>,
-    plan: Option<Plan>,
-    adding: bool,
+    actions: Actions,
+    sub: Option<String>,
 ) -> AnyElement {
     let look_name = look_id
         .as_deref()
@@ -869,8 +944,7 @@ fn shared_recipe(
     let rest = page_rest()
         .children(share_actions(
             app,
-            plan,
-            adding,
+            actions,
             &look_name,
             tr("recipes.add_to_camera", &[]),
         ))
@@ -879,19 +953,23 @@ fn shared_recipe(
         .child(page_top(
             shared_tile(app, &recipe, look_id.as_deref(), data.as_ref(), HERO_TILE),
             name,
-            tr("share.recipe_sub", &[("line", &line_name(recipe.family))]),
+            sub.unwrap_or_else(|| tr("share.recipe_sub", &[("line", &line_name(recipe.family))])),
             false,
         ))
         .child(rest)
         .into_element()
 }
 
-fn shared_look(app: AppState, look: SharedLook, plan: Option<Plan>, adding: bool) -> AnyElement {
+fn shared_look(
+    app: AppState,
+    look: SharedLook,
+    actions: Actions,
+    sub: Option<String>,
+) -> AnyElement {
     let name = shared_look_name(app, "", Some(&look));
     let rest = page_rest().children(share_actions(
         app,
-        plan,
-        adding,
+        actions,
         &name,
         tr("share.put_on_camera", &[]),
     ));
@@ -899,7 +977,7 @@ fn shared_look(app: AppState, look: SharedLook, plan: Option<Plan>, adding: bool
         .child(page_top(
             cover_thumb(&look.cover, HERO_TILE, false),
             name,
-            tr("share.look_sub", &[]),
+            sub.unwrap_or_else(|| tr("share.look_sub", &[])),
             false,
         ))
         .child(rest)
@@ -915,9 +993,10 @@ const SHARE_PATH: &str = "M12 3.5V14.5M8 7.5L12 3.5L16 7.5M8.5 10H7C6.17 10 5.5 
 pub(crate) fn share_header_item(
     app: AppState,
     key: String,
+    needs_camera: bool,
     share: impl Fn() + 'static,
 ) -> Vec<nsh_core::element::header::HeaderItem> {
-    if !app.camera_online() {
+    if needs_camera && !app.camera_online() {
         return Vec::new();
     }
     vec![
@@ -933,9 +1012,10 @@ pub(crate) fn share_header_item(
 pub(crate) fn share_header_button(
     app: AppState,
     key: String,
+    needs_camera: bool,
     share: impl Fn() + 'static,
 ) -> Option<AnyElement> {
-    if !app.camera_online() {
+    if needs_camera && !app.camera_online() {
         return None;
     }
     let button = if app.share_working(&key) {

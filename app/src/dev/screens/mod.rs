@@ -12,6 +12,7 @@
 mod camera;
 mod looks;
 mod modules;
+mod phone;
 mod recipes;
 mod seed;
 mod settings;
@@ -50,6 +51,7 @@ pub fn demo_screens() -> impl Iterator<Item = &'static DemoScreen> {
         modules::SCREENS,
         settings::SCREENS,
         share::SCREENS,
+        phone::SCREENS,
     ]
     .into_iter()
     .flatten()

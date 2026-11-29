@@ -11,6 +11,7 @@ mod looks;
 mod module_pages;
 mod modules;
 mod page_scroll;
+pub(crate) mod phone;
 pub(crate) mod recipe_pages;
 mod recipe_text;
 mod recipes;

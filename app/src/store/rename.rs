@@ -13,6 +13,8 @@ use crate::strings::tr;
 pub(super) enum NameTarget {
     Look(String),
     Recipe(u32),
+    /// An item of the collection (`domain::library`).
+    Phone(String),
 }
 
 impl AppState {
@@ -33,6 +35,22 @@ impl AppState {
             tr("recipes.rename", &[]),
             tr("recipes.name_note", &[]),
             current,
+        );
+    }
+
+    pub fn ask_rename_phone_item(self, id: String) {
+        let Some(item) = self.phone_item(&id) else {
+            return;
+        };
+        let note = match item.file.kind {
+            crate::domain::library::Kind::Look => "looks.name_note",
+            crate::domain::library::Kind::Recipe => "phone.recipe_name_note",
+        };
+        self.ask_name(
+            NameTarget::Phone(id),
+            tr("recipes.rename", &[]),
+            tr(note, &[]),
+            item.file.name,
         );
     }
 
@@ -65,6 +83,13 @@ impl AppState {
                 match target {
                     NameTarget::Look(id) => self.rename_look(id, name),
                     NameTarget::Recipe(id) => self.rename_recipe(id, name),
+                    NameTarget::Phone(id) => {
+                        if self.rename_phone_item(&id, &name) {
+                            self.clear_name_draft();
+                        } else {
+                            self.show_toast(tr("phone.name_invalid", &[]));
+                        }
+                    }
                 }
             });
         });

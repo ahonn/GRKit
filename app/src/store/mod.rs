@@ -14,6 +14,7 @@ mod looks;
 mod modules;
 pub mod native_looks;
 pub mod page_refresh;
+mod phone;
 mod recipes;
 mod rename;
 mod share;
@@ -28,6 +29,7 @@ pub use camera_settings::{PictureRead, SettingsRead};
 pub(crate) use looks::off_thread;
 pub use looks::{CatalogItem, ImportDraft, LookAction, LooksStore};
 pub use modules::{ModulePart, ModulesBlock, ModulesStore};
+pub use phone::Part;
 pub use recipes::{RecipeAction, RecipesStore, native_type_name};
 
 use std::{
@@ -119,6 +121,8 @@ pub enum Route {
     LookUnlock(native_looks::Firmware),
     /// A share that the person opened (`share::incoming_share`).
     SharedLink,
+    /// An item of the collection, by ID (`domain::library`).
+    PhoneItem(String),
 }
 
 /// Modal sheets over the camera tab.
@@ -176,6 +180,7 @@ pub struct AppState {
     pub(crate) recipes: RecipesStore,
     pub(crate) modules: ModulesStore,
     share: share::ShareStore,
+    phone: phone::PhoneStore,
     camera_settings: camera_settings::CameraSettingsStore,
     native_looks: native_looks::NativeLooksStore,
     sheet: Signal<Option<Sheet>>,
@@ -286,6 +291,7 @@ impl AppState {
             recipes: RecipesStore::new(),
             modules: ModulesStore::new(),
             share: share::ShareStore::new(),
+            phone: phone::PhoneStore::new(),
             camera_settings: camera_settings::CameraSettingsStore::new(),
             native_looks: native_looks::NativeLooksStore::default(),
             sheet: signal(None),
@@ -318,6 +324,7 @@ impl AppState {
             stream_heard: stored(Cell::new(None)),
         };
         app.watch_share_links();
+        app.load_phone();
         if demo {
             // The demo drives the simulated camera.
         } else if !dev_url {
@@ -413,20 +420,6 @@ impl AppState {
         } else {
             Tab::Camera
         }
-    }
-
-    /// The tabs of the camera show with a connected camera, and stay through
-    /// a restart for changed Looks and the connect that ends it. Camera and
-    /// Settings always show.
-    pub fn tabs_shown(self) -> bool {
-        self.camera_online()
-            || self.camera_restarting.get()
-            || (self.restart_connect.get()
-                && (self.connect_started.get().is_some()
-                    || matches!(
-                        self.sheet.get(),
-                        Some(Sheet::Connecting { .. } | Sheet::ConnectError(_))
-                    )))
     }
 
     pub fn set_tab(self, tab: Tab) {
@@ -539,6 +532,7 @@ impl AppState {
         }
         let mut cams = self.saved.get();
         crate::domain::remove_saved(&mut cams, peripheral_id);
+        self.forget_snapshot(peripheral_id);
         self.store_saved(cams);
     }
 

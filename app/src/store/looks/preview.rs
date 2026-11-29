@@ -18,6 +18,15 @@ impl AppState {
         self.preview(look.content_hash.clone(), look.id, source)
     }
 
+    /// The sample photo with a Look that the phone keeps, as
+    /// [`Self::look_preview`]; the same file as a camera Look shares its
+    /// preview.
+    pub fn phone_preview(self, item: &crate::domain::library::Item) -> Option<String> {
+        let grf = item.look.as_ref()?.grf.clone();
+        let key = grkit_core::packaging::sha256(&grf);
+        self.preview(key, item.id.clone(), Source::Phone { grf })
+    }
+
     /// The sample photo with an official Look of the catalog, for the Add
     /// page, as [`Self::look_preview`].
     pub fn catalog_preview(self, item: &CatalogItem) -> Option<String> {
@@ -99,10 +108,7 @@ impl AppState {
             // downloaded whole for a preview.
             None if matches!(source, Source::Catalog { .. }) => return None,
             None => {
-                if self.looks.base_gamma.with(|b| b.borrow().is_none()) {
-                    self.ensure_catalog().await;
-                }
-                let base_gamma = self.looks.base_gamma.with(|b| b.borrow().clone())?;
+                let base_gamma = self.base_gamma().await?;
                 let grf = self.source_bytes(&source).await?;
                 off_thread(move || look_media::preview_table(&grf, &base_gamma).ok())
                     .await
