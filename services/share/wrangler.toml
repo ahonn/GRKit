@@ -1,0 +1,44 @@
+# The Share Worker: the public endpoint that turns a share payload into a
+# short link of Sink (docs: share-plan design, section 7a). Deploy with
+# `pnpm deploy` after `pnpm wasm`; set the secret with
+# `wrangler secret put SINK_TOKEN` (the NUXT_SITE_TOKEN of Sink).
+name = "grkit-share"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+send_metrics = false
+routes = [{ pattern = "grkit.app/api/share", zone_name = "grkit.app" }]
+
+[vars]
+SHARE_ENABLED = "true"
+DAILY_CAP = "20000"
+SINK_ORIGIN = "https://s.grkit.app"
+
+# Sink, reached without the public network.
+[[services]]
+binding = "SINK"
+service = "sink"
+
+# Limits per Cloudflare location: 5 in 10 s and 20 in 60 s per IP address,
+# 60 in 60 s for all clients. The daily cap (DAILY) is global.
+[[ratelimits]]
+name = "IP_10S"
+namespace_id = "7301"
+simple = { limit = 5, period = 10 }
+
+[[ratelimits]]
+name = "IP_60S"
+namespace_id = "7302"
+simple = { limit = 20, period = 60 }
+
+[[ratelimits]]
+name = "ALL_60S"
+namespace_id = "7303"
+simple = { limit = 60, period = 60 }
+
+[[durable_objects.bindings]]
+name = "DAILY"
+class_name = "DailyCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyCounter"]
