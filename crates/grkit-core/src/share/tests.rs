@@ -241,7 +241,10 @@ fn content_keys_ignore_names_covers_and_ids() {
     }
     assert_eq!(recipe_content_key(&recipe, Some(&key)).unwrap(), recipe_key);
     let other_look = look_content_key(&b.grf).unwrap();
-    assert_ne!(recipe_content_key(&recipe, Some(&other_look)).unwrap(), recipe_key);
+    assert_ne!(
+        recipe_content_key(&recipe, Some(&other_look)).unwrap(),
+        recipe_key
+    );
     // On a built-in Look, the code names the Look.
     let builtin = recipe_content_key(&recipe, None).unwrap();
     if let Look::Effect { code, .. } = &mut recipe.look {
