@@ -32,6 +32,14 @@ GRKit and grkit.app are provided "as is", without warranty of any kind. The auth
 
 You use GRKit at your own risk. To the maximum extent that the applicable law permits, the authors are not liable for damage to the camera or the SD card, for lost photos or data, or for other loss that comes from the use of GRKit or grkit.app. These terms do not exclude a liability that the applicable law does not permit to exclude.
 
+## Shared content
+
+The GRKit phone app can share a recipe or a film look as a link. Anyone with the link can open the shared content. The [privacy policy](https://grkit.app/app/privacy/) tells what the share service records.
+
+- Share only content that you have the right to share. You are responsible for the film looks that you import and share. For example, a LUT that you bought from someone else may not allow sharing.
+- Content that other people share is provided "as is", without warranty of any kind. You use it at your own risk.
+- Shared content stays until it is removed. The authors remove content on request. They also remove content that breaks these terms or is used for abuse.
+
 ## Trademarks
 
 GRKit is not affiliated with or endorsed by Ricoh, Kodak, Fujifilm, Ilford, or CineStill. Some camera, film, and paper names are trademarks of their owners.

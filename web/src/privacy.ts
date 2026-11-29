@@ -15,10 +15,10 @@ export interface PrivacyPart {
   points: readonly PrivacyPoint[];
 }
 
-export const PRIVACY_UPDATED = 'November 28, 2026';
+export const PRIVACY_UPDATED = 'November 29, 2026';
 
 export const PRIVACY_INTRO =
-  'This policy covers the GRKit phone app for iOS and Android, and the site grkit.app. GRKit has no accounts, no ads, and no tracking. It does not sell or share personal data.';
+  'This policy covers the GRKit phone app for iOS and Android, and the site grkit.app. GRKit has no accounts and no ads. It does not sell or share personal data.';
 
 export const PRIVACY_CONTACT = 'support@grkit.app';
 
@@ -74,9 +74,40 @@ export const PRIVACY_PARTS: readonly PrivacyPart[] = [
     ],
   },
   {
+    id: 'privacy-share',
+    title: 'Share links',
+    text: ['You can share a recipe or a film look from the phone app as a short link. Sharing needs no account.'],
+    points: [
+      {
+        name: 'Shared content.',
+        text: 'The app sends the recipe settings and name to the share service on grkit.app. For an imported film look, it also sends the look data that the app made from your LUT. It does not send the LUT file. The share service stores the content with Cloudflare and gives a link on s.grkit.app.',
+      },
+      {
+        name: 'Who can see it.',
+        text: 'Anyone with the link can open the content. The share service stores no IP address with the content.',
+      },
+      {
+        name: 'How long.',
+        text: 'The content stays until it is removed. We remove content on request, or when it breaks the terms of use. To ask for a removal, use Report on the share page, or write to support@grkit.app.',
+      },
+      {
+        name: 'Limits.',
+        text: 'To stop abuse, the share service limits the number of shares from one IP address. Cloudflare keeps the counters for this limit.',
+      },
+      {
+        name: 'Opening a link.',
+        text: 'When you open a short link, the short-link service records the visit: your IP address, country, region and city, browser, operating system, device type, referrer, the link and the page it opens, and the time. It does not record bots that identify themselves. Cloudflare keeps these records for about 3 months. We use them to count visits and to stop abuse.',
+      },
+      {
+        name: 'The share page.',
+        text: 'The page on grkit.app that shows the content reads it in your browser. The content is in the part of the address after “#”. Browsers do not send this part to the server, and Plausible does not receive it.',
+      },
+    ],
+  },
+  {
     id: 'privacy-children',
     title: 'Children',
-    text: ['GRKit is not directed at children, and it collects no personal data from anyone.'],
+    text: ['GRKit is not directed at children. It has no accounts, and it asks no one for personal data.'],
     points: [],
   },
   {
