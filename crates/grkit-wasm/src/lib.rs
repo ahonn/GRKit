@@ -236,6 +236,8 @@ pub struct Builder {
     imports: Option<Vec<u8>>,
     /// The recipe library of the package (`grkit_core::recipes`), which INSTALL merges.
     recipes: Option<Vec<u8>>,
+    /// The signed statement of the release and its signature (`grkit_core::release`).
+    release: Option<(Vec<u8>, Vec<u8>)>,
 }
 
 impl Builder {
@@ -251,6 +253,7 @@ impl Builder {
             guide: None,
             imports: None,
             recipes: None,
+            release: None,
         })
     }
 
@@ -350,6 +353,13 @@ impl Builder {
         self.recipes = Some(bytes.to_vec());
     }
 
+    /// Sets the signed statement of the release for the camera and its signature, which the site
+    /// publishes in `release/<camera>/`. The package puts them on the card, as a release package
+    /// does: the service on the camera then knows the official Looks and their covers.
+    pub fn set_release(&mut self, statement: &[u8], signature: &[u8]) {
+        self.release = Some((statement.to_vec(), signature.to_vec()));
+    }
+
     /// Verifies each runtime build against its manifest and returns the verified
     /// package ZIP.
     pub fn build(&self) -> Result<Vec<u8>> {
@@ -358,24 +368,38 @@ impl Builder {
             .iter()
             .map(|build| packaging::load_runtime(&build.manifest, &build.files))
             .collect::<Result<Vec<_>>>()?;
-        let package = packaging::assemble_with(
-            &runtimes,
-            &self.effects,
-            &self.modules,
-            self.camera,
-            &packaging::Guide {
-                language: self.language,
-                pdf: self
-                    .guide
-                    .as_deref()
-                    .context("Set the installation guide first")?,
-            },
-            packaging::Extras {
-                imports: self.imports.as_deref(),
-                recipes: self.recipes.as_deref(),
-                ..Default::default()
-            },
-        )?;
+        let guide = packaging::Guide {
+            language: self.language,
+            pdf: self
+                .guide
+                .as_deref()
+                .context("Set the installation guide first")?,
+        };
+        let assemble = |release: Option<(&[u8], &[u8])>| {
+            packaging::assemble_with(
+                &runtimes,
+                &self.effects,
+                &self.modules,
+                self.camera,
+                &guide,
+                packaging::Extras {
+                    imports: self.imports.as_deref(),
+                    recipes: self.recipes.as_deref(),
+                    release,
+                    ..Default::default()
+                },
+            )
+        };
+        let release = self
+            .release
+            .as_ref()
+            .map(|(statement, signature)| (statement.as_slice(), signature.as_slice()));
+        // A statement that does not sign these files, as on a site whose data is newer than its
+        // release, leaves the package without it: the camera still runs it.
+        let package = match release {
+            Some(release) => assemble(Some(release)).or_else(|_| assemble(None))?,
+            None => assemble(None)?,
+        };
         Ok(package.bytes)
     }
 
@@ -543,6 +567,13 @@ impl Package {
     #[wasm_bindgen(js_name = setImports)]
     pub fn set_imports(&mut self, library: &[u8]) -> Result<(), JsError> {
         self.0.set_imports(library).map_err(js_error)
+    }
+
+    /// Sets the signed statement of the release for the camera and its signature
+    /// (`release/<camera>/RELEASE.JSON` and `RELEASE.SIG` of the site).
+    #[wasm_bindgen(js_name = setRelease)]
+    pub fn set_release(&mut self, statement: &[u8], signature: &[u8]) {
+        self.0.set_release(statement, signature);
     }
 
     /// Puts the recipe library (`encodeRecipes`) in the package, at

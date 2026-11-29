@@ -82,6 +82,20 @@ const runtimeUrl = (target: string, path: string) => siteUrl(`runtime/${target}/
 const moduleUrl = (id: string) => siteUrl(`modules/${id}.GRM`);
 
 /**
+ * The signed statement of the release for `camera` and its signature, which the release publishes
+ * in `release/<camera>/`, or null when the site has none, as a local site without signing. On the
+ * card they tell the service of the camera the official film looks and their covers.
+ */
+async function releaseEvidence(camera: string): Promise<[Uint8Array, Uint8Array] | null> {
+  const file = async (name: string) => {
+    const response = await fetch(siteUrl(`release/${camera}/${name}`));
+    return response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
+  };
+  const [statement, signature] = await Promise.all([file('RELEASE.JSON'), file('RELEASE.SIG')]);
+  return statement && signature ? [statement, signature] : null;
+}
+
+/**
  * The runtime paths that `build.json` lists, read without the packager so that the files can
  * download while the packager loads. The packager checks each file against the manifest.
  */
@@ -267,10 +281,11 @@ async function assemble<T>(
     );
     // The build awaits the effects later. Until then, a failure is not an unhandled rejection.
     effectBytes.catch(ignore);
-    const [{ Package }, builds, guide] = await Promise.all([
+    const [{ Package }, builds, guide, release] = await Promise.all([
       loadWasm(),
       Promise.all(targets.map((target) => use(buildUrl(target)))),
       use(guideUrl(camera, language)),
+      releaseEvidence(camera),
     ]);
     report();
     const builder = new Package(builds[0]!);
@@ -279,6 +294,7 @@ async function assemble<T>(
       builder.setLanguage(language);
       builder.setGuide(guide);
       if (recipes) builder.setRecipes(recipes);
+      if (release) builder.setRelease(...release);
       for (const build of builds.slice(1)) builder.addBuild(build);
       for (const [number, target] of targets.entries()) {
         const paths = builder.runtimePaths(number);

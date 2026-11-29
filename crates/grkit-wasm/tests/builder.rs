@@ -309,3 +309,64 @@ fn a_package_keeps_the_import_library() {
     let card = builder.card_files().unwrap();
     assert_eq!(card[grkit_core::card::IMPORTS_FILE], library);
 }
+
+/// A GR III package builder of version `version` with each official module,
+/// and the statement of its files, signed with the test key.
+fn release_builder(version: &str) -> (Builder, Vec<u8>, Vec<u8>) {
+    let camera = &grkit_core::camera::GR3;
+    let builds: Vec<(Vec<u8>, Files)> = camera
+        .targets()
+        .into_iter()
+        .map(|target| {
+            let mut binary = testing::marked_installer(target);
+            binary
+                .extend_from_slice(format!("{}{version}\0", packaging::VERSION_MARKER).as_bytes());
+            let files = testing::runtime_files(&binary, target);
+            (testing::manifest(target, &files), files)
+        })
+        .collect();
+    let runtimes: Vec<_> = builds
+        .iter()
+        .map(|(manifest, files)| packaging::load_runtime(manifest, files).unwrap())
+        .collect();
+    let statement =
+        grkit_core::release::Statement::of_release(&runtimes, &testing::official_modules(), camera)
+            .unwrap()
+            .to_bytes()
+            .unwrap();
+    let signature = grkit_core::release::SigningKey::from_hex(testing::RELEASE_SEED)
+        .unwrap()
+        .sign(&statement);
+    let mut builder = Builder::new(&builds[0].0).unwrap();
+    for (number, (manifest, files)) in builds.iter().enumerate() {
+        if number > 0 {
+            builder.add_build(manifest).unwrap();
+        }
+        for path in builder.runtime_paths(number).unwrap().to_vec() {
+            builder
+                .add_runtime_file(number, &path, &files[&path])
+                .unwrap();
+        }
+    }
+    builder.set_guide(PDF);
+    for module in testing::official_modules() {
+        builder.add_module(&module).unwrap();
+    }
+    (builder, statement, signature)
+}
+
+#[test]
+fn the_release_statement_goes_on_the_card_when_it_signs_the_files() {
+    let (mut builder, statement, signature) = release_builder("1.7.0");
+    builder.set_release(&statement, &signature);
+    let card = builder.card_files().unwrap();
+    assert_eq!(card[grkit_core::release::CARD_STATEMENT], statement);
+    assert_eq!(card[grkit_core::release::CARD_SIGNATURE], signature);
+
+    // A statement of other files leaves the package without it.
+    let (_, other, other_signature) = release_builder("9.9.9");
+    let (mut builder, _, _) = release_builder("1.7.0");
+    builder.set_release(&other, &other_signature);
+    let card = builder.card_files().unwrap();
+    assert!(!card.contains_key(grkit_core::release::CARD_STATEMENT));
+}
