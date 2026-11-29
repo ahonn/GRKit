@@ -25,10 +25,11 @@ fn turning_a_look_off_patches_it_at_once() {
     let (mut app, camera, network) = start_phone(&environment, Camera::new());
     open_looks(&mut app);
     app.press("text:Tri-X 400").unwrap();
-    app.wait_for_within("Enable", WAIT).unwrap();
-    app.press("role:switch[Enable]").unwrap();
+    app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
+    app.press("role:switch[Show in Camera Menu]").unwrap();
     until(&mut app, || !camera.lock().unwrap().looks[1].enabled);
-    app.wait_for_within("role:switch[Enable]", WAIT).unwrap();
+    app.wait_for_within("role:switch[Show in Camera Menu]", WAIT)
+        .unwrap();
     assert_eq!(count(&network, "PATCH", "/v1/looks/trix-400-mono-v1"), 1);
     // A change needs no read of its own before it.
     assert!(
@@ -71,7 +72,7 @@ fn a_look_moves_off_the_camera_and_back() {
 }
 
 #[test]
-fn a_disconnected_camera_keeps_the_looks_it_last_read() {
+fn a_disconnected_camera_shows_only_the_phones_looks() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let environment = TestEnvironment::new();
     let mut state = Camera::new();
@@ -84,9 +85,10 @@ fn a_disconnected_camera_keeps_the_looks_it_last_read() {
     app.press("label:More").unwrap();
     app.wait_for_gone("label:/^Software Update/", WAIT).unwrap();
     app.wait_for_within("role:button[Connect]", WAIT).unwrap();
-    // The Film Looks tab stays, with the Looks that the phone last read.
+    // The Film Looks tab stays, without the Looks that the phone last read.
     app.press("role:button[Film Looks]").unwrap();
-    app.wait_for_within("Camera Not Connected", WAIT).unwrap();
+    app.wait_for_within("No Local Film Looks", WAIT).unwrap();
+    app.wait_for_gone("Not in Menu", WAIT).unwrap();
 }
 
 #[test]
@@ -98,7 +100,7 @@ fn a_restarted_camera_asks_to_check_the_looks_again() {
     let (mut app, camera, network) = start_phone(&environment, state);
     open_looks(&mut app);
     app.press("text:Tri-X 400").unwrap();
-    app.wait_for_within("Enable", WAIT).unwrap();
+    app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
     let reads = count(&network, "GET", "/v1/looks");
     let titles = Arc::new(Mutex::new(Vec::new()));
     let seen = titles.clone();
@@ -108,7 +110,7 @@ fn a_restarted_camera_asks_to_check_the_looks_again() {
             .push(dialog.title.clone().unwrap_or_default());
         DialogAnswer::Press("OK".into())
     });
-    app.press("role:switch[Enable]").unwrap();
+    app.press("role:switch[Show in Camera Menu]").unwrap();
     until(&mut app, || !titles.lock().unwrap().is_empty());
     assert_eq!(titles.lock().unwrap().as_slice(), ["Film Looks Changed"]);
     // The phone reads the Looks again, so a second try names the new start.
@@ -147,7 +149,7 @@ fn an_official_look_changes_its_cover_and_only_its_icon() {
     let (mut app, camera, network) = start_phone(&environment, Camera::new());
     open_looks(&mut app);
     app.press("text:Tri-X 400").unwrap();
-    app.wait_for_within("Enable", WAIT).unwrap();
+    app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
     app.press("role:button[Cover]").unwrap();
     app.wait_for_within("Film name", WAIT).unwrap();
     // The second color set of the editor, named by its look.
@@ -213,6 +215,7 @@ fn an_official_look_comes_with_the_film_box_cover_of_the_card() {
         ],
     );
     open_looks(&mut app);
+    app.on_dialog(|_| DialogAnswer::Press("Add".into()));
     app.press("label:Add Film Looks").unwrap();
     app.wait_for_within("Velvia 100", WAIT).unwrap();
     app.press("label:Add Velvia 100").unwrap();
@@ -240,7 +243,7 @@ fn the_default_cover_puts_an_official_look_back_on_the_scheme() {
     let (mut app, camera, network) = start_phone(&environment, camera);
     open_looks(&mut app);
     app.press("text:Tri-X 400").unwrap();
-    app.wait_for_within("Enable", WAIT).unwrap();
+    app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
     app.press("role:button[Cover]").unwrap();
     app.wait_for_within("Restore Default Cover", WAIT).unwrap();
     app.press("role:button[Restore Default Cover]").unwrap();
@@ -264,7 +267,7 @@ fn a_busy_camera_asks_for_the_shooting_screen() {
     let (mut app, camera, _network) = start_phone(&environment, state);
     open_looks(&mut app);
     app.press("text:Tri-X 400").unwrap();
-    app.wait_for_within("Enable", WAIT).unwrap();
+    app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
     let titles = Arc::new(Mutex::new(Vec::new()));
     let seen = titles.clone();
     app.on_dialog(move |dialog| {
@@ -273,7 +276,7 @@ fn a_busy_camera_asks_for_the_shooting_screen() {
             .push(dialog.title.clone().unwrap_or_default());
         DialogAnswer::Press("OK".into())
     });
-    app.press("role:switch[Enable]").unwrap();
+    app.press("role:switch[Show in Camera Menu]").unwrap();
     until(&mut app, || !titles.lock().unwrap().is_empty());
     assert_eq!(titles.lock().unwrap().as_slice(), ["Camera Busy"]);
     assert!(camera.lock().unwrap().looks[1].enabled);
@@ -293,9 +296,9 @@ fn a_look_that_waits_for_a_restart_says_so() {
     app.wait_for_within("label:Night, After restart", WAIT)
         .unwrap();
     app.press("text:Night").unwrap();
-    app.wait_for_within("Enable", WAIT).unwrap();
+    app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
     // The camera cannot show or hide a Look that it does not list.
-    let _ = app.press("role:switch[Enable]");
+    let _ = app.press("role:switch[Show in Camera Menu]");
     app.wait(Duration::from_millis(300)).unwrap();
     assert_eq!(count(&network, "PATCH", "/v1/looks/lut-night"), 0);
 }
@@ -347,7 +350,7 @@ fn a_refused_change_explains_the_pending_update() {
     let (mut app, camera, _network) = start_phone(&environment, state);
     open_looks(&mut app);
     app.press("text:Tri-X 400").unwrap();
-    app.wait_for_within("Enable", WAIT).unwrap();
+    app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
     let titles = Arc::new(Mutex::new(Vec::new()));
     let seen = titles.clone();
     app.on_dialog(move |dialog| {
@@ -356,17 +359,17 @@ fn a_refused_change_explains_the_pending_update() {
             .push(dialog.title.clone().unwrap_or_default());
         DialogAnswer::Press("OK".into())
     });
-    app.press("role:switch[Enable]").unwrap();
+    app.press("role:switch[Show in Camera Menu]").unwrap();
     until(&mut app, || !titles.lock().unwrap().is_empty());
     assert_eq!(titles.lock().unwrap().as_slice(), ["An Update Is Waiting"]);
     assert!(camera.lock().unwrap().looks[1].enabled);
 }
 
 #[test]
-fn dragging_a_look_saves_the_complete_order() {
+fn the_moves_of_edit_go_to_the_camera_as_one_order_on_done() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let environment = TestEnvironment::new();
-    let (mut app, camera, _network) = start_phone(&environment, Camera::new());
+    let (mut app, camera, network) = start_phone(&environment, Camera::new());
     open_looks(&mut app);
     // In Edit, the handle of Night, the third row, dragged up two rows.
     app.press("role:button[Sort]").unwrap();
@@ -379,9 +382,16 @@ fn dragging_a_look_saves_the_complete_order() {
         },
     )
     .unwrap();
+    // The move shows at once; the camera hears of it on Done, once.
+    app.wait(Duration::from_millis(400)).unwrap();
+    assert_eq!(count(&network, "PUT", "/looks/order"), 0);
+    // The let-go row slides into its gap before the move counts.
+    app.wait(Duration::from_millis(300)).unwrap();
+    app.press("role:button[Done]").unwrap();
     until(&mut app, || camera.lock().unwrap().order_revision > 1);
     let ids: Vec<&str> = camera.lock().unwrap().looks.iter().map(|e| e.id).collect();
     assert_eq!(ids, [CUSTOM, PORTRA, TRIX]);
+    assert_eq!(count(&network, "PUT", "/looks/order"), 1);
 }
 
 #[test]
@@ -432,6 +442,8 @@ fn a_second_add_during_a_download_is_not_left_adding() {
         ],
     );
     open_looks(&mut app);
+    // Each add is confirmed.
+    app.on_dialog(|_| DialogAnswer::Press("Add".into()));
     app.press("label:Add Film Looks").unwrap();
     app.wait_for_within("Astia 100F", WAIT).unwrap();
     app.press("label:Add Velvia 100").unwrap();
@@ -445,7 +457,7 @@ fn a_second_add_during_a_download_is_not_left_adding() {
 }
 
 #[test]
-fn a_drag_during_another_change_saves_no_order() {
+fn an_order_done_during_another_change_goes_after_it() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let environment = TestEnvironment::new();
     let mut state = Camera::new();
@@ -454,19 +466,30 @@ fn a_drag_during_another_change_saves_no_order() {
     open_looks(&mut app);
     app.press("role:button[Sort]").unwrap();
     app.wait_for_within("Drag to move Night", WAIT).unwrap();
-    app.press("label:Remove Tri-X 400 from the menu").unwrap();
-    let _ = app.drag(
+    app.drag(
         "label:Drag to move Night",
         Point {
             x: Points(0.0),
             y: Points(-128.0),
         },
-    );
-    until(&mut app, || !camera.lock().unwrap().looks[1].enabled);
+    )
+    .unwrap();
     app.wait(Duration::from_millis(300)).unwrap();
-    assert_eq!(count(&network, "PUT", "/v1/looks/order"), 0);
-    let ids: Vec<&str> = camera.lock().unwrap().looks.iter().map(|e| e.id).collect();
-    assert_eq!(ids, [PORTRA, TRIX, CUSTOM]);
+    // Done while a change of the menu runs: the order waits for it.
+    app.press("label:Remove Tri-X 400 from the menu").unwrap();
+    app.press("role:button[Done]").unwrap();
+    assert_eq!(count(&network, "PUT", "/looks/order"), 0);
+    until(&mut app, || count(&network, "PUT", "/looks/order") == 1);
+    until(&mut app, || camera.lock().unwrap().order_revision > 1);
+    assert!(
+        !camera
+            .lock()
+            .unwrap()
+            .looks
+            .iter()
+            .any(|l| l.id == TRIX && l.enabled)
+    );
+    assert_eq!(camera.lock().unwrap().looks[0].id, CUSTOM);
 }
 
 #[test]
@@ -519,9 +542,9 @@ fn software_update_closes_when_the_link_goes_down() {
     app.on_dialog(|_| DialogAnswer::Press("Restart".into()));
     app.press("role:button[Restart Camera]").unwrap();
     // The restart keeps the tab it started on.
-    app.wait_for_within("Camera Not Connected", WAIT).unwrap();
-    // Without a camera the camera tab is Connect, after the card's button.
-    app.press("role:button[Connect] >> nth=1").unwrap();
+    app.wait_for_within("No Local Film Looks", WAIT).unwrap();
+    // Without a camera the camera tab is Connect.
+    app.press("role:button[Connect]").unwrap();
     app.wait_for_within("Add Camera", WAIT).unwrap();
     app.wait_for_gone("Couldn't check for updates", WAIT)
         .unwrap();
@@ -585,6 +608,9 @@ fn a_drag_saves_the_order_at_a_large_text_size() {
         },
     )
     .unwrap();
+    // The let-go row slides into its gap before the move counts.
+    app.wait(Duration::from_millis(300)).unwrap();
+    app.press("role:button[Done]").unwrap();
     until(&mut app, || camera.lock().unwrap().order_revision > 1);
     let ids: Vec<&str> = camera.lock().unwrap().looks.iter().map(|e| e.id).collect();
     assert_eq!(ids, [CUSTOM, PORTRA, TRIX]);

@@ -14,26 +14,35 @@ use crate::domain::{
 };
 use crate::store::{AppState, Route, Tab};
 
-/// A Look being made from a file on the phone. The file converts again
-/// whenever its LUT input changes; the result shows after Import.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// A Look being made from a file on the phone. The page is a form, as the
+/// site's: nothing converts until Import, which shows its progress and then
+/// the result.
+#[derive(Clone, Debug, PartialEq)]
 pub struct ImportDraft {
     pub file_name: String,
     pub id: String,
     pub name: String,
     /// The LUT input, or `None` for the one the data suggests.
     pub input: Option<Encoding>,
-    /// The cover chosen in the cover editor, or `None` for the default one.
+    /// The cover chosen in the form, or `None` for the default one.
     pub cover: Option<Cover>,
-    /// The file is converting.
-    pub working: bool,
-    /// The last conversion: the LUT input it used (`None` for a preset) and
-    /// its grade.
+    /// Import runs: the share of its work done, from 0 to 1.
+    pub progress: Option<f32>,
+    /// The number of the last Import, so that a result for an earlier one,
+    /// or for a draft that closed, is dropped.
+    pub run: u64,
+    /// The result of Import: the LUT input it used (`None` for a preset)
+    /// and its grade. The page shows the result.
     pub converted: Option<(Option<Encoding>, Grade)>,
-    /// Import was pressed: the page shows the result.
-    pub done: bool,
     pub sending: bool,
     pub error: Option<LookError>,
+}
+
+impl ImportDraft {
+    /// The file is a Lightroom preset, which has no LUT input.
+    pub fn preset(&self) -> bool {
+        self.file_name.to_ascii_lowercase().ends_with(".xmp")
+    }
 }
 
 impl AppState {
@@ -48,11 +57,11 @@ impl AppState {
         draft.cover.clone().or_else(|| self.import_default_cover())
     }
 
-    /// The cover of an import without a chosen one.
+    /// The cover of an import without a chosen one: the cover of its file
+    /// name, as the site gives it (`Cover::for_file`).
     pub fn import_default_cover(self) -> Option<Cover> {
         let draft = self.looks.draft.get()?;
-        let name = draft.name.trim();
-        valid_name(name).then(|| Cover::for_name(name))
+        Some(Cover::for_file(&draft.file_name))
     }
 
     fn taken_ids(self) -> BTreeSet<String> {
@@ -83,8 +92,9 @@ impl AppState {
         });
     }
 
-    /// Open the import page for `bytes` (a LUT or preset named
-    /// `file_name`) and convert it with the input that its data suggests.
+    /// Open the import form for `bytes` (a LUT or preset named
+    /// `file_name`): its name and cover come from the file name. Nothing
+    /// converts until Import (`run_import`).
     pub fn start_import(self, file_name: String, bytes: Vec<u8>) {
         let name = name_from_file(&file_name);
         let id = import_id(&name, &self.taken_ids());
@@ -94,9 +104,9 @@ impl AppState {
             name,
             input: None,
             cover: None,
-            working: true,
+            progress: None,
+            run: 0,
             converted: None,
-            done: false,
             sending: false,
             error: None,
         }));
@@ -110,7 +120,6 @@ impl AppState {
         if self.import_depth().is_none() {
             self.push(Route::LookImport);
         }
-        self.convert_import();
     }
 
     /// The depth of the import page on the Looks tab.
@@ -119,38 +128,66 @@ impl AppState {
             .find(|depth| self.route_at(Tab::Looks, *depth) == Some(Route::LookImport))
     }
 
-    /// Close the pages above the import page.
-    pub fn back_to_import(self) {
-        if let Some(depth) = self.import_depth() {
-            self.pop_to(Tab::Looks, depth + 1);
-        }
-    }
-
-    /// Convert the draft's file with its input on a worker thread. A result
-    /// for an input that changed meanwhile is dropped.
-    fn convert_import(self) {
+    /// Convert the draft's file with its input on a worker thread, and
+    /// show its progress. A result for an earlier run, or for a draft that
+    /// closed, is dropped.
+    fn convert_import(self, run: u64) {
         let Some(draft) = self.looks.draft.get() else {
             return;
         };
         let Some(bytes) = self.looks.draft_source.with(|s| s.borrow().clone()) else {
             return;
         };
+        let current = move |app: AppState| app.looks.draft.get().is_some_and(|d| d.run == run);
         self.root.run(|| {
             spawn(async move {
                 let Some(base_gamma) = self.base_gamma().await else {
-                    self.fail_draft(LookError::ImportFailed(crate::strings::tr(
-                        "looks.catalog_offline",
-                        &[],
-                    )));
+                    if current(self) {
+                        self.fail_draft(LookError::ImportFailed(crate::strings::tr(
+                            "looks.catalog_offline",
+                            &[],
+                        )));
+                    }
                     return;
                 };
+                // The worker sends each whole percent; the channel closes
+                // with the work.
+                let (tx, rx) = async_channel::unbounded::<f32>();
+                spawn(async move {
+                    while let Ok(fraction) = rx.recv().await {
+                        if !current(self) {
+                            return;
+                        }
+                        self.looks.draft.update(|draft| {
+                            if let Some(draft) = draft.as_mut().filter(|d| d.progress.is_some()) {
+                                draft.progress = Some(fraction);
+                            }
+                        });
+                    }
+                });
                 let input = draft.input;
                 let (file_name, id, name) = (draft.file_name, draft.id, draft.name);
                 let result = off_thread(move || {
-                    look_media::import(&bytes, &file_name, &id, &name, &base_gamma, input)
+                    let sent = std::cell::Cell::new(-1);
+                    let progress = |fraction: f64| {
+                        let percent = (fraction * 100.0) as i32;
+                        if percent > sent.get() {
+                            sent.set(percent);
+                            let _ = tx.try_send(fraction as f32);
+                        }
+                    };
+                    look_media::import(
+                        &bytes,
+                        &file_name,
+                        &id,
+                        &name,
+                        &base_gamma,
+                        input,
+                        &progress,
+                    )
                 })
                 .await;
-                if self.looks.draft.get().is_none_or(|d| d.input != input) {
+                if !current(self) {
                     return;
                 }
                 match result {
@@ -160,7 +197,7 @@ impl AppState {
                             .with(|g| *g.borrow_mut() = Some(imported.grf));
                         self.looks.draft.update(|draft| {
                             if let Some(draft) = draft {
-                                draft.working = false;
+                                draft.progress = None;
                                 draft.converted = Some((imported.input, imported.grade));
                             }
                         });
@@ -178,7 +215,7 @@ impl AppState {
     fn fail_draft(self, error: LookError) {
         self.looks.draft.update(|draft| {
             if let Some(draft) = draft {
-                draft.working = false;
+                draft.progress = None;
                 draft.error = Some(error);
             }
         });
@@ -192,23 +229,13 @@ impl AppState {
         });
     }
 
-    /// Convert the file again with `input`, or with the suggested input.
+    /// The LUT input that Import uses, or `None` for the suggested one.
     pub fn set_import_input(self, input: Option<Encoding>) {
-        let Some(draft) = self.looks.draft.get() else {
-            return;
-        };
-        if draft.input == input {
-            return;
-        }
-        self.looks.draft_grf.with(|g| *g.borrow_mut() = None);
         self.looks.draft.update(|draft| {
             if let Some(draft) = draft {
                 draft.input = input;
-                draft.working = true;
-                draft.converted = None;
             }
         });
-        self.convert_import();
     }
 
     /// The cover from the cover editor, or `None` for the default cover.
@@ -220,24 +247,39 @@ impl AppState {
         });
     }
 
-    /// Show the result of the conversion, once it is ready and the name is
-    /// valid.
-    pub fn finish_import(self) {
+    /// The form can import: a valid name and a cover the camera can draw,
+    /// and no Import running.
+    pub fn import_ready(self) -> bool {
+        self.looks.draft.get().is_some_and(|draft| {
+            draft.progress.is_none()
+                && valid_name(draft.name.trim())
+                && self.import_cover().is_some_and(|cover| cover.fits())
+        })
+    }
+
+    /// Import: convert the file with the form's input, then show the result.
+    pub fn run_import(self) {
         let Some(draft) = self.looks.draft.get() else {
             return;
         };
-        if draft.working || draft.converted.is_none() {
+        if draft.progress.is_some() {
             return;
         }
         if !valid_name(draft.name.trim()) {
             self.alert_look_error(LookError::InvalidName);
             return;
         }
+        let run = draft.run + 1;
+        self.looks.draft_grf.with(|g| *g.borrow_mut() = None);
         self.looks.draft.update(|draft| {
             if let Some(draft) = draft {
-                draft.done = true;
+                draft.run = run;
+                draft.progress = Some(0.0);
+                draft.converted = None;
+                draft.error = None;
             }
         });
+        self.convert_import(run);
     }
 
     /// Send the converted Look to the camera.
@@ -334,18 +376,33 @@ impl AppState {
 /// Demo screens (`dev::screens`).
 #[cfg(demo)]
 impl AppState {
-    /// An import ready to send, made into `grf`.
-    pub(crate) fn seed_import_draft(self, grf: Vec<u8>) {
-        self.looks.draft_grf.with(|g| *g.borrow_mut() = Some(grf));
+    /// The import form after Import failed: the file is no LUT.
+    pub(crate) fn seed_import_failed(self) {
+        self.seed_import_draft(None, None);
+        self.fail_draft(LookError::ImportFailed(String::new()));
+    }
+
+    /// The import form of "Kodak Gold 200.cube": converted into `grf`
+    /// when it is given, else importing at `progress`, else not imported.
+    pub(crate) fn seed_import_draft(self, grf: Option<Vec<u8>>, progress: Option<f32>) {
+        let converted = grf
+            .is_some()
+            .then_some((Some(Encoding::Standard), Grade::B));
+        self.looks.draft_grf.with(|g| *g.borrow_mut() = grf);
+        // An identity cube, so that Import runs on the demo camera too.
+        let cube = "LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n";
+        self.looks
+            .draft_source
+            .with(|s| *s.borrow_mut() = Some(cube.as_bytes().to_vec()));
         self.looks.draft.set(Some(ImportDraft {
             file_name: "Kodak Gold 200.cube".into(),
             id: "lut-kodak-gold-200".into(),
             name: "Kodak Gold 200".into(),
             input: None,
             cover: None,
-            working: false,
-            converted: Some((Some(Encoding::Standard), Grade::B)),
-            done: false,
+            progress,
+            run: 1,
+            converted,
             sending: false,
             error: None,
         }));

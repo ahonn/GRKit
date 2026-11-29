@@ -44,6 +44,11 @@ pub(crate) fn part_control(part: Signal<Part>, parts: &[(Part, &'static str)]) -
     )
 }
 
+/// The phone keeps items of `kind` (`domain::library`).
+pub(crate) fn has_phone_items(app: AppState, kind: crate::domain::library::Kind) -> bool {
+    app.phone_items().iter().any(|item| item.file.kind == kind)
+}
+
 /// A part with nothing in it: a short note.
 pub(crate) fn part_empty(note: String) -> AnyElement {
     crate::ui::list_note(note).into_element()
@@ -55,31 +60,26 @@ pub fn looks_root(app: AppState) -> impl IntoElement {
     let part = app.looks_part_signal();
     crate::ui::app_page()
         .page_title(move || tr("looks.title", &[]), true)
-        .header_right_items(move || {
-            // Sort and Add are for the camera's Looks.
-            if app.camera_online() && part.get() != Part::Camera {
-                return Vec::new();
-            }
-            native_header(app, editing)
-        })
+        .header_right_items(move || native_header(app, editing, part))
         .header_right(dynamic(move || {
-            if !app.camera_online() {
-                // Without a camera, + imports a LUT to the phone.
-                return Some(edit_add_buttons(
+            // Without a camera whose Looks the phone read, + imports a
+            // file to the phone.
+            if !can_add(app) {
+                return edit_add_buttons(
                     editing,
                     false,
                     tr("phone.import", &[]),
                     move || app.set_sheet(Some(crate::store::Sheet::ImportLook)),
-                ));
+                    move || app.commit_look_order(),
+                );
             }
-            (can_add(app) && part.get() == Part::Camera).then(|| {
-                edit_add_buttons(
-                    editing,
-                    can_edit(app),
-                    tr("looks.add_title", &[]),
-                    move || app.open_add(),
-                )
-            })
+            edit_add_buttons(
+                editing,
+                can_sort(app, part),
+                tr("looks.add_title", &[]),
+                move || app.open_add(),
+                move || app.commit_look_order(),
+            )
         }))
         .child(looks_content(app, editing, part))
 }
@@ -89,15 +89,17 @@ fn can_add(app: AppState) -> bool {
     app.camera_online() && app.looks_blocked().is_none() && app.looks_snapshot().is_some()
 }
 
-/// Edit shows with Looks to change.
-fn can_edit(app: AppState) -> bool {
-    can_add(app) && app.looks_snapshot().is_some_and(|s| !s.looks.is_empty())
+/// Sort shows on the camera's Looks, when there are Looks to order.
+fn can_sort(app: AppState, part: Signal<Part>) -> bool {
+    part.get() == Part::Camera
+        && can_add(app)
+        && app.looks_snapshot().is_some_and(|s| !s.looks.is_empty())
 }
 
 /// Edit (or Done) and Add in the system bar (iOS), listed from the
-/// trailing edge.
-fn native_header(app: AppState, editing: Signal<bool>) -> Vec<HeaderItem> {
-    if !app.camera_online() {
+/// trailing edge. Add is always there.
+fn native_header(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> Vec<HeaderItem> {
+    if !can_add(app) {
         return vec![
             HeaderItem::symbol("plus")
                 .key("add")
@@ -105,14 +107,15 @@ fn native_header(app: AppState, editing: Signal<bool>) -> Vec<HeaderItem> {
                 .on_press(move || app.set_sheet(Some(crate::store::Sheet::ImportLook))),
         ];
     }
-    if !can_add(app) {
-        return Vec::new();
-    }
     if editing.get() {
         return vec![
             HeaderItem::new(tr("recipes.done", &[]))
                 .key("done")
-                .on_press(move || editing.set(false)),
+                .on_press(move || {
+                    editing.set(false);
+                    // The moves of Edit go to the camera as one order.
+                    app.commit_look_order();
+                }),
         ];
     }
     let mut items = vec![
@@ -121,7 +124,7 @@ fn native_header(app: AppState, editing: Signal<bool>) -> Vec<HeaderItem> {
             .label(tr("looks.add_title", &[]))
             .on_press(move || app.open_add()),
     ];
-    if can_edit(app) {
+    if can_sort(app, part) {
         items.push(sort_item(editing));
     }
     items
@@ -137,18 +140,22 @@ pub(crate) fn sort_item(editing: Signal<bool>) -> HeaderItem {
 }
 
 /// Edit or Done and Add in the header (Android). Add leaves while
-/// the list is edited.
+/// the list is edited; Done sends what Edit changed (`on_done`).
 pub(crate) fn edit_add_buttons(
     editing: Signal<bool>,
     editable: bool,
     add_label: String,
     on_add: impl Fn() + 'static,
+    on_done: impl Fn() + 'static,
 ) -> AnyElement {
     let on = editing.get();
     let mut buttons = Vec::new();
     if editable {
         buttons.push(if on {
-            header_text(tr("recipes.done", &[]), move || editing.set(false))
+            header_text(tr("recipes.done", &[]), move || {
+                editing.set(false);
+                on_done();
+            })
         } else {
             header_icon(SORT, tr("looks.sort", &[]), true, move || editing.set(true))
         });
@@ -162,19 +169,26 @@ pub(crate) fn edit_add_buttons(
 /// The scroll view stays while the Looks change: only its content follows
 /// them, so a change does not move the list back to the top.
 fn looks_content(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> impl IntoElement {
-    crate::pages::page_scroll()
-        .refresh(Some(crate::store::page_refresh::LOOKS.to_owned()))
-        .top_of(Some(crate::store::Tab::Looks.key().to_owned()))
-        .flex_1()
-        .bg(move || token("list-background"))
-        .child(
-            view()
-                .px_4()
-                .pt_4()
-                .pb(px(crate::ui::TAB_BAR_CLEARANCE))
-                .gap(px(ROW_GAP))
-                .child(dynamic(move || on_camera(app, editing.get(), part))),
-        )
+    // The Edit list scrolls this page near its edges.
+    crate::ui::following(
+        move || editing.get(),
+        move |edit| {
+            crate::pages::page_scroll()
+                .follows(true)
+                .refresh((!edit).then(|| crate::store::page_refresh::LOOKS.to_owned()))
+                .top_of(Some(crate::store::Tab::Looks.key().to_owned()))
+                .flex_1()
+                .bg(move || token("list-background"))
+                .child(
+                    view()
+                        .px_4()
+                        .pt_4()
+                        .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                        .gap(px(ROW_GAP))
+                        .child(dynamic(move || on_camera(app, editing.get(), part))),
+                )
+        },
+    )
 }
 
 fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
@@ -197,27 +211,39 @@ fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
         RowMode::Browse
     };
     let pending = snapshot.looks.iter().any(|look| look.pending.is_some());
-    // The card part shows for a camera that keeps Looks on the card only.
-    let has_card = snapshot.max_camera.is_some();
+    // A part shows only while it has Looks; with the camera part alone
+    // there is no control.
+    let has_card = !snapshot.stored.is_empty();
+    let has_phone = has_phone_items(app, crate::domain::library::Kind::Look);
     let mut chosen = part.get();
-    if chosen == Part::Card && !has_card {
+    if (chosen == Part::Card && !has_card) || (chosen == Part::Phone && !has_phone) {
         chosen = Part::Camera;
     }
     let mut parts = vec![(Part::Camera, "phone.part_camera")];
     if has_card {
         parts.push((Part::Card, "phone.part_card"));
     }
-    parts.push((Part::Phone, "phone.part_phone"));
-    let control = (mode != RowMode::Edit).then(|| part_control(part, &parts));
-    let notices = view()
-        .gap(px(ROW_GAP))
-        .child(dynamic(move || {
-            app.looks_error().map(|_| {
-                refresh_notice(app.looks_refreshing(), move || app.refresh_looks()).into_element()
-            })
-        }))
-        .child(blocked.then(|| banner(tr("looks.pending_title", &[]), "looks.error.pending_body")))
-        .child(pending.then(|| restart_banner(app, &snapshot.looks, editable)));
+    if has_phone {
+        parts.push((Part::Phone, "phone.part_phone"));
+    }
+    let control = (mode != RowMode::Edit && parts.len() > 1).then(|| part_control(part, &parts));
+    // The notices take a row only when there is one: an empty row would
+    // add its gap above the list.
+    let has_notice = app.looks_error().is_some() || blocked || pending;
+    let notices = has_notice.then(|| {
+        view()
+            .gap(px(ROW_GAP))
+            .child(dynamic(move || {
+                app.looks_error().map(|_| {
+                    refresh_notice(app.looks_refreshing(), move || app.refresh_looks())
+                        .into_element()
+                })
+            }))
+            .child(
+                blocked.then(|| banner(tr("looks.pending_title", &[]), "looks.error.pending_body")),
+            )
+            .child(pending.then(|| restart_banner(app, &snapshot.looks, editable)))
+    });
     match chosen {
         Part::Card => {
             return view()
@@ -447,7 +473,7 @@ pub(crate) fn section_counted(
 }
 
 /// The Looks of a group as covers. Browse opens a Look when it is
-/// pressed; ReadOnly only shows them.
+/// pressed.
 pub(crate) fn look_grid(app: AppState, looks: Vec<Look>, mode: RowMode) -> AnyElement {
     let cells = looks.into_iter().map(|look| {
         let mut cell = cover_cell(look.shown_cover(), look.name.clone())
@@ -545,12 +571,11 @@ fn edit_row(app: AppState, look: Look, last: bool, gestures: Option<RowGestures>
 pub(crate) const ROW_COVER: f32 = 40.0;
 
 /// What a list row offers: Browse opens the item and holds for its menu;
-/// Edit shows the check and the drag handle; ReadOnly only shows.
+/// Edit shows the check and the drag handle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum RowMode {
     Browse,
     Edit,
-    ReadOnly,
 }
 
 /// The most pending changes that the restart notice lists by name.

@@ -71,7 +71,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // R7 — Preset that adds its Film Look.
     DemoScreen {
         id: "R7",
-        key_text: "Add to Camera",
+        key_text: "Put on Camera",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -169,7 +169,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // R13 — The Recipes tab without a camera and with nothing kept.
     DemoScreen {
         id: "R13",
-        key_text: "No Recipes on This Phone",
+        key_text: "No Local Recipes",
         alert: false,
         seed: |seed| {
             let app = seed.app;

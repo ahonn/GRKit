@@ -261,6 +261,19 @@ pub struct LooksSnapshot {
 }
 
 impl LooksSnapshot {
+    /// Give each Look that came without a cover the cover that `catalog`
+    /// gives its ID. A card without the signed release statement, such as
+    /// one that a site package made, names no built-in Look, so the camera
+    /// sends no cover for them.
+    pub fn with_catalog_covers(mut self, catalog: impl Fn(&str) -> Option<Cover>) -> Self {
+        for look in self.looks.iter_mut().chain(&mut self.stored) {
+            if look.cover.is_none() {
+                look.cover = catalog(&look.id);
+            }
+        }
+        self
+    }
+
     pub fn get(&self, id: &str) -> Option<&Look> {
         self.looks
             .iter()
@@ -442,6 +455,8 @@ pub enum LookError {
     Changed,
     InvalidName,
     NotFound,
+    /// The GRKit on the camera has no such request yet: an older build.
+    GrkitOld,
     /// The cover list of the card cannot be read or is full: nothing changed.
     CoverLibrary,
     /// The Look file changed, but its cover was not saved.
@@ -474,6 +489,7 @@ impl LookError {
             LookError::Changed => ("looks.error.changed_title", "looks.error.changed_body"),
             LookError::InvalidName => ("looks.error.name_title", "looks.error.name_body"),
             LookError::NotFound => ("looks.error.gone_title", "looks.error.gone_body"),
+            LookError::GrkitOld => ("looks.error.grkit_old_title", "looks.error.grkit_old_body"),
             LookError::CoverLibrary => ("looks.error.cover_title", "looks.error.cover_list_body"),
             LookError::CoverNotSaved => ("looks.error.cover_title", "looks.error.cover_saved_body"),
             LookError::ImportFailed(_) => ("looks.error.import_title", "looks.error.import_body"),
@@ -504,9 +520,12 @@ pub fn look_error(status: u16, body: &str) -> LookError {
         "look_off" => return LookError::LookOff,
         "runtime_busy" => return LookError::Busy,
         "runtime_late" => return LookError::Late,
-        "context_changed" => return LookError::Changed,
+        // The camera's list moved under the request: read it again.
+        "context_changed" | "runtime_changed" => return LookError::Changed,
         "invalid_name" => return LookError::InvalidName,
         "look_not_found" => return LookError::NotFound,
+        // The route itself is missing, not the Look.
+        "not_found" => return LookError::GrkitOld,
         "cover_library_unavailable" => return LookError::CoverLibrary,
         "cover_not_saved" => return LookError::CoverNotSaved,
         "card_unavailable" | "runtime_unavailable" | "runtime_protocol_unsupported" => {
@@ -835,6 +854,14 @@ mod tests {
         );
         assert_eq!(portra.cover, None);
         assert_eq!(portra.shown_cover(), Cover::for_name("Portra 400"));
+        // A Look without a cover takes the catalog's; one with a cover keeps it.
+        let box_cover = Cover::for_name("Kodak Portra 400");
+        let covered = snapshot
+            .clone()
+            .with_catalog_covers(|_| Some(box_cover.clone()));
+        let portra_covered = covered.get("portra-400-endura-v1").unwrap();
+        assert_eq!(portra_covered.shown_cover(), box_cover);
+        assert_eq!(covered.get("trix-400-mono-v1").unwrap().cover, trix.cover);
         assert_eq!((snapshot.loaded, snapshot.max_loaded), (2, 40));
         assert_eq!(snapshot.boot_id, "boot");
         assert!(snapshot.has_room());
@@ -924,6 +951,18 @@ mod tests {
         assert_eq!(
             look_error(409, r#"{"status":409,"code":"context_changed"}"#),
             LookError::Changed
+        );
+        assert_eq!(
+            look_error(409, r#"{"status":409,"code":"runtime_changed"}"#),
+            LookError::Changed
+        );
+        assert_eq!(
+            look_error(404, r#"{"status":404,"code":"not_found"}"#),
+            LookError::GrkitOld
+        );
+        assert_eq!(
+            look_error(404, r#"{"status":404,"code":"look_not_found"}"#),
+            LookError::NotFound
         );
         assert_eq!(
             look_error(409, r#"{"code":"software_pending"}"#),

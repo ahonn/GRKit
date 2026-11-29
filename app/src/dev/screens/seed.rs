@@ -149,11 +149,12 @@ impl Seed<'_> {
         }
     }
 
-    /// An import ready to send, made from a bundled Look.
-    pub(super) fn import_draft(self) {
-        if let Some(grf) = self.demo.look_content(DEMO_CUSTOM_ID) {
-            self.app.seed_import_draft(grf);
-        }
+    /// The import form, converted from a bundled Look when `converted`.
+    pub(super) fn import_draft(self, converted: bool) {
+        let grf = converted
+            .then(|| self.demo.look_content(DEMO_CUSTOM_ID))
+            .flatten();
+        self.app.seed_import_draft(grf, None);
     }
 
     /// Ask to delete Portra 400 after the page shows.

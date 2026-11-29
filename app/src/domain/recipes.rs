@@ -33,18 +33,26 @@ pub struct RecipeItem {
 
 impl RecipeItem {
     /// The name that the camera shows: the given one, else the name of the
-    /// look and the number of the recipe on that look.
-    pub fn display_name(&self, native_label: impl Fn(usize) -> String, missing: &str) -> String {
+    /// look and the number of the recipe on that look. `look_name` names
+    /// the look by its code when the camera does not (its Film Look is not
+    /// on the camera); `kept` names a recipe that keeps the camera's look.
+    /// A missing Look is a state, which the line under the name says, not a
+    /// name.
+    pub fn display_name(
+        &self,
+        native_label: impl Fn(usize) -> String,
+        look_name: impl Fn(u16) -> String,
+        kept: &str,
+    ) -> String {
         if let Some(name) = self.name.as_ref().filter(|n| !n.is_empty()) {
             return name.clone();
         }
         let look = match &self.recipe.look {
-            Look::Effect { .. } => self
-                .effect_name
-                .clone()
-                .unwrap_or_else(|| missing.to_owned()),
+            Look::Effect { code, .. } => {
+                self.effect_name.clone().unwrap_or_else(|| look_name(*code))
+            }
             Look::Native(native) => native_label(native.image_type),
-            Look::Off | Look::Kept => missing.to_owned(),
+            Look::Off | Look::Kept => kept.to_owned(),
         };
         match self.recipe.number {
             0 | 1 => look,
@@ -405,11 +413,24 @@ mod tests {
         let (first, third) = (s.get(1).unwrap(), s.get(3).unwrap());
         assert!(first.ready && !first.effect_stored);
         assert!(!third.ready && third.effect_stored);
-        // An unnamed recipe shows the look and its number.
+        // An unnamed recipe shows the look and its number; a Film Look
+        // that the camera lacks by the name of its code.
         let unnamed = s.get(2).unwrap();
         assert_eq!(
-            unnamed.display_name(|_| "Negative Film".into(), "?"),
+            unnamed.display_name(|_| "Negative Film".into(), |_| "?".into(), "-"),
             "Negative Film"
+        );
+        let mut missing = third.clone();
+        missing.name = None;
+        missing.effect_name = None;
+        missing.recipe.look = Look::Effect {
+            code: 1,
+            adjustments: [0; 9],
+        };
+        missing.recipe.number = 0;
+        assert_eq!(
+            missing.display_name(|_| "-".into(), |_| "Ektar 100".into(), "-"),
+            "Ektar 100"
         );
     }
 

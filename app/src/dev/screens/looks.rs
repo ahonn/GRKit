@@ -22,7 +22,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // L2 — an official Look.
     DemoScreen {
         id: "L2",
-        key_text: "Enable",
+        key_text: "Show in Camera Menu",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -49,9 +49,8 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         seed: |seed| {
             let app = seed.app;
             seed.looks();
-            seed.import_draft();
+            seed.import_draft(true);
             app.push(Route::LookImport);
-            app.finish_import();
         },
     },
     // L5 — delete the Look in use (alert).
@@ -103,7 +102,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.set_sheet(Some(Sheet::ImportLook));
         },
     },
-    // L9 — a new Look: file, name, LUT input and cover.
+    // L9 — a new Look: file, LUT input, name and cover, before Import.
     DemoScreen {
         id: "L9",
         key_text: "LUT Input",
@@ -111,14 +110,38 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         seed: |seed| {
             let app = seed.app;
             seed.looks();
-            seed.import_draft();
+            seed.import_draft(false);
+            app.push(Route::LookImport);
+        },
+    },
+    // L29 — Import under way: its progress over the waiting form.
+    DemoScreen {
+        id: "L29",
+        key_text: "Importing Kodak Gold 200…",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.looks();
+            app.seed_import_draft(None, Some(0.42));
+            app.push(Route::LookImport);
+        },
+    },
+    // L30 — Import failed: why, over the form, which can try again.
+    DemoScreen {
+        id: "L30",
+        key_text: "Try Again",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.looks();
+            app.seed_import_failed();
             app.push(Route::LookImport);
         },
     },
     // L10 — The Looks tab without a camera and with nothing kept.
     DemoScreen {
         id: "L10",
-        key_text: "No Film Looks on This Phone",
+        key_text: "No Local Film Looks",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -226,17 +249,18 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.alert_look_error(LookError::ConnectionLost);
         },
     },
-    // L20 — a restart for changed Looks, on the Looks tab.
+    // L20 — a restart for changed Looks, on the Looks tab: without the
+    // camera, only the phone's Looks show.
     DemoScreen {
         id: "L20",
-        key_text: "Camera Not Connected",
+        key_text: "Connect Camera",
         alert: false,
         seed: |seed| seed.look_restart(),
     },
     // L21 — the connect that ends the restart.
     DemoScreen {
         id: "L21",
-        key_text: "Camera Not Connected",
+        key_text: "Connecting to RICOH GR III",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -248,7 +272,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // L22 — that connect failed.
     DemoScreen {
         id: "L22",
-        key_text: "Camera Not Connected",
+        key_text: "Camera Not Responding",
         alert: false,
         seed: |seed| {
             let app = seed.app;

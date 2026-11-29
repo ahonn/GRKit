@@ -45,6 +45,9 @@ pub struct RecipesStore {
     busy: Signal<Option<RecipeWork>>,
     /// The presets of the release index.
     pub(crate) presets: Signal<Vec<IndexPreset>>,
+    /// The order of the recipes in the menu that Edit made, sent on Done
+    /// (`commit_recipe_order`).
+    order: Signal<Option<Vec<u32>>>,
 }
 
 impl RecipesStore {
@@ -56,6 +59,7 @@ impl RecipesStore {
             error: signal(None),
             busy: signal(None),
             presets: signal(Vec::new()),
+            order: signal(None),
         }
     }
 }
@@ -67,8 +71,16 @@ impl Default for RecipesStore {
 }
 
 impl AppState {
+    /// The camera's recipes, in the order that Edit made while it is not
+    /// sent yet.
     pub fn recipes_snapshot(self) -> Option<RecipesSnapshot> {
-        self.recipes.snapshot.get()
+        let order = self.recipes.order.get();
+        self.recipes.snapshot.get().map(|mut snapshot| {
+            if let Some(ids) = order {
+                sort_recipes(&mut snapshot, &ids);
+            }
+            snapshot
+        })
     }
 
     /// The recipes of the saved camera as the phone last read them, while
@@ -164,14 +176,37 @@ impl AppState {
         PresetItem::for_family(&self.recipes.presets.get(), family)
     }
 
-    /// The name of a recipe as the camera shows it.
+    /// The name of a recipe as the camera shows it. An unnamed recipe whose
+    /// Film Look the camera lacks takes the name of that Look, from the
+    /// catalog or the firmware Looks; the line under it says it is missing.
     pub fn recipe_name(self, item: &RecipeItem) -> String {
-        let missing = if self.looks_available() {
-            "recipes.look_missing"
-        } else {
-            "recipes.needs_look"
+        let look_name = |code: u16| {
+            let named = |id: &str| grkit_core::recipes::effect_code(id) == code;
+            self.catalog_items()
+                .and_then(|items| {
+                    items
+                        .into_iter()
+                        .find(|item| named(&item.look.id))
+                        .map(|item| item.look.name)
+                })
+                .or_else(|| {
+                    grkit_core::gr4_looks::LOOKS
+                        .iter()
+                        .find(|look| named(look.effect_id))
+                        .map(|look| look.name.to_owned())
+                })
+                .or_else(|| {
+                    [
+                        grkit_core::gr2_looks::EFFECT_ID,
+                        grkit_core::gr2_looks::GR4_EFFECT_ID,
+                    ]
+                    .into_iter()
+                    .any(named)
+                    .then(|| grkit_core::gr2_looks::NAME.to_owned())
+                })
+                .unwrap_or_else(|| tr("recipes.film_look", &[]))
         };
-        item.display_name(native_type_name, &tr(missing, &[]))
+        item.display_name(native_type_name, look_name, &tr("recipes.look_kept", &[]))
     }
 
     fn recipes_connected(self) -> bool {
@@ -332,22 +367,53 @@ impl AppState {
     }
 
     /// Move the recipe that is on at `from` to `to`, both counted among the
-    /// ones that are on. The list shows the new order while the camera takes
-    /// it.
+    /// ones that are on. The list shows the new order at once; the camera
+    /// gets it on Done (`commit_recipe_order`).
     pub fn move_recipe(self, from: usize, to: usize) {
+        let Some(snapshot) = self.recipes_snapshot() else {
+            return;
+        };
+        if from == to {
+            return;
+        }
+        self.recipes.order.set(Some(snapshot.moved(from, to)));
+    }
+
+    /// Done in Edit: send the order that Edit made, once, when it differs
+    /// from the camera's. A refused order leaves the camera's.
+    pub fn commit_recipe_order(self) {
+        let Some(ids) = self.recipes.order.get() else {
+            return;
+        };
+        // Done may come while another change runs: the order goes after
+        // it, and the list keeps showing it meanwhile.
+        if self.recipes.busy.with(Option::is_some) {
+            self.run(async move {
+                while self.recipes.busy.with(Option::is_some) {
+                    timer(std::time::Duration::from_millis(100)).await;
+                }
+                self.commit_recipe_order();
+            });
+            return;
+        }
+        self.recipes.order.set(None);
         let Some(snapshot) = self.recipes.snapshot.get() else {
             return;
         };
-        // While another change runs the camera would not take this order.
-        if from == to || self.recipes.busy.with(Option::is_some) {
+        let saved: Vec<u32> = snapshot.recipes.iter().map(|r| r.id).collect();
+        let on: Vec<u32> = snapshot
+            .recipes
+            .iter()
+            .filter(|r| r.enabled)
+            .map(|r| r.id)
+            .collect();
+        if on == ids {
             return;
         }
-        let saved: Vec<u32> = snapshot.recipes.iter().map(|r| r.id).collect();
-        let ids = snapshot.moved(from, to);
+        // The list keeps the new order while the camera takes it.
         self.recipes.snapshot.update(|s| {
             if let Some(s) = s {
-                s.recipes
-                    .sort_by_key(|r| ids.iter().position(|id| *id == r.id).unwrap_or(usize::MAX));
+                sort_recipes(s, &ids);
             }
         });
         self.recipe_change_or(
@@ -359,19 +425,13 @@ impl AppState {
                 // The camera kept its order, also when it cannot be read now.
                 app.recipes.snapshot.update(|s| {
                     if let Some(s) = s {
-                        s.recipes.sort_by_key(|r| {
-                            saved
-                                .iter()
-                                .position(|id| *id == r.id)
-                                .unwrap_or(usize::MAX)
-                        });
+                        sort_recipes(s, &saved);
                     }
                 });
             },
         );
     }
 
-    /// Apply a recipe to the camera, with Undo in the notice.
     pub fn apply_recipe(self, id: u32) {
         let Some(item) = self.recipe(id) else { return };
         let name = self.recipe_name(&item);
@@ -461,12 +521,13 @@ impl AppState {
     }
 
     /// The preset is on the camera: a recipe with its name and settings.
+    /// The camera has a recipe with the preset's settings, under any name:
+    /// the rule of a shared recipe (`domain::share::same_settings`).
     pub fn preset_added(self, preset: &PresetItem) -> bool {
         self.recipes.snapshot.get().is_some_and(|s| {
-            s.recipes.iter().any(|r| {
-                r.name.as_deref() == Some(preset.recipe.name.as_str())
-                    && r.recipe.look == preset.recipe.look
-            })
+            s.recipes
+                .iter()
+                .any(|r| crate::domain::share::same_settings(&r.recipe, &preset.recipe))
         })
     }
 
@@ -495,4 +556,11 @@ impl AppState {
             .error
             .set(Some(RecipeError::Look(LookError::ConnectionLost)));
     }
+}
+
+/// `snapshot`'s recipes in the order of `ids`; the others after them.
+fn sort_recipes(snapshot: &mut RecipesSnapshot, ids: &[u32]) {
+    snapshot
+        .recipes
+        .sort_by_key(|r| ids.iter().position(|id| *id == r.id).unwrap_or(usize::MAX));
 }

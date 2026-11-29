@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use nsh_base::theme;
+use nsh_base::{progress, theme};
 use nsh_core::prelude::*;
 
 use crate::ui::ty::text;
@@ -568,55 +568,53 @@ pub fn header_busy(label: String) -> AnyElement {
 /// One segment: its title, whether it is selected, and its action.
 pub type Segment = (String, bool, Box<dyn Fn()>);
 
-/// Segmented control: equal segments, the selected one raised.
+/// Segmented control, drawn as Material 3's segmented button: an outlined
+/// pill of equal segments, the selected one filled and checked.
 pub fn segmented(items: Vec<Segment>) -> impl IntoElement {
+    const HEIGHT: f32 = 40.0;
+    const CHECK: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>"#;
     let mut row = view()
         .flex_row()
-        .min_h(px(36.0))
-        .p(px(2.0))
-        .rounded(px(9.0))
-        .bg(move || theme().muted);
-    for (title, selected, on_press) in items {
-        row = row.child(
-            view()
-                .flex_1()
-                .items_center()
-                .justify_center()
-                .rounded(px(7.0))
-                .py_1()
-                .hit_slop(vertical_hit_slop(32.0))
-                .role(AccessibilityRole::Tab)
-                .label(title.clone())
-                .accessibility_state(move || AccessibilityState {
-                    selected,
-                    ..AccessibilityState::default()
-                })
-                .when(selected, |v| {
-                    v.bg(move || theme().card)
-                        .border_1()
-                        .border_color(control_border)
-                        .shadow([BoxShadow {
-                            offset_x: Points(0.0),
-                            offset_y: Points(1.0),
-                            blur: Points(3.0),
-                            spread: Points(0.0),
-                            color: rgba(0x00000024).into(),
-                            inset: false,
-                        }])
-                })
-                .on_press(on_press)
-                .child(
-                    text(title)
-                        .text_size(px(crate::ui::ty::SUBHEADLINE))
-                        .font_weight(if selected {
-                            FontWeight::SEMIBOLD
-                        } else {
-                            FontWeight::MEDIUM
-                        })
-                        .text_color(move || theme().foreground)
-                        .text_center(),
-                ),
-        );
+        .h(px(HEIGHT))
+        .rounded_full()
+        .overflow_hidden()
+        .border_1()
+        .border_color(move || theme().border);
+    for (index, (title, selected, on_press)) in items.into_iter().enumerate() {
+        row =
+            row.child(
+                view()
+                    .flex_1()
+                    .flex_row()
+                    .gap(px(6.0))
+                    .px_2()
+                    .items_center()
+                    .justify_center()
+                    .hit_slop(vertical_hit_slop(HEIGHT))
+                    .role(AccessibilityRole::Tab)
+                    .label(title.clone())
+                    .accessibility_state(move || AccessibilityState {
+                        selected,
+                        ..AccessibilityState::default()
+                    })
+                    .when(index > 0, |v| {
+                        v.border_l_1().border_l_color(move || theme().border)
+                    })
+                    .when(selected, |v| v.bg(move || theme().accent))
+                    .on_press(on_press)
+                    .ripple(nsh_core::Ripple::default())
+                    .text_color(move || theme().foreground)
+                    .child(selected.then(|| {
+                        svg(nsh_core::element::ImageSrc::svg_markup(CHECK)).size(px(18.0))
+                    }))
+                    .child(
+                        text(title)
+                            .text_size(px(crate::ui::ty::SUBHEADLINE))
+                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(move || theme().foreground)
+                            .number_of_lines(1),
+                    ),
+            );
     }
     row
 }
@@ -712,4 +710,32 @@ pub fn chevron() -> impl IntoElement {
     .w(px(8.0))
     .h(px(14.0))
     .tint_color(move || theme().muted_foreground)
+}
+
+/// A black bar with its percentage: an update or an import under way.
+pub fn progress_bar(value: f32, label: String) -> impl IntoElement {
+    let percent = (value * 100.0).clamp(0.0, 100.0);
+    view()
+        .w_full()
+        .flex_row()
+        .items_center()
+        .gap(px(10.0))
+        .child(
+            progress()
+                .flex_1()
+                .value(percent)
+                .accessibility_label(label)
+                .track_style(|s| {
+                    s.h(px(4.0))
+                        .rounded(px(2.0))
+                        .overflow_hidden()
+                        .bg(move || if dark() { rgb(0x3A3A3C) } else { rgb(0xE3E3E8) })
+                })
+                .indicator_style(|s| s.h(px(4.0)).bg(move || theme().foreground)),
+        )
+        .child(
+            text(format!("{percent:.0}%"))
+                .text_size(px(crate::ui::ty::FOOTNOTE))
+                .text_color(move || theme().muted_foreground),
+        )
 }

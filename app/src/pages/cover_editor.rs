@@ -2,6 +2,8 @@
 //! shows the cover as a vector drawing and, beside it, the pixels that the
 //! camera shows. A label tile opens as the default film cover of the name.
 
+use std::rc::Rc;
+
 use grkit_core::cover::{self, Cover, EDITOR_LOOKS, Film, Layout, TEXT_MAX};
 use nsh_base::{input, theme};
 use nsh_core::element::ImageSrc;
@@ -43,12 +45,60 @@ fn swatch_label(name: String, selected: bool) -> impl IntoElement {
         })
 }
 
-/// What the editor gives a cover: a Look on the camera, or the Look being
-/// imported.
+/// What the editor gives a cover: a Look on the camera or the card, or a
+/// Look item of the phone. The Look being imported has the same form on its
+/// own page (`cover_form`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CoverTarget {
     Look(String),
-    Import,
+    Phone(String),
+}
+
+/// Where the cover form reads and writes its film cover: the draft of the
+/// editor page, or the cover of the import form.
+#[derive(Clone)]
+pub(crate) struct FilmBinding {
+    get: Rc<dyn Fn() -> Option<Film>>,
+    set: Rc<dyn Fn(Film)>,
+}
+
+impl FilmBinding {
+    pub(crate) fn new(
+        get: impl Fn() -> Option<Film> + 'static,
+        set: impl Fn(Film) + 'static,
+    ) -> Self {
+        Self {
+            get: Rc::new(get),
+            set: Rc::new(set),
+        }
+    }
+
+    fn of(draft: Signal<Option<Film>>) -> Self {
+        Self::new(move || draft.get(), move |film| draft.set(Some(film)))
+    }
+
+    fn get(&self) -> Option<Film> {
+        (self.get)()
+    }
+
+    /// Change the cover, which exists whenever the form shows.
+    fn edit(&self, change: impl FnOnce(&mut Film)) {
+        if let Some(mut film) = self.get() {
+            change(&mut film);
+            (self.set)(film);
+        }
+    }
+}
+
+/// The whole cover form: the preview, the layouts, the colors and the
+/// texts. The editor page and the import page show it.
+pub(crate) fn cover_form(film: FilmBinding) -> impl IntoElement {
+    view()
+        .gap_5()
+        .child(preview(film.clone()))
+        .child(layouts(film.clone()))
+        .child(colors(film.clone()))
+        .child(texts(film))
 }
 
 impl CoverTarget {
@@ -60,7 +110,10 @@ impl CoverTarget {
                 let look = app.look(id)?;
                 (look.shown_cover(), look.name)
             }
-            CoverTarget::Import => (app.import_cover()?, app.import_draft()?.name),
+            CoverTarget::Phone(id) => {
+                let item = app.phone_item(id)?;
+                (item.look?.cover, item.file.name)
+            }
         };
         [cover, Cover::for_name(name.trim())]
             .into_iter()
@@ -73,10 +126,7 @@ impl CoverTarget {
     fn save(&self, app: AppState, cover: Cover) {
         match self {
             CoverTarget::Look(id) => app.save_look_cover(id.clone(), cover),
-            CoverTarget::Import => {
-                app.set_import_cover(Some(cover));
-                app.back_to_import();
-            }
+            CoverTarget::Phone(id) => save_phone_cover(app, id, &cover),
         }
     }
 
@@ -89,9 +139,11 @@ impl CoverTarget {
                     .clone()
                     .filter(|cover| *cover != look.shown_cover())
             }
-            CoverTarget::Import => {
-                app.import_draft()?.cover?;
-                app.import_default_cover()
+            // The default cover of its name, as a rename draws it.
+            CoverTarget::Phone(id) => {
+                let item = app.phone_item(id)?;
+                let default = Cover::for_name(&item.file.name);
+                (item.look?.cover != default).then_some(default)
             }
         }
     }
@@ -99,10 +151,7 @@ impl CoverTarget {
     fn use_default(&self, app: AppState, cover: Cover) {
         match self {
             CoverTarget::Look(id) => app.restore_look_cover(id.clone(), cover),
-            CoverTarget::Import => {
-                app.set_import_cover(None);
-                app.back_to_import();
-            }
+            CoverTarget::Phone(id) => save_phone_cover(app, id, &cover),
         }
     }
 
@@ -118,8 +167,18 @@ impl CoverTarget {
     fn writable(&self, app: AppState) -> bool {
         match self {
             CoverTarget::Look(_) => app.look_busy().is_none() && app.looks_blocked().is_none(),
-            CoverTarget::Import => true,
+            CoverTarget::Phone(_) => true,
         }
+    }
+}
+
+/// Keep the cover of a Look item, and close the editor; a failure stays
+/// on the editor with a notice.
+fn save_phone_cover(app: AppState, id: &str, cover: &Cover) {
+    if app.set_phone_cover(id, cover) {
+        app.close_route(&crate::store::Route::PhoneCover(id.to_owned()));
+    } else {
+        app.show_toast(tr("phone.save_failed", &[]));
     }
 }
 
@@ -176,10 +235,7 @@ pub fn cover_page(
                             .pt_4()
                             .pb(px(TAB_BAR_CLEARANCE))
                             .gap_5()
-                            .child(preview(draft))
-                            .child(layouts(draft))
-                            .child(colors(draft))
-                            .child(texts(draft))
+                            .child(cover_form(FilmBinding::of(draft)))
                             .child(default_cover(app, default_target.clone())),
                     )
                 })),
@@ -194,32 +250,14 @@ fn default_cover(app: AppState, target: CoverTarget) -> impl IntoElement {
         let cover = target.default_cover(app)?;
         let target = target.clone();
         let restoring = target.restoring(app);
-        // An import says what its default cover is; an official Look's
-        // default is its own film box.
-        let note = match target {
-            CoverTarget::Look(_) => String::new(),
-            CoverTarget::Import => tr("looks.cover_note", &[]),
-        };
-        Some(
-            list_section([list_row(tr("looks.cover_default", &[]))
-                .busy(restoring)
-                .press(move || target.use_default(app, cover.clone()))])
-            .footer(note),
-        )
+        Some(list_section([list_row(tr("looks.cover_default", &[]))
+            .busy(restoring)
+            .press(move || target.use_default(app, cover.clone()))]))
     })
 }
 
-/// Edit the draft, which exists whenever the editor shows.
-fn edit(draft: Signal<Option<Film>>, change: impl FnOnce(&mut Film)) {
-    draft.update(|film| {
-        if let Some(film) = film {
-            change(film);
-        }
-    });
-}
-
 /// The cover large on a gray card, as ADJ shows it.
-fn preview(draft: Signal<Option<Film>>) -> impl IntoElement {
+fn preview(film: FilmBinding) -> impl IntoElement {
     view()
         .items_center()
         .gap(px(10.0))
@@ -228,7 +266,7 @@ fn preview(draft: Signal<Option<Film>>) -> impl IntoElement {
         .rounded(px(SECTION_RADIUS))
         .bg(move || token("list-card"))
         .child(dynamic(move || {
-            let cover = Cover::Film(draft.get()?);
+            let cover = Cover::Film(film.get()?);
             Some(
                 view()
                     .role(AccessibilityRole::Image)
@@ -243,15 +281,23 @@ fn preview(draft: Signal<Option<Film>>) -> impl IntoElement {
         )
 }
 
-/// The brand, film name and number, and what keeps the cover from saving.
-fn texts(draft: Signal<Option<Film>>) -> impl IntoElement {
+/// The brand, film name and number, and a note: what keeps the cover from
+/// saving, or what the cover is for.
+fn texts(film: FilmBinding) -> impl IntoElement {
+    let set = film.clone();
+    let get = move || film.get();
+    let set = move |value: Film| (set.set)(value);
     let field = |title: &'static str,
                  placeholder: Option<&'static str>,
                  capitalize: AutoCapitalize,
                  value: fn(&Film) -> String,
-                 set: fn(&mut Film, String),
+                 change: fn(&mut Film, String),
                  last: bool| {
-        let current = move || draft.get().as_ref().map(value).unwrap_or_default();
+        let current = {
+            let get = get.clone();
+            move || get().as_ref().map(value).unwrap_or_default()
+        };
+        let (get, set) = (get.clone(), set.clone());
         view()
             .flex_row()
             .items_center()
@@ -270,14 +316,19 @@ fn texts(draft: Signal<Option<Film>>) -> impl IntoElement {
             .child(
                 input()
                     .flex_1()
-                    .value(current)
+                    .value(current.clone())
                     .placeholder(placeholder.map(|key| tr(key, &[])).unwrap_or_default())
                     .max_length(TEXT_MAX as u32)
                     .auto_correct(false)
                     .auto_capitalize(capitalize)
                     .label(tr(title, &[]))
                     .text_size(px(crate::ui::ty::BODY))
-                    .on_change(move |text: &str| edit(draft, |film| set(film, text.to_owned()))),
+                    .on_change(move |text: &str| {
+                        if let Some(mut film) = get() {
+                            change(&mut film, text.to_owned());
+                            set(film);
+                        }
+                    }),
             )
             .child(
                 text(move || format!("{}/{TEXT_MAX}", current().len()))
@@ -285,6 +336,7 @@ fn texts(draft: Signal<Option<Film>>) -> impl IntoElement {
                     .text_color(move || theme().muted_foreground),
             )
     };
+    let note_get = get.clone();
     view()
         .gap_2()
         .child(
@@ -319,7 +371,7 @@ fn texts(draft: Signal<Option<Film>>) -> impl IntoElement {
                 )),
         )
         .child(dynamic(move || {
-            let film = draft.get()?;
+            let film = note_get()?;
             let (key, problem) = if !valid_texts(&film) {
                 ("looks.cover_text_note", true)
             } else if !Cover::Film(film).fits() {
@@ -338,19 +390,20 @@ fn texts(draft: Signal<Option<Film>>) -> impl IntoElement {
 }
 
 /// The four layouts, each drawn with the draft.
-fn layouts(draft: Signal<Option<Film>>) -> impl IntoElement {
+fn layouts(film: FilmBinding) -> impl IntoElement {
     view()
         .gap_2()
         .child(list_note(tr("looks.cover_layout", &[])).role(AccessibilityRole::Header))
         .child(dynamic(move || {
-            let film = draft.get()?;
+            let current = film.get()?;
             let mut row = view().flex_row().gap_2();
             for layout in Layout::ALL {
-                let selected = film.layout == layout;
+                let selected = current.layout == layout;
                 let tile = Cover::Film(Film {
                     layout,
-                    ..film.clone()
+                    ..current.clone()
                 });
+                let film = film.clone();
                 row = row.child(
                     view()
                         .flex_1()
@@ -374,7 +427,7 @@ fn layouts(draft: Signal<Option<Film>>) -> impl IntoElement {
                                     selected,
                                     ..AccessibilityState::default()
                                 })
-                                .on_press(move || edit(draft, |film| film.layout = layout))
+                                .on_press(move || film.edit(|film| film.layout = layout))
                                 .active(|s| s.opacity(0.72))
                                 .child(cover_view(&tile, LAYOUT_TILE, false)),
                         )
@@ -425,10 +478,10 @@ fn swatch_svg(layout: Layout, colors: &cover::Colors) -> String {
 /// another one, each drawn for the layout of the draft, in one row that
 /// scrolls sideways. A set shows only its colors; its name is for screen
 /// readers.
-fn colors(draft: Signal<Option<Film>>) -> impl IntoElement {
+fn colors(film: FilmBinding) -> impl IntoElement {
     dynamic(move || {
-        let film = draft.get()?;
-        let current = film.colors();
+        let draft = film.get()?;
+        let current = draft.colors();
         let mut looks: Vec<&'static cover::Look> = EDITOR_LOOKS
             .iter()
             .filter_map(|id| cover::find_look(id))
@@ -443,6 +496,7 @@ fn colors(draft: Signal<Option<Film>>) -> impl IntoElement {
             let colors = look.colors();
             let selected = colors == current;
             let name = tr(&format!("looks.cover_look.{}", look.id), &[]);
+            let film = film.clone();
             row = row.child(
                 view().min_w(px(SWATCH_STEP - 12.0)).items_center().child(
                     view()
@@ -463,7 +517,7 @@ fn colors(draft: Signal<Option<Film>>) -> impl IntoElement {
                             ..AccessibilityState::default()
                         })
                         .on_press(move || {
-                            edit(draft, |film| {
+                            film.edit(|film| {
                                 if film.colors() != colors {
                                     film.colors = Some(colors);
                                 }
@@ -476,7 +530,7 @@ fn colors(draft: Signal<Option<Film>>) -> impl IntoElement {
                                 .border_1()
                                 .border_color(crate::ui::control_border)
                                 .child(
-                                    image(ImageSrc::svg_markup(&swatch_svg(film.layout, &colors)))
+                                    image(ImageSrc::svg_markup(&swatch_svg(draft.layout, &colors)))
                                         .w(px(SWATCH_WIDTH))
                                         .h(px(SWATCH_WIDTH * 34.0 / 40.0)),
                                 ),

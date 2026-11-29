@@ -150,7 +150,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // A12 — the camera has no GRKit.
     DemoScreen {
         id: "A12",
-        key_text: "No GRKit on the Camera",
+        key_text: "GRKit 1.7.0 or Later Needed",
         alert: false,
         seed: |seed| {
             let app = seed.app;

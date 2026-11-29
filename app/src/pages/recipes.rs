@@ -41,7 +41,11 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
                 return vec![
                     HeaderItem::new(tr("recipes.done", &[]))
                         .key("done")
-                        .on_press(move || editing.set(false)),
+                        .on_press(move || {
+                            editing.set(false);
+                            // The moves of Edit go to the camera as one order.
+                            app.commit_recipe_order();
+                        }),
                 ];
             }
             let mut items = vec![
@@ -62,28 +66,34 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
                     can_edit(app),
                     tr("recipes.add_title", &[]),
                     move || app.open_recipe_presets(),
+                    move || app.commit_recipe_order(),
                 )
             })
         }))
         // The scroll view stays while the recipes change: only its content
         // follows them, so a change does not move the list back to the top.
-        .child(
-            crate::pages::page_scroll()
-                .refresh(Some(crate::store::page_refresh::RECIPES.to_owned()))
-                .top_of(Some(crate::store::Tab::Recipes.key().to_owned()))
-                .flex_1()
-                .bg(move || token("list-background"))
-                .child(
-                    view()
-                        .px_4()
-                        .pt_4()
-                        .pb(px(crate::ui::TAB_BAR_CLEARANCE))
-                        .gap(px(ROW_GAP))
-                        .child(dynamic(move || {
-                            on_camera(app, editing.get(), expanded, part)
-                        })),
-                ),
-        )
+        // The Edit list scrolls this page near its edges.
+        .child(crate::ui::following(
+            move || editing.get(),
+            move |edit| {
+                crate::pages::page_scroll()
+                    .follows(true)
+                    .refresh((!edit).then(|| crate::store::page_refresh::RECIPES.to_owned()))
+                    .top_of(Some(crate::store::Tab::Recipes.key().to_owned()))
+                    .flex_1()
+                    .bg(move || token("list-background"))
+                    .child(
+                        view()
+                            .px_4()
+                            .pt_4()
+                            .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                            .gap(px(ROW_GAP))
+                            .child(dynamic(move || {
+                                on_camera(app, editing.get(), expanded, part)
+                            })),
+                    )
+            },
+        ))
 }
 
 fn can_add(app: AppState) -> bool {
@@ -107,7 +117,9 @@ fn on_camera(
     if !app.camera_online() {
         return crate::pages::phone::offline_recipes(app, expanded);
     }
-    let control = (!editing).then(|| {
+    // The phone part shows only while the phone keeps recipes.
+    let has_phone = crate::pages::looks::has_phone_items(app, crate::domain::library::Kind::Recipe);
+    let control = (!editing && has_phone).then(|| {
         crate::pages::looks::part_control(
             part,
             &[
@@ -116,7 +128,7 @@ fn on_camera(
             ],
         )
     });
-    if part.get() == Part::Phone {
+    if has_phone && part.get() == Part::Phone {
         let sections = crate::pages::phone::phone_recipe_sections(app, expanded);
         let none = sections.is_empty();
         return view()
@@ -176,8 +188,9 @@ fn on_camera(
     };
     view()
         .gap(px(ROW_GAP))
-        .child(dynamic(move || {
-            app.recipes_error().map(|_| {
+        // The notice takes a row only when there is one.
+        .child(app.recipes_error().is_some().then(|| {
+            dynamic(move || {
                 refresh_notice(app.recipes_loading(), move || app.refresh_recipes()).into_element()
             })
         }))
@@ -246,13 +259,6 @@ fn newer_app_row(count: usize) -> impl IntoElement {
         ButtonSize::Small,
         || crate::pages::software::open(app_store_url()),
     ))
-}
-
-/// The recipes as the phone last read them, while no camera is connected:
-/// read-only, with a way to connect.
-/// A recipe of the saved camera's snapshot, read-only.
-pub(crate) fn read_only_row(app: AppState, item: RecipeItem) -> ListRow {
-    recipe_row(app, item, RowMode::ReadOnly, false)
 }
 
 /// The tile of a recipe: the cover of its Film Look, else the camera's icon
@@ -359,7 +365,7 @@ pub(crate) fn summary_of(
     parts.join(" · ")
 }
 
-/// A recipe in Browse or ReadOnly: its tile, name and summary. Browse
+/// A recipe in Browse or Edit: its tile, name and summary. Browse
 /// opens it, and applies it from its button; the current recipe has a chip
 /// instead, as there is nothing to apply.
 fn recipe_row(app: AppState, item: RecipeItem, mode: RowMode, editable: bool) -> ListRow {

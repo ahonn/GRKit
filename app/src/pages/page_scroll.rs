@@ -2,6 +2,9 @@
 //! Elsewhere it scrolls only when the content exceeds the space below
 //! system chrome.
 //!
+//! A list whose rows are dragged scrolls it near the top and the bottom
+//! (`ui::ScrollFollow`).
+//!
 //! A page named in `refresh` (`store::page_refresh`) reloads when it is
 //! pulled down. The spinner shows from the pull until the reload ends.
 //!
@@ -28,12 +31,21 @@ pub struct PageScrollProps {
     /// The tab whose root page this is (`Tab::key`), or `None` for a
     /// pushed page.
     pub top_of: Prop<Option<String>>,
+    /// The page provided a `ScrollFollow` (`ScrollFollow::provide`) for its
+    /// reorder lists: this scroll view is the one they scroll. Only such a
+    /// page takes it, so no other page's scroll view does.
+    pub follows: Prop<bool>,
 }
 
 #[component]
 pub fn PageScroll(props: PageScrollProps, cx: Scope<NoEvent>) -> impl IntoElement {
-    let viewport = signal(0.0f32);
-    let content = signal(0.0f32);
+    let follow = props
+        .follows
+        .get()
+        .then(use_context::<crate::ui::ScrollFollow>)
+        .flatten()
+        .unwrap_or_default();
+    let (viewport, content) = (follow.viewport, follow.content);
     let overflowing = move || {
         let insets = cx.insets();
         let available = (viewport.get() - insets.top.0 - insets.bottom.0).max(0.0);
@@ -43,7 +55,9 @@ pub fn PageScroll(props: PageScrollProps, cx: Scope<NoEvent>) -> impl IntoElemen
     let pulled = signal(false);
     let page = props.refresh.get();
     let app = use_context::<AppState>();
-    let scroller = element_ref();
+    // A list whose rows are dragged scrolls the page near its edges
+    // (`ui::reorder`).
+    let (scroller, offset, insets) = (follow.scroller, follow.offset, follow.insets);
     if let (Some(tab), Some(app)) = (props.top_of.get(), app) {
         effect(move || {
             if app
@@ -82,7 +96,12 @@ pub fn PageScroll(props: PageScrollProps, cx: Scope<NoEvent>) -> impl IntoElemen
         .bounces(native)
         .scrollable(move || native || refreshes || overflowing())
         .scrollbar(overflowing)
-        .on_layout(move |bounds: &Bounds<Points>| viewport.set(bounds.size.height.0))
+        .on_scroll(move |event: &ScrollEvent| offset.set(event.offset.y.0))
+        .on_layout(move |bounds: &Bounds<Points>| {
+            viewport.set(bounds.size.height.0);
+            let edges = cx.insets();
+            insets.set((edges.top.0, edges.bottom.0));
+        })
         .child(
             view()
                 .w_full()

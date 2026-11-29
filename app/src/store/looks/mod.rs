@@ -82,6 +82,9 @@ pub struct LooksStore {
     /// The camera's base gamma, from the catalog: imports fit to it.
     base_gamma: Stored<RefCell<Option<Vec<u16>>>>,
     draft: Signal<Option<ImportDraft>>,
+    /// The order of the camera's Looks that Edit made, sent on Done
+    /// (`commit_look_order`): one request for all the moves of a visit.
+    order: Signal<Option<Vec<String>>>,
     draft_grf: Stored<RefCell<Option<Vec<u8>>>>,
     /// The file of the draft, kept to convert again with another input.
     draft_source: Stored<RefCell<Option<Vec<u8>>>>,
@@ -94,6 +97,10 @@ pub struct LooksStore {
     /// a time, so a card of many Looks does not load the camera.
     camera_reads: Stored<std::rc::Rc<futures_util::lock::Mutex<()>>>,
 }
+
+/// How often an order made in Edit checks whether the change before it
+/// ended.
+const ORDER_WAIT: std::time::Duration = std::time::Duration::from_millis(100);
 
 impl LooksStore {
     pub fn new() -> Self {
@@ -111,6 +118,7 @@ impl LooksStore {
             adding: signal(BTreeSet::new()),
             base_gamma: stored(RefCell::new(None)),
             draft: signal(None),
+            order: signal(None),
             draft_grf: stored(RefCell::new(None)),
             draft_source: stored(RefCell::new(None)),
             previews: signal(BTreeMap::new()),
@@ -142,8 +150,18 @@ impl AppState {
         self.looks
     }
 
+    /// The camera's Looks, in the order that Edit made while it is not
+    /// sent yet.
     pub fn looks_snapshot(self) -> Option<LooksSnapshot> {
-        self.looks.snapshot.get()
+        let order = self.looks.order.get();
+        self.looks.snapshot.get().map(|mut snapshot| {
+            if let Some(ids) = order {
+                snapshot
+                    .looks
+                    .sort_by_key(|look| ids.iter().position(|id| *id == look.id));
+            }
+            self.with_catalog_covers(snapshot)
+        })
     }
 
     /// The Looks of the saved camera as the phone last read them, while
@@ -173,9 +191,7 @@ impl AppState {
     }
 
     pub fn look(self, id: &str) -> Option<Look> {
-        self.looks
-            .snapshot
-            .get()
+        self.looks_snapshot()
             .and_then(|snapshot| snapshot.get(id).cloned())
     }
 
@@ -267,6 +283,8 @@ impl AppState {
                     self.looks.snapshot.set(Some(snapshot));
                     self.looks.error.set(None);
                     self.save_snapshot(crate::camera_api::last_body::Kind::Looks);
+                    // Covers for Looks that the camera sends without one.
+                    self.ensure_catalog().await;
                 }
                 Err(error) => {
                     log::warn!("Could not read Looks: {error:?}");
@@ -527,16 +545,15 @@ impl AppState {
     }
 
     /// Move the shown Look at `from` to `to`, both counted among the shown
-    /// Looks. The camera menu takes the order at once.
+    /// Looks. The list shows the new order at once; the camera gets it on
+    /// Done (`commit_look_order`).
     pub fn move_shown_look(self, from: usize, to: usize) {
-        let Some(snapshot) = self.looks.snapshot.get() else {
+        let Some(snapshot) = self.looks_snapshot() else {
             return;
         };
-        // While another change runs the camera would not take this order.
-        if from == to || self.looks.busy.with(Option::is_some) {
+        if from == to {
             return;
         }
-        let saved: Vec<String> = snapshot.looks.iter().map(|look| look.id.clone()).collect();
         let ids = crate::domain::looks::move_shown(
             snapshot
                 .looks
@@ -545,14 +562,45 @@ impl AppState {
             from,
             to,
         );
-        // The grid shows the new order while the camera takes it.
-        self.looks.snapshot.update(|snapshot| {
-            if let Some(snapshot) = snapshot {
-                snapshot
-                    .looks
-                    .sort_by_key(|look| ids.iter().position(|id| *id == look.id));
-            }
-        });
+        self.looks.order.set(Some(ids));
+    }
+
+    /// Done in Edit: send the order that Edit made, once, when it differs
+    /// from the camera's. A refused order leaves the camera's.
+    pub fn commit_look_order(self) {
+        let Some(ids) = self.looks.order.get() else {
+            return;
+        };
+        // Done may come while another change runs: the order goes after
+        // it, and the list keeps showing it meanwhile.
+        if self.looks.busy.with(Option::is_some) {
+            self.run(async move {
+                while self.looks.busy.with(Option::is_some) {
+                    timer(ORDER_WAIT).await;
+                }
+                self.commit_look_order();
+            });
+            return;
+        }
+        self.looks.order.set(None);
+        let Some(snapshot) = self.looks.snapshot.get() else {
+            return;
+        };
+        let saved: Vec<String> = snapshot.looks.iter().map(|look| look.id.clone()).collect();
+        if saved == ids {
+            return;
+        }
+        let sort = move |app: AppState, order: &[String]| {
+            app.looks.snapshot.update(|snapshot| {
+                if let Some(snapshot) = snapshot {
+                    snapshot
+                        .looks
+                        .sort_by_key(|look| order.iter().position(|id| *id == look.id));
+                }
+            });
+        };
+        // The list keeps the new order while the camera takes it.
+        sort(self, &ids);
         self.change(
             "order".into(),
             LookAction::Order,
@@ -560,13 +608,7 @@ impl AppState {
             move |app, ok| {
                 // The camera kept its order, also when it cannot be read now.
                 if !ok {
-                    app.looks.snapshot.update(|snapshot| {
-                        if let Some(snapshot) = snapshot {
-                            snapshot
-                                .looks
-                                .sort_by_key(|look| saved.iter().position(|id| *id == look.id));
-                        }
-                    });
+                    sort(app, &saved);
                 }
             },
         );
@@ -587,6 +629,7 @@ impl AppState {
             store.offline.set(Some((camera.peripheral_id, snapshot)));
         }
         store.snapshot.set(None);
+        store.order.set(None);
         store.error.set(None);
         store.blocked.set(None);
         store.busy.set(None);

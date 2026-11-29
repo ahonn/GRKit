@@ -14,10 +14,10 @@ use crate::store::{Route, Tab};
 const SAVED: u64 = 1_795_910_400;
 
 pub(super) const SCREENS: &[DemoScreen] = &[
-    // PL11 — Film Looks without a camera: the phone, then the snapshot.
+    // PL11 — Film Looks without a camera: the phone's Looks only.
     DemoScreen {
         id: "PL11",
-        key_text: "On This Phone",
+        key_text: "Local",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -29,7 +29,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // PL12 — Recipes without a camera.
     DemoScreen {
         id: "PL12",
-        key_text: "On This Phone · GR III / GR IIIx",
+        key_text: "Local · GR III / GR IIIx",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -52,7 +52,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // PL4 — A recipe of the phone.
     DemoScreen {
         id: "PL4",
-        key_text: "Delete from Phone",
+        key_text: "Delete Local Copy",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -61,10 +61,10 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.push(Route::PhoneItem(items[0].clone()));
         },
     },
-    // PL14 — A camera Look that the phone does not keep: Save to Phone.
+    // PL14 — A camera Look that the phone does not keep: Save Locally.
     DemoScreen {
         id: "PL14",
-        key_text: "Save to Phone",
+        key_text: "Save Locally",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -75,7 +75,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // PL8 — A camera Look that the phone keeps.
     DemoScreen {
         id: "PL8",
-        key_text: "Imported · Saved on this phone",
+        key_text: "Imported · Saved locally",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -97,7 +97,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // PL17 — Film Looks without a camera and with nothing kept.
     DemoScreen {
         id: "PL17",
-        key_text: "No Film Looks on This Phone",
+        key_text: "No Local Film Looks",
         alert: false,
         seed: |seed| {
             let app = seed.app;

@@ -169,9 +169,34 @@ fn catalog_cell(app: AppState, item: CatalogItem, added: bool, scheme: Scheme) -
         cell.add(
             tr("looks.add_named", &[("name", &name)]),
             adding,
-            move || app.add_catalog_look(id.clone()),
+            move || confirm_add(app, id.clone(), name.clone()),
         )
     }
+}
+
+/// Ask before a built-in Look goes on the camera (or the card, when the
+/// camera is full): an add changes the camera.
+fn confirm_add(app: AppState, id: String, name: String) {
+    spawn(async move {
+        let full = app.looks_snapshot().is_some_and(|s| s.camera_full());
+        let answer = nsh_base::alert_dialog()
+            .title(tr("looks.add_confirm_title", &[("name", &name)]))
+            .description(tr(
+                if full {
+                    "looks.add_confirm_card"
+                } else {
+                    "looks.add_confirm_body"
+                },
+                &[],
+            ))
+            .cancel("cancel", tr("looks.cancel", &[]))
+            .action("add", tr("looks.add_action", &[]))
+            .show()
+            .await;
+        if matches!(answer, Ok(r) if r.action.as_deref() == Some("add")) {
+            app.add_catalog_look(id);
+        }
+    });
 }
 
 /// The firmware files that unlock looks the camera lacks: a row for each,

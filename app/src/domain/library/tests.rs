@@ -86,6 +86,13 @@ fn a_rename_writes_the_look_and_a_delete_removes_it() {
     assert_eq!(effect.name, "Warm Gold");
     assert_eq!(renamed.look.unwrap().cover, Cover::for_name("Warm Gold"));
     assert_eq!(load(&root)[0].file.name, "Warm Gold");
+    // A new cover goes into the file too, which a share sends.
+    let cover = Cover::for_name("Kodak Gold 200");
+    let covered = set_cover(&root, &item.id, &cover).unwrap();
+    let look = covered.look.unwrap();
+    let (effect, icon) = grkit_core::effects::decode(&look.grf).unwrap();
+    assert_eq!((effect.name.as_str(), &look.cover), ("Warm Gold", &cover));
+    assert!(cover.matches(&icon));
     delete(&root, &item.id).unwrap();
     assert!(load(&root).is_empty());
     let _ = fs::remove_dir_all(&root);

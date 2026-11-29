@@ -106,7 +106,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // M9 — Modules turned off.
     DemoScreen {
         id: "M9",
-        key_text: "Not Used",
+        key_text: "No Effect",
         alert: false,
         seed: |seed| {
             let app = seed.app;

@@ -56,7 +56,7 @@ fn the_camera_card_opens_the_look_in_use_on_its_tab() {
     }
     shown.unwrap();
     app.press("label:Current Film Look, Portra 400").unwrap();
-    app.wait_for_within("Enable", WAIT).unwrap();
+    app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
 }
 
 #[test]

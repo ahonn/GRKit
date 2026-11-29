@@ -9,41 +9,14 @@ use nsh_base::alert_dialog;
 use nsh_core::element::ImageSrc;
 use nsh_core::prelude::*;
 
-use crate::domain::Look;
 use crate::domain::library::{Item, Kind};
-use crate::domain::recipes::RecipeItem;
-use crate::pages::looks::{ROW_GAP, RowMode, look_grid, section, section_counted};
+use crate::pages::looks::{ROW_GAP, section, section_counted};
 use crate::pages::recipe_pages::{Actions, line_name, shared_view};
 use crate::store::{AppState, RecipeAction, Route, Tab};
 use crate::strings::tr;
 use crate::ui::{
     CaptionTone, cover_cell, cover_grid, cover_thumb, empty_state, glyph, list_row, list_section,
 };
-
-/// The month and day of `secs` (seconds since 1970) in local time: "11-29".
-pub fn month_day(secs: u64) -> String {
-    let time = secs as libc::time_t;
-    // SAFETY: `localtime_r` writes the zeroed `tm` that it is given.
-    let tm = unsafe {
-        let mut tm: libc::tm = std::mem::zeroed();
-        libc::localtime_r(&time, &mut tm);
-        tm
-    };
-    format!("{:02}-{:02}", tm.tm_mon + 1, tm.tm_mday)
-}
-
-/// The title of the saved camera's snapshot: "GR III · Last Connected 11-29".
-fn snapshot_title(app: AppState) -> Option<String> {
-    let camera = app.remembered()?;
-    let model = camera.model.display_name().to_owned();
-    Some(match app.snapshot_saved() {
-        Some(secs) => tr(
-            "phone.snapshot_title",
-            &[("camera", &model), ("date", &month_day(secs))],
-        ),
-        None => model,
-    })
-}
 
 fn kind_items(app: AppState, kind: Kind) -> Vec<Item> {
     app.phone_items()
@@ -118,22 +91,10 @@ pub(crate) fn phone_looks_section(app: AppState) -> Option<AnyElement> {
     )
 }
 
-/// The Film Looks tab without a camera: the collection, then the imported
-/// Looks of the saved camera as the phone last read them.
+/// The Film Looks tab without a camera: the collection only. What the
+/// saved camera had at the last connection does not show.
 pub(crate) fn offline_looks(app: AppState) -> AnyElement {
-    let phone = phone_looks_section(app);
-    let snapshot: Vec<Look> = app
-        .offline_looks()
-        .map(|snapshot| {
-            snapshot
-                .looks
-                .into_iter()
-                .chain(snapshot.stored)
-                .filter(|look| crate::domain::share::is_imported(&look.id))
-                .collect()
-        })
-        .unwrap_or_default();
-    if phone.is_none() && snapshot.is_empty() {
+    let Some(phone) = phone_looks_section(app) else {
         return empty_state(glyph::PICTURE, tr("phone.looks_empty_title", &[]))
             .body(tr("phone.looks_empty_body", &[]))
             .action(tr("phone.import", &[]), move || {
@@ -141,31 +102,8 @@ pub(crate) fn offline_looks(app: AppState) -> AnyElement {
             })
             .action(tr("share.connect", &[]), move || connect(app))
             .into_element();
-    }
-    let snapshot_section = (!snapshot.is_empty()).then(|| {
-        let count = crate::pages::looks::Count {
-            words: tr("phone.count", &[("count", &snapshot.len().to_string())]),
-            alert: false,
-        };
-        section_counted(
-            snapshot_title(app).unwrap_or_default(),
-            Some(count),
-            || false,
-            look_grid(app, snapshot, RowMode::ReadOnly),
-            None,
-        )
-    });
-    // The saved camera's card first: it connects, and says what shows.
-    let card = app
-        .offline_looks()
-        .is_some()
-        .then(|| crate::pages::looks::offline_card(app));
-    view()
-        .gap(px(ROW_GAP))
-        .child(card)
-        .child(phone)
-        .child(snapshot_section)
-        .into_element()
+    };
+    phone
 }
 
 fn connect(app: AppState) {
@@ -317,39 +255,17 @@ pub(crate) fn phone_recipe_sections(app: AppState, expanded: Signal<bool>) -> Ve
     sections
 }
 
-/// The Recipes tab without a camera: the collection, then the saved
-/// camera's recipes as the phone last read them.
+/// The Recipes tab without a camera: the collection only. What the saved
+/// camera had at the last connection does not show.
 pub(crate) fn offline_recipes(app: AppState, expanded: Signal<bool>) -> AnyElement {
     let phone = phone_recipe_sections(app, expanded);
-    let snapshot: Vec<RecipeItem> = app.offline_recipes().map(|s| s.recipes).unwrap_or_default();
-    if phone.is_empty() && snapshot.is_empty() {
+    if phone.is_empty() {
         return empty_state(glyph::RECIPE, tr("phone.recipes_empty_title", &[]))
             .body(tr("phone.recipes_empty_body", &[]))
             .action(tr("share.connect", &[]), move || connect(app))
             .into_element();
     }
-    let snapshot_section = (!snapshot.is_empty()).then(|| {
-        section(
-            snapshot_title(app).unwrap_or_default(),
-            || false,
-            list_section(
-                snapshot
-                    .into_iter()
-                    .map(|item| crate::pages::recipes::read_only_row(app, item)),
-            ),
-            None,
-        )
-    });
-    let card = app
-        .offline_recipes()
-        .is_some()
-        .then(|| crate::pages::looks::offline_card(app));
-    view()
-        .gap(px(ROW_GAP))
-        .child(card)
-        .children(phone)
-        .child(snapshot_section)
-        .into_element()
+    view().gap(px(ROW_GAP)).children(phone).into_element()
 }
 
 // --- The page of an item ---------------------------------------------------------
@@ -415,13 +331,28 @@ fn item_content(app: AppState, item: Item) -> AnyElement {
         connect: Rc::new(move || connect(app)),
         save: None,
     };
-    let (rename_id, delete_id, name) = (id.clone(), id, item.file.name.clone());
+    let (rename_id, delete_id, name) = (id.clone(), id.clone(), item.file.name.clone());
+    let mut rows = vec![
+        list_row(tr("recipes.rename", &[]))
+            .press(move || app.ask_rename_phone_item(rename_id.clone())),
+    ];
+    // A Look item's cover is the one that a share sends.
+    if let Some(look) = &item.look {
+        rows.push(
+            list_row(tr("looks.cover", &[]))
+                .trailing(cover_thumb(
+                    &look.cover,
+                    crate::pages::look_pages::SMALL_COVER,
+                    false,
+                ))
+                .page(move || app.push(Route::PhoneCover(id.clone()))),
+        );
+    }
     view()
         .child(shared_view(app, shared, actions, Some(sub)))
         .child(
             crate::pages::recipe_pages::page_rest()
-                .child(list_section([list_row(tr("recipes.rename", &[]))
-                    .press(move || app.ask_rename_phone_item(rename_id.clone()))]))
+                .child(list_section(rows))
                 .child(list_section([list_row(tr("phone.delete", &[]))
                     .destructive()
                     .press(move || {

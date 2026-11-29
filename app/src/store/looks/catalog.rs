@@ -6,7 +6,10 @@ use nsh_core::prelude::*;
 
 use super::{LookAction, Source};
 use crate::camera_api::CatalogProblem;
-use crate::domain::{CatalogLook, LookError, LookGroup, group_of, look_media, looks::LookChange};
+use crate::domain::{
+    CatalogLook, Look, LookError, LookGroup, LookSource, LooksSnapshot, group_of, look_media,
+    looks::LookChange,
+};
 use crate::store::{AppState, Route};
 use crate::strings::tr;
 
@@ -26,6 +29,47 @@ impl AppState {
 
     pub fn catalog_items(self) -> Option<Vec<CatalogItem>> {
         self.looks.catalog.get()
+    }
+
+    /// `snapshot` with the catalog cover of each Look that came without a
+    /// cover (`LooksSnapshot::with_catalog_covers`).
+    pub(super) fn with_catalog_covers(self, snapshot: LooksSnapshot) -> LooksSnapshot {
+        self.looks.catalog.with(|catalog| match catalog {
+            Some(items) => snapshot.with_catalog_covers(|id| {
+                items
+                    .iter()
+                    .find(|item| item.look.id == id)
+                    .and_then(|item| item.look.film_cover())
+            }),
+            None => snapshot,
+        })
+    }
+
+    /// The name that a built-in Look comes with: the catalog's for an
+    /// official Look, the firmware's for an unlocked one. None for an
+    /// import, or while the catalog is not read.
+    pub fn default_look_name(self, look: &Look) -> Option<String> {
+        match look.source {
+            LookSource::Official => self.looks.catalog.with(|catalog| {
+                catalog
+                    .as_ref()?
+                    .iter()
+                    .find(|item| item.look.id == look.id)
+                    .map(|item| item.look.name.clone())
+            }),
+            LookSource::Native => {
+                if look.id == grkit_core::gr2_looks::EFFECT_ID
+                    || look.id == grkit_core::gr2_looks::GR4_EFFECT_ID
+                {
+                    return Some(grkit_core::gr2_looks::NAME.to_owned());
+                }
+                grkit_core::gr4_looks::LOOKS
+                    .iter()
+                    .find(|native| native.effect_id == look.id)
+                    .map(|native| native.name.to_owned())
+            }
+            LookSource::Custom | LookSource::Unknown => None,
+        }
     }
 
     pub fn catalog_error(self) -> Option<String> {

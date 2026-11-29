@@ -52,6 +52,7 @@ pub struct Imported {
 /// Fit a `.cube` file, a LUT image, or a Lightroom `.xmp` preset into a GRF
 /// effect with the given ID and name, and the default cover of the name.
 /// `input` is the LUT input, or `None` for the one the data suggests.
+/// `progress` hears the share of the work done, from 0 to 1.
 pub fn import(
     bytes: &[u8],
     file_name: &str,
@@ -59,6 +60,7 @@ pub fn import(
     name: &str,
     base_gamma: &[u16],
     input: Option<Encoding>,
+    progress: fit::Progress,
 ) -> Result<Imported> {
     ensure!(
         bytes.len() <= MAX_LUT_SIZE,
@@ -68,7 +70,7 @@ pub fn import(
     effects::check_identity(id, name)?;
     let base_gamma = site::base_gamma(base_gamma)?;
     let icon = Cover::for_name(name).to_json();
-    let imported = fit::import(
+    let imported = fit::import_with_progress(
         bytes,
         &base_gamma,
         &fit::Import {
@@ -80,6 +82,7 @@ pub fn import(
             exposure: 0.0,
             options: fit::Options::default(),
         },
+        progress,
     )?;
     Ok(Imported {
         grf: effects::compile_definition(&effects::parse_json(imported.text.as_bytes())?)?,
@@ -174,6 +177,7 @@ mod tests {
     fn imports_a_cube_file() {
         // A 2-point identity cube.
         let cube = "LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n";
+        let done = std::cell::Cell::new(0.0);
         let imported = import(
             cube.as_bytes(),
             "identity.cube",
@@ -181,8 +185,11 @@ mod tests {
             "Identity",
             &builtin_base_gamma(),
             Some(Encoding::Srgb),
+            &|fraction| done.set(fraction),
         )
         .unwrap();
+        // The progress ends at the whole of the work.
+        assert_eq!(done.get(), 1.0);
         assert_eq!(imported.input, Some(Encoding::Srgb));
         assert_eq!(label(&imported.grf).unwrap().1, "Identity");
         assert!(Cover::for_name("Identity").matches(&effects::decode(&imported.grf).unwrap().1));
@@ -193,7 +200,8 @@ mod tests {
                 "lut-x",
                 "X",
                 &builtin_base_gamma(),
-                None
+                None,
+                &|_| {}
             )
             .is_err()
         );

@@ -71,12 +71,20 @@ fn now() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-fn library_root() -> Option<PathBuf> {
-    data_dir().map(|dir| library::root(&dir))
+/// The folder under the data directory that a demo keeps its phone files
+/// in, emptied at each start: a demo screen shows only what it seeds.
+const DEMO_DIR: &str = "demo";
+
+fn phone_dir(demo: bool) -> Option<PathBuf> {
+    data_dir().map(|dir| if demo { dir.join(DEMO_DIR) } else { dir })
 }
 
-fn snapshot_root() -> Option<PathBuf> {
-    data_dir().map(|dir| camera_snapshot::root(&dir))
+fn library_root(demo: bool) -> Option<PathBuf> {
+    phone_dir(demo).map(|dir| library::root(&dir))
+}
+
+fn snapshot_root(demo: bool) -> Option<PathBuf> {
+    phone_dir(demo).map(|dir| camera_snapshot::root(&dir))
 }
 
 /// A name that a camera takes: Looks the camera's rule
@@ -164,10 +172,16 @@ impl AppState {
 
     /// Read the collection and the saved camera's snapshot, at start.
     pub(super) fn load_phone(self) {
-        if let Some(root) = library_root() {
+        if self.demo {
+            if let Some(dir) = phone_dir(true) {
+                let _ = std::fs::remove_dir_all(dir);
+            }
+            return;
+        }
+        if let Some(root) = library_root(false) {
             self.set_items(library::load(&root));
         }
-        let (Some(root), Some(camera)) = (snapshot_root(), self.remembered()) else {
+        let (Some(root), Some(camera)) = (snapshot_root(self.demo), self.remembered()) else {
             return;
         };
         let saved = camera_snapshot::read(&root, &camera.peripheral_id);
@@ -199,7 +213,7 @@ impl AppState {
     }
 
     fn reload_items(self) {
-        if let Some(root) = library_root() {
+        if let Some(root) = library_root(self.demo) {
             self.set_items(library::load(&root));
         }
     }
@@ -214,7 +228,7 @@ impl AppState {
         origin: Origin,
         then: impl FnOnce(AppState) + 'static,
     ) {
-        let saved = library_root()
+        let saved = library_root(self.demo)
             .ok_or_else(|| anyhow::anyhow!("no data directory"))
             .and_then(|root| {
                 let mut item = library::new_item(&shared, &name, origin, now())?;
@@ -369,7 +383,7 @@ impl AppState {
         if !valid_item_name(item.file.kind, name) {
             return false;
         }
-        let Some(root) = library_root() else {
+        let Some(root) = library_root(self.demo) else {
             return false;
         };
         match library::rename(&root, id, name) {
@@ -384,9 +398,40 @@ impl AppState {
         }
     }
 
+    /// Give the Look item `id` the cover `cover`. False when it could not
+    /// be saved.
+    pub fn set_phone_cover(self, id: &str, cover: &grkit_core::cover::Cover) -> bool {
+        let Some(root) = library_root(self.demo) else {
+            return false;
+        };
+        match library::set_cover(&root, id, cover) {
+            Ok(_) => {
+                self.reload_items();
+                true
+            }
+            Err(error) => {
+                log::warn!("Could not change the cover of {id}: {error:#}");
+                false
+            }
+        }
+    }
+
+    /// Close the page `route` and the pages above it, on each tab.
+    pub fn close_route(self, route: &super::Route) {
+        self.stacks.update(|stacks| {
+            for stack in stacks.iter_mut() {
+                if let Some(at) = stack.iter().position(|r| r == route) {
+                    stack.truncate(at);
+                }
+            }
+        });
+    }
+
     /// Delete the item `id` (after the confirm of its page).
     pub fn delete_phone_item(self, id: &str) {
-        let Some(root) = library_root() else { return };
+        let Some(root) = library_root(self.demo) else {
+            return;
+        };
         match library::delete(&root, id) {
             Ok(()) => self.reload_items(),
             Err(error) => {
@@ -398,14 +443,7 @@ impl AppState {
 
     /// Leave the page of the item `id` (it was deleted).
     pub fn close_phone_item(self, id: &str) {
-        let route = super::Route::PhoneItem(id.to_owned());
-        self.stacks.update(|stacks| {
-            for stack in stacks.iter_mut() {
-                if let Some(at) = stack.iter().position(|r| *r == route) {
-                    stack.truncate(at);
-                }
-            }
-        });
+        self.close_route(&super::Route::PhoneItem(id.to_owned()));
     }
 
     /// Share the item `id`, as a camera's Look or recipe is shared.
@@ -450,7 +488,7 @@ impl AppState {
         let Some(body) = last_body::take(kind) else {
             return;
         };
-        let (Some(root), Some(camera)) = (snapshot_root(), self.remembered()) else {
+        let (Some(root), Some(camera)) = (snapshot_root(self.demo), self.remembered()) else {
             return;
         };
         let time = now();
@@ -462,7 +500,7 @@ impl AppState {
 
     /// Forget the snapshot of a camera that the person forgot.
     pub(super) fn forget_snapshot(self, camera: &str) {
-        if let Some(root) = snapshot_root() {
+        if let Some(root) = snapshot_root(self.demo) {
             camera_snapshot::remove(&root, camera);
         }
     }

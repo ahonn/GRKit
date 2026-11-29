@@ -296,7 +296,7 @@ fn look_step(look: &SharedLook, recipe: Option<&mut Recipe>, looks: &LooksSnapsh
 
 /// Two recipes set the camera the same way: the words of the camera,
 /// without the name, the place, and the number.
-fn same_settings(a: &Recipe, b: &Recipe) -> bool {
+pub(crate) fn same_settings(a: &Recipe, b: &Recipe) -> bool {
     let words = |r: &Recipe| {
         let mut r = r.clone();
         r.name.clear();

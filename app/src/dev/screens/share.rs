@@ -39,7 +39,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // SH3 — A shared recipe on an imported Look.
     DemoScreen {
         id: "SH3",
-        key_text: "Add to Camera",
+        key_text: "Put on Camera",
         alert: false,
         seed: |seed| {
             let look = shared_look(&seed);
@@ -66,7 +66,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // SH5 — A shared recipe for another camera line.
     DemoScreen {
         id: "SH5",
-        key_text: "This recipe is for GR IV. The connected camera is GR III / GR IIIx, so it can't be added.",
+        key_text: "This recipe is for GR IV. The connected camera is GR III / GR IIIx, so it can't go on it.",
         alert: false,
         seed: |seed| {
             let recipe = presets()

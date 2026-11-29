@@ -48,20 +48,25 @@ pub fn modules_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl Into
                 header_buttons([header_text(title, move || editing.set(!on))])
             })
         }))
-        .child(
-            crate::pages::page_scroll()
-                .refresh(Some(crate::store::page_refresh::MODULES.to_owned()))
-                .flex_1()
-                .bg(move || token("list-background"))
-                .child(
-                    view()
-                        .px_4()
-                        .pt_4()
-                        .pb(px(crate::ui::TAB_BAR_CLEARANCE))
-                        .gap(px(ROW_GAP))
-                        .child(dynamic(move || on_camera(app, editing.get()))),
-                ),
-        )
+        // The Edit list scrolls this page near its edges.
+        .child(crate::ui::following(
+            move || editing.get(),
+            move |edit| {
+                crate::pages::page_scroll()
+                    .follows(true)
+                    .refresh((!edit).then(|| crate::store::page_refresh::MODULES.to_owned()))
+                    .flex_1()
+                    .bg(move || token("list-background"))
+                    .child(
+                        view()
+                            .px_4()
+                            .pt_4()
+                            .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                            .gap(px(ROW_GAP))
+                            .child(dynamic(move || on_camera(app, editing.get()))),
+                    )
+            },
+        ))
 }
 
 /// Edit shows with at least two modules that can trade places.

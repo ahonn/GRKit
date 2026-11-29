@@ -132,7 +132,11 @@ pub fn demo_recipes() -> RecipesSnapshot {
             .find(|p| p.id == id)
             .map(|p| p.recipe.clone())
     };
-    let effect = find("cinestill-800t").expect("preset");
+    // The camera's own recipes on Film Looks: the CineStill 800T preset
+    // with its exposure turned down, so that the preset is not on the
+    // camera (`AppState::preset_added` compares settings).
+    let mut effect = find("cinestill-800t").expect("preset");
+    effect.exposure.compensation = Some(-1);
     let mut recipes = vec![
         demo_item(
             1,

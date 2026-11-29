@@ -56,7 +56,9 @@ pub use cards::{FeatureCard, NoticeCard, feature_card, notice_card};
 #[allow(dead_code)]
 mod reorder;
 #[allow(unused_imports)]
-pub use reorder::{HandleDrag, RowGestures, check_circle, drag_handle, list, reorder_list};
+pub use reorder::{
+    HandleDrag, RowGestures, ScrollFollow, check_circle, drag_handle, following, list, reorder_list,
+};
 
 mod system;
 pub use system::{Choice, Choices, held_view, menu_row, system_segmented, system_switch};

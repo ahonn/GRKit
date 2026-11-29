@@ -95,8 +95,6 @@ pub enum Route {
     LookAdd,
     /// A Look made from a file on the phone.
     LookImport,
-    /// Edit the cover of the Look being imported.
-    LookImportCover,
     /// The saved cameras, from Settings.
     SavedCameras,
     /// One recipe on the camera, by ID.
@@ -123,6 +121,8 @@ pub enum Route {
     SharedLink,
     /// An item of the collection, by ID (`domain::library`).
     PhoneItem(String),
+    /// The cover of a Look item of the phone.
+    PhoneCover(String),
 }
 
 /// Modal sheets over the camera tab.

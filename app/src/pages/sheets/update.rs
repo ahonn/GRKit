@@ -1,7 +1,7 @@
 //! The update sheet, from the download to the restart, and the sheet for
 //! an update that did not install.
 
-use nsh_base::{progress, theme};
+use nsh_base::theme;
 use nsh_core::prelude::*;
 
 use super::parts::{STEP_INDICATOR, art_box, connection_shell, step_color, step_indicator};
@@ -163,40 +163,15 @@ fn step_detail(phase: &UpdatePhase, version: &str) -> AnyElement {
         UpdatePhase::Downloading { progress, .. } | UpdatePhase::Sending { progress, .. } => view()
             .w_full()
             .gap_2()
-            .child((*progress >= 0.0).then(|| progress_bar(*progress)))
+            .child(
+                (*progress >= 0.0)
+                    .then(|| crate::ui::progress_bar(*progress, tr("update.title", &[]))),
+            )
             .into_element(),
         UpdatePhase::WaitingConfirm { .. } => confirm_detail(version).into_element(),
         UpdatePhase::Confirmed { .. } | UpdatePhase::Restart { .. } => note("restart.auto_body"),
         _ => view().into_element(),
     }
-}
-
-/// A black bar with its percentage.
-fn progress_bar(value: f32) -> impl IntoElement {
-    let percent = (value * 100.0).clamp(0.0, 100.0);
-    view()
-        .w_full()
-        .flex_row()
-        .items_center()
-        .gap(px(10.0))
-        .child(
-            progress()
-                .flex_1()
-                .value(percent)
-                .accessibility_label(tr("update.title", &[]))
-                .track_style(|s| {
-                    s.h(px(4.0))
-                        .rounded(px(2.0))
-                        .overflow_hidden()
-                        .bg(move || if dark() { rgb(0x3A3A3C) } else { rgb(0xE3E3E8) })
-                })
-                .indicator_style(|s| s.h(px(4.0)).bg(move || theme().foreground)),
-        )
-        .child(
-            text(format!("{percent:.0}%"))
-                .text_size(px(crate::ui::ty::FOOTNOTE))
-                .text_color(move || theme().muted_foreground),
-        )
 }
 
 /// The camera's menu value for an update. An update another phone sent has

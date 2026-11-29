@@ -264,6 +264,20 @@ pub fn rename(root: &Path, id: &str, name: &str) -> Result<Item> {
     Ok(item)
 }
 
+/// Give the Look item `id` the cover `cover`, which its file draws too.
+pub fn set_cover(root: &Path, id: &str, cover: &Cover) -> Result<Item> {
+    let mut item = read_item(&root.join(id), id.to_owned())?;
+    ensure!(!item.read_only, "The item is of a newer version");
+    let Some(look) = item.look.as_mut() else {
+        bail!("The item is not a Film Look");
+    };
+    let look_id = look.id()?;
+    look.grf = crate::domain::look_media::relabel(&look.grf, &look_id, &item.file.name, cover)?;
+    look.cover = cover.clone();
+    write_dir(root, &item)?;
+    Ok(item)
+}
+
 /// Delete the item `id`.
 pub fn delete(root: &Path, id: &str) -> Result<()> {
     let dir = root.join(id);

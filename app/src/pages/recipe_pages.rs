@@ -752,6 +752,13 @@ fn shared_look_name(app: AppState, id: &str, data: Option<&SharedLook>) -> Strin
                     .map(|i| i.look.name)
             })
         })
+        // A GR IV firmware Look that this camera does not have yet.
+        .or_else(|| {
+            grkit_core::gr4_looks::LOOKS
+                .iter()
+                .find(|look| look.effect_id == id)
+                .map(|look| look.name.to_owned())
+        })
         .unwrap_or_else(|| look_title(id))
 }
 
@@ -802,12 +809,14 @@ fn unlock_firmware(id: &str) -> Firmware {
     }
 }
 
-/// The action and notes of a share for the connected camera.
+/// The action and notes of a share for the connected camera. `put_note`
+/// says what happens when the share puts its Film Look on the camera.
 fn share_actions(
     app: AppState,
     actions: Actions,
     look_name: &str,
     add_label: String,
+    put_note: String,
 ) -> Vec<AnyElement> {
     let Actions {
         plan,
@@ -872,9 +881,7 @@ fn share_actions(
             let mut parts = vec![add(add_label)];
             parts.extend(save_button(ButtonKind::Tinted));
             match look {
-                LookStep::Catalog(_) | LookStep::Put { .. } => {
-                    parts.push(note(tr("recipes.adds_look_note", &[("look", look_name)])))
-                }
+                LookStep::Catalog(_) | LookStep::Put { .. } => parts.push(note(put_note)),
                 LookStep::Stored(_) => {
                     parts.push(note(tr("share.look_stored", &[("look", look_name)])))
                 }
@@ -947,6 +954,7 @@ fn shared_recipe(
             actions,
             &look_name,
             tr("recipes.add_to_camera", &[]),
+            tr("recipes.adds_look_note", &[("look", &look_name)]),
         ))
         .children(settings);
     view()
@@ -972,6 +980,7 @@ fn shared_look(
         actions,
         &name,
         tr("share.put_on_camera", &[]),
+        tr("looks.move_to_camera_note", &[]),
     ));
     view()
         .child(page_top(
