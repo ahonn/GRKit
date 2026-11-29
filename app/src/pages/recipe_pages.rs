@@ -310,6 +310,7 @@ fn recipe_content(app: AppState, item: RecipeItem) -> impl IntoElement {
                 ButtonSize::Large,
                 move || app.apply_recipe(id),
             )
+            .enabled(editable)
             .loading(applying)
         }))
         // The Look is on the card only: the recipe applies after the Look
@@ -342,6 +343,15 @@ fn recipe_content(app: AppState, item: RecipeItem) -> impl IntoElement {
     if hidden {
         shown = shown.footer(tr("recipes.hidden_note", &[]));
     }
+    let delete = list_row(tr("recipes.delete", &[]))
+        .destructive()
+        .busy(deleting);
+    let delete = if editable {
+        let name = name.clone();
+        delete.press(move || confirm_delete_recipe(app, id, name.clone()))
+    } else {
+        delete
+    };
     view()
         .child(page_top(
             recipe_tile(app, &item, HERO_TILE, false),
@@ -349,14 +359,7 @@ fn recipe_content(app: AppState, item: RecipeItem) -> impl IntoElement {
             sub,
             item.current,
         ))
-        .child(
-            rest.child(shown)
-                .child(save)
-                .child(list_section([list_row(tr("recipes.delete", &[]))
-                    .destructive()
-                    .busy(deleting)
-                    .press(move || confirm_delete_recipe(app, id, name.clone()))])),
-        )
+        .child(rest.child(shown).child(save).child(list_section([delete])))
 }
 
 /// The width of the tile at the top of a recipe or preset page.

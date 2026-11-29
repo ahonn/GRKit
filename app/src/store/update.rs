@@ -144,7 +144,7 @@ impl AppState {
         });
     }
 
-    fn note_journal(self, state: JournalState) {
+    pub(super) fn note_journal(self, state: JournalState) {
         self.journal
             .set((state != JournalState::None).then_some(state));
     }

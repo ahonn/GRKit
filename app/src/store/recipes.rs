@@ -50,6 +50,9 @@ pub struct RecipesStore {
     order: Signal<Option<Vec<u32>>>,
     /// Done sent the order, and the camera has not answered yet.
     order_saving: Signal<bool>,
+    /// Counts the starts and ends of changes, so a read that ran across one
+    /// does not undo it.
+    changes: Stored<u64>,
 }
 
 impl RecipesStore {
@@ -63,6 +66,7 @@ impl RecipesStore {
             presets: signal(Vec::new()),
             order: signal(None),
             order_saving: signal(false),
+            changes: stored(0),
         }
     }
 }
@@ -147,9 +151,12 @@ impl AppState {
             || self.recipe_working("undo", RecipeAction::Undo)
     }
 
-    /// A read that a lost link cut off never reports back.
+    /// A read or change that a lost link cut off never reports back, and an
+    /// order that Edit made is not sent to the next connection.
     pub(super) fn reset_recipe_read(self) {
         self.recipes.loading.set(false);
+        self.recipes.busy.set(None);
+        self.recipes.order.set(None);
         self.recipes.order_saving.set(false);
         self.recipes.error.set(None);
     }
@@ -164,9 +171,14 @@ impl AppState {
     }
 
     pub(super) fn release_recipe(self, work: &RecipeWork) {
-        if self.recipes.busy.with(|busy| busy.as_ref() == Some(work)) {
+        if self.holds_recipe(work) {
             self.recipes.busy.set(None);
         }
+    }
+
+    /// `work` still holds the slot: a lost link has not reset it.
+    pub(super) fn holds_recipe(self, work: &RecipeWork) -> bool {
+        self.recipes.busy.with(|busy| busy.as_ref() == Some(work))
     }
 
     /// The recipe family of the connected camera.
@@ -238,7 +250,11 @@ impl AppState {
             self.recipes.error.set(None);
             return;
         }
+        if self.recipes.loading.get() {
+            return;
+        }
         let generation = self.connect_generation.get();
+        let changes = self.recipes.changes.with(|count| *count);
         self.recipes.loading.set(true);
         let list = self.api().recipes();
         self.run(async move {
@@ -247,6 +263,17 @@ impl AppState {
                 return;
             }
             self.recipes.loading.set(false);
+            // A change made during the read has a newer list. A change that
+            // runs reads when it fails; one that ended may have found this
+            // read running, so read again.
+            if self.recipes.changes.with(|count| *count) != changes
+                || self.recipes.busy.with(Option::is_some)
+            {
+                if self.recipes.busy.with(Option::is_none) {
+                    self.refresh_recipes();
+                }
+                return;
+            }
             match result {
                 Ok(snapshot) => {
                     self.recipes.snapshot.set(Some(snapshot));
@@ -268,7 +295,7 @@ impl AppState {
     pub fn alert_recipe_error(self, error: RecipeError) {
         if error == RecipeError::Look(LookError::ConnectionLost) {
             self.clear_name_draft();
-            self.show_toast(tr("looks.lost_toast", &[]));
+            self.announce_lost_change();
             self.pop_to(Tab::Recipes, 0);
             return;
         }
@@ -303,7 +330,9 @@ impl AppState {
         self.run_recipe_change((key, action), change, done, failed);
     }
 
-    /// Run a change that holds the slot, and give the slot back.
+    /// Run a change that holds the slot, and give the slot back. A change
+    /// whose slot a lost link reset does not run, and an answer from before
+    /// a reconnect is dropped: `failed` hears both.
     pub(super) fn run_recipe_change(
         self,
         work: RecipeWork,
@@ -311,14 +340,24 @@ impl AppState {
         done: impl FnOnce(AppState) + 'static,
         failed: impl FnOnce(AppState) + 'static,
     ) {
-        let Some(snapshot) = self.recipes.snapshot.get() else {
+        let snapshot = self.recipes.snapshot.get();
+        let Some(snapshot) = snapshot.filter(|_| self.holds_recipe(&work)) else {
             self.release_recipe(&work);
             failed(self);
             return;
         };
+        let generation = self.connect_generation.get();
+        self.recipes.changes.with(|count| *count += 1);
         let answer = self.api().change_recipe(&snapshot.boot_id, change);
         self.run(async move {
-            match answer.await {
+            let answer = answer.await;
+            if self.connect_generation.get() != generation {
+                failed(self);
+                return;
+            }
+            // A read that ran while the camera made the change is older too.
+            self.recipes.changes.with(|count| *count += 1);
+            match answer {
                 Ok(snapshot) => {
                     // One update, so a switch moves no more than once.
                     batch(|| {
@@ -413,6 +452,7 @@ impl AppState {
             return;
         }
         self.recipes.order.set(None);
+        let generation = self.connect_generation.get();
         // Both ends of the change below settle Done.
         let done = std::rc::Rc::new(std::cell::Cell::new(Some(done)));
         let finish = move |app: AppState, sent: bool| {
@@ -450,11 +490,14 @@ impl AppState {
             move |app| finished(app, true),
             move |app| {
                 // The camera kept its order, also when it cannot be read now.
-                app.recipes.snapshot.update(|s| {
-                    if let Some(s) = s {
-                        sort_recipes(s, &saved);
-                    }
-                });
+                // A reconnect read the list of its own.
+                if app.connect_generation.get() == generation {
+                    app.recipes.snapshot.update(|s| {
+                        if let Some(s) = s {
+                            sort_recipes(s, &saved);
+                        }
+                    });
+                }
                 finish(app, true);
             },
         );
@@ -480,7 +523,10 @@ impl AppState {
                 } else {
                     tr(
                         "recipes.applied_partial",
-                        &[("name", &name), ("modules", &skipped.join("、"))],
+                        &[
+                            ("name", &name),
+                            ("modules", &skipped.join(&tr("recipes.list_separator", &[]))),
+                        ],
                     )
                 };
                 app.show_toast_action(message, tr("recipes.undo", &[]), move || app.undo_recipe());
@@ -533,8 +579,11 @@ impl AppState {
                 if let Some(effect) = preset.effect.as_deref()
                     && let Err(error) = self.ensure_official_look(effect).await
                 {
-                    self.release_recipe(&work);
-                    self.alert_recipe_error(RecipeError::Look(error));
+                    // A lost link reset the slot, and said so.
+                    if self.holds_recipe(&work) {
+                        self.release_recipe(&work);
+                        self.alert_recipe_error(RecipeError::Look(error));
+                    }
                     return;
                 }
                 let name = preset.recipe.name.clone();

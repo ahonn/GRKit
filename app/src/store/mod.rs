@@ -231,6 +231,11 @@ pub struct AppState {
     return_tab: Signal<Option<Tab>>,
     /// When the change stream last got a frame; `None` while it is closed.
     stream_heard: Stored<Cell<Option<Instant>>>,
+    /// When a change last said that a lost link cut it off
+    /// (`announce_lost_change`).
+    lost_change_at: Stored<Cell<Option<Instant>>>,
+    /// `link_down` told the loss of the link of this session.
+    lost_link_told: Stored<Cell<bool>>,
     /// The app root's owner. Tasks that must outlive the sheet or page that
     /// starts them (a connect, an update) run under it: a task made with
     /// `spawn` ends with the owner it was made under, and a sheet's owner is
@@ -327,6 +332,8 @@ impl AppState {
             name_draft: signal(None),
             return_tab: signal(None),
             stream_heard: stored(Cell::new(None)),
+            lost_change_at: stored(Cell::new(None)),
+            lost_link_told: stored(Cell::new(false)),
         };
         app.watch_share_links();
         app.load_phone();

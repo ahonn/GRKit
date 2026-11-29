@@ -7,8 +7,8 @@ use nsh_core::prelude::*;
 use super::{LookAction, Source};
 use crate::camera_api::CatalogProblem;
 use crate::domain::{
-    CatalogLook, Look, LookError, LookGroup, LookSource, LooksSnapshot, group_of, look_media,
-    looks::LookChange,
+    CameraModel, CatalogLook, Look, LookError, LookGroup, LookSource, LooksSnapshot, group_of,
+    look_media, looks::LookChange,
 };
 use crate::store::{AppState, Route};
 use crate::strings::tr;
@@ -106,10 +106,17 @@ impl AppState {
         let Some(status) = self.status.get() else {
             return;
         };
-        let catalog = self
-            .api()
-            .look_catalog(status.camera.model, &status.camera.firmware)
-            .await;
+        let camera = (status.camera.model, status.camera.firmware);
+        let catalog = self.api().look_catalog(camera.0, &camera.1).await;
+        // Another camera connected during the read.
+        if self
+            .status
+            .get()
+            .is_none_or(|s| (s.camera.model, s.camera.firmware) != camera)
+        {
+            return;
+        }
+        self.looks.catalog_for.with(|key| *key = Some(camera));
         match catalog {
             Err(CatalogProblem::Unsupported) => {
                 self.looks
@@ -139,6 +146,23 @@ impl AppState {
                     .catalog_error
                     .set(Some(tr("looks.catalog_offline", &[])));
             }
+        }
+    }
+
+    /// A camera connected: forget the catalog and the base gamma of another
+    /// model or firmware. The same camera keeps them, and so does the phone
+    /// without a camera (`base_gamma`).
+    pub(crate) fn keep_catalog_for(self, model: CameraModel, firmware: &str) {
+        let other = self.looks.catalog_for.with(|key| {
+            key.as_ref()
+                .is_some_and(|(m, f)| *m != model || f != firmware)
+        });
+        if other {
+            self.looks.catalog_for.with(|key| *key = None);
+            self.looks.catalog.set(None);
+            self.looks.catalog_error.set(None);
+            self.looks.catalog_target.set(None);
+            self.looks.base_gamma.with(|b| *b.borrow_mut() = None);
         }
     }
 
@@ -237,7 +261,9 @@ impl AppState {
     }
 
     /// Add the official Look `id` that a recipe needs, unless the camera has
-    /// it. The camera lists a new Look after it starts again.
+    /// it. The camera lists a new Look after it starts again. The add holds
+    /// the Looks slot, as on the Add page, and is refused with `Busy` while
+    /// another Looks change runs.
     pub(crate) async fn ensure_official_look(self, id: &str) -> Result<(), LookError> {
         if self.look(id).is_some() {
             return Ok(());
@@ -249,16 +275,29 @@ impl AppState {
             .get()
             .and_then(|items| items.into_iter().find(|item| item.look.id == id))
             .ok_or_else(|| LookError::Service(tr("looks.catalog_offline", &[])))?;
-        let (grf, cover) = self.official_grf(&item).await?;
-        let snapshot = self.looks.snapshot.get().ok_or(LookError::Changed)?;
+        if self.looks.snapshot.with(Option::is_none) {
+            return Err(LookError::Changed);
+        }
+        // The slot covers the download too.
+        if !self.claim_look(id, LookAction::Add) {
+            return Err(LookError::Busy);
+        }
+        let work = (id.to_owned(), LookAction::Add);
+        let (grf, cover) = match self.official_grf(&item).await {
+            Ok(parts) => parts,
+            Err(error) => {
+                self.release_look(&work);
+                return Err(error);
+            }
+        };
         let change = LookChange::Content {
             id: id.to_owned(),
             grf,
             cover,
         };
-        let result = self.api().change_look(&snapshot.boot_id, change).await;
-        self.refresh_looks();
-        result
+        self.send_change(work, change, |_, _| {})
+            .await
+            .unwrap_or(Err(LookError::ConnectionLost))
     }
 }
 

@@ -383,7 +383,7 @@ impl AppState {
     /// Report a failed change: an alert, or for a lost link a notice.
     pub fn alert_module_error(self, error: LookError) {
         if error == LookError::ConnectionLost {
-            self.show_toast(tr("looks.lost_toast", &[]));
+            self.announce_lost_change();
             if let Some(depth) = self.modules_page_depth() {
                 self.pop_to(Tab::Camera, depth + 1);
             }

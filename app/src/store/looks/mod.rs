@@ -17,10 +17,9 @@ use nsh_core::prelude::*;
 
 use super::{Alert, AppState, Route, Tab};
 use crate::domain::{
-    CatalogLook, ConnectionState, JournalState, Look, LookError, LookFilter, LooksSnapshot,
-    look_media, looks::LookChange, valid_name,
+    CameraModel, CatalogLook, ConnectionState, JournalState, Look, LookError, LookFilter,
+    LooksSnapshot, look_media, looks::LookChange, valid_name,
 };
-use crate::strings::tr;
 
 pub use catalog::CatalogItem;
 pub use import::ImportDraft;
@@ -70,14 +69,18 @@ pub struct LooksStore {
     offline: Signal<Option<(String, LooksSnapshot)>>,
     loading: Signal<bool>,
     error: Signal<Option<LookError>>,
-    /// Why changes are not possible now (an update waits on the camera).
-    blocked: Signal<Option<LookError>>,
     /// The change under way.
     busy: Signal<Option<LookWork>>,
+    /// Counts the starts and ends of changes, so a read that ran across one
+    /// does not undo it.
+    changes: Stored<u64>,
     filter: Signal<LookFilter>,
     catalog: Signal<Option<Vec<CatalogItem>>>,
     catalog_error: Signal<Option<String>>,
     catalog_target: Signal<Option<String>>,
+    /// The camera model and firmware that the catalog, its error, and the
+    /// base gamma are for.
+    catalog_for: Stored<Option<(CameraModel, String)>>,
     adding: Signal<BTreeSet<String>>,
     /// The camera's base gamma, from the catalog: imports fit to it.
     base_gamma: Stored<RefCell<Option<Vec<u16>>>>,
@@ -111,12 +114,13 @@ impl LooksStore {
             offline: signal(None),
             loading: signal(false),
             error: signal(None),
-            blocked: signal(None),
             busy: signal(None),
+            changes: stored(0),
             filter: signal(LookFilter::All),
             catalog: signal(None),
             catalog_error: signal(None),
             catalog_target: signal(None),
+            catalog_for: stored(None),
             adding: signal(BTreeSet::new()),
             base_gamma: stored(RefCell::new(None)),
             draft: signal(None),
@@ -189,8 +193,15 @@ impl AppState {
         self.looks.error.get()
     }
 
+    /// Why changes are not possible now: an update waits on the camera, as
+    /// its update journal says (`camera_journal`).
     pub fn looks_blocked(self) -> Option<LookError> {
-        self.looks.blocked.get()
+        (self.connected()
+            && matches!(
+                self.camera_journal(),
+                Some(JournalState::Waiting | JournalState::Confirmed)
+            ))
+        .then_some(LookError::UpdatePending)
     }
 
     pub fn look(self, id: &str) -> Option<Look> {
@@ -258,7 +269,8 @@ impl AppState {
         }
     }
 
-    /// Read the camera's Looks.
+    /// Read the camera's Looks, and its update journal, which says whether
+    /// they can change.
     pub fn refresh_looks(self) {
         if !self.connected() {
             return;
@@ -267,7 +279,11 @@ impl AppState {
             self.looks.error.set(None);
             return;
         }
+        if self.looks.loading.get() {
+            return;
+        }
         let generation = self.connect_generation.get();
+        let changes = self.looks.changes.with(|count| *count);
         self.looks.loading.set(true);
         let api = self.api();
         self.run(async move {
@@ -277,10 +293,23 @@ impl AppState {
                 return;
             }
             self.looks.loading.set(false);
-            self.looks.blocked.set(
-                matches!(journal, Ok(JournalState::Waiting | JournalState::Confirmed))
-                    .then_some(LookError::UpdatePending),
-            );
+            // An update under way follows the journal itself.
+            if let Ok(journal) = journal
+                && !self.update_running()
+            {
+                self.note_journal(journal);
+            }
+            // A change made during the read has a newer list. A change that
+            // runs reads when it ends; one that ended may have found this
+            // read running, so read again.
+            if self.looks.changes.with(|count| *count) != changes
+                || self.looks.busy.with(Option::is_some)
+            {
+                if self.looks.busy.with(Option::is_none) {
+                    self.refresh_looks();
+                }
+                return;
+            }
             match result {
                 Ok(snapshot) => {
                     self.looks.snapshot.set(Some(snapshot));
@@ -319,13 +348,12 @@ impl AppState {
         // the camera as not connected once the link reports it.
         if error == LookError::ConnectionLost {
             self.clear_name_draft();
-            self.show_toast(tr("looks.lost_toast", &[]));
+            self.announce_lost_change();
             self.pop_to(crate::store::Tab::Looks, 0);
             return;
         }
-        if error == LookError::UpdatePending {
-            self.looks.blocked.set(Some(error.clone()));
-        }
+        // An update that waits: the Looks read after every change reads the
+        // journal, which blocks the controls.
         self.alert(Alert::Look(error));
     }
 
@@ -353,25 +381,66 @@ impl AppState {
         change: LookChange,
         settle: impl FnOnce(AppState, bool) + 'static,
     ) {
-        let Some(snapshot) = self.looks.snapshot.get() else {
-            self.release_look(&work);
-            settle(self, false);
-            return;
-        };
-        let answer = self.api().change_look(&snapshot.boot_id, change);
         self.run(async move {
-            let result = answer.await;
-            let ok = result.is_ok();
-            // One update: the slot is free when the result shows.
-            batch(|| {
-                self.release_look(&work);
-                self.refresh_looks();
-                settle(self, ok);
-            });
-            if let Err(error) = result {
+            if let Some(Err(error)) = self.send_change(work, change, settle).await {
                 self.alert_look_error(error);
             }
         });
+    }
+
+    /// Send a change that holds the slot `work`. One update then gives the
+    /// slot back, reads the Looks again, and runs `settle` with whether the
+    /// change was made. `None`: the change did not run in this connection,
+    /// as a lost link reset its slot, and has nothing to report; `settle`
+    /// hears `false`.
+    async fn send_change(
+        self,
+        work: LookWork,
+        change: LookChange,
+        settle: impl FnOnce(AppState, bool),
+    ) -> Option<Result<(), LookError>> {
+        let holds = self.looks.busy.with(|busy| busy.as_ref() == Some(&work));
+        let Some(snapshot) = self.looks.snapshot.get().filter(|_| holds) else {
+            self.release_look(&work);
+            settle(self, false);
+            return None;
+        };
+        let generation = self.connect_generation.get();
+        self.looks.changes.with(|count| *count += 1);
+        let result = self.api().change_look(&snapshot.boot_id, change).await;
+        // An answer from before a reconnect: the new connection has its own
+        // slot and Looks.
+        if self.connect_generation.get() != generation {
+            settle(self, false);
+            return None;
+        }
+        let ok = result.is_ok();
+        // A read that ran while the camera made the change is older too.
+        self.looks.changes.with(|count| *count += 1);
+        // One update: the slot is free when the result shows.
+        batch(|| {
+            self.release_look(&work);
+            self.refresh_looks();
+            settle(self, ok);
+        });
+        Some(result)
+    }
+
+    /// Make `change`, which another flow (a recipe, a share) needs first, in
+    /// the Looks slot as `(key, action)`, so that the Looks pages show it.
+    /// Refused with `Busy` while another Looks change runs.
+    pub(crate) async fn look_change_for(
+        self,
+        key: String,
+        action: LookAction,
+        change: LookChange,
+    ) -> Result<(), LookError> {
+        if !self.claim_look(&key, action) {
+            return Err(LookError::Busy);
+        }
+        self.send_change((key, action), change, |_, _| {})
+            .await
+            .unwrap_or(Err(LookError::ConnectionLost))
     }
 
     pub fn set_look_enabled(self, id: String, enabled: bool) {
@@ -598,6 +667,7 @@ impl AppState {
             return;
         }
         self.looks.order.set(None);
+        let generation = self.connect_generation.get();
         let finish = move |app: AppState, sent: bool| {
             app.looks.order_saving.set(false);
             done(sent);
@@ -628,7 +698,8 @@ impl AppState {
             LookChange::Order(ids),
             move |app, ok| {
                 // The camera kept its order, also when it cannot be read now.
-                if !ok {
+                // A reconnect read the Looks of its own.
+                if !ok && app.connect_generation.get() == generation {
                     sort(app, &saved);
                 }
                 finish(app, true);
@@ -654,7 +725,6 @@ impl AppState {
         store.order.set(None);
         store.order_saving.set(false);
         store.error.set(None);
-        store.blocked.set(None);
         store.busy.set(None);
         // A read that the lost link cut off never reports back.
         store.loading.set(false);

@@ -18,6 +18,10 @@ use crate::domain::link_health::{
 use crate::domain::{ConnectionState, UpdatePhase};
 use crate::platform;
 
+/// How long after a change that a lost link cut off the link may go down
+/// for the same loss.
+const LOST_CHANGE_WINDOW: std::time::Duration = std::time::Duration::from_secs(10);
+
 /// What woke the loop.
 enum Wake {
     Tick,
@@ -169,6 +173,7 @@ impl AppState {
 
     /// A connect succeeded: a new session starts ready.
     pub(super) fn start_link_session(self) {
+        self.lost_link_told.with(|told| told.set(false));
         self.health.with(|h| *h.borrow_mut() = LinkHealth::ready());
         self.link_state.set(LinkState::Ready);
     }
@@ -265,6 +270,10 @@ impl AppState {
     /// and one silent connect tries the network.
     fn link_down(self, reason: DownReason) {
         app_info!("camera link down: {reason:?}");
+        // A change under way is cut off; the reset below frees its slot.
+        let cut = self.look_busy().is_some()
+            || self.recipe_busy().is_some()
+            || self.module_busy().is_some();
         if let Some(mut status) = self.status.get() {
             status.camera.connection = ConnectionState::Disconnected;
             self.status.set(Some(status));
@@ -301,8 +310,16 @@ impl AppState {
             self.leave_camera_pages(false);
             return;
         }
-        // The toast is read aloud as it shows.
-        self.show_toast(crate::strings::tr("cam.lost_title", &[]));
+        // One notice for the loss, read aloud as it shows: the change it cut
+        // off says it was not saved, which also tells the loss, and its own
+        // failure then says nothing. A change that failed just before
+        // already said so.
+        self.lost_link_told.with(|told| told.set(true));
+        if cut {
+            self.show_toast(crate::strings::tr("looks.lost_toast", &[]));
+        } else if !self.lost_change_told() {
+            self.show_toast(crate::strings::tr("cam.lost_title", &[]));
+        }
         self.leave_camera_pages(true);
         if lifecycle() == Lifecycle::Active {
             self.auto_connect(AutoTrigger::UnexpectedDrop);
@@ -310,7 +327,8 @@ impl AppState {
     }
 
     /// Close pages that need the camera. The Looks and Recipes tabs go back to the
-    /// camera tab, where the reconnect is, and the Modules page closes. With `restore`, a reconnect opens the tab again.
+    /// camera tab, where the reconnect is, and the Modules page and the GRKit
+    /// Settings pages close. With `restore`, a reconnect opens the tab again.
     fn leave_camera_pages(self, restore: bool) {
         // The status already says disconnected, so `tab()` reads Camera here.
         let tab = self.tab.get();
@@ -321,6 +339,37 @@ impl AppState {
         self.pop_to(Tab::Looks, 0);
         self.pop_to(Tab::Recipes, 0);
         self.close_modules_page();
+        if let Some(depth) = (0..super::MAX_DEPTH).find(|depth| {
+            matches!(
+                self.route_at(Tab::Settings, *depth),
+                Some(
+                    Route::ShootingSettings
+                        | Route::DisplaySettings
+                        | Route::ShutdownScreen
+                        | Route::ShutdownCrop
+                )
+            )
+        }) {
+            self.pop_to(Tab::Settings, depth);
+        }
+    }
+
+    /// Say that a lost link cut off a change, which was not saved, unless
+    /// `link_down` told this loss.
+    pub(super) fn announce_lost_change(self) {
+        if self.lost_link_told.with(|told| told.get()) {
+            return;
+        }
+        self.lost_change_at
+            .with(|at| at.set(Some(std::time::Instant::now())));
+        self.show_toast(crate::strings::tr("looks.lost_toast", &[]));
+    }
+
+    /// A change said lately that a lost link cut it off: the loss that
+    /// follows is the same one.
+    fn lost_change_told(self) -> bool {
+        self.lost_change_at
+            .with(|at| at.get().is_some_and(|at| at.elapsed() < LOST_CHANGE_WINDOW))
     }
 
     /// Software Update reads the camera: without one, it and the pages above

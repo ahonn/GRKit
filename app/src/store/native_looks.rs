@@ -17,6 +17,10 @@ use crate::strings::tr;
 /// The largest file the picker takes: an official GR IV zip has about 35 MB.
 const MAX_FIRMWARE_BYTES: u64 = 64 * 1024 * 1024;
 
+/// How often a look to send checks whether the Looks change before it
+/// ended.
+const SLOT_WAIT: std::time::Duration = std::time::Duration::from_millis(100);
+
 /// The camera whose firmware file holds the looks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Firmware {
@@ -309,13 +313,30 @@ impl AppState {
             return;
         }
         self.native_looks.sending.set(true);
-        self.send_native_look(looks, 0, Vec::new());
+        let generation = self.connect_generation.get();
+        self.send_native_look(looks, 0, Vec::new(), generation);
     }
 
     /// Send `looks` from `index` on. A look the camera refuses is skipped,
     /// and its name kept in `failed` for the toast at the end; a camera that
-    /// went away stops the rest.
-    fn send_native_look(self, looks: Vec<NativeLook>, index: usize, mut failed: Vec<String>) {
+    /// went away, or a reconnect, stops the rest. A look waits while another
+    /// Looks change holds the slot.
+    fn send_native_look(
+        self,
+        looks: Vec<NativeLook>,
+        index: usize,
+        mut failed: Vec<String>,
+        generation: u64,
+    ) {
+        if self.look_busy().is_some() {
+            self.run(async move {
+                while self.look_busy().is_some() {
+                    timer(SLOT_WAIT).await;
+                }
+                self.send_native_look(looks, index, failed, generation);
+            });
+            return;
+        }
         let Some(look) = looks.get(index).cloned() else {
             self.native_looks.sending.set(false);
             self.discard_native_looks();
@@ -338,12 +359,12 @@ impl AppState {
             move |app, ok| {
                 if !ok {
                     failed.push(name);
-                    if !app.camera_online() {
+                    if !app.camera_online() || app.connect_generation.get() != generation {
                         app.native_looks.sending.set(false);
                         return;
                     }
                 }
-                app.send_native_look(looks, index + 1, failed);
+                app.send_native_look(looks, index + 1, failed, generation);
             },
         );
     }

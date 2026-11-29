@@ -344,6 +344,7 @@ impl AppState {
         // A camera just connected to is not offered again.
         self.suppress_nearby(peripheral_id);
         self.reset_looks();
+        self.keep_catalog_for(status.camera.model, &status.camera.firmware);
         let camera_id = peripheral_id.to_owned();
         let installed = package.installed.clone();
         self.status.set(Some(status));

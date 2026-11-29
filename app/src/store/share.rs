@@ -8,7 +8,7 @@ use grkit_core::share::{Shared, SharedLook};
 use nsh_base::alert_dialog;
 use nsh_core::prelude::*;
 
-use super::{Alert, AppState, RecipeAction, Route, Tab};
+use super::{Alert, AppState, LookAction, RecipeAction, Route, Tab};
 use crate::domain::Look;
 use crate::domain::looks::LookChange;
 use crate::domain::recipes::{RecipeChange, RecipeError};
@@ -323,22 +323,22 @@ impl AppState {
             };
             let looked = match look {
                 LookStep::Put { look, id } => {
-                    let boot = self.looks_snapshot().map(|s| s.boot_id).unwrap_or_default();
                     let change = LookChange::Content {
-                        id,
+                        id: id.clone(),
                         grf: look.grf,
                         cover: Some(look.cover),
                     };
-                    let answer = self.api().change_look(&boot, change).await;
-                    self.refresh_looks();
-                    answer
+                    self.look_change_for(id, LookAction::Add, change).await
                 }
                 LookStep::Catalog(id) => self.ensure_official_look(&id).await,
                 LookStep::None | LookStep::Stored(_) | LookStep::Unlock(_) => Ok(()),
             };
             if let Err(error) = looked {
-                self.release_recipe(&work);
-                self.alert_recipe_error(RecipeError::Look(error));
+                // A lost link reset the slot, and said so.
+                if self.holds_recipe(&work) {
+                    self.release_recipe(&work);
+                    self.alert_recipe_error(RecipeError::Look(error));
+                }
                 return;
             }
             let toast = if restart {

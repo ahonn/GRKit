@@ -165,3 +165,26 @@ fn a_demo_connect_shows_the_look_in_use_and_the_modules() {
     app.wait_for_within("label:/^Modules, Framing/", WAIT)
         .unwrap();
 }
+
+#[test]
+fn a_disconnect_closes_the_grkit_settings_pages() {
+    let _guard = lock_demo();
+    set_demo(None);
+    let mut app = start_phone();
+    app.wait_for_within("Add Camera", WAIT).unwrap();
+    app.press("Add Camera").unwrap();
+    app.wait_for_within("Connect", WAIT).unwrap();
+    app.press(SHEET_CONNECT).unwrap();
+    app.wait_for_within("label:More", WAIT).unwrap();
+    app.press("role:button[Settings]").unwrap();
+    app.wait_for_within("Shooting Settings", WAIT).unwrap();
+    app.press("Shooting Settings").unwrap();
+    app.wait_for_within("Uncropped RAW", WAIT).unwrap();
+    app.press("role:button[Camera]").unwrap();
+    app.on_dialog(|_| nsh_testing::DialogAnswer::Press("Disconnect".into()));
+    app.press("label:More").unwrap();
+    app.wait_for_gone("label:More", WAIT).unwrap();
+    // The tab is back at its root, not on a page without settings.
+    app.press("role:button[Settings]").unwrap();
+    app.wait_for_within("About", WAIT).unwrap();
+}

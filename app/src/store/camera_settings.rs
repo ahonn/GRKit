@@ -160,13 +160,17 @@ impl AppState {
         });
     }
 
-    /// A lost link: the next connection reads the settings again.
+    /// A lost link: the next connection reads the settings and the picture
+    /// again, and a picked photo is not sent to it.
     pub(super) fn reset_camera_settings(self) {
         self.camera_settings.read.set(SettingsRead::Unknown);
         self.camera_settings.loading.set(false);
         self.camera_settings.busy.set(None);
         self.camera_settings.picture.set(PictureRead::Unknown);
+        self.camera_settings.picture_loading.set(false);
         self.camera_settings.picture_busy.set(false);
+        self.camera_settings.draft.set(None);
+        self.camera_settings.crop.set(None);
     }
 
     /// The picture is being read from the camera, which sends the card's
@@ -221,10 +225,10 @@ impl AppState {
                 }),
                 Err(error) => Err(error),
             };
-            self.camera_settings.picture_loading.set(false);
             if self.connect_generation.get() != generation {
                 return;
             }
+            self.camera_settings.picture_loading.set(false);
             match read {
                 Ok(read) => self.camera_settings.picture.set(read),
                 Err(error) => log::warn!("Could not read the shutdown picture: {error:?}"),
