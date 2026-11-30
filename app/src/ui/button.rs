@@ -30,7 +30,7 @@ pub enum ButtonSize {
     /// 50 points, across its container: the main action at a page's foot.
     Large,
     /// 34 points, as wide as its title: the main action in the card that
-    /// leads a page, such as Update on Software Update.
+    /// leads a page, such as Update on Updates.
     Medium,
     /// 28 points, as wide as its title: an action in a row or a notice
     /// card.

@@ -26,7 +26,7 @@ home.title:
   ja: "カメラを追加"
   ko: "카메라 추가"
 home.steps_title:
-  en: "Before the First Connect"
+  en: "Before You Connect"
   zh-Hans: "首次连接前"
   zh-Hant: "首次連線前"
   ja: "初めて接続する前に"
@@ -34,7 +34,7 @@ home.steps_title:
 home.step_on:
   en: "Turn on the camera"
   zh-Hans: "打开相机"
-  zh-Hant: "打開相機"
+  zh-Hant: "開啟相機"
   ja: "カメラの電源を入れる"
   ko: "카메라 켜기"
 home.step_pair:
@@ -46,9 +46,9 @@ home.step_pair:
 home.step_add:
   en: "Come back here and tap Add Camera"
   zh-Hans: "回到这里，点「添加相机」"
-  zh-Hant: "回到這裡，點「新增相機」"
+  zh-Hant: "回到這裡，點一下「新增相機」"
   ja: "ここに戻り、「カメラを追加」をタップ"
-  ko: "여기로 돌아와 「카메라 추가」 탭"
+  ko: "여기로 돌아와 ‘카메라 추가’ 탭"
 home.add:
   en: Add Camera
   zh-Hans: 添加相机
@@ -57,8 +57,8 @@ home.add:
   ko: "카메라 추가"
 
 nearby.powered_on:
-  en: Powered on
-  zh-Hans: 已开机
+  en: "On"
+  zh-Hans: "已开机"
   zh-Hant: "已開機"
   ja: "電源オン"
   ko: "켜짐"
@@ -76,17 +76,17 @@ nearby.not_now:
   ko: "나중에"
 
 scan.title:
-  en: Add a Camera
-  zh-Hans: 添加相机
+  en: "Add Camera"
+  zh-Hans: "添加相机"
   zh-Hant: "新增相機"
   ja: "カメラを追加"
   ko: "카메라 추가"
 scan.subtitle:
-  en: "Keep it close by, with Bluetooth on."
+  en: "Keep the camera nearby with its Bluetooth on."
   zh-Hans: "请把相机放在附近，并开启相机蓝牙。"
   zh-Hant: "請把相機放在附近，並開啟相機藍牙。"
-  ja: "カメラを近くに置き、Bluetooth をオンにしてください。"
-  ko: "카메라를 가까이 두고 Bluetooth를 켜 두세요."
+  ja: "カメラを近くに置き、カメラの Bluetooth をオンにしてください。"
+  ko: "카메라를 가까이 두고 카메라의 Bluetooth를 켜 두세요."
 scan.looking:
   en: Looking for cameras
   zh-Hans: 正在查找相机
@@ -145,11 +145,11 @@ connected.firmware:
   ko: "펌웨어"
 
 software.title:
-  en: Software Update
-  zh-Hans: 软件更新
-  zh-Hant: "軟體更新"
-  ja: "ソフトウェアアップデート"
-  ko: "소프트웨어 업데이트"
+  en: Updates
+  zh-Hans: 更新
+  zh-Hant: "更新"
+  ja: "アップデート"
+  ko: "업데이트"
 
 
 confirm.title:
@@ -179,24 +179,12 @@ error.refused_title:
   zh-Hant: "相機拒絕了這次更新"
   ja: "カメラがアップデートを拒否しました"
   ko: "카메라가 업데이트를 거부함"
-error.lost_title:
-  en: Connection Lost
-  zh-Hans: 连接已断开
-  zh-Hant: "連線已中斷"
-  ja: "接続が切れました"
-  ko: "연결이 끊김"
-error.card_ready_title:
-  en: Camera Not Ready
-  zh-Hans: 相机未就绪
-  zh-Hant: "相機尚未就緒"
-  ja: "カメラの準備ができていません"
-  ko: "카메라가 준비되지 않음"
 error.card_ready_body:
-  en: "The memory card isn’t ready yet. Try again in a moment."
+  en: "The card isn’t ready yet. Try again in a moment."
   zh-Hans: "存储卡还没准备好，请稍后再试。"
   zh-Hant: "記憶卡還沒準備好，請稍後再試。"
-  ja: "メモリーカードの準備中です。少し待ってからもう一度お試しください。"
-  ko: "메모리 카드를 준비하는 중입니다. 잠시 후 다시 시도하세요."
+  ja: "カードの準備中です。少し待ってからもう一度お試しください。"
+  ko: "카드를 준비하는 중입니다. 잠시 후 다시 시도하세요."
 error.bt_title:
   en: Bluetooth Unavailable
   zh-Hans: 蓝牙不可用
@@ -271,22 +259,16 @@ settings.gr_snap_desc:
   ja: "RICOH GR のワイヤレス転送とリモート撮影"
   ko: "RICOH GR 무선 전송과 원격 촬영"
 
-connecting.cancel:
-  en: Cancel
-  zh-Hans: 取消
-  zh-Hant: "取消"
-  ja: "キャンセル"
-  ko: "취소"
 
 
 
 
 error.service_title:
-  en: "Couldn’t Complete the Request"
-  zh-Hans: "无法完成请求"
-  zh-Hant: "無法完成要求"
-  ja: "リクエストを完了できません"
-  ko: "요청을 완료할 수 없음"
+  en: "Couldn’t Continue the Update"
+  zh-Hans: "无法继续更新"
+  zh-Hant: "無法繼續更新"
+  ja: "アップデートを続行できません"
+  ko: "업데이트를 계속할 수 없음"
 
 
 software.check:
@@ -317,12 +299,6 @@ android.error.bt_body:
   zh-Hant: "請開啟藍牙，並允許 GRKit 使用「鄰近裝置」。Android 11 及更早版本需允許位置權限並開啟定位服務。"
   ja: "Bluetooth をオンにし、GRKit に「付近のデバイス」を許可してください。Android 11 以前は「位置情報」を許可してオンにしてください。"
   ko: "Bluetooth를 켜고 GRKit에 근처 기기 권한을 허용하세요. Android 11 이하는 위치 권한을 허용하고 위치를 켜세요."
-android.error.wifi_body:
-  en: "Choose the camera in the network prompt and allow Nearby devices for GRKit. On Android 12 or earlier, allow Location and turn it on."
-  zh-Hans: "请在网络提示中选择相机，并允许 GRKit 使用「附近的设备」。Android 12 及更早版本需允许位置权限并打开定位服务。"
-  zh-Hant: "請在網路提示中選擇相機，並允許 GRKit 使用「鄰近裝置」。Android 12 及更早版本需允許位置權限並開啟定位服務。"
-  ja: "ネットワーク確認でカメラを選択し、GRKit に「付近のデバイス」を許可してください。Android 12 以前は「位置情報」を許可してオンにしてください。"
-  ko: "네트워크 알림에서 카메라를 선택하고 GRKit에 근처 기기 권한을 허용하세요. Android 12 이하는 위치 권한을 허용하고 위치를 켜세요."
 
 # Looks
 tab.looks:
@@ -350,17 +326,17 @@ looks.apply:
   ja: "カメラに適用"
   ko: "카메라에 적용"
 looks.error.off_title:
-  en: "Show It in the Menu First"
-  zh-Hans: "请先在菜单中显示"
-  zh-Hant: "請先在選單中顯示"
-  ja: "先にメニューに表示してください"
-  ko: "먼저 메뉴에 표시하세요"
+  en: "Not in Camera Menu"
+  zh-Hans: "不在相机菜单中"
+  zh-Hant: "不在相機選單中"
+  ja: "カメラのメニューに非表示"
+  ko: "카메라 메뉴에 없음"
 looks.error.off_body:
-  en: "The camera can use only a Film Look that its menu shows."
-  zh-Hans: "相机只能使用菜单中显示的胶片风格。"
-  zh-Hant: "相機只能使用選單中顯示的底片風格。"
-  ja: "カメラが使えるのは、メニューに表示されているフィルムルックだけです。"
-  ko: "카메라는 메뉴에 표시된 필름 룩만 사용할 수 있습니다."
+  en: "Turn on Show in Camera Menu first."
+  zh-Hans: "请先打开「在相机菜单中显示」。"
+  zh-Hant: "請先開啟「在相機選單中顯示」。"
+  ja: "先に「カメラのメニューに表示」をオンにしてください。"
+  ko: "먼저 ‘카메라 메뉴에 표시’를 켜세요."
 looks.in_use:
   en: In Use
   zh-Hans: 使用中
@@ -377,7 +353,7 @@ looks.not_loaded:
   en: "Not Loaded"
   zh-Hans: "未载入"
   zh-Hant: "未載入"
-  ja: "未読み込み"
+  ja: "未ロード"
   ko: "불러오지 않음"
 looks.official:
   en: "Built-in"
@@ -386,14 +362,14 @@ looks.official:
   ja: "内蔵"
   ko: "내장"
 looks.imported:
-  en: Imported
-  zh-Hans: 导入
+  en: "Imported"
+  zh-Hans: "已导入"
   zh-Hant: "已匯入"
   ja: "読み込み済み"
   ko: "가져옴"
 looks.unknown:
-  en: Unknown source
-  zh-Hans: 来源未知
+  en: "Unknown Source"
+  zh-Hans: "来源未知"
   zh-Hant: "來源不明"
   ja: "提供元不明"
   ko: "출처 불명"
@@ -421,12 +397,6 @@ looks.group.instant:
   zh-Hant: "拍立得"
   ja: "インスタント"
   ko: "인스턴트"
-looks.group.mono:
-  en: "B&W"
-  zh-Hans: 黑白
-  zh-Hant: "黑白"
-  ja: "モノクロ"
-  ko: "흑백"
 looks.filter.all:
   en: All
   zh-Hans: 全部
@@ -454,15 +424,15 @@ looks.add_confirm_title:
 looks.add_confirm_body:
   en: "It goes on the camera and shows in the menu after the camera restarts."
   zh-Hans: "会放到相机上，相机重启后出现在菜单中。"
-  zh-Hant: "會放到相機上，相機重新啟動後出現在選單中。"
+  zh-Hant: "會放到相機上，相機重新開機後出現在選單中。"
   ja: "カメラに入れます。カメラの再起動後にメニューに表示されます。"
-  ko: "카메라에 넣습니다. 카메라를 다시 시작하면 메뉴에 표시됩니다."
+  ko: "카메라에 넣습니다. 카메라를 재시작하면 메뉴에 표시됩니다."
 looks.add_confirm_card:
-  en: "The camera is full, so it goes on the card only. You can put it on the camera later."
-  zh-Hans: "相机已满，它只放到存储卡上，之后可以再放到相机上。"
-  zh-Hant: "相機已滿，它只放到記憶卡上，之後可以再放到相機上。"
-  ja: "カメラがいっぱいのため、カードにのみ入れます。あとでカメラに入れられます。"
-  ko: "카메라가 가득 차서 카드에만 넣습니다. 나중에 카메라에 넣을 수 있습니다."
+  en: "The camera is full, so it goes on the card only."
+  zh-Hans: "相机已满，只放到存储卡上。"
+  zh-Hant: "相機已滿，只放到記憶卡上。"
+  ja: "カメラがいっぱいのため、カードにだけ入れます。"
+  ko: "카메라가 가득 차서 카드에만 넣습니다."
 looks.add_action:
   en: "Add"
   zh-Hans: "添加"
@@ -478,7 +448,7 @@ looks.add_named:
 looks.catalog_all_added:
   en: "All added."
   zh-Hans: "已全部添加。"
-  zh-Hant: "已全部加入。"
+  zh-Hant: "已全部新增。"
   ja: "すべて追加済みです。"
   ko: "모두 추가했습니다."
 looks.catalog_section:
@@ -490,7 +460,7 @@ looks.catalog_section:
 looks.catalog_kind_added:
   en: "All of these are added."
   zh-Hans: "这一类已全部添加。"
-  zh-Hant: "這一類已全部加入。"
+  zh-Hant: "這一類已全部新增。"
   ja: "このタイプはすべて追加済みです。"
   ko: "이 종류는 모두 추가했습니다."
 looks.catalog_offline:
@@ -518,11 +488,11 @@ looks.connect:
   ja: "カメラに接続"
   ko: "카메라 연결"
 looks.after_restart:
-  en: "After Restart"
-  zh-Hans: "重启后生效"
-  zh-Hant: "重新啟動後生效"
-  ja: "再起動後に反映"
-  ko: "재시작 후 적용"
+  en: "Needs Restart"
+  zh-Hans: "需重启"
+  zh-Hant: "需重新開機"
+  ja: "要再起動"
+  ko: "재시작 필요"
 looks.read_failed:
   en: "Couldn’t read the Film Looks on the camera."
   zh-Hans: "无法读取相机上的胶片风格。"
@@ -539,7 +509,7 @@ looks.empty_body:
   en: "Add a built-in Film Look or import a LUT."
   zh-Hans: "添加内置胶片风格，或导入 LUT。"
   zh-Hant: "新增內建底片風格，或匯入 LUT。"
-  ja: "内蔵のフィルムルックを追加するか、LUT を読み込みます。"
+  ja: "内蔵のフィルムルックを追加するか、LUT を読み込んでください。"
   ko: "내장 필름 룩을 추가하거나 LUT를 가져오세요."
 looks.retry:
   en: Try Again
@@ -590,8 +560,8 @@ looks.cover_brand:
   ja: "ブランド"
   ko: "브랜드"
 looks.cover_film:
-  en: Film name
-  zh-Hans: 胶片名
+  en: "Film Name"
+  zh-Hans: "胶片名"
   zh-Hant: "底片名"
   ja: "フィルム名"
   ko: "필름 이름"
@@ -608,17 +578,17 @@ looks.cover_optional:
   ja: "任意"
   ko: "선택"
 looks.cover_text_note:
-  en: "Each text: 1 to 12 English letters, digits, spaces, or symbols."
-  zh-Hans: 每项 1 到 12 个字符：英文字母、数字、空格或符号。
-  zh-Hant: "每項 1 到 12 個字元：英文字母、數字、空白或符號。"
-  ja: "各項目、半角英数字・スペース・記号で 1〜12 文字。"
-  ko: "각 항목 1~12자: 영문, 숫자, 공백, 기호."
+  en: "Up to 12 English letters, digits, spaces or symbols each."
+  zh-Hans: "每项最多 12 个字符：英文字母、数字、空格或符号。"
+  zh-Hant: "每項最多 12 個字元：英文字母、數字、空白或符號。"
+  ja: "各項目、半角英数字・スペース・記号で 12 文字まで。"
+  ko: "각 항목 최대 12자: 영문, 숫자, 공백, 기호."
 looks.cover_too_wide:
-  en: "The camera can’t draw this cover. Shorten the text."
-  zh-Hans: "相机画不下这个封面，请缩短文字。"
-  zh-Hant: "相機畫不下這個封面，請縮短文字。"
-  ja: "このカバーはカメラで表示できません。文字を短くしてください。"
-  ko: "카메라가 이 커버를 그릴 수 없습니다. 글자를 줄여 주세요."
+  en: "Too wide for the cover. Shorten the text."
+  zh-Hans: "文字太宽，请缩短。"
+  zh-Hant: "文字太寬，請縮短。"
+  ja: "文字が長すぎます。短くしてください。"
+  ko: "글자가 너무 깁니다. 줄여 주세요."
 looks.cover_note:
   en: "Changes only the cover that ADJ shows."
   zh-Hans: "只改变 ADJ 中显示的封面。"
@@ -632,29 +602,29 @@ looks.cover_layout:
   ja: "レイアウト"
   ko: "레이아웃"
 looks.layout.box:
-  en: Film box
-  zh-Hans: 胶盒
+  en: "Film Box"
+  zh-Hans: "胶盒"
   zh-Hant: "底片盒"
   ja: "フィルム箱"
   ko: "필름 박스"
 looks.layout.box2:
-  en: Film box 2
+  en: "Film Box 2"
   zh-Hans: "胶盒 2"
   zh-Hant: "底片盒 2"
   ja: "フィルム箱 2"
   ko: "필름 박스 2"
 looks.layout.cine:
-  en: Cinema label
-  zh-Hans: 电影标
+  en: "Cinema Label"
+  zh-Hans: "电影标"
   zh-Hant: "電影標"
   ja: "シネマラベル"
   ko: "시네마 라벨"
 looks.layout.stack:
-  en: Bottom brand
-  zh-Hans: 底品牌带
-  zh-Hant: "底品牌帶"
-  ja: "下ブランド帯"
-  ko: "하단 브랜드 띠"
+  en: "Bottom Brand"
+  zh-Hans: "底部品牌"
+  zh-Hant: "底部品牌"
+  ja: "下部ブランド"
+  ko: "하단 브랜드"
 looks.cover_colors:
   en: Colors
   zh-Hans: 配色
@@ -674,8 +644,8 @@ looks.cover_look.gray:
   ja: "グレー"
   ko: "회색"
 looks.cover_look.kodak:
-  en: Kodak yellow
-  zh-Hans: 柯达黄
+  en: "Kodak Yellow"
+  zh-Hans: "柯达黄"
   zh-Hant: "柯達黃"
   ja: "Kodak イエロー"
   ko: "Kodak 노랑"
@@ -884,11 +854,11 @@ looks.delete_title:
   ja: "%{name} を削除しますか？"
   ko: "%{name}을(를) 삭제할까요?"
 looks.delete_body:
-  en: It is removed from the card.
-  zh-Hans: 它会从存储卡上删除。
+  en: "It is removed from the card."
+  zh-Hans: "它会从存储卡上删除。"
   zh-Hant: "它會從記憶卡上刪除。"
-  ja: "メモリーカードから削除されます。"
-  ko: "메모리 카드에서 삭제됩니다."
+  ja: "カードから削除されます。"
+  ko: "카드에서 삭제됩니다."
 looks.delete_camera_body:
   en: "It is removed from the camera."
   zh-Hans: "它会从相机上删除。"
@@ -896,11 +866,11 @@ looks.delete_camera_body:
   ja: "カメラから削除されます。"
   ko: "카메라에서 삭제됩니다."
 looks.delete_active_body:
-  en: "It’s in use. The camera switches to Off."
-  zh-Hans: "它正在使用中，相机会切换为关闭。"
-  zh-Hant: "它正在使用中，相機會切換為關閉。"
-  ja: "使用中です。カメラはオフに切り替わります。"
-  ko: "사용 중입니다. 카메라는 꺼짐으로 전환됩니다."
+  en: "It’s in use. The camera’s Film Look changes to Off."
+  zh-Hans: "它正在使用中，相机的胶片风格会变为关闭。"
+  zh-Hant: "它正在使用中，相機的底片風格會變為關閉。"
+  ja: "使用中です。カメラのフィルムルックはオフになります。"
+  ko: "사용 중입니다. 카메라의 필름 룩이 꺼짐으로 바뀝니다."
 looks.cannot_delete_title:
   en: "Can’t Delete %{name}"
   zh-Hans: "无法删除 %{name}"
@@ -908,11 +878,11 @@ looks.cannot_delete_title:
   ja: "%{name} を削除できません"
   ko: "%{name}을(를) 삭제할 수 없음"
 looks.cannot_delete_body:
-  en: "Recipes use this Film Look. Change those recipes first."
-  zh-Hans: "有配方使用这个胶片风格，请先修改这些配方。"
-  zh-Hant: "有配方使用這個底片風格，請先修改這些配方。"
-  ja: "このフィルムルックを使うレシピがあります。先にそのレシピを変更してください。"
-  ko: "이 필름 룩을 쓰는 레시피가 있습니다. 먼저 해당 레시피를 변경하세요."
+  en: "Recipes or mode dial settings use it. Choose another Film Look there first."
+  zh-Hans: "有配方或模式转盘设置用到它，请先改用其他胶片风格。"
+  zh-Hant: "有配方或模式轉盤設定用到它，請先改用其他底片風格。"
+  ja: "レシピまたはモードダイヤルの設定で使用中です。先に別のフィルムルックに変更してください。"
+  ko: "레시피 또는 모드 다이얼 설정에서 사용 중입니다. 먼저 다른 필름 룩으로 바꾸세요."
 looks.cancel:
   en: Cancel
   zh-Hans: 取消
@@ -962,17 +932,11 @@ looks.save:
   ja: "保存"
   ko: "저장"
 looks.new_title:
-  en: "Import LUT"
-  zh-Hans: "导入 LUT"
-  zh-Hant: "匯入 LUT"
-  ja: "LUT を読み込む"
-  ko: "LUT 가져오기"
-looks.send:
-  en: "Put on Camera"
-  zh-Hans: "放到相机上"
-  zh-Hant: "放到相機上"
-  ja: "カメラに入れる"
-  ko: "카메라에 넣기"
+  en: "Import File"
+  zh-Hans: "导入文件"
+  zh-Hant: "匯入檔案"
+  ja: "ファイルを読み込む"
+  ko: "파일 가져오기"
 looks.error.lost_title:
   en: Camera Disconnected
   zh-Hans: 相机已断开
@@ -998,17 +962,11 @@ looks.error.not_ready_body:
   ja: "カードまたはカメラが処理中です。少し待ってからもう一度お試しください。"
   ko: "카드나 카메라가 사용 중입니다. 잠시 후 다시 시도하세요."
 looks.error.in_use_title:
-  en: Film Look Used by Recipes
-  zh-Hans: 胶片风格正被配方使用
-  zh-Hant: "底片風格正被配方使用"
-  ja: "レシピが使用中のフィルムルック"
-  ko: "레시피가 사용 중인 필름 룩"
-looks.error.in_use_body:
-  en: "Change the recipes that use this Film Look first."
-  zh-Hans: "请先修改使用这个胶片风格的配方。"
-  zh-Hant: "請先修改使用這個底片風格的配方。"
-  ja: "先にこのフィルムルックを使うレシピを変更してください。"
-  ko: "먼저 이 필름 룩을 쓰는 레시피를 변경하세요."
+  en: "Film Look Still in Use"
+  zh-Hans: "胶片风格仍被使用"
+  zh-Hant: "底片風格仍被使用"
+  ja: "フィルムルックが使用中です"
+  ko: "필름 룩이 아직 사용 중"
 looks.error.active_title:
   en: Film Look in Use
   zh-Hans: 胶片风格正在使用
@@ -1016,17 +974,17 @@ looks.error.active_title:
   ja: "フィルムルック使用中"
   ko: "필름 룩 사용 중"
 looks.error.active_body:
-  en: Delete it again to switch the camera to Off.
-  zh-Hans: 再次删除会让相机切换为关闭。
-  zh-Hant: "再次刪除會讓相機切換為關閉。"
-  ja: "もう一度削除すると、カメラはオフに切り替わります。"
-  ko: "다시 삭제하면 카메라가 꺼짐으로 전환됩니다."
+  en: "Delete it again to set the camera’s Film Look to Off."
+  zh-Hans: "再次删除会把相机的胶片风格设为关闭。"
+  zh-Hant: "再次刪除會把相機的底片風格設為關閉。"
+  ja: "もう一度削除すると、カメラのフィルムルックはオフになります。"
+  ko: "다시 삭제하면 카메라의 필름 룩이 꺼짐으로 바뀝니다."
 looks.error.official_title:
-  en: "Built-in Film Look"
-  zh-Hans: "内置胶片风格"
-  zh-Hant: "內建底片風格"
-  ja: "内蔵フィルムルック"
-  ko: "내장 필름 룩"
+  en: "Can’t Change Built-in Film Look"
+  zh-Hans: "无法修改内置胶片风格"
+  zh-Hant: "無法修改內建底片風格"
+  ja: "内蔵フィルムルックは変更できません"
+  ko: "내장 필름 룩은 변경할 수 없음"
 looks.error.official_body:
   en: "Only the name and cover can change."
   zh-Hans: "只能修改名称和封面。"
@@ -1034,41 +992,41 @@ looks.error.official_body:
   ja: "変更できるのは名前とカバーだけです。"
   ko: "이름과 커버만 바꿀 수 있습니다."
 looks.error.pending_title:
-  en: An Update Is Waiting
-  zh-Hans: 有等待中的更新
-  zh-Hant: "有等待中的更新"
-  ja: "アップデートが待機中です"
-  ko: "대기 중인 업데이트 있음"
+  en: "GRKit Update Waiting"
+  zh-Hans: "有待安装的 GRKit 更新"
+  zh-Hant: "有待安裝的 GRKit 更新"
+  ja: "GRKit のアップデートが待機中です"
+  ko: "대기 중인 GRKit 업데이트 있음"
 looks.error.pending_body:
-  en: "Install or cancel it on the camera first."
-  zh-Hans: "请先在相机上安装或取消它。"
-  zh-Hant: "請先在相機上安裝或取消它。"
-  ja: "先にカメラでインストールまたはキャンセルしてください。"
-  ko: "먼저 카메라에서 설치하거나 취소하세요."
+  en: "Install or cancel the GRKit update on the camera first."
+  zh-Hans: "请先在相机上安装或取消 GRKit 更新。"
+  zh-Hant: "請先在相機上安裝或取消 GRKit 更新。"
+  ja: "先にカメラで GRKit のアップデートをインストールするかキャンセルしてください。"
+  ko: "먼저 카메라에서 GRKit 업데이트를 설치하거나 취소하세요."
 looks.error.busy_title:
-  en: Camera Busy
-  zh-Hans: 相机正忙
+  en: "Camera Busy"
+  zh-Hans: "相机正忙"
   zh-Hant: "相機忙碌中"
-  ja: "カメラは使用中です"
+  ja: "カメラは処理中です"
   ko: "카메라 사용 중"
 looks.error.busy_body:
-  en: Another change is running. Try again in a moment.
-  zh-Hans: 另一项修改正在进行，请稍后再试。
-  zh-Hant: "另一項修改正在進行，請稍後再試。"
+  en: "Another change is running. Try again in a moment."
+  zh-Hans: "另一项修改正在进行，请稍后再试。"
+  zh-Hant: "另一項變更正在進行，請稍後再試。"
   ja: "別の変更を実行中です。少し待ってからもう一度お試しください。"
   ko: "다른 변경이 진행 중입니다. 잠시 후 다시 시도하세요."
 looks.error.late_title:
-  en: Camera Did Not Answer
-  zh-Hans: 相机未及时响应
-  zh-Hant: "相機未及時回應"
-  ja: "カメラが時間内に応答しませんでした"
-  ko: "카메라가 제때 응답하지 않음"
+  en: "Camera Not Responding"
+  zh-Hans: "相机无响应"
+  zh-Hant: "相機沒有回應"
+  ja: "カメラが応答しません"
+  ko: "카메라가 응답하지 않음"
 looks.error.late_body:
-  en: The camera may still make the change. Check it before you try again.
-  zh-Hans: 相机可能仍会完成这项修改。请先确认，再重试。
-  zh-Hant: "相機可能仍會完成這項修改。請先確認，再重試。"
-  ja: "カメラがこの変更をまだ行う可能性があります。確認してからもう一度お試しください。"
-  ko: "카메라가 아직 이 변경을 적용할 수 있습니다. 확인한 뒤 다시 시도하세요."
+  en: "The change may still finish. Check the list, then try again."
+  zh-Hans: "这项修改可能仍会完成。请先查看列表，再重试。"
+  zh-Hant: "這項變更可能仍會完成。請先查看清單，再重試。"
+  ja: "変更はまだ反映される可能性があります。一覧を確認してから、もう一度お試しください。"
+  ko: "변경이 아직 적용될 수 있습니다. 목록을 확인한 후 다시 시도하세요."
 looks.error.camera_title:
   en: Camera Busy
   zh-Hans: 相机正忙
@@ -1082,29 +1040,29 @@ looks.error.camera_body:
   ja: "カメラの GRKit ページを閉じてから、もう一度お試しください。"
   ko: "카메라의 GRKit 페이지를 닫은 후 다시 시도하세요."
 looks.error.restart_title:
-  en: Restart the Camera
-  zh-Hans: 请重启相机
-  zh-Hant: "請重新啟動相機"
+  en: "Restart the Camera"
+  zh-Hans: "请重启相机"
+  zh-Hant: "請將相機重新開機"
   ja: "カメラを再起動してください"
   ko: "카메라를 재시작하세요"
 looks.error.restart_body:
-  en: "The camera lists this Film Look after it starts again."
-  zh-Hans: "相机重启后才会列出这个胶片风格。"
-  zh-Hant: "相機重新啟動後才會列出這個底片風格。"
-  ja: "カメラの再起動後に、このフィルムルックが一覧に表示されます。"
-  ko: "카메라를 재시작하면 이 필름 룩이 목록에 표시됩니다."
+  en: "This Film Look works after the camera restarts."
+  zh-Hans: "相机重启后才能使用这个胶片风格。"
+  zh-Hant: "相機重新開機後才能使用這個底片風格。"
+  ja: "このフィルムルックはカメラの再起動後に使えます。"
+  ko: "이 필름 룩은 카메라를 재시작하면 쓸 수 있습니다."
 looks.error.changed_title:
-  en: Film Looks Changed
-  zh-Hans: 胶片风格已变化
+  en: "Film Looks Changed"
+  zh-Hans: "胶片风格已更改"
   zh-Hant: "底片風格已變更"
   ja: "フィルムルックが変更されました"
   ko: "필름 룩이 변경됨"
 looks.error.changed_body:
-  en: "The Film Looks changed on the camera. Check them and try again."
-  zh-Hans: "相机上的胶片风格有变化，请确认后再试。"
-  zh-Hant: "相機上的底片風格有變更，請確認後再試。"
-  ja: "カメラのフィルムルックが変更されました。確認してもう一度お試しください。"
-  ko: "카메라의 필름 룩이 변경되었습니다. 확인한 후 다시 시도하세요."
+  en: "Check the list and try again."
+  zh-Hans: "请查看列表后再试。"
+  zh-Hant: "請查看清單後再試。"
+  ja: "一覧を確認してから、もう一度お試しください。"
+  ko: "목록을 확인한 후 다시 시도하세요."
 looks.error.name_title:
   en: Invalid Name
   zh-Hans: 名称无效
@@ -1160,11 +1118,11 @@ looks.error.cover_title:
   ja: "カバーを保存できませんでした"
   ko: "커버가 저장되지 않음"
 looks.error.cover_list_body:
-  en: "The cover list on the card can’t be read or is full. Nothing changed."
-  zh-Hans: "无法读取存储卡上的封面列表，或列表已满。没有做任何修改。"
-  zh-Hant: "無法讀取記憶卡上的封面清單，或清單已滿。沒有做任何修改。"
-  ja: "カードのカバー一覧を読み取れないか、一覧がいっぱいです。変更はありません。"
-  ko: "카드의 커버 목록을 읽을 수 없거나 목록이 가득 찼습니다. 변경된 내용은 없습니다."
+  en: "The card has no room for more covers. Nothing changed."
+  zh-Hans: "存储卡上放不下更多封面，没有做任何修改。"
+  zh-Hant: "記憶卡上放不下更多封面，沒有做任何變更。"
+  ja: "カードにこれ以上カバーを保存できません。変更はありません。"
+  ko: "카드에 커버를 더 저장할 수 없습니다. 변경된 내용은 없습니다."
 looks.error.cover_saved_body:
   en: "The Film Look was saved, but its cover was not. Try again."
   zh-Hans: "胶片风格已保存，但封面没有保存。请再试一次。"
@@ -1178,23 +1136,23 @@ looks.error.import_title:
   ja: "ファイルを変換できません"
   ko: "파일을 변환할 수 없음"
 looks.error.import_body:
-  en: Choose a .cube file, a LUT image, or a Lightroom .xmp preset.
-  zh-Hans: 请选择 .cube 文件、LUT 图片或 Lightroom .xmp 预设。
-  zh-Hant: "請選擇 .cube 檔案、LUT 圖片或 Lightroom .xmp 預設集。"
-  ja: ".cube ファイル、LUT 画像、または Lightroom の .xmp プリセットを選択してください。"
-  ko: ".cube 파일, LUT 이미지 또는 Lightroom .xmp 프리셋을 선택하세요."
+  en: "Use a .cube file, a LUT image, or a Lightroom .xmp preset."
+  zh-Hans: "请使用 .cube 文件、LUT 图片或 Lightroom .xmp 预设。"
+  zh-Hant: "請使用 .cube 檔案、LUT 圖片或 Lightroom .xmp 預設集。"
+  ja: ".cube ファイル、LUT 画像、または Lightroom の .xmp プリセットを使用してください。"
+  ko: ".cube 파일, LUT 이미지 또는 Lightroom .xmp 프리셋을 사용하세요."
 looks.error.service_title:
-  en: Change Failed
-  zh-Hans: 修改失败
-  zh-Hant: "修改失敗"
+  en: "Change Failed"
+  zh-Hans: "修改失败"
+  zh-Hant: "變更失敗"
   ja: "変更できませんでした"
   ko: "변경 실패"
 looks.error.service_body:
-  en: "The camera refused the change. Try again."
-  zh-Hans: "相机拒绝了这次修改，请重试。"
-  zh-Hant: "相機拒絕了這次修改，請重試。"
-  ja: "カメラが変更を拒否しました。もう一度お試しください。"
-  ko: "카메라가 변경을 거부했습니다. 다시 시도하세요."
+  en: "The camera couldn’t make the change. Try again."
+  zh-Hans: "相机没能完成这次修改，请重试。"
+  zh-Hant: "相機沒能完成這次變更，請重試。"
+  ja: "カメラで変更できませんでした。もう一度お試しください。"
+  ko: "카메라가 변경하지 못했습니다. 다시 시도하세요."
 looks.add_title:
   en: "Add Film Looks"
   zh-Hans: "添加胶片风格"
@@ -1214,11 +1172,11 @@ looks.menu:
   ja: "カメラのメニューに表示"
   ko: "카메라 메뉴에 있음"
 looks.off_section:
-  en: "Not in Menu"
-  zh-Hans: "不在菜单中"
-  zh-Hant: "不在選單中"
-  ja: "メニューに非表示"
-  ko: "메뉴에 없음"
+  en: "Not in Camera Menu"
+  zh-Hans: "不在相机菜单中"
+  zh-Hant: "不在相機選單中"
+  ja: "カメラのメニューに非表示"
+  ko: "카메라 메뉴에 없음"
 looks.card_section:
   en: "On Card Only"
   zh-Hans: "仅在存储卡上"
@@ -1242,19 +1200,13 @@ looks.camera_full_title:
   zh-Hans: "相机上的胶片风格已满"
   zh-Hant: "相機上的底片風格已滿"
   ja: "カメラのフィルムルックがいっぱいです"
-  ko: "카메라의 필름 룩이 가득 찼습니다"
+  ko: "카메라의 필름 룩이 가득 참"
 looks.camera_full_body:
   en: "Move ones you rarely use off the camera to make room."
   zh-Hans: "把不常用的移出相机，就能放新的。"
   zh-Hant: "把不常用的移出相機，就能放新的。"
   ja: "あまり使わないものをカメラから外すと、新しいものを入れられます。"
   ko: "자주 쓰지 않는 것을 카메라에서 빼면 새 필름 룩을 넣을 수 있습니다."
-looks.stored_subtitle:
-  en: "On the Card · Not on the Camera"
-  zh-Hans: "存储卡 · 不在相机上"
-  zh-Hant: "記憶卡 · 不在相機上"
-  ja: "カード · カメラにはありません"
-  ko: "카드 · 카메라에 없음"
 looks.move_to_camera:
   en: "Put on Camera"
   zh-Hans: "放到相机上"
@@ -1264,7 +1216,7 @@ looks.move_to_camera:
 looks.move_to_camera_note:
   en: "It shows in the menu after the camera restarts."
   zh-Hans: "相机重启后出现在菜单中。"
-  zh-Hant: "相機重新啟動後出現在選單中。"
+  zh-Hant: "相機重新開機後出現在選單中。"
   ja: "カメラの再起動後にメニューに表示されます。"
   ko: "카메라를 재시작하면 메뉴에 나타납니다."
 looks.used_by_section:
@@ -1298,11 +1250,11 @@ looks.move_to_card:
   ja: "カメラから外す"
   ko: "카메라에서 빼기"
 looks.move_to_card_note:
-  en: "It goes to the card to make room for new ones. You can put it back at any time."
-  zh-Hans: "放到存储卡上，给新的腾地方。随时可以放回。"
-  zh-Hant: "放到記憶卡上，給新的騰出空間。隨時可以放回。"
-  ja: "カードに移して、新しいものの場所を空けます。いつでも戻せます。"
-  ko: "카드로 옮겨 새 필름 룩을 넣을 자리를 만듭니다. 언제든지 다시 넣을 수 있습니다."
+  en: "It moves to the card to make room."
+  zh-Hans: "移到存储卡上，腾出位置。"
+  zh-Hant: "移到記憶卡上，騰出空間。"
+  ja: "カードに移して、空きを作ります。"
+  ko: "카드로 옮겨 자리를 만듭니다."
 looks.move_title:
   en: "Move %{name} Off the Camera?"
   zh-Hans: "把 %{name} 移出相机？"
@@ -1322,7 +1274,7 @@ looks.move_used_body:
   ja: "レシピまたはモードダイヤルの設定で使用中です。カメラに戻すまで、それらは適用できません。"
   ko: "레시피 또는 모드 다이얼 설정에서 사용 중입니다. 카메라에 다시 넣기 전까지 적용할 수 없습니다."
 looks.move_used_names:
-  en: "Used by %{names}, which can’t apply until it’s back on the camera."
+  en: "Used by %{names}. They can’t apply until it’s back on the camera."
   zh-Hans: "%{names} 用到它，放回相机后才能应用。"
   zh-Hant: "%{names} 用到它，放回相機後才能套用。"
   ja: "%{names} で使用中のため、カメラに戻すまで適用できません。"
@@ -1341,32 +1293,32 @@ looks.unlock_all_stored:
   ko: " 카메라가 가득 차서 선택한 항목은 카드에만 저장됩니다."
 looks.add_full_body:
   en: "New Film Looks stay on the card only."
-  zh-Hans: "新加的胶片风格只放到存储卡。"
-  zh-Hant: "新加入的底片風格只放到記憶卡。"
+  zh-Hans: "新添加的胶片风格只放到存储卡。"
+  zh-Hant: "新增的底片風格只放到記憶卡。"
   ja: "新しいフィルムルックはカードにだけ保存します。"
   ko: "새 필름 룩은 카드에만 저장됩니다."
 looks.hide_named:
-  en: "Remove %{name} from the menu"
-  zh-Hans: "把 %{name} 从菜单中移除"
-  zh-Hant: "把 %{name} 從選單中移除"
-  ja: "%{name} をメニューから外す"
-  ko: "메뉴에서 %{name} 제거"
+  en: "Hide %{name} in the camera menu"
+  zh-Hans: "在相机菜单中隐藏 %{name}"
+  zh-Hant: "在相機選單中隱藏 %{name}"
+  ja: "%{name} をメニューに表示しない"
+  ko: "카메라 메뉴에서 %{name} 숨기기"
 looks.show_named:
-  en: "Add %{name} to the menu"
-  zh-Hans: "把 %{name} 加入菜单"
-  zh-Hant: "把 %{name} 加入選單"
-  ja: "%{name} をメニューに追加"
-  ko: "메뉴에 %{name} 추가"
+  en: "Show %{name} in the camera menu"
+  zh-Hans: "在相机菜单中显示 %{name}"
+  zh-Hant: "在相機選單中顯示 %{name}"
+  ja: "%{name} をメニューに表示"
+  ko: "카메라 메뉴에 %{name} 표시"
 looks.restart_one:
-  en: "1 change applies after a restart"
-  zh-Hans: "1 项改动在相机重启后生效"
-  zh-Hant: "1 項變更在相機重新啟動後生效"
+  en: "1 Change Applies After Restart"
+  zh-Hans: "1 项修改在相机重启后生效"
+  zh-Hant: "1 項變更在相機重新開機後生效"
   ja: "1 件の変更はカメラの再起動後に反映"
   ko: "변경 1건은 카메라 재시작 후 적용"
 looks.restart_many:
-  en: "%{count} changes apply after a restart"
-  zh-Hans: "%{count} 项改动在相机重启后生效"
-  zh-Hant: "%{count} 項變更在相機重新啟動後生效"
+  en: "%{count} Changes Apply After Restart"
+  zh-Hans: "%{count} 项修改在相机重启后生效"
+  zh-Hant: "%{count} 項變更在相機重新開機後生效"
   ja: "%{count} 件の変更はカメラの再起動後に反映"
   ko: "변경 %{count}건은 카메라 재시작 후 적용"
 looks.pending_item:
@@ -1383,16 +1335,16 @@ looks.pending_more:
   ko: "외 %{count}건"
 looks.change.added:
   en: "added"
-  zh-Hans: "新加"
+  zh-Hans: "添加"
   zh-Hant: "新增"
   ja: "追加"
   ko: "추가"
 looks.change.put_back:
-  en: "put back on the camera"
+  en: "put back"
   zh-Hans: "放回相机"
   zh-Hant: "放回相機"
-  ja: "カメラに戻す"
-  ko: "카메라로 되돌림"
+  ja: "カメラに戻した"
+  ko: "카메라에 다시 넣음"
 looks.change.renamed:
   en: "renamed"
   zh-Hans: "改名"
@@ -1406,23 +1358,17 @@ looks.change.cover:
   ja: "カバー変更"
   ko: "커버 변경"
 looks.change.content:
-  en: "new content"
-  zh-Hans: "改内容"
-  zh-Hant: "改內容"
-  ja: "内容を変更"
-  ko: "내용 변경"
+  en: "updated"
+  zh-Hans: "更新"
+  zh-Hant: "更新"
+  ja: "更新"
+  ko: "업데이트"
 looks.change.changed:
   en: "changed"
-  zh-Hans: "有改动"
+  zh-Hans: "有修改"
   zh-Hant: "有變更"
   ja: "変更あり"
   ko: "변경됨"
-looks.change.join:
-  en: ", "
-  zh-Hans: "、"
-  zh-Hant: "、"
-  ja: "、"
-  ko: ", "
 looks.import_again:
   en: "Import Another"
   zh-Hans: "再导入一个"
@@ -1466,29 +1412,29 @@ looks.input_auto_plain:
   ja: "自動"
   ko: "자동"
 looks.input_standard:
-  en: "Standard: a GR JPEG in Standard"
-  zh-Hans: "Standard：标准模式的 GR JPEG"
-  zh-Hant: "Standard：標準模式的 GR JPEG"
-  ja: "Standard：スタンダードの GR JPEG"
-  ko: "Standard: 표준으로 찍은 GR JPEG"
+  en: "Standard: GR Standard JPEG"
+  zh-Hans: "Standard：GR 标准 JPEG"
+  zh-Hant: "Standard：GR 標準 JPEG"
+  ja: "Standard：GR のスタンダード JPEG"
+  ko: "Standard: GR 표준 JPEG"
 looks.input_srgb:
-  en: "sRGB: scene light without a tone curve"
-  zh-Hans: "sRGB：未加色调曲线的场景光"
-  zh-Hant: "sRGB：未套用色調曲線的場景光"
-  ja: "sRGB：トーンカーブなしのシーン光"
-  ko: "sRGB: 톤 커브가 없는 장면의 빛"
+  en: "sRGB: No Tone Curve"
+  zh-Hans: "sRGB：无色调曲线"
+  zh-Hant: "sRGB：無色調曲線"
+  ja: "sRGB：トーンカーブなし"
+  ko: "sRGB: 톤 커브 없음"
 looks.input_note:
-  en: "If the LUT was made for sRGB or a log, choose that input."
+  en: "If the LUT was made for sRGB or log footage, choose that input."
   zh-Hans: "如果 LUT 是为 sRGB 或 log 制作的，请选择对应的输入。"
   zh-Hant: "如果 LUT 是為 sRGB 或 log 製作的，請選擇對應的輸入。"
   ja: "sRGB または log 用の LUT は、対応する入力を選択してください。"
   ko: "sRGB나 로그용 LUT는 해당 입력을 선택하세요."
 looks.input_log_note:
-  en: "Only V-Log and F-Log are supported. A LUT for another log gets wrong colors."
-  zh-Hans: "只支持 V-Log 和 F-Log，其他 log 的 LUT 颜色会出错。"
-  zh-Hant: "只支援 V-Log 和 F-Log，其他 log 的 LUT 顏色會出錯。"
-  ja: "対応する log は V-Log と F-Log だけです。ほかの log 用 LUT は色が正しくなりません。"
-  ko: "V-Log와 F-Log만 지원합니다. 다른 로그용 LUT는 색이 틀어집니다."
+  en: "Choose the input the LUT was made for, or colors come out wrong."
+  zh-Hans: "请选择 LUT 对应的输入，否则颜色会出错。"
+  zh-Hant: "請選擇 LUT 對應的輸入，否則顏色會出錯。"
+  ja: "LUT に合った入力を選ばないと、色が正しくなりません。"
+  ko: "LUT에 맞는 입력을 고르지 않으면 색이 틀어집니다."
 looks.import_fit_note:
   en: "The result is close to the LUT, but not exact."
   zh-Hans: "效果接近原 LUT，但不完全相同。"
@@ -1514,7 +1460,7 @@ looks.imported_preset:
   ja: "読み込んだ Lightroom プリセット"
   ko: "가져온 Lightroom 프리셋"
 looks.fit:
-  en: "Fit"
+  en: "Match"
   zh-Hans: "还原度"
   zh-Hant: "還原度"
   ja: "再現度"
@@ -1528,19 +1474,19 @@ looks.fit.A:
 looks.fit.B:
   en: "The same look with small differences."
   zh-Hans: "观感相同，有细微差异。"
-  zh-Hant: "風格相同，有細微差異。"
+  zh-Hant: "觀感相同，有細微差異。"
   ja: "同じ雰囲気で、わずかな違いがあります。"
   ko: "같은 분위기에 약간의 차이가 있습니다."
 looks.fit.C:
   en: "A similar look with visible color differences."
   zh-Hans: "观感相近，颜色有可见差异。"
-  zh-Hant: "風格相近，但看得出顏色差異。"
+  zh-Hant: "觀感相近，但看得出顏色差異。"
   ja: "似た雰囲気で、色に目に見える違いがあります。"
   ko: "비슷한 분위기지만 색 차이가 눈에 띕니다."
 looks.fit.D:
-  en: "A different look. The camera can’t make this LUT."
+  en: "A different look. The camera can’t reproduce this LUT."
   zh-Hans: "观感不同，相机无法实现这个 LUT。"
-  zh-Hant: "風格不同，相機無法重現這個 LUT。"
+  zh-Hant: "觀感不同，相機無法重現這個 LUT。"
   ja: "雰囲気が異なります。カメラではこの LUT を再現できません。"
   ko: "분위기가 다릅니다. 카메라로는 이 LUT를 재현할 수 없습니다."
 
@@ -1564,11 +1510,11 @@ conn.ble_failed.title:
   ja: "Bluetooth 接続に失敗しました"
   ko: "Bluetooth 연결 실패"
 conn.ble_failed.body:
-  en: "Turn Bluetooth off and on."
-  zh-Hans: "请关闭蓝牙后再打开。"
-  zh-Hant: "請關閉藍牙再重新開啟。"
-  ja: "Bluetooth をオフにしてから再度オンにしてください。"
-  ko: "Bluetooth를 껐다 켜세요."
+  en: "Turn the phone’s Bluetooth off and on, then try again."
+  zh-Hans: "请把手机蓝牙关闭再打开，然后重试。"
+  zh-Hant: "請把手機藍牙關閉再開啟，然後重試。"
+  ja: "スマートフォンの Bluetooth をオフにしてからオンにし、再試行してください。"
+  ko: "휴대폰 Bluetooth를 껐다 켠 후 다시 시도하세요."
 conn.ble_auth.title:
   en: "Pairing Didn’t Complete"
   zh-Hans: "配对未完成"
@@ -1576,11 +1522,11 @@ conn.ble_auth.title:
   ja: "ペアリングが完了しませんでした"
   ko: "페어링이 완료되지 않음"
 conn.ble_auth.body:
-  en: "On the camera, select Pairing → Execute Pairing. If it still fails, remove this camera in the phone’s Bluetooth settings first."
-  zh-Hans: "请在相机上选择「配对」→「执行配对」。如果仍然失败，请先在手机的蓝牙设置中忽略此相机。"
-  zh-Hant: "請在相機上選擇「配對」→「執行配對」。如果仍然失敗，請先在手機的藍牙設定中忘記此相機。"
-  ja: "カメラで「ペアリング」→「ペアリング実行」を選択してください。それでも失敗する場合は、先にスマートフォンの Bluetooth 設定でこのカメラの登録を解除してください。"
-  ko: "카메라에서 「페어링」 → 「페어링 실행」을 선택하세요. 그래도 실패하면 먼저 휴대폰의 Bluetooth 설정에서 이 카메라를 지우세요."
+  en: "On the camera, choose %{path}. If it still fails, remove this camera in the phone’s Bluetooth settings first."
+  zh-Hans: "请在相机上选择%{path}。如果仍然失败，请先在手机的蓝牙设置中忽略此相机。"
+  zh-Hant: "請在相機上選擇%{path}。如果仍然失敗，請先在手機的藍牙設定中忘記此相機。"
+  ja: "カメラで%{path}を選択してください。それでも失敗する場合は、先にスマートフォンの Bluetooth 設定でこのカメラの登録を解除してください。"
+  ko: "카메라에서 %{path}을(를) 선택하세요. 그래도 실패하면 먼저 휴대폰의 Bluetooth 설정에서 이 카메라를 지우세요."
 conn.ble_pair.title:
   en: "Pair on the Camera"
   zh-Hans: "在相机上配对"
@@ -1588,11 +1534,11 @@ conn.ble_pair.title:
   ja: "カメラでペアリング"
   ko: "카메라에서 페어링"
 conn.ble_pair.body:
-  en: "On the camera, select Pairing → Execute Pairing, then tap Try Again."
-  zh-Hans: "请在相机上选择「配对」→「执行配对」，然后点「重试」。"
-  zh-Hant: "請在相機上選擇「配對」→「執行配對」，然後點一下「重試」。"
-  ja: "カメラで「ペアリング」→「ペアリング実行」を選択してから、「再試行」をタップしてください。"
-  ko: "카메라에서 「페어링」 → 「페어링 실행」을 선택한 후 「다시 시도」를 탭하세요."
+  en: "On the camera, choose %{path}, then tap Try Again."
+  zh-Hans: "请在相机上选择%{path}，然后点「重试」。"
+  zh-Hant: "請在相機上選擇%{path}，然後點一下「重試」。"
+  ja: "カメラで%{path}を選択してから、「再試行」をタップしてください。"
+  ko: "카메라에서 %{path}을(를) 선택한 후 ‘다시 시도’를 탭하세요."
 conn.ble_stale.title:
   en: "Camera Forgot This Device"
   zh-Hans: "相机已不记得此设备"
@@ -1604,7 +1550,7 @@ conn.ble_stale.body:
   zh-Hans: "请在「设置」→「蓝牙」中点此相机旁的 ⓘ，选择「忽略此设备」。然后在相机上重新配对。"
   zh-Hant: "請在「設定」→「藍牙」中點一下此相機旁的 ⓘ，選擇「忘記此裝置」。然後在相機上重新配對。"
   ja: "「設定」→「Bluetooth」でこのカメラの横の「ⓘ」をタップし、「このデバイスの登録を解除」を選択してください。その後、カメラでもう一度ペアリングしてください。"
-  ko: "설정 → Bluetooth에서 이 카메라 옆의 ⓘ를 탭하고 「이 기기 지우기」를 선택하세요. 그런 다음 카메라에서 다시 페어링하세요."
+  ko: "설정 → Bluetooth에서 이 카메라 옆의 ⓘ를 탭하고 ‘이 기기 지우기’를 선택하세요. 그런 다음 카메라에서 다시 페어링하세요."
 conn.ble_timeout.title:
   en: "Camera Not Responding"
   zh-Hans: "相机无响应"
@@ -1624,11 +1570,11 @@ conn.wifi_denied.title:
   ja: "Wi‑Fi 接続をキャンセルしました"
   ko: "Wi‑Fi 연결 취소됨"
 conn.wifi_denied.body:
-  en: "Tap Join on the system prompt, or join the camera’s Wi‑Fi in Settings › Wi‑Fi."
+  en: "Tap Join on the system prompt, or join the camera’s Wi‑Fi in Settings → Wi‑Fi."
   zh-Hans: "请在系统提示中点「加入」，或在「设置」→「Wi‑Fi」中加入相机 Wi‑Fi。"
   zh-Hant: "請在系統提示中點一下「加入」，或在「設定」→「Wi‑Fi」中加入相機 Wi‑Fi。"
   ja: "システムの確認で「接続」をタップするか、「設定」→「Wi‑Fi」でカメラの Wi‑Fi に接続してください。"
-  ko: "시스템 알림에서 「연결」을 탭하거나 설정 → Wi‑Fi에서 카메라 Wi‑Fi에 연결하세요."
+  ko: "시스템 알림에서 ‘연결’을 탭하거나 설정 → Wi‑Fi에서 카메라 Wi‑Fi에 연결하세요."
 conn.wifi_password.title:
   en: "Wrong Wi‑Fi Password"
   zh-Hans: "Wi‑Fi 密码错误"
@@ -1642,17 +1588,17 @@ conn.wifi_password.body:
   ja: "カメラの Wi‑Fi パスワードが変更された可能性があります。カメラでもう一度ペアリングしてから、再試行してください。"
   ko: "카메라의 Wi‑Fi 비밀번호가 변경되었을 수 있습니다. 카메라에서 다시 페어링한 후 다시 시도하세요."
 conn.wifi_ssid.title:
-  en: "Invalid Wi‑Fi Name"
-  zh-Hans: "Wi‑Fi 名称无效"
-  zh-Hant: "Wi‑Fi 名稱無效"
-  ja: "Wi‑Fi 名が無効です"
-  ko: "잘못된 Wi‑Fi 이름"
+  en: "Camera Wi‑Fi Name Not Valid"
+  zh-Hans: "相机 Wi‑Fi 名称无效"
+  zh-Hant: "相機 Wi‑Fi 名稱無效"
+  ja: "カメラの Wi‑Fi 名が無効です"
+  ko: "카메라 Wi‑Fi 이름이 잘못됨"
 conn.wifi_ssid.body:
-  en: "Check the camera’s SSID."
-  zh-Hans: "请检查相机的 SSID。"
-  zh-Hant: "請檢查相機的 SSID。"
-  ja: "カメラの SSID を確認してください。"
-  ko: "카메라의 SSID를 확인하세요."
+  en: "Pair on the camera again, then try again."
+  zh-Hans: "请在相机上重新配对，然后重试。"
+  zh-Hant: "請在相機上重新配對，然後重試。"
+  ja: "カメラでもう一度ペアリングしてから、再試行してください。"
+  ko: "카메라에서 다시 페어링한 후 다시 시도하세요."
 conn.wifi_config.title:
   en: "Wi‑Fi Settings Rejected"
   zh-Hans: "Wi‑Fi 设置被拒绝"
@@ -1690,11 +1636,11 @@ conn.wifi_timeout.title:
   ja: "カメラの Wi‑Fi に接続できません"
   ko: "카메라 Wi‑Fi에 연결할 수 없음"
 conn.wifi_timeout.body:
-  en: "Make sure the camera is on and its Wi‑Fi is enabled."
-  zh-Hans: "请确认相机已开机且 Wi‑Fi 已开启。"
-  zh-Hant: "請確認相機已開機且 Wi‑Fi 已開啟。"
-  ja: "カメラの電源が入っていて、Wi‑Fi がオンになっているか確認してください。"
-  ko: "카메라가 켜져 있고 Wi‑Fi가 활성화되어 있는지 확인하세요."
+  en: "Keep the camera on and nearby, then try again."
+  zh-Hans: "请保持相机开机并在附近，然后重试。"
+  zh-Hant: "請保持相機開機並放在附近，然後重試。"
+  ja: "カメラの電源を入れたまま近くに置き、再試行してください。"
+  ko: "카메라를 켜 두고 가까이 둔 후 다시 시도하세요."
 conn.network_not_ready.title:
   en: "Still Switching to Camera Wi‑Fi"
   zh-Hans: "正在切换到相机 Wi‑Fi"
@@ -1708,17 +1654,17 @@ conn.network_not_ready.body:
   ja: "少し待ってから、もう一度お試しください。"
   ko: "잠시 기다린 후 다시 시도하세요."
 conn.subnet.title:
-  en: "Wi‑Fi Address Conflict"
-  zh-Hans: "Wi‑Fi 网段与相机冲突"
-  zh-Hant: "Wi‑Fi 網段與相機衝突"
-  ja: "Wi‑Fi のアドレスが重複しています"
-  ko: "Wi‑Fi 주소 대역이 겹칩니다"
+  en: "Phone Reached the Router"
+  zh-Hans: "手机连到了路由器"
+  zh-Hant: "手機連到了路由器"
+  ja: "ルーターに接続されています"
+  ko: "공유기에 연결됨"
 conn.subnet.body:
-  en: "Your phone reached your router, not the camera. Turn on Airplane Mode, turn Wi‑Fi back on, then join the camera’s Wi‑Fi."
-  zh-Hans: "手机连到了路由器，不是相机。请打开飞行模式，只开 Wi‑Fi，再加入相机 Wi‑Fi。"
-  zh-Hant: "手機連到了路由器，不是相機。請開啟飛航模式，只開 Wi‑Fi，再加入相機 Wi‑Fi。"
-  ja: "スマートフォンがカメラではなくルーターに接続しています。機内モードをオンにしてから Wi‑Fi だけをオンに戻し、カメラの Wi‑Fi に接続してください。"
-  ko: "휴대폰이 카메라 대신 공유기에 연결되었습니다. 에어플레인 모드를 켠 뒤 Wi‑Fi만 다시 켜고 카메라 Wi‑Fi에 연결하세요."
+  en: "Turn on Airplane Mode, turn Wi‑Fi back on, then join the camera’s Wi‑Fi."
+  zh-Hans: "请打开飞行模式，只开 Wi‑Fi，再加入相机 Wi‑Fi。"
+  zh-Hant: "請開啟飛航模式，只開 Wi‑Fi，再加入相機 Wi‑Fi。"
+  ja: "機内モードをオンにして Wi‑Fi だけ戻し、カメラの Wi‑Fi に接続してください。"
+  ko: "에어플레인 모드를 켠 뒤 Wi‑Fi만 다시 켜고 카메라 Wi‑Fi에 연결하세요."
 conn.verify.title:
   en: "Camera Not Responding"
   zh-Hans: "相机无响应"
@@ -1726,47 +1672,47 @@ conn.verify.title:
   ja: "カメラが応答しません"
   ko: "카메라가 응답하지 않음"
 conn.verify.body:
-  en: "Wi‑Fi joined but no reply. Restart the camera."
-  zh-Hans: "已加入 Wi‑Fi 但相机无响应，请重启相机。"
-  zh-Hant: "已加入 Wi‑Fi 但相機沒有回應，請重新啟動相機。"
-  ja: "Wi‑Fi に接続しましたが応答がありません。カメラを再起動してください。"
-  ko: "Wi‑Fi에 연결되었지만 응답이 없습니다. 카메라를 재시작하세요."
+  en: "Restart the camera, then try again."
+  zh-Hans: "请重启相机，然后重试。"
+  zh-Hant: "請將相機重新開機，然後重試。"
+  ja: "カメラを再起動してから、再試行してください。"
+  ko: "카메라를 재시작한 후 다시 시도하세요."
 conn.local_network.title:
-  en: "Local Network Access Denied"
-  zh-Hans: "本地网络访问被拒绝"
-  zh-Hant: "本機網路存取被拒絕"
-  ja: "ローカルネットワークへのアクセスが拒否されました"
-  ko: "로컬 네트워크 접근 거부됨"
+  en: "Local Network Access Off"
+  zh-Hans: "本地网络权限已关闭"
+  zh-Hant: "區域網路權限已關閉"
+  ja: "ローカルネットワークがオフです"
+  ko: "로컬 네트워크 권한 꺼짐"
 conn.local_network.body:
-  en: "GRKit needs Local Network access to talk to your camera. Enable it in Settings → GRKit → Local Network."
-  zh-Hans: "GRKit 需要本地网络权限才能与相机通信。请前往「设置」→「GRKit」→「本地网络」开启。"
-  zh-Hant: "GRKit 需要本機網路權限才能與相機通訊。請前往「設定」→「GRKit」→「本機網路」開啟。"
-  ja: "カメラと通信するには「ローカルネットワーク」の許可が必要です。「設定」→「GRKit」→「ローカルネットワーク」で有効にしてください。"
-  ko: "GRKit이 카메라와 통신하려면 로컬 네트워크 접근 권한이 필요합니다. 설정 → GRKit → 로컬 네트워크에서 허용하세요."
+  en: "Turn on Local Network in Settings → GRKit."
+  zh-Hans: "请在「设置」→「GRKit」中打开「本地网络」。"
+  zh-Hant: "請在「設定」→「GRKit」中開啟「區域網路」。"
+  ja: "「設定」→「GRKit」で「ローカルネットワーク」をオンにしてください。"
+  ko: "설정 → GRKit에서 로컬 네트워크를 켜세요."
 android.conn.local_network.body:
-  en: "GRKit needs the Nearby devices permission to talk to your camera over Wi‑Fi. Tap Open Settings, then allow it in Permissions → Nearby devices."
-  zh-Hans: "GRKit 需要「附近的设备」权限才能通过 Wi‑Fi 与相机通信。请点「打开设置」，然后在「权限」→「附近的设备」中允许。"
-  zh-Hant: "GRKit 需要「鄰近裝置」權限才能透過 Wi‑Fi 與相機通訊。請點一下「開啟設定」，然後在「權限」→「鄰近裝置」中允許。"
-  ja: "Wi‑Fi でカメラと通信するには「付近のデバイス」の権限が必要です。「設定を開く」をタップし、「権限」→「付近のデバイス」で許可してください。"
-  ko: "GRKit이 Wi‑Fi로 카메라와 통신하려면 근처 기기 권한이 필요합니다. 「설정 열기」를 탭한 다음 권한 → 근처 기기에서 허용하세요."
+  en: "Tap Open Settings and allow Nearby devices."
+  zh-Hans: "请点「打开设置」，允许「附近的设备」。"
+  zh-Hant: "請點一下「開啟設定」，允許「鄰近裝置」。"
+  ja: "「設定を開く」をタップし、「付近のデバイス」を許可してください。"
+  ko: "‘설정 열기’를 탭하고 근처 기기 권한을 허용하세요."
 conn.not_gr.title:
-  en: "Not a GR Camera"
-  zh-Hans: "不是 GR 相机"
-  zh-Hant: "不是 GR 相機"
-  ja: "GR カメラではありません"
-  ko: "GR 카메라가 아님"
+  en: "Not on Camera Wi‑Fi"
+  zh-Hans: "未连到相机 Wi‑Fi"
+  zh-Hant: "未連上相機 Wi‑Fi"
+  ja: "カメラの Wi‑Fi ではありません"
+  ko: "카메라 Wi‑Fi가 아님"
 conn.not_gr.body:
-  en: "Looks like you’re on a different Wi‑Fi network. Switch to your camera’s Wi‑Fi."
-  zh-Hans: "看起来你连接到了其他 Wi‑Fi，请切换到相机的 Wi‑Fi。"
-  zh-Hant: "看起來你連線到了其他 Wi‑Fi，請切換到相機的 Wi‑Fi。"
-  ja: "別の Wi‑Fi ネットワークに接続されているようです。カメラの Wi‑Fi に切り替えてください。"
-  ko: "다른 Wi‑Fi 네트워크에 연결된 것 같습니다. 카메라의 Wi‑Fi로 전환하세요."
+  en: "Switch to the camera’s Wi‑Fi."
+  zh-Hans: "请切换到相机 Wi‑Fi。"
+  zh-Hant: "請切換到相機 Wi‑Fi。"
+  ja: "カメラの Wi‑Fi に切り替えてください。"
+  ko: "카메라 Wi‑Fi로 전환하세요."
 conn.unsupported.title:
-  en: "Unsupported Camera Response"
-  zh-Hans: "无法识别的相机响应"
-  zh-Hant: "無法辨識的相機回應"
-  ja: "未対応のカメラ応答"
-  ko: "지원되지 않는 카메라 응답"
+  en: "Couldn’t Read the Camera"
+  zh-Hans: "无法读取相机"
+  zh-Hant: "無法讀取相機"
+  ja: "カメラを読み取れません"
+  ko: "카메라를 읽을 수 없음"
 conn.unknown.title:
   en: "Couldn’t Connect"
   zh-Hans: "连接失败"
@@ -1780,11 +1726,11 @@ conn.unknown.body:
   ja: "問題が発生しました。もう一度お試しください。"
   ko: "문제가 발생했습니다. 다시 시도하세요."
 cam.detect:
-  en: "Joined Camera Wi‑Fi? Detect Now"
-  zh-Hans: "已加入相机 Wi‑Fi？立即检测"
-  zh-Hant: "已加入相機 Wi‑Fi？立即偵測"
-  ja: "カメラの Wi‑Fi に接続済み？今すぐ検出"
-  ko: "카메라 Wi‑Fi에 연결했나요? 지금 감지"
+  en: "Already on Camera Wi‑Fi"
+  zh-Hans: "已连上相机 Wi‑Fi"
+  zh-Hant: "已連上相機 Wi‑Fi"
+  ja: "カメラの Wi‑Fi に接続済み"
+  ko: "이미 카메라 Wi‑Fi에 연결됨"
 cam.nearby:
   en: "On · Nearby"
   zh-Hans: "已开机 · 在附近"
@@ -1832,7 +1778,7 @@ cam.remove_body:
   zh-Hans: "确定从已保存的相机中移除「%{name}」吗？"
   zh-Hant: "確定從已儲存的相機中移除「%{name}」嗎？"
   ja: "保存済みのカメラから「%{name}」を削除しますか？"
-  ko: "저장된 카메라에서 「%{name}」을(를) 삭제할까요?"
+  ko: "저장된 카메라에서 ‘%{name}’을(를) 삭제할까요?"
 cam.remove_confirm:
   en: "Remove"
   zh-Hans: "移除"
@@ -1911,12 +1857,6 @@ cam.power:
   zh-Hant: "關閉相機"
   ja: "カメラの電源を切る"
   ko: "카메라 끄기"
-cam.power_title:
-  en: "Turn Off Camera"
-  zh-Hans: "关闭相机"
-  zh-Hant: "關閉相機"
-  ja: "カメラの電源を切る"
-  ko: "카메라 끄기"
 cam.power_confirm:
   en: "Turn Off"
   zh-Hans: "关机"
@@ -1929,62 +1869,56 @@ cam.prompt_title:
   zh-Hant: "連線 %{model}？"
   ja: "%{model} に接続しますか？"
   ko: "%{model}에 연결할까요?"
-cam.prompt_body:
-  en: "The camera is on and nearby."
-  zh-Hans: "相机已开机，就在附近。"
-  zh-Hant: "相機已開機，就在附近。"
-  ja: "カメラの電源が入っていて、近くにあります。"
-  ko: "카메라가 켜져 있고 근처에 있습니다."
 cam.first_time:
-  en: "First connection? On the camera, choose"
-  zh-Hans: "第一次连接？请先在相机上选择"
-  zh-Hant: "第一次連線？請先在相機上選擇"
+  en: "First connection? On the camera, choose:"
+  zh-Hans: "第一次连接？请先在相机上选择："
+  zh-Hant: "第一次連線？請先在相機上選擇："
   ja: "初めて接続しますか？先にカメラで選択："
   ko: "처음 연결하나요? 먼저 카메라에서 선택:"
 cam.first_time_device:
-  en: "First time with this camera? On the camera, choose"
-  zh-Hans: "第一次连接这台相机？请先在相机上选择"
-  zh-Hant: "第一次連線這台相機？請先在相機上選擇"
+  en: "First time with this camera? On the camera, choose:"
+  zh-Hans: "第一次连接这台相机？请先在相机上选择："
+  zh-Hant: "第一次連線這台相機？請先在相機上選擇："
   ja: "このカメラに初めて接続しますか？先にカメラで選択："
   ko: "이 카메라에 처음 연결하나요? 먼저 카메라에서 선택:"
 cam.path_common:
-  en: "Pairing → Execute Pairing"
-  zh-Hans: "「配对」→「执行配对」"
-  zh-Hant: "「配對」→「執行配對」"
-  ja: "「ペアリング」→「ペアリング実行」"
-  ko: "「페어링」 → 「페어링 실행」"
+  en: "… → Pairing → Execute Pairing"
+  zh-Hans: "…→「配对」→「执行配对」"
+  zh-Hant: "…→「配對」→「執行配對」"
+  ja: "…→「ペアリング」→「ペアリング実行」"
+  ko: "… → ‘페어링’ → ‘페어링 실행’"
 cam.path_gr3:
   en: "Bluetooth Setting → Pairing → Execute Pairing"
   zh-Hans: "「蓝牙设定」→「配对」→「执行配对」"
   zh-Hant: "「Bluetooth 設定」→「配對」→「執行配對」"
   ja: "「Bluetooth設定」→「ペアリング」→「ペアリング実行」"
-  ko: "「Bluetooth 설정」 → 「페어링」 → 「페어링 실행」"
+  ko: "‘Bluetooth 설정’ → ‘페어링’ → ‘페어링 실행’"
 cam.path_gr4:
   en: "Wireless Communication → Pairing → Execute Pairing"
   zh-Hans: "「无线通信设定」→「配对」→「执行配对」"
   zh-Hant: "「無線通訊設定」→「配對」→「執行配對」"
   ja: "「無線通信設定」→「ペアリング」→「ペアリング実行」"
-  ko: "「무선 통신 설정」 → 「페어링」 → 「페어링 실행」"
+  ko: "‘무선 통신 설정’ → ‘페어링’ → ‘페어링 실행’"
 cam.step_pair:
-  en: "Pair with camera"
+  en: "Pair with Camera"
   zh-Hans: "与相机配对"
   zh-Hant: "與相機配對"
   ja: "カメラとペアリング"
   ko: "카메라와 페어링"
 cam.step_wake:
-  en: "Connect to camera"
-  zh-Hans: "连接相机"
-  zh-Hant: "連線相機"
-  ja: "カメラに接続"
-  ko: "카메라에 연결"
+  en: "Wake Camera"
+  zh-Hans: "唤醒相机"
+  zh-Hant: "喚醒相機"
+  ja: "カメラを起動"
+  ko: "카메라 깨우기"
 cam.step_wake_sub:
-  en: "Waking the camera over Bluetooth."
-  zh-Hans: "正在通过蓝牙唤醒相机。"
-  zh-Hant: "正在透過藍牙喚醒相機。"
-  ja: "Bluetooth でカメラを起動しています。"
-  ko: "Bluetooth로 카메라를 깨우는 중입니다."
+  en: "Uses Bluetooth."
+  zh-Hans: "使用蓝牙。"
+  zh-Hant: "使用藍牙。"
+  ja: "Bluetooth を使用します。"
+  ko: "Bluetooth를 사용합니다."
 cam.step_pair_gr3:
-  en: "The camera may show a passkey. Enter it when iOS asks."
+  en: "The camera may show a code. Enter it when iOS asks."
   zh-Hans: "相机可能会显示配对码，iOS 弹窗出现时输入即可。"
   zh-Hant: "相機可能會顯示配對碼，iOS 跳出提示時輸入即可。"
   ja: "カメラにペアリングコードが表示されることがあります。iOS の入力画面が出たら入力してください。"
@@ -1996,35 +1930,35 @@ cam.step_pair_gr4:
   ja: "カメラにペアリングの確認が表示されたら、承認してください。"
   ko: "카메라에 페어링 확인이 표시되면 승인하세요."
 cam.step_wifi:
-  en: "Join camera Wi‑Fi"
+  en: "Join Camera Wi‑Fi"
   zh-Hans: "加入相机 Wi‑Fi"
   zh-Hant: "加入相機 Wi‑Fi"
   ja: "カメラの Wi‑Fi に接続"
   ko: "카메라 Wi‑Fi에 연결"
 cam.step_wifi_sub:
-  en: "If iOS asks, allow GRKit to connect to the camera."
-  zh-Hans: "若 iOS 弹出提示，请允许 GRKit 连接相机。"
-  zh-Hant: "若 iOS 顯示提示，請允許 GRKit 連接相機。"
-  ja: "iOS で確認が表示されたら、GRKit とカメラの接続を許可してください。"
-  ko: "iOS에서 요청하면 GRKit의 카메라 연결을 허용해 주세요."
+  en: "If iOS asks, tap Join."
+  zh-Hans: "若 iOS 询问，请点「加入」。"
+  zh-Hant: "若 iOS 詢問，請點一下「加入」。"
+  ja: "iOS で確認されたら「接続」をタップしてください。"
+  ko: "iOS에서 요청하면 ‘연결’을 탭하세요."
 cam.step_wifi_slow:
-  en: "GR IV takes longer to start its Wi‑Fi. Please wait."
-  zh-Hans: "GR IV 启动 Wi‑Fi 需要更长时间，请稍候。"
-  zh-Hant: "GR IV 啟動 Wi‑Fi 需要更長時間，請稍候。"
-  ja: "GR IV は Wi‑Fi の起動に時間がかかります。お待ちください。"
-  ko: "GR IV는 Wi‑Fi를 시작하는 데 시간이 더 걸립니다. 잠시 기다려 주세요."
+  en: "GR IV takes longer to start its Wi‑Fi."
+  zh-Hans: "GR IV 启动 Wi‑Fi 需要更长时间。"
+  zh-Hant: "GR IV 啟動 Wi‑Fi 需要更長時間。"
+  ja: "GR IV は Wi‑Fi の起動に時間がかかります。"
+  ko: "GR IV는 Wi‑Fi를 시작하는 데 시간이 더 걸립니다."
 cam.step_verify:
-  en: "Contact camera"
-  zh-Hans: "与相机通信"
-  zh-Hant: "與相機通訊"
-  ja: "カメラと通信"
-  ko: "카메라와 통신"
+  en: "Check Connection"
+  zh-Hans: "检查连接"
+  zh-Hant: "檢查連線"
+  ja: "接続を確認"
+  ko: "연결 확인"
 cam.step_verify_sub:
-  en: "Checking the connection."
-  zh-Hans: "正在检查连接。"
-  zh-Hant: "正在檢查連線。"
-  ja: "接続を確認しています。"
-  ko: "연결을 확인하는 중입니다."
+  en: "Reads GRKit on the camera."
+  zh-Hans: "读取相机上的 GRKit。"
+  zh-Hant: "讀取相機上的 GRKit。"
+  ja: "カメラの GRKit を読み取ります。"
+  ko: "카메라의 GRKit을 읽습니다."
 cam.no_grkit_title:
   en: "GRKit 1.7.0 or Later Needed"
   zh-Hans: "需要 GRKit 1.7.0 或更高版本"
@@ -2032,11 +1966,11 @@ cam.no_grkit_title:
   ja: "GRKit 1.7.0 以降が必要です"
   ko: "GRKit 1.7.0 이상 필요"
 cam.no_grkit_body:
-  en: "Install or update GRKit on the memory card."
+  en: "Install or update GRKit on the card."
   zh-Hans: "请在存储卡上安装或更新 GRKit。"
   zh-Hant: "請在記憶卡上安裝或更新 GRKit。"
-  ja: "メモリーカードに GRKit をインストールまたはアップデートしてください。"
-  ko: "메모리 카드에 GRKit을 설치하거나 업데이트하세요."
+  ja: "カードに GRKit をインストールまたはアップデートしてください。"
+  ko: "카드에 GRKit을 설치하거나 업데이트하세요."
 cam.install_guide:
   en: "Installation Guide"
   zh-Hans: "安装说明"
@@ -2046,58 +1980,46 @@ cam.install_guide:
 android.cam.step_wifi_sub:
   en: "If Android asks, allow GRKit to connect to the camera."
   zh-Hans: "若 Android 弹出提示，请允许 GRKit 连接相机。"
-  zh-Hant: "若 Android 顯示提示，請允許 GRKit 連接相機。"
+  zh-Hant: "若 Android 顯示提示，請允許 GRKit 連線相機。"
   ja: "Android で確認が表示されたら、GRKit とカメラの接続を許可してください。"
   ko: "Android에서 요청하면 GRKit의 카메라 연결을 허용해 주세요."
 android.cam.step_pair_gr3:
-  en: "The camera may show a passkey. Enter it when Android asks."
+  en: "The camera may show a code. Enter it when Android asks."
   zh-Hans: "相机可能会显示配对码，Android 弹窗出现时输入即可。"
   zh-Hant: "相機可能會顯示配對碼，Android 跳出提示時輸入即可。"
   ja: "カメラにペアリングコードが表示されることがあります。Android の入力画面が出たら入力してください。"
   ko: "카메라에 페어링 코드가 표시될 수 있습니다. Android 입력 창이 나타나면 입력해 주세요."
 
 update.title:
-  en: "Updating %{model}"
-  zh-Hans: "正在更新 %{model}"
-  zh-Hant: "正在更新 %{model}"
-  ja: "%{model} をアップデート中"
-  ko: "%{model} 업데이트 중"
+  en: "Updating GRKit"
+  zh-Hans: "正在更新 GRKit"
+  zh-Hant: "正在更新 GRKit"
+  ja: "GRKit をアップデート中"
+  ko: "GRKit 업데이트 중"
 update.step_download:
-  en: "Download update"
+  en: "Download Update"
   zh-Hans: "下载更新"
   zh-Hant: "下載更新"
   ja: "アップデートをダウンロード"
   ko: "업데이트 다운로드"
 update.step_send:
-  en: "Send to camera"
+  en: "Send to Camera"
   zh-Hans: "发送到相机"
   zh-Hant: "傳送到相機"
   ja: "カメラに送信"
   ko: "카메라로 전송"
 update.step_confirm:
-  en: "Confirm on camera"
+  en: "Confirm on Camera"
   zh-Hans: "在相机上确认"
   zh-Hant: "在相機上確認"
   ja: "カメラで確認"
   ko: "카메라에서 확인"
-update.step_restart:
-  en: "Restart camera"
-  zh-Hans: "重启相机"
-  zh-Hant: "重新啟動相機"
-  ja: "カメラを再起動"
-  ko: "카메라 재시작"
 update.keep_on:
   en: "Keep the camera on and stay in the app."
   zh-Hans: "请保持相机开机，不要离开 App。"
   zh-Hant: "請保持相機開機，不要離開 App。"
-  ja: "カメラの電源を入れたまま、アプリから離れないでください。"
-  ko: "카메라를 켜 두고 앱을 벗어나지 마세요."
-update.download_body:
-  en: "On the camera’s Wi‑Fi, the phone downloads updates over cellular data."
-  zh-Hans: "连接相机 Wi‑Fi 时，需要用蜂窝数据下载更新。"
-  zh-Hant: "連線相機 Wi‑Fi 時，需要用行動數據下載更新。"
-  ja: "カメラの Wi‑Fi に接続中は、モバイルデータ通信でアップデートをダウンロードします。"
-  ko: "카메라 Wi‑Fi에 연결된 동안에는 모바일 데이터로 업데이트를 다운로드합니다."
+  ja: "カメラの電源を入れたまま、アプリを開いたままにしてください。"
+  ko: "카메라를 켜 두고 앱을 열어 두세요."
 update.cancel:
   en: "Cancel Update"
   zh-Hans: "取消更新"
@@ -2110,48 +2032,18 @@ update.cancel_title:
   zh-Hant: "取消更新？"
   ja: "アップデートをキャンセルしますか？"
   ko: "업데이트를 취소할까요?"
-update.cancel_body_send:
-  en: "What was sent is removed from the camera."
-  zh-Hans: "已发送的部分会从相机上删除。"
-  zh-Hant: "已傳送的部分會從相機上刪除。"
-  ja: "送信済みのデータはカメラから削除されます。"
-  ko: "전송된 데이터는 카메라에서 삭제됩니다."
-update.cancel_body_confirm:
-  en: "The update waiting on the camera is removed."
-  zh-Hans: "相机上待确认的更新会被删除。"
-  zh-Hant: "相機上待確認的更新會被刪除。"
-  ja: "カメラで確認待ちのアップデートは削除されます。"
-  ko: "카메라에서 확인을 기다리는 업데이트가 삭제됩니다."
-update.cancel_body_restart:
-  en: "The camera won’t install this update when it restarts."
-  zh-Hans: "相机重启后不会安装这次更新。"
-  zh-Hant: "相機重新啟動後不會安裝這次更新。"
-  ja: "カメラを再起動しても、このアップデートはインストールされません。"
-  ko: "카메라를 재시작해도 이 업데이트는 설치되지 않습니다."
 update.cancel_keep:
   en: "Keep Updating"
   zh-Hans: "继续更新"
   zh-Hant: "繼續更新"
   ja: "アップデートを続ける"
   ko: "업데이트 계속"
-update.cancel_confirm:
-  en: "Cancel Update"
-  zh-Hans: "取消更新"
-  zh-Hant: "取消更新"
-  ja: "アップデートをキャンセル"
-  ko: "업데이트 취소"
 update.reconnect:
   en: "Reconnect"
   zh-Hans: "重新连接"
   zh-Hant: "重新連線"
   ja: "再接続"
   ko: "다시 연결"
-update.ok:
-  en: "OK"
-  zh-Hans: "好"
-  zh-Hant: "好"
-  ja: "OK"
-  ko: "확인"
 update.menu_value:
   en: "Update %{version}"
   zh-Hans: "更新 %{version}"
@@ -2171,15 +2063,15 @@ update.failed_title:
   ja: "アップデートが完了しませんでした"
   ko: "업데이트가 완료되지 않음"
 update.failed_sub:
-  en: "The install didn’t finish, so GRKit isn’t running."
-  zh-Hans: "安装没有完成，GRKit 没有运行。"
-  zh-Hant: "安裝沒有完成，GRKit 沒有執行。"
-  ja: "インストールが完了しなかったため、GRKit は動作していません。"
-  ko: "설치가 끝나지 않아 GRKit이 실행되지 않습니다."
+  en: "GRKit isn’t running on the camera."
+  zh-Hans: "相机上的 GRKit 没有运行。"
+  zh-Hant: "相機上的 GRKit 沒有執行。"
+  ja: "カメラで GRKit が動作していません。"
+  ko: "카메라에서 GRKit이 실행되지 않습니다."
 update.failed_body:
   en: "Restart the camera again. If GRKit still doesn’t start, reinstall it at grkit.app."
   zh-Hans: "请再重启一次相机。如果 GRKit 仍未启动，请在 grkit.app 重新安装。"
-  zh-Hant: "請再重新啟動一次相機。如果 GRKit 仍未啟動，請在 grkit.app 重新安裝。"
+  zh-Hant: "請將相機再重新開機一次。如果 GRKit 仍未啟動，請在 grkit.app 重新安裝。"
   ja: "カメラをもう一度再起動してください。それでも GRKit が起動しない場合は、grkit.app でインストールし直してください。"
   ko: "카메라를 한 번 더 재시작하세요. 그래도 GRKit이 시작되지 않으면 grkit.app에서 다시 설치하세요."
 update.open_site:
@@ -2191,27 +2083,21 @@ update.open_site:
 restart.running_title:
   en: "Restarting the Camera"
   zh-Hans: "正在重启相机"
-  zh-Hant: "正在重新啟動相機"
+  zh-Hant: "相機正在重新開機"
   ja: "カメラを再起動中"
   ko: "카메라 재시작 중"
 restart.running_body:
   en: "Don’t turn off the camera or leave the app."
   zh-Hans: "请不要关闭相机或离开 App。"
   zh-Hant: "請不要關閉相機或離開 App。"
-  ja: "カメラの電源を切ったり、アプリから離れたりしないでください。"
-  ko: "카메라를 끄거나 앱을 벗어나지 마세요."
-restart.manual_body:
-  en: "Turn the camera off and on, then tap Reconnect."
-  zh-Hans: "请把相机关机再开机，然后点「重新连接」。"
-  zh-Hant: "請將相機關機再開機，然後點一下「重新連線」。"
-  ja: "カメラの電源を入れ直してから、「再接続」をタップしてください。"
-  ko: "카메라를 껐다 켠 후 「다시 연결」을 탭하세요."
+  ja: "カメラの電源を切らず、アプリを開いたままにしてください。"
+  ko: "카메라를 끄지 말고 앱을 열어 두세요."
 restart.manual_connect_body:
   en: "Turn the camera off and on, then tap %{connect}."
   zh-Hans: "请把相机关机再开机，然后点「%{connect}」。"
   zh-Hant: "請將相機關機再開機，然後點一下「%{connect}」。"
   ja: "カメラの電源を入れ直してから、「%{connect}」をタップしてください。"
-  ko: "카메라를 껐다 켠 후 「%{connect}」을(를) 탭하세요."
+  ko: "카메라를 껐다 켠 후 ‘%{connect}’을(를) 탭하세요."
 restart.auto_body:
   en: "The app turns the camera off and on, then checks the version."
   zh-Hans: "App 会先关闭相机再打开，然后检查版本。"
@@ -2221,51 +2107,51 @@ restart.auto_body:
 restart.run:
   en: "Restart Camera"
   zh-Hans: "重启相机"
-  zh-Hant: "重新啟動相機"
+  zh-Hant: "相機重新開機"
   ja: "カメラを再起動"
   ko: "카메라 재시작"
 restart.manual:
   en: "Restart Manually"
   zh-Hans: "手动重启"
-  zh-Hant: "手動重新啟動"
+  zh-Hant: "手動重新開機"
   ja: "手動で再起動"
   ko: "직접 재시작"
 restart.title:
   en: "Restart the Camera"
   zh-Hans: "重启相机"
-  zh-Hant: "重新啟動相機"
+  zh-Hant: "將相機重新開機"
   ja: "カメラを再起動"
   ko: "카메라 재시작"
 restart.subtitle:
   en: "The update is confirmed. It installs when the camera restarts."
   zh-Hans: "更新已确认，重启一次相机就会安装。"
-  zh-Hant: "更新已確認，重新啟動一次相機就會安裝。"
+  zh-Hant: "更新已確認，相機重新開機後就會安裝。"
   ja: "アップデートを確認しました。カメラを再起動するとインストールされます。"
   ko: "업데이트가 확인되었습니다. 카메라를 재시작하면 설치됩니다."
 confirm.subtitle:
-  en: "The update is on the camera and waits for you."
-  zh-Hans: "更新已在相机上，等你确认。"
-  zh-Hant: "更新已在相機上，等你確認。"
-  ja: "アップデートはカメラに届いています。確認してください。"
-  ko: "업데이트가 카메라에 있습니다. 확인해 주세요."
+  en: "The update is on the camera."
+  zh-Hans: "更新已发送到相机。"
+  zh-Hant: "更新已傳送到相機。"
+  ja: "アップデートをカメラに送りました。"
+  ko: "업데이트를 카메라로 보냈습니다."
 confirm.step1:
   en: "Press ADJ and move to GRK"
   zh-Hans: "按 ADJ，移到「GRK」"
   zh-Hant: "按 ADJ，移到「GRK」"
   ja: "ADJ を押して「GRK」に移動"
-  ko: "ADJ를 누르고 「GRK」로 이동"
+  ko: "ADJ를 누르고 ‘GRK’로 이동"
 confirm.step2:
   en: "Choose MOD, then %{update}"
   zh-Hans: "选择「MOD」，再选择「%{update}」"
   zh-Hant: "選擇「MOD」，再選擇「%{update}」"
   ja: "「MOD」を選び、「%{update}」を選択"
-  ko: "「MOD」를 선택한 뒤 「%{update}」 선택"
+  ko: "‘MOD’를 선택한 뒤 ‘%{update}’ 선택"
 confirm.step3:
   en: "Choose Execute"
   zh-Hans: "选择「执行」"
   zh-Hant: "選擇「執行」"
   ja: "「実行」を選択"
-  ko: "「실행」 선택"
+  ko: "‘실행’ 선택"
 installed.verified:
   en: "The camera is running the new version."
   zh-Hans: "相机正在运行新版本。"
@@ -2291,11 +2177,11 @@ error.card_full_body:
   ja: "あと %{size} 必要です。カメラで写真を削除してから、もう一度お試しください。"
   ko: "%{size}이(가) 더 필요합니다. 카메라에서 사진을 삭제한 후 다시 시도하세요."
 error.refused_body:
-  en: "The camera didn’t accept this update. Check for updates again."
-  zh-Hans: "相机没有接受这次更新。请重新检查更新。"
-  zh-Hant: "相機沒有接受這次更新。請重新檢查更新。"
-  ja: "カメラはこのアップデートを受け付けませんでした。もう一度アップデートを確認してください。"
-  ko: "카메라가 이 업데이트를 받아들이지 않았습니다. 업데이트를 다시 확인하세요."
+  en: "Check for updates to see why."
+  zh-Hans: "请重新检查更新，查看原因。"
+  zh-Hant: "請重新檢查更新，查看原因。"
+  ja: "アップデートを確認し直すと、理由がわかります。"
+  ko: "업데이트를 다시 확인하면 이유를 알 수 있습니다."
 error.not_installed_title:
   en: "The Update Didn’t Install"
   zh-Hans: "更新没有安装"
@@ -2303,11 +2189,11 @@ error.not_installed_title:
   ja: "アップデートがインストールされませんでした"
   ko: "업데이트가 설치되지 않음"
 error.not_installed_body:
-  en: "The camera restarted on GRKit %{version}. Try the update again."
-  zh-Hans: "相机重启后仍是 GRKit %{version}。请重新更新。"
-  zh-Hant: "相機重新啟動後仍是 GRKit %{version}。請重新更新。"
-  ja: "カメラは GRKit %{version} のまま再起動しました。もう一度アップデートしてください。"
-  ko: "카메라가 GRKit %{version}(으)로 다시 시작되었습니다. 업데이트를 다시 시도하세요."
+  en: "The camera still runs GRKit %{version}. Try the update again."
+  zh-Hans: "相机仍是 GRKit %{version}。请再更新一次。"
+  zh-Hant: "相機仍是 GRKit %{version}。請再更新一次。"
+  ja: "カメラは GRKit %{version} のままです。もう一度アップデートしてください。"
+  ko: "카메라가 아직 GRKit %{version}입니다. 업데이트를 다시 시도하세요."
 error.lost_body:
   en: "Reconnect, and the app continues with this update."
   zh-Hans: "重新连接后，App 会接着处理这次更新。"
@@ -2326,12 +2212,6 @@ software.check_failed:
   zh-Hant: "無法檢查更新"
   ja: "アップデートを確認できません"
   ko: "업데이트를 확인할 수 없음"
-software.retry:
-  en: "Try Again"
-  zh-Hans: "重试"
-  zh-Hant: "重試"
-  ja: "再試行"
-  ko: "다시 시도"
 software.show_all:
   en: "Show All"
   zh-Hans: "查看全部"
@@ -2375,11 +2255,11 @@ software.firmware_new:
   ja: "このファームウェアにはまだ対応していません"
   ko: "아직 지원하지 않는 펌웨어"
 software.firmware_new_body:
-  en: "GRKit doesn’t support firmware %{firmware} yet. Wait for a later version."
-  zh-Hans: "GRKit 还不支持固件 %{firmware}，请等待后续版本。"
-  zh-Hant: "GRKit 還不支援韌體 %{firmware}，請等待後續版本。"
-  ja: "GRKit はファームウェア %{firmware} にまだ対応していません。今後のバージョンをお待ちください。"
-  ko: "GRKit은 아직 펌웨어 %{firmware}을(를) 지원하지 않습니다. 이후 버전을 기다려 주세요."
+  en: "Wait for a GRKit version that supports firmware %{firmware}."
+  zh-Hans: "请等待支持固件 %{firmware} 的 GRKit 版本。"
+  zh-Hant: "請等待支援韌體 %{firmware} 的 GRKit 版本。"
+  ja: "ファームウェア %{firmware} に対応した GRKit のバージョンをお待ちください。"
+  ko: "펌웨어 %{firmware}을(를) 지원하는 GRKit 버전을 기다려 주세요."
 software.app_old:
   en: "GRKit app needs an update"
   zh-Hans: "需要更新 GRKit App"
@@ -2387,11 +2267,11 @@ software.app_old:
   ja: "GRKit アプリのアップデートが必要"
   ko: "GRKit 앱 업데이트 필요"
 software.app_old_body:
-  en: "Update the app first, then install the new GRKit."
-  zh-Hans: "请先更新 App，再安装新的 GRKit。"
-  zh-Hant: "請先更新 App，再安裝新的 GRKit。"
-  ja: "先にアプリをアップデートしてから、新しい GRKit をインストールしてください。"
-  ko: "먼저 앱을 업데이트한 후 새 GRKit을 설치하세요."
+  en: "Update the app first, then update GRKit."
+  zh-Hans: "请先更新 App，再更新 GRKit。"
+  zh-Hant: "請先更新 App，再更新 GRKit。"
+  ja: "先にアプリをアップデートしてから、GRKit をアップデートしてください。"
+  ko: "먼저 앱을 업데이트한 후 GRKit을 업데이트하세요."
 app.store:
   en: "Go to the App Store"
   zh-Hans: "前往 App Store"
@@ -2406,12 +2286,12 @@ android.app.store:
   ko: "Google Play로 이동"
 cam.update_available:
   en: "%{name} Available"
-  zh-Hans: "%{name} 可用"
-  zh-Hant: "%{name} 可用"
+  zh-Hans: "可更新至 %{name}"
+  zh-Hant: "可更新至 %{name}"
   ja: "%{name} が利用可能"
   ko: "%{name} 사용 가능"
 cam.update_waiting:
-  en: "%{name} to Confirm"
+  en: "%{name} Waiting to Confirm"
   zh-Hans: "%{name} 待确认"
   zh-Hant: "%{name} 待確認"
   ja: "%{name} 確認待ち"
@@ -2423,7 +2303,7 @@ cam.update_waiting_sub:
   ja: "カメラで確認"
   ko: "카메라에서 확인"
 cam.update_ready:
-  en: "%{name} to Install"
+  en: "%{name} Ready to Install"
   zh-Hans: "%{name} 待安装"
   zh-Hant: "%{name} 待安裝"
   ja: "%{name} インストール待ち"
@@ -2431,7 +2311,7 @@ cam.update_ready:
 cam.update_ready_sub:
   en: "Restart the camera to finish"
   zh-Hans: "重启相机以完成更新"
-  zh-Hant: "重新啟動相機以完成更新"
+  zh-Hant: "將相機重新開機以完成更新"
   ja: "カメラを再起動して完了"
   ko: "카메라를 재시작해 완료"
 conn.app_old.title:
@@ -2447,11 +2327,11 @@ conn.app_old.body:
   ja: "カメラの GRKit はこのアプリより新しいです。アプリをアップデートしてください。"
   ko: "카메라의 GRKit이 이 앱보다 최신입니다. 앱을 업데이트하세요."
 conn.unsupported.body:
-  en: "The camera replied, but GRKit couldn’t understand the response."
-  zh-Hans: "相机有响应，但 GRKit 无法识别。"
-  zh-Hant: "相機有回應，但 GRKit 無法辨識。"
-  ja: "カメラは応答しましたが、GRKit がその内容を理解できませんでした。"
-  ko: "카메라가 응답했지만 GRKit이 응답 내용을 이해하지 못했습니다."
+  en: "Restart the camera, then try again."
+  zh-Hans: "请重启相机，然后重试。"
+  zh-Hant: "請將相機重新開機，然後重試。"
+  ja: "カメラを再起動してから、再試行してください。"
+  ko: "카메라를 재시작한 후 다시 시도하세요."
 software.update:
   en: "Update"
   zh-Hans: "更新"
@@ -2459,7 +2339,7 @@ software.update:
   ja: "アップデート"
   ko: "업데이트"
 software.latest_sub:
-  en: "Up to Date · %{model}"
+  en: "Up to date · %{model}"
   zh-Hans: "已是最新 · %{model}"
   zh-Hant: "已是最新 · %{model}"
   ja: "最新 · %{model}"
@@ -2477,19 +2357,19 @@ software.whats_new_here:
   ja: "このバージョンの新機能"
   ko: "이 버전의 새로운 기능"
 error.module_title:
-  en: "Update with the Memory Card"
+  en: "Update with the Card"
   zh-Hans: "需要用存储卡更新"
   zh-Hant: "需要用記憶卡更新"
-  ja: "メモリーカードでアップデート"
-  ko: "메모리 카드로 업데이트"
+  ja: "カードでアップデート"
+  ko: "카드로 업데이트"
 error.module_body:
-  en: "This update has no %{module} module. Update GRKit with the memory card."
-  zh-Hans: "这次更新不含模块「%{module}」。请用存储卡更新 GRKit。"
-  zh-Hant: "這次更新不含模組「%{module}」。請用記憶卡更新 GRKit。"
-  ja: "このアップデートにはモジュール「%{module}」が含まれていません。メモリーカードで GRKit をアップデートしてください。"
-  ko: "이 업데이트에는 모듈 「%{module}」이(가) 없습니다. 메모리 카드로 GRKit을 업데이트하세요."
+  en: "Your camera has the %{module} module, which this update doesn’t include. Update GRKit with the card."
+  zh-Hans: "相机上有模块「%{module}」，这次更新不包含它。请用存储卡更新 GRKit。"
+  zh-Hant: "相機上有模組「%{module}」，這次更新不包含它。請用記憶卡更新 GRKit。"
+  ja: "カメラにあるモジュール「%{module}」がこのアップデートに含まれていません。カードで GRKit をアップデートしてください。"
+  ko: "카메라에 있는 ‘%{module}’ 모듈이 이 업데이트에 없습니다. 카드로 GRKit을 업데이트하세요."
 error.package_title:
-  en: "Can’t Prepare the Update"
+  en: "Couldn’t Prepare the Update"
   zh-Hans: "无法准备更新"
   zh-Hant: "無法準備更新"
   ja: "アップデートを準備できません"
@@ -2500,12 +2380,42 @@ error.package_body:
   zh-Hant: "這次更新的檔案不完整。請稍後再檢查更新。"
   ja: "このアップデートのファイルが不完全です。しばらくしてからもう一度確認してください。"
   ko: "이 업데이트의 파일이 불완전합니다. 나중에 업데이트를 다시 확인하세요."
+error.camera_changed_body:
+  en: "The camera changed while preparing. Reconnect and try again."
+  zh-Hans: "准备期间相机有变化。请重新连接后再试。"
+  zh-Hant: "準備期間相機有變更。請重新連線後再試。"
+  ja: "準備中にカメラの状態が変わりました。再接続してもう一度お試しください。"
+  ko: "준비하는 동안 카메라 상태가 바뀌었습니다. 다시 연결한 후 다시 시도하세요."
+error.previous_update_body:
+  en: "An earlier update isn’t finished. Reconnect to that camera first."
+  zh-Hans: "之前的更新还没有完成。请先重新连接那台相机。"
+  zh-Hant: "之前的更新還沒有完成。請先重新連線那台相機。"
+  ja: "前回のアップデートが完了していません。先にそのカメラに再接続してください。"
+  ko: "이전 업데이트가 끝나지 않았습니다. 먼저 그 카메라에 다시 연결하세요."
+error.phone_save_body:
+  en: "Couldn’t save the update on this phone. Try again."
+  zh-Hans: "无法在这台手机上保存更新，请重试。"
+  zh-Hant: "無法在這支手機上儲存更新，請重試。"
+  ja: "このスマートフォンにアップデートを保存できませんでした。もう一度お試しください。"
+  ko: "이 휴대폰에 업데이트를 저장할 수 없습니다. 다시 시도하세요."
+error.cellular_body:
+  en: "On the camera’s Wi‑Fi, turn on cellular data and try again."
+  zh-Hans: "连着相机 Wi‑Fi 时，请打开蜂窝数据后再试。"
+  zh-Hant: "連著相機 Wi‑Fi 時，請開啟行動數據後再試。"
+  ja: "カメラの Wi‑Fi に接続中は、モバイルデータ通信をオンにしてもう一度お試しください。"
+  ko: "카메라 Wi‑Fi에 연결된 동안에는 셀룰러 데이터를 켜고 다시 시도하세요."
+error.release_changed_body:
+  en: "The update on offer changed. Check for updates and try again."
+  zh-Hans: "可更新的版本有变化。请重新检查更新后再试。"
+  zh-Hant: "可更新的版本有變更。請重新檢查更新後再試。"
+  ja: "提供中のアップデートが変わりました。アップデートを確認し直してから、もう一度お試しください。"
+  ko: "제공되는 업데이트가 바뀌었습니다. 업데이트를 다시 확인한 후 다시 시도하세요."
 looks.cannot_delete_names:
-  en: "Used by %{names}. Stop using it there first."
-  zh-Hans: "%{names} 正在使用它，请先修改。"
-  zh-Hant: "%{names} 正在使用它，請先修改。"
-  ja: "%{names} で使用中です。先に変更してください。"
-  ko: "%{names}에서 사용 중입니다. 먼저 변경하세요."
+  en: "Used by %{names}. Choose another Film Look there first."
+  zh-Hans: "%{names} 正在使用它，请先改用其他胶片风格。"
+  zh-Hant: "%{names} 正在使用它，請先改用其他底片風格。"
+  ja: "%{names} で使用中です。先に別のフィルムルックに変更してください。"
+  ko: "%{names}에서 사용 중입니다. 먼저 다른 필름 룩으로 바꾸세요."
 looks.use_recipe:
   en: "recipe %{name}"
   zh-Hans: "配方 %{name}"
@@ -2514,7 +2424,7 @@ looks.use_recipe:
   ko: "레시피 %{name}"
 looks.use_dial:
   en: "mode dial U%{mode}"
-  zh-Hans: "模式拨盘 U%{mode}"
+  zh-Hans: "模式转盘 U%{mode}"
   zh-Hant: "模式轉盤 U%{mode}"
   ja: "モードダイヤル U%{mode}"
   ko: "모드 다이얼 U%{mode}"
@@ -2527,7 +2437,7 @@ looks.use_separator:
 looks.error.card_full_title:
   en: "No Room on the Card"
   zh-Hans: "存储卡已满"
-  zh-Hant: "卡上空間已滿"
+  zh-Hant: "記憶卡已滿"
   ja: "カードに空きがありません"
   ko: "카드에 공간 없음"
 looks.error.card_full_body:
@@ -2543,19 +2453,19 @@ looks.error.full_title:
   ja: "カメラのメニューがいっぱいです"
   ko: "카메라 메뉴가 가득 참"
 looks.error.full_body:
-  en: "The menu shows up to %{max}. Remove one first."
-  zh-Hans: "菜单最多显示 %{max} 个。请先移除一个。"
-  zh-Hant: "選單最多顯示 %{max} 個。請先移除一個。"
-  ja: "メニューに表示できるのは %{max} 個までです。先に 1 つ外してください。"
-  ko: "메뉴에는 %{max}개까지 표시합니다. 먼저 하나를 제거하세요."
+  en: "The menu shows up to %{max}. Hide one first."
+  zh-Hans: "菜单最多显示 %{max} 个。请先隐藏一个。"
+  zh-Hant: "選單最多顯示 %{max} 個。請先隱藏一個。"
+  ja: "メニューに表示できるのは %{max} 個までです。先に 1 つ非表示にしてください。"
+  ko: "메뉴에는 %{max}개까지 표시합니다. 먼저 하나를 숨기세요."
 looks.lost_toast:
-  en: "Disconnected. This change wasn’t saved."
+  en: "Disconnected, so the change wasn’t saved"
   zh-Hans: "连接已断开，这次修改没有保存"
-  zh-Hant: "連線已中斷，這次修改沒有儲存"
+  zh-Hant: "連線已中斷，這次變更沒有儲存"
   ja: "接続が切れたため、この変更は保存されませんでした"
   ko: "연결이 끊겨 이 변경은 저장되지 않았습니다"
 looks.import_row:
-  en: "Import a File"
+  en: "Import File"
   zh-Hans: "导入文件"
   zh-Hant: "匯入檔案"
   ja: "ファイルを読み込む"
@@ -2599,17 +2509,17 @@ recipes.add_title:
   ja: "おすすめレシピを追加"
   ko: "추천 레시피 추가"
 recipes.read_failed:
-  en: "Couldn’t read the recipes."
-  zh-Hans: "无法读取配方。"
-  zh-Hant: "無法讀取配方。"
-  ja: "レシピを読み取れません。"
-  ko: "레시피를 읽을 수 없습니다."
+  en: "Couldn’t load the recipes."
+  zh-Hans: "无法加载配方。"
+  zh-Hant: "無法載入配方。"
+  ja: "レシピを読み込めません。"
+  ko: "레시피를 불러올 수 없습니다."
 recipes.needs_app:
-  en: "%{count} need a newer app"
+  en: "Needs a Newer App: %{count}"
   zh-Hans: "%{count} 个配方需要新版 App"
   zh-Hant: "%{count} 個配方需要新版 App"
-  ja: "%{count}件のレシピには新しいアプリが必要です"
-  ko: "레시피 %{count}개는 새 앱이 필요합니다"
+  ja: "%{count} 件のレシピにはアプリの更新が必要です"
+  ko: "레시피 %{count}개는 앱 업데이트가 필요합니다"
 recipes.needs_app_action:
   en: "Update"
   zh-Hans: "更新"
@@ -2623,23 +2533,23 @@ recipes.empty_title:
   ja: "レシピはまだありません"
   ko: "아직 레시피가 없습니다"
 recipes.empty_body:
-  en: "Set up the camera, then save it with MENU → Recipes → Save Settings. Or add a preset."
-  zh-Hans: "在相机上调好设置后，用「MENU」→「配方」→「保存设置」保存一个。也可以添加推荐配方。"
-  zh-Hant: "在相機上調好設定後，用「MENU」→「配方」→「儲存設定」儲存一個。也可以新增推薦配方。"
-  ja: "カメラで設定を整えてから、「MENU」→「レシピ」→「設定を保存」で保存します。おすすめレシピを追加することもできます。"
-  ko: "카메라에서 설정을 맞춘 뒤 「MENU」 → 「레시피」 → 「설정 저장」으로 저장하세요. 추천 레시피를 추가할 수도 있습니다."
+  en: "Set up the camera, then choose MENU → Recipes → Save Settings."
+  zh-Hans: "在相机上调好设置，再选择「MENU」→「配方」→「保存设置」。"
+  zh-Hant: "在相機上調好設定，再選擇「MENU」→「配方」→「儲存設定」。"
+  ja: "カメラで設定を整えてから、「MENU」→「レシピ」→「設定を保存」を選びます。"
+  ko: "카메라에서 설정을 맞춘 뒤 ‘MENU’ → ‘레시피’ → ‘설정 저장’을 선택하세요."
 recipes.menu:
   en: "In Camera Menu"
   zh-Hans: "在相机菜单中"
   zh-Hant: "在相機選單中"
-  ja: "カメラのメニューに表示"
+  ja: "カメラのメニューにある"
   ko: "카메라 메뉴에 있음"
 recipes.off:
-  en: "Not in Menu"
-  zh-Hans: "不在菜单中"
-  zh-Hant: "不在選單中"
-  ja: "メニューに非表示"
-  ko: "메뉴에 없음"
+  en: "Not in Camera Menu"
+  zh-Hans: "不在相机菜单中"
+  zh-Hant: "不在相機選單中"
+  ja: "カメラのメニューにない"
+  ko: "카메라 메뉴에 없음"
 recipes.look_missing:
   en: "Film Look not on camera"
   zh-Hans: "相机上没有这个胶片风格"
@@ -2647,7 +2557,7 @@ recipes.look_missing:
   ja: "このフィルムルックはカメラにありません"
   ko: "카메라에 이 필름 룩이 없음"
 recipes.look_kept:
-  en: "Keeps the look"
+  en: "Keeps current look"
   zh-Hans: "保持当前风格"
   zh-Hant: "保持目前風格"
   ja: "今のルックのまま"
@@ -2682,18 +2592,6 @@ recipes.show_named:
   zh-Hant: "把 %{name} 加入選單"
   ja: "%{name} をメニューに追加"
   ko: "메뉴에 %{name} 추가"
-recipes.apply:
-  en: "Apply to Camera"
-  zh-Hans: "应用到相机"
-  zh-Hant: "套用到相機"
-  ja: "カメラに適用"
-  ko: "카메라에 적용"
-recipes.rename:
-  en: "Rename"
-  zh-Hans: "重命名"
-  zh-Hant: "重新命名"
-  ja: "名称変更"
-  ko: "이름 변경"
 recipes.delete:
   en: "Delete Recipe"
   zh-Hans: "删除配方"
@@ -2719,17 +2617,17 @@ recipes.image_control:
   ja: "イメージコントロール"
   ko: "이미지 컨트롤"
 recipes.position:
-  en: "In the camera menu · No. %{n}"
-  zh-Hans: "在相机菜单中 · 第 %{n} 个"
-  zh-Hant: "在相機選單中 · 第 %{n} 個"
-  ja: "カメラのメニュー · %{n} 番目"
-  ko: "카메라 메뉴 · %{n}번째"
+  en: "No. %{n} in the camera menu"
+  zh-Hans: "相机菜单中第 %{n} 个"
+  zh-Hant: "相機選單中第 %{n} 個"
+  ja: "カメラのメニューの %{n} 番目"
+  ko: "카메라 메뉴 %{n}번째"
 recipes.is_off:
-  en: "Off in the camera menu"
-  zh-Hans: "在相机菜单中已关闭"
-  zh-Hant: "在相機選單中已關閉"
-  ja: "カメラのメニューでオフ"
-  ko: "카메라 메뉴에서 꺼짐"
+  en: "Not in the camera menu"
+  zh-Hans: "不在相机菜单中"
+  zh-Hant: "不在相機選單中"
+  ja: "カメラのメニューにない"
+  ko: "카메라 메뉴에 없음"
 recipes.show_in_menu:
   en: "Show in Camera Menu"
   zh-Hans: "在相机菜单中显示"
@@ -2740,8 +2638,8 @@ recipes.in_adj:
   en: "In ADJ"
   zh-Hans: "在「ADJ」中"
   zh-Hant: "在「ADJ」中"
-  ja: "「ADJ」に表示"
-  ko: "「ADJ」에 있음"
+  ja: "ADJ での表示"
+  ko: "ADJ 표시"
 recipes.hidden:
   en: "Hidden"
   zh-Hans: "隐藏"
@@ -2749,11 +2647,11 @@ recipes.hidden:
   ja: "非表示"
   ko: "숨김"
 recipes.hidden_note:
-  en: "Hiding in ADJ is set on the camera."
-  zh-Hans: "在「ADJ」中隐藏只能在相机上设置。"
-  zh-Hant: "在「ADJ」中隱藏只能在相機上設定。"
-  ja: "「ADJ」での非表示はカメラで設定します。"
-  ko: "「ADJ」 숨김은 카메라에서 설정합니다."
+  en: "Change this on the camera."
+  zh-Hans: "请在相机上更改。"
+  zh-Hant: "請在相機上更改。"
+  ja: "カメラで変更します。"
+  ko: "카메라에서 변경하세요."
 recipes.presets_title:
   en: "Preset Recipes"
   zh-Hans: "推荐配方"
@@ -2778,12 +2676,6 @@ recipes.on_camera:
   zh-Hant: "已在相機上"
   ja: "カメラにあり"
   ko: "카메라에 있음"
-recipes.add:
-  en: "Add"
-  zh-Hans: "添加"
-  zh-Hant: "新增"
-  ja: "追加"
-  ko: "추가"
 recipes.add_named:
   en: "Add %{name}"
   zh-Hans: "添加 %{name}"
@@ -2791,15 +2683,15 @@ recipes.add_named:
   ja: "%{name} を追加"
   ko: "%{name} 추가"
 recipes.adds_look:
-  en: "Also adds the Film Look %{look}"
-  zh-Hans: "会一起添加胶片风格 %{look}"
-  zh-Hant: "會一起新增底片風格 %{look}"
-  ja: "フィルムルック %{look} も追加します"
-  ko: "필름 룩 %{look}도 함께 추가합니다"
+  en: "Also puts %{look} on the camera"
+  zh-Hans: "会把 %{look} 一起放到相机上"
+  zh-Hant: "會把 %{look} 一起放到相機上"
+  ja: "%{look} もカメラに入れます"
+  ko: "%{look}도 카메라에 넣습니다"
 recipes.adds_look_note:
   en: "%{look} goes on the camera too and works after the camera restarts."
   zh-Hans: "会把 %{look} 一起放到相机上，相机重启后可用。"
-  zh-Hant: "會把 %{look} 一起放到相機上，相機重新啟動後可用。"
+  zh-Hant: "會把 %{look} 一起放到相機上，相機重新開機後可用。"
   ja: "%{look} も一緒にカメラに入れ、カメラの再起動後に使えます。"
   ko: "%{look}도 함께 카메라에 넣으며 카메라를 재시작하면 쓸 수 있습니다."
 recipes.add_to_camera:
@@ -2809,17 +2701,11 @@ recipes.add_to_camera:
   ja: "カメラに入れる"
   ko: "카메라에 넣기"
 recipes.name_note:
-  en: "Leave empty for the automatic name."
-  zh-Hans: "留空使用自动名称。"
-  zh-Hant: "留空會使用自動名稱。"
-  ja: "空欄のままにすると自動で名前が付きます。"
-  ko: "비워 두면 이름이 자동으로 정해집니다."
-recipes.applied:
-  en: "Applied %{name}"
-  zh-Hans: "已应用 %{name}"
-  zh-Hant: "已套用 %{name}"
-  ja: "%{name} を適用しました"
-  ko: "%{name} 적용됨"
+  en: "Up to 16 letters, digits, or symbols; empty uses the look’s name."
+  zh-Hans: "最多 16 个英文字母、数字或符号，留空则用胶片风格名称。"
+  zh-Hant: "最多 16 個英文字母、數字或符號，留空則用底片風格名稱。"
+  ja: "英数字と記号で 16 文字まで、空欄ならフィルムルック名になります。"
+  ko: "영문·숫자·기호 16자까지, 비우면 필름 룩 이름이 됩니다."
 recipes.undo:
   en: "Undo"
   zh-Hans: "撤销"
@@ -2839,7 +2725,7 @@ recipes.added:
   ja: "%{name} を追加しました"
   ko: "%{name} 추가됨"
 recipes.keep:
-  en: "Keeps camera setting"
+  en: "Keep Camera Setting"
   zh-Hans: "保持相机当前值"
   zh-Hant: "保持相機目前值"
   ja: "カメラの設定のまま"
@@ -2894,10 +2780,10 @@ recipes.compensation:
   ko: "노출 보정"
 recipes.iso_limit:
   en: "Auto ISO Upper Limit"
-  zh-Hans: "ISO 上限"
-  zh-Hant: "ISO 上限"
-  ja: "ISO 上限"
-  ko: "ISO 상한"
+  zh-Hans: "自动 ISO 上限"
+  zh-Hant: "自動 ISO 上限"
+  ja: "ISO オート上限"
+  ko: "자동 ISO 상한"
 recipes.metering:
   en: "Metering"
   zh-Hans: "测光"
@@ -2911,13 +2797,13 @@ recipes.nd:
   ja: "ND フィルター"
   ko: "ND 필터"
 recipes.metering.multi:
-  en: "Multi-segment"
+  en: "Multi-Segment"
   zh-Hans: "多区测光"
   zh-Hant: "多區測光"
   ja: "分割測光"
   ko: "분할 측광"
 recipes.metering.center:
-  en: "Center-weighted"
+  en: "Center-Weighted"
   zh-Hans: "中央重点测光"
   zh-Hant: "中央重點測光"
   ja: "中央重点測光"
@@ -2929,23 +2815,11 @@ recipes.metering.spot:
   ja: "スポット測光"
   ko: "스폿 측광"
 recipes.metering.highlight:
-  en: "Highlight-weighted"
+  en: "Highlight-Weighted"
   zh-Hans: "高光重点测光"
   zh-Hant: "高光重點測光"
   ja: "ハイライト重点測光"
   ko: "하이라이트 중점 측광"
-recipes.error.busy_title:
-  en: "Camera Busy"
-  zh-Hans: "相机正忙"
-  zh-Hant: "相機忙碌中"
-  ja: "カメラは使用中です"
-  ko: "카메라 사용 중"
-recipes.error.busy_body:
-  en: "Close the GRKit page on the camera, then try again."
-  zh-Hans: "请关闭相机上的 GRKit 页面后再试。"
-  zh-Hant: "請關閉相機上的 GRKit 頁面後再試。"
-  ja: "カメラの GRKit ページを閉じてから、もう一度お試しください。"
-  ko: "카메라의 GRKit 페이지를 닫은 후 다시 시도하세요."
 recipes.error.menu_full_title:
   en: "Camera Menu Full"
   zh-Hans: "相机菜单已满"
@@ -2966,7 +2840,7 @@ recipes.error.card_full_title:
   ko: "레시피가 가득 참"
 recipes.error.card_full_body:
   en: "The card holds up to %{max} recipes. Delete one first."
-  zh-Hans: "存储卡上最多 %{max} 个配方。请先删除一个。"
+  zh-Hans: "存储卡最多存 %{max} 个配方。请先删除一个。"
   zh-Hant: "記憶卡最多儲存 %{max} 個配方。請先刪除一個。"
   ja: "カードに保存できるレシピは %{max} 件までです。先に 1 件削除してください。"
   ko: "카드에는 레시피를 %{max}개까지 저장할 수 있습니다. 먼저 하나를 삭제하세요."
@@ -2991,9 +2865,9 @@ recipes.error.look_title:
 recipes.error.look_body:
   en: "Add it on the Film Looks tab, then restart the camera."
   zh-Hans: "请在「胶片风格」中添加，然后重启相机。"
-  zh-Hant: "請在「底片風格」中新增，然後重新啟動相機。"
+  zh-Hant: "請在「底片風格」中新增，然後將相機重新開機。"
   ja: "「フィルムルック」タブで追加し、カメラを再起動してください。"
-  ko: "「필름 룩」 탭에서 추가한 뒤 카메라를 재시작하세요."
+  ko: "‘필름 룩’ 탭에서 추가한 뒤 카메라를 재시작하세요."
 recipes.error.unsupported_title:
   en: "Can’t Apply"
   zh-Hans: "无法应用"
@@ -3037,17 +2911,11 @@ service.error.camera_title:
   ja: "カメラは使用中です"
   ko: "카메라 사용 중"
 service.error.camera_body:
-  en: Close the GRKit page on the camera, then try again.
-  zh-Hans: 请关闭相机上的 GRKit 页面后再试。
-  zh-Hant: "請關閉相機上的 GRKit 頁面後再試。"
-  ja: "カメラの GRKit ページを閉じてから、もう一度お試しください。"
-  ko: "카메라의 GRKit 페이지를 닫은 후 다시 시도하세요."
-service.error.busy_title:
-  en: Camera Busy
-  zh-Hans: 相机正忙
-  zh-Hant: "相機忙碌中"
-  ja: "カメラは使用中です"
-  ko: "카메라 사용 중"
+  en: "Close the GRKit menu on the camera, then try again."
+  zh-Hans: "请关闭相机上的 GRKit 菜单后再试。"
+  zh-Hant: "請關閉相機上的 GRKit 選單後再試。"
+  ja: "カメラの GRKit メニューを閉じてから、もう一度お試しください。"
+  ko: "카메라의 GRKit 메뉴를 닫은 후 다시 시도하세요."
 service.error.busy_body:
   en: Another change is running. Try again in a moment.
   zh-Hans: 另一项修改正在进行，请稍后再试。
@@ -3055,17 +2923,17 @@ service.error.busy_body:
   ja: "別の変更を実行中です。少し待ってからもう一度お試しください。"
   ko: "다른 변경이 진행 중입니다. 잠시 후 다시 시도하세요."
 service.error.late_title:
-  en: Camera Did Not Answer
-  zh-Hans: 相机未及时响应
+  en: "Camera Didn’t Answer"
+  zh-Hans: "相机未及时响应"
   zh-Hant: "相機未及時回應"
   ja: "カメラが時間内に応答しませんでした"
   ko: "카메라가 제때 응답하지 않음"
 service.error.late_body:
-  en: The camera may still make the change. Check it before you try again.
-  zh-Hans: 相机可能仍会完成这项修改。请先确认，再重试。
-  zh-Hant: "相機可能仍會完成這項修改。請先確認，再重試。"
-  ja: "カメラがこの変更をまだ行う可能性があります。確認してからもう一度お試しください。"
-  ko: "카메라가 아직 이 변경을 적용할 수 있습니다. 확인한 뒤 다시 시도하세요."
+  en: "The change may still apply. Check the camera before you try again."
+  zh-Hans: "修改可能仍会生效。请先查看相机，再重试。"
+  zh-Hant: "修改可能仍會生效。請先查看相機，再重試。"
+  ja: "変更がまだ反映される可能性があります。カメラを確認してから、もう一度お試しください。"
+  ko: "변경이 아직 적용될 수 있습니다. 카메라를 확인한 후 다시 시도하세요."
 service.error.grkit_old_title:
   en: "GRKit Update Needed"
   zh-Hans: "需要更新 GRKit"
@@ -3073,7 +2941,7 @@ service.error.grkit_old_title:
   ja: "GRKit のアップデートが必要です"
   ko: "GRKit 업데이트 필요"
 service.error.grkit_old_body:
-  en: "The GRKit on the camera can't do this yet. Update GRKit first."
+  en: "The GRKit on the camera can’t do this yet. Update GRKit first."
   zh-Hans: "相机上的 GRKit 还不支持这项操作。请先更新 GRKit。"
   zh-Hant: "相機上的 GRKit 還不支援這項操作。請先更新 GRKit。"
   ja: "カメラの GRKit はまだこの操作に対応していません。先に GRKit をアップデートしてください。"
@@ -3085,11 +2953,11 @@ service.error.pending_title:
   ja: "アップデートが待機中です"
   ko: "대기 중인 업데이트 있음"
 service.error.pending_body:
-  en: "Install or cancel it on the camera first."
-  zh-Hans: "请先在相机上安装或取消它。"
-  zh-Hant: "請先在相機上安裝或取消它。"
-  ja: "先にカメラでインストールまたはキャンセルしてください。"
-  ko: "먼저 카메라에서 설치하거나 취소하세요."
+  en: "Finish it on the camera, or cancel it in Updates."
+  zh-Hans: "请先在相机上完成，或在「更新」中取消。"
+  zh-Hant: "請先在相機上完成，或在「更新」中取消。"
+  ja: "先にカメラで完了するか、「アップデート」でキャンセルしてください。"
+  ko: "먼저 카메라에서 완료하거나 ‘업데이트’에서 취소하세요."
 service.error.failed_title:
   en: Change Failed
   zh-Hans: 修改失败
@@ -3103,17 +2971,17 @@ service.error.failed_body:
   ja: "カメラが変更を拒否しました。もう一度お試しください。"
   ko: "카메라가 변경을 거부했습니다. 다시 시도하세요."
 service.error.changed_title:
-  en: Camera Changed
-  zh-Hans: 相机已变化
-  zh-Hant: "相機已變更"
-  ja: "カメラが変更されました"
-  ko: "카메라가 변경됨"
+  en: "Changed on the Camera"
+  zh-Hans: "相机上有变化"
+  zh-Hant: "相機上有變更"
+  ja: "カメラ側で変更がありました"
+  ko: "카메라에서 변경됨"
 service.error.changed_body:
-  en: The camera changed since the app read it. Check it and try again.
-  zh-Hans: 相机在 App 读取后有变化，请确认后再试。
-  zh-Hant: "相機在 App 讀取後有變更，請確認後再試。"
-  ja: "アプリが読み込んだ後にカメラが変更されました。確認してもう一度お試しください。"
-  ko: "앱이 읽은 뒤 카메라가 변경되었습니다. 확인한 후 다시 시도하세요."
+  en: "Check the camera and try again."
+  zh-Hans: "请确认后再试。"
+  zh-Hant: "請確認後再試。"
+  ja: "確認してもう一度お試しください。"
+  ko: "확인한 후 다시 시도하세요."
 recipes.grain.0:
   en: "Off"
   zh-Hans: "关闭"
@@ -3295,7 +3163,7 @@ recipes.correction.1:
   ja: "シャドー補正"
   ko: "섀도 보정"
 recipes.correction.2:
-  en: "Peripheral Illumination"
+  en: "Peripheral Illumination Correction"
   zh-Hans: "周边光量补偿"
   zh-Hant: "周邊光量補償"
   ja: "周辺光量補正"
@@ -3314,14 +3182,14 @@ recipes.value.Auto:
   ko: "자동"
 recipes.value.On:
   en: "On"
-  zh-Hans: "开"
-  zh-Hant: "開"
+  zh-Hans: "开启"
+  zh-Hant: "開啟"
   ja: "オン"
   ko: "켜짐"
 recipes.value.Off:
   en: "Off"
-  zh-Hans: "关"
-  zh-Hant: "關"
+  zh-Hans: "关闭"
+  zh-Hant: "關閉"
   ja: "オフ"
   ko: "꺼짐"
 recipes.value.Low:
@@ -3350,26 +3218,26 @@ recipes.value.Custom:
   ko: "사용자 설정"
 recipes.wb.0:
   en: "Auto"
-  zh-Hans: "自动白平衡"
-  zh-Hant: "自動白平衡"
-  ja: "オートホワイトバランス"
-  ko: "자동 화이트 밸런스"
+  zh-Hans: "自动"
+  zh-Hant: "自動"
+  ja: "オート"
+  ko: "자동"
 recipes.wb.1:
   en: "Multi Auto"
-  zh-Hans: "多重自动白平衡"
-  zh-Hant: "多重自動白平衡"
+  zh-Hans: "多重自动"
+  zh-Hant: "多重自動"
   ja: "マルチパターンオート"
   ko: "멀티 패턴 자동"
 recipes.wb.2:
   en: "Auto Warm"
-  zh-Hans: "自动白平衡（暖色）"
-  zh-Hant: "自動白平衡（暖色）"
+  zh-Hans: "自动（暖色）"
+  zh-Hant: "自動（暖色）"
   ja: "オート（暖色）"
   ko: "자동 (따뜻하게)"
 recipes.wb.3:
   en: "Auto White"
-  zh-Hans: "自动白平衡（白色）"
-  zh-Hant: "自動白平衡（白色）"
+  zh-Hans: "自动（白色）"
+  zh-Hant: "自動（白色）"
   ja: "オート（ホワイト）"
   ko: "자동 (흰색)"
 recipes.wb.4:
@@ -3545,7 +3413,7 @@ recipes.type.14:
   zh-Hans: "标准"
   zh-Hant: "標準"
   ja: "スタンダード"
-  ko: "표준"
+  ko: "스탠다드"
 recipes.type.15:
   en: "Soft"
   zh-Hans: "柔和"
@@ -3572,16 +3440,16 @@ recipes.type.18:
   ko: "솔리드"
 recipes.type.19:
   en: "HDR Tone"
-  zh-Hans: "HDR色调"
-  zh-Hant: "HDR色調"
+  zh-Hans: "HDR 色调"
+  zh-Hant: "HDR 色調"
   ja: "HDR調"
-  ko: "HDR톤"
+  ko: "HDR 톤"
 recipes.type.20:
   en: "Solarized Effect"
   zh-Hans: "中途曝光效果"
   zh-Hant: "中途曝光效果"
   ja: "ソラリゼーション調"
-  ko: "솔라리제이션톤"
+  ko: "솔라리제이션 톤"
 recipes.film_look:
   en: "Film Look"
   zh-Hans: "胶片风格"
@@ -3594,6 +3462,12 @@ update.cancelling:
   zh-Hant: "正在取消…"
   ja: "キャンセル中…"
   ko: "취소하는 중…"
+update.cancel_body:
+  en: "The camera keeps its current GRKit."
+  zh-Hans: "相机会保留当前的 GRKit。"
+  zh-Hant: "相機會保留目前的 GRKit。"
+  ja: "カメラは現在の GRKit のままです。"
+  ko: "카메라는 현재 GRKit을 유지합니다."
 cam.auto_connecting:
   en: "Looking for your camera…"
   zh-Hans: "正在查找相机…"
@@ -3601,7 +3475,7 @@ cam.auto_connecting:
   ja: "カメラを探しています…"
   ko: "카메라를 찾는 중…"
 looks.refresh_failed:
-  en: "Couldn’t refresh"
+  en: "Couldn’t Refresh"
   zh-Hans: "无法刷新"
   zh-Hant: "無法重新整理"
   ja: "更新できませんでした"
@@ -3617,7 +3491,7 @@ recipes.undoing:
 modules.no_camera_body:
   en: "Connect your camera to adjust its modules."
   zh-Hans: "连接相机后，可以调整它的模块。"
-  zh-Hant: "連接相機後，可以調整它的模組。"
+  zh-Hant: "連線相機後，可以調整它的模組。"
   ja: "カメラを接続すると、モジュールを調整できます。"
   ko: "카메라를 연결하면 모듈을 조정할 수 있습니다."
 modules.read_failed:
@@ -3633,11 +3507,11 @@ modules.unsupported_title:
   ja: "GRKit をアップデート"
   ko: "GRKit 업데이트"
 modules.unsupported_body:
-  en: "This GRKit can’t change modules from the phone."
-  zh-Hans: "此版本的 GRKit 不支持在手机上调整模块。"
-  zh-Hant: "此版本的 GRKit 不支援在手機上調整模組。"
-  ja: "この GRKit はスマートフォンからのモジュール変更に対応していません。"
-  ko: "이 GRKit은 휴대폰에서 모듈 변경을 지원하지 않습니다."
+  en: "The GRKit on the camera is too old to change modules here."
+  zh-Hans: "相机上的 GRKit 版本过旧，无法在此调整模块。"
+  zh-Hant: "相機上的 GRKit 版本過舊，無法在此調整模組。"
+  ja: "カメラの GRKit が古いため、ここではモジュールを変更できません。"
+  ko: "카메라의 GRKit이 오래되어 여기서 모듈을 변경할 수 없습니다."
 modules.app_old_title:
   en: "Update the App"
   zh-Hans: "请更新 App"
@@ -3650,24 +3524,12 @@ modules.empty_title:
   zh-Hant: "沒有模組"
   ja: "モジュールなし"
   ko: "모듈 없음"
-modules.empty_body:
-  en: "The camera lists no modules."
-  zh-Hans: "相机没有列出模块。"
-  zh-Hant: "相機沒有列出模組。"
-  ja: "カメラにモジュールがありません。"
-  ko: "카메라에 모듈이 없습니다."
 modules.edit_note:
-  en: "Drag to change the order in ADJ > GRK. Modules in ADJ and hidden ones stay."
-  zh-Hans: "拖动调整 ADJ > GRK 中的顺序。ADJ 和隐藏的模块不动。"
-  zh-Hant: "拖曳調整 ADJ > GRK 中的順序。ADJ 和隱藏的模組不動。"
-  ja: "ドラッグで ADJ > GRK の順番を変更します。ADJ と非表示のモジュールは移動しません。"
-  ko: "드래그하여 ADJ > GRK 순서를 변경합니다. ADJ와 숨긴 모듈은 그대로 유지됩니다."
-modules.place_toolbar:
-  en: "ADJ"
-  zh-Hans: "ADJ"
-  zh-Hant: "ADJ"
-  ja: "ADJ"
-  ko: "ADJ"
+  en: "Drag to reorder ADJ > GRK."
+  zh-Hans: "拖动以调整 ADJ > GRK 的顺序。"
+  zh-Hant: "拖曳以調整 ADJ > GRK 的順序。"
+  ja: "ドラッグで ADJ > GRK の並び順を変更します。"
+  ko: "드래그하여 ADJ > GRK 순서를 변경합니다."
 modules.place_hidden:
   en: "Hidden"
   zh-Hans: "已隐藏"
@@ -3710,12 +3572,6 @@ modules.off:
   zh-Hant: "已關閉"
   ja: "オフ"
   ko: "꺼짐"
-modules.enable:
-  en: "Turn On"
-  zh-Hans: "开启"
-  zh-Hant: "開啟"
-  ja: "オンにする"
-  ko: "켜기"
 modules.grkit_off:
   en: "GRKit Off"
   zh-Hans: "GRKit 已关闭"
@@ -3723,11 +3579,11 @@ modules.grkit_off:
   ja: "GRKit はオフです"
   ko: "GRKit 꺼짐"
 modules.grkit_off_body:
-  en: "Turn it on in the camera’s MENU."
-  zh-Hans: "请在相机上开启。"
-  zh-Hant: "請在相機上開啟。"
-  ja: "カメラでオンにしてください。"
-  ko: "카메라에서 켜 주세요."
+  en: "Turn it on in the camera MENU."
+  zh-Hans: "请在相机 MENU 中开启。"
+  zh-Hant: "請在相機 MENU 中開啟。"
+  ja: "カメラの MENU でオンにしてください。"
+  ko: "카메라 MENU에서 켜 주세요."
 modules.safe:
   en: "Safe Mode"
   zh-Hans: "安全模式"
@@ -3737,7 +3593,7 @@ modules.safe:
 modules.safe_body:
   en: "GRKIT/SAFE is on the card, so no module loads. Delete it and restart the camera."
   zh-Hans: "存储卡上有 GRKIT/SAFE，模块不会加载。删除它并重启相机即可恢复。"
-  zh-Hant: "記憶卡上有 GRKIT/SAFE，模組不會載入。刪除它並重新啟動相機即可恢復。"
+  zh-Hant: "記憶卡上有 GRKIT/SAFE，模組不會載入。刪除它並將相機重新開機即可恢復。"
   ja: "カードに GRKIT/SAFE があるため、モジュールは読み込まれません。削除してカメラを再起動してください。"
   ko: "카드에 GRKIT/SAFE가 있어 모듈을 불러오지 않습니다. 삭제하고 카메라를 다시 시작하세요."
 modules.custom:
@@ -3783,23 +3639,17 @@ modules.pending_remove:
   ja: "削除予定"
   ko: "삭제 예정"
 modules.changes:
-  en: "%{count} module changes"
+  en: "Module Changes: %{count}"
   zh-Hans: "%{count} 项模块改动"
   zh-Hant: "%{count} 項模組變更"
   ja: "モジュールの変更 %{count} 件"
   ko: "모듈 변경 %{count}개"
 modules.changes_note:
-  en: "They go on the camera with the next update."
-  zh-Hans: "会随下次更新应用到相机。"
-  zh-Hant: "會隨下次更新套用到相機。"
-  ja: "次のアップデートでカメラに反映されます。"
-  ko: "다음 업데이트에서 카메라에 적용됩니다."
-modules.view_update:
-  en: "See Update"
-  zh-Hans: "查看更新"
-  zh-Hant: "查看更新"
-  ja: "アップデートを見る"
-  ko: "업데이트 보기"
+  en: "Install them in Updates."
+  zh-Hans: "通过「更新」装到相机上。"
+  zh-Hant: "透過「更新」裝到相機上。"
+  ja: "「アップデート」でカメラに反映されます。"
+  ko: "‘업데이트’로 카메라에 적용됩니다."
 modules.delete:
   en: "Remove Module"
   zh-Hans: "移除模块"
@@ -3814,8 +3664,8 @@ modules.remove_title:
   ko: "%{name}을(를) 삭제할까요?"
 modules.remove_body:
   en: "It’s removed with the next update."
-  zh-Hans: "会在下次更新时移除。"
-  zh-Hant: "會在下次更新時移除。"
+  zh-Hans: "下次更新时移除。"
+  zh-Hant: "下次更新時移除。"
   ja: "次のアップデートで削除されます。"
   ko: "다음 업데이트에서 삭제됩니다."
 modules.undo_remove:
@@ -3825,11 +3675,11 @@ modules.undo_remove:
   ja: "削除を取り消す"
   ko: "삭제 취소"
 modules.open:
-  en: "Open Settings"
-  zh-Hans: "打开设置"
-  zh-Hant: "開啟設定"
-  ja: "設定を開く"
-  ko: "설정 열기"
+  en: "Open"
+  zh-Hans: "打开"
+  zh-Hant: "開啟"
+  ja: "開く"
+  ko: "열기"
 modules.turn_off:
   en: "Turn Off"
   zh-Hans: "关闭"
@@ -3843,13 +3693,13 @@ modules.turn_on:
   ja: "オンにする"
   ko: "켜기"
 modules.film_alone:
-  en: "Film Looks can’t be installed alone"
-  zh-Hans: "胶片风格不能单独安装"
-  zh-Hant: "底片風格不能單獨安裝"
-  ja: "フィルムルックだけではインストールできません"
-  ko: "필름 룩만 설치할 수 없습니다"
+  en: "Film Looks Need Another Module"
+  zh-Hans: "胶片风格需搭配至少一个其他模块"
+  zh-Hant: "底片風格需搭配至少一個其他模組"
+  ja: "フィルムルックにはほかのモジュールが 1 つ以上必要です"
+  ko: "필름 룩에는 다른 모듈이 하나 이상 필요합니다"
 software.module_changes:
-  en: "%{count} module changes · %{model}"
+  en: "Module changes: %{count} · %{model}"
   zh-Hans: "%{count} 项模块改动 · %{model}"
   zh-Hant: "%{count} 項模組變更 · %{model}"
   ja: "モジュールの変更 %{count} 件 · %{model}"
@@ -3863,7 +3713,7 @@ software.modules:
 software.module_note:
   en: "Confirm on the camera, then restart it."
   zh-Hans: "需要在相机上确认并重启。"
-  zh-Hant: "需要在相機上確認並重新啟動。"
+  zh-Hant: "需要在相機上確認並重新開機。"
   ja: "カメラで確認して再起動します。"
   ko: "카메라에서 확인 후 재시작합니다."
 recipes.needs_look:
@@ -3873,11 +3723,11 @@ recipes.needs_look:
   ja: "フィルムルックが必要です"
   ko: "필름 룩 필요"
 recipes.applied_partial:
-  en: "Applied %{name} · Skipped: %{modules}"
-  zh-Hans: "已应用 %{name} · 未应用：%{modules}"
-  zh-Hant: "已套用 %{name} · 未套用：%{modules}"
-  ja: "%{name} を適用 · 未適用：%{modules}"
-  ko: "%{name} 적용 · 미적용: %{modules}"
+  en: "Applied %{name} without %{modules}"
+  zh-Hans: "已应用 %{name}，不含 %{modules}"
+  zh-Hant: "已套用 %{name}，不含 %{modules}"
+  ja: "%{name} を適用（%{modules} を除く）"
+  ko: "%{name} 적용됨 (%{modules} 제외)"
 modules.enabled:
   en: "Enable"
   zh-Hans: "启用"
@@ -3960,13 +3810,13 @@ modules.title:
 looks.restart_now:
   en: "Restart Camera"
   zh-Hans: "重启相机"
-  zh-Hant: "重新啟動相機"
+  zh-Hant: "將相機重新開機"
   ja: "カメラを再起動"
   ko: "카메라 재시작"
 looks.restart_confirm_title:
   en: "Restart the Camera?"
   zh-Hans: "重启相机？"
-  zh-Hant: "重新啟動相機？"
+  zh-Hant: "將相機重新開機？"
   ja: "カメラを再起動しますか？"
   ko: "카메라를 재시작할까요?"
 looks.restart_confirm_body:
@@ -3978,7 +3828,7 @@ looks.restart_confirm_body:
 looks.restart_confirm:
   en: "Restart"
   zh-Hans: "重启"
-  zh-Hant: "重新啟動"
+  zh-Hant: "重新開機"
   ja: "再起動"
   ko: "재시작"
 looks.drag_named:
@@ -4024,21 +3874,21 @@ recipes.apply_named:
   ja: "%{name} を適用"
   ko: "%{name} 적용"
 recipes.steps_title:
-  en: "Change Settings on the Camera"
-  zh-Hans: "在相机上修改参数"
-  zh-Hant: "在相機上修改參數"
-  ja: "カメラで設定を変更"
-  ko: "카메라에서 설정 변경"
+  en: "Save Changes as a New Recipe"
+  zh-Hans: "改好后另存为新配方"
+  zh-Hant: "改好後另存為新配方"
+  ja: "変更して新しいレシピとして保存"
+  ko: "바꿔서 새 레시피로 저장"
 recipes.step1:
   en: "Tap Apply to Camera"
   zh-Hans: "点「应用到相机」"
   zh-Hant: "點一下「套用到相機」"
   ja: "「カメラに適用」をタップ"
-  ko: "「카메라에 적용」 탭"
+  ko: "‘카메라에 적용’ 탭"
 recipes.step2:
   en: "Adjust the settings on the camera"
-  zh-Hans: "在相机上调整参数"
-  zh-Hant: "在相機上調整參數"
+  zh-Hans: "在相机上调整设置"
+  zh-Hant: "在相機上調整設定"
   ja: "カメラで設定を調整"
   ko: "카메라에서 설정 조정"
 recipes.step3:
@@ -4046,7 +3896,7 @@ recipes.step3:
   zh-Hans: "按「MENU」，选择「配方」→「保存设置」"
   zh-Hant: "按「MENU」，選擇「配方」→「儲存設定」"
   ja: "「MENU」を押し、「レシピ」→「設定を保存」を選択"
-  ko: "「MENU」를 누르고 「레시피」 → 「설정 저장」 선택"
+  ko: "‘MENU’를 누르고 ‘레시피’ → ‘설정 저장’ 선택"
 recipes.list_separator:
   en: ", "
   zh-Hans: "、"
@@ -4064,7 +3914,7 @@ recipes.unchanged_off:
   zh-Hans: "设为关闭"
   zh-Hant: "設為關閉"
   ja: "オフにする"
-  ko: "끔으로 설정"
+  ko: "꺼짐으로 설정"
 recipes.unchanged_zero:
   en: "Set to 0"
   zh-Hans: "设为 0"
@@ -4090,7 +3940,7 @@ grkit.picture_read_failed:
   ja: "カメラの画面を読み取れません。"
   ko: "카메라의 화면을 읽을 수 없습니다."
 grkit.update_needed:
-  en: "Update GRKit to change them here"
+  en: "Update GRKit to edit these settings here"
   zh-Hans: "更新 GRKit 后可在这里修改"
   zh-Hant: "更新 GRKit 後可在這裡修改"
   ja: "GRKit をアップデートするとここで変更できます"
@@ -4126,11 +3976,11 @@ grkit.raw:
   ja: "RAW クロップなし"
   ko: "RAW 크롭 없음"
 grkit.raw_note:
-  en: "With Framing, Crop, or the camera’s own aspect ratio, RAW keeps the whole picture, so you can crop again later."
-  zh-Hans: "用画幅、裁切或相机自带的比例拍摄时，RAW 仍保留完整画面，后期可以重新裁切。"
-  zh-Hant: "用畫幅、裁切或相機內建的比例拍攝時，RAW 仍保留完整畫面，後期可以重新裁切。"
-  ja: "フレーミング、クロップ、またはカメラ本体の画面比率で撮影しても、RAW は全体の画像を残すので、あとでトリミングし直せます。"
-  ko: "프레이밍, 크롭 또는 카메라 자체 화면비로 찍어도 RAW는 전체 화면을 남기므로 나중에 다시 자를 수 있습니다."
+  en: "RAW keeps the whole frame with Framing, Crop, or an aspect ratio."
+  zh-Hans: "使用画幅、裁切或画面比例时，RAW 仍保留完整画面。"
+  zh-Hant: "使用畫幅、裁切或畫面比例時，RAW 仍保留完整畫面。"
+  ja: "フレーミング、クロップ、画面比率を使っても、RAW は全体を残します。"
+  ko: "프레이밍, 크롭, 화면비를 써도 RAW는 전체 화면을 남깁니다."
 grkit.unit:
   en: "Distance Unit"
   zh-Hans: "距离单位"
@@ -4204,11 +4054,11 @@ grkit.feet:
   ja: "フィート"
   ko: "피트"
 grkit.save_failed:
-  en: "Couldn’t change the setting"
+  en: "Couldn’t Change the Setting"
   zh-Hans: "无法修改设置"
   zh-Hant: "無法修改設定"
   ja: "設定を変更できませんでした"
-  ko: "설정을 변경할 수 없습니다"
+  ko: "설정을 변경할 수 없음"
 modules.group_toolbar:
   en: "ADJ · %{count}/%{max}"
   zh-Hans: "ADJ · %{count}/%{max}"
@@ -4222,17 +4072,23 @@ modules.group_root:
   ja: "ADJ > GRK"
   ko: "ADJ > GRK"
 modules.layout_note:
-  en: "Uncheck a module to hide it. Tap one to move it between ADJ and ADJ > GRK."
-  zh-Hans: "取消勾选可隐藏模块。点一行可在 ADJ 和 ADJ > GRK 之间移动。"
-  zh-Hant: "取消勾選可隱藏模組。點一列可在 ADJ 和 ADJ > GRK 之間移動。"
-  ja: "チェックを外すと非表示になります。行をタップすると ADJ と ADJ > GRK の間で移動できます。"
-  ko: "체크를 해제하면 숨겨집니다. 행을 탭하면 ADJ와 ADJ > GRK 사이에서 이동합니다."
+  en: "Tap a module to move it; uncheck it to hide it."
+  zh-Hans: "点模块可移动，取消勾选可隐藏。"
+  zh-Hant: "點一下模組可移動，取消勾選可隱藏。"
+  ja: "タップで移動、チェックを外すと非表示。"
+  ko: "탭하면 이동, 체크 해제하면 숨김."
 recipes.changed_name:
   en: "%{name} · Changed"
   zh-Hans: "%{name} · 已修改"
   zh-Hant: "%{name} · 已修改"
   ja: "%{name} · 変更あり"
   ko: "%{name} · 변경됨"
+recipes.unnamed:
+  en: "Recipe"
+  zh-Hans: "配方"
+  zh-Hant: "配方"
+  ja: "レシピ"
+  ko: "레시피"
 modules.toolbar_empty:
   en: "Add from below"
   zh-Hans: "从下方添加"
@@ -4277,16 +4133,16 @@ grkit.choose_photo:
   ko: "사진 선택"
 grkit.crop:
   en: "Crop"
-  zh-Hans: "裁剪"
+  zh-Hans: "裁切"
   zh-Hant: "裁切"
   ja: "切り抜き"
   ko: "자르기"
 grkit.picture_sent:
-  en: "On the camera. Shows at the next power-off."
-  zh-Hans: "已放到相机，下次关机时显示"
-  zh-Hant: "已放到相機，下次關機時顯示"
-  ja: "カメラに保存しました。次に電源を切るときに表示されます"
-  ko: "카메라에 저장했습니다. 다음에 전원을 끌 때 표시됩니다"
+  en: "Shows When the Camera Turns Off"
+  zh-Hans: "已放到相机上，关机时显示"
+  zh-Hant: "已放到相機上，關機時顯示"
+  ja: "カメラに入れました。電源を切ると表示されます"
+  ko: "카메라에 넣었습니다. 전원을 끄면 표시됩니다"
 grkit.picture_format:
   en: "This photo format isn’t supported"
   zh-Hans: "不支持这种照片格式"
@@ -4294,7 +4150,7 @@ grkit.picture_format:
   ja: "この写真の形式には対応していません"
   ko: "지원하지 않는 사진 형식입니다"
 grkit.show_text_note:
-  en: "The text shows the shot counts and the firmware version."
+  en: "The text shows the shot count and the firmware version."
   zh-Hans: "文字为拍摄张数和固件版本。"
   zh-Hant: "文字為拍攝張數和韌體版本。"
   ja: "文字は撮影枚数とファームウェアのバージョンです。"
@@ -4315,14 +4171,14 @@ looks.unlock_section:
   en: "Unlock from Ricoh Firmware"
   zh-Hans: "从理光固件解锁"
   zh-Hant: "從理光韌體解鎖"
-  ja: "リコーのファームウェアから解除"
+  ja: "リコーのファームウェアからロック解除"
   ko: "리코 펌웨어에서 잠금 해제"
 looks.unlock_title:
-  en: "Unlock GR IV Effects"
-  zh-Hans: "解锁 GR IV 效果"
-  zh-Hant: "解鎖 GR IV 效果"
-  ja: "GR IV のエフェクトを解除"
-  ko: "GR IV 효과 잠금 해제"
+  en: "Unlock GR IV Film Looks"
+  zh-Hans: "解锁 GR IV 胶片风格"
+  zh-Hant: "解鎖 GR IV 底片風格"
+  ja: "GR IV のフィルムルックをロック解除"
+  ko: "GR IV 필름 룩 잠금 해제"
 looks.choose_firmware:
   en: "Choose Firmware File"
   zh-Hans: "选择固件文件"
@@ -4358,19 +4214,19 @@ android.conn.wifi_denied.body:
   zh-Hans: "请点「打开设置」，允许 GRKit 使用「附近的设备」。Android 12 及更早版本需允许位置权限。"
   zh-Hant: "請點一下「開啟設定」，允許 GRKit 使用「鄰近裝置」。Android 12 及更早版本需允許位置權限。"
   ja: "「設定を開く」をタップし、GRKit に「付近のデバイス」を許可してください。Android 12 以前は「位置情報」を許可してください。"
-  ko: "「설정 열기」를 탭하고 GRKit에 근처 기기 권한을 허용하세요. Android 12 이하는 위치 권한을 허용하세요."
+  ko: "‘설정 열기’를 탭하고 GRKit에 근처 기기 권한을 허용하세요. Android 12 이하는 위치 권한을 허용하세요."
 android.conn.wifi_failed.body:
-  en: "Keep the camera on, then try again and accept the Wi‑Fi request when Android asks."
-  zh-Hans: "请保持相机开机，然后重试，并在 Android 请求连接 Wi‑Fi 时同意。"
-  zh-Hant: "請保持相機開機，然後重試，並在 Android 要求連線 Wi‑Fi 時同意。"
-  ja: "カメラの電源を入れたまま、もう一度お試しください。Android で Wi‑Fi への接続を求められたら許可してください。"
-  ko: "카메라를 켠 채 다시 시도하고, Android에서 Wi‑Fi 연결을 요청하면 허용하세요."
+  en: "Keep the camera on, try again, and accept Android’s Wi‑Fi request."
+  zh-Hans: "请保持相机开机后重试，并同意 Android 的 Wi‑Fi 请求。"
+  zh-Hant: "請保持相機開機後重試，並同意 Android 的 Wi‑Fi 要求。"
+  ja: "カメラの電源を入れたまま再試行し、Android の Wi‑Fi リクエストを許可してください。"
+  ko: "카메라를 켠 채 다시 시도하고 Android의 Wi‑Fi 요청을 허용하세요."
 looks.unlock_failed:
-  en: "Not put on the camera: %{names}"
-  zh-Hans: "未放到相机上：%{names}"
-  zh-Hant: "未放到相機上：%{names}"
-  ja: "カメラに転送できませんでした：%{names}"
-  ko: "카메라로 보내지 못함: %{names}"
+  en: "Couldn’t put on camera: %{names}"
+  zh-Hans: "无法放到相机上：%{names}"
+  zh-Hant: "無法放到相機上：%{names}"
+  ja: "カメラに入れられませんでした：%{names}"
+  ko: "카메라에 넣지 못함: %{names}"
 looks.firmware_gr2:
   en: "GR II Firmware"
   zh-Hans: "GR II 固件"
@@ -4384,10 +4240,10 @@ looks.firmware_gr4:
   ja: "GR IV ファームウェア"
   ko: "GR IV 펌웨어"
 looks.firmware_read:
-  en: "Read %{camera} %{version} firmware."
+  en: "Found %{camera} %{version} firmware."
   zh-Hans: "已读取 %{camera} %{version} 固件。"
   zh-Hant: "已讀取 %{camera} %{version} 韌體。"
-  ja: "%{camera} %{version} のファームウェアを読み込みました。"
+  ja: "%{camera} %{version} のファームウェアを読み取りました。"
   ko: "%{camera} %{version} 펌웨어를 읽었습니다."
 looks.firmware_wrong_gr2:
   en: "This isn’t a GR II firmware file"
@@ -4409,28 +4265,28 @@ looks.undo:
   ko: "실행 취소"
 looks.unlock_color:
   en: "%{color} Cinema"
-  zh-Hans: "%{color} 个 Cinema 胶片风格"
-  zh-Hant: "%{color} 個 Cinema 底片風格"
+  zh-Hans: "Cinema %{color} 个"
+  zh-Hant: "Cinema %{color} 個"
   ja: "Cinema %{color} 個"
   ko: "Cinema %{color}개"
 looks.unlock_color_mono:
   en: "%{color} Cinema, %{mono} B&W"
-  zh-Hans: "%{color} 个 Cinema 胶片风格和 %{mono} 个黑白胶片风格"
-  zh-Hant: "%{color} 個 Cinema 底片風格和 %{mono} 個黑白底片風格"
+  zh-Hans: "Cinema %{color} 个、黑白 %{mono} 个"
+  zh-Hant: "Cinema %{color} 個、黑白 %{mono} 個"
   ja: "Cinema %{color} 個、モノクロ %{mono} 個"
   ko: "Cinema %{color}개, 흑백 %{mono}개"
 looks.unlock_mono:
   en: "%{mono} B&W"
-  zh-Hans: "%{mono} 个黑白效果"
-  zh-Hant: "%{mono} 個黑白效果"
+  zh-Hans: "黑白 %{mono} 个"
+  zh-Hant: "黑白 %{mono} 個"
   ja: "モノクロ %{mono} 個"
   ko: "흑백 %{mono}개"
 looks.unlock_title_gr2:
-  en: "Unlock GR II Effects"
-  zh-Hans: "解锁 GR II 效果"
-  zh-Hant: "解鎖 GR II 效果"
-  ja: "GR II のエフェクトを解除"
-  ko: "GR II 효과 잠금 해제"
+  en: "Unlock GR II Film Looks"
+  zh-Hans: "解锁 GR II 胶片风格"
+  zh-Hant: "解鎖 GR II 底片風格"
+  ja: "GR II のフィルムルックをロック解除"
+  ko: "GR II 필름 룩 잠금 해제"
 share.preparing:
   en: "Preparing to Share…"
   zh-Hans: "正在准备分享…"
@@ -4438,11 +4294,11 @@ share.preparing:
   ja: "共有の準備中…"
   ko: "공유 준비 중…"
 share.opening:
-  en: "Opening the Share…"
-  zh-Hans: "正在打开分享…"
-  zh-Hant: "正在開啟分享…"
-  ja: "共有を開いています…"
-  ko: "공유를 여는 중…"
+  en: "Opening Link…"
+  zh-Hans: "正在打开链接…"
+  zh-Hant: "正在開啟連結…"
+  ja: "リンクを開いています…"
+  ko: "링크를 여는 중…"
 share.button:
   en: "Share"
   zh-Hans: "分享"
@@ -4462,17 +4318,11 @@ share.rights_title:
   ja: "このフィルムルックを共有しますか？"
   ko: "이 필름 룩을 공유할까요?"
 share.rights_body:
-  en: "Anyone with the link can add it. Share a Film Look only if you have the right to share it, for example not one from a LUT you bought."
-  zh-Hans: "拿到链接的人都能添加它。请只分享你有权分享的胶片风格，例如不要分享买来的 LUT。"
-  zh-Hant: "拿到連結的人都能新增它。請只分享你有權分享的底片風格，例如不要分享購買的 LUT。"
-  ja: "リンクを持つ人は誰でも追加できます。共有する権利のあるフィルムルックだけを共有してください。購入した LUT から作ったものは共有しないでください。"
-  ko: "링크가 있는 사람은 누구나 추가할 수 있습니다. 공유할 권리가 있는 필름 룩만 공유하세요. 구매한 LUT로 만든 룩은 공유하지 마세요."
-share.rights_confirm:
-  en: "Share"
-  zh-Hans: "分享"
-  zh-Hant: "分享"
-  ja: "共有"
-  ko: "공유"
+  en: "Anyone with the link can add it. Share only Film Looks you have the right to share, not paid LUTs."
+  zh-Hans: "拿到链接的人都能添加它。请只分享你有权分享的胶片风格，不要分享付费 LUT。"
+  zh-Hant: "拿到連結的人都能新增它。請只分享你有權分享的底片風格，不要分享付費 LUT。"
+  ja: "リンクを知っている人は誰でも追加できます。共有する権利のあるフィルムルックだけを共有し、購入した LUT は共有しないでください。"
+  ko: "링크가 있는 사람은 누구나 추가할 수 있습니다. 공유할 권리가 있는 필름 룩만 공유하고, 구매한 LUT는 공유하지 마세요."
 share.added:
   en: "%{name} is on the camera"
   zh-Hans: "已把 %{name} 放到相机上"
@@ -4480,23 +4330,23 @@ share.added:
   ja: "%{name} をカメラに入れました"
   ko: "%{name}을(를) 카메라에 넣었습니다"
 share.added_restart:
-  en: "%{name} is on the camera. It works after the camera restarts."
+  en: "%{name} is on the camera. It works after the camera restarts"
   zh-Hans: "已把 %{name} 放到相机上，相机重启后可用"
-  zh-Hant: "已把 %{name} 放到相機上，相機重新啟動後可用"
+  zh-Hant: "已把 %{name} 放到相機上，相機重新開機後可用"
   ja: "%{name} をカメラに入れました。カメラの再起動後に使えます"
   ko: "%{name}을(를) 카메라에 넣었습니다. 카메라를 재시작하면 쓸 수 있습니다"
 share.look_stored:
-  en: "%{look} is on the card only. The recipe works once %{look} is back on the camera."
-  zh-Hans: "%{look} 只在存储卡上。放回相机后，这个配方才能应用。"
-  zh-Hant: "%{look} 只在記憶卡上。放回相機後，這個配方才能套用。"
-  ja: "%{look} はカードにだけあります。カメラに戻すと、このレシピを適用できます。"
-  ko: "%{look}은(는) 카드에만 있습니다. 카메라로 다시 옮기면 이 레시피를 적용할 수 있습니다."
+  en: "%{look} is on the card only. Put it on the camera to use this recipe."
+  zh-Hans: "%{look} 只在存储卡上。放到相机上后才能应用这个配方。"
+  zh-Hant: "%{look} 只在記憶卡上。放到相機上後才能套用這個配方。"
+  ja: "%{look} はカードにだけあります。カメラに入れると、このレシピを適用できます。"
+  ko: "%{look}은(는) 카드에만 있습니다. 카메라에 넣으면 이 레시피를 적용할 수 있습니다."
 share.unlock_note:
-  en: "This recipe uses %{look}. Unlock it from its firmware first; it works after the camera restarts."
-  zh-Hans: "这个配方用到 %{look}。请先用对应的固件解锁，相机重启后才能应用。"
-  zh-Hant: "這個配方用到 %{look}。請先用對應的韌體解鎖，相機重新啟動後才能套用。"
-  ja: "このレシピは %{look} を使います。先にそのファームウェアで解除してください。カメラの再起動後に適用できます。"
-  ko: "이 레시피는 %{look}을(를) 사용합니다. 먼저 해당 펌웨어로 잠금을 해제하세요. 카메라를 재시작하면 적용할 수 있습니다."
+  en: "This recipe uses %{look}. Unlock it first, then restart the camera."
+  zh-Hans: "这个配方用到 %{look}。请先解锁，再重启相机。"
+  zh-Hant: "這個配方用到 %{look}。請先解鎖，再將相機重新開機。"
+  ja: "このレシピは %{look} を使います。先に解除してから、カメラを再起動してください。"
+  ko: "이 레시피는 %{look}을(를) 사용합니다. 먼저 잠금을 해제한 후 카메라를 재시작하세요."
 share.unlock:
   en: "Unlock"
   zh-Hans: "解锁"
@@ -4504,11 +4354,11 @@ share.unlock:
   ja: "解除"
   ko: "잠금 해제"
 share.other_family:
-  en: "This recipe is for %{line}. The connected camera is %{camera}, so it can’t go on it."
-  zh-Hans: "这是 %{line} 的配方。现在连接的是 %{camera}，不能放到这台相机上。"
-  zh-Hant: "這是 %{line} 的配方。目前連接的是 %{camera}，不能放到這台相機上。"
-  ja: "%{line} 用のレシピです。接続中のカメラは %{camera} なので入れられません。"
-  ko: "%{line}용 레시피입니다. 연결된 카메라는 %{camera}이므로 넣을 수 없습니다."
+  en: "This recipe is for %{line}, not %{camera}."
+  zh-Hans: "这是 %{line} 的配方，不能用于 %{camera}。"
+  zh-Hant: "這是 %{line} 的配方，無法用於 %{camera}。"
+  ja: "%{line} 用のレシピのため、%{camera} には入れられません。"
+  ko: "%{line}용 레시피라 %{camera}에는 넣을 수 없습니다."
 share.duplicate:
   en: "The camera already has a recipe with these settings: %{name}."
   zh-Hans: "相机上已有设置相同的配方：%{name}。"
@@ -4582,17 +4432,11 @@ share.from_link_look_sub:
   ja: "共有されたフィルムルックのリンクをコピーしてからタップ"
   ko: "공유받은 필름 룩 링크를 복사한 다음 누르세요"
 share.error.offline_title:
-  en: "Sharing Needs a Network"
-  zh-Hans: "需要网络才能分享"
-  zh-Hant: "需要網路才能分享"
-  ja: "共有にはネットワークが必要です"
-  ko: "공유하려면 네트워크가 필요합니다"
-share.error.offline_body:
-  en: "A share link is made online. On the camera Wi‑Fi, turn on cellular data and try again."
-  zh-Hans: "分享链接需要联网生成。连着相机 Wi‑Fi 时，请打开蜂窝数据后再试。"
-  zh-Hant: "分享連結需要連網產生。連著相機 Wi‑Fi 時，請開啟行動數據後再試。"
-  ja: "共有リンクはオンラインで作られます。カメラの Wi‑Fi に接続中は、モバイルデータ通信をオンにしてもう一度お試しください。"
-  ko: "공유 링크는 온라인에서 만들어집니다. 카메라 Wi‑Fi에 연결된 동안에는 셀룰러 데이터를 켜고 다시 시도하세요."
+  en: "No Internet Connection"
+  zh-Hans: "没有网络连接"
+  zh-Hant: "沒有網路連線"
+  ja: "インターネットに接続されていません"
+  ko: "인터넷에 연결되지 않음"
 share.error.busy_title:
   en: "Too Many Shares"
   zh-Hans: "分享太频繁"
@@ -4624,7 +4468,7 @@ share.error.removed_title:
   ja: "リンクを使えません"
   ko: "링크를 사용할 수 없습니다"
 share.error.removed_body:
-  en: "This share was removed, or the link is wrong."
+  en: "This link was removed or is incorrect."
   zh-Hans: "这个分享已被删除，或者链接有误。"
   zh-Hant: "這個分享已被刪除，或者連結有誤。"
   ja: "この共有は削除されたか、リンクが正しくありません。"
@@ -4638,21 +4482,21 @@ share.error.invalid_title:
 share.error.invalid_body:
   en: "The link may be incomplete. Ask for the link again."
   zh-Hans: "链接可能不完整，请让对方重新发一次。"
-  zh-Hant: "連結可能不完整，請請對方重新傳一次。"
+  zh-Hant: "連結可能不完整，請對方重新傳送。"
   ja: "リンクが途中で切れているかもしれません。もう一度送ってもらってください。"
   ko: "링크가 잘렸을 수 있습니다. 다시 보내 달라고 하세요."
 share.error.update_title:
-  en: "Update GRKit"
-  zh-Hans: "请更新 GRKit"
-  zh-Hant: "請更新 GRKit"
-  ja: "GRKit をアップデートしてください"
-  ko: "GRKit을 업데이트하세요"
+  en: "Update the App"
+  zh-Hans: "请更新 App"
+  zh-Hant: "請更新 App"
+  ja: "アプリをアップデートしてください"
+  ko: "앱을 업데이트하세요"
 share.error.update_body:
-  en: "This link comes from a newer GRKit. Update the app to open it."
-  zh-Hans: "这个链接来自更新版本的 GRKit，请更新 App 后再打开。"
-  zh-Hant: "這個連結來自較新版本的 GRKit，請更新 App 後再開啟。"
-  ja: "このリンクは新しい GRKit で作られています。アプリをアップデートしてから開いてください。"
-  ko: "이 링크는 최신 GRKit에서 만들어졌습니다. 앱을 업데이트한 다음 여세요."
+  en: "This link needs a newer version of the app."
+  zh-Hans: "打开这个链接需要较新版本的 App。"
+  zh-Hant: "開啟這個連結需要較新版本的 App。"
+  ja: "このリンクを開くには、新しいバージョンのアプリが必要です。"
+  ko: "이 링크를 열려면 최신 버전의 앱이 필요합니다."
 share.error.no_link_title:
   en: "No Share Link Copied"
   zh-Hans: "没有复制分享链接"
@@ -4672,17 +4516,17 @@ share.error.family_title:
   ja: "別のカメラ用のレシピです"
   ko: "다른 카메라용 레시피입니다"
 share.error.family_body:
-  en: "This recipe is for another camera line and can’t go on this camera."
-  zh-Hans: "这个配方属于其他机型，不能放到这台相机上。"
-  zh-Hant: "這個配方屬於其他機型，不能放到這台相機上。"
-  ja: "このレシピは別の機種用なので、このカメラには入れられません。"
-  ko: "이 레시피는 다른 기종용이라 이 카메라에 넣을 수 없습니다."
-share.error.look_unreadable:
-  en: "The Film Look couldn’t be read from the camera."
-  zh-Hans: "无法从相机读取这个胶片风格。"
-  zh-Hant: "無法從相機讀取這個底片風格。"
-  ja: "カメラからこのフィルムルックを読み取れませんでした。"
-  ko: "카메라에서 이 필름 룩을 읽을 수 없습니다."
+  en: "This recipe is for a different GR model."
+  zh-Hans: "这个配方适用于其他 GR 机型。"
+  zh-Hant: "這個配方適用於其他 GR 機型。"
+  ja: "このレシピは別の GR 機種用です。"
+  ko: "이 레시피는 다른 GR 기종용입니다."
+share.error.look_unreadable_title:
+  en: "Couldn’t Read the Film Look"
+  zh-Hans: "无法读取胶片风格"
+  zh-Hant: "無法讀取底片風格"
+  ja: "フィルムルックを読み取れません"
+  ko: "필름 룩을 읽을 수 없음"
 phone.save:
   en: "Save Locally"
   zh-Hans: "存到本地"
@@ -4716,7 +4560,7 @@ phone.delete_failed:
 phone.save_note:
   en: "Save it locally now, and put it on the camera once you connect."
   zh-Hans: "存到本地后，连接相机时可以放到相机上。"
-  zh-Hant: "存到本機後，連接相機時可以放到相機上。"
+  zh-Hant: "存到本機後，連線相機時可以放到相機上。"
   ja: "ローカルに保存すると、カメラに接続したときにカメラに入れられます。"
   ko: "로컬에 저장하면 카메라를 연결했을 때 카메라에 넣을 수 있습니다."
 phone.on_phone:
@@ -4738,10 +4582,10 @@ phone.count:
   ja: "%{count} 個"
   ko: "%{count}개"
 phone.recipe_count:
-  en: "%{count} recipes"
+  en: "Recipes: %{count}"
   zh-Hans: "%{count} 个配方"
   zh-Hant: "%{count} 個配方"
-  ja: "%{count} 個のレシピ"
+  ja: "レシピ %{count} 件"
   ko: "레시피 %{count}개"
 phone.other_lines:
   en: "Other Cameras"
@@ -4768,11 +4612,11 @@ phone.recipes_empty_title:
   ja: "ローカルにレシピがありません"
   ko: "로컬에 레시피가 없습니다"
 phone.recipes_empty_body:
-  en: "Save a recipe that someone shared, or connect your camera to save its recipes."
-  zh-Hans: "把收到的分享存到本地，或连接相机后把相机上的配方存到本地。"
-  zh-Hant: "把收到的分享存到本機，或連接相機後把相機上的配方存到本機。"
-  ja: "共有されたレシピを保存するか、カメラに接続してカメラのレシピを保存してください。"
-  ko: "공유받은 레시피를 저장하거나, 카메라를 연결해 카메라의 레시피를 저장하세요."
+  en: "Save a shared recipe, or one from your camera."
+  zh-Hans: "把收到的分享或相机上的配方存到本地。"
+  zh-Hant: "把收到的分享或相機上的配方存到本機。"
+  ja: "共有されたレシピやカメラのレシピを保存してください。"
+  ko: "공유받은 레시피나 카메라의 레시피를 저장하세요."
 phone.import:
   en: "Import LUT"
   zh-Hans: "导入 LUT"
@@ -4780,17 +4624,17 @@ phone.import:
   ja: "LUT を読み込む"
   ko: "LUT 가져오기"
 phone.recipe_sub:
-  en: "A recipe for %{line} · Local"
-  zh-Hans: "%{line} 的配方 · 在本地"
-  zh-Hant: "%{line} 的配方 · 在本機"
-  ja: "%{line} 用のレシピ · ローカルに保存"
-  ko: "%{line}용 레시피 · 로컬에 있음"
+  en: "Recipe for %{line} · Local"
+  zh-Hans: "%{line} 的配方 · 本地"
+  zh-Hant: "%{line} 的配方 · 本機"
+  ja: "%{line} 用のレシピ · ローカル"
+  ko: "%{line}용 레시피 · 로컬"
 phone.look_sub:
   en: "Imported Film Look · Local"
-  zh-Hans: "导入的胶片风格 · 在本地"
-  zh-Hant: "匯入的底片風格 · 在本機"
-  ja: "読み込んだフィルムルック · ローカルに保存"
-  ko: "가져온 필름 룩 · 로컬에 있음"
+  zh-Hans: "导入的胶片风格 · 本地"
+  zh-Hant: "匯入的底片風格 · 本機"
+  ja: "読み込んだフィルムルック · ローカル"
+  ko: "가져온 필름 룩 · 로컬"
 phone.newer_item:
   en: "Saved by a newer GRKit. Update the app to use it."
   zh-Hans: "由更新版本的 GRKit 保存，请更新 App 后使用。"
@@ -4840,44 +4684,62 @@ phone.save_and_delete:
   ja: "ローカルに保存して削除"
   ko: "로컬에 저장 후 삭제"
 phone.name_invalid:
-  en: "Use up to 16 letters, digits, and symbols, as the camera takes"
-  zh-Hans: "名称请用最多 16 个英文字母、数字或符号，和相机一样"
-  zh-Hant: "名稱請用最多 16 個英文字母、數字或符號，和相機一樣"
-  ja: "カメラと同じく、英数字と記号で 16 文字までにしてください"
-  ko: "카메라처럼 영문, 숫자, 기호로 16자 이내로 입력하세요"
+  en: "Use up to 16 letters, digits, or symbols"
+  zh-Hans: "最多 16 个英文字母、数字或符号"
+  zh-Hant: "最多 16 個英文字母、數字或符號"
+  ja: "英数字・記号で 16 文字まで"
+  ko: "영문, 숫자, 기호 16자 이내"
 phone.recipe_name_note:
-  en: "Up to 16 letters, digits, and symbols, as the camera takes."
-  zh-Hans: "最多 16 个英文字母、数字或符号，和相机一样。"
-  zh-Hant: "最多 16 個英文字母、數字或符號，和相機一樣。"
-  ja: "カメラと同じく、英数字と記号で 16 文字まで。"
-  ko: "카메라처럼 영문, 숫자, 기호로 16자까지."
+  en: "Up to 16 letters, digits, or symbols."
+  zh-Hans: "最多 16 个英文字母、数字或符号。"
+  zh-Hant: "最多 16 個英文字母、數字或符號。"
+  ja: "英数字・記号で 16 文字まで。"
+  ko: "영문, 숫자, 기호 16자 이내."
 phone.part_camera:
   en: "Camera"
   zh-Hans: "相机"
   zh-Hant: "相機"
   ja: "カメラ"
   ko: "카메라"
-phone.part_phone:
-  en: "Local"
-  zh-Hans: "本地"
-  zh-Hant: "本機"
-  ja: "ローカル"
-  ko: "로컬"
 phone.looks_none:
   en: "Open a Film Look on the camera and tap Save Locally, or open a share link."
   zh-Hans: "打开相机上的胶片风格点「存到本地」，或打开分享链接。"
-  zh-Hant: "開啟相機上的底片風格點「存到本機」，或開啟分享連結。"
+  zh-Hant: "開啟相機上的底片風格並點一下「存到本機」，或開啟分享連結。"
   ja: "カメラのフィルムルックを開いて「ローカルに保存」をタップするか、共有リンクを開いてください。"
-  ko: "카메라의 필름 룩을 열고 ‘로컬에 저장’을 누르거나 공유 링크를 여세요."
+  ko: "카메라의 필름 룩을 열고 ‘로컬에 저장’을 탭하거나 공유 링크를 여세요."
 phone.recipes_none:
-  en: "Open a recipe on the camera and tap Save to Phone, or open a share link."
+  en: "Open a recipe on the camera and tap Save Locally, or open a share link."
   zh-Hans: "打开相机上的配方点「存到本地」，或打开分享链接。"
-  zh-Hant: "開啟相機上的配方點「存到本機」，或開啟分享連結。"
+  zh-Hant: "開啟相機上的配方並點一下「存到本機」，或開啟分享連結。"
   ja: "カメラのレシピを開いて「ローカルに保存」をタップするか、共有リンクを開いてください。"
-  ko: "카메라의 레시피를 열고 ‘로컬에 저장’을 누르거나 공유 링크를 여세요."
+  ko: "카메라의 레시피를 열고 ‘로컬에 저장’을 탭하거나 공유 링크를 여세요."
 looks.move_active_body:
-  en: "It’s in use. Moved off, the camera switches to Off."
-  zh-Hans: "它正在使用中，移出后相机会切换为关闭。"
-  zh-Hant: "它正在使用中，移出後相機會切換為關閉。"
-  ja: "使用中です。カメラから外すと、カメラはオフに切り替わります。"
-  ko: "사용 중입니다. 카메라에서 빼면 카메라는 꺼짐으로 전환됩니다."
+  en: "It’s in use. The camera’s Film Look changes to Off."
+  zh-Hans: "它正在使用中，相机的胶片风格会变为关闭。"
+  zh-Hant: "它正在使用中，相機的底片風格會變為關閉。"
+  ja: "使用中です。カメラのフィルムルックはオフになります。"
+  ko: "사용 중입니다. 카메라의 필름 룩이 꺼짐으로 바뀝니다."
+looks.error.offline_title:
+  en: "Can’t Download Film Look"
+  zh-Hans: "无法下载胶片风格"
+  zh-Hant: "無法下載底片風格"
+  ja: "フィルムルックをダウンロードできません"
+  ko: "필름 룩을 다운로드할 수 없음"
+looks.error.too_large_body:
+  en: "This Film Look is too large for the camera."
+  zh-Hans: "这个胶片风格太大，相机放不下。"
+  zh-Hant: "這個底片風格太大，相機放不下。"
+  ja: "このフィルムルックはカメラに入れるには大きすぎます。"
+  ko: "이 필름 룩은 카메라에 넣기에 너무 큽니다."
+looks.error.import_offline_body:
+  en: "Connect to the internet once to import files."
+  zh-Hans: "需要联网一次才能导入文件。"
+  zh-Hant: "需要連上網際網路一次才能匯入檔案。"
+  ja: "ファイルを読み込むには、一度インターネット接続が必要です。"
+  ko: "파일을 가져오려면 인터넷에 한 번 연결하세요."
+looks.used_by_note_recipe:
+  en: "Put its Film Look back on the camera to apply this recipe."
+  zh-Hans: "把胶片风格放回相机后，这个配方才能应用。"
+  zh-Hant: "把底片風格放回相機後，這個配方才能套用。"
+  ja: "フィルムルックをカメラに戻すと、このレシピを適用できます。"
+  ko: "필름 룩을 카메라에 다시 넣으면 이 레시피를 적용할 수 있습니다."

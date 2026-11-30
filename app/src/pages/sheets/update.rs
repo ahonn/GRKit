@@ -32,13 +32,12 @@ pub(super) fn update_sheet(
         // The version that this update sends, or that waits on the camera.
         .or_else(|| app.pending_version())
         .unwrap_or_default();
-    let model = format!("RICOH {}", app.model_name());
-    let (title, subtitle) = update_copy(&phase, error.as_ref(), installed.as_deref(), &model);
+    let (title, subtitle) = update_copy(app, &phase, error.as_ref(), installed.as_deref());
     let titles = [
         tr("update.step_download", &[]),
         tr("update.step_send", &[]),
         tr("update.step_confirm", &[]),
-        tr("update.step_restart", &[]),
+        tr("restart.run", &[]),
     ];
     let failed = error.is_some();
     let done = installed.is_some();
@@ -90,13 +89,13 @@ pub(super) fn update_sheet(
 
 /// The title and the line under it for the update sheet.
 fn update_copy(
+    app: AppState,
     phase: &UpdatePhase,
     error: Option<&UpdateError>,
     installed: Option<&str>,
-    model: &str,
 ) -> (String, String) {
     if let Some(error) = error {
-        return update_error_copy(error);
+        return update_error_copy(app, error);
     }
     if let Some(version) = installed {
         return (
@@ -113,24 +112,27 @@ fn update_copy(
         UpdatePhase::Restarting { .. } => {
             (key("restart.running_title"), key("restart.running_body"))
         }
-        UpdatePhase::ManualRestart { .. } => (key("restart.title"), key("restart.manual_body")),
-        _ => (
-            tr("update.title", &[("model", model)]),
-            key("update.keep_on"),
+        UpdatePhase::ManualRestart { .. } => (
+            key("restart.title"),
+            tr(
+                "restart.manual_connect_body",
+                &[("connect", &key("update.reconnect"))],
+            ),
         ),
+        _ => (key("update.title"), key("update.keep_on")),
     }
 }
 
-pub(crate) fn update_error_copy(error: &UpdateError) -> (String, String) {
+pub(crate) fn update_error_copy(app: AppState, error: &UpdateError) -> (String, String) {
     match error {
         UpdateError::Service(message) => (tr("error.service_title", &[]), message.clone()),
         UpdateError::Download(_) => (
             tr("error.download_title", &[]),
-            tr("update.download_body", &[]),
+            tr("error.cellular_body", &[]),
         ),
         UpdateError::ModuleNotKept(id) => (
             tr("error.module_title", &[]),
-            tr("error.module_body", &[("module", id)]),
+            tr("error.module_body", &[("module", &app.module_title(id))]),
         ),
         UpdateError::PackageInvalid => (
             tr("error.package_title", &[]),
@@ -147,7 +149,10 @@ pub(crate) fn update_error_copy(error: &UpdateError) -> (String, String) {
             tr("error.refused_title", &[]),
             tr("error.refused_body", &[]),
         ),
-        UpdateError::ConnectionLost => (tr("error.lost_title", &[]), tr("error.lost_body", &[])),
+        UpdateError::ConnectionLost => (
+            tr("service.error.lost_title", &[]),
+            tr("error.lost_body", &[]),
+        ),
         UpdateError::NotInstalled { version } => (
             tr("error.not_installed_title", &[]),
             tr("error.not_installed_body", &[("version", version)]),
@@ -315,7 +320,7 @@ fn update_buttons(
             buttons
                 .child(match primary {
                     Some(action) => sheet_primary_button(tr(key, &[]), action).into_element(),
-                    None => sheet_primary_button(tr("update.ok", &[]), move || app.dismiss_error())
+                    None => sheet_primary_button(tr("looks.ok", &[]), move || app.dismiss_error())
                         .into_element(),
                 })
                 .child(app.has_pending_update().then(|| {

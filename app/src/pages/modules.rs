@@ -80,7 +80,7 @@ fn on_camera(app: AppState, editing: bool) -> AnyElement {
     if online && let Some(block) = app.modules_block() {
         return match block {
             // The camera's GRKit takes a newer one over Wi-Fi: the way to
-            // it is Software Update.
+            // it is Updates.
             ModulesBlock::Unsupported => {
                 empty_state(glyph::DOWNLOAD, tr("modules.unsupported_title", &[]))
                     .body(tr("modules.unsupported_body", &[]))
@@ -119,9 +119,7 @@ fn on_camera(app: AppState, editing: bool) -> AnyElement {
         return rows;
     };
     if rows.is_empty() {
-        return empty_state(glyph::SLIDERS, tr("modules.empty_title", &[]))
-            .body(tr("modules.empty_body", &[]))
-            .into_element();
+        return empty_state(glyph::SLIDERS, tr("modules.empty_title", &[])).into_element();
     }
     let notice = dynamic(move || {
         app.modules_error().map(|_| {
@@ -160,7 +158,7 @@ fn state_notice(app: AppState) -> Option<AnyElement> {
 }
 
 /// The module changes that wait for the next update. The update itself is
-/// on the camera tab's Software Update row: one way in.
+/// on the camera tab's Updates row: one way in.
 fn draft_notice(app: AppState) -> Option<AnyElement> {
     let draft = app.module_draft();
     if draft.is_empty() {
@@ -470,7 +468,7 @@ fn place_menu(app: AppState, id: String, title: String, place: ModulePlace, full
 
 fn place_label(row: &ModuleRow) -> String {
     match row.state.place {
-        ModulePlace::Toolbar => tr("modules.place_toolbar", &[]),
+        ModulePlace::Toolbar => tr("modules.adj", &[]),
         ModulePlace::Hidden => tr("modules.place_hidden", &[]),
         ModulePlace::Root => String::new(),
     }

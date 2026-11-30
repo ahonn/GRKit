@@ -82,7 +82,7 @@ pub(super) fn nearby(app: AppState) -> impl IntoElement {
     // A prompt that appeared unasked is declined with Not Now (or a swipe).
     connection_shell(
         tr("cam.prompt_title", &[("model", &name)]),
-        Some(tr("cam.prompt_body", &[])),
+        None,
         true,
         move || app.dismiss_nearby(),
         view()
@@ -349,7 +349,7 @@ pub(super) fn connecting(app: AppState, step: ConnectStep) -> impl IntoElement {
                     }))
                     .child(connection_step(&t2, Some(&s2), state(2), true, changed(2))),
             )
-            .child(secondary_button(tr("connecting.cancel", &[]), move || {
+            .child(secondary_button(tr("cam.cancel", &[]), move || {
                 app.cancel_connect()
             })),
     )
@@ -358,7 +358,7 @@ pub(super) fn connecting(app: AppState, step: ConnectStep) -> impl IntoElement {
 pub(super) fn connect_error_sheet(app: AppState, error: LinkError) -> impl IntoElement {
     use crate::domain::ErrorAction;
     let title = link_error_title(&error);
-    let body = link_error_body(&error);
+    let body = link_error_body(&error, app.selected_model());
     let action = error.copy().2;
     let model = app.selected_model().unwrap_or(CameraModel::Gr3);
     let retry = matches!(
@@ -374,6 +374,9 @@ pub(super) fn connect_error_sheet(app: AppState, error: LinkError) -> impl IntoE
     let open_settings = move || app.open_app_settings();
     let no_grkit = error == LinkError::NeedsGrkit;
     let app_old = error == LinkError::AppTooOld;
+    // After a Wi-Fi switch the primary button already retries, so Detect
+    // would repeat it.
+    let detect = !no_grkit && !app_old && action != ErrorAction::RetryAfterSwitch;
     // The steps, dimmed and cut at the one that failed.
     let steps = error.failed_step().map(|failed| {
         let copy = step_copy(app, model);
@@ -453,7 +456,7 @@ pub(super) fn connect_error_sheet(app: AppState, error: LinkError) -> impl IntoE
                             secondary_button(tr("conn.open_settings", &[]), open_settings)
                         }),
                     )
-                    .child((!no_grkit && !app_old).then(|| {
+                    .child(detect.then(|| {
                         secondary_button(tr("cam.detect", &[]), move || {
                             app.dismiss_connect_error();
                             app.detect_now();

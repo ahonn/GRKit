@@ -7,6 +7,7 @@ use crate::domain::{
     JournalState, PackageResponse, PropsResponse, SoftwareRequestSummary, UpdateError,
     UpdateResource, UpdateSnapshot, service::ProblemCode, stage_error, waits,
 };
+use crate::strings::tr;
 use grkit_protocol::routes;
 use std::time::Duration;
 
@@ -19,9 +20,9 @@ const CANCEL: ServiceClient = ServiceClient::new(Duration::from_secs(15));
 async fn read<T: serde::de::DeserializeOwned>(path: &str) -> Result<T, UpdateError> {
     match READ.get(path).await {
         Ok(response) => Ok(decode(&response)?),
-        Err(error) if error.status() == Some(503) => Err(UpdateError::Service(
-            "The card is not ready. Try again.".into(),
-        )),
+        Err(error) if error.status() == Some(503) => {
+            Err(UpdateError::Service(tr("error.card_ready_body", &[])))
+        }
         Err(error) => Err(error.into()),
     }
 }
@@ -119,9 +120,7 @@ pub async fn cancel(boot_id: &str) -> Result<(), UpdateError> {
         Err(error) => return Err(error.into()),
     }
     if snapshot().await?.state != JournalState::None {
-        return Err(UpdateError::Service(
-            "The camera still has a pending update.".into(),
-        ));
+        return Err(UpdateError::Service(tr("service.error.pending_body", &[])));
     }
     Ok(())
 }

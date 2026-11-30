@@ -498,7 +498,7 @@ pub fn crop_page(app: AppState, on_dismiss: impl Fn() + Clone + 'static) -> impl
                 .child(dynamic(move || {
                     let done = done.clone();
                     crate::ui::button(
-                        tr("looks.send", &[]),
+                        tr("looks.move_to_camera", &[]),
                         crate::ui::ButtonKind::Primary,
                         crate::ui::ButtonSize::Large,
                         move || app.save_shutdown_picture(true, done.clone()),

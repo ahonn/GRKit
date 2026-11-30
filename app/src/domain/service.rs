@@ -82,7 +82,7 @@ impl ServiceError {
         };
         match problem.code {
             ProblemCode::CameraBusy => ("service.error.camera_title", "service.error.camera_body"),
-            ProblemCode::RuntimeBusy => ("service.error.busy_title", "service.error.busy_body"),
+            ProblemCode::RuntimeBusy => ("service.error.camera_title", "service.error.busy_body"),
             ProblemCode::RuntimeLate => ("service.error.late_title", "service.error.late_body"),
             ProblemCode::ContextChanged
             | ProblemCode::RuntimeChanged

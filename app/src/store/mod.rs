@@ -49,7 +49,8 @@ use nsh_core::prelude::*;
 use crate::camera_api::CameraApi;
 use crate::domain::auto_connect::AutoTrigger;
 use crate::domain::{
-    CameraStatus, ConnectStep, LinkError, PackageInfo, PeripheralId, RememberedCamera, UpdateError,
+    CameraModel, CameraStatus, ConnectStep, LinkError, PackageInfo, PeripheralId, RememberedCamera,
+    UpdateError,
 };
 use crate::link::CameraLink;
 use crate::records::PhoneRecords;
@@ -87,7 +88,7 @@ pub enum Tab {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Route {
     SoftwareUpdate,
-    /// The notes of earlier GRKit versions, from Software Update.
+    /// The notes of earlier GRKit versions, from Updates.
     ReleaseHistory,
     /// One Look on the camera, by ID.
     LookDetail(String),
@@ -543,10 +544,24 @@ pub fn link_error_title(error: &LinkError) -> String {
     crate::strings::tr(error.copy().0, &[])
 }
 
-pub fn link_error_body(error: &LinkError) -> String {
+/// The pairing bodies name the menu path of `model`, or the path that all
+/// models share when the model is not known.
+pub fn link_error_body(error: &LinkError, model: Option<CameraModel>) -> String {
     use crate::strings::tr;
+    let body = error.copy().1;
     match error {
-        LinkError::Http(msg) => format!("{} {msg}", tr(error.copy().1, &[])),
-        _ => tr(error.copy().1, &[]),
+        // The diagnostic is for the log, not the person.
+        LinkError::Http(msg) => {
+            log::warn!("Camera HTTP failed: {msg}");
+            tr(body, &[])
+        }
+        LinkError::BleAuthentication
+        | LinkError::PairingFailed
+        | LinkError::NotPaired
+        | LinkError::BleDisconnected => {
+            let path = model.map_or("cam.path_common", CameraModel::pairing_path_key);
+            tr(body, &[("path", &tr(path, &[]))])
+        }
+        _ => tr(body, &[]),
     }
 }

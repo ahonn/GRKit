@@ -420,6 +420,12 @@ pub enum LookError {
     CoverNotSaved,
     /// The file is not a LUT or preset the phone can convert.
     ImportFailed(String),
+    /// The import needs the online catalog, which the phone cannot reach.
+    ImportOffline,
+    /// The phone cannot reach the online catalog.
+    Offline,
+    /// The camera sent a Film Look file larger than any Film Look can be.
+    TooLarge,
     Service(String),
 }
 
@@ -432,7 +438,7 @@ impl LookError {
             LookError::CameraBusy => ("looks.error.camera_title", "looks.error.camera_body"),
             LookError::RestartRequired => ("looks.error.restart_title", "looks.error.restart_body"),
             LookError::LookOff => ("looks.error.off_title", "looks.error.off_body"),
-            LookError::InUse => ("looks.error.in_use_title", "looks.error.in_use_body"),
+            LookError::InUse => ("looks.error.in_use_title", "looks.cannot_delete_body"),
             LookError::ActiveLook => ("looks.error.active_title", "looks.error.active_body"),
             LookError::OfficialReadOnly => {
                 ("looks.error.official_title", "looks.error.official_body")
@@ -450,6 +456,12 @@ impl LookError {
             LookError::CoverLibrary => ("looks.error.cover_title", "looks.error.cover_list_body"),
             LookError::CoverNotSaved => ("looks.error.cover_title", "looks.error.cover_saved_body"),
             LookError::ImportFailed(_) => ("looks.error.import_title", "looks.error.import_body"),
+            LookError::ImportOffline => (
+                "looks.error.import_title",
+                "looks.error.import_offline_body",
+            ),
+            LookError::Offline => ("looks.error.offline_title", "looks.catalog_offline"),
+            LookError::TooLarge => ("looks.error.service_title", "looks.error.too_large_body"),
             LookError::Service(_) => ("looks.error.service_title", "looks.error.service_body"),
         }
     }

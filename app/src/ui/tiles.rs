@@ -149,7 +149,7 @@ pub fn icon_tile(glyph: &str, size: f32, tone: TileTone) -> AnyElement {
 
 /// The tile of a module, `size` points square: the glyph of its pixel icon
 /// from the camera (`domain::images::pixel_icon_svg`), else the initial of
-/// its title, on the dark tile of [`TileTone::Camera`] (Software Update's).
+/// its title, on the dark tile of [`TileTone::Camera`] (the Updates row's).
 pub fn module_icon_tile(icon: Option<&str>, initial: &str, size: f32, faded: bool) -> AnyElement {
     let tile = tile(size, TileTone::Camera)
         .overflow_hidden()

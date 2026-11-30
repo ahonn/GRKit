@@ -1,7 +1,7 @@
 //! Wire state and persisted intent for an update. A missing journal is not proof of success.
 use super::{
     PeripheralId, UpdateError, UpdateKind,
-    service::{ProblemCode, ServiceError, problem_detail},
+    service::{Problem, ProblemCode, ServiceError},
 };
 pub use grkit_protocol::update::{
     JournalState, RequestStatus, SoftwareRequestSummary, UpdateResource,
@@ -86,14 +86,15 @@ impl From<ServiceError> for UpdateError {
     fn from(error: ServiceError) -> Self {
         match error {
             ServiceError::Transport(_) => UpdateError::ConnectionLost,
-            ServiceError::Problem(problem) => match (problem.code, problem.bytes_needed) {
-                (ProblemCode::CardFull, Some(bytes_needed)) => {
-                    UpdateError::CardFull { bytes_needed }
-                }
-                _ => UpdateError::Service(problem_detail(&problem)),
-            },
-            ServiceError::Decode(_) => {
-                UpdateError::Service("The camera returned an invalid response.".into())
+            ServiceError::Problem(Problem {
+                code: ProblemCode::CardFull,
+                bytes_needed: Some(bytes_needed),
+                ..
+            }) => UpdateError::CardFull { bytes_needed },
+            // The body says what to do; the detail is for the log only.
+            error => {
+                log::warn!("Update request failed: {error}");
+                UpdateError::Service(crate::strings::tr(error.keys().1, &[]))
             }
         }
     }
@@ -172,13 +173,33 @@ mod tests {
             )),
             UpdateError::CardFull { bytes_needed: 1024 }
         );
-        assert_eq!(
-            stage_error(problem(
-                503,
-                serde_json::json!({"code": "camera_unavailable", "detail": "Busy"})
-            )),
-            UpdateError::Service("Busy".into())
-        );
+    }
+
+    /// The body of a busy camera, which needs the app's text.
+    #[nsh_core::prelude::component]
+    fn BusyBody() -> impl nsh_core::prelude::IntoElement {
+        let error = stage_error(ServiceError::Problem(crate::domain::service::read_problem(
+            503,
+            br#"{"code":"camera_unavailable","detail":"Busy"}"#,
+        )));
+        let body = match error {
+            UpdateError::Service(body) => body,
+            other => format!("{other:?}"),
+        };
+        nsh_core::prelude::text(body)
+    }
+
+    #[test]
+    fn a_busy_camera_shows_the_localized_body_not_the_detail() {
+        use nsh_core::platform::{Locale, Os};
+        use nsh_engine::{EngineConfig, Root};
+        let mut config =
+            EngineConfig::new(Root::of::<BusyBody>().translations(crate::strings::translations()));
+        config.environment.os = Os::Web;
+        config.environment.locale = Locale::parse("en-US").unwrap();
+        let mut headless = nsh_testing::Headless::start(config).unwrap();
+        headless.first_render().unwrap();
+        assert!(headless.shows("The card or the camera is busy. Try again in a moment."));
     }
     #[test]
     fn an_intent_saved_with_a_request_id_still_loads() {

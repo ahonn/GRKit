@@ -58,19 +58,22 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
             }
             .unwrap_or_default()
             .to_string();
-            let body = match error {
-                LookError::Service(detail) => format!("{} {detail}", tr(body, &[])),
-                _ => tr(body, &[("max", &max)]),
-            };
-            (tr(title, &[]), body, tr("looks.ok", &[]))
+            // The body says what to do; the detail is for the log only.
+            if let LookError::Service(detail) = error {
+                log::warn!("Film Look change failed: {detail}");
+            }
+            (
+                tr(title, &[]),
+                tr(body, &[("max", &max)]),
+                tr("looks.ok", &[]),
+            )
         }
         Alert::Module(error) => {
             let (title, body) = error.keys();
-            let body = match error.detail() {
-                Some(detail) => format!("{} {detail}", tr(body, &[])),
-                None => tr(body, &[]),
-            };
-            (tr(title, &[]), body, tr("looks.ok", &[]))
+            if let Some(detail) = error.detail() {
+                log::warn!("Module change failed: {detail}");
+            }
+            (tr(title, &[]), tr(body, &[]), tr("looks.ok", &[]))
         }
         Alert::Recipe(error) => {
             let (title, body) = error.keys();
@@ -87,19 +90,25 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
                 RecipeError::Look(LookError::Service(detail)) => Some(detail.clone()),
                 _ => None,
             };
-            let body = match detail {
-                Some(detail) => format!("{} {detail}", tr(body, &[])),
-                None => tr(body, &[("max", &max)]),
-            };
-            (tr(title, &[]), body, tr("looks.ok", &[]))
+            if let Some(detail) = detail {
+                log::warn!("Recipe change failed: {detail}");
+            }
+            (
+                tr(title, &[]),
+                tr(body, &[("max", &max)]),
+                tr("looks.ok", &[]),
+            )
         }
         Alert::Setting(error) => {
             let (_, body) = error.keys();
-            let body = match error.detail() {
-                Some(detail) => format!("{} {detail}", tr(body, &[])),
-                None => tr(body, &[]),
-            };
-            (tr("grkit.save_failed", &[]), body, tr("looks.ok", &[]))
+            if let Some(detail) = error.detail() {
+                log::warn!("Setting change failed: {detail}");
+            }
+            (
+                tr("grkit.save_failed", &[]),
+                tr(body, &[]),
+                tr("looks.ok", &[]),
+            )
         }
         Alert::Share(error) => {
             let (title, body) = error.keys();
@@ -108,7 +117,7 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
         Alert::ShareRights => (
             tr("share.rights_title", &[]),
             tr("share.rights_body", &[]),
-            tr("share.rights_confirm", &[]),
+            tr("share.button", &[]),
         ),
         // The pages offer Connect Camera, not the update's Reconnect.
         Alert::ManualRestart => (
@@ -117,7 +126,7 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
                 "restart.manual_connect_body",
                 &[("connect", &tr("looks.connect", &[]))],
             ),
-            tr("update.ok", &[]),
+            tr("looks.ok", &[]),
         ),
     }
 }
@@ -130,7 +139,7 @@ fn show_notice(app: AppState, toasts: crate::ui::Toasts, notice: Notice) {
         Notice::LookApplied { name } => tr("looks.applied", &[("name", name)]),
         Notice::RecipeApplied { name, skipped } => {
             let message = if skipped.is_empty() {
-                tr("recipes.applied", &[("name", name)])
+                tr("looks.applied", &[("name", name)])
             } else {
                 tr(
                     "recipes.applied_partial",
@@ -206,13 +215,12 @@ pub fn ask_cancel_update(app: AppState) {
     if app.update_cancelling() {
         return;
     }
-    let step = crate::domain::update_step(&app.flow_phase());
     spawn(async move {
         let answer = alert_dialog()
             .title(tr("update.cancel_title", &[]))
-            .description(tr(crate::domain::cancel_body_key(step), &[]))
+            .description(tr("update.cancel_body", &[]))
             .cancel("keep", tr("update.cancel_keep", &[]))
-            .destructive("cancel", tr("update.cancel_confirm", &[]))
+            .destructive("cancel", tr("update.cancel", &[]))
             .show()
             .await;
         if answer.ok().and_then(|a| a.action).as_deref() == Some("cancel") {

@@ -49,7 +49,7 @@ impl LookGroup {
             LookGroup::Slide => "looks.group.slide",
             LookGroup::Cinema => "looks.group.cinema",
             LookGroup::Instant => "looks.group.instant",
-            LookGroup::Mono => "looks.group.mono",
+            LookGroup::Mono => "looks.filter.mono",
         }
     }
 

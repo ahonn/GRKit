@@ -95,7 +95,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // L7 — the Add page, one Look being added.
     DemoScreen {
         id: "L7",
-        key_text: "Import a File",
+        key_text: "Import File",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -181,7 +181,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // L13 — the cover editor of an official Look.
     DemoScreen {
         id: "L13",
-        key_text: "Film name",
+        key_text: "Film Name",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -193,7 +193,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // L14 — changes wait for a restart of the camera.
     DemoScreen {
         id: "L14",
-        key_text: "1 change applies after a restart",
+        key_text: "1 Change Applies After Restart",
         alert: false,
         seed: |seed| {
             let demo = seed.demo;
@@ -242,7 +242,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // L19 — the connection was lost during a change.
     DemoScreen {
         id: "L19",
-        key_text: "Disconnected. This change wasn’t saved.",
+        key_text: "Disconnected, so the change wasn’t saved",
         alert: false,
         seed: |seed| {
             let app = seed.app;

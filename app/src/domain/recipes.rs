@@ -289,9 +289,6 @@ impl RecipeError {
 
     pub fn keys(&self) -> (&'static str, &'static str) {
         match self {
-            RecipeError::Service(error) if error.code() == Some(ProblemCode::CameraBusy) => {
-                ("recipes.error.busy_title", "recipes.error.busy_body")
-            }
             RecipeError::Service(error) => error.keys(),
             RecipeError::Look(error) => error.keys(),
             RecipeError::InvalidName => ("looks.error.name_title", "looks.error.name_body"),
@@ -439,6 +436,6 @@ mod tests {
         };
         assert_eq!(error(409, r#"{"code":"menu_full"}"#), RecipeError::MenuFull);
         let busy = error(503, r#"{"code":"camera_busy"}"#);
-        assert_eq!(busy.keys().0, "recipes.error.busy_title");
+        assert_eq!(busy.keys().0, "service.error.camera_title");
     }
 }

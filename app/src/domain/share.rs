@@ -84,6 +84,8 @@ pub enum ShareError {
     NeedsUpdate,
     /// The clipboard holds no share link.
     NoLink,
+    /// The camera did not send the file of the Film Look to share.
+    LookUnreadable,
     Service(String),
 }
 
@@ -91,7 +93,7 @@ impl ShareError {
     /// String keys of the title and body (`strings.rs`).
     pub fn keys(&self) -> (&'static str, &'static str) {
         match self {
-            ShareError::Offline => ("share.error.offline_title", "share.error.offline_body"),
+            ShareError::Offline => ("share.error.offline_title", "error.cellular_body"),
             ShareError::Busy => ("share.error.busy_title", "share.error.busy_body"),
             ShareError::Unavailable => (
                 "share.error.unavailable_title",
@@ -101,6 +103,10 @@ impl ShareError {
             ShareError::Unreadable => ("share.error.invalid_title", "share.error.invalid_body"),
             ShareError::NeedsUpdate => ("share.error.update_title", "share.error.update_body"),
             ShareError::NoLink => ("share.error.no_link_title", "share.error.no_link_body"),
+            ShareError::LookUnreadable => (
+                "share.error.look_unreadable_title",
+                "service.error.lost_body",
+            ),
             ShareError::Service(_) => (
                 "share.error.unavailable_title",
                 "share.error.unavailable_body",

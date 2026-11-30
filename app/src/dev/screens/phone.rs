@@ -14,7 +14,7 @@ use crate::store::{Route, Tab};
 const SAVED: u64 = 1_795_910_400;
 
 pub(super) const SCREENS: &[DemoScreen] = &[
-    // PL11 — Film Looks without a camera: the phone's Looks only.
+    // PL11 — Film Looks without a camera: the phone's Film Looks only.
     DemoScreen {
         id: "PL11",
         key_text: "Local",

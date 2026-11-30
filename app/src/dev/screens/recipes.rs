@@ -16,7 +16,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // R2 — Recipe on a Film Look.
     DemoScreen {
         id: "R2",
-        key_text: "Change Settings on the Camera",
+        key_text: "Save Changes as a New Recipe",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -156,7 +156,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // R12 — a recipe whose Film Look is on the card only.
     DemoScreen {
         id: "R12",
-        key_text: "Put it back on the camera to apply this recipe.",
+        key_text: "Put its Film Look back on the camera to apply this recipe.",
         alert: false,
         seed: |seed| {
             let app = seed.app;

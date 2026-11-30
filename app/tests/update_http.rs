@@ -309,15 +309,16 @@ fn an_update_whose_answer_was_lost_is_found_on_the_camera_and_completes() {
     let environment = TestEnvironment::new();
     let (mut app, camera, network) = start_phone_after_a_lost_answer(&environment);
     // The update found on the camera shows first on the camera tab's
-    // Software Update row.
-    let to_confirm = "GRKit 1.8.0 to Confirm";
+    // Updates row.
+    let to_confirm = "GRKit 1.8.0 Waiting to Confirm";
     app.wait_for_within(to_confirm, WAIT).unwrap();
     app.press(to_confirm).unwrap();
     // The update sheet opens at its step: what to do on the camera.
     app.wait_for_within("Choose MOD, then Update 1.8.0", WAIT)
         .unwrap();
     camera.lock().unwrap().journal = "confirmed";
-    app.wait_for_within("GRKit 1.8.0 to Install", WAIT).unwrap();
+    app.wait_for_within("GRKit 1.8.0 Ready to Install", WAIT)
+        .unwrap();
     {
         let mut camera = camera.lock().unwrap();
         camera.journal = "none";
@@ -344,11 +345,12 @@ fn a_confirmed_update_that_leaves_the_version_says_it_did_not_install() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let environment = TestEnvironment::new();
     let (mut app, camera, _) = start_phone_after_a_lost_answer(&environment);
-    let to_confirm = "GRKit 1.8.0 to Confirm";
+    let to_confirm = "GRKit 1.8.0 Waiting to Confirm";
     app.wait_for_within(to_confirm, WAIT).unwrap();
     app.press(to_confirm).unwrap();
     camera.lock().unwrap().journal = "confirmed";
-    app.wait_for_within("GRKit 1.8.0 to Install", WAIT).unwrap();
+    app.wait_for_within("GRKit 1.8.0 Ready to Install", WAIT)
+        .unwrap();
     // The journal ends at the version the camera had.
     {
         let mut camera = camera.lock().unwrap();
@@ -358,7 +360,7 @@ fn a_confirmed_update_that_leaves_the_version_says_it_did_not_install() {
     app.wait_for_within("The Update Didn’t Install", WAIT)
         .unwrap();
     app.wait_for_within(
-        "The camera restarted on GRKit 1.7.0. Try the update again.",
+        "The camera still runs GRKit 1.7.0. Try the update again.",
         WAIT,
     )
     .unwrap();
@@ -370,8 +372,8 @@ fn cancelling_an_update_posts_cancel_and_verifies_the_camera_journal() {
     let environment = TestEnvironment::new();
     let (mut app, camera, network) = start_phone_after_a_lost_answer(&environment);
     // The update found on the camera shows first on the camera tab's
-    // Software Update row.
-    let to_confirm = "GRKit 1.8.0 to Confirm";
+    // Updates row.
+    let to_confirm = "GRKit 1.8.0 Waiting to Confirm";
     app.wait_for_within(to_confirm, WAIT).unwrap();
     app.press(to_confirm).unwrap();
     app.wait_for_within("Choose Execute", WAIT).unwrap();
@@ -379,7 +381,8 @@ fn cancelling_an_update_posts_cancel_and_verifies_the_camera_journal() {
     app.press("role:button[Cancel Update]").unwrap();
     app.wait_for_gone("Choose Execute", WAIT).unwrap();
     // The camera tab no longer offers the cancelled update.
-    app.wait_for_gone("GRKit 1.8.0 to Confirm", WAIT).unwrap();
+    app.wait_for_gone("GRKit 1.8.0 Waiting to Confirm", WAIT)
+        .unwrap();
     let requests = network.requests();
     let cancellation = requests
         .iter()
@@ -402,7 +405,7 @@ fn automatic_connection_starts_with_a_local_placeholder() {
     let (mut app, _, _) =
         start_phone_with_delay(&environment, camera(), Duration::from_millis(300));
     // The connected page's layout, with nothing read yet.
-    app.wait_for("label:Software Update, Reading…").unwrap();
+    app.wait_for("label:Updates, Reading…").unwrap();
     app.wait_for_gone("Add Your Camera", WAIT).unwrap();
     app.wait_for_gone("Connecting to RICOH GR III", WAIT)
         .unwrap();
@@ -422,7 +425,7 @@ fn a_check_that_a_reconnect_overtakes_runs_again() {
     app.wait_for_within("label:More", WAIT).unwrap();
     app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
     app.press("label:More").unwrap();
-    app.wait_for_gone("label:/^Software Update/", WAIT).unwrap();
+    app.wait_for_gone("label:/^Updates/", WAIT).unwrap();
     // The saved camera's Connect; the Connect tab comes after it.
     app.press("role:button[Connect] >> nth=0").unwrap();
     app.wait_for_within("label:More", WAIT).unwrap();
@@ -435,7 +438,7 @@ fn a_check_that_a_reconnect_overtakes_runs_again() {
     assert_eq!(index_reads(&network), 2);
     // A failed check does not make the camera tab say it is up to date.
     app.wait_for_gone("GRKit is up to date", WAIT).unwrap();
-    app.press("label:/^Software Update/").unwrap();
+    app.press("label:/^Updates/").unwrap();
     // The page ends in a state with a way forward, not in a spinner.
     app.wait_for_within("Couldn’t check for updates", WAIT)
         .unwrap();

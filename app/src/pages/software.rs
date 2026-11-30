@@ -1,4 +1,4 @@
-//! Software Update page (push): the GRKit on the camera, the version the
+//! Updates page (push): the GRKit on the camera, the version the
 //! phone can install, or why it cannot.
 
 use nsh_core::prelude::*;
@@ -90,7 +90,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
             spinner: checking,
             pill: Some(update_button()),
             caption: failed.then(|| tr("software.check_failed", &[])),
-            link: failed.then(|| link_button(tr("software.retry", &[]), false, Box::new(refresh))),
+            link: failed.then(|| link_button(tr("error.try_again", &[]), false, Box::new(refresh))),
             ..card(version, model.clone())
         },
         // The release is the installed version: a change of the modules
@@ -108,7 +108,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
             )
         },
         ReleaseState::UpToDate => VersionCard {
-            caption: failed.then(|| tr("update.download_body", &[])),
+            caption: failed.then(|| tr("error.cellular_body", &[])),
             // Check for Updates, or Try Again after a failed check, as a
             // button across the page under the card: at the row's end it
             // took half the card and pushed the version onto more lines. It
@@ -117,7 +117,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                 button(
                     tr(
                         if failed {
-                            "software.retry"
+                            "error.try_again"
                         } else {
                             "software.check"
                         },
@@ -147,14 +147,14 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
             ReleaseProblem::Network => VersionCard {
                 pill: Some(
                     button(
-                        tr("software.retry", &[]),
+                        tr("error.try_again", &[]),
                         ButtonKind::Primary,
                         ButtonSize::Medium,
                         refresh,
                     )
                     .into_element(),
                 ),
-                caption: Some(tr("update.download_body", &[])),
+                caption: Some(tr("error.cellular_body", &[])),
                 ..card(&installed, tr("software.check_failed", &[]))
             },
             ReleaseProblem::FirmwareTooOld { required } => VersionCard {
@@ -223,7 +223,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                             .gap_2()
                             .child(
                                 app.update_notice()
-                                    .map(|error| view().pb_4().child(error_notice(error))),
+                                    .map(|error| view().pb_4().child(error_notice(app, error))),
                             )
                             .child(update_card(
                                 card.version,
@@ -508,15 +508,15 @@ fn pending_card(app: AppState, pending: Pending) -> impl IntoElement {
         },
         &[("name", &update_name(app.pending_version()))],
     );
-    let subtitle = tr(
-        match pending {
-            Pending::Waiting => "cam.update_waiting_sub",
-            Pending::Ready => "cam.update_ready_sub",
-            Pending::Restarting => "restart.running_title",
-            Pending::Manual => "restart.manual_body",
-        },
-        &[],
-    );
+    let subtitle = match pending {
+        Pending::Waiting => tr("cam.update_waiting_sub", &[]),
+        Pending::Ready => tr("cam.update_ready_sub", &[]),
+        Pending::Restarting => tr("restart.running_title", &[]),
+        Pending::Manual => tr(
+            "restart.manual_connect_body",
+            &[("connect", &tr("update.reconnect", &[]))],
+        ),
+    };
     let restarting = pending == Pending::Restarting;
     let label = format!("{title}, {subtitle}");
     version_row(
@@ -531,7 +531,7 @@ fn pending_card(app: AppState, pending: Pending) -> impl IntoElement {
 }
 
 /// Why the last update stopped after its send.
-fn error_notice(error: crate::domain::UpdateError) -> impl IntoElement {
-    let (title, body) = super::sheets::update_error_copy(&error);
+fn error_notice(app: AppState, error: crate::domain::UpdateError) -> impl IntoElement {
+    let (title, body) = super::sheets::update_error_copy(app, &error);
     notice_card(title).subtitle(body)
 }

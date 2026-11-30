@@ -279,7 +279,7 @@ impl AppState {
         // A change under way is cut off; the session's end frees its slot.
         let cut = self.look_busy().is_some() || self.recipe_busy().is_some() || self.module_busy();
         self.session_event(SessionEvent::Ended);
-        // The phone's own restart for an update keeps Software Update, which
+        // The phone's own restart for an update keeps Updates, which
         // shows its steps; the person's own restart goes to the camera tab.
         let phone_restart = matches!(self.flow_phase(), UpdatePhase::Restarting { .. });
         if !phone_restart {
@@ -348,7 +348,7 @@ impl AppState {
         }
     }
 
-    /// Software Update reads the camera: without one, it and the pages above
+    /// Updates reads the camera: without one, it and the pages above
     /// it close. A sheet of an update under way stays over the camera tab.
     fn close_software_pages(self) {
         let page = Some(Route::SoftwareUpdate);

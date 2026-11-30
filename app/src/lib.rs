@@ -6,7 +6,7 @@
 //!   the `demo` feature)
 //! - `shell`: tab bar and navigation stacks
 //! - `pages`: the Camera, Looks, Recipes and Settings tabs, Modules,
-//!   Software Update, share links, sheets, alerts
+//!   Updates, share links, sheets, alerts
 //! - `ui`: shared phone chrome
 //! - `store`: app state
 //! - `camera_api`: the camera service, the release site and the phone's

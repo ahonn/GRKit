@@ -82,7 +82,7 @@ pub async fn content(id: &str, content_hash: &str) -> Result<Vec<u8>, LookError>
     }
     let bytes = CLIENT.get(&routes::look_content(id)).await?.body;
     if bytes.len() > GRF_LIMIT {
-        return Err(LookError::Service("The Look file is too large.".into()));
+        return Err(LookError::TooLarge);
     }
     let hash = packaging::sha256(&bytes);
     if hash != content_hash {

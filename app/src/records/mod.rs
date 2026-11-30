@@ -227,11 +227,7 @@ impl PhoneRecords {
         serde_json::to_vec(intent)
             .map_err(io::Error::other)
             .and_then(|bytes| self.store.write(INTENT, &bytes))
-            .map_err(|_| {
-                UpdateError::Service(
-                    "Could not save update recovery information. Try again.".into(),
-                )
-            })
+            .map_err(|_| UpdateError::Service(crate::strings::tr("error.phone_save_body", &[])))
     }
 
     pub fn clear_intent(&self) {

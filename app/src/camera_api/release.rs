@@ -249,7 +249,7 @@ async fn indexed_file(base: &str, index: &Index, path: &str) -> Result<Vec<u8>, 
 }
 
 /// Read and authenticate release metadata before offering an update. The
-/// error says what the Software Update page tells the person; the details
+/// error says what the Updates page tells the person; the details
 /// go to the log.
 /// A camera that did not name its firmware is treated as one older than
 /// every supported firmware.

@@ -62,7 +62,7 @@ cargo run -- --demo-screen C4
 | Ids | Screens |
 |-----|---------|
 | A1–A15 | Connect, camera tab, Settings, saved cameras |
-| B1–B5, C4, U1–U19 | Software Update and the update sheet |
+| B1–B5, C4, U1–U19 | Updates and the update sheet |
 | H1–H3 | Camera tab while it reads the camera |
 | L1–L7, L9–L15, L17–L33 | Film Looks |
 | R1–R14 | Recipes |
@@ -120,7 +120,7 @@ the app.
 - `src/store/` — tabs, sheets, the camera session (`session`) and the update flow
 - `src/dev/` — demo mode (debug builds and `--features demo`): `FakeCamera`, demo screens
 - `src/shell/` — tab bar and nav stacks
-- `src/pages/` — the Camera, Looks, Recipes and Settings tabs, Modules, Software Update, share links, sheets
+- `src/pages/` — the Camera, Film Looks, Recipes and Settings tabs, Modules, Updates, share links, sheets
 - `src/ui/` — shared chrome
 - `src/platform/` — Bluetooth, Wi-Fi and system bridges: iOS (objc2), Android (JNI to `android/src/`), desktop stubs
 - `locales/app.yml` — all UI text in the five languages; `android.<key>` replaces `<key>` on Android

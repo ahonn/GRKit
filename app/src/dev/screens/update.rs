@@ -10,7 +10,7 @@ use crate::domain::{
 use crate::store::{Route, Sheet, Tab};
 
 pub(super) const SCREENS: &[DemoScreen] = &[
-    // B1 — Software Update (update available).
+    // B1 — Updates (update available).
     DemoScreen {
         id: "B1",
         key_text: "What’s New",
@@ -33,7 +33,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             seed.connected_available();
             seed.sending(0.62);
             app.set_tab(Tab::Camera);
-            // The update sheet opens from Software Update.
+            // The update sheet opens from Updates.
             app.push(Route::SoftwareUpdate);
             app.set_sheet(Some(Sheet::Sending));
         },
@@ -48,7 +48,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             seed.connected_available();
             seed.waiting();
             app.set_tab(Tab::Camera);
-            // The update sheet opens from Software Update.
+            // The update sheet opens from Updates.
             app.push(Route::SoftwareUpdate);
             app.set_sheet(Some(Sheet::Confirm));
         },
@@ -63,7 +63,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             seed.connected_available();
             seed.restart();
             app.set_tab(Tab::Camera);
-            // The update sheet opens from Software Update.
+            // The update sheet opens from Updates.
             app.push(Route::SoftwareUpdate);
             app.set_sheet(Some(Sheet::Restart));
         },
@@ -81,7 +81,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
                 version: "1.7.0".into(),
             });
             app.set_tab(Tab::Camera);
-            // The update sheet opens from Software Update.
+            // The update sheet opens from Updates.
             app.push(Route::SoftwareUpdate);
             app.set_sheet(Some(Sheet::Installed {
                 version: "1.7.0".into(),
@@ -102,12 +102,12 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             };
             app.seed_update(UpdatePhase::Failed(error.clone()));
             app.set_tab(Tab::Camera);
-            // The update sheet opens from Software Update.
+            // The update sheet opens from Updates.
             app.push(Route::SoftwareUpdate);
             app.set_sheet(Some(Sheet::Error(error)));
         },
     },
-    // U1 — Software Update, up to date.
+    // U1 — Updates, up to date.
     DemoScreen {
         id: "U1",
         key_text: "What’s New in This Version",
@@ -120,21 +120,21 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.push(Route::SoftwareUpdate);
         },
     },
-    // U2 — Software Update, checking: a bar holds the line's place.
+    // U2 — Updates, checking: a bar holds the line's place.
     DemoScreen {
         id: "U2",
         key_text: "label:Reading…",
         alert: false,
         seed: |seed| seed.software_with(None, true),
     },
-    // U3 — Software Update, the check failed.
+    // U3 — Updates, the check failed.
     DemoScreen {
         id: "U3",
         key_text: "Couldn’t check for updates",
         alert: false,
         seed: |seed| seed.software_with(Some(ReleaseProblem::Network), false),
     },
-    // U4 — Software Update, the camera firmware is too old.
+    // U4 — Updates, the camera firmware is too old.
     DemoScreen {
         id: "U4",
         key_text: "Camera firmware needs an update",
@@ -154,14 +154,14 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             )
         },
     },
-    // U5 — Software Update, the firmware is newer than GRKit.
+    // U5 — Updates, the firmware is newer than GRKit.
     DemoScreen {
         id: "U5",
         key_text: "This firmware isn’t supported yet",
         alert: false,
         seed: |seed| seed.software_with(Some(ReleaseProblem::FirmwareTooNew), false),
     },
-    // U6 — Software Update, the app is too old.
+    // U6 — Updates, the app is too old.
     DemoScreen {
         id: "U6",
         key_text: "GRKit app needs an update",
@@ -181,7 +181,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
                 kind: UpdateKind::Install,
             });
             app.set_tab(Tab::Camera);
-            // The update sheet opens from Software Update.
+            // The update sheet opens from Updates.
             app.push(Route::SoftwareUpdate);
             app.set_sheet(Some(Sheet::Sending));
         },
@@ -200,7 +200,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
                 step: RestartStep::PoweringOn,
             });
             app.set_tab(Tab::Camera);
-            // The update sheet opens from Software Update.
+            // The update sheet opens from Updates.
             app.push(Route::SoftwareUpdate);
             app.set_sheet(Some(Sheet::Restart));
         },
@@ -218,7 +218,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
                 kind: UpdateKind::Install,
             });
             app.set_tab(Tab::Camera);
-            // The update sheet opens from Software Update.
+            // The update sheet opens from Updates.
             app.push(Route::SoftwareUpdate);
             app.set_sheet(Some(Sheet::Restart));
         },
@@ -233,7 +233,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             seed.connected_available();
             seed.sending(0.42);
             app.set_tab(Tab::Camera);
-            // The update sheet opens from Software Update.
+            // The update sheet opens from Updates.
             app.push(Route::SoftwareUpdate);
             app.set_sheet(Some(Sheet::Sending));
             spawn(async move {
@@ -246,7 +246,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // U11 — The connection was lost during the update.
     DemoScreen {
         id: "U11",
-        key_text: "Connection Lost",
+        key_text: "Camera Disconnected",
         alert: false,
         seed: |seed| seed.update_error(UpdateError::ConnectionLost),
     },
@@ -267,7 +267,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // U14 — Camera tab, an update waits for its confirmation.
     DemoScreen {
         id: "U14",
-        key_text: "GRKit 1.7.0 to Confirm",
+        key_text: "GRKit 1.7.0 Waiting to Confirm",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -281,7 +281,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // U15 — Camera tab, an update waits for a restart.
     DemoScreen {
         id: "U15",
-        key_text: "GRKit 1.7.0 to Install",
+        key_text: "GRKit 1.7.0 Ready to Install",
         alert: false,
         seed: |seed| {
             let app = seed.app;

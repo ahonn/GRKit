@@ -172,10 +172,7 @@ impl AppState {
         self.spawn_task(async move {
             let Some(base_gamma) = self.base_gamma().await else {
                 if current(self) {
-                    self.fail_draft(LookError::ImportFailed(crate::strings::tr(
-                        "looks.catalog_offline",
-                        &[],
-                    )));
+                    self.fail_draft(LookError::ImportOffline);
                 }
                 return;
             };

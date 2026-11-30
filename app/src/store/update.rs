@@ -51,7 +51,7 @@ pub(super) struct UpdateStore {
     restart_request: Signal<bool>,
     /// The person opened the update: its steps show in the sheet.
     shown: Signal<bool>,
-    /// Why an update stopped after its send, for Software Update to say:
+    /// Why an update stopped after its send, for Updates to say:
     /// the sheet closes once the camera has the update.
     notice: Signal<Option<UpdateError>>,
     /// The update journal of the connected camera, when one waits.
@@ -221,7 +221,7 @@ impl AppState {
             self.update.phase.set(UpdatePhase::Failed(error.clone()));
             self.sheet.set(Some(Sheet::Error(error)));
         } else {
-            // After the send the update shows on Software Update, which says
+            // After the send the update shows on Updates, which says
             // why it stopped; the link watch and auto connect wait for an
             // idle phase.
             app_info!("update stopped after its send: {error:?}");
@@ -299,7 +299,7 @@ impl AppState {
     }
 
     /// Close the update sheet and keep the update on the camera: the camera
-    /// tab and Software Update show where it is, and open the sheet again.
+    /// tab and Updates show where it is, and open the sheet again.
     pub fn hide_update_sheet(self) {
         self.sheet.set(None);
         self.update.shown.set(false);
@@ -324,12 +324,15 @@ impl AppState {
         self.update.shown.set(true);
         self.update.notice.set(None);
         if self.records().intent().is_some() {
-            self.fail_update(UpdateError::Service("A previous update needs to be checked before starting another one. Reconnect to that camera first.".into()));
+            self.fail_update(UpdateError::Service(crate::strings::tr(
+                "error.previous_update_body",
+                &[],
+            )));
             return;
         }
         let Some(target) = package.available else {
             self.fail_update(UpdateError::Download(crate::strings::tr(
-                "update.download_body",
+                "error.cellular_body",
                 &[],
             )));
             return;
@@ -389,13 +392,14 @@ impl AppState {
         }) {
             return Ok(Some(body));
         }
-        let release = self.offered_release().ok_or_else(|| {
-            UpdateError::Download(crate::strings::tr("update.download_body", &[]))
-        })?;
+        let release = self
+            .offered_release()
+            .ok_or_else(|| UpdateError::Download(crate::strings::tr("error.cellular_body", &[])))?;
         if release.version != intent.target {
-            return Err(UpdateError::Download(
-                "The available release changed. Check for updates and try again.".into(),
-            ));
+            return Err(UpdateError::Download(crate::strings::tr(
+                "error.release_changed_body",
+                &[],
+            )));
         }
         let kind = intent.kind;
         let cancelled = async {
@@ -419,7 +423,7 @@ impl AppState {
                     log::warn!("Release download failed: {error}");
                     match error {
                         DownloadError::Network(_) => {
-                            UpdateError::Download(crate::strings::tr("update.download_body", &[]))
+                            UpdateError::Download(crate::strings::tr("error.cellular_body", &[]))
                         }
                         DownloadError::ModuleNotKept(id) => UpdateError::ModuleNotKept(id),
                         DownloadError::Package(_) => UpdateError::PackageInvalid,
@@ -446,13 +450,17 @@ impl AppState {
         // it, so the camera refuses the request after a restart.
         let boot_id = api.boot_id().await?;
         if state.state != JournalState::None {
-            return Err(UpdateError::Service("The camera already has a pending update. Confirm or cancel it on the camera first.".into()));
+            return Err(UpdateError::Service(crate::strings::tr(
+                "service.error.pending_body",
+                &[],
+            )));
         }
         let before = state.package.clone();
         if before.version.as_deref() != Some(&intent.baseline) {
-            return Err(UpdateError::Service(
-                "The camera version changed. Reconnect before updating.".into(),
-            ));
+            return Err(UpdateError::Service(crate::strings::tr(
+                "error.camera_changed_body",
+                &[],
+            )));
         }
         let Some(body) = self.package_for(intent, &before).await? else {
             self.dismiss_error();
@@ -473,10 +481,10 @@ impl AppState {
         // Recheck after downloading. Do not overwrite changes made by another client.
         let fresh = api.update_snapshot().await?;
         if fresh.package != before || fresh.state != JournalState::None {
-            return Err(UpdateError::Service(
-                "The camera package changed while preparing the update. Reconnect and try again."
-                    .into(),
-            ));
+            return Err(UpdateError::Service(crate::strings::tr(
+                "error.camera_changed_body",
+                &[],
+            )));
         }
         if self.update_cancelling() {
             self.dismiss_error();
@@ -804,7 +812,7 @@ impl AppState {
                 previous: intent.baseline.clone(),
             }));
         } else {
-            // Software Update reads the new version; a toast says it once,
+            // Updates reads the new version; a toast says it once,
             // and the flow is idle.
             self.notify(Notice::Updated { version });
             self.update.phase.set(UpdatePhase::Idle);
@@ -899,7 +907,7 @@ impl AppState {
     /// Reconnect after the person restarted the camera: the camera tab runs
     /// its usual connect, and the update goes on from what the camera answers.
     pub fn reconnect_for_update(self) {
-        // The update's own reconnect: no connect sheet over Software Update.
+        // The update's own reconnect: no connect sheet over Updates.
         self.update.reconnect.set(true);
         self.resume_update();
         if !self.update_running() {

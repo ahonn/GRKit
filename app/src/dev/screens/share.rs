@@ -17,7 +17,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // SH1 — Share on the page of a recipe.
     DemoScreen {
         id: "SH1",
-        key_text: "Change Settings on the Camera",
+        key_text: "Save Changes as a New Recipe",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -66,7 +66,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // SH5 — A shared recipe for another camera line.
     DemoScreen {
         id: "SH5",
-        key_text: "This recipe is for GR IV. The connected camera is GR III / GR IIIx, so it can’t go on it.",
+        key_text: "This recipe is for GR IV, not GR III / GR IIIx.",
         alert: false,
         seed: |seed| {
             let recipe = presets()
@@ -111,7 +111,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // SH10 — The short link could not be made.
     DemoScreen {
         id: "SH10",
-        key_text: "Sharing Needs a Network",
+        key_text: "No Internet Connection",
         alert: true,
         seed: |seed| {
             let app = seed.app;

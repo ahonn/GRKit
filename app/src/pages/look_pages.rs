@@ -103,7 +103,7 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
         subtitle = format!("{subtitle} · {}", tr("looks.after_restart", &[]));
     }
     if look.stored {
-        subtitle = tr("looks.stored_subtitle", &[]);
+        subtitle = tr("looks.card_section", &[]);
     }
     // An imported Look can be kept on the phone (`domain::library`).
     let custom = crate::domain::share::is_imported(&look.id);
@@ -258,7 +258,7 @@ fn name_cover_rows(app: AppState, look: &Look, editable: bool) -> Vec<ListRow> {
     // Rename asks for the name in an alert, as for a recipe.
     let renaming = app.look_working(&look.id, LookAction::Rename);
     let id = look.id.clone();
-    let row = list_row(tr("recipes.rename", &[])).busy(renaming);
+    let row = list_row(tr("looks.rename_title", &[])).busy(renaming);
     let mut rows = vec![if editable && !renaming {
         row.press(move || app.ask_rename_look(id.clone()))
     } else {
@@ -758,7 +758,7 @@ fn import_result(app: AppState, draft: ImportDraft) -> impl IntoElement {
                 }))
                 .child(online.then(|| {
                     button(
-                        tr("looks.send", &[]),
+                        tr("looks.move_to_camera", &[]),
                         kind_of(!retry_input),
                         ButtonSize::Large,
                         move || app.send_import(),

@@ -253,12 +253,13 @@ impl AppState {
     /// The name of a recipe as the camera shows it. An unnamed recipe whose
     /// Film Look the camera lacks takes the name of that Look, from the
     /// catalog or the firmware Looks; the line under it says it is missing.
+    /// An unnamed recipe without a Film Look is named Recipe, as on the camera.
     pub fn recipe_name(self, item: &RecipeItem) -> String {
         let look_name = |code: u16| {
             self.builtin_look_name(|id| grkit_core::recipes::effect_code(id) == code)
                 .unwrap_or_else(|| tr("recipes.film_look", &[]))
         };
-        item.display_name(native_type_name, look_name, &tr("recipes.look_kept", &[]))
+        item.display_name(native_type_name, look_name, &tr("recipes.unnamed", &[]))
     }
 
     pub fn refresh_recipes(self) {

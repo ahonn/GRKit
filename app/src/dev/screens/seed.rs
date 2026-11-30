@@ -204,7 +204,7 @@ impl Seed<'_> {
         self.app.seed_journal(Some(journal));
     }
 
-    /// Software Update with no release: under way, or with `problem`.
+    /// Updates with no release: under way, or with `problem`.
     pub(super) fn software_with(self, problem: Option<ReleaseProblem>, checking: bool) {
         self.connected_available();
         self.package_without_release();

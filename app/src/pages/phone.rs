@@ -317,7 +317,7 @@ fn item_content(app: AppState, item: Item) -> AnyElement {
     };
     let (rename_id, delete_id, name) = (id.clone(), id.clone(), item.file.name.clone());
     let mut rows = vec![
-        list_row(tr("recipes.rename", &[]))
+        list_row(tr("looks.rename_title", &[]))
             .press(move || app.ask_rename_phone_item(rename_id.clone())),
     ];
     // A Look item's cover is the one that a share sends.

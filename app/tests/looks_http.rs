@@ -119,16 +119,16 @@ fn a_disconnected_camera_shows_only_the_phones_looks() {
     state.looks[1].enabled = false;
     let (mut app, _camera, _network) = start_phone(&environment, state);
     open_looks(&mut app);
-    app.wait_for_within("Not in Menu", WAIT).unwrap();
+    app.wait_for_within("Not in Camera Menu", WAIT).unwrap();
     app.press("role:button[Camera]").unwrap();
     app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
     app.press("label:More").unwrap();
-    app.wait_for_gone("label:/^Software Update/", WAIT).unwrap();
+    app.wait_for_gone("label:/^Updates/", WAIT).unwrap();
     app.wait_for_within("role:button[Connect]", WAIT).unwrap();
-    // The Film Looks tab stays, without the Looks that the phone last read.
+    // The Film Looks tab stays, without the Film Looks that the phone last read.
     app.press("role:button[Film Looks]").unwrap();
     app.wait_for_within("No Local Film Looks", WAIT).unwrap();
-    app.wait_for_gone("Not in Menu", WAIT).unwrap();
+    app.wait_for_gone("Not in Camera Menu", WAIT).unwrap();
 }
 
 #[test]
@@ -190,9 +190,9 @@ fn an_official_look_changes_its_cover_and_only_its_icon() {
     app.press("text:Tri-X 400").unwrap();
     app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
     app.press("role:button[Cover]").unwrap();
-    app.wait_for_within("Film name", WAIT).unwrap();
+    app.wait_for_within("Film Name", WAIT).unwrap();
     // The second color set of the editor, named by its look.
-    app.press("label:Kodak yellow").unwrap();
+    app.press("label:Kodak Yellow").unwrap();
     app.press("role:button[Save]").unwrap();
     until(&mut app, || {
         camera.lock().unwrap().looks[1].pending.is_some()
@@ -212,7 +212,7 @@ fn an_official_look_changes_its_cover_and_only_its_icon() {
     assert_eq!(effect, original);
     assert_eq!(icon, cover.pixels().unwrap());
     // Back on the Look, which the camera shows after it starts again.
-    app.wait_for_within("Built-in · B&W · After Restart", WAIT)
+    app.wait_for_within("Built-in · B&W · Needs Restart", WAIT)
         .unwrap();
 }
 
@@ -330,9 +330,9 @@ fn a_look_that_waits_for_a_restart_says_so() {
     state.looks[2].pending = Some(PendingChange::Add);
     let (mut app, _camera, network) = start_phone(&environment, state);
     open_looks(&mut app);
-    app.wait_for_within("1 change applies after a restart", WAIT)
+    app.wait_for_within("1 Change Applies After Restart", WAIT)
         .unwrap();
-    app.wait_for_within("label:Night, After Restart", WAIT)
+    app.wait_for_within("label:Night, Needs Restart", WAIT)
         .unwrap();
     app.press("text:Night").unwrap();
     app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
@@ -400,7 +400,7 @@ fn a_refused_change_explains_the_pending_update() {
     });
     app.press("role:switch[Show in Camera Menu]").unwrap();
     until(&mut app, || !titles.lock().unwrap().is_empty());
-    assert_eq!(titles.lock().unwrap().as_slice(), ["An Update Is Waiting"]);
+    assert_eq!(titles.lock().unwrap().as_slice(), ["GRKit Update Waiting"]);
     assert!(camera.lock().unwrap().looks[1].enabled);
 }
 
@@ -444,7 +444,7 @@ fn a_disconnect_ends_edit() {
     app.press("role:button[Camera]").unwrap();
     app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
     app.press("label:More").unwrap();
-    app.wait_for_gone("label:/^Software Update/", WAIT).unwrap();
+    app.wait_for_gone("label:/^Updates/", WAIT).unwrap();
     app.press("role:button[Connect] >> nth=0").unwrap();
     // The next connection opens the list in Browse.
     open_looks(&mut app);
@@ -534,7 +534,8 @@ fn an_order_done_during_another_change_goes_after_it() {
     .unwrap();
     app.wait(Duration::from_millis(300)).unwrap();
     // Done while a change of the menu runs: the order waits for it.
-    app.press("label:Remove Tri-X 400 from the menu").unwrap();
+    app.press("label:Hide Tri-X 400 in the camera menu")
+        .unwrap();
     app.press("role:button[Done]").unwrap();
     assert_eq!(count(&network, "PUT", "/looks/order"), 0);
     until(&mut app, || count(&network, "PUT", "/looks/order") == 1);

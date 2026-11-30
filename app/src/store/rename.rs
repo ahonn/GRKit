@@ -30,7 +30,7 @@ impl AppState {
         let current = self.recipe(id).and_then(|r| r.name).unwrap_or_default();
         self.ask_name(
             NameTarget::Recipe(id),
-            tr("recipes.rename", &[]),
+            tr("looks.rename_title", &[]),
             tr("recipes.name_note", &[]),
             current,
         );
@@ -46,7 +46,7 @@ impl AppState {
         };
         self.ask_name(
             NameTarget::Phone(id),
-            tr("recipes.rename", &[]),
+            tr("looks.rename_title", &[]),
             tr(note, &[]),
             item.file.name,
         );

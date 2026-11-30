@@ -67,14 +67,14 @@ fn a_pending_update_on_the_camera_tab_opens_software_update_under_its_steps() {
         env::set_var("GRKIT_DEMO_SCREEN", "U14");
     }
     let mut app = start_phone();
-    let shown = app.wait_for_within("GRKit 1.7.0 to Confirm", WAIT);
+    let shown = app.wait_for_within("GRKit 1.7.0 Waiting to Confirm", WAIT);
     unsafe {
         env::remove_var("GRKIT_DEMO_SCREEN");
     }
     shown.unwrap();
-    app.press("GRKit 1.7.0 to Confirm").unwrap();
+    app.press("GRKit 1.7.0 Waiting to Confirm").unwrap();
     app.wait_for_within("Confirm on the Camera", WAIT).unwrap();
-    // Closed, the steps leave Software Update, not the camera tab.
+    // Closed, the steps leave Updates, not the camera tab.
     app.press("Close").unwrap();
     app.wait_for_gone("Confirm on the Camera", WAIT).unwrap();
     app.wait_for_within("Update History", WAIT).unwrap();
@@ -96,18 +96,18 @@ fn demo_update_sheet_stays_open_and_closes_without_cancelling() {
 
     // The sheet stays open through the steps on the camera and ends with
     // the installed version.
-    app.wait_for_within("Updating RICOH GR III", WAIT).unwrap();
+    app.wait_for_within("Updating GRKit", WAIT).unwrap();
     app.wait_for_within("Confirm on the Camera", WAIT).unwrap();
     app.wait_for_within("Restart the Camera", WAIT).unwrap();
     // Closed, the update stays on the camera; its row opens the sheet again.
     app.press("Close").unwrap();
     app.wait_for_gone("Restart the Camera", WAIT).unwrap();
-    app.press("GRKit 1.7.0 to Install").unwrap();
+    app.press("GRKit 1.7.0 Ready to Install").unwrap();
     app.wait_for_within("Restart the Camera", WAIT).unwrap();
     app.press("Restart Camera").unwrap();
     app.wait_for_within("GRKit 1.7.0 Is Installed", WAIT)
         .unwrap();
-    // Done: the camera tab's row says what Software Update says.
+    // Done: the camera tab's row says what Updates says.
     app.press("Done").unwrap();
     app.wait_for_within("GRKit is up to date", WAIT).unwrap();
 }

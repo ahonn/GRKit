@@ -151,7 +151,7 @@ mod tests {
     fn Texts() -> impl IntoElement {
         view()
             .child(text(tr("tab.camera", &[])))
-            .child(text(tr("update.title", &[("model", "GR IV")])))
+            .child(text(tr("update.title", &[])))
     }
 
     fn shown(locale: &str) -> Headless {
@@ -166,11 +166,11 @@ mod tests {
     #[test]
     fn the_root_translations_show_in_the_system_language() {
         for (locale, camera, update) in [
-            ("en-US", "Camera", "Updating GR IV"),
-            ("zh-Hans-CN", "相机", "正在更新 GR IV"),
-            ("zh-HK", "相機", "正在更新 GR IV"),
-            ("ja-JP", "カメラ", "GR IV をアップデート中"),
-            ("fr-FR", "Camera", "Updating GR IV"),
+            ("en-US", "Camera", "Updating GRKit"),
+            ("zh-Hans-CN", "相机", "正在更新 GRKit"),
+            ("zh-HK", "相機", "正在更新 GRKit"),
+            ("ja-JP", "カメラ", "GRKit をアップデート中"),
+            ("fr-FR", "Camera", "Updating GRKit"),
         ] {
             let headless = shown(locale);
             assert!(headless.shows(camera), "{locale}: {camera}");

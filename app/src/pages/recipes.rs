@@ -112,7 +112,7 @@ fn on_camera(
             part,
             &[
                 (Part::Camera, "phone.part_camera"),
-                (Part::Phone, "phone.part_phone"),
+                (Part::Phone, "phone.on_phone"),
             ],
         )
     });
@@ -231,7 +231,7 @@ fn look_off_notice(
     Some(
         notice_card(tr("modules.looks_off", &[]))
             .action(button(
-                tr("modules.enable", &[]),
+                tr("modules.turn_on", &[]),
                 ButtonKind::Tinted,
                 ButtonSize::Small,
                 move || app.set_module_enabled(&id, true),
@@ -448,11 +448,16 @@ pub fn confirm_delete_recipe(app: AppState, id: u32, name: String) {
         .recipe(id)
         .is_some_and(|item| app.phone_item_of_recipe(&item).is_some());
     spawn(async move {
-        let body = tr("recipes.delete_body", &[]);
+        // A saved recipe can come back from the phone, so the body says only
+        // that the copy stays.
         let body = if saved {
-            format!("{body}{}", tr("phone.copy_stays", &[]))
+            tr("phone.copy_stays", &[]).trim_start().to_owned()
         } else {
-            format!("{body}{}", tr("phone.not_saved", &[]))
+            format!(
+                "{}{}",
+                tr("recipes.delete_body", &[]),
+                tr("phone.not_saved", &[])
+            )
         };
         let mut dialog = alert_dialog()
             .title(tr("recipes.delete_title", &[("name", &name)]))

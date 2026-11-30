@@ -146,7 +146,7 @@ fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
             part,
             &[
                 (Part::Camera, "phone.part_camera"),
-                (Part::Phone, "phone.part_phone"),
+                (Part::Phone, "phone.on_phone"),
             ],
         )
     });
@@ -158,7 +158,7 @@ fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
     // The notices take a row only when there is one: an empty row would
     // add its gap above the list.
     // An update that waits on the camera keeps the list read only and says
-    // so only on the Camera tab: its Software Update row.
+    // so only on the Camera tab: its Updates row.
     let has_notice = app.looks_error().is_some() || pending;
     let notices = has_notice.then(|| {
         view()
@@ -463,7 +463,7 @@ fn pending_change(look: &Look) -> String {
     if words.is_empty() {
         tr("looks.change.changed", &[])
     } else {
-        words.join(&tr("looks.change.join", &[]))
+        words.join(&tr("looks.use_separator", &[]))
     }
 }
 

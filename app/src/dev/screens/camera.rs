@@ -33,7 +33,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // A3 — add a camera sheet.
     DemoScreen {
         id: "A3",
-        key_text: "Add a Camera",
+        key_text: "Add Camera",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -115,7 +115,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // A10 — Add Camera found one camera.
     DemoScreen {
         id: "A10",
-        key_text: "First time with this camera? On the camera, choose",
+        key_text: "First time with this camera? On the camera, choose:",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -242,7 +242,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // H1 — Camera tab, connected, nothing read yet.
     DemoScreen {
         id: "H1",
-        key_text: "label:Software Update, Reading…",
+        key_text: "label:Updates, Reading…",
         alert: false,
         seed: |seed| {
             let app = seed.app;

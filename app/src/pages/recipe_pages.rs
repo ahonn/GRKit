@@ -33,7 +33,7 @@ fn recipe_look(app: AppState, item: &RecipeItem) -> Option<crate::domain::Look> 
 /// the Look back on the camera, as on the Look's own page, and a note that
 /// says why the recipe cannot apply yet, or that the camera is full.
 fn stored_look_action(app: AppState, item: &RecipeItem) -> AnyElement {
-    let note = crate::ui::list_note(tr("looks.used_by_note", &[])).text_center();
+    let note = crate::ui::list_note(tr("looks.used_by_note_recipe", &[])).text_center();
     let Some(look) = recipe_look(app, item).filter(|look| look.stored) else {
         return note.into_element();
     };
@@ -143,7 +143,7 @@ fn recipe_content(app: AppState, item: RecipeItem) -> impl IntoElement {
                     if applied {
                         "looks.apply_done"
                     } else {
-                        "recipes.apply"
+                        "looks.apply"
                     },
                     &[],
                 ),
@@ -174,7 +174,7 @@ fn recipe_content(app: AppState, item: RecipeItem) -> impl IntoElement {
     }
     // The camera takes the name a moment later: the row says so meanwhile.
     let renaming = app.recipe_working(&key, RecipeAction::Rename);
-    let rename = list_row(tr("recipes.rename", &[])).busy(renaming);
+    let rename = list_row(tr("looks.rename_title", &[])).busy(renaming);
     shown.push(if editable && !renaming {
         rename.press(move || app.ask_rename_recipe(id))
     } else {
@@ -397,7 +397,7 @@ fn preset_row(app: AppState, preset: PresetItem) -> ListRow {
     } else {
         row.trailing(
             button(
-                tr("recipes.add", &[]),
+                tr("looks.add_action", &[]),
                 ButtonKind::Tinted,
                 ButtonSize::Small,
                 move || add_preset_asking(app, &preset),

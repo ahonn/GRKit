@@ -378,7 +378,7 @@ fn connected(app: AppState) -> impl IntoElement {
         )
 }
 
-/// The words of a release problem, as Software Update says it.
+/// The words of a release problem, as Updates says it.
 pub(crate) fn problem_line(problem: &ReleaseProblem) -> String {
     tr(
         match problem {
@@ -391,9 +391,9 @@ pub(crate) fn problem_line(problem: &ReleaseProblem) -> String {
     )
 }
 
-/// The Software Update row. An update to install, or one that waits on
+/// The Updates row. An update to install, or one that waits on
 /// the camera for its confirmation or a restart, shows as red text; one
-/// that waits on the camera opens Software Update with its steps over it.
+/// that waits on the camera opens Updates with its steps over it.
 fn software_row(app: AppState) -> Option<ListRow> {
     let row = list_row(tr("software.title", &[])).leading(software_tile());
     let Some(update) = app.update_summary() else {
@@ -435,7 +435,7 @@ fn software_row(app: AppState) -> Option<ListRow> {
             row.subtitle(tr("modules.changes", &[("count", &count.to_string())]))
         }
         // Up to date, or no answer from the release check yet: the row
-        // still opens Software Update, and says what its card says.
+        // still opens Updates, and says what its card says.
         UpdateSummary::Current(Some(ReleaseLine::UpToDate)) => {
             row.subtitle(tr("software.up_to_date", &[]))
         }
@@ -447,13 +447,13 @@ fn software_row(app: AppState) -> Option<ListRow> {
     })
 }
 
-/// The Software Update row's tile: the update mark, white on the dark tile
+/// The Updates row's tile: the update mark, white on the dark tile
 /// of the camera.
 fn software_tile() -> AnyElement {
     icon_tile(glyph::DOWNLOAD, 32.0, TileTone::Camera)
 }
 
-/// Software Update and Modules, with the versions on the camera under them.
+/// Updates and Modules, with the versions on the camera under them.
 /// The versions name GRKit, so the group has no title.
 fn grkit_card(app: AppState) -> Option<AnyElement> {
     let rows: Vec<ListRow> = [software_row(app), modules_row(app)]
@@ -723,7 +723,7 @@ fn unread_modules_row(app: AppState) -> ListRow {
 }
 
 /// The Modules row's tile: sliders, white on the dark tile of the camera,
-/// as the Software Update row's.
+/// as the Updates row's.
 fn modules_tile() -> AnyElement {
     icon_tile(glyph::SLIDERS, 32.0, TileTone::Camera)
 }
@@ -735,7 +735,7 @@ fn open_detail(app: AppState, tab: Tab, route: Route) {
     app.push(route);
 }
 
-/// The versions on the camera, as text: Software Update opens from the
+/// The versions on the camera, as text: Updates opens from the
 /// update row.
 fn version_line(app: AppState) -> String {
     let Some(package) = app.package() else {

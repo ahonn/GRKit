@@ -42,7 +42,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // S8 — Shutdown Screen after a picture went to the camera.
     DemoScreen {
         id: "S8",
-        key_text: "On the camera. Shows at the next power-off.",
+        key_text: "Shows When the Camera Turns Off",
         alert: false,
         seed: |seed| {
             seed.shutdown_photo(|seed, photo, _| {

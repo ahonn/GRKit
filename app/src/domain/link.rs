@@ -223,7 +223,11 @@ impl LinkError {
                 Settings,
             ),
             LinkError::VerifyFailed => ("conn.verify.title", "conn.verify.body", Retry),
-            LinkError::CardNotReady => ("error.card_ready_title", "error.card_ready_body", Retry),
+            LinkError::CardNotReady => (
+                "service.error.not_ready_title",
+                "error.card_ready_body",
+                Retry,
+            ),
             LinkError::NeedsGrkit => ("cam.no_grkit_title", "cam.no_grkit_body", Retry),
             LinkError::AppTooOld => ("conn.app_old.title", "conn.app_old.body", None),
             LinkError::Http(_) => ("conn.unsupported.title", "conn.unsupported.body", None),

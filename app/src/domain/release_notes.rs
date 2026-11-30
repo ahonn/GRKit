@@ -1,4 +1,4 @@
-//! Which release notes the Software Update page shows. The notes come with
+//! Which release notes the Updates page shows. The notes come with
 //! the release index, newest version first, in English.
 
 pub use grkit_core::release_index::VersionNotes;

@@ -15,7 +15,6 @@ use crate::domain::looks::LookChange;
 use crate::domain::recipes::{RecipeChange, RecipeError};
 use crate::domain::share::{self as link, LinkRef, LookStep, Plan, ShareError};
 use crate::platform::{self, ShareSheet};
-use crate::strings::tr;
 
 /// The file that records that the person confirmed the rights to share an
 /// imported Look, so the app asks once.
@@ -160,7 +159,7 @@ impl AppState {
             .api()
             .look_content(&look.id, &look.content_hash)
             .await
-            .map_err(|_| ShareError::Service(tr("share.error.look_unreadable", &[])))?;
+            .map_err(|_| ShareError::LookUnreadable)?;
         let cover = look.cover.clone().unwrap_or_else(|| look.shown_cover());
         Ok(SharedLook { grf, cover })
     }

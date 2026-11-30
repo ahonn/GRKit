@@ -150,16 +150,7 @@ pub fn update_step(phase: &UpdatePhase) -> UpdateStep {
     }
 }
 
-/// The body of the cancel confirmation at `step` ([`update_step`]).
-pub fn cancel_body_key(step: UpdateStep) -> &'static str {
-    match step {
-        UpdateStep::Download | UpdateStep::Send => "update.cancel_body_send",
-        UpdateStep::Confirm => "update.cancel_body_confirm",
-        UpdateStep::Restart | UpdateStep::Done => "update.cancel_body_restart",
-    }
-}
-
-/// Why the phone cannot offer an update: what the Software Update page
+/// Why the phone cannot offer an update: what the Updates page
 /// says.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ReleaseProblem {
@@ -256,10 +247,6 @@ mod tests {
         assert_eq!(
             update_step(&UpdatePhase::Failed(UpdateError::Download(String::new()))),
             UpdateStep::Download
-        );
-        assert_eq!(
-            cancel_body_key(UpdateStep::Restart),
-            "update.cancel_body_restart"
         );
     }
 

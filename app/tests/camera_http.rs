@@ -1,5 +1,5 @@
 //! The camera tab with the real store and HTTP transport, against a camera
-//! that the test controls: Software Update and the More menu as the link
+//! that the test controls: Updates and the More menu as the link
 //! ends.
 
 mod support;
@@ -21,7 +21,7 @@ fn software_update_closes_when_the_link_goes_down() {
     state.looks[2].pending = Some(PendingChange::Add);
     let (mut app, _camera, _network) = start_phone(&environment, state);
     app.wait_for_within("label:More", WAIT).unwrap();
-    app.press("label:/^Software Update/").unwrap();
+    app.press("label:/^Updates/").unwrap();
     app.wait_for_within("Couldn’t check for updates", WAIT)
         .unwrap();
     // The Looks tab restarts the camera, which ends the link as expected.
@@ -76,6 +76,6 @@ fn the_more_menu_turns_the_camera_off_after_a_confirm() {
         2,
         "the menu, then its confirm"
     );
-    app.wait_for_gone("label:/^Software Update/", WAIT).unwrap();
+    app.wait_for_gone("label:/^Updates/", WAIT).unwrap();
     assert_eq!(count(&network, "POST", "/v1/device/finish"), 1);
 }

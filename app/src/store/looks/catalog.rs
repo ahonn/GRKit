@@ -371,10 +371,7 @@ impl AppState {
         let source = Source::Catalog {
             look: item.look.clone(),
         };
-        let grf = self
-            .source_bytes(&source)
-            .await
-            .ok_or_else(|| LookError::Service(tr("looks.catalog_offline", &[])))?;
+        let grf = self.source_bytes(&source).await.ok_or(LookError::Offline)?;
         // The Look gets the cover of the scheme of the card. Its file has the
         // gray cover, which the camera knows.
         let scheme = self
@@ -412,7 +409,7 @@ impl AppState {
             .items
             .get()
             .and_then(|items| items.into_iter().find(|item| item.look.id == id))
-            .ok_or_else(|| LookError::Service(tr("looks.catalog_offline", &[])))?;
+            .ok_or(LookError::Offline)?;
         if self.looks.snapshot.live().is_none() {
             return Err(LookError::Changed);
         }

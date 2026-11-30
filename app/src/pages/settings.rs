@@ -89,7 +89,7 @@ pub fn confirm_disconnect(app: AppState) {
 pub fn confirm_power_off(app: AppState) {
     spawn(async move {
         let answer = alert_dialog()
-            .title(tr("cam.power_title", &[]))
+            .title(tr("cam.power", &[]))
             .cancel("cancel", tr("cam.cancel", &[]))
             .destructive("power", tr("cam.power_confirm", &[]))
             .show()
