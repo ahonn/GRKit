@@ -434,6 +434,25 @@ fn the_moves_of_edit_go_to_the_camera_as_one_order_on_done() {
 }
 
 #[test]
+fn a_disconnect_ends_edit() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let environment = TestEnvironment::new();
+    let (mut app, _camera, _network) = start_phone(&environment, Camera::new());
+    open_looks(&mut app);
+    app.press("role:button[Edit]").unwrap();
+    app.wait_for_within("role:button[Done]", WAIT).unwrap();
+    app.press("role:button[Camera]").unwrap();
+    app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
+    app.press("label:More").unwrap();
+    app.wait_for_gone("label:/^Software Update/", WAIT).unwrap();
+    app.press("role:button[Connect] >> nth=0").unwrap();
+    // The next connection opens the list in Browse.
+    open_looks(&mut app);
+    app.wait_for_within("role:button[Edit]", WAIT).unwrap();
+    app.wait_for_gone("role:button[Done]", WAIT).unwrap();
+}
+
+#[test]
 fn a_second_add_during_a_download_is_not_left_adding() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let environment = TestEnvironment::new();

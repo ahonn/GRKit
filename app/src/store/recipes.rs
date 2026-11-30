@@ -63,6 +63,9 @@ pub struct RecipesStore {
     /// The order of the recipes in the menu that Edit made, sent on Done
     /// (`commit_recipe_order`).
     order: ReorderDraft<Vec<u32>>,
+    /// Edit is open on the list (`AppState::editing`); the end of a
+    /// session closes it.
+    pub(super) editing: Signal<bool>,
     /// The recipe that the camera's settings last matched in this session,
     /// or that the phone last applied: the settings changed since when no
     /// recipe matches now (`changed_recipe`). The camera keeps no such
@@ -78,6 +81,7 @@ impl RecipesStore {
             error: signal(None),
             slot: ChangeSlot::new(),
             order: ReorderDraft::new(),
+            editing: signal(false),
             last_current: signal(None),
         }
     }
@@ -216,6 +220,7 @@ impl AppState {
         self.recipes.read.reset();
         self.recipes.slot.reset();
         self.recipes.order.discard();
+        self.recipes.editing.set(false);
         self.recipes.error.set(None);
         self.recipes.last_current.set(None);
     }

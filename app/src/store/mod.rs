@@ -432,6 +432,25 @@ pub enum EditList {
 }
 
 impl AppState {
+    fn edit_state(self, list: EditList) -> Signal<bool> {
+        match list {
+            EditList::Looks => self.looks.editing,
+            EditList::Recipes => self.recipes.editing,
+            EditList::Modules => self.modules.editing,
+        }
+    }
+
+    /// Edit is open on `list`: its checks and handles show. The end of a
+    /// session closes it, and the moves it made are not sent.
+    pub fn editing(self, list: EditList) -> bool {
+        self.edit_state(list).get()
+    }
+
+    /// Edit: open `list` for its checks and handles.
+    pub fn start_edit(self, list: EditList) {
+        self.edit_state(list).set(true);
+    }
+
     /// Done sent the order of `list`, and the camera has not answered yet.
     pub fn order_saving(self, list: EditList) -> bool {
         match list {
@@ -443,8 +462,20 @@ impl AppState {
 
     /// Done in Edit: the moves of `list` go to the camera as one change,
     /// after a change under way. Done waits while the camera takes it; then
-    /// `done` closes Edit, and a list that changed is read again.
-    pub fn finish_edit(self, list: EditList, done: impl FnOnce() + 'static) {
+    /// Edit closes, and a list that changed is read again.
+    pub fn finish_edit(self, list: EditList) {
+        self.send_edit(list, move || self.edit_state(list).set(false));
+    }
+
+    /// The page of `list` closes in Edit: Edit closes at once, and the moves
+    /// go to the camera as Done sends them.
+    pub fn leave_edit(self, list: EditList) {
+        self.edit_state(list).set(false);
+        self.send_edit(list, || {});
+    }
+
+    /// Send the moves of `list`; `done` runs once the camera took them.
+    fn send_edit(self, list: EditList, done: impl FnOnce() + 'static) {
         if self.order_saving(list) {
             return;
         }

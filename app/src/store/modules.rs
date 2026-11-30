@@ -78,7 +78,9 @@ pub struct ModulesStore {
     slot: ChangeSlot<ModuleWork>,
     /// The state from before a change that shows at once, until it settles.
     rollback: Stored<Option<ModulesState>>,
-    pub(crate) editing: Signal<bool>,
+    /// Edit is open on the list (`AppState::editing`); the end of a
+    /// session closes it.
+    pub(super) editing: Signal<bool>,
     /// The order or layout that Edit made, sent on Done
     /// (`commit_module_order`), with the state from before Edit moved it.
     order: ReorderDraft<(ModulesState, Change)>,

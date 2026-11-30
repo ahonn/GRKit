@@ -138,6 +138,12 @@ pub(super) type PeekWaiter = (
 );
 
 impl AppState {
+    /// Open the app's page in the phone's Settings, where a connect that
+    /// failed for a permission is allowed.
+    pub fn open_app_settings(self) {
+        self.spawn_task(platform::open_app_settings());
+    }
+
     /// The first connect of a link with a fixed camera runs: the camera
     /// tab waits for it instead of showing Connect.
     pub fn initial_connect(self) -> bool {

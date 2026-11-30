@@ -4,6 +4,7 @@
 use nsh_core::prelude::*;
 
 use crate::domain::modules::{CatalogSetting, Managed, ModuleChoices, ModuleRow};
+use crate::pages::kit::{Inset, page_body};
 use crate::pages::modules::{module_tile, summary_text};
 use crate::store::{AppState, ModulePart, Route, Tab};
 use crate::strings::tr;
@@ -14,20 +15,6 @@ use crate::ui::{
 };
 
 const HERO_TILE: f32 = 84.0;
-
-fn page_body<E: IntoElements>(content: impl Fn() -> E + 'static) -> impl IntoElement {
-    crate::pages::page_scroll()
-        .flex_1()
-        .bg(move || token("list-background"))
-        .child(
-            view()
-                .px_4()
-                .pt_4()
-                .pb(px(crate::ui::TAB_BAR_CLEARANCE))
-                .gap(px(24.0))
-                .child(dynamic(content)),
-        )
-}
 
 pub fn module_page(app: AppState, id: String, on_dismiss: impl Fn() + 'static) -> impl IntoElement {
     let title_id = id.clone();
@@ -41,9 +28,10 @@ pub fn module_page(app: AppState, id: String, on_dismiss: impl Fn() + 'static) -
             false,
         )
         .on_dismiss(on_dismiss)
-        .child(page_body(move || {
-            app.module_row(&id).map(|row| module_content(app, row))
-        }))
+        .child(page_body(
+            Inset::List,
+            dynamic(move || app.module_row(&id).map(|row| module_content(app, row))),
+        ))
 }
 
 fn module_content(app: AppState, row: ModuleRow) -> impl IntoElement {
@@ -209,11 +197,14 @@ pub fn module_options_page(
     crate::ui::app_page()
         .page_title(move || tr("modules.options", &[]), false)
         .on_dismiss(on_dismiss)
-        .child(page_body(move || {
-            app.module_row(&id)
-                .and_then(|row| row.choices())
-                .map(|options| options_content(app, id.clone(), options))
-        }))
+        .child(page_body(
+            Inset::List,
+            dynamic(move || {
+                app.module_row(&id)
+                    .and_then(|row| row.choices())
+                    .map(|options| options_content(app, id.clone(), options))
+            }),
+        ))
 }
 
 fn options_content(app: AppState, id: String, options: ModuleChoices) -> impl IntoElement {

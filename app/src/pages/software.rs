@@ -77,61 +77,75 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
         text_link(title, external, on_press)
     };
     // The row: its version and line, a spinner, and the button at its end.
-    // Under it: a caption and, below the info rows, a link button.
-    let (version, subtitle, spinner, pill, caption, link): (
-        String,
-        String,
-        bool,
-        Option<AnyElement>,
-        Option<String>,
-        Option<AnyElement>,
-    ) = match &state {
+    // Under it: a caption, the check button and, below the info rows, a
+    // link button.
+    let card = |version: &String, subtitle: String| VersionCard {
+        version: version.clone(),
+        subtitle,
+        ..VersionCard::default()
+    };
+    let card = match &state {
         // A check under way shows its spinner, not a line of its own (R5).
-        ReleaseState::Available(version) => (
-            version.clone(),
-            model.clone(),
-            checking,
-            Some(update_button()),
-            failed.then(|| tr("software.check_failed", &[])),
-            failed.then(|| link_button(tr("software.retry", &[]), false, Box::new(refresh))),
-        ),
+        ReleaseState::Available(version) => VersionCard {
+            spinner: checking,
+            pill: Some(update_button()),
+            caption: failed.then(|| tr("software.check_failed", &[])),
+            link: failed.then(|| link_button(tr("software.retry", &[]), false, Box::new(refresh))),
+            ..card(version, model.clone())
+        },
         // The release is the installed version: a change of the modules
         // never installs an older GRKit.
-        ReleaseState::UpToDate if !changes.is_empty() && on_release => (
-            installed.clone(),
-            tr(
-                "software.module_changes",
-                &[("count", &changes.len().to_string()), ("model", &model)],
+        ReleaseState::UpToDate if !changes.is_empty() && on_release => VersionCard {
+            spinner: checking,
+            pill: Some(update_button()),
+            caption: Some(tr("software.module_note", &[])),
+            ..card(
+                &installed,
+                tr(
+                    "software.module_changes",
+                    &[("count", &changes.len().to_string()), ("model", &model)],
+                ),
+            )
+        },
+        ReleaseState::UpToDate => VersionCard {
+            caption: failed.then(|| tr("update.download_body", &[])),
+            // Check for Updates, or Try Again after a failed check, as a
+            // button across the page under the card: at the row's end it
+            // took half the card and pushed the version onto more lines. It
+            // spins while a check runs, so the line has no spinner.
+            check: Some(
+                button(
+                    tr(
+                        if failed {
+                            "software.retry"
+                        } else {
+                            "software.check"
+                        },
+                        &[],
+                    ),
+                    ButtonKind::Tinted,
+                    ButtonSize::Large,
+                    refresh,
+                )
+                .loading(checking)
+                .into_element(),
             ),
-            checking,
-            Some(update_button()),
-            Some(tr("software.module_note", &[])),
-            None,
-        ),
-        ReleaseState::UpToDate => (
-            installed.clone(),
-            if checking {
-                model.clone()
-            } else if failed {
-                tr("software.check_failed", &[])
-            } else {
-                tr("software.latest_sub", &[("model", &model)])
-            },
-            // Check for Updates, under the card (`check`), spins while a
-            // check runs.
-            false,
-            None,
-            failed.then(|| tr("update.download_body", &[])),
-            None,
-        ),
+            ..card(
+                &installed,
+                if checking {
+                    model.clone()
+                } else if failed {
+                    tr("software.check_failed", &[])
+                } else {
+                    tr("software.latest_sub", &[("model", &model)])
+                },
+            )
+        },
         // The first check: a bar holds the line's place (`update_card`).
-        ReleaseState::Checking => (installed.clone(), String::new(), false, None, None, None),
+        ReleaseState::Checking => card(&installed, String::new()),
         ReleaseState::Problem(problem) => match problem {
-            ReleaseProblem::Network => (
-                installed.clone(),
-                tr("software.check_failed", &[]),
-                false,
-                Some(
+            ReleaseProblem::Network => VersionCard {
+                pill: Some(
                     button(
                         tr("software.retry", &[]),
                         ButtonKind::Primary,
@@ -140,66 +154,36 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                     )
                     .into_element(),
                 ),
-                Some(tr("update.download_body", &[])),
-                None,
-            ),
-            ReleaseProblem::FirmwareTooOld { required } => (
-                installed.clone(),
-                tr("software.firmware_old", &[]),
-                false,
-                None,
-                Some(tr(
+                caption: Some(tr("update.download_body", &[])),
+                ..card(&installed, tr("software.check_failed", &[]))
+            },
+            ReleaseProblem::FirmwareTooOld { required } => VersionCard {
+                caption: Some(tr(
                     "software.firmware_old_body",
                     &[("model", &model), ("firmware", required)],
                 )),
-                Some(link_button(
+                link: Some(link_button(
                     tr("software.firmware_how", &[]),
                     true,
                     Box::new(|| open(FIRMWARE_URL.to_owned())),
                 )),
-            ),
-            ReleaseProblem::FirmwareTooNew => (
-                installed.clone(),
-                tr("software.firmware_new", &[]),
-                false,
-                None,
-                Some(tr("software.firmware_new_body", &[("firmware", &firmware)])),
-                None,
-            ),
-            ReleaseProblem::AppTooOld => (
-                installed.clone(),
-                tr("software.app_old", &[]),
-                false,
-                None,
-                Some(tr("software.app_old_body", &[])),
-                Some(link_button(
+                ..card(&installed, tr("software.firmware_old", &[]))
+            },
+            ReleaseProblem::FirmwareTooNew => VersionCard {
+                caption: Some(tr("software.firmware_new_body", &[("firmware", &firmware)])),
+                ..card(&installed, tr("software.firmware_new", &[]))
+            },
+            ReleaseProblem::AppTooOld => VersionCard {
+                caption: Some(tr("software.app_old_body", &[])),
+                link: Some(link_button(
                     tr("app.store", &[]),
                     true,
                     Box::new(|| open(app_store_url())),
                 )),
-            ),
+                ..card(&installed, tr("software.app_old", &[]))
+            },
         },
     };
-    // Check for Updates, or Try Again after a failed check, as a button
-    // across the page under the card of the version installed: at the row's
-    // end it took half the card and pushed the version onto more lines. It
-    // spins while a check runs.
-    let check = (matches!(state, ReleaseState::UpToDate) && pill.is_none()).then(|| {
-        button(
-            tr(
-                if failed {
-                    "software.retry"
-                } else {
-                    "software.check"
-                },
-                &[],
-            ),
-            ButtonKind::Tinted,
-            ButtonSize::Large,
-            refresh,
-        )
-        .loading(checking)
-    });
     // The notes of the version on offer, or of the one installed.
     let notes = app.release_notes();
     let (items, notes_title) = match &state {
@@ -242,14 +226,14 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                                     .map(|error| view().pb_4().child(error_notice(error))),
                             )
                             .child(update_card(
-                                version,
-                                subtitle,
-                                spinner,
+                                card.version,
+                                card.subtitle,
+                                card.spinner,
                                 matches!(state, ReleaseState::Checking),
-                                pill,
+                                card.pill,
                             ))
-                            .child(caption.map(list_note))
-                            .child(check)
+                            .child(card.caption.map(list_note))
+                            .child(card.check)
                             .into_element(),
                     })
                     .child(blocked.then(|| notice_card(tr("modules.film_alone", &[]))))
@@ -263,7 +247,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                             .child(dynamic(move || notes_card(items.clone(), expanded)))
                     }))
                     .child(list_section(info))
-                    .child(link),
+                    .child(card.link),
             ),
     )
 }
@@ -380,6 +364,25 @@ pub fn release_history_page(app: AppState, on_dismiss: impl Fn() + 'static) -> i
 /// update mark, the version and its line, and the page's main button at its
 /// end.
 /// While the first check runs (`reading`), a bar holds the line's place.
+/// The card of the version installed or on offer, and what shows under it.
+#[derive(Default)]
+struct VersionCard {
+    /// The version in the row's title.
+    version: String,
+    /// The line under the title.
+    subtitle: String,
+    /// A check under way spins at the end of the line.
+    spinner: bool,
+    /// The button at the row's end.
+    pill: Option<AnyElement>,
+    /// The words under the card.
+    caption: Option<String>,
+    /// Check for Updates or Try Again, across the page under the card.
+    check: Option<AnyElement>,
+    /// An action below the info rows.
+    link: Option<AnyElement>,
+}
+
 fn update_card(
     version: String,
     subtitle: String,

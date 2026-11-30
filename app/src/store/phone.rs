@@ -18,7 +18,7 @@ use crate::domain::share as link;
 use crate::records::snapshot::{self, Kind as BodyKind};
 
 /// The part of the Film Looks or Recipes tab that shows, with a camera:
-/// each part is one press away (`pages::looks::part_control`).
+/// each part is one press away (`pages::kit::part_control`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
     /// On the camera: in its menu, not in it, and (Film Looks) on the card

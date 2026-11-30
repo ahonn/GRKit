@@ -371,11 +371,7 @@ pub(super) fn connect_error_sheet(app: AppState, error: LinkError) -> impl IntoE
         "error.try_again"
     };
     let settings = matches!(action, ErrorAction::Settings | ErrorAction::RetryOrSettings);
-    let open_settings = || {
-        spawn(async {
-            crate::platform::open_app_settings().await;
-        });
-    };
+    let open_settings = move || app.open_app_settings();
     let no_grkit = error == LinkError::NeedsGrkit;
     let app_old = error == LinkError::AppTooOld;
     // The steps, dimmed and cut at the one that failed.

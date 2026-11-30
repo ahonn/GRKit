@@ -86,6 +86,9 @@ pub struct LooksStore {
     /// The order of the camera's Looks that Edit made, sent on Done
     /// (`commit_look_order`): one request for all the moves of a visit.
     order: ReorderDraft<Vec<String>>,
+    /// Edit is open on the list (`AppState::editing`); the end of a
+    /// session closes it.
+    pub(super) editing: Signal<bool>,
     /// The sample photos (`preview`).
     preview: preview::PreviewState,
     /// Held while a preview reads a Look file from the camera: one read at
@@ -104,6 +107,7 @@ impl LooksStore {
             catalog: catalog::CatalogState::new(),
             import: import::ImportState::new(),
             order: ReorderDraft::new(),
+            editing: signal(false),
             preview: preview::PreviewState::new(),
             camera_reads: stored(std::rc::Rc::new(futures_util::lock::Mutex::new(()))),
         }
@@ -683,6 +687,7 @@ impl AppState {
         let store = self.looks;
         store.snapshot.end_session();
         store.order.discard();
+        store.editing.set(false);
         store.error.set(None);
         store.slot.reset();
         store.read.reset();

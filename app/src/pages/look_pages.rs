@@ -12,6 +12,7 @@ use grkit_core::{color::Encoding, fit::Grade};
 
 use crate::domain::looks::{MoveOff, NAME_MAX, Removal, RemovalPlace};
 use crate::domain::{Look, LookSource};
+use crate::pages::kit::{Inset, page_body};
 use crate::store::{AppState, ImportDraft, LookAction, Route, SaveTarget, ShareTarget};
 use crate::strings::tr;
 use crate::ui::{
@@ -40,12 +41,9 @@ pub fn look_page(app: AppState, id: String, on_dismiss: impl Fn() + 'static) -> 
                 return Vec::new();
             }
             let share_id = id.clone();
-            crate::pages::recipe_pages::share_header_item(
-                app,
-                ShareTarget::Look(id),
-                true,
-                move || app.share_look(share_id.clone()),
-            )
+            crate::pages::share::share_header_item(app, ShareTarget::Look(id), true, move || {
+                app.share_look(share_id.clone())
+            })
         })
         .header_right(dynamic(move || {
             let id = android_id.clone();
@@ -53,12 +51,9 @@ pub fn look_page(app: AppState, id: String, on_dismiss: impl Fn() + 'static) -> 
                 return None;
             }
             let share_id = id.clone();
-            crate::pages::recipe_pages::share_header_button(
-                app,
-                ShareTarget::Look(id),
-                true,
-                move || app.share_look(share_id.clone()),
-            )
+            crate::pages::share::share_header_button(app, ShareTarget::Look(id), true, move || {
+                app.share_look(share_id.clone())
+            })
         }))
         .on_dismiss(on_dismiss)
         .child(dynamic(move || match app.look(&id) {
@@ -615,7 +610,8 @@ fn import_form(app: AppState, draft: ImportDraft) -> impl IntoElement {
                 )),
         )
     });
-    base_scroll(
+    page_body(
+        Inset::List,
         view()
             .gap(px(22.0))
             .child(error)
@@ -736,7 +732,8 @@ fn import_result(app: AppState, draft: ImportDraft) -> impl IntoElement {
     view()
         .flex_1()
         .bg(move || token("list-background"))
-        .child(base_scroll(
+        .child(page_body(
+            Inset::List,
             view()
                 .gap(px(18.0))
                 .child(hero)
@@ -780,19 +777,6 @@ fn import_result(app: AppState, draft: ImportDraft) -> impl IntoElement {
                     .loading(saving),
                 ),
         )
-}
-
-/// A scrolled page body on the grouped background.
-fn base_scroll(content: impl IntoElement) -> impl IntoElement {
-    view().flex_1().bg(move || token("list-background")).child(
-        crate::pages::page_scroll().flex_1().child(
-            view()
-                .px_4()
-                .pt_4()
-                .pb(px(TAB_BAR_CLEARANCE))
-                .child(content),
-        ),
-    )
 }
 
 /// The recipes that use a Look on the card only: each opens, and none

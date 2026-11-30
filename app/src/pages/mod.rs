@@ -5,6 +5,7 @@ mod alerts;
 mod camera;
 mod cover_editor;
 pub mod grkit_settings;
+mod kit;
 pub(crate) mod look_add;
 pub(crate) mod look_pages;
 mod looks;
@@ -16,6 +17,7 @@ pub(crate) mod recipe_pages;
 mod recipe_text;
 mod recipes;
 mod settings;
+mod share;
 mod sheets;
 mod software;
 
@@ -32,11 +34,12 @@ pub use module_pages::value_menu;
 pub use module_pages::{module_options_page, module_page};
 pub use modules::modules_page;
 pub use page_scroll::page_scroll;
-pub use recipe_pages::{preset_page, presets_page, recipe_page, shared_page};
+pub use recipe_pages::{preset_page, presets_page, recipe_page};
 #[cfg(demo)]
 pub use recipes::confirm_delete_recipe;
 pub use recipes::recipes_root;
 pub use settings::{confirm_disconnect, confirm_power_off, saved_cameras_page, settings_root};
+pub use share::shared_page;
 pub use sheets::overlay;
 pub use software::{release_history_page, software_page};
 

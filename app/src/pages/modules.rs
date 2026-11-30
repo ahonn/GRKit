@@ -1,21 +1,22 @@
 //! Modules page: the camera's modules in ADJ order. Every title, value and
 //! icon comes from the camera. Edit moves the modules that ADJ can order.
 
-use nsh_core::element::header::HeaderItem;
 use nsh_core::prelude::*;
 
 use crate::domain::modules::{
     Managed, ModuleLayout, ModulePlace, ModuleRow, Summary, split_for_edit,
 };
-use crate::pages::looks::{ROW_GAP, no_camera, offline_card, refresh_notice};
+use crate::pages::kit::{
+    ROW_GAP, edit_header_buttons, edit_header_items, no_camera, offline_card, refresh_notice,
+};
 use crate::store::{AppState, EditList, ModulePart, ModulesBlock, Route};
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::ty::text;
 use crate::ui::{
     ButtonKind, ButtonSize, ChipTone, Choice, Choices, ListRow, RowGestures, button, check_circle,
-    chip, drag_handle, empty_state, glyph, header_buttons, header_text, list_row, list_section,
-    notice_card, reorder_list, system_switch_live, token,
+    chip, drag_handle, empty_state, glyph, list_row, list_section, notice_card, reorder_list,
+    system_switch_live, token,
 };
 
 /// The side of a module's tile in a row.
@@ -24,22 +25,12 @@ const ROW_TILE: f32 = 32.0;
 const LOADING_ROWS: usize = 6;
 
 pub fn modules_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoElement {
-    let editing = app.modules.editing;
-    // Done sends the moves of Edit as one change and waits for it; then
-    // Edit closes. Leaving the page in Edit sends them too.
-    let toggle = move || {
-        if editing.get() {
-            crate::pages::looks::finish_edit(app, EditList::Modules, editing);
-        } else {
-            editing.set(true);
-        }
-    };
     crate::ui::app_page()
         .page_title(move || tr("modules.title", &[]), false)
         .on_dismiss(move || {
-            if editing.get() {
-                editing.set(false);
-                app.finish_edit(EditList::Modules, || {});
+            // Leaving the page in Edit sends its moves, as Done does.
+            if app.editing(EditList::Modules) {
+                app.leave_edit(EditList::Modules);
             }
             on_dismiss();
         })
@@ -47,33 +38,14 @@ pub fn modules_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl Into
             if !can_edit(app) {
                 return Vec::new();
             }
-            let (key, title) = if editing.get() {
-                ("done", "recipes.done")
-            } else {
-                ("edit", "recipes.edit")
-            };
-            vec![
-                HeaderItem::new(tr(title, &[]))
-                    .key(key)
-                    .disabled(app.order_saving(EditList::Modules))
-                    .on_press(toggle),
-            ]
+            edit_header_items(app, EditList::Modules, true, None)
         })
         .header_right(dynamic(move || {
-            can_edit(app).then(|| {
-                let on = editing.get();
-                let title = tr(if on { "recipes.done" } else { "recipes.edit" }, &[]);
-                let button = if on && app.order_saving(EditList::Modules) {
-                    crate::ui::header_text_busy(title)
-                } else {
-                    header_text(title, toggle)
-                };
-                header_buttons([button])
-            })
+            can_edit(app).then(|| edit_header_buttons(app, EditList::Modules, true, None))
         }))
         // The Edit list scrolls this page near its edges.
         .child(crate::ui::following(
-            move || editing.get(),
+            move || app.editing(EditList::Modules),
             move |edit| {
                 crate::pages::page_scroll()
                     .follows(true)
@@ -86,7 +58,9 @@ pub fn modules_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl Into
                             .pt_4()
                             .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                             .gap(px(ROW_GAP))
-                            .child(dynamic(move || on_camera(app, editing.get()))),
+                            .child(dynamic(move || {
+                                on_camera(app, app.editing(EditList::Modules))
+                            })),
                     )
             },
         ))

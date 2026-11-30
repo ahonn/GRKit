@@ -54,8 +54,4 @@ impl AppState {
             .attempt
             .set(super::connect::ConnectAttempt::Silent);
     }
-
-    pub(crate) fn seed_modules_editing(self) {
-        self.modules.editing.set(true);
-    }
 }

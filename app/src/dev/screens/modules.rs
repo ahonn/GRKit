@@ -26,7 +26,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         seed: |seed| {
             let app = seed.app;
             seed.modules();
-            app.seed_modules_editing();
+            app.start_edit(crate::store::EditList::Modules);
         },
     },
     // M18 — Edit the module order with an empty top row.
@@ -44,7 +44,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
                 }
             });
             seed.modules();
-            app.seed_modules_editing();
+            app.start_edit(crate::store::EditList::Modules);
         },
     },
     // M3 — A module with values only.

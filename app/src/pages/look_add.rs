@@ -29,7 +29,7 @@ pub fn add_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoElem
                         .px_4()
                         .pt_4()
                         .pb(px(crate::ui::TAB_BAR_CLEARANCE))
-                        .gap(px(super::looks::ROW_GAP))
+                        .gap(px(super::kit::ROW_GAP))
                         .child(dynamic(move || add_content(app))),
                 ),
             ),
@@ -57,7 +57,7 @@ fn add_content(app: AppState) -> impl IntoElement {
     let snapshot = app.looks_snapshot();
     let full = snapshot.as_ref().is_some_and(|s| s.card_full());
     let column = view()
-        .gap(px(super::looks::ROW_GAP))
+        .gap(px(super::kit::ROW_GAP))
         .child(snapshot.as_ref().is_some_and(|s| s.camera_full()).then(|| {
             notice_card(tr("looks.camera_full_title", &[])).subtitle(tr("looks.add_full_body", &[]))
         }))
@@ -66,7 +66,7 @@ fn add_content(app: AppState) -> impl IntoElement {
         .child(unlock_section(app));
     // The built-in Looks under a title of their own, so that a note about
     // them does not read as one about the firmware rows above.
-    column.child(super::looks::section(
+    column.child(super::kit::section(
         tr("looks.catalog_section", &[]),
         || false,
         catalog(app, chips, snapshot),
@@ -84,7 +84,7 @@ fn catalog(
     snapshot: Option<crate::domain::LooksSnapshot>,
 ) -> AnyElement {
     let filter = app.looks_filter();
-    let column = view().gap(px(super::looks::ROW_GAP));
+    let column = view().gap(px(super::kit::ROW_GAP));
     let Some(items) = app.catalog_items() else {
         // The first read: the place of the grid, and why it is empty when
         // the read failed.

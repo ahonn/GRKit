@@ -10,10 +10,12 @@ use crate::ui::ty::text;
 use grkit_core::recipes::Look;
 
 use crate::domain::recipes::RecipeItem;
-use crate::pages::looks::Part;
-use crate::pages::looks::{ROW_COVER, ROW_GAP, RowMode, refresh_notice, section};
+use crate::pages::kit::{
+    ROW_COVER, ROW_GAP, RowMode, edit_header_buttons, edit_header_items, has_phone_items,
+    part_control, part_empty, refresh_notice, section,
+};
 use crate::pages::recipe_text::{glow_level, grain_level};
-use crate::store::{AppState, EditList, Route, app_store_url};
+use crate::store::{AppState, EditList, Part, Route, app_store_url};
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::{
@@ -22,53 +24,34 @@ use crate::ui::{
     token,
 };
 
-fn finish_sort(app: AppState, editing: Signal<bool>) {
-    crate::pages::looks::finish_edit(app, EditList::Recipes, editing);
-}
-
 pub fn recipes_root(app: AppState) -> impl IntoElement {
-    // Edit shows the checks and the handles; Browse opens and applies.
-    let editing = signal(false);
     // The phone's recipes of other camera lines are one row until opened.
     let expanded = signal(false);
     let part = app.recipes_part_signal();
+    // Sort and Add are for the camera's recipes.
+    let editable = move || can_edit(app) && part.get() == Part::Camera;
     crate::ui::app_page()
         .page_title(move || tr("recipes.title", &[]), true)
         // Without recipes the page's own button adds the presets: the header
         // stays empty, so that one thing has one way in.
         .header_right_items(move || {
-            // Sort and Add are for the camera's recipes.
-            if !can_edit(app) || part.get() != Part::Camera {
+            if !editable() {
                 return Vec::new();
             }
-            if editing.get() {
-                return vec![
-                    HeaderItem::new(tr("recipes.done", &[]))
-                        .key("done")
-                        .disabled(app.order_saving(EditList::Recipes))
-                        .on_press(move || finish_sort(app, editing)),
-                ];
-            }
-            let mut items = vec![
-                HeaderItem::symbol("plus")
-                    .key("add")
-                    .label(tr("recipes.add_title", &[]))
-                    .on_press(move || app.open_recipe_presets()),
-            ];
-            if can_edit(app) {
-                items.push(crate::pages::looks::edit_item(editing));
-            }
-            items
+            let add = HeaderItem::symbol("plus")
+                .key("add")
+                .label(tr("recipes.add_title", &[]))
+                .on_press(move || app.open_recipe_presets());
+            edit_header_items(app, EditList::Recipes, true, Some(add))
         })
         .header_right(dynamic(move || {
-            (can_edit(app) && part.get() == Part::Camera).then(|| {
-                crate::pages::looks::edit_add_buttons(
-                    editing,
-                    can_edit(app),
-                    app.order_saving(EditList::Recipes),
-                    tr("recipes.add_title", &[]),
-                    move || app.open_recipe_presets(),
-                    move || finish_sort(app, editing),
+            editable().then(|| {
+                let add: Box<dyn Fn()> = Box::new(move || app.open_recipe_presets());
+                edit_header_buttons(
+                    app,
+                    EditList::Recipes,
+                    true,
+                    Some((tr("recipes.add_title", &[]), add)),
                 )
             })
         }))
@@ -76,7 +59,7 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
         // follows them, so a change does not move the list back to the top.
         // The Edit list scrolls this page near its edges.
         .child(crate::ui::following(
-            move || editing.get(),
+            move || app.editing(EditList::Recipes),
             move |edit| {
                 crate::pages::page_scroll()
                     .follows(true)
@@ -91,7 +74,7 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
                             .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                             .gap(px(ROW_GAP))
                             .child(dynamic(move || {
-                                on_camera(app, editing.get(), expanded, part)
+                                on_camera(app, app.editing(EditList::Recipes), expanded, part)
                             })),
                     )
             },
@@ -123,9 +106,9 @@ fn on_camera(
         return crate::pages::phone::offline_recipes(app, expanded);
     }
     // The phone part shows only while the phone keeps recipes.
-    let has_phone = crate::pages::looks::has_phone_items(app, crate::domain::library::Kind::Recipe);
+    let has_phone = has_phone_items(app, crate::domain::library::Kind::Recipe);
     let control = (!editing && has_phone).then(|| {
-        crate::pages::looks::part_control(
+        part_control(
             part,
             &[
                 (Part::Camera, "phone.part_camera"),
@@ -140,7 +123,7 @@ fn on_camera(
             .gap(px(ROW_GAP))
             .child(control)
             .children(sections)
-            .child(none.then(|| crate::pages::looks::part_empty(tr("phone.recipes_none", &[]))))
+            .child(none.then(|| part_empty(tr("phone.recipes_none", &[]))))
             .into_element();
     }
     let Some(snapshot) = app.recipes_snapshot() else {

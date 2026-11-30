@@ -7,55 +7,24 @@ use nsh_core::element::header::HeaderItem;
 use nsh_core::prelude::*;
 
 use crate::domain::{Look, LookSource, group_of};
-use crate::store::{AppState, EditList, Route, Tab};
+use crate::pages::kit::{
+    Count, ROW_COVER, ROW_GAP, RowMode, edit_header_buttons, edit_header_items, has_phone_items,
+    part_control, part_empty, refresh_notice, section, section_counted,
+};
+use crate::store::{AppState, EditList, Part, Route};
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::{
     ButtonKind, ButtonSize, CaptionTone, RowGestures, button, check_circle, cover_cell, cover_grid,
-    cover_thumb, drag_handle, empty_state, glyph, header_buttons, header_icon, header_text, list,
-    list_note, list_row, notice_card, quiet_spinner, reorder_list, token,
+    cover_thumb, drag_handle, empty_state, glyph, list, list_note, list_row, notice_card,
+    reorder_list, token,
 };
 
-const PLUS: &str = "M12 5v14M5 12h14";
-pub const ROW_GAP: f32 = 18.0;
-
-pub(crate) use crate::store::Part;
-
-/// The segmented control over a tab's parts: each part is one press away,
-/// and none waits at the bottom of a long list.
-pub(crate) fn part_control(part: Signal<Part>, parts: &[(Part, &'static str)]) -> AnyElement {
-    let chosen = part.get();
-    crate::ui::system_segmented(
-        parts
-            .iter()
-            .map(|&(value, key)| -> crate::ui::Segment {
-                (
-                    tr(key, &[]),
-                    chosen == value,
-                    Box::new(move || part.set(value)),
-                )
-            })
-            .collect(),
-    )
-}
-
-/// The phone keeps items of `kind` (`domain::library`).
-pub(crate) fn has_phone_items(app: AppState, kind: crate::domain::library::Kind) -> bool {
-    app.phone_items().iter().any(|item| item.file.kind == kind)
-}
-
-/// A part with nothing in it: a short note.
-pub(crate) fn part_empty(note: String) -> AnyElement {
-    crate::ui::list_note(note).into_element()
-}
-
 pub fn looks_root(app: AppState) -> impl IntoElement {
-    // Edit shows the checks and the handles; Browse opens and applies.
-    let editing = signal(false);
     let part = app.looks_part_signal();
     crate::ui::app_page()
         .page_title(move || tr("looks.title", &[]), true)
-        .header_right_items(move || native_header(app, editing, part))
+        .header_right_items(move || native_header(app, part))
         .header_right(dynamic(move || {
             // While the camera's Looks are read, + waits: it would change
             // what it does under the finger.
@@ -64,37 +33,17 @@ pub fn looks_root(app: AppState) -> impl IntoElement {
             }
             // Without a camera whose Looks the phone read, + imports a
             // file to the phone.
-            if !can_add(app) {
-                return edit_add_buttons(
-                    editing,
-                    false,
-                    false,
+            let add: (String, Box<dyn Fn()>) = if can_add(app) {
+                (tr("looks.add_title", &[]), Box::new(move || app.open_add()))
+            } else {
+                (
                     tr("phone.import", &[]),
-                    move || app.begin_import(),
-                    move || finish_sort(app, editing),
-                );
-            }
-            edit_add_buttons(
-                editing,
-                can_sort(app, part),
-                app.order_saving(EditList::Looks),
-                tr("looks.add_title", &[]),
-                move || app.open_add(),
-                move || finish_sort(app, editing),
-            )
+                    Box::new(move || app.begin_import()),
+                )
+            };
+            edit_header_buttons(app, EditList::Looks, can_sort(app, part), Some(add))
         }))
-        .child(looks_content(app, editing, part))
-}
-
-/// Done in Edit: the moves of `list` go to the camera as one order
-/// (`AppState::finish_edit`). Done waits while the camera takes it; then
-/// Edit closes.
-pub(crate) fn finish_edit(app: AppState, list: EditList, editing: Signal<bool>) {
-    app.finish_edit(list, move || editing.set(false));
-}
-
-fn finish_sort(app: AppState, editing: Signal<bool>) {
-    finish_edit(app, EditList::Looks, editing);
+        .child(looks_content(app, part))
 }
 
 /// The camera is connected and its Looks are not read yet.
@@ -117,7 +66,7 @@ fn can_sort(app: AppState, part: Signal<Part>) -> bool {
 /// Edit (or Done) and Add in the system bar (iOS), listed from the
 /// trailing edge. Add is there once the camera's Looks are read, or
 /// imports without a camera.
-fn native_header(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> Vec<HeaderItem> {
+fn native_header(app: AppState, part: Signal<Part>) -> Vec<HeaderItem> {
     if reading(app) {
         return Vec::new();
     }
@@ -129,66 +78,19 @@ fn native_header(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> Ve
                 .on_press(move || app.begin_import()),
         ];
     }
-    if editing.get() {
-        return vec![
-            HeaderItem::new(tr("recipes.done", &[]))
-                .key("done")
-                .disabled(app.order_saving(EditList::Looks))
-                .on_press(move || finish_sort(app, editing)),
-        ];
-    }
-    let mut items = vec![
-        HeaderItem::symbol("plus")
-            .key("add")
-            .label(tr("looks.add_title", &[]))
-            .on_press(move || app.open_add()),
-    ];
-    if can_sort(app, part) {
-        items.push(edit_item(editing));
-    }
-    items
-}
-
-/// Edit: shows the checks and the handles.
-pub(crate) fn edit_item(editing: Signal<bool>) -> HeaderItem {
-    HeaderItem::new(tr("recipes.edit", &[]))
-        .key("edit")
-        .on_press(move || editing.set(true))
-}
-
-/// Edit or Done and Add in the header (Android). Add leaves while
-/// the list is edited; Done sends what Edit changed (`on_done`).
-pub(crate) fn edit_add_buttons(
-    editing: Signal<bool>,
-    editable: bool,
-    saving: bool,
-    add_label: String,
-    on_add: impl Fn() + 'static,
-    on_done: impl Fn() + 'static,
-) -> AnyElement {
-    let on = editing.get();
-    let mut buttons = Vec::new();
-    if editable {
-        buttons.push(if on && saving {
-            crate::ui::header_text_busy(tr("recipes.done", &[]))
-        } else if on {
-            header_text(tr("recipes.done", &[]), on_done)
-        } else {
-            header_text(tr("recipes.edit", &[]), move || editing.set(true))
-        });
-    }
-    if !on {
-        buttons.push(header_icon(PLUS, add_label, true, on_add));
-    }
-    header_buttons(buttons).into_element()
+    let add = HeaderItem::symbol("plus")
+        .key("add")
+        .label(tr("looks.add_title", &[]))
+        .on_press(move || app.open_add());
+    edit_header_items(app, EditList::Looks, can_sort(app, part), Some(add))
 }
 
 /// The scroll view stays while the Looks change: only its content follows
 /// them, so a change does not move the list back to the top.
-fn looks_content(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> impl IntoElement {
+fn looks_content(app: AppState, part: Signal<Part>) -> impl IntoElement {
     // The Edit list scrolls this page near its edges.
     crate::ui::following(
-        move || editing.get(),
+        move || app.editing(EditList::Looks),
         move |edit| {
             crate::pages::page_scroll()
                 .follows(true)
@@ -202,7 +104,9 @@ fn looks_content(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> im
                         .pt_4()
                         .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                         .gap(px(ROW_GAP))
-                        .child(dynamic(move || on_camera(app, editing.get(), part))),
+                        .child(dynamic(move || {
+                            on_camera(app, app.editing(EditList::Looks), part)
+                        })),
                 )
         },
     )
@@ -366,13 +270,6 @@ fn camera_count(snapshot: &crate::domain::LooksSnapshot) -> Option<Count> {
     })
 }
 
-/// The count at the end of a section title. An alert count, such as a full
-/// camera, takes the tint.
-pub(crate) struct Count {
-    pub words: String,
-    pub alert: bool,
-}
-
 /// The Looks on the card only, with their sample photos as the camera's
 /// Looks. The card holds hundreds, and a preview reads the Look's file
 /// (`AppState::look_preview`), so only the rows near the screen are made
@@ -394,89 +291,8 @@ fn stored_section(app: AppState, looks: Vec<Look>) -> Option<AnyElement> {
     Some(section(tr("looks.card_section", &[]), || false, grid, None).into_element())
 }
 
-/// Not connected, and the list below is the last one read: Connect.
-pub(crate) fn offline_card(app: AppState) -> impl IntoElement {
-    notice_card(tr("looks.offline_title", &[]))
-        .subtitle(tr("looks.offline_body", &[]))
-        .action(dynamic(move || {
-            button(
-                tr("looks.connect", &[]),
-                ButtonKind::Tinted,
-                ButtonSize::Small,
-                move || {
-                    app.set_tab(Tab::Camera);
-                    app.connect_saved();
-                },
-            )
-            .loading(app.camera_restarting())
-        }))
-}
-
 /// How many cells hold the place of the Looks while they are read first.
 const LOADING_CELLS: usize = 6;
-
-/// The last read of a list failed; the list below is the one read before.
-pub(crate) fn refresh_notice(loading: bool, on_retry: impl Fn() + 'static) -> impl IntoElement {
-    notice_card(tr("looks.refresh_failed", &[])).action(
-        button(
-            tr("looks.retry", &[]),
-            ButtonKind::Tinted,
-            ButtonSize::Small,
-            on_retry,
-        )
-        .loading(loading),
-    )
-}
-
-/// A titled group with a note, in the words of a list section's header and
-/// footer.
-pub(crate) fn section(
-    title: String,
-    working: impl Fn() -> bool + 'static,
-    content: impl IntoElement,
-    note: Option<String>,
-) -> impl IntoElement {
-    section_counted(title, None, working, content, note)
-}
-
-/// A [`section`] with a count at the end of its title line.
-pub(crate) fn section_counted(
-    title: String,
-    count: Option<Count>,
-    working: impl Fn() -> bool + 'static,
-    content: impl IntoElement,
-    note: Option<String>,
-) -> impl IntoElement {
-    // A part of a segmented tab needs no title: the segment names it.
-    let titled = !title.is_empty() || count.is_some();
-    view()
-        .gap_2()
-        .child(titled.then(|| {
-            // The words of a list section's header, with the count at the
-            // end of its line.
-            view()
-                .flex_row()
-                .items_center()
-                .gap_2()
-                .px_4()
-                .child(
-                    list_note(title)
-                        .px_0()
-                        .flex_1()
-                        .role(AccessibilityRole::Header),
-                )
-                // Its own dynamic: a read does not redraw the list.
-                .child(dynamic(move || working().then(|| quiet_spinner(14.0))))
-                .child(count.map(|count| {
-                    let alert = count.alert;
-                    list_note(count.words)
-                        .px_0()
-                        .when(alert, |words| words.text_color(move || token("tint")))
-                }))
-        }))
-        .child(content)
-        .child(note.map(list_note))
-}
 
 /// The Looks of a group as covers. Browse opens a Look when it is
 /// pressed.
@@ -583,17 +399,6 @@ fn edit_row(app: AppState, look: Look, last: bool, gestures: Option<RowGestures>
         .into_element()
 }
 
-/// The side of the cover in a row of an edited list.
-pub(crate) const ROW_COVER: f32 = 40.0;
-
-/// What a list offers: Browse opens an item when it is pressed; Edit shows
-/// the checks and the drag handles.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum RowMode {
-    Browse,
-    Edit,
-}
-
 /// The most pending changes that the restart notice lists by name.
 const RESTART_LISTED: usize = 5;
 
@@ -685,15 +490,4 @@ pub fn look_kind(look: &Look) -> String {
         LookSource::Native => tr("looks.native", &[]),
         LookSource::Unknown => tr("looks.unknown", &[]),
     }
-}
-
-/// No camera connected and no list read before: what the page shows once
-/// connected (`body`, a string key), and Connect.
-pub(crate) fn no_camera(app: AppState, body: &str) -> impl IntoElement {
-    empty_state(glyph::CAMERA, tr("looks.no_camera_title", &[]))
-        .body(tr(body, &[]))
-        .action(tr("looks.connect", &[]), move || {
-            app.set_tab(Tab::Camera);
-            app.connect_saved();
-        })
 }

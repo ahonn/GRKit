@@ -10,8 +10,10 @@ use nsh_core::element::ImageSrc;
 use nsh_core::prelude::*;
 
 use crate::domain::library::{Item, Kind};
-use crate::pages::looks::{ROW_GAP, section, section_counted};
-use crate::pages::recipe_pages::{Actions, line_name, shared_view};
+use crate::pages::kit::{
+    Count, HERO_TILE, Inset, ROW_GAP, page_body, page_rest, page_top, section, section_counted,
+};
+use crate::pages::share::{Actions, line_name, shared_view};
 use crate::store::{AppState, RecipeAction, RecipeKey, Route, ShareTarget, Tab};
 use crate::strings::tr;
 use crate::ui::{
@@ -68,7 +70,7 @@ pub(crate) fn phone_looks_section(app: AppState) -> Option<AnyElement> {
     } else {
         (
             tr("phone.on_phone", &[]),
-            Some(crate::pages::looks::Count {
+            Some(Count {
                 words: tr("phone.count", &[("count", &items.len().to_string())]),
                 alert: false,
             }),
@@ -266,17 +268,14 @@ pub fn phone_item_page(
     .header_right_items(move || {
         let id = ios.clone();
         let share = id.clone();
-        crate::pages::recipe_pages::share_header_item(
-            app,
-            ShareTarget::PhoneItem(id),
-            false,
-            move || app.share_phone_item(&share),
-        )
+        crate::pages::share::share_header_item(app, ShareTarget::PhoneItem(id), false, move || {
+            app.share_phone_item(&share)
+        })
     })
     .header_right(dynamic(move || {
         let id = android.clone();
         let share = id.clone();
-        crate::pages::recipe_pages::share_header_button(
+        crate::pages::share::share_header_button(
             app,
             ShareTarget::PhoneItem(id),
             false,
@@ -284,9 +283,10 @@ pub fn phone_item_page(
         )
     }))
     .on_dismiss(on_dismiss)
-    .child(crate::pages::recipe_pages::page_body(move || {
-        app.phone_item(&body).map(|item| item_content(app, item))
-    }))
+    .child(page_body(
+        Inset::None,
+        dynamic(move || app.phone_item(&body).map(|item| item_content(app, item))),
+    ))
 }
 
 fn item_content(app: AppState, item: Item) -> AnyElement {
@@ -299,8 +299,8 @@ fn item_content(app: AppState, item: Item) -> AnyElement {
     let Some(shared) = item.shared() else {
         // An item of a newer app: its name only.
         return view()
-            .child(crate::pages::recipe_pages::page_top(
-                crate::pages::recipes::native_tile(item.file.name.clone(), 88.0, false),
+            .child(page_top(
+                crate::pages::recipes::native_tile(item.file.name.clone(), HERO_TILE, false),
                 item.file.name.clone(),
                 tr("phone.newer_item", &[]),
                 false,
@@ -335,7 +335,7 @@ fn item_content(app: AppState, item: Item) -> AnyElement {
     view()
         .child(shared_view(app, shared, actions, Some(sub)))
         .child(
-            crate::pages::recipe_pages::page_rest()
+            page_rest()
                 .child(list_section(rows))
                 .child(list_section([list_row(tr("phone.delete", &[]))
                     .destructive()
