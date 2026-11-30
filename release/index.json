@@ -1,0 +1,3402 @@
+{
+  "cameras": {
+    "gr3": {
+      "guides": {
+        "en": "guides/gr3/en.pdf",
+        "ja": "guides/gr3/ja.pdf",
+        "ko": "guides/gr3/ko.pdf",
+        "zh-Hans": "guides/gr3/zh-Hans.pdf",
+        "zh-Hant": "guides/gr3/zh-Hant.pdf"
+      },
+      "signature": "release/gr3/RELEASE.SIG",
+      "statement": "release/gr3/RELEASE.JSON",
+      "targets": [
+        "gr3-2.10",
+        "gr3-2.21"
+      ]
+    },
+    "gr3x": {
+      "guides": {
+        "en": "guides/gr3x/en.pdf",
+        "ja": "guides/gr3x/ja.pdf",
+        "ko": "guides/gr3x/ko.pdf",
+        "zh-Hans": "guides/gr3x/zh-Hans.pdf",
+        "zh-Hant": "guides/gr3x/zh-Hant.pdf"
+      },
+      "signature": "release/gr3x/RELEASE.SIG",
+      "statement": "release/gr3x/RELEASE.JSON",
+      "targets": [
+        "gr3-2.10",
+        "gr3-2.21"
+      ]
+    },
+    "gr4": {
+      "guides": {
+        "en": "guides/gr4/en.pdf",
+        "ja": "guides/gr4/ja.pdf",
+        "ko": "guides/gr4/ko.pdf",
+        "zh-Hans": "guides/gr4/zh-Hans.pdf",
+        "zh-Hant": "guides/gr4/zh-Hant.pdf"
+      },
+      "signature": "release/gr4/RELEASE.SIG",
+      "statement": "release/gr4/RELEASE.JSON",
+      "targets": [
+        "gr4-1.11",
+        "gr4-1.20",
+        "gr4-1.20-0528",
+        "gr4-1.21"
+      ]
+    }
+  },
+  "files": {
+    "effects/gr3-2.10/1315C678.GRF": {
+      "sha256": "a5a64874fc3da2cb000d3f00ecd0bae005003d4f838883c6c5720d519aaf8651",
+      "size": 8704
+    },
+    "effects/gr3-2.10/137CEE0B.GRF": {
+      "sha256": "3b5b4cee27e29a7abf7de89febaca76cba87c2ec514a10eb7fd42c3778c43a45",
+      "size": 8704
+    },
+    "effects/gr3-2.10/15CBF375.GRF": {
+      "sha256": "74b4b7c50569cd7af94ac8df3e688e0d93a721e0110dc501eeec4a2b180fa2b6",
+      "size": 8704
+    },
+    "effects/gr3-2.10/1A6C379C.GRF": {
+      "sha256": "27a793e374866b2836802683a965ad9d90ea8c74dccf0e50d735fc6f4ca2aef7",
+      "size": 8192
+    },
+    "effects/gr3-2.10/21B5CEFB.GRF": {
+      "sha256": "e78b632f3583b671433ef22e847690f6e88f4ec03c0df5ea6230f6ee55c0f23f",
+      "size": 8704
+    },
+    "effects/gr3-2.10/27435164.GRF": {
+      "sha256": "c9da87faf70bde22f4a4fe34e907252d130c7a012950a5aaee7640e912529f37",
+      "size": 8192
+    },
+    "effects/gr3-2.10/3DF1A524.GRF": {
+      "sha256": "a0ca8d8f5e4bbe48d0e765d0b55baca6badaa26883414c7d378a37e7b2949c7a",
+      "size": 8192
+    },
+    "effects/gr3-2.10/44CB239D.GRF": {
+      "sha256": "65c54e1e3b1141c83414cfdc8c70abd8e17e293f7eb56079a1e2954c87822d4b",
+      "size": 8704
+    },
+    "effects/gr3-2.10/4701C39C.GRF": {
+      "sha256": "2dfb4068a828e5b205ff8784ead8aaf37164328e10ad310bff7e8ca37ae83bdc",
+      "size": 8704
+    },
+    "effects/gr3-2.10/4DA2498D.GRF": {
+      "sha256": "9c6ad1c3222b692be0aea5a01799c58bd591def10083e7240ae42dede2f080ad",
+      "size": 8704
+    },
+    "effects/gr3-2.10/4FD728BA.GRF": {
+      "sha256": "5fe6dac1c6dd946caa18c0a38edb20d6f306e25c273138cac46732191718eed7",
+      "size": 8704
+    },
+    "effects/gr3-2.10/5A7357F7.GRF": {
+      "sha256": "e66c9ffdcbb7b55571d5354d5626b251d9bf93f59e0e3c7879300fa4d7200cbb",
+      "size": 8704
+    },
+    "effects/gr3-2.10/5B455793.GRF": {
+      "sha256": "4a60ed95811147ff31cb9918ef4feefd714675e3795fec58cccd740f0e6f2013",
+      "size": 8704
+    },
+    "effects/gr3-2.10/63F7A4C5.GRF": {
+      "sha256": "ff3069d4856f050bac83e08c2cbe4b5839a6d4ce53681caf5e8d1939a7d38379",
+      "size": 8704
+    },
+    "effects/gr3-2.10/653FF913.GRF": {
+      "sha256": "c7d663855107c6332f95b6ab150a0e4e2fa1009c144b320dae0321485759cc40",
+      "size": 8192
+    },
+    "effects/gr3-2.10/6555984F.GRF": {
+      "sha256": "4d2e9f41b6210ef2a5507d07a64eaf9e9e503448b6e10d5bf58f78101d237120",
+      "size": 8704
+    },
+    "effects/gr3-2.10/757FA5E1.GRF": {
+      "sha256": "58fa8c6a05d4ccc932b11cba54c329b2f756b33ce8783d58f9805c763bffbbed",
+      "size": 8704
+    },
+    "effects/gr3-2.10/7F4E7702.GRF": {
+      "sha256": "7a76ac6be5b0faaea41c165e2f0b93cbe5d616e07ab2973c73e8291d3781163b",
+      "size": 8192
+    },
+    "effects/gr3-2.10/8837F23F.GRF": {
+      "sha256": "a1d263fb984f113f2afeb68f95c6135a7d4611119b0048826b161cd90b3cae47",
+      "size": 8192
+    },
+    "effects/gr3-2.10/8E250E7E.GRF": {
+      "sha256": "4eb0d849c930c230ab8035ebec0be135c9b8901d8900fa45aecd81a2a61b27de",
+      "size": 8704
+    },
+    "effects/gr3-2.10/8E5B19FF.GRF": {
+      "sha256": "1483f08f6038fb392a9757a29dd673d1a4a503c5bc94e869ab62803ab914a206",
+      "size": 8704
+    },
+    "effects/gr3-2.10/918DB663.GRF": {
+      "sha256": "4cac963653cc4105dbf628ea4354274b67211c5450813511151687bf701b755e",
+      "size": 8704
+    },
+    "effects/gr3-2.10/A98CE47F.GRF": {
+      "sha256": "5033f4388075857a81ffa2dd41ff0fc57fce3e8595502a3a58f402b3a15a9c35",
+      "size": 8704
+    },
+    "effects/gr3-2.10/A997599A.GRF": {
+      "sha256": "d8ca4b2b9184d36786c3a181871aa419b24a6ca95d5078766ce2a128d402662d",
+      "size": 8704
+    },
+    "effects/gr3-2.10/B1FF1844.GRF": {
+      "sha256": "0a1bd7a728597a38ef6c126f3f44c97422ba0051623a251e9e85fd98b82b8ad0",
+      "size": 8704
+    },
+    "effects/gr3-2.10/B61ADBF2.GRF": {
+      "sha256": "c0d527e0631d4e582e56c0750b1fd6f2b72a0ebc9946bca7eb251a3822818198",
+      "size": 8704
+    },
+    "effects/gr3-2.10/C3400FFE.GRF": {
+      "sha256": "ee0d398eaa69d7f5169f9e9ccfa584d8e58d66351d98632a75472666e5f5297d",
+      "size": 8192
+    },
+    "effects/gr3-2.10/D14ED7FE.GRF": {
+      "sha256": "24d8f7949314270485a0cc8954de5d32d4397f4e32c22552bf55cc0eba8a9baa",
+      "size": 8704
+    },
+    "effects/gr3-2.10/D8268B84.GRF": {
+      "sha256": "bcfbad4e5899b62ed347acd3b1c43c4dd4837916d7cad929bdd8c6c11eff0299",
+      "size": 8192
+    },
+    "effects/gr3-2.10/E587917C.GRF": {
+      "sha256": "da10a3bc1e870c85af3f292efb547761b46aceb102a50be415bbfaea53c42e73",
+      "size": 8704
+    },
+    "effects/gr3-2.10/catalog.json": {
+      "sha256": "f7dc837b925c2b9f2b8d4efa20c36c9d6f0af33c27ac629bed98fa9aa848a755",
+      "size": 275856
+    },
+    "effects/gr3-2.10/preview/aerocolor-iv-v1.lut": {
+      "sha256": "38a7a89e7dd2a351f17d5fadd4f55a2f2b27265d60ee0e8d7765b2c0598377d5",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/astia-100f-v1.lut": {
+      "sha256": "e9d5db416cebb414d592e79852e4fc19083fcea1fa427ed3f5dcff1047c84a95",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/c200-premier-v1.lut": {
+      "sha256": "f780e1a4fc0b0effab3925ddb58b1464a65efb1d9a5949e931ee1571c3019275",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/delta-100-v1.lut": {
+      "sha256": "5db5105e771bf38cb883a82562d1c0784b0682545c8e22704a6a98fe2b159fa7",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/double-x-5222-mono-v1.lut": {
+      "sha256": "717cca43ef7788bab5af8962876d189c1e09ed56f259c9202fd8a445208ee038",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/ektachrome-e100-v1.lut": {
+      "sha256": "2156a3ea104c395b0c744df0a77ef3d71eb0117177cc003e82d699d0bbbe5c48",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/ektar-100-edge-v1.lut": {
+      "sha256": "8fc9a494038ee3b06f27947bb3de24fccfc38c6c758697f563771f93eefbbe41",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/eterna-500t-3523xd-v1.lut": {
+      "sha256": "8b7682f4aa66e26a18acf319a2d198977972cd17e0ef90fc1956406049ec1b31",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/fuji-160c-v1.lut": {
+      "sha256": "e9b3f23a13d601f06328b3ced3477edc22f0606e597ce4901370d5a454711c5b",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/gold-200-premier-v1.lut": {
+      "sha256": "e229e7f68fecdbce4860a2bbc4bc112ac4c3debfa897830be230c7af74cded18",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/hp5-plus-400-mono-v1.lut": {
+      "sha256": "2e4782998b8b862fd049320a663d7ec5ebd0f6d29fb366a8fd13108585e32e54",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/instax-v1.lut": {
+      "sha256": "d3d4192fc60805769f3c6ed21d22e92becc877f411e7bb681b13650517ecb3c2",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/kodachrome-64-v1.lut": {
+      "sha256": "f16ff3c254c365bd275743e4b61c8177a5054d943b4ac68d61b7317cb267b04f",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/neopan-acros-100-v1.lut": {
+      "sha256": "37652add5a7672faec88717831337c1d8269195509bc6271adb7629894474d31",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/portra-160-vc-v1.lut": {
+      "sha256": "0da45d89392f269496ffe0a1c045ee7b3890122b3506bf5f931368597a97763e",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/portra-400-endura-v1.lut": {
+      "sha256": "02940d024220f6b771f1fdc8aac2520fcd8d1cfa59affd919bdc1f35e1a4c3de",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/portra-800-push2-v1.lut": {
+      "sha256": "42b7b9e0f101b67ea4743581d35b6a0e6cbc5825759f478d41cb6550f8c41e17",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/precisa-100-v1.lut": {
+      "sha256": "fafcb8721b82d3030952f1aee7df9ae64123366d626a94b3749c80b2c2225671",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/pro-400h-crystal-v1.lut": {
+      "sha256": "3496f82282588568c8c9cc51fbf25861fc9cc77dcb04fdbfd35b5f46a2b56c73",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/provia-100f-v1.lut": {
+      "sha256": "3f0f0a8c9648a0619d114a0834554f44298459125e0726d2db3f745860b4cbb0",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/red-filter-mono-v1.lut": {
+      "sha256": "2a006b8ab8ac514ab72f8b11150baf719d359ae0732abdd6a5a0504a35d56e3e",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/standard.lut": {
+      "sha256": "1db097998a56838269ae5960535a4d408e7049b4b5a6749885cb15cf05917e36",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/t-max-400-v1.lut": {
+      "sha256": "a9f30ace8986564351dc1752ec07af1e72b0a011e9c0c4584e3afc08dabd36aa",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/trix-400-mono-v1.lut": {
+      "sha256": "c8344ce6cc1162b0d781246bceb863bf6309aec31cc7bb7e0edc94477892aada",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/ultramax-400-ultra-v1.lut": {
+      "sha256": "c636415ea722f6fd5437b4f62f97984f6d44401a372bc63849b46fb073d431ce",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/velvia-100-v1.lut": {
+      "sha256": "f6de35ab707076bbfa00c5d8bb27aa05870423d9e8b5fad8eff7bcc4f965d02c",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/vision3-250d-2383-v1.lut": {
+      "sha256": "a5face1e98712ca27d327db6b0886c5487fe6068ff25532540a4ea833355167f",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/vision3-500t-supra-v1.lut": {
+      "sha256": "fe2efc287a2d752b9c9fc66b116ae68c17a0d9eb2de39817f967e175134f194f",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/vista-200-v1.lut": {
+      "sha256": "dbbaee7d63360ebe1d6ea8f3b283f3d8dd1dade0aab3fbfb3c441bd57dea1d05",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/xp2-super-v1.lut": {
+      "sha256": "57d92b56a5139b528147fed48be25e6aa3d6828ac8804e039ad87801f0b2521b",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/xtra-400-crystal-v1.lut": {
+      "sha256": "a6fbc1b41c0627ed5bf1b1abcb8787d60be4b16ba0388e130cfe8d7944df2487",
+      "size": 107811
+    },
+    "effects/gr3-2.21/1315C678.GRF": {
+      "sha256": "a5a64874fc3da2cb000d3f00ecd0bae005003d4f838883c6c5720d519aaf8651",
+      "size": 8704
+    },
+    "effects/gr3-2.21/137CEE0B.GRF": {
+      "sha256": "3b5b4cee27e29a7abf7de89febaca76cba87c2ec514a10eb7fd42c3778c43a45",
+      "size": 8704
+    },
+    "effects/gr3-2.21/15CBF375.GRF": {
+      "sha256": "74b4b7c50569cd7af94ac8df3e688e0d93a721e0110dc501eeec4a2b180fa2b6",
+      "size": 8704
+    },
+    "effects/gr3-2.21/1A6C379C.GRF": {
+      "sha256": "27a793e374866b2836802683a965ad9d90ea8c74dccf0e50d735fc6f4ca2aef7",
+      "size": 8192
+    },
+    "effects/gr3-2.21/21B5CEFB.GRF": {
+      "sha256": "e78b632f3583b671433ef22e847690f6e88f4ec03c0df5ea6230f6ee55c0f23f",
+      "size": 8704
+    },
+    "effects/gr3-2.21/27435164.GRF": {
+      "sha256": "c9da87faf70bde22f4a4fe34e907252d130c7a012950a5aaee7640e912529f37",
+      "size": 8192
+    },
+    "effects/gr3-2.21/3DF1A524.GRF": {
+      "sha256": "a0ca8d8f5e4bbe48d0e765d0b55baca6badaa26883414c7d378a37e7b2949c7a",
+      "size": 8192
+    },
+    "effects/gr3-2.21/44CB239D.GRF": {
+      "sha256": "65c54e1e3b1141c83414cfdc8c70abd8e17e293f7eb56079a1e2954c87822d4b",
+      "size": 8704
+    },
+    "effects/gr3-2.21/4701C39C.GRF": {
+      "sha256": "2dfb4068a828e5b205ff8784ead8aaf37164328e10ad310bff7e8ca37ae83bdc",
+      "size": 8704
+    },
+    "effects/gr3-2.21/4DA2498D.GRF": {
+      "sha256": "9c6ad1c3222b692be0aea5a01799c58bd591def10083e7240ae42dede2f080ad",
+      "size": 8704
+    },
+    "effects/gr3-2.21/4FD728BA.GRF": {
+      "sha256": "5fe6dac1c6dd946caa18c0a38edb20d6f306e25c273138cac46732191718eed7",
+      "size": 8704
+    },
+    "effects/gr3-2.21/5A7357F7.GRF": {
+      "sha256": "e66c9ffdcbb7b55571d5354d5626b251d9bf93f59e0e3c7879300fa4d7200cbb",
+      "size": 8704
+    },
+    "effects/gr3-2.21/5B455793.GRF": {
+      "sha256": "4a60ed95811147ff31cb9918ef4feefd714675e3795fec58cccd740f0e6f2013",
+      "size": 8704
+    },
+    "effects/gr3-2.21/63F7A4C5.GRF": {
+      "sha256": "ff3069d4856f050bac83e08c2cbe4b5839a6d4ce53681caf5e8d1939a7d38379",
+      "size": 8704
+    },
+    "effects/gr3-2.21/653FF913.GRF": {
+      "sha256": "c7d663855107c6332f95b6ab150a0e4e2fa1009c144b320dae0321485759cc40",
+      "size": 8192
+    },
+    "effects/gr3-2.21/6555984F.GRF": {
+      "sha256": "4d2e9f41b6210ef2a5507d07a64eaf9e9e503448b6e10d5bf58f78101d237120",
+      "size": 8704
+    },
+    "effects/gr3-2.21/757FA5E1.GRF": {
+      "sha256": "58fa8c6a05d4ccc932b11cba54c329b2f756b33ce8783d58f9805c763bffbbed",
+      "size": 8704
+    },
+    "effects/gr3-2.21/7F4E7702.GRF": {
+      "sha256": "7a76ac6be5b0faaea41c165e2f0b93cbe5d616e07ab2973c73e8291d3781163b",
+      "size": 8192
+    },
+    "effects/gr3-2.21/8837F23F.GRF": {
+      "sha256": "a1d263fb984f113f2afeb68f95c6135a7d4611119b0048826b161cd90b3cae47",
+      "size": 8192
+    },
+    "effects/gr3-2.21/8E250E7E.GRF": {
+      "sha256": "4eb0d849c930c230ab8035ebec0be135c9b8901d8900fa45aecd81a2a61b27de",
+      "size": 8704
+    },
+    "effects/gr3-2.21/8E5B19FF.GRF": {
+      "sha256": "1483f08f6038fb392a9757a29dd673d1a4a503c5bc94e869ab62803ab914a206",
+      "size": 8704
+    },
+    "effects/gr3-2.21/918DB663.GRF": {
+      "sha256": "4cac963653cc4105dbf628ea4354274b67211c5450813511151687bf701b755e",
+      "size": 8704
+    },
+    "effects/gr3-2.21/A98CE47F.GRF": {
+      "sha256": "5033f4388075857a81ffa2dd41ff0fc57fce3e8595502a3a58f402b3a15a9c35",
+      "size": 8704
+    },
+    "effects/gr3-2.21/A997599A.GRF": {
+      "sha256": "d8ca4b2b9184d36786c3a181871aa419b24a6ca95d5078766ce2a128d402662d",
+      "size": 8704
+    },
+    "effects/gr3-2.21/B1FF1844.GRF": {
+      "sha256": "0a1bd7a728597a38ef6c126f3f44c97422ba0051623a251e9e85fd98b82b8ad0",
+      "size": 8704
+    },
+    "effects/gr3-2.21/B61ADBF2.GRF": {
+      "sha256": "c0d527e0631d4e582e56c0750b1fd6f2b72a0ebc9946bca7eb251a3822818198",
+      "size": 8704
+    },
+    "effects/gr3-2.21/C3400FFE.GRF": {
+      "sha256": "ee0d398eaa69d7f5169f9e9ccfa584d8e58d66351d98632a75472666e5f5297d",
+      "size": 8192
+    },
+    "effects/gr3-2.21/D14ED7FE.GRF": {
+      "sha256": "24d8f7949314270485a0cc8954de5d32d4397f4e32c22552bf55cc0eba8a9baa",
+      "size": 8704
+    },
+    "effects/gr3-2.21/D8268B84.GRF": {
+      "sha256": "bcfbad4e5899b62ed347acd3b1c43c4dd4837916d7cad929bdd8c6c11eff0299",
+      "size": 8192
+    },
+    "effects/gr3-2.21/E587917C.GRF": {
+      "sha256": "da10a3bc1e870c85af3f292efb547761b46aceb102a50be415bbfaea53c42e73",
+      "size": 8704
+    },
+    "effects/gr3-2.21/catalog.json": {
+      "sha256": "d1b265816ddb9076155a4b1174408471005d6d36f12d13fc610d157b552d3d28",
+      "size": 275856
+    },
+    "effects/gr3-2.21/preview/aerocolor-iv-v1.lut": {
+      "sha256": "38a7a89e7dd2a351f17d5fadd4f55a2f2b27265d60ee0e8d7765b2c0598377d5",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/astia-100f-v1.lut": {
+      "sha256": "e9d5db416cebb414d592e79852e4fc19083fcea1fa427ed3f5dcff1047c84a95",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/c200-premier-v1.lut": {
+      "sha256": "f780e1a4fc0b0effab3925ddb58b1464a65efb1d9a5949e931ee1571c3019275",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/delta-100-v1.lut": {
+      "sha256": "5db5105e771bf38cb883a82562d1c0784b0682545c8e22704a6a98fe2b159fa7",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/double-x-5222-mono-v1.lut": {
+      "sha256": "717cca43ef7788bab5af8962876d189c1e09ed56f259c9202fd8a445208ee038",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/ektachrome-e100-v1.lut": {
+      "sha256": "2156a3ea104c395b0c744df0a77ef3d71eb0117177cc003e82d699d0bbbe5c48",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/ektar-100-edge-v1.lut": {
+      "sha256": "8fc9a494038ee3b06f27947bb3de24fccfc38c6c758697f563771f93eefbbe41",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/eterna-500t-3523xd-v1.lut": {
+      "sha256": "8b7682f4aa66e26a18acf319a2d198977972cd17e0ef90fc1956406049ec1b31",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/fuji-160c-v1.lut": {
+      "sha256": "e9b3f23a13d601f06328b3ced3477edc22f0606e597ce4901370d5a454711c5b",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/gold-200-premier-v1.lut": {
+      "sha256": "e229e7f68fecdbce4860a2bbc4bc112ac4c3debfa897830be230c7af74cded18",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/hp5-plus-400-mono-v1.lut": {
+      "sha256": "2e4782998b8b862fd049320a663d7ec5ebd0f6d29fb366a8fd13108585e32e54",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/instax-v1.lut": {
+      "sha256": "d3d4192fc60805769f3c6ed21d22e92becc877f411e7bb681b13650517ecb3c2",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/kodachrome-64-v1.lut": {
+      "sha256": "f16ff3c254c365bd275743e4b61c8177a5054d943b4ac68d61b7317cb267b04f",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/neopan-acros-100-v1.lut": {
+      "sha256": "37652add5a7672faec88717831337c1d8269195509bc6271adb7629894474d31",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/portra-160-vc-v1.lut": {
+      "sha256": "0da45d89392f269496ffe0a1c045ee7b3890122b3506bf5f931368597a97763e",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/portra-400-endura-v1.lut": {
+      "sha256": "02940d024220f6b771f1fdc8aac2520fcd8d1cfa59affd919bdc1f35e1a4c3de",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/portra-800-push2-v1.lut": {
+      "sha256": "42b7b9e0f101b67ea4743581d35b6a0e6cbc5825759f478d41cb6550f8c41e17",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/precisa-100-v1.lut": {
+      "sha256": "fafcb8721b82d3030952f1aee7df9ae64123366d626a94b3749c80b2c2225671",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/pro-400h-crystal-v1.lut": {
+      "sha256": "3496f82282588568c8c9cc51fbf25861fc9cc77dcb04fdbfd35b5f46a2b56c73",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/provia-100f-v1.lut": {
+      "sha256": "3f0f0a8c9648a0619d114a0834554f44298459125e0726d2db3f745860b4cbb0",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/red-filter-mono-v1.lut": {
+      "sha256": "2a006b8ab8ac514ab72f8b11150baf719d359ae0732abdd6a5a0504a35d56e3e",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/standard.lut": {
+      "sha256": "1db097998a56838269ae5960535a4d408e7049b4b5a6749885cb15cf05917e36",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/t-max-400-v1.lut": {
+      "sha256": "a9f30ace8986564351dc1752ec07af1e72b0a011e9c0c4584e3afc08dabd36aa",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/trix-400-mono-v1.lut": {
+      "sha256": "c8344ce6cc1162b0d781246bceb863bf6309aec31cc7bb7e0edc94477892aada",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/ultramax-400-ultra-v1.lut": {
+      "sha256": "c636415ea722f6fd5437b4f62f97984f6d44401a372bc63849b46fb073d431ce",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/velvia-100-v1.lut": {
+      "sha256": "f6de35ab707076bbfa00c5d8bb27aa05870423d9e8b5fad8eff7bcc4f965d02c",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/vision3-250d-2383-v1.lut": {
+      "sha256": "a5face1e98712ca27d327db6b0886c5487fe6068ff25532540a4ea833355167f",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/vision3-500t-supra-v1.lut": {
+      "sha256": "fe2efc287a2d752b9c9fc66b116ae68c17a0d9eb2de39817f967e175134f194f",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/vista-200-v1.lut": {
+      "sha256": "dbbaee7d63360ebe1d6ea8f3b283f3d8dd1dade0aab3fbfb3c441bd57dea1d05",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/xp2-super-v1.lut": {
+      "sha256": "57d92b56a5139b528147fed48be25e6aa3d6828ac8804e039ad87801f0b2521b",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/xtra-400-crystal-v1.lut": {
+      "sha256": "a6fbc1b41c0627ed5bf1b1abcb8787d60be4b16ba0388e130cfe8d7944df2487",
+      "size": 107811
+    },
+    "effects/gr4-1.11/1315C678.GRF": {
+      "sha256": "a5a64874fc3da2cb000d3f00ecd0bae005003d4f838883c6c5720d519aaf8651",
+      "size": 8704
+    },
+    "effects/gr4-1.11/137CEE0B.GRF": {
+      "sha256": "3b5b4cee27e29a7abf7de89febaca76cba87c2ec514a10eb7fd42c3778c43a45",
+      "size": 8704
+    },
+    "effects/gr4-1.11/15CBF375.GRF": {
+      "sha256": "74b4b7c50569cd7af94ac8df3e688e0d93a721e0110dc501eeec4a2b180fa2b6",
+      "size": 8704
+    },
+    "effects/gr4-1.11/1A6C379C.GRF": {
+      "sha256": "27a793e374866b2836802683a965ad9d90ea8c74dccf0e50d735fc6f4ca2aef7",
+      "size": 8192
+    },
+    "effects/gr4-1.11/21B5CEFB.GRF": {
+      "sha256": "e78b632f3583b671433ef22e847690f6e88f4ec03c0df5ea6230f6ee55c0f23f",
+      "size": 8704
+    },
+    "effects/gr4-1.11/27435164.GRF": {
+      "sha256": "c9da87faf70bde22f4a4fe34e907252d130c7a012950a5aaee7640e912529f37",
+      "size": 8192
+    },
+    "effects/gr4-1.11/3DF1A524.GRF": {
+      "sha256": "a0ca8d8f5e4bbe48d0e765d0b55baca6badaa26883414c7d378a37e7b2949c7a",
+      "size": 8192
+    },
+    "effects/gr4-1.11/44CB239D.GRF": {
+      "sha256": "65c54e1e3b1141c83414cfdc8c70abd8e17e293f7eb56079a1e2954c87822d4b",
+      "size": 8704
+    },
+    "effects/gr4-1.11/4701C39C.GRF": {
+      "sha256": "2dfb4068a828e5b205ff8784ead8aaf37164328e10ad310bff7e8ca37ae83bdc",
+      "size": 8704
+    },
+    "effects/gr4-1.11/4DA2498D.GRF": {
+      "sha256": "9c6ad1c3222b692be0aea5a01799c58bd591def10083e7240ae42dede2f080ad",
+      "size": 8704
+    },
+    "effects/gr4-1.11/4FD728BA.GRF": {
+      "sha256": "5fe6dac1c6dd946caa18c0a38edb20d6f306e25c273138cac46732191718eed7",
+      "size": 8704
+    },
+    "effects/gr4-1.11/5A7357F7.GRF": {
+      "sha256": "e66c9ffdcbb7b55571d5354d5626b251d9bf93f59e0e3c7879300fa4d7200cbb",
+      "size": 8704
+    },
+    "effects/gr4-1.11/5B455793.GRF": {
+      "sha256": "4a60ed95811147ff31cb9918ef4feefd714675e3795fec58cccd740f0e6f2013",
+      "size": 8704
+    },
+    "effects/gr4-1.11/63F7A4C5.GRF": {
+      "sha256": "ff3069d4856f050bac83e08c2cbe4b5839a6d4ce53681caf5e8d1939a7d38379",
+      "size": 8704
+    },
+    "effects/gr4-1.11/653FF913.GRF": {
+      "sha256": "c7d663855107c6332f95b6ab150a0e4e2fa1009c144b320dae0321485759cc40",
+      "size": 8192
+    },
+    "effects/gr4-1.11/6555984F.GRF": {
+      "sha256": "4d2e9f41b6210ef2a5507d07a64eaf9e9e503448b6e10d5bf58f78101d237120",
+      "size": 8704
+    },
+    "effects/gr4-1.11/757FA5E1.GRF": {
+      "sha256": "58fa8c6a05d4ccc932b11cba54c329b2f756b33ce8783d58f9805c763bffbbed",
+      "size": 8704
+    },
+    "effects/gr4-1.11/7F4E7702.GRF": {
+      "sha256": "7a76ac6be5b0faaea41c165e2f0b93cbe5d616e07ab2973c73e8291d3781163b",
+      "size": 8192
+    },
+    "effects/gr4-1.11/8837F23F.GRF": {
+      "sha256": "a1d263fb984f113f2afeb68f95c6135a7d4611119b0048826b161cd90b3cae47",
+      "size": 8192
+    },
+    "effects/gr4-1.11/8E250E7E.GRF": {
+      "sha256": "4eb0d849c930c230ab8035ebec0be135c9b8901d8900fa45aecd81a2a61b27de",
+      "size": 8704
+    },
+    "effects/gr4-1.11/8E5B19FF.GRF": {
+      "sha256": "1483f08f6038fb392a9757a29dd673d1a4a503c5bc94e869ab62803ab914a206",
+      "size": 8704
+    },
+    "effects/gr4-1.11/918DB663.GRF": {
+      "sha256": "4cac963653cc4105dbf628ea4354274b67211c5450813511151687bf701b755e",
+      "size": 8704
+    },
+    "effects/gr4-1.11/A98CE47F.GRF": {
+      "sha256": "5033f4388075857a81ffa2dd41ff0fc57fce3e8595502a3a58f402b3a15a9c35",
+      "size": 8704
+    },
+    "effects/gr4-1.11/A997599A.GRF": {
+      "sha256": "d8ca4b2b9184d36786c3a181871aa419b24a6ca95d5078766ce2a128d402662d",
+      "size": 8704
+    },
+    "effects/gr4-1.11/B1FF1844.GRF": {
+      "sha256": "0a1bd7a728597a38ef6c126f3f44c97422ba0051623a251e9e85fd98b82b8ad0",
+      "size": 8704
+    },
+    "effects/gr4-1.11/B61ADBF2.GRF": {
+      "sha256": "c0d527e0631d4e582e56c0750b1fd6f2b72a0ebc9946bca7eb251a3822818198",
+      "size": 8704
+    },
+    "effects/gr4-1.11/C3400FFE.GRF": {
+      "sha256": "ee0d398eaa69d7f5169f9e9ccfa584d8e58d66351d98632a75472666e5f5297d",
+      "size": 8192
+    },
+    "effects/gr4-1.11/D14ED7FE.GRF": {
+      "sha256": "24d8f7949314270485a0cc8954de5d32d4397f4e32c22552bf55cc0eba8a9baa",
+      "size": 8704
+    },
+    "effects/gr4-1.11/D8268B84.GRF": {
+      "sha256": "bcfbad4e5899b62ed347acd3b1c43c4dd4837916d7cad929bdd8c6c11eff0299",
+      "size": 8192
+    },
+    "effects/gr4-1.11/E587917C.GRF": {
+      "sha256": "da10a3bc1e870c85af3f292efb547761b46aceb102a50be415bbfaea53c42e73",
+      "size": 8704
+    },
+    "effects/gr4-1.11/catalog.json": {
+      "sha256": "3f49074cd16ea5a8e1c04222b014d6f405ef1be96f7dbda2faa23e7fb92bcf78",
+      "size": 275856
+    },
+    "effects/gr4-1.11/preview/aerocolor-iv-v1.lut": {
+      "sha256": "38a7a89e7dd2a351f17d5fadd4f55a2f2b27265d60ee0e8d7765b2c0598377d5",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/astia-100f-v1.lut": {
+      "sha256": "e9d5db416cebb414d592e79852e4fc19083fcea1fa427ed3f5dcff1047c84a95",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/c200-premier-v1.lut": {
+      "sha256": "f780e1a4fc0b0effab3925ddb58b1464a65efb1d9a5949e931ee1571c3019275",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/delta-100-v1.lut": {
+      "sha256": "5db5105e771bf38cb883a82562d1c0784b0682545c8e22704a6a98fe2b159fa7",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/double-x-5222-mono-v1.lut": {
+      "sha256": "717cca43ef7788bab5af8962876d189c1e09ed56f259c9202fd8a445208ee038",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/ektachrome-e100-v1.lut": {
+      "sha256": "2156a3ea104c395b0c744df0a77ef3d71eb0117177cc003e82d699d0bbbe5c48",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/ektar-100-edge-v1.lut": {
+      "sha256": "8fc9a494038ee3b06f27947bb3de24fccfc38c6c758697f563771f93eefbbe41",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/eterna-500t-3523xd-v1.lut": {
+      "sha256": "8b7682f4aa66e26a18acf319a2d198977972cd17e0ef90fc1956406049ec1b31",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/fuji-160c-v1.lut": {
+      "sha256": "e9b3f23a13d601f06328b3ced3477edc22f0606e597ce4901370d5a454711c5b",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/gold-200-premier-v1.lut": {
+      "sha256": "e229e7f68fecdbce4860a2bbc4bc112ac4c3debfa897830be230c7af74cded18",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/hp5-plus-400-mono-v1.lut": {
+      "sha256": "2e4782998b8b862fd049320a663d7ec5ebd0f6d29fb366a8fd13108585e32e54",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/instax-v1.lut": {
+      "sha256": "d3d4192fc60805769f3c6ed21d22e92becc877f411e7bb681b13650517ecb3c2",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/kodachrome-64-v1.lut": {
+      "sha256": "f16ff3c254c365bd275743e4b61c8177a5054d943b4ac68d61b7317cb267b04f",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/neopan-acros-100-v1.lut": {
+      "sha256": "37652add5a7672faec88717831337c1d8269195509bc6271adb7629894474d31",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/portra-160-vc-v1.lut": {
+      "sha256": "0da45d89392f269496ffe0a1c045ee7b3890122b3506bf5f931368597a97763e",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/portra-400-endura-v1.lut": {
+      "sha256": "02940d024220f6b771f1fdc8aac2520fcd8d1cfa59affd919bdc1f35e1a4c3de",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/portra-800-push2-v1.lut": {
+      "sha256": "42b7b9e0f101b67ea4743581d35b6a0e6cbc5825759f478d41cb6550f8c41e17",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/precisa-100-v1.lut": {
+      "sha256": "fafcb8721b82d3030952f1aee7df9ae64123366d626a94b3749c80b2c2225671",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/pro-400h-crystal-v1.lut": {
+      "sha256": "3496f82282588568c8c9cc51fbf25861fc9cc77dcb04fdbfd35b5f46a2b56c73",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/provia-100f-v1.lut": {
+      "sha256": "3f0f0a8c9648a0619d114a0834554f44298459125e0726d2db3f745860b4cbb0",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/red-filter-mono-v1.lut": {
+      "sha256": "2a006b8ab8ac514ab72f8b11150baf719d359ae0732abdd6a5a0504a35d56e3e",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/standard.lut": {
+      "sha256": "1db097998a56838269ae5960535a4d408e7049b4b5a6749885cb15cf05917e36",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/t-max-400-v1.lut": {
+      "sha256": "a9f30ace8986564351dc1752ec07af1e72b0a011e9c0c4584e3afc08dabd36aa",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/trix-400-mono-v1.lut": {
+      "sha256": "c8344ce6cc1162b0d781246bceb863bf6309aec31cc7bb7e0edc94477892aada",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/ultramax-400-ultra-v1.lut": {
+      "sha256": "c636415ea722f6fd5437b4f62f97984f6d44401a372bc63849b46fb073d431ce",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/velvia-100-v1.lut": {
+      "sha256": "f6de35ab707076bbfa00c5d8bb27aa05870423d9e8b5fad8eff7bcc4f965d02c",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/vision3-250d-2383-v1.lut": {
+      "sha256": "a5face1e98712ca27d327db6b0886c5487fe6068ff25532540a4ea833355167f",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/vision3-500t-supra-v1.lut": {
+      "sha256": "fe2efc287a2d752b9c9fc66b116ae68c17a0d9eb2de39817f967e175134f194f",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/vista-200-v1.lut": {
+      "sha256": "dbbaee7d63360ebe1d6ea8f3b283f3d8dd1dade0aab3fbfb3c441bd57dea1d05",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/xp2-super-v1.lut": {
+      "sha256": "57d92b56a5139b528147fed48be25e6aa3d6828ac8804e039ad87801f0b2521b",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/xtra-400-crystal-v1.lut": {
+      "sha256": "a6fbc1b41c0627ed5bf1b1abcb8787d60be4b16ba0388e130cfe8d7944df2487",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/1315C678.GRF": {
+      "sha256": "a5a64874fc3da2cb000d3f00ecd0bae005003d4f838883c6c5720d519aaf8651",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/137CEE0B.GRF": {
+      "sha256": "3b5b4cee27e29a7abf7de89febaca76cba87c2ec514a10eb7fd42c3778c43a45",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/15CBF375.GRF": {
+      "sha256": "74b4b7c50569cd7af94ac8df3e688e0d93a721e0110dc501eeec4a2b180fa2b6",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/1A6C379C.GRF": {
+      "sha256": "27a793e374866b2836802683a965ad9d90ea8c74dccf0e50d735fc6f4ca2aef7",
+      "size": 8192
+    },
+    "effects/gr4-1.20-0528/21B5CEFB.GRF": {
+      "sha256": "e78b632f3583b671433ef22e847690f6e88f4ec03c0df5ea6230f6ee55c0f23f",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/27435164.GRF": {
+      "sha256": "c9da87faf70bde22f4a4fe34e907252d130c7a012950a5aaee7640e912529f37",
+      "size": 8192
+    },
+    "effects/gr4-1.20-0528/3DF1A524.GRF": {
+      "sha256": "a0ca8d8f5e4bbe48d0e765d0b55baca6badaa26883414c7d378a37e7b2949c7a",
+      "size": 8192
+    },
+    "effects/gr4-1.20-0528/44CB239D.GRF": {
+      "sha256": "65c54e1e3b1141c83414cfdc8c70abd8e17e293f7eb56079a1e2954c87822d4b",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/4701C39C.GRF": {
+      "sha256": "2dfb4068a828e5b205ff8784ead8aaf37164328e10ad310bff7e8ca37ae83bdc",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/4DA2498D.GRF": {
+      "sha256": "9c6ad1c3222b692be0aea5a01799c58bd591def10083e7240ae42dede2f080ad",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/4FD728BA.GRF": {
+      "sha256": "5fe6dac1c6dd946caa18c0a38edb20d6f306e25c273138cac46732191718eed7",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/5A7357F7.GRF": {
+      "sha256": "e66c9ffdcbb7b55571d5354d5626b251d9bf93f59e0e3c7879300fa4d7200cbb",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/5B455793.GRF": {
+      "sha256": "4a60ed95811147ff31cb9918ef4feefd714675e3795fec58cccd740f0e6f2013",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/63F7A4C5.GRF": {
+      "sha256": "ff3069d4856f050bac83e08c2cbe4b5839a6d4ce53681caf5e8d1939a7d38379",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/653FF913.GRF": {
+      "sha256": "c7d663855107c6332f95b6ab150a0e4e2fa1009c144b320dae0321485759cc40",
+      "size": 8192
+    },
+    "effects/gr4-1.20-0528/6555984F.GRF": {
+      "sha256": "4d2e9f41b6210ef2a5507d07a64eaf9e9e503448b6e10d5bf58f78101d237120",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/757FA5E1.GRF": {
+      "sha256": "58fa8c6a05d4ccc932b11cba54c329b2f756b33ce8783d58f9805c763bffbbed",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/7F4E7702.GRF": {
+      "sha256": "7a76ac6be5b0faaea41c165e2f0b93cbe5d616e07ab2973c73e8291d3781163b",
+      "size": 8192
+    },
+    "effects/gr4-1.20-0528/8837F23F.GRF": {
+      "sha256": "a1d263fb984f113f2afeb68f95c6135a7d4611119b0048826b161cd90b3cae47",
+      "size": 8192
+    },
+    "effects/gr4-1.20-0528/8E250E7E.GRF": {
+      "sha256": "4eb0d849c930c230ab8035ebec0be135c9b8901d8900fa45aecd81a2a61b27de",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/8E5B19FF.GRF": {
+      "sha256": "1483f08f6038fb392a9757a29dd673d1a4a503c5bc94e869ab62803ab914a206",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/918DB663.GRF": {
+      "sha256": "4cac963653cc4105dbf628ea4354274b67211c5450813511151687bf701b755e",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/A98CE47F.GRF": {
+      "sha256": "5033f4388075857a81ffa2dd41ff0fc57fce3e8595502a3a58f402b3a15a9c35",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/A997599A.GRF": {
+      "sha256": "d8ca4b2b9184d36786c3a181871aa419b24a6ca95d5078766ce2a128d402662d",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/B1FF1844.GRF": {
+      "sha256": "0a1bd7a728597a38ef6c126f3f44c97422ba0051623a251e9e85fd98b82b8ad0",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/B61ADBF2.GRF": {
+      "sha256": "c0d527e0631d4e582e56c0750b1fd6f2b72a0ebc9946bca7eb251a3822818198",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/C3400FFE.GRF": {
+      "sha256": "ee0d398eaa69d7f5169f9e9ccfa584d8e58d66351d98632a75472666e5f5297d",
+      "size": 8192
+    },
+    "effects/gr4-1.20-0528/D14ED7FE.GRF": {
+      "sha256": "24d8f7949314270485a0cc8954de5d32d4397f4e32c22552bf55cc0eba8a9baa",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/D8268B84.GRF": {
+      "sha256": "bcfbad4e5899b62ed347acd3b1c43c4dd4837916d7cad929bdd8c6c11eff0299",
+      "size": 8192
+    },
+    "effects/gr4-1.20-0528/E587917C.GRF": {
+      "sha256": "da10a3bc1e870c85af3f292efb547761b46aceb102a50be415bbfaea53c42e73",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/catalog.json": {
+      "sha256": "b28f8df8f3ea6aaff7e44d2bc727be86aa2cb4d26a43952a02d4f61779749f9a",
+      "size": 275861
+    },
+    "effects/gr4-1.20-0528/preview/aerocolor-iv-v1.lut": {
+      "sha256": "38a7a89e7dd2a351f17d5fadd4f55a2f2b27265d60ee0e8d7765b2c0598377d5",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/astia-100f-v1.lut": {
+      "sha256": "e9d5db416cebb414d592e79852e4fc19083fcea1fa427ed3f5dcff1047c84a95",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/c200-premier-v1.lut": {
+      "sha256": "f780e1a4fc0b0effab3925ddb58b1464a65efb1d9a5949e931ee1571c3019275",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/delta-100-v1.lut": {
+      "sha256": "5db5105e771bf38cb883a82562d1c0784b0682545c8e22704a6a98fe2b159fa7",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/double-x-5222-mono-v1.lut": {
+      "sha256": "717cca43ef7788bab5af8962876d189c1e09ed56f259c9202fd8a445208ee038",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/ektachrome-e100-v1.lut": {
+      "sha256": "2156a3ea104c395b0c744df0a77ef3d71eb0117177cc003e82d699d0bbbe5c48",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/ektar-100-edge-v1.lut": {
+      "sha256": "8fc9a494038ee3b06f27947bb3de24fccfc38c6c758697f563771f93eefbbe41",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/eterna-500t-3523xd-v1.lut": {
+      "sha256": "8b7682f4aa66e26a18acf319a2d198977972cd17e0ef90fc1956406049ec1b31",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/fuji-160c-v1.lut": {
+      "sha256": "e9b3f23a13d601f06328b3ced3477edc22f0606e597ce4901370d5a454711c5b",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/gold-200-premier-v1.lut": {
+      "sha256": "e229e7f68fecdbce4860a2bbc4bc112ac4c3debfa897830be230c7af74cded18",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/hp5-plus-400-mono-v1.lut": {
+      "sha256": "2e4782998b8b862fd049320a663d7ec5ebd0f6d29fb366a8fd13108585e32e54",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/instax-v1.lut": {
+      "sha256": "d3d4192fc60805769f3c6ed21d22e92becc877f411e7bb681b13650517ecb3c2",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/kodachrome-64-v1.lut": {
+      "sha256": "f16ff3c254c365bd275743e4b61c8177a5054d943b4ac68d61b7317cb267b04f",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/neopan-acros-100-v1.lut": {
+      "sha256": "37652add5a7672faec88717831337c1d8269195509bc6271adb7629894474d31",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/portra-160-vc-v1.lut": {
+      "sha256": "0da45d89392f269496ffe0a1c045ee7b3890122b3506bf5f931368597a97763e",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/portra-400-endura-v1.lut": {
+      "sha256": "02940d024220f6b771f1fdc8aac2520fcd8d1cfa59affd919bdc1f35e1a4c3de",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/portra-800-push2-v1.lut": {
+      "sha256": "42b7b9e0f101b67ea4743581d35b6a0e6cbc5825759f478d41cb6550f8c41e17",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/precisa-100-v1.lut": {
+      "sha256": "fafcb8721b82d3030952f1aee7df9ae64123366d626a94b3749c80b2c2225671",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/pro-400h-crystal-v1.lut": {
+      "sha256": "3496f82282588568c8c9cc51fbf25861fc9cc77dcb04fdbfd35b5f46a2b56c73",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/provia-100f-v1.lut": {
+      "sha256": "3f0f0a8c9648a0619d114a0834554f44298459125e0726d2db3f745860b4cbb0",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/red-filter-mono-v1.lut": {
+      "sha256": "2a006b8ab8ac514ab72f8b11150baf719d359ae0732abdd6a5a0504a35d56e3e",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/standard.lut": {
+      "sha256": "1db097998a56838269ae5960535a4d408e7049b4b5a6749885cb15cf05917e36",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/t-max-400-v1.lut": {
+      "sha256": "a9f30ace8986564351dc1752ec07af1e72b0a011e9c0c4584e3afc08dabd36aa",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/trix-400-mono-v1.lut": {
+      "sha256": "c8344ce6cc1162b0d781246bceb863bf6309aec31cc7bb7e0edc94477892aada",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/ultramax-400-ultra-v1.lut": {
+      "sha256": "c636415ea722f6fd5437b4f62f97984f6d44401a372bc63849b46fb073d431ce",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/velvia-100-v1.lut": {
+      "sha256": "f6de35ab707076bbfa00c5d8bb27aa05870423d9e8b5fad8eff7bcc4f965d02c",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/vision3-250d-2383-v1.lut": {
+      "sha256": "a5face1e98712ca27d327db6b0886c5487fe6068ff25532540a4ea833355167f",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/vision3-500t-supra-v1.lut": {
+      "sha256": "fe2efc287a2d752b9c9fc66b116ae68c17a0d9eb2de39817f967e175134f194f",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/vista-200-v1.lut": {
+      "sha256": "dbbaee7d63360ebe1d6ea8f3b283f3d8dd1dade0aab3fbfb3c441bd57dea1d05",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/xp2-super-v1.lut": {
+      "sha256": "57d92b56a5139b528147fed48be25e6aa3d6828ac8804e039ad87801f0b2521b",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/xtra-400-crystal-v1.lut": {
+      "sha256": "a6fbc1b41c0627ed5bf1b1abcb8787d60be4b16ba0388e130cfe8d7944df2487",
+      "size": 107811
+    },
+    "effects/gr4-1.20/1315C678.GRF": {
+      "sha256": "a5a64874fc3da2cb000d3f00ecd0bae005003d4f838883c6c5720d519aaf8651",
+      "size": 8704
+    },
+    "effects/gr4-1.20/137CEE0B.GRF": {
+      "sha256": "3b5b4cee27e29a7abf7de89febaca76cba87c2ec514a10eb7fd42c3778c43a45",
+      "size": 8704
+    },
+    "effects/gr4-1.20/15CBF375.GRF": {
+      "sha256": "74b4b7c50569cd7af94ac8df3e688e0d93a721e0110dc501eeec4a2b180fa2b6",
+      "size": 8704
+    },
+    "effects/gr4-1.20/1A6C379C.GRF": {
+      "sha256": "27a793e374866b2836802683a965ad9d90ea8c74dccf0e50d735fc6f4ca2aef7",
+      "size": 8192
+    },
+    "effects/gr4-1.20/21B5CEFB.GRF": {
+      "sha256": "e78b632f3583b671433ef22e847690f6e88f4ec03c0df5ea6230f6ee55c0f23f",
+      "size": 8704
+    },
+    "effects/gr4-1.20/27435164.GRF": {
+      "sha256": "c9da87faf70bde22f4a4fe34e907252d130c7a012950a5aaee7640e912529f37",
+      "size": 8192
+    },
+    "effects/gr4-1.20/3DF1A524.GRF": {
+      "sha256": "a0ca8d8f5e4bbe48d0e765d0b55baca6badaa26883414c7d378a37e7b2949c7a",
+      "size": 8192
+    },
+    "effects/gr4-1.20/44CB239D.GRF": {
+      "sha256": "65c54e1e3b1141c83414cfdc8c70abd8e17e293f7eb56079a1e2954c87822d4b",
+      "size": 8704
+    },
+    "effects/gr4-1.20/4701C39C.GRF": {
+      "sha256": "2dfb4068a828e5b205ff8784ead8aaf37164328e10ad310bff7e8ca37ae83bdc",
+      "size": 8704
+    },
+    "effects/gr4-1.20/4DA2498D.GRF": {
+      "sha256": "9c6ad1c3222b692be0aea5a01799c58bd591def10083e7240ae42dede2f080ad",
+      "size": 8704
+    },
+    "effects/gr4-1.20/4FD728BA.GRF": {
+      "sha256": "5fe6dac1c6dd946caa18c0a38edb20d6f306e25c273138cac46732191718eed7",
+      "size": 8704
+    },
+    "effects/gr4-1.20/5A7357F7.GRF": {
+      "sha256": "e66c9ffdcbb7b55571d5354d5626b251d9bf93f59e0e3c7879300fa4d7200cbb",
+      "size": 8704
+    },
+    "effects/gr4-1.20/5B455793.GRF": {
+      "sha256": "4a60ed95811147ff31cb9918ef4feefd714675e3795fec58cccd740f0e6f2013",
+      "size": 8704
+    },
+    "effects/gr4-1.20/63F7A4C5.GRF": {
+      "sha256": "ff3069d4856f050bac83e08c2cbe4b5839a6d4ce53681caf5e8d1939a7d38379",
+      "size": 8704
+    },
+    "effects/gr4-1.20/653FF913.GRF": {
+      "sha256": "c7d663855107c6332f95b6ab150a0e4e2fa1009c144b320dae0321485759cc40",
+      "size": 8192
+    },
+    "effects/gr4-1.20/6555984F.GRF": {
+      "sha256": "4d2e9f41b6210ef2a5507d07a64eaf9e9e503448b6e10d5bf58f78101d237120",
+      "size": 8704
+    },
+    "effects/gr4-1.20/757FA5E1.GRF": {
+      "sha256": "58fa8c6a05d4ccc932b11cba54c329b2f756b33ce8783d58f9805c763bffbbed",
+      "size": 8704
+    },
+    "effects/gr4-1.20/7F4E7702.GRF": {
+      "sha256": "7a76ac6be5b0faaea41c165e2f0b93cbe5d616e07ab2973c73e8291d3781163b",
+      "size": 8192
+    },
+    "effects/gr4-1.20/8837F23F.GRF": {
+      "sha256": "a1d263fb984f113f2afeb68f95c6135a7d4611119b0048826b161cd90b3cae47",
+      "size": 8192
+    },
+    "effects/gr4-1.20/8E250E7E.GRF": {
+      "sha256": "4eb0d849c930c230ab8035ebec0be135c9b8901d8900fa45aecd81a2a61b27de",
+      "size": 8704
+    },
+    "effects/gr4-1.20/8E5B19FF.GRF": {
+      "sha256": "1483f08f6038fb392a9757a29dd673d1a4a503c5bc94e869ab62803ab914a206",
+      "size": 8704
+    },
+    "effects/gr4-1.20/918DB663.GRF": {
+      "sha256": "4cac963653cc4105dbf628ea4354274b67211c5450813511151687bf701b755e",
+      "size": 8704
+    },
+    "effects/gr4-1.20/A98CE47F.GRF": {
+      "sha256": "5033f4388075857a81ffa2dd41ff0fc57fce3e8595502a3a58f402b3a15a9c35",
+      "size": 8704
+    },
+    "effects/gr4-1.20/A997599A.GRF": {
+      "sha256": "d8ca4b2b9184d36786c3a181871aa419b24a6ca95d5078766ce2a128d402662d",
+      "size": 8704
+    },
+    "effects/gr4-1.20/B1FF1844.GRF": {
+      "sha256": "0a1bd7a728597a38ef6c126f3f44c97422ba0051623a251e9e85fd98b82b8ad0",
+      "size": 8704
+    },
+    "effects/gr4-1.20/B61ADBF2.GRF": {
+      "sha256": "c0d527e0631d4e582e56c0750b1fd6f2b72a0ebc9946bca7eb251a3822818198",
+      "size": 8704
+    },
+    "effects/gr4-1.20/C3400FFE.GRF": {
+      "sha256": "ee0d398eaa69d7f5169f9e9ccfa584d8e58d66351d98632a75472666e5f5297d",
+      "size": 8192
+    },
+    "effects/gr4-1.20/D14ED7FE.GRF": {
+      "sha256": "24d8f7949314270485a0cc8954de5d32d4397f4e32c22552bf55cc0eba8a9baa",
+      "size": 8704
+    },
+    "effects/gr4-1.20/D8268B84.GRF": {
+      "sha256": "bcfbad4e5899b62ed347acd3b1c43c4dd4837916d7cad929bdd8c6c11eff0299",
+      "size": 8192
+    },
+    "effects/gr4-1.20/E587917C.GRF": {
+      "sha256": "da10a3bc1e870c85af3f292efb547761b46aceb102a50be415bbfaea53c42e73",
+      "size": 8704
+    },
+    "effects/gr4-1.20/catalog.json": {
+      "sha256": "3f8aacb142c83a24c1245e103210273941f3b0afe2450b9cb648a813e61b1072",
+      "size": 275856
+    },
+    "effects/gr4-1.20/preview/aerocolor-iv-v1.lut": {
+      "sha256": "38a7a89e7dd2a351f17d5fadd4f55a2f2b27265d60ee0e8d7765b2c0598377d5",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/astia-100f-v1.lut": {
+      "sha256": "e9d5db416cebb414d592e79852e4fc19083fcea1fa427ed3f5dcff1047c84a95",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/c200-premier-v1.lut": {
+      "sha256": "f780e1a4fc0b0effab3925ddb58b1464a65efb1d9a5949e931ee1571c3019275",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/delta-100-v1.lut": {
+      "sha256": "5db5105e771bf38cb883a82562d1c0784b0682545c8e22704a6a98fe2b159fa7",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/double-x-5222-mono-v1.lut": {
+      "sha256": "717cca43ef7788bab5af8962876d189c1e09ed56f259c9202fd8a445208ee038",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/ektachrome-e100-v1.lut": {
+      "sha256": "2156a3ea104c395b0c744df0a77ef3d71eb0117177cc003e82d699d0bbbe5c48",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/ektar-100-edge-v1.lut": {
+      "sha256": "8fc9a494038ee3b06f27947bb3de24fccfc38c6c758697f563771f93eefbbe41",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/eterna-500t-3523xd-v1.lut": {
+      "sha256": "8b7682f4aa66e26a18acf319a2d198977972cd17e0ef90fc1956406049ec1b31",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/fuji-160c-v1.lut": {
+      "sha256": "e9b3f23a13d601f06328b3ced3477edc22f0606e597ce4901370d5a454711c5b",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/gold-200-premier-v1.lut": {
+      "sha256": "e229e7f68fecdbce4860a2bbc4bc112ac4c3debfa897830be230c7af74cded18",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/hp5-plus-400-mono-v1.lut": {
+      "sha256": "2e4782998b8b862fd049320a663d7ec5ebd0f6d29fb366a8fd13108585e32e54",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/instax-v1.lut": {
+      "sha256": "d3d4192fc60805769f3c6ed21d22e92becc877f411e7bb681b13650517ecb3c2",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/kodachrome-64-v1.lut": {
+      "sha256": "f16ff3c254c365bd275743e4b61c8177a5054d943b4ac68d61b7317cb267b04f",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/neopan-acros-100-v1.lut": {
+      "sha256": "37652add5a7672faec88717831337c1d8269195509bc6271adb7629894474d31",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/portra-160-vc-v1.lut": {
+      "sha256": "0da45d89392f269496ffe0a1c045ee7b3890122b3506bf5f931368597a97763e",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/portra-400-endura-v1.lut": {
+      "sha256": "02940d024220f6b771f1fdc8aac2520fcd8d1cfa59affd919bdc1f35e1a4c3de",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/portra-800-push2-v1.lut": {
+      "sha256": "42b7b9e0f101b67ea4743581d35b6a0e6cbc5825759f478d41cb6550f8c41e17",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/precisa-100-v1.lut": {
+      "sha256": "fafcb8721b82d3030952f1aee7df9ae64123366d626a94b3749c80b2c2225671",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/pro-400h-crystal-v1.lut": {
+      "sha256": "3496f82282588568c8c9cc51fbf25861fc9cc77dcb04fdbfd35b5f46a2b56c73",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/provia-100f-v1.lut": {
+      "sha256": "3f0f0a8c9648a0619d114a0834554f44298459125e0726d2db3f745860b4cbb0",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/red-filter-mono-v1.lut": {
+      "sha256": "2a006b8ab8ac514ab72f8b11150baf719d359ae0732abdd6a5a0504a35d56e3e",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/standard.lut": {
+      "sha256": "1db097998a56838269ae5960535a4d408e7049b4b5a6749885cb15cf05917e36",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/t-max-400-v1.lut": {
+      "sha256": "a9f30ace8986564351dc1752ec07af1e72b0a011e9c0c4584e3afc08dabd36aa",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/trix-400-mono-v1.lut": {
+      "sha256": "c8344ce6cc1162b0d781246bceb863bf6309aec31cc7bb7e0edc94477892aada",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/ultramax-400-ultra-v1.lut": {
+      "sha256": "c636415ea722f6fd5437b4f62f97984f6d44401a372bc63849b46fb073d431ce",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/velvia-100-v1.lut": {
+      "sha256": "f6de35ab707076bbfa00c5d8bb27aa05870423d9e8b5fad8eff7bcc4f965d02c",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/vision3-250d-2383-v1.lut": {
+      "sha256": "a5face1e98712ca27d327db6b0886c5487fe6068ff25532540a4ea833355167f",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/vision3-500t-supra-v1.lut": {
+      "sha256": "fe2efc287a2d752b9c9fc66b116ae68c17a0d9eb2de39817f967e175134f194f",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/vista-200-v1.lut": {
+      "sha256": "dbbaee7d63360ebe1d6ea8f3b283f3d8dd1dade0aab3fbfb3c441bd57dea1d05",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/xp2-super-v1.lut": {
+      "sha256": "57d92b56a5139b528147fed48be25e6aa3d6828ac8804e039ad87801f0b2521b",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/xtra-400-crystal-v1.lut": {
+      "sha256": "a6fbc1b41c0627ed5bf1b1abcb8787d60be4b16ba0388e130cfe8d7944df2487",
+      "size": 107811
+    },
+    "effects/gr4-1.21/1315C678.GRF": {
+      "sha256": "a5a64874fc3da2cb000d3f00ecd0bae005003d4f838883c6c5720d519aaf8651",
+      "size": 8704
+    },
+    "effects/gr4-1.21/137CEE0B.GRF": {
+      "sha256": "3b5b4cee27e29a7abf7de89febaca76cba87c2ec514a10eb7fd42c3778c43a45",
+      "size": 8704
+    },
+    "effects/gr4-1.21/15CBF375.GRF": {
+      "sha256": "74b4b7c50569cd7af94ac8df3e688e0d93a721e0110dc501eeec4a2b180fa2b6",
+      "size": 8704
+    },
+    "effects/gr4-1.21/1A6C379C.GRF": {
+      "sha256": "27a793e374866b2836802683a965ad9d90ea8c74dccf0e50d735fc6f4ca2aef7",
+      "size": 8192
+    },
+    "effects/gr4-1.21/21B5CEFB.GRF": {
+      "sha256": "e78b632f3583b671433ef22e847690f6e88f4ec03c0df5ea6230f6ee55c0f23f",
+      "size": 8704
+    },
+    "effects/gr4-1.21/27435164.GRF": {
+      "sha256": "c9da87faf70bde22f4a4fe34e907252d130c7a012950a5aaee7640e912529f37",
+      "size": 8192
+    },
+    "effects/gr4-1.21/3DF1A524.GRF": {
+      "sha256": "a0ca8d8f5e4bbe48d0e765d0b55baca6badaa26883414c7d378a37e7b2949c7a",
+      "size": 8192
+    },
+    "effects/gr4-1.21/44CB239D.GRF": {
+      "sha256": "65c54e1e3b1141c83414cfdc8c70abd8e17e293f7eb56079a1e2954c87822d4b",
+      "size": 8704
+    },
+    "effects/gr4-1.21/4701C39C.GRF": {
+      "sha256": "2dfb4068a828e5b205ff8784ead8aaf37164328e10ad310bff7e8ca37ae83bdc",
+      "size": 8704
+    },
+    "effects/gr4-1.21/4DA2498D.GRF": {
+      "sha256": "9c6ad1c3222b692be0aea5a01799c58bd591def10083e7240ae42dede2f080ad",
+      "size": 8704
+    },
+    "effects/gr4-1.21/4FD728BA.GRF": {
+      "sha256": "5fe6dac1c6dd946caa18c0a38edb20d6f306e25c273138cac46732191718eed7",
+      "size": 8704
+    },
+    "effects/gr4-1.21/5A7357F7.GRF": {
+      "sha256": "e66c9ffdcbb7b55571d5354d5626b251d9bf93f59e0e3c7879300fa4d7200cbb",
+      "size": 8704
+    },
+    "effects/gr4-1.21/5B455793.GRF": {
+      "sha256": "4a60ed95811147ff31cb9918ef4feefd714675e3795fec58cccd740f0e6f2013",
+      "size": 8704
+    },
+    "effects/gr4-1.21/63F7A4C5.GRF": {
+      "sha256": "ff3069d4856f050bac83e08c2cbe4b5839a6d4ce53681caf5e8d1939a7d38379",
+      "size": 8704
+    },
+    "effects/gr4-1.21/653FF913.GRF": {
+      "sha256": "c7d663855107c6332f95b6ab150a0e4e2fa1009c144b320dae0321485759cc40",
+      "size": 8192
+    },
+    "effects/gr4-1.21/6555984F.GRF": {
+      "sha256": "4d2e9f41b6210ef2a5507d07a64eaf9e9e503448b6e10d5bf58f78101d237120",
+      "size": 8704
+    },
+    "effects/gr4-1.21/757FA5E1.GRF": {
+      "sha256": "58fa8c6a05d4ccc932b11cba54c329b2f756b33ce8783d58f9805c763bffbbed",
+      "size": 8704
+    },
+    "effects/gr4-1.21/7F4E7702.GRF": {
+      "sha256": "7a76ac6be5b0faaea41c165e2f0b93cbe5d616e07ab2973c73e8291d3781163b",
+      "size": 8192
+    },
+    "effects/gr4-1.21/8837F23F.GRF": {
+      "sha256": "a1d263fb984f113f2afeb68f95c6135a7d4611119b0048826b161cd90b3cae47",
+      "size": 8192
+    },
+    "effects/gr4-1.21/8E250E7E.GRF": {
+      "sha256": "4eb0d849c930c230ab8035ebec0be135c9b8901d8900fa45aecd81a2a61b27de",
+      "size": 8704
+    },
+    "effects/gr4-1.21/8E5B19FF.GRF": {
+      "sha256": "1483f08f6038fb392a9757a29dd673d1a4a503c5bc94e869ab62803ab914a206",
+      "size": 8704
+    },
+    "effects/gr4-1.21/918DB663.GRF": {
+      "sha256": "4cac963653cc4105dbf628ea4354274b67211c5450813511151687bf701b755e",
+      "size": 8704
+    },
+    "effects/gr4-1.21/A98CE47F.GRF": {
+      "sha256": "5033f4388075857a81ffa2dd41ff0fc57fce3e8595502a3a58f402b3a15a9c35",
+      "size": 8704
+    },
+    "effects/gr4-1.21/A997599A.GRF": {
+      "sha256": "d8ca4b2b9184d36786c3a181871aa419b24a6ca95d5078766ce2a128d402662d",
+      "size": 8704
+    },
+    "effects/gr4-1.21/B1FF1844.GRF": {
+      "sha256": "0a1bd7a728597a38ef6c126f3f44c97422ba0051623a251e9e85fd98b82b8ad0",
+      "size": 8704
+    },
+    "effects/gr4-1.21/B61ADBF2.GRF": {
+      "sha256": "c0d527e0631d4e582e56c0750b1fd6f2b72a0ebc9946bca7eb251a3822818198",
+      "size": 8704
+    },
+    "effects/gr4-1.21/C3400FFE.GRF": {
+      "sha256": "ee0d398eaa69d7f5169f9e9ccfa584d8e58d66351d98632a75472666e5f5297d",
+      "size": 8192
+    },
+    "effects/gr4-1.21/D14ED7FE.GRF": {
+      "sha256": "24d8f7949314270485a0cc8954de5d32d4397f4e32c22552bf55cc0eba8a9baa",
+      "size": 8704
+    },
+    "effects/gr4-1.21/D8268B84.GRF": {
+      "sha256": "bcfbad4e5899b62ed347acd3b1c43c4dd4837916d7cad929bdd8c6c11eff0299",
+      "size": 8192
+    },
+    "effects/gr4-1.21/E587917C.GRF": {
+      "sha256": "da10a3bc1e870c85af3f292efb547761b46aceb102a50be415bbfaea53c42e73",
+      "size": 8704
+    },
+    "effects/gr4-1.21/catalog.json": {
+      "sha256": "6a7bd24e79191a3f27c683503359da2fdaeab6b2d14f339357eccb2a1092a082",
+      "size": 275856
+    },
+    "effects/gr4-1.21/preview/aerocolor-iv-v1.lut": {
+      "sha256": "38a7a89e7dd2a351f17d5fadd4f55a2f2b27265d60ee0e8d7765b2c0598377d5",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/astia-100f-v1.lut": {
+      "sha256": "e9d5db416cebb414d592e79852e4fc19083fcea1fa427ed3f5dcff1047c84a95",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/c200-premier-v1.lut": {
+      "sha256": "f780e1a4fc0b0effab3925ddb58b1464a65efb1d9a5949e931ee1571c3019275",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/delta-100-v1.lut": {
+      "sha256": "5db5105e771bf38cb883a82562d1c0784b0682545c8e22704a6a98fe2b159fa7",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/double-x-5222-mono-v1.lut": {
+      "sha256": "717cca43ef7788bab5af8962876d189c1e09ed56f259c9202fd8a445208ee038",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/ektachrome-e100-v1.lut": {
+      "sha256": "2156a3ea104c395b0c744df0a77ef3d71eb0117177cc003e82d699d0bbbe5c48",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/ektar-100-edge-v1.lut": {
+      "sha256": "8fc9a494038ee3b06f27947bb3de24fccfc38c6c758697f563771f93eefbbe41",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/eterna-500t-3523xd-v1.lut": {
+      "sha256": "8b7682f4aa66e26a18acf319a2d198977972cd17e0ef90fc1956406049ec1b31",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/fuji-160c-v1.lut": {
+      "sha256": "e9b3f23a13d601f06328b3ced3477edc22f0606e597ce4901370d5a454711c5b",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/gold-200-premier-v1.lut": {
+      "sha256": "e229e7f68fecdbce4860a2bbc4bc112ac4c3debfa897830be230c7af74cded18",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/hp5-plus-400-mono-v1.lut": {
+      "sha256": "2e4782998b8b862fd049320a663d7ec5ebd0f6d29fb366a8fd13108585e32e54",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/instax-v1.lut": {
+      "sha256": "d3d4192fc60805769f3c6ed21d22e92becc877f411e7bb681b13650517ecb3c2",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/kodachrome-64-v1.lut": {
+      "sha256": "f16ff3c254c365bd275743e4b61c8177a5054d943b4ac68d61b7317cb267b04f",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/neopan-acros-100-v1.lut": {
+      "sha256": "37652add5a7672faec88717831337c1d8269195509bc6271adb7629894474d31",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/portra-160-vc-v1.lut": {
+      "sha256": "0da45d89392f269496ffe0a1c045ee7b3890122b3506bf5f931368597a97763e",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/portra-400-endura-v1.lut": {
+      "sha256": "02940d024220f6b771f1fdc8aac2520fcd8d1cfa59affd919bdc1f35e1a4c3de",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/portra-800-push2-v1.lut": {
+      "sha256": "42b7b9e0f101b67ea4743581d35b6a0e6cbc5825759f478d41cb6550f8c41e17",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/precisa-100-v1.lut": {
+      "sha256": "fafcb8721b82d3030952f1aee7df9ae64123366d626a94b3749c80b2c2225671",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/pro-400h-crystal-v1.lut": {
+      "sha256": "3496f82282588568c8c9cc51fbf25861fc9cc77dcb04fdbfd35b5f46a2b56c73",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/provia-100f-v1.lut": {
+      "sha256": "3f0f0a8c9648a0619d114a0834554f44298459125e0726d2db3f745860b4cbb0",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/red-filter-mono-v1.lut": {
+      "sha256": "2a006b8ab8ac514ab72f8b11150baf719d359ae0732abdd6a5a0504a35d56e3e",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/standard.lut": {
+      "sha256": "1db097998a56838269ae5960535a4d408e7049b4b5a6749885cb15cf05917e36",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/t-max-400-v1.lut": {
+      "sha256": "a9f30ace8986564351dc1752ec07af1e72b0a011e9c0c4584e3afc08dabd36aa",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/trix-400-mono-v1.lut": {
+      "sha256": "c8344ce6cc1162b0d781246bceb863bf6309aec31cc7bb7e0edc94477892aada",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/ultramax-400-ultra-v1.lut": {
+      "sha256": "c636415ea722f6fd5437b4f62f97984f6d44401a372bc63849b46fb073d431ce",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/velvia-100-v1.lut": {
+      "sha256": "f6de35ab707076bbfa00c5d8bb27aa05870423d9e8b5fad8eff7bcc4f965d02c",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/vision3-250d-2383-v1.lut": {
+      "sha256": "a5face1e98712ca27d327db6b0886c5487fe6068ff25532540a4ea833355167f",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/vision3-500t-supra-v1.lut": {
+      "sha256": "fe2efc287a2d752b9c9fc66b116ae68c17a0d9eb2de39817f967e175134f194f",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/vista-200-v1.lut": {
+      "sha256": "dbbaee7d63360ebe1d6ea8f3b283f3d8dd1dade0aab3fbfb3c441bd57dea1d05",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/xp2-super-v1.lut": {
+      "sha256": "57d92b56a5139b528147fed48be25e6aa3d6828ac8804e039ad87801f0b2521b",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/xtra-400-crystal-v1.lut": {
+      "sha256": "a6fbc1b41c0627ed5bf1b1abcb8787d60be4b16ba0388e130cfe8d7944df2487",
+      "size": 107811
+    },
+    "guides/gr3/en.pdf": {
+      "sha256": "e2b8bd89cb7c3a1f02884c84f92d366f4a6aad06dc82e69911e15bc649e7fc68",
+      "size": 205026
+    },
+    "guides/gr3/ja.pdf": {
+      "sha256": "f873526e2a6da79f1d61df3b7320257156cdc4af54e0537145a8de5bfd756639",
+      "size": 282935
+    },
+    "guides/gr3/ko.pdf": {
+      "sha256": "f2e2f7d133f6a5225c0198c802ff6f6d942d016ae42105922d07a9b4d7748888",
+      "size": 236355
+    },
+    "guides/gr3/zh-Hans.pdf": {
+      "sha256": "032b3bde1c54d2f90dc0f6c2d4166159d9f9900def5129d8389eae98b72d0611",
+      "size": 265355
+    },
+    "guides/gr3/zh-Hant.pdf": {
+      "sha256": "3f2d7285f61dbe46a0f95d77c366a158ba0208efc6cf9d16b7f3cbdca09ef7ab",
+      "size": 277846
+    },
+    "guides/gr3x/en.pdf": {
+      "sha256": "1c4927da2ae4c3654544020369da36605959273af2f414030b76b37a5192bfcb",
+      "size": 205181
+    },
+    "guides/gr3x/ja.pdf": {
+      "sha256": "22f89e54633af4d5420dbaea4aabf0c95ef6c71ba5cc983392d42277e73f8708",
+      "size": 283208
+    },
+    "guides/gr3x/ko.pdf": {
+      "sha256": "78d8d038ada8723e353fc26b911fb06633c957ab48473ea52360df3a4e3ff3d3",
+      "size": 236634
+    },
+    "guides/gr3x/zh-Hans.pdf": {
+      "sha256": "279d6ca574dd6ecd9568d5d43999f997f8d13aef83ebe659fe458077574f8b2a",
+      "size": 265602
+    },
+    "guides/gr3x/zh-Hant.pdf": {
+      "sha256": "4b85e4d661f0d6d5947ad86e519fd71561044998bf513c865a2cbb0caf3cba9a",
+      "size": 278091
+    },
+    "guides/gr4/en.pdf": {
+      "sha256": "975e07caee96609fc54b9ee51f6c10662da3fae49f792d188585e6451134e9d1",
+      "size": 70295
+    },
+    "guides/gr4/ja.pdf": {
+      "sha256": "8d34ced4f506bb228eff5d97e5d9a25f74717b34aa876a831a3693c65295ab50",
+      "size": 150476
+    },
+    "guides/gr4/ko.pdf": {
+      "sha256": "4982703c659ca1aa08f0ea5380c2dff3e66f4e5a8390a6d47af33a67281a0887",
+      "size": 103035
+    },
+    "guides/gr4/zh-Hans.pdf": {
+      "sha256": "86c893ad74b9e9b928eee7470baa47b2f7d666fac5f601dd26fc78e29a5c81f2",
+      "size": 131416
+    },
+    "guides/gr4/zh-Hant.pdf": {
+      "sha256": "3324db82d17c347da17798e211cd7994f7c5acf9eb7ccdbcf021947607a5d3a5",
+      "size": 144179
+    },
+    "modules/BORDER.GRM": {
+      "sha256": "221cfd19a0e1bd5671f1a09e35d1ff5f9a338ceed2455d77d556c81c83b18b68",
+      "size": 46992
+    },
+    "modules/CROP.GRM": {
+      "sha256": "fabb275d6663c7892ddf84f24b1d2b22fc3dacee540fe0504eea88d0ccce78da",
+      "size": 60688
+    },
+    "modules/DATE.GRM": {
+      "sha256": "62489b8d0fd560c5a3438518e86501f8b912b08e3dc1461ca8c9f40d0d89b40a",
+      "size": 54468
+    },
+    "modules/FILMLOOK.GRM": {
+      "sha256": "a5a67e23e939b7b24274ad13cacd6369df33578e3c813f0c6958713d18859efa",
+      "size": 6788
+    },
+    "modules/FRAMING.GRM": {
+      "sha256": "74438b1b02d190cc704ba94000f808584261a3de16306bd8f29b4d3f8125b723",
+      "size": 62564
+    },
+    "modules/GLOW.GRM": {
+      "sha256": "bb2383fd999a4c9953a7a51986d9607bbf707158de5f1777ca4a326e04bab495",
+      "size": 119968
+    },
+    "modules/GRAIN.GRM": {
+      "sha256": "69ad99b64e04e5c1f10aa93e3cba9c590fff478786002b97b8206773287f7b97",
+      "size": 73796
+    },
+    "modules/GUIDES.GRM": {
+      "sha256": "5d613e8818f97c5bb931a8c538bf23881bf2fa9e1f22bf749bed09416bbd1b24",
+      "size": 58704
+    },
+    "modules/RECIPES.GRM": {
+      "sha256": "9ad60c78d12393ef9008dca50cf1afe3a920986ec67413042d3de51bb597b98f",
+      "size": 25892
+    },
+    "release/gr3/RELEASE.JSON": {
+      "sha256": "05c841114d2dd703dc5629a95abcac9db7517edd37d50a4c1bc9ea669cd690e5",
+      "size": 12302
+    },
+    "release/gr3/RELEASE.SIG": {
+      "sha256": "918026687813f073da6bb2d5cd8b1f10a8f4cb4f0af892c35ecdc296c54d5d4a",
+      "size": 129
+    },
+    "release/gr3/sd/SCRIPT/GRKIT/CORE1.BIN": {
+      "sha256": "61be056683c70eaefe37a54a8b0966c6174f9cdd02965a320f667f8039a372b9",
+      "size": 754072
+    },
+    "release/gr3/sd/SCRIPT/GRKIT/CORE2.BIN": {
+      "sha256": "26e334bdc2b112a2148a0e110d7b960db2bdaf49271a1fb3f9bc41617cc661b2",
+      "size": 754188
+    },
+    "release/gr3/sd/SCRIPT/GRKIT/F588210.BIN": {
+      "sha256": "66aae14242e67cb9153c2ca5008d746509f1e300443207f1bcd69633e8e53f01",
+      "size": 681820
+    },
+    "release/gr3/sd/SCRIPT/GRKIT/F588220.BIN": {
+      "sha256": "9327f9d7688d7e982ef4088847ec7dcbb3b64c7cec28f1ed0472b8dafee112af",
+      "size": 681820
+    },
+    "release/gr3/sd/SCRIPT/GRKIT/F588221.BIN": {
+      "sha256": "21a5afb26fbc47c9fbe40982fc2df484b2752d56d87b499688cfd5d61ecbd367",
+      "size": 681684
+    },
+    "release/gr3/sd/SCRIPT/GRKIT/I588210.BIN": {
+      "sha256": "f592da62bb0a66bb5085752dd7a081ba910dbac76903f49c72e5b06fe760b615",
+      "size": 1024
+    },
+    "release/gr3/sd/SCRIPT/GRKIT/I588220.BIN": {
+      "sha256": "50c5e22f57ed82d17eeda072ef0a8bdfebf19bb4c7bea1d584cb933875e5dce5",
+      "size": 1024
+    },
+    "release/gr3/sd/SCRIPT/GRKIT/I588221.BIN": {
+      "sha256": "be558087b898386febc1f5a1c15c77c30a4b9750a0947f7c1a21b95f6ddb3d7f",
+      "size": 1024
+    },
+    "release/gr3/sd/SCRIPT/GRKIT/INSTALL.SH": {
+      "sha256": "7076f3a74a62e08dbb3496cee665d8878a305afc6163ad541690d47ad3cffd54",
+      "size": 959
+    },
+    "release/gr3/sd/SCRIPT/GRKIT/LOADER.TTL": {
+      "sha256": "9728ad3b33d98142e7704c0b2af6283dcd00b57df6c58d7f3645f21f3638994b",
+      "size": 9500
+    },
+    "release/gr3/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
+      "sha256": "964f674ff982a6285b0836389bb7eb608cd2bc1b59786509f57fb04e09672a68",
+      "size": 33591
+    },
+    "release/gr3/sd/SCRIPT/GRKIT/SCAN.SH": {
+      "sha256": "191e222b0e6d204301f06ae3df988f181ed92e748a06be9d530fdd72bc301f46",
+      "size": 1537
+    },
+    "release/gr3/sd/SCRIPT/GRKIT/SERVE.BIN": {
+      "sha256": "57c0ab8497477fbfcc74ad7c2ac754b36c18ee53190e63da94ba301901fee162",
+      "size": 1834416
+    },
+    "release/gr3/sd/SCRIPT/STARTUP.TTL": {
+      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
+      "size": 308
+    },
+    "release/gr3x/RELEASE.JSON": {
+      "sha256": "5eb087e02374c86c323d043c7b1ca82897a4a01812124ad745ca73d4026a3c20",
+      "size": 12303
+    },
+    "release/gr3x/RELEASE.SIG": {
+      "sha256": "90493161c9b215ac4b9988f494d5fe343224f7d091259abaf187823b26c7fd41",
+      "size": 129
+    },
+    "release/gr3x/sd/SCRIPT/GRKIT/CORE1.BIN": {
+      "sha256": "61be056683c70eaefe37a54a8b0966c6174f9cdd02965a320f667f8039a372b9",
+      "size": 754072
+    },
+    "release/gr3x/sd/SCRIPT/GRKIT/CORE2.BIN": {
+      "sha256": "26e334bdc2b112a2148a0e110d7b960db2bdaf49271a1fb3f9bc41617cc661b2",
+      "size": 754188
+    },
+    "release/gr3x/sd/SCRIPT/GRKIT/F609160.BIN": {
+      "sha256": "8eff83bf810ccd144083c07861ff40e7ea15fe1b6f3b27fa4b30433a47455c44",
+      "size": 681820
+    },
+    "release/gr3x/sd/SCRIPT/GRKIT/F609170.BIN": {
+      "sha256": "c2a375bdf1ac40273fbd00e55edceb6b05d928140c32d60abefba163ac09ec00",
+      "size": 681820
+    },
+    "release/gr3x/sd/SCRIPT/GRKIT/F609171.BIN": {
+      "sha256": "bfb6a361258991ac0c4b60812f54bbae30fcb2b1feb3da246a18f4f855d3d261",
+      "size": 681684
+    },
+    "release/gr3x/sd/SCRIPT/GRKIT/I609160.BIN": {
+      "sha256": "4d1c1eb73e3f032500ee91ba4f35cc3d9e9a3d2e5a964f7f8d52a362b7a2cc59",
+      "size": 1024
+    },
+    "release/gr3x/sd/SCRIPT/GRKIT/I609170.BIN": {
+      "sha256": "9556ebd056ba75cb4082d4a3b1d591b3d7f99e13a869b751d596db4e30e8b049",
+      "size": 1024
+    },
+    "release/gr3x/sd/SCRIPT/GRKIT/I609171.BIN": {
+      "sha256": "a9d31117b70e2ad18f72326ebd3dee6d64cdda9917650905b5d45a847b23c050",
+      "size": 1024
+    },
+    "release/gr3x/sd/SCRIPT/GRKIT/INSTALL.SH": {
+      "sha256": "7076f3a74a62e08dbb3496cee665d8878a305afc6163ad541690d47ad3cffd54",
+      "size": 959
+    },
+    "release/gr3x/sd/SCRIPT/GRKIT/LOADER.TTL": {
+      "sha256": "52ffc391efb054297f036bd83f14e5b846895e452f7e06f25773262890e3f64b",
+      "size": 9500
+    },
+    "release/gr3x/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
+      "sha256": "964f674ff982a6285b0836389bb7eb608cd2bc1b59786509f57fb04e09672a68",
+      "size": 33591
+    },
+    "release/gr3x/sd/SCRIPT/GRKIT/SCAN.SH": {
+      "sha256": "191e222b0e6d204301f06ae3df988f181ed92e748a06be9d530fdd72bc301f46",
+      "size": 1537
+    },
+    "release/gr3x/sd/SCRIPT/GRKIT/SERVE.BIN": {
+      "sha256": "57c0ab8497477fbfcc74ad7c2ac754b36c18ee53190e63da94ba301901fee162",
+      "size": 1834416
+    },
+    "release/gr3x/sd/SCRIPT/STARTUP.TTL": {
+      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
+      "size": 308
+    },
+    "release/gr4/RELEASE.JSON": {
+      "sha256": "f72fc9b3e427fff05edc468d68dea517db2f9a38af921803a0134e1605095e16",
+      "size": 12498
+    },
+    "release/gr4/RELEASE.SIG": {
+      "sha256": "e293abd8c0c7519726d7965ab039bc3bd74b1ebf45323459ae0530ae5292f37f",
+      "size": 129
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/CORE1.BIN": {
+      "sha256": "e291847b769e9841e4b43a288ccd9eaad5e2c10ea21b4630ec8b9ceaae04d022",
+      "size": 693056
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/CORE2.BIN": {
+      "sha256": "43ed75c98cbf090214f7b8099d8e75686356e329679fc1c188acd21df598d72e",
+      "size": 701228
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/CORE3.BIN": {
+      "sha256": "2e7eec37e0dd70ebf122101de68e891cfa7d876b2bf7320e08f6bc5aefd726bc",
+      "size": 694580
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/CORE4.BIN": {
+      "sha256": "d62154003cd135427d9670ad8b1fd62b519eb5b9d4d46b1ce106a41955b0ece3",
+      "size": 701216
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/F636111.BIN": {
+      "sha256": "3a63d6950d2c05b30cfb8fec41cf410bdba51c87bbbba6f8c433d101eaef2a49",
+      "size": 621872
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/F636120.BIN": {
+      "sha256": "266749b45fc5ebf4865c1484be054d693b81d32bf91ffb1126dbedbb1e5a32f4",
+      "size": 630020
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/F636121.BIN": {
+      "sha256": "90326ade4424a722e2284fb446f84c94133cada72ba6c9b20cac4b51305b93cb",
+      "size": 630004
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/I636111.BIN": {
+      "sha256": "ae025e7a4273a02a56269635fb55ff3f23ca5ac245a32968e2dbae7fa7bbeb47",
+      "size": 1024
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/I636120.BIN": {
+      "sha256": "4a7f0f8ec79b586536c00b57ed3b56d184b0abc8a55f4e0b3c782673929504c8",
+      "size": 1024
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/I636121.BIN": {
+      "sha256": "3eacb034730c7ee7b2130980fd02d17fc2d6e51614802c37a5b97a1595ebe160",
+      "size": 1024
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/INSTALL.SH": {
+      "sha256": "5d7436c409ecd98904fe8e336ef90c859d58ae6cda3f4415f0595f41fb2e0d44",
+      "size": 1019
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/LOADER.TTL": {
+      "sha256": "bac93be6f07050242b2936e089a563b504b5d9f7fee36a7789f079687f98e99a",
+      "size": 9500
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
+      "sha256": "964f674ff982a6285b0836389bb7eb608cd2bc1b59786509f57fb04e09672a68",
+      "size": 33591
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/SCAN.SH": {
+      "sha256": "963b4768dad53dc0983b83c66fae12c136aa35e30a04da4180c430cac6abc41d",
+      "size": 1557
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/SERVE.BIN": {
+      "sha256": "57c0ab8497477fbfcc74ad7c2ac754b36c18ee53190e63da94ba301901fee162",
+      "size": 1834416
+    },
+    "release/gr4/sd/SCRIPT/STARTUP.TTL": {
+      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
+      "size": 308
+    },
+    "runtime/gr3-2.10/build.json": {
+      "sha256": "23e21fe4807b6e1315a18f46bd389453e3d051493d4984da63fa9edd53fd472f",
+      "size": 29609
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/GRKIT/CORE.BIN": {
+      "sha256": "61be056683c70eaefe37a54a8b0966c6174f9cdd02965a320f667f8039a372b9",
+      "size": 754072
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/GRKIT/F588210.BIN": {
+      "sha256": "66aae14242e67cb9153c2ca5008d746509f1e300443207f1bcd69633e8e53f01",
+      "size": 681820
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/GRKIT/F588220.BIN": {
+      "sha256": "9327f9d7688d7e982ef4088847ec7dcbb3b64c7cec28f1ed0472b8dafee112af",
+      "size": 681820
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/GRKIT/F609160.BIN": {
+      "sha256": "8eff83bf810ccd144083c07861ff40e7ea15fe1b6f3b27fa4b30433a47455c44",
+      "size": 681820
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/GRKIT/F609170.BIN": {
+      "sha256": "c2a375bdf1ac40273fbd00e55edceb6b05d928140c32d60abefba163ac09ec00",
+      "size": 681820
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/GRKIT/I588210.BIN": {
+      "sha256": "f592da62bb0a66bb5085752dd7a081ba910dbac76903f49c72e5b06fe760b615",
+      "size": 1024
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/GRKIT/I588220.BIN": {
+      "sha256": "50c5e22f57ed82d17eeda072ef0a8bdfebf19bb4c7bea1d584cb933875e5dce5",
+      "size": 1024
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/GRKIT/I609160.BIN": {
+      "sha256": "4d1c1eb73e3f032500ee91ba4f35cc3d9e9a3d2e5a964f7f8d52a362b7a2cc59",
+      "size": 1024
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/GRKIT/I609170.BIN": {
+      "sha256": "9556ebd056ba75cb4082d4a3b1d591b3d7f99e13a869b751d596db4e30e8b049",
+      "size": 1024
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/GRKIT/INSTALL.SH": {
+      "sha256": "ff903eb0cb283147a013990bbdd0178edd014e9fcb382f9dbbe601754e5b2041",
+      "size": 265
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/GRKIT/LOADER.TTL": {
+      "sha256": "086f8fa88d110565080328579c22dccc02ea7c2e08d3aca0c1d5e51fe333ac1c",
+      "size": 9867
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
+      "sha256": "964f674ff982a6285b0836389bb7eb608cd2bc1b59786509f57fb04e09672a68",
+      "size": 33591
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/GRKIT/SCAN.SH": {
+      "sha256": "eeeeb3d99ad029695ac83f0581c2aec81751056daab7b56b53855cc609c46669",
+      "size": 1462
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/GRKIT/SERVE.BIN": {
+      "sha256": "57c0ab8497477fbfcc74ad7c2ac754b36c18ee53190e63da94ba301901fee162",
+      "size": 1834416
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/STARTUP.TTL": {
+      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
+      "size": 308
+    },
+    "runtime/gr3-2.21/build.json": {
+      "sha256": "705311fba6d7e924bf6c61b7ee28e411bee6d5dcebb3a12e6dbad01b6adb6ced",
+      "size": 28973
+    },
+    "runtime/gr3-2.21/sd/SCRIPT/GRKIT/CORE.BIN": {
+      "sha256": "26e334bdc2b112a2148a0e110d7b960db2bdaf49271a1fb3f9bc41617cc661b2",
+      "size": 754188
+    },
+    "runtime/gr3-2.21/sd/SCRIPT/GRKIT/F588221.BIN": {
+      "sha256": "21a5afb26fbc47c9fbe40982fc2df484b2752d56d87b499688cfd5d61ecbd367",
+      "size": 681684
+    },
+    "runtime/gr3-2.21/sd/SCRIPT/GRKIT/F609171.BIN": {
+      "sha256": "bfb6a361258991ac0c4b60812f54bbae30fcb2b1feb3da246a18f4f855d3d261",
+      "size": 681684
+    },
+    "runtime/gr3-2.21/sd/SCRIPT/GRKIT/I588221.BIN": {
+      "sha256": "be558087b898386febc1f5a1c15c77c30a4b9750a0947f7c1a21b95f6ddb3d7f",
+      "size": 1024
+    },
+    "runtime/gr3-2.21/sd/SCRIPT/GRKIT/I609171.BIN": {
+      "sha256": "a9d31117b70e2ad18f72326ebd3dee6d64cdda9917650905b5d45a847b23c050",
+      "size": 1024
+    },
+    "runtime/gr3-2.21/sd/SCRIPT/GRKIT/INSTALL.SH": {
+      "sha256": "ff903eb0cb283147a013990bbdd0178edd014e9fcb382f9dbbe601754e5b2041",
+      "size": 265
+    },
+    "runtime/gr3-2.21/sd/SCRIPT/GRKIT/LOADER.TTL": {
+      "sha256": "12b341ab5cabc630c9f71892b64f78b6d3c8b13a7564721545d8291d8e94cb9d",
+      "size": 9133
+    },
+    "runtime/gr3-2.21/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
+      "sha256": "964f674ff982a6285b0836389bb7eb608cd2bc1b59786509f57fb04e09672a68",
+      "size": 33591
+    },
+    "runtime/gr3-2.21/sd/SCRIPT/GRKIT/SCAN.SH": {
+      "sha256": "eeeeb3d99ad029695ac83f0581c2aec81751056daab7b56b53855cc609c46669",
+      "size": 1462
+    },
+    "runtime/gr3-2.21/sd/SCRIPT/GRKIT/SERVE.BIN": {
+      "sha256": "57c0ab8497477fbfcc74ad7c2ac754b36c18ee53190e63da94ba301901fee162",
+      "size": 1834416
+    },
+    "runtime/gr3-2.21/sd/SCRIPT/STARTUP.TTL": {
+      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
+      "size": 308
+    },
+    "runtime/gr4-1.11/build.json": {
+      "sha256": "29be1c2f54a21d929ca10c6956dd657c9e0a1281ec91318c3b42a39f9485fcff",
+      "size": 28654
+    },
+    "runtime/gr4-1.11/sd/SCRIPT/GRKIT/CORE.BIN": {
+      "sha256": "e291847b769e9841e4b43a288ccd9eaad5e2c10ea21b4630ec8b9ceaae04d022",
+      "size": 693056
+    },
+    "runtime/gr4-1.11/sd/SCRIPT/GRKIT/F636111.BIN": {
+      "sha256": "3a63d6950d2c05b30cfb8fec41cf410bdba51c87bbbba6f8c433d101eaef2a49",
+      "size": 621872
+    },
+    "runtime/gr4-1.11/sd/SCRIPT/GRKIT/I636111.BIN": {
+      "sha256": "ae025e7a4273a02a56269635fb55ff3f23ca5ac245a32968e2dbae7fa7bbeb47",
+      "size": 1024
+    },
+    "runtime/gr4-1.11/sd/SCRIPT/GRKIT/INSTALL.SH": {
+      "sha256": "ff903eb0cb283147a013990bbdd0178edd014e9fcb382f9dbbe601754e5b2041",
+      "size": 265
+    },
+    "runtime/gr4-1.11/sd/SCRIPT/GRKIT/LOADER.TTL": {
+      "sha256": "c24fd750172bdbcb045b0180b176eaf0c996e6bcd7d0e23d6c40f71db27a5a63",
+      "size": 8766
+    },
+    "runtime/gr4-1.11/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
+      "sha256": "964f674ff982a6285b0836389bb7eb608cd2bc1b59786509f57fb04e09672a68",
+      "size": 33591
+    },
+    "runtime/gr4-1.11/sd/SCRIPT/GRKIT/SCAN.SH": {
+      "sha256": "eeeeb3d99ad029695ac83f0581c2aec81751056daab7b56b53855cc609c46669",
+      "size": 1462
+    },
+    "runtime/gr4-1.11/sd/SCRIPT/GRKIT/SERVE.BIN": {
+      "sha256": "57c0ab8497477fbfcc74ad7c2ac754b36c18ee53190e63da94ba301901fee162",
+      "size": 1834416
+    },
+    "runtime/gr4-1.11/sd/SCRIPT/STARTUP.TTL": {
+      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
+      "size": 308
+    },
+    "runtime/gr4-1.20-0528/build.json": {
+      "sha256": "e5e43fec089bb8985c34d39ab5e4e218c3c6ec25d49aea5fa2851ee597219fe2",
+      "size": 28341
+    },
+    "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/CORE.BIN": {
+      "sha256": "2e7eec37e0dd70ebf122101de68e891cfa7d876b2bf7320e08f6bc5aefd726bc",
+      "size": 694580
+    },
+    "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/INSTALL.SH": {
+      "sha256": "ff903eb0cb283147a013990bbdd0178edd014e9fcb382f9dbbe601754e5b2041",
+      "size": 265
+    },
+    "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/LOADER.TTL": {
+      "sha256": "996c90b5abd02e46628c0e991c726fb27441efcea896cb8e86823408b6c760b4",
+      "size": 4188
+    },
+    "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
+      "sha256": "964f674ff982a6285b0836389bb7eb608cd2bc1b59786509f57fb04e09672a68",
+      "size": 33591
+    },
+    "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/SCAN.SH": {
+      "sha256": "eeeeb3d99ad029695ac83f0581c2aec81751056daab7b56b53855cc609c46669",
+      "size": 1462
+    },
+    "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/SERVE.BIN": {
+      "sha256": "57c0ab8497477fbfcc74ad7c2ac754b36c18ee53190e63da94ba301901fee162",
+      "size": 1834416
+    },
+    "runtime/gr4-1.20-0528/sd/SCRIPT/STARTUP.TTL": {
+      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
+      "size": 308
+    },
+    "runtime/gr4-1.20/build.json": {
+      "sha256": "4981ec319ad8a8092dd772702232e54bc4e76652dc15b4141ab137cdd8f76fc8",
+      "size": 28654
+    },
+    "runtime/gr4-1.20/sd/SCRIPT/GRKIT/CORE.BIN": {
+      "sha256": "43ed75c98cbf090214f7b8099d8e75686356e329679fc1c188acd21df598d72e",
+      "size": 701228
+    },
+    "runtime/gr4-1.20/sd/SCRIPT/GRKIT/F636120.BIN": {
+      "sha256": "266749b45fc5ebf4865c1484be054d693b81d32bf91ffb1126dbedbb1e5a32f4",
+      "size": 630020
+    },
+    "runtime/gr4-1.20/sd/SCRIPT/GRKIT/I636120.BIN": {
+      "sha256": "4a7f0f8ec79b586536c00b57ed3b56d184b0abc8a55f4e0b3c782673929504c8",
+      "size": 1024
+    },
+    "runtime/gr4-1.20/sd/SCRIPT/GRKIT/INSTALL.SH": {
+      "sha256": "ff903eb0cb283147a013990bbdd0178edd014e9fcb382f9dbbe601754e5b2041",
+      "size": 265
+    },
+    "runtime/gr4-1.20/sd/SCRIPT/GRKIT/LOADER.TTL": {
+      "sha256": "07198e2a4493824fb4e768ebf15a41200c49f62d2223ee8ad647ab01ef5ceb1a",
+      "size": 8766
+    },
+    "runtime/gr4-1.20/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
+      "sha256": "964f674ff982a6285b0836389bb7eb608cd2bc1b59786509f57fb04e09672a68",
+      "size": 33591
+    },
+    "runtime/gr4-1.20/sd/SCRIPT/GRKIT/SCAN.SH": {
+      "sha256": "eeeeb3d99ad029695ac83f0581c2aec81751056daab7b56b53855cc609c46669",
+      "size": 1462
+    },
+    "runtime/gr4-1.20/sd/SCRIPT/GRKIT/SERVE.BIN": {
+      "sha256": "57c0ab8497477fbfcc74ad7c2ac754b36c18ee53190e63da94ba301901fee162",
+      "size": 1834416
+    },
+    "runtime/gr4-1.20/sd/SCRIPT/STARTUP.TTL": {
+      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
+      "size": 308
+    },
+    "runtime/gr4-1.21/build.json": {
+      "sha256": "1962a03bbd7f070196a5900aab29f87e2bcfe7ad6637ca9e9744976715603fef",
+      "size": 28654
+    },
+    "runtime/gr4-1.21/sd/SCRIPT/GRKIT/CORE.BIN": {
+      "sha256": "d62154003cd135427d9670ad8b1fd62b519eb5b9d4d46b1ce106a41955b0ece3",
+      "size": 701216
+    },
+    "runtime/gr4-1.21/sd/SCRIPT/GRKIT/F636121.BIN": {
+      "sha256": "90326ade4424a722e2284fb446f84c94133cada72ba6c9b20cac4b51305b93cb",
+      "size": 630004
+    },
+    "runtime/gr4-1.21/sd/SCRIPT/GRKIT/I636121.BIN": {
+      "sha256": "3eacb034730c7ee7b2130980fd02d17fc2d6e51614802c37a5b97a1595ebe160",
+      "size": 1024
+    },
+    "runtime/gr4-1.21/sd/SCRIPT/GRKIT/INSTALL.SH": {
+      "sha256": "ff903eb0cb283147a013990bbdd0178edd014e9fcb382f9dbbe601754e5b2041",
+      "size": 265
+    },
+    "runtime/gr4-1.21/sd/SCRIPT/GRKIT/LOADER.TTL": {
+      "sha256": "5fd455606ce3260bac1dc1397e8f3c798f7f548ad41c2934340e1369049ce14a",
+      "size": 8766
+    },
+    "runtime/gr4-1.21/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
+      "sha256": "964f674ff982a6285b0836389bb7eb608cd2bc1b59786509f57fb04e09672a68",
+      "size": 33591
+    },
+    "runtime/gr4-1.21/sd/SCRIPT/GRKIT/SCAN.SH": {
+      "sha256": "eeeeb3d99ad029695ac83f0581c2aec81751056daab7b56b53855cc609c46669",
+      "size": 1462
+    },
+    "runtime/gr4-1.21/sd/SCRIPT/GRKIT/SERVE.BIN": {
+      "sha256": "57c0ab8497477fbfcc74ad7c2ac754b36c18ee53190e63da94ba301901fee162",
+      "size": 1834416
+    },
+    "runtime/gr4-1.21/sd/SCRIPT/STARTUP.TTL": {
+      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
+      "size": 308
+    }
+  },
+  "format": 1,
+  "minAppProtocol": 1,
+  "modules": {
+    "BORDER": {
+      "colorOnly": false,
+      "titles": {
+        "en": "Border",
+        "ja": "\u30dc\u30fc\u30c0\u30fc",
+        "ko": "\ud14c\ub450\ub9ac",
+        "zh-Hans": "\u8fb9\u6846",
+        "zh-Hant": "\u908a\u6846"
+      }
+    },
+    "CROP": {
+      "colorOnly": false,
+      "titles": {
+        "en": "Crop",
+        "ja": "\u30af\u30ed\u30c3\u30d7",
+        "ko": "\ud06c\ub86d",
+        "zh-Hans": "\u88c1\u5207",
+        "zh-Hant": "\u88c1\u5207"
+      }
+    },
+    "DATE": {
+      "colorOnly": false,
+      "titles": {
+        "en": "Date Imprint",
+        "ja": "\u65e5\u4ed8\u5165\u308c\u64ae\u5f71",
+        "ko": "\ub0a0\uc9dc \uac01\uc778",
+        "zh-Hans": "\u52a0\u5370\u65e5\u671f",
+        "zh-Hant": "\u52a0\u5370\u65e5\u671f"
+      }
+    },
+    "FILMLOOK": {
+      "colorOnly": true,
+      "titles": {
+        "en": "Film Look",
+        "ja": "\u30d5\u30a3\u30eb\u30e0\u30eb\u30c3\u30af",
+        "ko": "\ud544\ub984 \ub8e9",
+        "zh-Hans": "\u80f6\u7247\u98ce\u683c",
+        "zh-Hant": "\u5e95\u7247\u98a8\u683c"
+      }
+    },
+    "FRAMING": {
+      "colorOnly": false,
+      "titles": {
+        "en": "Framing",
+        "ja": "\u30d5\u30ec\u30fc\u30df\u30f3\u30b0",
+        "ko": "\ud504\ub808\uc774\ubc0d",
+        "zh-Hans": "\u753b\u5e45",
+        "zh-Hant": "\u69cb\u5716\u6bd4\u4f8b"
+      }
+    },
+    "GLOW": {
+      "colorOnly": false,
+      "titles": {
+        "en": "Glow",
+        "ja": "\u30b0\u30ed\u30fc",
+        "ko": "\uae00\ub85c\uc6b0",
+        "zh-Hans": "\u5149\u6655",
+        "zh-Hant": "\u5149\u6688"
+      }
+    },
+    "GRAIN": {
+      "colorOnly": false,
+      "titles": {
+        "en": "Grain",
+        "ja": "\u7c92\u72b6\u611f",
+        "ko": "\uc785\uc790\uac10",
+        "zh-Hans": "\u9897\u7c92\u611f",
+        "zh-Hant": "\u7c92\u7d0b\u611f"
+      }
+    },
+    "GUIDES": {
+      "colorOnly": false,
+      "titles": {
+        "en": "Guides",
+        "ja": "\u69cb\u56f3\u30ac\u30a4\u30c9",
+        "ko": "\uad6c\ub3c4 \uac00\uc774\ub4dc",
+        "zh-Hans": "\u8f85\u52a9\u7ebf",
+        "zh-Hant": "\u8f14\u52a9\u7dda"
+      }
+    },
+    "RECIPES": {
+      "colorOnly": false,
+      "titles": {
+        "en": "Recipes",
+        "ja": "\u30ec\u30b7\u30d4",
+        "ko": "\ub808\uc2dc\ud53c",
+        "zh-Hans": "\u914d\u65b9",
+        "zh-Hant": "\u914d\u65b9"
+      }
+    }
+  },
+  "notes": [
+    {
+      "items": [
+        "Battery Percentage in Display Settings shows the battery charge as a number in steps of 2 %.",
+        "GRKit installs up to 50 film looks, instead of 40.",
+        "Grain has a Style setting: Film-like adds the colored grain of color negative film, modeled on spektrafilm, and System keeps the camera's grain.",
+        "GR II Positive is the Positive Film of GR II for GR III, GR IIIx, and GR IV, made on the site from your GR II firmware.",
+        "Film Look can unlock the GR IV Monochrome looks, Solarized included, on GR III, GR IIIx, and GR IV.",
+        "With the camera's Wi-Fi on, GRKit is ready for the GRKit phone app (coming soon) to manage film looks, recipes, settings, and updates.",
+        "On GR III and GR IIIx, Cinema Yellow and Cinema Green set Toning in three levels as on GR IV, also in RAW development.",
+        "On GR IV, a crop chosen right after a shot applies once that photo is saved, so changing the crop no longer damages that photo.",
+        "On GR IV, a photo taken just before a crop change records in its metadata the crop it was taken with, not the new crop.",
+        "A film look without a cover of its own shows a gray film box named after it, as the site makes it, instead of GRKit.",
+        "When two film looks have the same code, which recipes use to name a look, GRKit loads only one, so a recipe never applies the other.",
+        "On the fast-boot firmware with an exFAT card, GRKit saves its start cache without damaging the start of another file on the card.",
+        "The labels of the camera's Instant Review menu show in full after a GRKit settings page.",
+        "Photos with a Framing or Crop size now go to GR WORLD as a smaller copy when it asks for resized photos."
+      ],
+      "version": "1.7.0"
+    },
+    {
+      "items": [
+        "Display Settings names its rows Simplified Info. Battery and Effect Icons in Playback.",
+        "Effect Icons in Playback shows the crop of a photo in the place of the camera's crop badge, and no longer repeats Framing.",
+        "Deleting a photo in playback while the detailed information shows no longer stops the camera.",
+        "Effect Icons in Playback shows the settings of a shot that playback opens right after, not those of the photo before it.",
+        "Custom Picture checks the whole of GRKIT/GOODBYE.JPG once after the camera starts, so a damaged or cut-off file no longer keeps the camera from turning off, a power-off without a usable picture no longer reads the card, and a new picture applies at the next start.",
+        "A photo keeps its GRKit settings in XMP when playback opens before the camera has saved it."
+      ],
+      "version": "1.6.6"
+    },
+    {
+      "items": [
+        "Shutdown Screen in GRKit Settings shows your own picture when the camera turns off, and Show Text Off hides the text over it.",
+        "GRKit Settings groups its settings in Shooting Settings, Display Settings, and Shutdown Screen, and its switches list On before Off.",
+        "GRKit Info in Playback in Display Settings shows an icon for each GRKit setting of a photo on the first page of the detailed playback information.",
+        "Leaving the name keyboard of Save Settings without OK no longer saves a recipe.",
+        "Photos record their GRKit settings also without Film Look, such as on GR IV Monochrome, so GRKit Info in Playback shows them there too."
+      ],
+      "version": "1.6.5"
+    },
+    {
+      "items": [
+        "In ADJ, OK on a GRKit value returns to the GRKit list instead of closing ADJ, and Left or Right keeps the highlighted value.",
+        "Battery in Simple Display shows the battery icon in the simple display, and Display Settings in GRKit Settings now holds it and Distance Unit.",
+        "With the fast-boot firmware, GRKit loads faster from exFAT cards that a Mac copied files to, and a camera whose fast start fails loads GRKit the normal way from the next power-on.",
+        "Film looks can show the colors of their film box, for color looks only or for all, and each film look can have its own name and cover.",
+        "GRKit uses less processor time while the camera is on and no setting changes, and Grain takes less time for each photo on GR III and GR IIIx.",
+        "Photos record their GRKit settings in XMP, so exiftool and other XMP readers show them.",
+        "RAW development keeps the Framing ratio of a photo that has a Border.",
+        "The RAW development preview keeps the Border color with Shading or Clarity, and puts the Shading vignette in the middle of the picture.",
+        "RAW development starts from the GRKit settings that the DNG records, and has a GRKit row that sets Grain, Glow, Border, and Date for that development only.",
+        "GRKit Settings has Uncropped RAW, which keeps the whole sensor picture in each DNG, and Lightroom and Camera Raw open it with the crop of the shot, which they can undo."
+      ],
+      "version": "1.6.4"
+    },
+    {
+      "items": [
+        "Color covers shows the packaging colors of each film look on the shelf and writes them onto the card.",
+        "Import a Lightroom .xmp preset as a film look, and optionally add a recipe with its exposure, grain, and white balance."
+      ],
+      "version": "1.6.3"
+    },
+    {
+      "items": [
+        "With a border, the review after a cropped shot shows the border at once, and the picture stays in place when playback opens.",
+        "The crop badge in the live view looks the same for each focal length.",
+        "Order in the MENU page of Film Look, Recipes, Framing, Guides, and Date Imprint sets the order of their choices in ADJ."
+      ],
+      "version": "1.6.2"
+    },
+    {
+      "items": [
+        "Bordered photos now show at once and without a shift in playback, and GR IV shows the border in the review after a shot.",
+        "Crop now works with every aspect and Framing ratio, and in-camera RAW development keeps the 40 and 70 mm crops (57 and 100 mm on GR IIIx).",
+        "Film looks that you uncheck on the site no longer load on the camera after you copy the new package.",
+        "Framing adds a 3:4 ratio for vertical half-frame photos.",
+        "GRKit installs again on GR IV 1.11 cameras that stopped with error 47.",
+        "The camera's own grid lines hide while GRKit draws in the live view, and Guides place the dynamic symmetry lines of XPan and 2.35:1 correctly.",
+        "Mode Dial turns GRKit on or off at P, Av, Tv, M, and Sn (GR IV) separately.",
+        "Saving a user mode no longer clears another one on GR III, and saving it again in the camera menu now drops its GRKit look.",
+        "ADJ previews the recipe under the cursor in the live view, and Undo restores every camera setting that a recipe changed."
+      ],
+      "version": "1.6.1"
+    },
+    {
+      "items": [
+        "ADJ Order, now in GRKit Settings, can give up to four modules their own entry in the ADJ toolbar before GRKit, or hide a module from ADJ while it keeps working.",
+        "The new Border module adds a thin, wide, or instant-style white or black border around each photo and keeps the full photo.",
+        "The new Crop module crops photos to 35, 40, 50, or 70 mm, with a live view and a crop badge to match.",
+        "Distance Unit in GRKit Settings of the GRKit section of MENU shows the Snap focus distances and the manual focus scale in meters or in feet.",
+        "Enable at Start in GRKit Settings of the GRKit section of MENU decides whether GRKit is on after each start: On, Off, or Keep Last.",
+        "The GRKit section of MENU shows GRKit Settings, with Mode Dial and ADJ Order, right after Enable GRKit, then Recipes and the other modules, and MENU returns to the row that you came from.",
+        "U1, U2, and U3 of the mode dial can save your camera and GRKit settings together, and P/Av/Tv/M can run without GRKit; set them up in MENU.",
+        "View on the page of a recipe in MENU shows its settings with icons, ADJ shows them at the left of the live view while the cursor is on the recipe, and the tile of each recipe in ADJ shows the abbreviation of its name.",
+        "Recipes save a look on the camera, or bring recipes from the site, and switch Film Look or Image Control, grain, glow, white balance, the correction and exposure settings, and the border in one step in ADJ, with Undo; MENU lists, applies, renames, and deletes them.",
+        "Shared settings now save while a U1, U2, or U3 snapshot is active. Temporary edits in that snapshot remain separate."
+      ],
+      "version": "1.6.0"
+    },
+    {
+      "items": [
+        "The print film looks keep more color in highlights, and saturated colors change more smoothly from one hue to the next.",
+        "Bloom and Halation glow evenly around screens and other large bright areas at Strong, and sit centered on their light at every strength.",
+        "Instax is no longer brighter than the meter reading, so its highlights keep more detail.",
+        "A half-press after you select a built-in Image Control in ADJ now replaces the GRKit Film Look, as OK does.",
+        "In live view, the GRKit icons move next to the camera's own information in the same row, so they no longer cover the dial guide of Snap mode on GR IV."
+      ],
+      "version": "1.5.6"
+    },
+    {
+      "items": [
+        "ADJ keeps opening where it closed last time after each power-off, not only after the first one.",
+        "With the fast-boot firmware, GRKit also loads faster from cards larger than 32 GB.",
+        "GRKit and the fast-boot firmware support GR III 2.21, GR IIIx 1.71, GR IV 1.21, and GR IV Monochrome 1.11.",
+        "Date Imprint, Bloom, Halation, and Grain get a Show Icon setting, as Framing has, to hide their icon in live view.",
+        "In live view, the GRKit icons show at the right of the second row, so they no longer cover the white balance shift."
+      ],
+      "version": "1.5.5"
+    }
+  ],
+  "presets": [
+    {
+      "author": null,
+      "effect": "vision3-500t-supra-v1",
+      "id": "cinestill-800t",
+      "recipes": [
+        {
+          "border": null,
+          "corrections": [
+            0,
+            4,
+            0,
+            1
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr3",
+          "glow": {
+            "bloom": 0,
+            "halation": 2,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 2,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "adjustments": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "code": 18750,
+            "kind": "effect"
+          },
+          "name": "CineStill 800T",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5500,
+            "mode": 0,
+            "shiftBa": 4,
+            "shiftGm": 14
+          }
+        },
+        {
+          "border": null,
+          "corrections": [
+            0,
+            4,
+            0,
+            1
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr4",
+          "glow": {
+            "bloom": 0,
+            "halation": 2,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 2,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "adjustments": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "code": 18750,
+            "kind": "effect"
+          },
+          "name": "CineStill 800T",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5500,
+            "mode": 0,
+            "shiftBa": 4,
+            "shiftGm": 14
+          }
+        }
+      ],
+      "text": {
+        "en": "Vision3 500T with red halation around lights. Best at night.",
+        "ja": "Vision3 500T \u306b\u3001\u5149\u306e\u5468\u308a\u306e\u8d64\u3044\u30cf\u30ec\u30fc\u30b7\u30e7\u30f3\u3002\u591c\u666f\u5411\u3051\u3067\u3059\u3002",
+        "ko": "Vision3 500T\uc5d0 \ube5b \uc8fc\uc704\uc758 \ubd89\uc740 \ud5d0\ub808\uc774\uc158. \uc57c\uacbd\uc5d0 \uc5b4\uc6b8\ub9bd\ub2c8\ub2e4.",
+        "zh-Hans": "Vision3 500T\uff0c\u706f\u5149\u5468\u56f4\u5e26\u7ea2\u8272\u5149\u6655\uff0c\u9002\u5408\u591c\u666f\u3002",
+        "zh-Hant": "Vision3 500T\uff0c\u71c8\u5149\u5468\u570d\u5e36\u7d05\u8272\u5149\u6688\uff0c\u9069\u5408\u591c\u666f\u3002"
+      }
+    },
+    {
+      "author": "Bennet",
+      "effect": null,
+      "id": "bennet-800",
+      "recipes": [
+        {
+          "border": null,
+          "corrections": [
+            1,
+            4,
+            0,
+            0
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr3",
+          "glow": {
+            "bloom": 0,
+            "halation": 0,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 0,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "filter": 0,
+            "grainSize": 0,
+            "grainStrength": 0,
+            "imageType": 6,
+            "intensity": 0,
+            "kind": "native",
+            "levels": [
+              7,
+              3,
+              4,
+              6,
+              2,
+              0,
+              4,
+              4,
+              3
+            ],
+            "solarization": 0,
+            "tone": 0
+          },
+          "name": "Bennet 800",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5500,
+            "mode": 0,
+            "shiftBa": 28,
+            "shiftGm": 12
+          }
+        },
+        {
+          "border": null,
+          "corrections": [
+            1,
+            4,
+            0,
+            0
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr4",
+          "glow": {
+            "bloom": 0,
+            "halation": 0,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 0,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "filter": 0,
+            "grainSize": 0,
+            "grainStrength": 0,
+            "imageType": 6,
+            "intensity": 0,
+            "kind": "native",
+            "levels": [
+              7,
+              3,
+              4,
+              6,
+              2,
+              0,
+              4,
+              4,
+              3
+            ],
+            "solarization": 0,
+            "tone": 0
+          },
+          "name": "Bennet 800",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5500,
+            "mode": 0,
+            "shiftBa": 28,
+            "shiftGm": 12
+          }
+        }
+      ],
+      "text": {
+        "en": "Negative Film with warm, punchy color.",
+        "ja": "\u6696\u304b\u304f\u9bae\u3084\u304b\u306a\u30cd\u30ac\u30d5\u30a3\u30eb\u30e0\u8abf\u3002",
+        "ko": "\ub530\ub73b\ud558\uace0 \uc9c4\ud55c \ub124\uac70\ud2f0\ube0c \ud544\ub984.",
+        "zh-Hans": "\u6696\u8c03\u3001\u8272\u5f69\u6d53\u90c1\u7684\u8d1f\u7247\u98ce\u683c\u3002",
+        "zh-Hant": "\u6696\u8abf\u3001\u8272\u5f69\u6fc3\u90c1\u7684\u8ca0\u7247\u98a8\u683c\u3002"
+      }
+    },
+    {
+      "author": "Reggie Ballesteros",
+      "effect": null,
+      "id": "reggie-negative",
+      "recipes": [
+        {
+          "border": null,
+          "corrections": [
+            0,
+            2,
+            0,
+            0
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr3",
+          "glow": {
+            "bloom": 0,
+            "halation": 0,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 0,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "filter": 0,
+            "grainSize": 0,
+            "grainStrength": 0,
+            "imageType": 6,
+            "intensity": 0,
+            "kind": "native",
+            "levels": [
+              6,
+              4,
+              4,
+              7,
+              0,
+              3,
+              5,
+              4,
+              4
+            ],
+            "solarization": 0,
+            "tone": 0
+          },
+          "name": "Reggie Negative",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5500,
+            "mode": 0,
+            "shiftBa": 20,
+            "shiftGm": 14
+          }
+        },
+        {
+          "border": null,
+          "corrections": [
+            0,
+            2,
+            0,
+            0
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr4",
+          "glow": {
+            "bloom": 0,
+            "halation": 0,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 0,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "filter": 0,
+            "grainSize": 0,
+            "grainStrength": 0,
+            "imageType": 6,
+            "intensity": 0,
+            "kind": "native",
+            "levels": [
+              6,
+              4,
+              4,
+              7,
+              0,
+              3,
+              5,
+              4,
+              4
+            ],
+            "solarization": 0,
+            "tone": 0
+          },
+          "name": "Reggie Negative",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5500,
+            "mode": 0,
+            "shiftBa": 20,
+            "shiftGm": 14
+          }
+        }
+      ],
+      "text": {
+        "en": "Negative Film tuned toward Fuji colors.",
+        "ja": "\u5bcc\u58eb\u30d5\u30a4\u30eb\u30e0\u306e\u8272\u306b\u5bc4\u305b\u305f\u30cd\u30ac\u30d5\u30a3\u30eb\u30e0\u8abf\u3002",
+        "ko": "\ud6c4\uc9c0\ud544\ub984 \uc0c9\uc5d0 \uac00\uae4c\uc6b4 \ub124\uac70\ud2f0\ube0c \ud544\ub984.",
+        "zh-Hans": "\u63a5\u8fd1\u5bcc\u58eb\u8272\u5f69\u7684\u8d1f\u7247\u98ce\u683c\u3002",
+        "zh-Hant": "\u63a5\u8fd1\u5bcc\u58eb\u8272\u5f69\u7684\u8ca0\u7247\u98a8\u683c\u3002"
+      }
+    },
+    {
+      "author": "Chrizz Ocampo",
+      "effect": null,
+      "id": "portra-160",
+      "recipes": [
+        {
+          "border": null,
+          "corrections": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr3",
+          "glow": {
+            "bloom": 0,
+            "halation": 0,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 0,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "filter": 0,
+            "grainSize": 0,
+            "grainStrength": 0,
+            "imageType": 6,
+            "intensity": 0,
+            "kind": "native",
+            "levels": [
+              7,
+              3,
+              7,
+              3,
+              6,
+              1,
+              4,
+              4,
+              4
+            ],
+            "solarization": 0,
+            "tone": 0
+          },
+          "name": "Portra 160",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5500,
+            "mode": 5,
+            "shiftBa": 17,
+            "shiftGm": 11
+          }
+        },
+        {
+          "border": null,
+          "corrections": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr4",
+          "glow": {
+            "bloom": 0,
+            "halation": 0,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 0,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "filter": 0,
+            "grainSize": 0,
+            "grainStrength": 0,
+            "imageType": 6,
+            "intensity": 0,
+            "kind": "native",
+            "levels": [
+              7,
+              3,
+              7,
+              3,
+              6,
+              1,
+              4,
+              4,
+              4
+            ],
+            "solarization": 0,
+            "tone": 0
+          },
+          "name": "Portra 160",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5500,
+            "mode": 5,
+            "shiftBa": 17,
+            "shiftGm": 11
+          }
+        }
+      ],
+      "text": {
+        "en": "Negative Film with warm, soft Portra color.",
+        "ja": "\u6696\u304b\u304f\u67d4\u3089\u304b\u306a Portra \u8abf\u306e\u30cd\u30ac\u30d5\u30a3\u30eb\u30e0\u3002",
+        "ko": "\ub530\ub73b\ud558\uace0 \ubd80\ub4dc\ub7ec\uc6b4 Portra \uc0c9\uac10\uc758 \ub124\uac70\ud2f0\ube0c \ud544\ub984.",
+        "zh-Hans": "\u6e29\u6696\u67d4\u548c\u7684 Portra \u8272\u5f69\u8d1f\u7247\u98ce\u683c\u3002",
+        "zh-Hant": "\u6eab\u6696\u67d4\u548c\u7684 Portra \u8272\u5f69\u8ca0\u7247\u98a8\u683c\u3002"
+      }
+    },
+    {
+      "author": "Luke Taylor",
+      "effect": null,
+      "id": "cotton-color-400",
+      "recipes": [
+        {
+          "border": null,
+          "corrections": [
+            1,
+            2,
+            0,
+            5
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr3",
+          "glow": {
+            "bloom": 0,
+            "halation": 0,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 0,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "filter": 0,
+            "grainSize": 0,
+            "grainStrength": 0,
+            "imageType": 7,
+            "intensity": 0,
+            "kind": "native",
+            "levels": [
+              4,
+              4,
+              6,
+              5,
+              3,
+              0,
+              2,
+              6,
+              2
+            ],
+            "solarization": 0,
+            "tone": 0
+          },
+          "name": "Cotton Color 400",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5500,
+            "mode": 0,
+            "shiftBa": 12,
+            "shiftGm": 11
+          }
+        },
+        {
+          "border": null,
+          "corrections": [
+            1,
+            2,
+            0,
+            5
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr4",
+          "glow": {
+            "bloom": 0,
+            "halation": 0,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 0,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "filter": 0,
+            "grainSize": 0,
+            "grainStrength": 0,
+            "imageType": 7,
+            "intensity": 0,
+            "kind": "native",
+            "levels": [
+              4,
+              4,
+              6,
+              5,
+              3,
+              0,
+              2,
+              6,
+              2
+            ],
+            "solarization": 0,
+            "tone": 0
+          },
+          "name": "Cotton Color 400",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5500,
+            "mode": 0,
+            "shiftBa": 12,
+            "shiftGm": 11
+          }
+        }
+      ],
+      "text": {
+        "en": "Positive Film with soft pastel color.",
+        "ja": "\u67d4\u3089\u304b\u306a\u30d1\u30b9\u30c6\u30eb\u8abf\u306e\u30dd\u30b8\u30d5\u30a3\u30eb\u30e0\u3002",
+        "ko": "\ubd80\ub4dc\ub7ec\uc6b4 \ud30c\uc2a4\ud154 \uc0c9\uac10\uc758 \ud3ec\uc9c0\ud2f0\ube0c \ud544\ub984.",
+        "zh-Hans": "\u67d4\u548c\u7c89\u5f69\u8272\u8c03\u7684\u6b63\u7247\u98ce\u683c\u3002",
+        "zh-Hant": "\u67d4\u548c\u7c89\u5f69\u8272\u8abf\u7684\u6b63\u7247\u98a8\u683c\u3002"
+      }
+    },
+    {
+      "author": "Luke Taylor",
+      "effect": null,
+      "id": "candy-color-400",
+      "recipes": [
+        {
+          "border": null,
+          "corrections": [
+            1,
+            3,
+            1,
+            5
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr3",
+          "glow": {
+            "bloom": 0,
+            "halation": 0,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 0,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "filter": 0,
+            "grainSize": 0,
+            "grainStrength": 0,
+            "imageType": 7,
+            "intensity": 0,
+            "kind": "native",
+            "levels": [
+              8,
+              2,
+              4,
+              8,
+              8,
+              8,
+              8,
+              5,
+              8
+            ],
+            "solarization": 0,
+            "tone": 0
+          },
+          "name": "Candy Color 400",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5700,
+            "mode": 14,
+            "shiftBa": 14,
+            "shiftGm": 16
+          }
+        },
+        {
+          "border": null,
+          "corrections": [
+            1,
+            3,
+            1,
+            5
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr4",
+          "glow": {
+            "bloom": 0,
+            "halation": 0,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 0,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "filter": 0,
+            "grainSize": 0,
+            "grainStrength": 0,
+            "imageType": 7,
+            "intensity": 0,
+            "kind": "native",
+            "levels": [
+              8,
+              2,
+              4,
+              8,
+              8,
+              8,
+              8,
+              5,
+              8
+            ],
+            "solarization": 0,
+            "tone": 0
+          },
+          "name": "Candy Color 400",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5700,
+            "mode": 14,
+            "shiftBa": 14,
+            "shiftGm": 16
+          }
+        }
+      ],
+      "text": {
+        "en": "Positive Film with bright, saturated color.",
+        "ja": "\u660e\u308b\u304f\u9bae\u3084\u304b\u306a\u30dd\u30b8\u30d5\u30a3\u30eb\u30e0\u3002",
+        "ko": "\ubc1d\uace0 \uc9c4\ud55c \ud3ec\uc9c0\ud2f0\ube0c \ud544\ub984.",
+        "zh-Hans": "\u660e\u4eae\u6d53\u90c1\u7684\u6b63\u7247\u98ce\u683c\u3002",
+        "zh-Hant": "\u660e\u4eae\u6fc3\u90c1\u7684\u6b63\u7247\u98a8\u683c\u3002"
+      }
+    },
+    {
+      "author": "I Am a Camera",
+      "effect": null,
+      "id": "lanzarote",
+      "recipes": [
+        {
+          "border": null,
+          "corrections": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr4",
+          "glow": {
+            "bloom": 0,
+            "halation": 0,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 0,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "filter": 0,
+            "grainSize": 0,
+            "grainStrength": 1,
+            "imageType": 12,
+            "intensity": 0,
+            "kind": "native",
+            "levels": [
+              4,
+              3,
+              5,
+              4,
+              2,
+              3,
+              4,
+              4,
+              4
+            ],
+            "solarization": 0,
+            "tone": 1
+          },
+          "name": "Lanzarote",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5500,
+            "mode": 0,
+            "shiftBa": 14,
+            "shiftGm": 14
+          }
+        }
+      ],
+      "text": {
+        "en": "Cinema (Yellow) with warm, natural color.",
+        "ja": "\u6696\u304b\u304f\u81ea\u7136\u306a\u8272\u306e\u30b7\u30cd\u30de\u8abf(\u30a4\u30a8\u30ed\u30fc)\u3002",
+        "ko": "\ub530\ub73b\ud558\uace0 \uc790\uc5f0\uc2a4\ub7ec\uc6b4 \uc0c9\uc758 \uc2dc\ub124\ub9c8(\uc610\ub85c).",
+        "zh-Hans": "\u6696\u8c03\u81ea\u7136\u7684\u7535\u5f71\uff08\u9ec4\uff09\u98ce\u683c\u3002",
+        "zh-Hant": "\u6696\u8abf\u81ea\u7136\u7684\u96fb\u5f71\uff08\u9ec3\uff09\u98a8\u683c\u3002"
+      }
+    },
+    {
+      "author": "Bennet",
+      "effect": null,
+      "id": "bennet-bw800",
+      "recipes": [
+        {
+          "border": null,
+          "corrections": [
+            1,
+            2,
+            1,
+            5
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr3",
+          "glow": {
+            "bloom": 0,
+            "halation": 0,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 0,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "filter": 0,
+            "grainSize": 0,
+            "grainStrength": 2,
+            "imageType": 2,
+            "intensity": 0,
+            "kind": "native",
+            "levels": [
+              4,
+              4,
+              2,
+              8,
+              2,
+              0,
+              3,
+              4,
+              4
+            ],
+            "solarization": 0,
+            "tone": 0
+          },
+          "name": "Bennet BW800",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5500,
+            "mode": 4,
+            "shiftBa": 28,
+            "shiftGm": 12
+          }
+        },
+        {
+          "border": null,
+          "corrections": [
+            1,
+            2,
+            1,
+            5
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr4",
+          "glow": {
+            "bloom": 0,
+            "halation": 0,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 0,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "filter": 0,
+            "grainSize": 0,
+            "grainStrength": 2,
+            "imageType": 2,
+            "intensity": 0,
+            "kind": "native",
+            "levels": [
+              4,
+              4,
+              2,
+              8,
+              2,
+              0,
+              3,
+              4,
+              4
+            ],
+            "solarization": 0,
+            "tone": 0
+          },
+          "name": "Bennet BW800",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5500,
+            "mode": 4,
+            "shiftBa": 28,
+            "shiftGm": 12
+          }
+        }
+      ],
+      "text": {
+        "en": "Monotone with deep shadows and medium grain.",
+        "ja": "\u30b7\u30e3\u30c9\u30fc\u304c\u6df1\u304f\u3001\u7c92\u72b6\u611f\u304c\u4e2d\u7a0b\u5ea6\u306e\u30e2\u30ce\u30c8\u30fc\u30f3\u3002",
+        "ko": "\uae4a\uc740 \uadf8\ub9bc\uc790\uc640 \uc911\uac04 \uc785\uc790\uc758 \ubaa8\ub178\ud1a4.",
+        "zh-Hans": "\u6697\u90e8\u6df1\u6c89\u3001\u5e26\u4e2d\u7b49\u9897\u7c92\u7684\u5355\u8272\u98ce\u683c\u3002",
+        "zh-Hant": "\u6697\u90e8\u6df1\u6c89\u3001\u5e36\u4e2d\u7b49\u9846\u7c92\u7684\u55ae\u8272\u98a8\u683c\u3002"
+      }
+    },
+    {
+      "author": "Dante Sisofo",
+      "effect": null,
+      "id": "dante-sisofo-street-bw",
+      "recipes": [
+        {
+          "border": null,
+          "corrections": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr3",
+          "glow": {
+            "bloom": 0,
+            "halation": 0,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 0,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "filter": 0,
+            "grainSize": 0,
+            "grainStrength": 3,
+            "imageType": 5,
+            "intensity": 0,
+            "kind": "native",
+            "levels": [
+              4,
+              4,
+              2,
+              8,
+              0,
+              4,
+              8,
+              8,
+              8
+            ],
+            "solarization": 0,
+            "tone": 0
+          },
+          "name": "Dante Street B&W",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5500,
+            "mode": 0,
+            "shiftBa": 14,
+            "shiftGm": 14
+          }
+        },
+        {
+          "border": null,
+          "corrections": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "enabled": true,
+          "exposure": {
+            "compensation": null,
+            "isoLimit": null,
+            "metering": null,
+            "nd": null
+          },
+          "family": "gr4",
+          "glow": {
+            "bloom": 0,
+            "halation": 0,
+            "halationColor": 0
+          },
+          "grain": {
+            "level": 0,
+            "size": 0
+          },
+          "hidden": false,
+          "id": 0,
+          "look": {
+            "filter": 0,
+            "grainSize": 0,
+            "grainStrength": 3,
+            "imageType": 5,
+            "intensity": 0,
+            "kind": "native",
+            "levels": [
+              4,
+              4,
+              2,
+              8,
+              0,
+              4,
+              8,
+              8,
+              8
+            ],
+            "solarization": 0,
+            "tone": 0
+          },
+          "name": "Dante Street B&W",
+          "number": 0,
+          "whiteBalance": {
+            "kelvin": 5500,
+            "mode": 0,
+            "shiftBa": 14,
+            "shiftGm": 14
+          }
+        }
+      ],
+      "text": {
+        "en": "Hi-Contrast B&W with strong grain.",
+        "ja": "\u7c92\u72b6\u611f\u306e\u5f37\u3044\u30cf\u30a4\u30b3\u30f3\u30c8\u30e9\u30b9\u30c8\u767d\u9ed2\u3002",
+        "ko": "\uac15\ud55c \uc785\uc790\uc758 \ud558\uc774 \ucf58\ud2b8\ub77c\uc2a4\ud2b8 \ud751\ubc31.",
+        "zh-Hans": "\u9897\u7c92\u5f3a\u70c8\u7684\u9ad8\u5bf9\u6bd4\u5ea6\u9ed1\u767d\u98ce\u683c\u3002",
+        "zh-Hant": "\u9846\u7c92\u5f37\u70c8\u7684\u9ad8\u5c0d\u6bd4\u5ea6\u9ed1\u767d\u98a8\u683c\u3002"
+      }
+    }
+  ],
+  "version": "1.7.0"
+}

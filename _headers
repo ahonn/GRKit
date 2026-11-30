@@ -10,3 +10,13 @@
 # A notice file, not a page for search results.
 /THIRD_PARTY_LICENSES.txt
   X-Robots-Tag: noindex
+
+# The pages that open share links show only what a link holds, not a page for search results.
+/recipe/*
+  X-Robots-Tag: noindex
+/filmlook/*
+  X-Robots-Tag: noindex
+/:language/recipe/*
+  X-Robots-Tag: noindex
+/:language/filmlook/*
+  X-Robots-Tag: noindex
