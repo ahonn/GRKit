@@ -2320,6 +2320,12 @@ cam.update_ready_sub:
   zh-Hant: "將相機重新開機以完成更新"
   ja: "カメラを再起動して完了"
   ko: "카메라를 재시작해 완료"
+cam.update_manual_sub:
+  en: "Turn the camera off and on"
+  zh-Hans: "把相机关机再开机"
+  zh-Hant: "將相機關機再開機"
+  ja: "カメラの電源を入れ直す"
+  ko: "카메라를 껐다 켜기"
 conn.app_old.title:
   en: "GRKit App Needs an Update"
   zh-Hans: "需要更新 GRKit App"

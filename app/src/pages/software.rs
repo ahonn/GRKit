@@ -512,10 +512,8 @@ fn pending_card(app: AppState, pending: Pending) -> impl IntoElement {
         Pending::Waiting => tr("cam.update_waiting_sub", &[]),
         Pending::Ready => tr("cam.update_ready_sub", &[]),
         Pending::Restarting => tr("restart.running_title", &[]),
-        Pending::Manual => tr(
-            "restart.manual_connect_body",
-            &[("connect", &tr("update.reconnect", &[]))],
-        ),
+        // The row names no button: Reconnect is in the sheet that it opens.
+        Pending::Manual => tr("cam.update_manual_sub", &[]),
     };
     let restarting = pending == Pending::Restarting;
     let label = format!("{title}, {subtitle}");
