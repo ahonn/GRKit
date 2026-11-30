@@ -88,7 +88,7 @@ import { RichText } from './components/RichText';
 import { FEATURE_BOARD, Footer, Masthead, RELEASE_URL, SUPPORT_FORM } from './components/SiteChrome';
 import { TermsNote } from './components/TermsNote';
 import { grSnapUrl, guideUrl } from './links';
-import { fastbootPath, installPath } from './languagePage';
+import { fastbootPath, installPath, pagePath } from './languagePage';
 import { loadFonts } from './fonts';
 import { encodeLibrary, IMPORTS_FILE, nativeTone, readLibrary, withDetails } from './import/library';
 import { restoreImports } from './import/lut';
@@ -956,24 +956,36 @@ export function InstallPage({
 
   // After a download or a card write: the problem report, which the install may need, and feature
   // ideas, in one row. Photo sharing and the donation wait for the footer.
-  // On a computer, GR Snap follows, as the phone bar shows it.
   const packageLinks = (
-    <>
-      <ul className="package-links">
-        <li>
-          <a className="button small" href={SUPPORT_FORM}>
-            {t.reportProblem}
-          </a>
-        </li>
-        <li>
-          <a className="button small" href={FEATURE_BOARD}>
-            {t.suggestFeature}
-          </a>
-        </li>
-      </ul>
+    <ul className="package-links">
+      <li>
+        <a className="button small" href={SUPPORT_FORM}>
+          {t.reportProblem}
+        </a>
+      </li>
+      <li>
+        <a className="button small" href={FEATURE_BOARD}>
+          {t.suggestFeature}
+        </a>
+      </li>
+    </ul>
+  );
+  // The apps, as the last row of the download or card section once GRKit is on its way to the
+  // camera: the GRKit app on every device, since it manages the GRKit that was just installed,
+  // and GR Snap on a computer, as the phone bar shows it there.
+  const packageApps = (
+    <div className="package-apps">
+      <a className="package-app" href={pagePath(language, 'app')}>
+        <img src="/app-icon.svg" alt="" width="48" height="48" />
+        <span>
+          <strong>{t.grkitAppName}</strong> <small>iPhone · Android</small>
+          <br />
+          {t.grkitAppNote}
+        </span>
+      </a>
       {onComputer && (
         <a className="package-app" href={grSnapUrl(language, 'card-done')}>
-          <img src="/gr-snap.png" alt="" width="32" height="32" />
+          <img src="/gr-snap.png" alt="" width="48" height="48" />
           <span>
             <strong>GR Snap</strong> <small>{t.appPromoMaker}</small>
             <br />
@@ -981,7 +993,7 @@ export function InstallPage({
           </span>
         </a>
       )}
-    </>
+    </div>
   );
 
   return (
@@ -1258,6 +1270,7 @@ export function InstallPage({
                 </Suspense>
               </ErrorBoundary>
               {plan.visible.length === 0 && <p className="status error">{t.noModules}</p>}
+              {applyMessage?.tone === 'ok' && cardTask.kind === 'idle' && packageApps}
             </div>
           ) : (
           <div className="package">
@@ -1322,6 +1335,7 @@ export function InstallPage({
                 </div>
                 {build.state === 'ready' && packageLinks}
               </div>
+              {build.state === 'ready' && packageApps}
             </div>
           )}
         </section>

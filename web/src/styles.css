@@ -1818,12 +1818,23 @@ td input[type='checkbox'] {
   text-decoration: none;
 }
 
-/* GR Snap under the community links, on a computer: the icon and two lines, as the phone bar has
-   them. The whole block is the link; only the name is underlined. */
+/* The apps as the last row of the download or card section, below a rule: the GRKit app, and
+   GR Snap on a computer. Each is the icon and two lines, as the phone bar has them. The whole
+   block is the link; only the name is underlined. */
+.package-apps {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
 .package-app {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
   max-width: 320px;
   color: var(--muted);
   font-size: 13px;
@@ -1833,9 +1844,9 @@ td input[type='checkbox'] {
 
 .package-app img {
   flex: none;
-  width: 32px;
-  height: 32px;
-  margin-top: 2px;
+  width: 48px;
+  height: 48px;
+  border-radius: 11px;
 }
 
 .package-app strong {
