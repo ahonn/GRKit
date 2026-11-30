@@ -14,6 +14,7 @@ import type { DocsSitePage } from './docs/pages';
 import { showLanguage, showPageText, takeLegacyLanguage } from './i18n';
 import { installPath, isInstallAnchor, isSharePage, pagePath, pathPage, visitorLanguage } from './languagePage';
 import { trackSharePageView } from './analytics';
+import { AppPage } from './components/AppPage';
 import { DocsPage } from './components/DocsPage';
 import { FastbootPage } from './components/FastbootPage';
 import { HomePage } from './components/HomePage';
@@ -101,6 +102,12 @@ if (target !== null) {
     root.render(
       <StrictMode>
         <SharePage initialLanguage={language} page={page} />
+      </StrictMode>,
+    );
+  } else if (page === 'app') {
+    root.render(
+      <StrictMode>
+        <AppPage initialLanguage={language} />
       </StrictMode>,
     );
   } else if (page === 'app/privacy') {

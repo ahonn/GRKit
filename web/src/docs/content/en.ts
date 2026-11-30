@@ -165,6 +165,27 @@ export const en: DocsContent = {
         ] },
       ],
     },
+    app: {
+      title: 'GRKit app',
+      lead: "Manage GRKit on your GR from your phone, over the camera's Wi-Fi.",
+      keywords: 'phone iphone android ios testflight apk bluetooth wi-fi wifi wireless pairing connect add camera',
+      blocks: [
+        { kind: 'h2', id: 'connect', text: 'Connect' },
+        { kind: 'steps', items: [
+          'Get the app on the [app page](site:app).',
+          '[Install GRKit](doc:install) 1.7.0 or later on the card. Then turn the camera on.',
+          'On the camera, choose **Bluetooth Setting › Pairing › Execute Pairing** (GR III, GR IIIx) or **Wireless Communication › Pairing › Execute Pairing** (GR IV).',
+          "Open the app and tap **Add Camera**. Allow what the phone asks for. The app turns on the camera's Wi-Fi and joins it.",
+        ] },
+        { kind: 'h2', id: 'features', text: 'What the app does' },
+        { kind: 'list', items: [
+          '**Updates**: send a new GRKit version to the camera, then confirm it on the camera.',
+          '**Film Looks**: turn them on or off, apply one, or import a LUT. See [Film Look](doc:film-look).',
+          '**Recipes**: add, apply, and share recipes. See [Recipes](doc:recipes).',
+          '**Modules and settings**: turn modules on or off and change GRKit settings. See [All GRKit settings](doc:settings).',
+        ] },
+      ],
+    },
     'grk-not-showing': {
       title: 'GRK does not show',
       lead: 'Answer up to three questions to find the cause.',

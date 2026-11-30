@@ -4449,3 +4449,188 @@ button.row-body {
 .privacy-points li {
   text-wrap: pretty;
 }
+
+/* The app page: the icon, the name, and the two downloads, then a screenshot for each feature. */
+/* The icon takes the column of the section headings, so the text lines up with the sections. */
+.app-hero {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  padding: 16px 0 48px;
+}
+
+.app-icon {
+  width: 112px;
+  height: 112px;
+  border-radius: 24px;
+}
+
+.app-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+}
+
+.app-title h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.app-tagline {
+  margin: 10px 0 0;
+  font-size: 20px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.app-downloads {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 28px 40px;
+  max-width: 880px;
+}
+
+.app-download {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.app-platform {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.app-download .download {
+  min-height: 56px;
+  font-size: 18px;
+}
+
+/* The APK and the store button of Android, side by side while they fit. */
+.app-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Google Play is not open yet: grey, as a disabled button. */
+.app-buttons .download:disabled {
+  color: var(--muted);
+}
+
+.app-apk {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+
+.app-apk:hover {
+  color: var(--ink);
+}
+
+.app-version {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.app-features {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-feature {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-feature img {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.app-feature h3 {
+  margin: 8px 0 0;
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.app-feature p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.app-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 1100px) {
+  .app-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A phone: the icon above the name, and each download as wide as the page. */
+@media (max-width: 640px) {
+  .app-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 40px;
+  }
+
+  .app-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: 18px;
+  }
+
+  .app-title h1 {
+    font-size: 44px;
+  }
+
+  .app-downloads {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-download > .download,
+  .app-buttons,
+  .app-buttons .download {
+    align-self: stretch;
+    flex: 1 1 100%;
+  }
+
+  .app-feature h3 {
+    font-size: 18px;
+  }
+
+  .app-feature p {
+    font-size: 14px;
+  }
+}

@@ -4,7 +4,8 @@
 // browser, so this script renders the first screen of each page of each language into its own
 // file: the home page (dist/index.html for English, dist/<language>/index.html), the installer
 // (install/index.html under each), the fast-boot firmware page (fastboot/index.html under each),
-// the resources page (resources/index.html under each), the pages that open share links
+// the resources page (resources/index.html under each), the page of the phone app (app/index.html
+// under each) and its privacy policy (app/privacy/), the pages that open share links
 // (recipe/ and filmlook/ under each), and the docs (docs/ under each). Each page names its other languages
 // with hreflang links. The edge worker sends a visitor of the root page to the home page of their
 // language.
@@ -89,12 +90,13 @@ const { render, DOCS_SITE_PAGES, LANGUAGES, LANGUAGE_PATHS, STRINGS, VERSION, pa
 const codes = LANGUAGES.map((language) => language.code);
 const pageUrl = (code, page = 'home') => `${SITE}${pageText(code, page).path}`;
 
-/** The pages of each language. Search engines index the home page, the installer, and the docs. */
+/** The pages of each language. Search engines index the home page, the installer, the app page, and the docs. */
 const PAGES = [
   { page: 'home', index: true },
   { page: 'install', index: true },
   { page: 'fastboot', index: false },
   { page: 'resources', index: false },
+  { page: 'app', index: true },
   { page: 'app/privacy', index: false },
   // The share pages show only what the fragment of a link holds.
   { page: 'recipe', index: false, share: true },

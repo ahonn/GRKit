@@ -165,6 +165,27 @@ export const zhHans: DocsContent = {
         ] },
       ],
     },
+    app: {
+      title: 'GRKit App',
+      lead: '用手机通过相机的 Wi-Fi 管理 GR 上的 GRKit。',
+      keywords: '手机 iphone android ios testflight apk 蓝牙 wi-fi 无线 配对 连接 添加相机 app',
+      blocks: [
+        { kind: 'h2', id: 'connect', text: '连接' },
+        { kind: 'steps', items: [
+          '在 [App 页面](site:app)获取 App。',
+          '在存储卡上[安装 GRKit](doc:install) 1.7.0 或更高版本，然后打开相机。',
+          '在相机上选择 **蓝牙设定 › 配对 › 执行配对**（GR III、GR IIIx）或 **无线通信设定 › 配对 › 执行配对**（GR IV）。',
+          '打开 App，点**添加相机**，并允许手机的请求。App 会打开相机的 Wi-Fi 并连接。',
+        ] },
+        { kind: 'h2', id: 'features', text: 'App 的功能' },
+        { kind: 'list', items: [
+          '**更新**：把 GRKit 新版本发送到相机，然后在相机上确认。',
+          '**胶片风格**：开启或关闭、应用，或导入 LUT。见[胶片风格](doc:film-look)。',
+          '**配方**：添加、应用和分享配方。见[配方](doc:recipes)。',
+          '**模块与设置**：开启或关闭模块，更改 GRKit 设置。见[全部 GRKit 设置](doc:settings)。',
+        ] },
+      ],
+    },
     'grk-not-showing': {
       title: '没有显示 GRK',
       lead: '回答最多三个问题，找到原因。',

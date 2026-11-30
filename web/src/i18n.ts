@@ -14,6 +14,10 @@ export const LANGUAGES = [
 
 export type Language = (typeof LANGUAGES)[number]['code'];
 
+/** The features on the page of the phone app, each with a screenshot. */
+export const APP_FEATURES = ['updates', 'looks', 'recipes', 'modules'] as const;
+export type AppFeature = (typeof APP_FEATURES)[number];
+
 /** Text with inline code: a part that starts with a backtick is code. */
 export type RichText = readonly string[];
 
@@ -355,6 +359,33 @@ const en = {
     title: 'Privacy Policy',
     lead: 'How the GRKit phone app and grkit.app handle your data.',
   },
+  /** The page of the phone app in the masthead and the footer. */
+  appLink: 'App',
+  /** The page of the GRKit phone app (`AppPage`). */
+  appPage: {
+    /** The document title. */
+    title: 'GRKit app for iPhone and Android',
+    description: 'Manage GRKit on your RICOH GR from your phone. Beta sign-up on iPhone, APK on Android.',
+    tagline: 'Manage GRKit on your RICOH GR',
+    ios: 'Sign up for the iOS beta',
+    iosNote: 'We send a TestFlight invite to your email.',
+    android: 'Download APK',
+    androidNote: 'Android 10 or later. Allow the install when your phone asks.',
+    /** The Google Play button, which is not a link until the app is in the store. */
+    googlePlaySoon: 'Coming soon',
+    featuresTitle: 'What it does',
+    /** The name and the text of each feature, in the order of the page. */
+    features: {
+      updates: ['Updates', 'Check for a new GRKit version and send it to the camera. You confirm it on the camera.'],
+      looks: ['Film Looks', 'See the Film Looks on the camera and on the card. Turn them on or off, apply one, import a LUT, or unlock more from your own firmware file.'],
+      recipes: ['Recipes', 'Add recipe presets, apply a recipe, and share it by link.'],
+      modules: ['Modules and settings', 'Turn modules on or off, change GRKit settings, and set your own shutdown screen.'],
+    } as Readonly<Record<AppFeature, readonly [name: string, text: string]>>,
+    needsTitle: 'What you need',
+    needs: 'A GR III, GR IIIx, or GR IV with GRKit 1.7.0 or later.',
+    installLink: 'Install GRKit',
+    connectLink: 'How to connect',
+  },
   /** The pages that open a share link of the GRKit app (`SharePage`). */
   share: {
     recipeTitle: 'Shared recipe',
@@ -368,6 +399,8 @@ const en = {
     forCamera: (camera: string) => `For ${camera}`,
     openApp: 'Open in GRKit app',
     appNote: 'Needs the GRKit app on this phone. The app adds it to the camera over Wi-Fi.',
+    /** The link to the app page after appNote. */
+    getApp: 'Get the app',
     wechat: 'WeChat cannot open the GRKit app. Tap ⋯ and open this page in your browser.',
     addRecipe: 'Add to my recipes',
     addFilmLook: 'Add to my Film Looks',
@@ -1104,6 +1137,28 @@ const zhHans: Strings = {
     title: '隐私政策',
     lead: 'GRKit 手机 App 和 grkit.app 如何处理你的数据。政策正文为英文。',
   },
+  appLink: 'App',
+  appPage: {
+    title: 'GRKit App：iPhone 与 Android',
+    description: '用手机在 RICOH GR 上管理 GRKit。iPhone 报名测试版，Android 下载 APK。',
+    tagline: '在 RICOH GR 上管理 GRKit',
+    ios: '报名 iOS 测试版',
+    iosNote: '我们会把 TestFlight 邀请发到你的邮箱。',
+    android: '下载 APK',
+    androidNote: '需要 Android 10 或更高版本。手机询问时允许安装。',
+    googlePlaySoon: '即将上架',
+    featuresTitle: '功能',
+    features: {
+      updates: ['更新', '检查 GRKit 新版本并发送到相机，在相机上确认即可。'],
+      looks: ['胶片风格', '查看相机和存储卡上的胶片风格。开启或关闭、应用、导入 LUT，或从你自己的固件文件解锁更多。'],
+      recipes: ['配方', '添加预设配方、应用配方，并通过链接分享。'],
+      modules: ['模块与设置', '开启或关闭模块，更改 GRKit 设置，设置自定义关机画面。'],
+    },
+    needsTitle: '使用要求',
+    needs: '装有 GRKit 1.7.0 或更高版本的 GR III、GR IIIx 或 GR IV。',
+    installLink: '安装 GRKit',
+    connectLink: '如何连接',
+  },
   share: {
     recipeTitle: '分享的配方',
     filmLookTitle: '分享的胶片风格',
@@ -1116,6 +1171,7 @@ const zhHans: Strings = {
     forCamera: (camera) => `适用于 ${camera}`,
     openApp: '在 GRKit App 中打开',
     appNote: '需要在此手机上安装 GRKit App。App 通过 Wi-Fi 把它添加到相机。',
+    getApp: '获取 App',
     wechat: '微信无法打开 GRKit App。请点右上角 ⋯，在浏览器中打开此页。',
     addRecipe: '添加到我的配方',
     addFilmLook: '添加到我的胶片风格',
@@ -1765,6 +1821,28 @@ const zhHant: Strings = {
     title: '隱私權政策',
     lead: 'GRKit 手機 App 與 grkit.app 如何處理你的資料。政策內文為英文。',
   },
+  appLink: 'App',
+  appPage: {
+    title: 'GRKit App：iPhone 與 Android',
+    description: '用手機在 RICOH GR 上管理 GRKit。iPhone 報名測試版，Android 下載 APK。',
+    tagline: '在 RICOH GR 上管理 GRKit',
+    ios: '報名 iOS 測試版',
+    iosNote: '我們會把 TestFlight 邀請寄到你的電子郵件。',
+    android: '下載 APK',
+    androidNote: '需要 Android 10 或更新版本。手機詢問時允許安裝。',
+    googlePlaySoon: '即將上架',
+    featuresTitle: '功能',
+    features: {
+      updates: ['更新', '檢查 GRKit 新版本並傳送到相機，在相機上確認即可。'],
+      looks: ['底片風格', '查看相機和記憶卡上的底片風格。開啟或關閉、套用、匯入 LUT，或從你自己的韌體檔案解鎖更多。'],
+      recipes: ['配方', '新增預設配方、套用配方，並透過連結分享。'],
+      modules: ['模組與設定', '開啟或關閉模組，變更 GRKit 設定，設定自訂關機畫面。'],
+    },
+    needsTitle: '使用需求',
+    needs: '裝有 GRKit 1.7.0 或更新版本的 GR III、GR IIIx 或 GR IV。',
+    installLink: '安裝 GRKit',
+    connectLink: '如何連線',
+  },
   share: {
     recipeTitle: '分享的配方',
     filmLookTitle: '分享的底片風格',
@@ -1777,6 +1855,7 @@ const zhHant: Strings = {
     forCamera: (camera) => `適用於 ${camera}`,
     openApp: '在 GRKit App 中開啟',
     appNote: '需要在此手機上安裝 GRKit App。App 透過 Wi-Fi 把它加入相機。',
+    getApp: '取得 App',
     wechat: '微信無法開啟 GRKit App。請點右上角 ⋯，在瀏覽器中開啟此頁。',
     addRecipe: '加入我的配方',
     addFilmLook: '加入我的底片風格',
@@ -2431,6 +2510,28 @@ const ja: Strings = {
     title: 'プライバシーポリシー',
     lead: 'GRKit のスマートフォンアプリと grkit.app がデータをどう扱うかを説明します。本文は英語です。',
   },
+  appLink: 'アプリ',
+  appPage: {
+    title: 'GRKit アプリ（iPhone・Android）',
+    description: 'スマートフォンから RICOH GR の GRKit を管理。iPhone はベータ版に登録、Android は APK です。',
+    tagline: 'RICOH GR の GRKit を管理',
+    ios: 'iOS ベータに登録',
+    iosNote: 'TestFlight の招待をメールでお送りします。',
+    android: 'APK をダウンロード',
+    androidNote: 'Android 10 以降が必要です。確認が表示されたらインストールを許可してください。',
+    googlePlaySoon: '近日公開',
+    featuresTitle: 'できること',
+    features: {
+      updates: ['アップデート', 'GRKit の新しいバージョンを確認してカメラに送ります。カメラで確定します。'],
+      looks: ['フィルムルック', 'カメラとカードのフィルムルックを確認できます。オン・オフ、適用、LUT の読み込み、自分のファームウェアファイルからのロック解除ができます。'],
+      recipes: ['レシピ', 'プリセットのレシピを追加して適用し、リンクで共有できます。'],
+      modules: ['モジュールと設定', 'モジュールのオン・オフ、GRKit 設定の変更、終了画面の設定ができます。'],
+    },
+    needsTitle: '必要なもの',
+    needs: 'GRKit 1.7.0 以降を入れた GR III、GR IIIx、GR IV。',
+    installLink: 'GRKit をインストール',
+    connectLink: '接続のしかた',
+  },
   share: {
     recipeTitle: '共有されたレシピ',
     filmLookTitle: '共有されたフィルムルック',
@@ -2443,6 +2544,7 @@ const ja: Strings = {
     forCamera: (camera) => `${camera} 用`,
     openApp: 'GRKit アプリで開く',
     appNote: 'このスマートフォンに GRKit アプリが必要です。アプリが Wi-Fi でカメラに追加します。',
+    getApp: 'アプリを入手',
     wechat: 'WeChat では GRKit アプリを開けません。⋯ をタップして、ブラウザでこのページを開いてください。',
     addRecipe: 'マイレシピに追加',
     addFilmLook: 'マイフィルムルックに追加',
@@ -3095,6 +3197,28 @@ const ko: Strings = {
     title: '개인정보 처리방침',
     lead: 'GRKit 휴대폰 앱과 grkit.app이 데이터를 처리하는 방식입니다. 본문은 영어입니다.',
   },
+  appLink: '앱',
+  appPage: {
+    title: 'GRKit 앱 (iPhone, Android)',
+    description: '휴대폰으로 RICOH GR의 GRKit을 관리합니다. iPhone은 베타 신청, Android는 APK입니다.',
+    tagline: 'RICOH GR의 GRKit 관리',
+    ios: 'iOS 베타 신청',
+    iosNote: 'TestFlight 초대를 이메일로 보내 드립니다.',
+    android: 'APK 다운로드',
+    androidNote: 'Android 10 이상이 필요합니다. 휴대폰에서 요청하면 설치를 허용하세요.',
+    googlePlaySoon: '출시 예정',
+    featuresTitle: '기능',
+    features: {
+      updates: ['업데이트', 'GRKit 새 버전을 확인하고 카메라로 보냅니다. 카메라에서 확인하면 됩니다.'],
+      looks: ['필름 룩', '카메라와 카드의 필름 룩을 봅니다. 켜고 끄기, 적용, LUT 가져오기, 내 펌웨어 파일에서 잠금 해제를 할 수 있습니다.'],
+      recipes: ['레시피', '프리셋 레시피를 추가하고 적용하며 링크로 공유합니다.'],
+      modules: ['모듈과 설정', '모듈을 켜거나 끄고, GRKit 설정을 바꾸고, 종료 화면을 직접 정합니다.'],
+    },
+    needsTitle: '필요 사항',
+    needs: 'GRKit 1.7.0 이상이 설치된 GR III, GR IIIx 또는 GR IV.',
+    installLink: 'GRKit 설치',
+    connectLink: '연결 방법',
+  },
   share: {
     recipeTitle: '공유된 레시피',
     filmLookTitle: '공유된 필름 룩',
@@ -3107,6 +3231,7 @@ const ko: Strings = {
     forCamera: (camera) => `${camera}용`,
     openApp: 'GRKit 앱에서 열기',
     appNote: '이 휴대폰에 GRKit 앱이 필요합니다. 앱이 Wi-Fi로 카메라에 추가합니다.',
+    getApp: '앱 받기',
     wechat: 'WeChat에서는 GRKit 앱을 열 수 없습니다. ⋯을 눌러 브라우저에서 이 페이지를 여세요.',
     addRecipe: '내 레시피에 추가',
     addFilmLook: '내 필름 룩에 추가',
@@ -3533,6 +3658,8 @@ export function pageText(language: Language, page: Page): { title: string; descr
       return { title: `${strings.fastboot.title} · GRKit`, description: strings.fastboot.lead, path };
     case 'resources':
       return { title: `${strings.resources.title} · GRKit`, description: strings.resources.lead, path };
+    case 'app':
+      return { title: strings.appPage.title, description: strings.appPage.description, path };
     case 'app/privacy':
       return { title: `${strings.privacyPage.title} · GRKit`, description: strings.privacyPage.lead, path };
     case 'recipe':

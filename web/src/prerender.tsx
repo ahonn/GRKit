@@ -2,6 +2,7 @@
 // of each language, so the HTML of the page holds its text before the script runs.
 import { renderToString } from 'react-dom/server';
 import { InstallPage } from './App';
+import { AppPage } from './components/AppPage';
 import { FastbootPage } from './components/FastbootPage';
 import { HomePage } from './components/HomePage';
 import { DocsPage } from './components/DocsPage';
@@ -46,6 +47,8 @@ export function render(language: Language, page: Page): string {
       return renderToString(<FastbootPage initialLanguage={language} />);
     case 'resources':
       return renderToString(<ResourcesPage initialLanguage={language} />);
+    case 'app':
+      return renderToString(<AppPage initialLanguage={language} />);
     case 'app/privacy':
       return renderToString(<PrivacyPage initialLanguage={language} />);
     case 'recipe':

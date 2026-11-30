@@ -47,6 +47,12 @@ describe('pathLanguage', () => {
     expect(installPath('zh-Hans')).toBe('/zh-hans/install/');
   });
 
+  it('reads the language of the app page and its privacy policy', () => {
+    expect(pathPage('/app/')).toEqual({ language: 'en', page: 'app' });
+    expect(pathPage('/zh-hans/app')).toEqual({ language: 'zh-Hans', page: 'app' });
+    expect(pathPage('/ko/app/privacy/')).toEqual({ language: 'ko', page: 'app/privacy' });
+  });
+
   it('reads the language of a resources page', () => {
     expect(pathPage('/resources/')).toEqual({ language: 'en', page: 'resources' });
     expect(pathPage('/zh-hans/resources')).toEqual({ language: 'zh-Hans', page: 'resources' });

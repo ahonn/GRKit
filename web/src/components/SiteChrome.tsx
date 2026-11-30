@@ -25,7 +25,8 @@ interface MastheadProps {
 
 /**
  * The top of every page, in one row: the name with the version on the left, then the links to
- * the film looks, the installer, and the fast-boot firmware page, GitHub, and the language.
+ * the film looks, the installer, the fast-boot firmware page, the app, the docs, GitHub, and the
+ * language.
  */
 export function Masthead({ strings: t, language, page, onLanguage, search }: MastheadProps) {
   const install = installPath(language);
@@ -50,6 +51,9 @@ export function Masthead({ strings: t, language, page, onLanguage, search }: Mas
             </a>
             <a href={fastbootPath(language)} aria-current={page === 'fastboot' ? 'page' : undefined}>
               {t.fastbootLink}
+            </a>
+            <a href={pagePath(language, 'app')} aria-current={page === 'app' ? 'page' : undefined}>
+              {t.appLink}
             </a>
             <a href={docsPath(language)} aria-current={page === 'docs' || page.startsWith('docs/') ? 'page' : undefined}>
               {t.docsLink}
@@ -101,6 +105,7 @@ export function Footer({ strings: t, language }: { strings: Strings; language: L
         { href: `${install}#effects-label`, label: t.effects },
         { href: `${install}#modules-label`, label: t.modulesLink },
         { href: fastbootPath(language), label: t.fastbootLink },
+        { href: pagePath(language, 'app'), label: t.appLink },
         { href: REPOSITORY, label: 'GitHub' },
       ],
     },

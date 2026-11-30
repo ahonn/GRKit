@@ -6,7 +6,7 @@ import { PRESETS } from '../generated/recipes';
 import { PREVIEW_TARGET } from '../generated/site';
 import { applyLanguage, STRINGS, type Language, type Strings } from '../i18n';
 import { effectCode } from '../import/names';
-import { installPath, type SharePage as Page } from '../languagePage';
+import { installPath, pagePath, type SharePage as Page } from '../languagePage';
 import { nativeLook, NATIVE_LOOKS } from '../packageCovers';
 import { DEFAULT_SAMPLE } from '../preview/samples';
 import { RECIPE_STRINGS } from '../recipeStrings';
@@ -267,7 +267,9 @@ function ShareActions({ shared, payload, strings: t, language }: ContentProps & 
           {adding ? t.share.adding : shared.kind === 'recipe' ? t.share.addRecipe : t.share.addFilmLook}
         </button>
       </div>
-      <p className="note">{t.share.appNote}</p>
+      <p className="note">
+        {t.share.appNote} <a href={pagePath(language, 'app')}>{t.share.getApp}</a>
+      </p>
       <div aria-live="polite">
         {added === 'error' && <p className="status error">{t.share.addError}</p>}
         {done && (

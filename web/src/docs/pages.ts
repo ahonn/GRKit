@@ -6,6 +6,7 @@ export type DocGroup = (typeof DOC_GROUPS)[number];
 export const DOC_PAGES = [
   { slug: 'install', group: 'start' },
   { slug: 'update', group: 'start' },
+  { slug: 'app', group: 'start' },
   { slug: 'grk-not-showing', group: 'fix' },
   { slug: 'recovery', group: 'fix' },
   { slug: 'faq', group: 'fix' },

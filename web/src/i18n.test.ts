@@ -1,6 +1,7 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MODESET_TOKEN } from './cameras';
-import { matchLanguage, STRINGS } from './i18n';
+import { APP_FEATURES, LANGUAGES, matchLanguage, STRINGS } from './i18n';
 import { RESOURCE_LINKS } from './resources';
 
 describe('matchLanguage', () => {
@@ -60,6 +61,14 @@ describe('STRINGS', () => {
     });
     for (const language of Object.keys(STRINGS) as (keyof typeof STRINGS)[]) {
       expect(shape(language)).toEqual(shape('en'));
+    }
+  });
+
+  it('has a screenshot of each app feature in each language', () => {
+    for (const feature of APP_FEATURES) {
+      for (const { code } of LANGUAGES) {
+        expect(existsSync(new URL(`../public/app-screens/${feature}.${code}.jpg`, import.meta.url)), `${feature} ${code}`).toBe(true);
+      }
     }
   });
 

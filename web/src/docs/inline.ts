@@ -40,6 +40,7 @@ export function targetUrl(target: string, language: Language, support: string): 
   if (target === 'support') return support;
   if (target === 'site:install') return installPath(language);
   if (target === 'site:fastboot') return fastbootPath(language);
+  if (target === 'site:app') return pagePath(language, 'app');
   if (target.startsWith('doc:')) {
     const [slug, id] = target.slice(4).split('#');
     return `${pagePath(language, `docs/${slug as DocSlug}`)}${id ? `#${id}` : ''}`;

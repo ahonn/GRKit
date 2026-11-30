@@ -165,6 +165,27 @@ export const zhHant: DocsContent = {
         ] },
       ],
     },
+    app: {
+      title: 'GRKit App',
+      lead: '用手機透過相機的 Wi-Fi 管理 GR 上的 GRKit。',
+      keywords: '手機 iphone android ios testflight apk 藍牙 bluetooth wi-fi 無線 配對 連線 新增相機 app',
+      blocks: [
+        { kind: 'h2', id: 'connect', text: '連線' },
+        { kind: 'steps', items: [
+          '在 [App 頁面](site:app)取得 App。',
+          '在記憶卡上[安裝 GRKit](doc:install) 1.7.0 或更新版本，然後開啟相機。',
+          '在相機上選擇 **Bluetooth 設定 › 配對 › 執行配對**（GR III、GR IIIx）或 **無線通訊設定 › 配對 › 執行配對**（GR IV）。',
+          '開啟 App，點一下**新增相機**，並允許手機的請求。App 會開啟相機的 Wi-Fi 並連線。',
+        ] },
+        { kind: 'h2', id: 'features', text: 'App 的功能' },
+        { kind: 'list', items: [
+          '**更新**：把 GRKit 新版本傳送到相機，然後在相機上確認。',
+          '**底片風格**：開啟或關閉、套用，或匯入 LUT。見[底片風格](doc:film-look)。',
+          '**配方**：新增、套用和分享配方。見[配方](doc:recipes)。',
+          '**模組與設定**：開啟或關閉模組，變更 GRKit 設定。見[全部 GRKit 設定](doc:settings)。',
+        ] },
+      ],
+    },
     'grk-not-showing': {
       title: 'GRK 沒有出現',
       lead: '回答最多三個問題，找出原因。',

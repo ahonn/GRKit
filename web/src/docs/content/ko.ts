@@ -165,6 +165,27 @@ export const ko: DocsContent = {
         ] },
       ],
     },
+    app: {
+      title: 'GRKit 앱',
+      lead: '휴대폰에서 카메라의 Wi-Fi로 GR의 GRKit을 관리합니다.',
+      keywords: '휴대폰 iphone android ios testflight apk 블루투스 bluetooth wi-fi 무선 페어링 연결 카메라 추가 앱',
+      blocks: [
+        { kind: 'h2', id: 'connect', text: '연결' },
+        { kind: 'steps', items: [
+          '[앱 페이지](site:app)에서 앱을 받습니다.',
+          '카드에 GRKit 1.7.0 이상을 [설치](doc:install)하고 카메라를 켭니다.',
+          '카메라에서 **Bluetooth 설정 › 페어링 › 페어링 실행**(GR III, GR IIIx) 또는 **무선 통신 설정 › 페어링 › 페어링 실행**(GR IV)을 선택합니다.',
+          '앱을 열고 **카메라 추가**를 탭합니다. 휴대폰에서 요청하면 허용합니다. 앱이 카메라의 Wi-Fi를 켜고 연결합니다.',
+        ] },
+        { kind: 'h2', id: 'features', text: '앱으로 할 수 있는 일' },
+        { kind: 'list', items: [
+          '**업데이트**: GRKit 새 버전을 카메라로 보내고 카메라에서 확인합니다.',
+          '**필름 룩**: 켜고 끄기, 적용, LUT 가져오기. [필름 룩](doc:film-look) 참고.',
+          '**레시피**: 레시피 추가, 적용, 공유. [레시피](doc:recipes) 참고.',
+          '**모듈과 설정**: 모듈 켜고 끄기와 GRKit 설정 변경. [전체 GRKit 설정](doc:settings) 참고.',
+        ] },
+      ],
+    },
     'grk-not-showing': {
       title: 'GRK가 표시되지 않습니다',
       lead: '최대 세 가지 질문에 답하면 원인을 찾을 수 있습니다.',

@@ -165,6 +165,8 @@ for rel, text, size in FILES:
 # Browsers show the favicon at 16 to 32 px, so the site uses the small logo.
 shutil.copyfile(os.path.join(OUT, "logo/mark-small.svg"), "web/public/favicon.svg")
 shutil.copyfile(os.path.join(OUT, "logo/wordmark.svg"), "web/public/wordmark.svg")
+# The app page of the site shows the store icon of the app.
+shutil.copyfile(os.path.join(OUT, "app/android/play-store.svg"), "web/public/app-icon.svg")
 
 
 def srgb(hex_color):

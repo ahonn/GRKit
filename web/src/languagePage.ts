@@ -33,10 +33,10 @@ export const isSharePage = (page: Page): page is SharePage => page === 'recipe' 
 
 /**
  * The pages of each language: the home page with what GRKit does, the installer, the
- * fast-boot firmware page, the resources page, the privacy policy of the phone app, the pages of
- * share links, and the docs. The other pages sit under the language page, at their own name.
+ * fast-boot firmware page, the resources page, the page of the phone app and its privacy policy,
+ * the pages of share links, and the docs. The other pages sit under the language page, at their own name.
  */
-export type Page = 'home' | 'install' | 'fastboot' | 'resources' | 'app/privacy' | SharePage | DocsSitePage;
+export type Page = 'home' | 'install' | 'fastboot' | 'resources' | 'app' | 'app/privacy' | SharePage | DocsSitePage;
 
 /** The address of `page` in `language`. */
 export function pagePath(language: Language, page: Page): string {
@@ -71,6 +71,7 @@ const PAGES: readonly Page[] = [
   'install',
   'fastboot',
   'resources',
+  'app',
   'app/privacy',
   ...SHARE_PAGES,
   ...DOCS_SITE_PAGES,

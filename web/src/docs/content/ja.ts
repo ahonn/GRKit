@@ -165,6 +165,27 @@ export const ja: DocsContent = {
         ] },
       ],
     },
+    app: {
+      title: 'GRKit アプリ',
+      lead: 'スマートフォンから、カメラの Wi-Fi で GR の GRKit を管理します。',
+      keywords: 'スマートフォン スマホ iphone android ios testflight apk bluetooth wi-fi 無線 ペアリング 接続 カメラを追加 アプリ',
+      blocks: [
+        { kind: 'h2', id: 'connect', text: '接続' },
+        { kind: 'steps', items: [
+          '[アプリのページ](site:app)からアプリを入手します。',
+          'カードに GRKit 1.7.0 以降を[インストール](doc:install)し、カメラの電源を入れます。',
+          'カメラで **Bluetooth設定 › ペアリング › ペアリング実行**（GR III、GR IIIx）または **無線通信設定 › ペアリング › ペアリング実行**（GR IV）を選びます。',
+          'アプリを開き、**カメラを追加**をタップします。スマートフォンで確認されたら許可します。アプリがカメラの Wi-Fi をオンにして接続します。',
+        ] },
+        { kind: 'h2', id: 'features', text: 'アプリでできること' },
+        { kind: 'list', items: [
+          '**アップデート**：GRKit の新しいバージョンをカメラに送り、カメラで確定します。',
+          '**フィルムルック**：オン・オフ、適用、LUT の読み込み。[フィルムルック](doc:film-look)を参照。',
+          '**レシピ**：レシピの追加、適用、共有。[レシピ](doc:recipes)を参照。',
+          '**モジュールと設定**：モジュールのオン・オフと GRKit 設定の変更。[GRKit のすべての設定](doc:settings)を参照。',
+        ] },
+      ],
+    },
     'grk-not-showing': {
       title: 'GRK が表示されない',
       lead: '最大 3 つの質問に答えて、原因を調べます。',
