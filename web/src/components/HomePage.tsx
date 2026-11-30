@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { canWriteCards } from '../card';
+import { canWriteCards } from '../device';
 import { loadFonts } from '../fonts';
 import { applyLanguage, STRINGS, type Language } from '../i18n';
 import { AppPromo } from './AppPromo';

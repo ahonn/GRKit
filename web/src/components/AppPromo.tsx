@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import { isAndroidDevice, isAppleMobileDevice, type DeviceNavigator } from '../card';
+import { isAndroidDevice, isAppleMobileDevice, type DeviceNavigator } from '../device';
 import type { Language, Strings } from '../i18n';
 import { LANDING_HERO } from '../landing';
 import { grSnapUrl } from '../links';

@@ -156,6 +156,8 @@ export default defineConfig({
     assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
     // scripts/third-party-licenses.mjs merges this list into THIRD_PARTY_LICENSES.txt.
     license: { fileName: '.vite/licenses.json' },
+    // scripts/prerender.mjs reads the chunk of each page from the manifest, to preload it.
+    manifest: true,
   },
   test: { environment: 'node' },
 });

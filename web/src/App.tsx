@@ -9,11 +9,8 @@ import {
 import { suggestOwnBrowser } from './browser';
 import {
   applyChanges,
-  canWriteCards,
-  suggestCardHint,
   cardBuilds,
   cardModules,
-  isMobileDevice,
   pickCard,
   planChanges,
   readFile,
@@ -25,8 +22,8 @@ import {
   writeFiles,
   type CardChanges,
   type CardDirectory,
-  type DeviceNavigator,
 } from './card';
+import { canWriteCards, isMobileDevice, suggestCardHint, type DeviceNavigator } from './device';
 import { allowCard, forgetLastCard, saveLastCard } from './cardStore';
 import {
   changedOnCard,

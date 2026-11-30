@@ -86,6 +86,7 @@ async function edgeWorker(headers) {
 }
 
 const template = readFileSync(join(dist, 'index.html'), 'utf8');
+const manifest = JSON.parse(readFileSync(join(dist, '.vite', 'manifest.json'), 'utf8'));
 const { render, DOCS_SITE_PAGES, LANGUAGES, LANGUAGE_PATHS, STRINGS, VERSION, pageText } = await renderer();
 const codes = LANGUAGES.map((language) => language.code);
 const pageUrl = (code, page = 'home') => `${SITE}${pageText(code, page).path}`;
@@ -103,6 +104,45 @@ const PAGES = [
   { page: 'filmlook', index: false, share: true },
   ...DOCS_SITE_PAGES.map((page) => ({ page, index: true })),
 ];
+
+/** The modules that src/main.tsx imports for `page` in `code`. Each one starts a chunk. */
+function pageModules(code, page) {
+  if (page === 'docs' || page.startsWith('docs/')) return ['src/components/DocsPage.tsx', `src/docs/content/${code}.ts`];
+  const modules = {
+    home: 'src/components/HomePage.tsx',
+    install: 'src/installPage.tsx',
+    fastboot: 'src/components/FastbootPage.tsx',
+    resources: 'src/components/ResourcesPage.tsx',
+    app: 'src/components/AppPage.tsx',
+    'app/privacy': 'src/components/PrivacyPage.tsx',
+    recipe: 'src/components/SharePage.tsx',
+    filmlook: 'src/components/SharePage.tsx',
+  };
+  return [modules[page], ...(isSharePage(page) ? ['src/analytics.ts'] : [])];
+}
+
+const isSharePage = (page) => page === 'recipe' || page === 'filmlook';
+
+/**
+ * The chunks of `page` and the chunks that they import. The page script imports them only after
+ * it runs, so without a preload the browser starts them one round trip late.
+ */
+function pageChunks(code, page) {
+  const files = new Set();
+  const add = (key) => {
+    const chunk = manifest[key];
+    if (!chunk) throw new Error(`The Vite manifest has no ${key}`);
+    // The template loads the entry and preloads its own imports.
+    if (chunk.isEntry || files.has(chunk.file) || template.includes(`"/${chunk.file}"`)) return;
+    files.add(chunk.file);
+    for (const imported of chunk.imports ?? []) add(imported);
+  };
+  for (const key of pageModules(code, page)) {
+    if (!manifest[key]?.isDynamicEntry) throw new Error(`The site does not import ${key} on demand`);
+    add(key);
+  }
+  return [...files];
+}
 
 function structuredData(code) {
   const strings = STRINGS[code];
@@ -149,6 +189,7 @@ function htmlPage(code, { page, index, share = false }) {
     ...codes.map((other) => `<link rel="alternate" hreflang="${other}" href="${pageUrl(other, page)}" />`),
     ...(index ? [`<link rel="alternate" hreflang="x-default" href="${pageUrl('en', page)}" />`] : []),
     ...(page === 'home' ? [`<script type="application/ld+json">${structuredData(code)}</script>`] : []),
+    ...pageChunks(code, page).map((file) => `<link rel="modulepreload" crossorigin href="/${file}" />`),
   ].join('\n    ');
   html = replaceOne(html, /<\/head>/, `  ${head}\n  </head>`);
   return replaceOne(html, /<div id="root"><\/div>/, `<div id="root">${render(code, page)}</div>`);
