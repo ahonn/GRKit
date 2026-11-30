@@ -5,7 +5,6 @@
 
 use grkit_core::recipes::{Family, Look as RecipeLook, Recipe};
 use grkit_core::share::{self, IMPORTED_PREFIX, Shared, SharedLook};
-use grkit_core::{gr2_looks, gr4_looks};
 
 use super::LooksSnapshot;
 use super::recipes::RecipesSnapshot;
@@ -172,9 +171,7 @@ pub fn is_imported(id: &str) -> bool {
 
 /// A Look that the receiver makes from a firmware of its own.
 pub fn is_firmware_look(id: &str) -> bool {
-    id == gr2_looks::EFFECT_ID
-        || id == gr2_looks::GR4_EFFECT_ID
-        || gr4_looks::LOOKS.iter().any(|look| look.effect_id == id)
+    grkit_core::native_look::is_firmware_look(id)
 }
 
 /// What the Look of a received recipe or a received Look takes.

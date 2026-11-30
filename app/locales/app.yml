@@ -632,11 +632,11 @@ looks.cover_colors:
   ja: "配色"
   ko: "배색"
 looks.native:
-  en: "GR IV Film Look"
-  zh-Hans: "GR IV 胶片风格"
-  zh-Hant: "GR IV 底片風格"
-  ja: "GR IV フィルムルック"
-  ko: "GR IV 필름 룩"
+  en: "Unlocked from Ricoh Firmware"
+  zh-Hans: "从理光固件解锁"
+  zh-Hant: "從理光韌體解鎖"
+  ja: "リコーのファームウェアからロック解除"
+  ko: "리코 펌웨어에서 잠금 해제"
 looks.cover_look.gray:
   en: Gray
   zh-Hans: 灰

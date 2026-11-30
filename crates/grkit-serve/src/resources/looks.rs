@@ -183,9 +183,13 @@ fn wire_use(origin: &UseOrigin) -> wire::LookUse {
     }
 }
 
-fn wire_source(source: &str) -> wire::LookSource {
+/// The source that the phone sees. A look unlocked from Ricoh firmware is
+/// `native` also without a native cover (`cover::native_cover`), so that the
+/// phone does not show it as imported; its cover stays as a custom Look's.
+fn wire_source(source: &str, id: &str) -> wire::LookSource {
     match source {
         "official" => wire::LookSource::Official,
+        "custom" if grkit_core::native_look::is_firmware_look(id) => wire::LookSource::Native,
         "custom" => wire::LookSource::Custom,
         "native" => wire::LookSource::Native,
         _ => wire::LookSource::Unknown,
@@ -270,7 +274,7 @@ impl Look {
     fn info(&self) -> wire::LookRuntime {
         wire::LookRuntime {
             id: self.file.id.clone(),
-            source: wire_source(self.source),
+            source: wire_source(self.source, &self.file.id),
             loaded: self.loaded,
             selected: self.selected,
             used_by: self.used_by,

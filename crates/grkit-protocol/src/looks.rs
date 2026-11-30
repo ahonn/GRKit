@@ -137,8 +137,9 @@ pub enum LookSource {
     Official,
     /// A Look that a phone or the site made.
     Custom,
-    /// A native look of GR IV (Cinema Yellow, Cinema Green) that the site
-    /// added: its cover follows the scheme as an official Look's does.
+    /// A look unlocked from Ricoh firmware (`native_look::is_firmware_look`).
+    /// The cover of Cinema Yellow and Cinema Green follows the scheme as an
+    /// official Look's does.
     Native,
     /// An official ID with other content, and a source that a later
     /// service reports.

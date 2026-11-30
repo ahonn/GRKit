@@ -40,6 +40,17 @@ pub const CORRECTIONS: usize = MATRICES + BANKS * 6 * 2;
 pub const END: usize = CORRECTIONS + (LEVELS - 1) * BANKS * 6;
 const _: () = assert!(HEAD_END <= SIZE && END <= crate::effects::SIZE_WITH_LEVELS);
 use crate::effects::FN_MAX;
+
+/// True for the effect ID of a look that GRKit unlocks from Ricoh firmware: a GR IV look
+/// (`gr4_looks`) or GR II Positive (`gr2_looks`).
+pub fn is_firmware_look(id: &str) -> bool {
+    id == crate::gr2_looks::EFFECT_ID
+        || id == crate::gr2_looks::GR4_EFFECT_ID
+        || crate::gr4_looks::LOOKS
+            .iter()
+            .any(|look| look.effect_id == id)
+}
+
 /// The saturation of GR IV at a shown value (-4..=4): a row-major matrix on gamma-encoded
 /// RGB, after the tone curves. It is RGB x diag(1, f, f) x YCbCr with the BT.601
 /// matrices in 8-bit fractions, f = 1.1 to the power of the value rounded to three

@@ -3,6 +3,7 @@ use crate::domain::LookSource;
 use crate::domain::looks::Look as CameraLook;
 use crate::domain::recipes::RecipeItem;
 use grkit_core::cover::Cover;
+use grkit_core::gr2_looks;
 use grkit_core::recipes::{effect_code, presets};
 
 fn camera_look(id: &str, content_hash: &str, stored: bool) -> CameraLook {

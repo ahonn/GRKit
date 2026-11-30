@@ -292,18 +292,28 @@ impl LooksSnapshot {
     }
 }
 
+/// A service before 1.7.0 reports a look unlocked from Ricoh firmware as
+/// custom, except Cinema Yellow and Cinema Green.
+fn shown_source(source: LookSource, id: &str) -> LookSource {
+    match source {
+        LookSource::Custom if grkit_core::native_look::is_firmware_look(id) => LookSource::Native,
+        source => source,
+    }
+}
+
 /// Parse a `GET /v1/looks` body.
 pub fn parse_looks(body: &[u8]) -> Result<LooksSnapshot, String> {
     let wire: wire::LookList = serde_json::from_slice(body).map_err(|e| e.to_string())?;
     let look = |look: wire::Look, stored: bool| {
         let (configuration, runtime) = (look.configuration, look.runtime);
+        let source = shown_source(runtime.source, &configuration.id);
         Look {
             id: configuration.id,
             name: configuration.name,
             content_hash: configuration.content_hash,
             enabled: configuration.enabled,
             position: look.position,
-            source: runtime.source,
+            source,
             loaded: runtime.loaded,
             selected: runtime.selected,
             used_by: runtime.used_by,
@@ -617,6 +627,16 @@ mod tests {
         assert_eq!((snapshot.loaded, snapshot.max_loaded), (2, 40));
         assert_eq!(snapshot.boot_id, "boot");
         assert!(snapshot.has_room());
+    }
+
+    #[test]
+    fn a_look_unlocked_from_firmware_that_an_older_service_calls_custom_is_native() {
+        let list = LIST
+            .replace("trix-400-mono-v1", grkit_core::gr2_looks::EFFECT_ID)
+            .replacen(r#""source":"official""#, r#""source":"custom""#, 1);
+        let snapshot = parse_looks(list.as_bytes()).unwrap();
+        let positive = snapshot.get(grkit_core::gr2_looks::EFFECT_ID).unwrap();
+        assert_eq!(positive.source, LookSource::Native);
     }
 
     #[test]

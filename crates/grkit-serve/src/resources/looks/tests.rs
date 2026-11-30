@@ -1369,6 +1369,17 @@ fn a_native_look_counts_for_the_color_scheme_and_changes_its_name_and_cover() {
 }
 
 #[test]
+fn a_look_unlocked_from_firmware_is_native_without_a_native_cover() {
+    let ids = [grkit_core::gr2_looks::EFFECT_ID, "gr4-mono-standard", "own"];
+    let fixture = Fixture::new(&ids, &ids);
+    let sources: Vec<_> = ids
+        .iter()
+        .map(|id| fixture.look(id)["runtime"]["source"].clone())
+        .collect();
+    assert_eq!(sources, ["native", "native", "custom"]);
+}
+
+#[test]
 fn a_request_that_panicked_leaves_the_state_usable() {
     let state = Mutex::new(7);
     let _ = std::panic::catch_unwind(|| {
