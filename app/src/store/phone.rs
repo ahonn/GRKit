@@ -21,10 +21,9 @@ use crate::records::snapshot::{self, Kind as BodyKind};
 /// each part is one press away (`pages::looks::part_control`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Part {
-    /// In the camera menu, and not in it.
+    /// On the camera: in its menu, not in it, and (Film Looks) on the card
+    /// only.
     Camera,
-    /// On the card only (Film Looks).
-    Card,
     /// On this phone (`domain::library`).
     Phone,
 }

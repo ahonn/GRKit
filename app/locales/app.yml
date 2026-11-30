@@ -1237,6 +1237,12 @@ looks.off_section:
   zh-Hant: "不在選單中"
   ja: "メニューに非表示"
   ko: "메뉴에 없음"
+looks.card_section:
+  en: "On Card Only"
+  zh-Hans: "仅在存储卡上"
+  zh-Hant: "僅在記憶卡上"
+  ja: "カードのみ"
+  ko: "카드에만 있음"
 looks.camera_count:
   en: "%{count}/%{max} on Camera"
   zh-Hans: "相机上 %{count} / %{max}"
@@ -4881,24 +4887,12 @@ phone.part_camera:
   zh-Hant: "相機"
   ja: "カメラ"
   ko: "카메라"
-phone.part_card:
-  en: "Card"
-  zh-Hans: "存储卡"
-  zh-Hant: "記憶卡"
-  ja: "カード"
-  ko: "카드"
 phone.part_phone:
   en: "Local"
   zh-Hans: "本地"
   zh-Hant: "本機"
   ja: "ローカル"
   ko: "로컬"
-phone.card_empty:
-  en: "No Film Looks are on the card only."
-  zh-Hans: "没有只放在存储卡上的胶片风格。"
-  zh-Hant: "沒有只放在記憶卡上的底片風格。"
-  ja: "カードだけにあるフィルムルックはありません。"
-  ko: "카드에만 있는 필름 룩이 없습니다."
 phone.looks_none:
   en: "Open a Film Look on the camera and tap Save Locally, or open a share link."
   zh-Hans: "打开相机上的胶片风格点「存到本地」，或打开分享链接。"

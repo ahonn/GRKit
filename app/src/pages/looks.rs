@@ -244,22 +244,24 @@ fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
         RowMode::Browse
     };
     let pending = snapshot.looks.iter().any(|look| look.pending.is_some());
-    // A part shows only while it has Looks; with the camera part alone
-    // there is no control.
-    let has_card = !snapshot.stored.is_empty();
+    // The phone's part shows only while it has Looks; with the camera part
+    // alone there is no control.
     let has_phone = has_phone_items(app, crate::domain::library::Kind::Look);
-    let mut chosen = part.get();
-    if (chosen == Part::Card && !has_card) || (chosen == Part::Phone && !has_phone) {
-        chosen = Part::Camera;
-    }
-    let mut parts = vec![(Part::Camera, "phone.part_camera")];
-    if has_card {
-        parts.push((Part::Card, "phone.part_card"));
-    }
-    if has_phone {
-        parts.push((Part::Phone, "phone.part_phone"));
-    }
-    let control = (mode != RowMode::Edit && parts.len() > 1).then(|| part_control(part, &parts));
+    let chosen = if has_phone { part.get() } else { Part::Camera };
+    let control = (mode != RowMode::Edit && has_phone).then(|| {
+        part_control(
+            part,
+            &[
+                (Part::Camera, "phone.part_camera"),
+                (Part::Phone, "phone.part_phone"),
+            ],
+        )
+    });
+    // The Looks on the card only end the camera's list; Edit orders the
+    // camera's own and leaves them out.
+    let stored = (mode != RowMode::Edit)
+        .then(|| stored_section(app, snapshot.stored.clone()))
+        .flatten();
     // The notices take a row only when there is one: an empty row would
     // add its gap above the list.
     let has_notice = app.looks_error().is_some() || blocked || pending;
@@ -277,31 +279,16 @@ fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
             )
             .child(pending.then(|| restart_banner(app, &snapshot.looks, editable)))
     });
-    match chosen {
-        Part::Card => {
-            return view()
-                .gap(px(ROW_GAP))
-                .child(control)
-                .child(notices)
-                .child(
-                    stored_section(app, snapshot.stored, mode)
-                        .map(IntoElement::into_element)
-                        .unwrap_or_else(|| part_empty(tr("phone.card_empty", &[]))),
-                )
-                .into_element();
-        }
-        Part::Phone => {
-            return view()
-                .gap(px(ROW_GAP))
-                .child(control)
-                .child(notices)
-                .child(
-                    crate::pages::phone::phone_looks_section(app)
-                        .unwrap_or_else(|| part_empty(tr("phone.looks_none", &[]))),
-                )
-                .into_element();
-        }
-        Part::Camera => {}
+    if chosen == Part::Phone {
+        return view()
+            .gap(px(ROW_GAP))
+            .child(control)
+            .child(notices)
+            .child(
+                crate::pages::phone::phone_looks_section(app)
+                    .unwrap_or_else(|| part_empty(tr("phone.looks_none", &[]))),
+            )
+            .into_element();
     }
     if snapshot.looks.is_empty() {
         return view()
@@ -317,6 +304,7 @@ fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
                     state
                 }
             })
+            .child(stored)
             .into_element();
     }
     let (shown, hidden): (Vec<Look>, Vec<Look>) = snapshot
@@ -365,6 +353,7 @@ fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
             };
             section(tr("looks.off_section", &[]), || false, content, None)
         }))
+        .child(stored)
         .into_element()
 }
 
@@ -396,25 +385,24 @@ pub(crate) struct Count {
 }
 
 /// The Looks on the card only, with their sample photos as the camera's
-/// Looks. A preview reads the Look's file, one at a time
-/// (`AppState::look_preview`); the cover shows until it is ready.
-fn stored_section(app: AppState, looks: Vec<Look>, mode: RowMode) -> Option<impl IntoElement> {
+/// Looks. The card holds hundreds, and a preview reads the Look's file
+/// (`AppState::look_preview`), so only the rows near the screen are made
+/// and start theirs. The cover shows until it is ready.
+fn stored_section(app: AppState, looks: Vec<Look>) -> Option<AnyElement> {
     if looks.is_empty() {
         return None;
     }
-    let cells = looks.into_iter().map(|look| {
-        let cell = cover_cell(look.shown_cover(), look.name.clone())
+    let keys = looks.iter().map(|look| look.id.clone()).collect();
+    let count = looks.len();
+    let grid = crate::ui::lazy_cover_grid(count, keys, move |index| {
+        let look = &looks[index];
+        let id = look.id.clone();
+        cover_cell(look.shown_cover(), look.name.clone())
             .photo(app.look_preview(&look.id).map(ImageSrc::from))
-            .test_id(format!("stored:{}", look.id));
-        if mode == RowMode::Browse {
-            let id = look.id.clone();
-            cell.open(move || app.push(Route::LookDetail(id.clone())))
-        } else {
-            cell
-        }
+            .test_id(format!("stored:{}", look.id))
+            .open(move || app.push(Route::LookDetail(id.clone())))
     });
-    // The Card segment names it.
-    Some(section(String::new(), || false, cover_grid(cells), None))
+    Some(section(tr("looks.card_section", &[]), || false, grid, None).into_element())
 }
 
 /// Not connected, and the list below is the last one read: Connect.

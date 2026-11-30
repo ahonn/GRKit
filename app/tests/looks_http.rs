@@ -72,6 +72,46 @@ fn a_look_moves_off_the_camera_and_back() {
 }
 
 #[test]
+fn the_looks_on_the_card_only_end_the_cameras_list() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let environment = TestEnvironment::new();
+    let mut state = Camera::new();
+    state.looks[2].stored = true;
+    let (mut app, _camera, _network) = start_phone(&environment, state);
+    open_looks(&mut app);
+    app.wait_for_within("On Card Only", WAIT).unwrap();
+    // One list: no part of the tab for the card.
+    assert_eq!(app.screen().count("text:Card").unwrap(), 0);
+    app.press("text:Night").unwrap();
+    app.wait_for_within("role:button[Put on Camera]", WAIT)
+        .unwrap();
+}
+
+#[test]
+fn a_long_card_list_makes_only_the_looks_near_the_screen() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let environment = TestEnvironment::new();
+    let mut state = Camera::new();
+    let ids: Vec<&'static str> = (0..100)
+        .map(|i| &*Box::leak(format!("card-{i}").into_boxed_str()))
+        .collect();
+    for &id in &ids {
+        let mut look = state.looks[2].clone();
+        (look.id, look.name, look.stored) = (id, id.into(), true);
+        state.looks.push(look);
+    }
+    let (mut app, _camera, _network) = start_phone(&environment, state);
+    open_looks(&mut app);
+    app.wait_for_within("On Card Only", WAIT).unwrap();
+    // Each cell made starts a preview, which reads the Look's file.
+    let made = ids
+        .iter()
+        .filter(|id| app.screen().count(&format!("id:stored:{id}")).unwrap() > 0)
+        .count();
+    assert!(made > 0 && made < ids.len(), "{made} of {} made", ids.len());
+}
+
+#[test]
 fn a_disconnected_camera_shows_only_the_phones_looks() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let environment = TestEnvironment::new();

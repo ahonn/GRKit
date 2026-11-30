@@ -424,6 +424,40 @@ pub fn cover_grid(cells: impl IntoIterator<Item = CoverCell>) -> AnyElement {
     cover_grid_of(GRID_COLUMNS, cells)
 }
 
+/// `count` cells in rows of [`GRID_COLUMNS`], made by `cell` only for the
+/// rows near the viewport of the page around the grid, which scrolls it
+/// with the rest of the page. For a grid of hundreds whose cells start
+/// work when made, such as a preview: `cell` runs in a binding, so a cell
+/// follows what it reads. `keys` names the cells in order.
+pub fn lazy_cover_grid(
+    count: usize,
+    keys: Vec<String>,
+    cell: impl Fn(usize) -> CoverCell + 'static,
+) -> AnyElement {
+    let cell = std::rc::Rc::new(cell);
+    virtual_list(count, move |at: Position| {
+        let cell = cell.clone();
+        let index = at.index();
+        dynamic(move || {
+            view()
+                .pb(px(GRID_ROW_GAP - GRID_GAP))
+                .child(cell(index).render())
+        })
+    })
+    .keys(move || keys.clone())
+    .viewport(ListViewport::Parent)
+    .columns(u32::from(GRID_COLUMNS))
+    .column_gap(px(GRID_GAP))
+    .row_gap(px(GRID_GAP))
+    .estimated_item_size(px(LAZY_CELL_ESTIMATE))
+    .scrollbar(false)
+    .into_element()
+}
+
+/// The height of a cell before it is measured: a 3:2 photo a third of a
+/// phone wide, its name and the row gap.
+const LAZY_CELL_ESTIMATE: f32 = 105.0;
+
 /// `cells` in rows of `columns`: four for covers alone, which read at a
 /// smaller size than the sample photos.
 pub fn cover_grid_of(columns: u16, cells: impl IntoIterator<Item = CoverCell>) -> AnyElement {

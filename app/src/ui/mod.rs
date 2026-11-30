@@ -44,7 +44,9 @@ pub use chip::{ChipTone, chip, row_chip, status_line};
 #[allow(dead_code)]
 mod cover_grid;
 #[allow(unused_imports)]
-pub use cover_grid::{CaptionTone, CoverCell, cover_cell, cover_grid, cover_grid_of};
+pub use cover_grid::{
+    CaptionTone, CoverCell, cover_cell, cover_grid, cover_grid_of, lazy_cover_grid,
+};
 
 #[allow(dead_code)]
 mod media;
