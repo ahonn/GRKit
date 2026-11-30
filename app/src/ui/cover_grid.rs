@@ -23,7 +23,8 @@ pub const GRID_ROW_GAP: f32 = 18.0;
 /// The color of a cell's caption.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CaptionTone {
-    /// The Look in use: the tint, with a dot.
+    /// The Look in use: the text color, after a check. A state, so not the
+    /// tint, which marks what to act on.
     Current,
     /// A change that waits for a restart.
     Pending,
@@ -183,7 +184,7 @@ impl CoverCell {
         let label = self.label();
         let caption = self.caption.map(|(copy, tone)| {
             let color = move || match tone {
-                CaptionTone::Current => token("tint"),
+                CaptionTone::Current => token("foreground"),
                 CaptionTone::Pending => token("pending"),
                 CaptionTone::Plain => token("list-secondary"),
             };
@@ -192,10 +193,9 @@ impl CoverCell {
                 .items_center()
                 .gap(px(4.0))
                 .child((tone == CaptionTone::Current).then(|| {
-                    view()
-                        .size(px(6.0))
-                        .rounded_full()
-                        .bg(move || token("tint"))
+                    svg(ImageSrc::svg_markup(CURRENT_CHECK))
+                        .size(px(11.0))
+                        .text_color(color)
                 }))
                 .child(
                     text(copy)
@@ -309,6 +309,9 @@ impl CoverCell {
             .into_element()
     }
 }
+
+/// The check before the caption of the Look in use.
+const CURRENT_CHECK: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>"#;
 
 /// The mark of a cell that adds its Look: a plus in the upper right corner of
 /// the photo, its spinner while the Look is added.

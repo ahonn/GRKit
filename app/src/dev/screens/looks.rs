@@ -53,6 +53,19 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.push(Route::LookImport);
         },
     },
+    // L33 — a new Look the camera cannot make: another LUT input comes first.
+    DemoScreen {
+        id: "L33",
+        key_text: "Try Another LUT Input",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.looks();
+            seed.import_draft(true);
+            app.seed_import_fit(grkit_core::color::Encoding::Vlog, grkit_core::fit::Grade::D);
+            app.push(Route::LookImport);
+        },
+    },
     // L5 — delete the Look in use (alert).
     DemoScreen {
         id: "L5",
@@ -89,17 +102,6 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             seed.looks();
             app.open_add();
             app.seed_adding("provia-100f-v1");
-        },
-    },
-    // L8 — import a Look sheet.
-    DemoScreen {
-        id: "L8",
-        key_text: "Lightroom Preset",
-        alert: false,
-        seed: |seed| {
-            let app = seed.app;
-            seed.looks();
-            app.set_sheet(Some(Sheet::ImportLook));
         },
     },
     // L9 — a new Look: file, LUT input, name and cover, before Import.
@@ -153,7 +155,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // L11 — an update waits on the camera (read only).
     DemoScreen {
         id: "L11",
-        key_text: "An update is waiting on the camera",
+        key_text: "In Camera Menu",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -250,10 +252,10 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         },
     },
     // L20 — a restart for changed Looks, on the Looks tab: without the
-    // camera, only the phone's Looks show.
+    // camera, the phone's Looks show, else that the camera restarts.
     DemoScreen {
         id: "L20",
-        key_text: "Connect Camera",
+        key_text: "Restarting the Camera",
         alert: false,
         seed: |seed| seed.look_restart(),
     },
@@ -296,7 +298,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // L24 — the camera is full, with changes waiting for a restart.
     DemoScreen {
         id: "L24",
-        key_text: "50/50 on Camera · Full",
+        key_text: "50/50 · Full",
         alert: false,
         seed: |seed| {
             seed.demo.edit_looks(|f| {

@@ -5,7 +5,7 @@ use nsh_core::prelude::*;
 use super::DemoScreen;
 use crate::dev::fake_modules;
 use crate::domain::{
-    modules::ModuleStatus,
+    modules::{ModulePlace, ModuleStatus},
     service::{Problem, ProblemCode, ServiceError},
 };
 use crate::store::{ModulePart, ModulesBlock, Route, Tab};
@@ -14,17 +14,35 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // M1 — Modules list.
     DemoScreen {
         id: "M1",
-        key_text: "A switch applies at once.",
+        key_text: "Date Imprint",
         alert: false,
         seed: |seed| seed.modules(),
     },
     // M2 — Edit the module order.
     DemoScreen {
         id: "M2",
-        key_text: "Top Row · 2/4",
+        key_text: "ADJ · 2/4",
         alert: false,
         seed: |seed| {
             let app = seed.app;
+            seed.modules();
+            app.seed_modules_editing();
+        },
+    },
+    // M18 — Edit the module order with an empty top row.
+    DemoScreen {
+        id: "M18",
+        key_text: "Add from below",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.demo.edit_modules(|state| {
+                for module in &mut state.modules {
+                    if module.place == ModulePlace::Toolbar {
+                        module.place = ModulePlace::Root;
+                    }
+                }
+            });
             seed.modules();
             app.seed_modules_editing();
         },
@@ -63,7 +81,8 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.push(Route::ModuleOptions("FRAMING".into()));
         },
     },
-    // M6 — Choose a value (menu).
+    // M6 — Choose a value (menu). iOS opens the system's pull-down menu
+    // from the row, which only a tap opens: there the screen is the page.
     DemoScreen {
         id: "M6",
         key_text: "Strength",
@@ -72,6 +91,9 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             let app = seed.app;
             seed.modules();
             app.push(Route::ModuleDetail("GRAIN".into()));
+            if cfg!(target_os = "ios") {
+                return;
+            }
             spawn(async move {
                 next_frame().await;
                 next_frame().await;
@@ -109,7 +131,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // M9 — Modules turned off.
     DemoScreen {
         id: "M9",
-        key_text: "Off",
+        key_text: "Not Used",
         alert: false,
         seed: |seed| {
             let app = seed.app;

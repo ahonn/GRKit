@@ -4,7 +4,7 @@
 use nsh_core::prelude::*;
 
 use crate::ui::ty::text;
-use crate::ui::{busy_state, quiet_spinner, token};
+use crate::ui::{busy_state, loading_content, token};
 
 /// The fill and ink of a [`Button`].
 ///
@@ -126,10 +126,12 @@ impl IntoElement for Button {
         } = self;
         let pressable = enabled && !loading;
         let height = size.height();
-        let ink = move || match kind {
-            ButtonKind::Primary => rgb(0xFFFFFF).into(),
-            ButtonKind::Tinted => token("tint"),
-            ButtonKind::Destructive => token("destructive-text"),
+        let ink = move || -> AdaptiveColor {
+            match kind {
+                ButtonKind::Primary => rgb(0xFFFFFF).into(),
+                ButtonKind::Tinted => token("tint"),
+                ButtonKind::Destructive => token("destructive-text"),
+            }
         };
         let fill = move || match kind {
             // A darker red under white words in dark mode, for their contrast.
@@ -143,12 +145,17 @@ impl IntoElement for Button {
                 }
             }
         };
-        let title_text = text(title.clone())
-            .text_size(px(size.title_size()))
-            .font_weight(FontWeight::SEMIBOLD)
-            .text_color(ink)
-            // Kept while loading, so the button keeps its width.
-            .opacity(if loading { 0.0 } else { 1.0 });
+        // The title stays until the spinner shows, in the title's color,
+        // and keeps the button's width under it.
+        let title_text = loading_content(
+            loading,
+            18.0,
+            ink(),
+            text(title.clone())
+                .text_size(px(size.title_size()))
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(ink),
+        );
         view()
             .h(px(height))
             .when(size == ButtonSize::Large, |v| v.w_full())
@@ -169,14 +176,6 @@ impl IntoElement for Button {
                 v.on_press(on_press).active(|s| s.opacity(0.72))
             })
             .child(title_text)
-            .child(loading.then(|| {
-                view()
-                    .absolute()
-                    .inset_0()
-                    .items_center()
-                    .justify_center()
-                    .child(quiet_spinner(18.0))
-            }))
             .into_element()
     }
 }

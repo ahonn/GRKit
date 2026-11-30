@@ -184,18 +184,17 @@ impl AppState {
         }
     }
 
-    /// Tell the loss of the link, once for each loss. `cut`: the loss cut
-    /// off a change, which was not saved. A loss is over when the camera
-    /// answers again (`link_answered`) or a new session starts.
+    /// Tell the loss of the link, once for each loss: only a loss that cut
+    /// off a change (`cut`) has a notice, which says the change was not
+    /// saved; the Camera tab shows a plain loss. A loss is over when the
+    /// camera answers again (`link_answered`) or a new session starts.
     pub(super) fn tell_loss(self, cut: bool) {
         if self.loss_told.with(|told| std::mem::replace(told, true)) {
             return;
         }
-        self.notify(if cut {
-            super::Notice::ChangeLost
-        } else {
-            super::Notice::LinkLost
-        });
+        if cut {
+            self.notify(super::Notice::ChangeLost);
+        }
     }
 
     /// The camera answered: a loss that a change told was not the end of

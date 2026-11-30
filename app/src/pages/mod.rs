@@ -26,7 +26,7 @@ pub use look_add::{add_page, unlock_page};
 #[cfg(demo)]
 pub use look_pages::confirm_delete;
 pub use look_pages::{import_page, look_page};
-pub use looks::{import_sheet, looks_root};
+pub use looks::looks_root;
 #[cfg(demo)]
 pub use module_pages::value_menu;
 pub use module_pages::{module_options_page, module_page};

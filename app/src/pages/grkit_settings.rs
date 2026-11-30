@@ -447,7 +447,6 @@ fn picture_buttons(app: AppState) -> Option<AnyElement> {
     ) {
         return None;
     }
-    let busy = app.shutdown_picture_busy();
     Some(
         view()
             .gap_3()
@@ -467,15 +466,6 @@ fn picture_buttons(app: AppState) -> Option<AnyElement> {
                 )
                 .loading(app.shutdown_photo_reading()),
             )
-            .child(matches!(picture, PictureRead::Picture(_)).then(|| {
-                crate::ui::button(
-                    tr("grkit.restore_picture", &[]),
-                    crate::ui::ButtonKind::Tinted,
-                    crate::ui::ButtonSize::Large,
-                    move || app.save_shutdown_picture(false, || {}),
-                )
-                .loading(busy)
-            }))
             .into_element(),
     )
 }

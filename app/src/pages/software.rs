@@ -59,6 +59,9 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
         .as_ref()
         .is_some_and(|p| p.available.as_deref() == Some(p.installed.as_str()));
     let blocked = app.module_draft_blocked();
+    // A version the phone knows stays while it checks again or fails to.
+    let checking = app.release_checking();
+    let failed = app.release_problem().is_some();
     let update_button = move || {
         button(
             tr("software.update", &[]),
@@ -69,13 +72,29 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
         .enabled(!blocked)
         .into_element()
     };
+    // Check for Updates, or Try Again after a failed check, at the row's
+    // end; it spins while a check runs.
+    let check_button = move |failed: bool| {
+        button(
+            tr(
+                if failed {
+                    "software.retry"
+                } else {
+                    "software.check"
+                },
+                &[],
+            ),
+            ButtonKind::Tinted,
+            ButtonSize::Medium,
+            refresh,
+        )
+        .loading(checking)
+        .into_element()
+    };
     // An action below the page's content; `external` opens a page outside the app.
     let link_button = |title: String, external: bool, on_press: Box<dyn Fn()>| {
         text_link(title, external, on_press)
     };
-    // A version the phone knows stays while it checks again or fails to.
-    let checking = app.release_checking();
-    let failed = app.release_problem().is_some();
     // The row: its version and line, a spinner, and the button at its end.
     // Under it: a caption and, below the info rows, a link button.
     let (version, subtitle, spinner, pill, caption, link): (
@@ -92,14 +111,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
             model.clone(),
             checking,
             Some(update_button()),
-            Some(tr(
-                if failed {
-                    "software.check_failed"
-                } else {
-                    "software.confirm_note"
-                },
-                &[],
-            )),
+            failed.then(|| tr("software.check_failed", &[])),
             failed.then(|| link_button(tr("software.retry", &[]), false, Box::new(refresh))),
         ),
         // The release is the installed version: a change of the modules
@@ -124,24 +136,11 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
             } else {
                 tr("software.latest_sub", &[("model", &model)])
             },
-            checking,
-            None,
+            // The button spins while a check runs.
+            false,
+            Some(check_button(failed)),
             failed.then(|| tr("update.download_body", &[])),
-            // A check under way shows its spinner in the card.
-            (!checking).then(|| {
-                link_button(
-                    tr(
-                        if failed {
-                            "software.retry"
-                        } else {
-                            "software.check"
-                        },
-                        &[],
-                    ),
-                    false,
-                    Box::new(refresh),
-                )
-            }),
+            None,
         ),
         // The first check: a bar holds the line's place (`update_card`).
         ReleaseState::Checking => (installed.clone(), String::new(), false, None, None, None),

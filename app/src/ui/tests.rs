@@ -168,9 +168,10 @@ fn the_component_tokens_are_in_both_appearances() {
         "tint",
         "online",
         "online-dot",
+        "switch-on",
     ];
     for tone in [
-        ChipTone::Tint,
+        ChipTone::Current,
         ChipTone::Strong,
         ChipTone::Pending,
         ChipTone::Neutral,
@@ -341,7 +342,7 @@ fn Header() -> impl IntoElement {
         detail_header("Portra 400")
             .subtitle("Built-in · Negative")
             .cover(film_cover())
-            .chip(chip("In Use", ChipTone::Tint))
+            .chip(chip("In Use", ChipTone::Current))
             .photo_button(overlay_button(glyph::PICTURE, "Change Photo", || {})),
     )
 }

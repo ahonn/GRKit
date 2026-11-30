@@ -8,7 +8,7 @@ use nsh_core::prelude::*;
 
 use crate::ui::ty::text;
 
-use grkit_core::{color::Encoding, cover::Cover, fit::Grade};
+use grkit_core::{color::Encoding, fit::Grade};
 
 use crate::domain::looks::{MoveOff, NAME_MAX, Removal, RemovalPlace};
 use crate::domain::{Look, LookSource};
@@ -16,26 +16,13 @@ use crate::store::{AppState, ImportDraft, LookAction, Route, SaveTarget, ShareTa
 use crate::strings::tr;
 use crate::ui::{
     ButtonKind, ButtonSize, ChipTone, ListRow, SECTION_RADIUS, button, chip, cover_thumb,
-    detail_header, list_note, list_row, list_section, notice_card, system_switch, token,
+    detail_header, list_note, list_row, list_section, notice_card, photo_hero, system_switch,
+    token,
 };
 use crate::ui::{PageTitle, TAB_BAR_CLEARANCE};
 
-/// The side of the large cover of the import result.
-const PAGE_COVER: f32 = 148.0;
 /// The side of the cover in a settings row.
 pub(crate) const SMALL_COVER: f32 = 32.0;
-
-/// The large cover at the top of a page, or an empty square without one.
-fn page_cover(cover: Option<Cover>) -> impl IntoElement {
-    view().items_center().py_2().child(match cover {
-        Some(cover) => cover_thumb(&cover, PAGE_COVER, false),
-        None => view()
-            .size(px(PAGE_COVER))
-            .rounded(px(10.0))
-            .bg(move || token("list-card"))
-            .into_element(),
-    })
-}
 
 // --- One Look ---------------------------------------------------------------
 
@@ -144,7 +131,7 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
         .subtitle(subtitle)
         .cover(look.shown_cover());
     if look.selected {
-        header = header.chip(chip(tr("looks.in_use", &[]), ChipTone::Tint));
+        header = header.chip(chip(tr("looks.in_use", &[]), ChipTone::Current));
     }
     // The sample photo through the Look, once it is made.
     if let Some(photo) = app.look_preview(&look.id) {
@@ -235,16 +222,25 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
             list_section([row]).footer(tr("looks.move_to_card_note", &[]))
         });
     // The camera takes as its Film Look only a Look that its menu shows.
+    // The Look in use keeps the button, done, so that the page holds still.
     let applying = app.look_working(&look.id, LookAction::Apply);
-    let apply = (look.enabled && look.loaded && (!look.selected || applying)).then(|| {
+    let applied = look.selected && !applying;
+    let apply = (look.enabled && look.loaded).then(|| {
         let id = look.id.clone();
         button(
-            tr("looks.apply", &[]),
+            tr(
+                if applied {
+                    "looks.apply_done"
+                } else {
+                    "looks.apply"
+                },
+                &[],
+            ),
             ButtonKind::Primary,
             ButtonSize::Large,
             move || app.apply_look(id.clone()),
         )
-        .enabled(editable)
+        .enabled(editable && !applied)
         .loading(applying)
     });
     page(
@@ -585,7 +581,7 @@ fn import_form(app: AppState, draft: ImportDraft) -> impl IntoElement {
             rows.push(
                 list_row(tr("looks.input", &[]))
                     .value(value)
-                    .page(move || choose_input(app)),
+                    .menu(input_menu(app, draft.input)),
             );
         }
         let mut lut = list_section(rows).header(tr("looks.lut_section", &[]));
@@ -647,7 +643,29 @@ fn import_form(app: AppState, draft: ImportDraft) -> impl IntoElement {
     )
 }
 
-/// Choose the LUT input in an action sheet.
+/// The LUT inputs as the form's menu, `current` checked: Auto lets
+/// Import guess the input when it runs.
+fn input_menu(app: AppState, current: Option<Encoding>) -> crate::ui::Choices {
+    let mut choices = vec![
+        crate::ui::Choice::new("auto", tr("looks.input_auto_plain", &[]))
+            .checked(current.is_none()),
+    ];
+    choices.extend(INPUTS.into_iter().map(|input| {
+        crate::ui::Choice::new(input.name(), input_name(input, true))
+            .checked(current == Some(input))
+    }));
+    crate::ui::Choices::new(tr("looks.input", &[]), choices, move |id| match id {
+        "auto" => app.set_import_input(None),
+        name => {
+            if let Ok(input) = name.parse::<Encoding>() {
+                app.set_import_input(Some(input));
+            }
+        }
+    })
+}
+
+/// Choose another LUT input in an action sheet, and run Import again with
+/// it: the button of a result the camera cannot make.
 fn choose_input(app: AppState) {
     spawn(async move {
         // Import guesses the input when it runs.
@@ -662,24 +680,27 @@ fn choose_input(app: AppState) {
         let Ok(answer) = answer else { return };
         match answer.action.as_deref() {
             Some("auto") => app.set_import_input(None),
-            Some(name) => {
-                if let Ok(input) = name.parse::<Encoding>() {
-                    app.set_import_input(Some(input));
-                }
-            }
-            None => {}
+            Some(name) => match name.parse::<Encoding>() {
+                Ok(input) => app.set_import_input(Some(input)),
+                Err(_) => return,
+            },
+            None => return,
         }
+        app.run_import();
     });
 }
 
-/// The converted Look: its cover, name, input and grade. With a camera it
-/// goes on the camera or stays on the phone; without one it stays on the
-/// phone.
+/// The converted Look: the sample photo through it, with its cover, name
+/// and input, then its grade. With a camera it goes on the camera or stays
+/// on the phone; without one it stays on the phone. A LUT that the camera
+/// cannot make (grade D) offers another LUT input first, and putting it on
+/// the camera becomes a second choice.
 fn import_result(app: AppState, draft: ImportDraft) -> impl IntoElement {
     let sending = draft.sending;
     let saving = app.phone_saving(&SaveTarget::Import);
     let online = app.camera_online();
     let (input, grade) = draft.converted.unwrap_or((None, Grade::D));
+    let retry_input = grade == Grade::D && input.is_some();
     let kind = match input {
         Some(input) => tr(
             "looks.imported_with",
@@ -687,28 +708,38 @@ fn import_result(app: AppState, draft: ImportDraft) -> impl IntoElement {
         ),
         None => tr("looks.imported_preset", &[]),
     };
+    let name = draft.name.trim().to_owned();
+    let hero = dynamic(move || {
+        let mut hero = photo_hero(kind.clone(), name.clone());
+        if let Some(cover) = app.import_cover() {
+            hero = hero.cover(cover);
+        }
+        if let Some(photo) = app.import_preview() {
+            hero = hero.photo(ImageSrc::from(photo));
+        }
+        Some(
+            view()
+                .rounded(px(SECTION_RADIUS))
+                .overflow_hidden()
+                .child(hero),
+        )
+    });
+    // The one main button: another input when the fit is poor, else Put on
+    // Camera, else Save to Phone.
+    let kind_of = |main: bool| {
+        if main {
+            ButtonKind::Primary
+        } else {
+            ButtonKind::Tinted
+        }
+    };
     view()
         .flex_1()
         .bg(move || token("list-background"))
         .child(base_scroll(
             view()
                 .gap(px(18.0))
-                .child(dynamic(move || page_cover(app.import_cover())))
-                .child(
-                    view()
-                        .px_4()
-                        .gap(px(2.0))
-                        .child(
-                            text(draft.name.trim().to_owned())
-                                .text_size(px(crate::ui::ty::TITLE2))
-                                .font_weight(FontWeight::BOLD),
-                        )
-                        .child(
-                            text(kind)
-                                .text_size(px(crate::ui::ty::SUBHEADLINE))
-                                .text_color(move || token("list-secondary")),
-                        ),
-                )
+                .child(hero)
                 // How close the camera comes to the LUT, in words: a letter
                 // grade would need a scale to read.
                 .child(list_section([list_row(grade_summary(grade))]).header(tr("looks.fit", &[]))),
@@ -719,10 +750,19 @@ fn import_result(app: AppState, draft: ImportDraft) -> impl IntoElement {
                 .px_4()
                 .gap_3()
                 .pb(px(TAB_BAR_CLEARANCE + 20.0))
+                .child(retry_input.then(|| {
+                    button(
+                        tr("looks.try_input", &[]),
+                        ButtonKind::Primary,
+                        ButtonSize::Large,
+                        move || choose_input(app),
+                    )
+                    .enabled(!sending && !saving)
+                }))
                 .child(online.then(|| {
                     button(
                         tr("looks.send", &[]),
-                        ButtonKind::Primary,
+                        kind_of(!retry_input),
                         ButtonSize::Large,
                         move || app.send_import(),
                     )
@@ -732,11 +772,7 @@ fn import_result(app: AppState, draft: ImportDraft) -> impl IntoElement {
                 .child(
                     button(
                         tr("phone.save", &[]),
-                        if online {
-                            ButtonKind::Tinted
-                        } else {
-                            ButtonKind::Primary
-                        },
+                        kind_of(!retry_input && !online),
                         ButtonSize::Large,
                         move || app.save_import(),
                     )

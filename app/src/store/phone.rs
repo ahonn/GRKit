@@ -349,6 +349,23 @@ impl AppState {
         });
     }
 
+    /// Keep on the phone a Look that Import put on the camera, so that it
+    /// stays without the camera. No notice: the send has its own.
+    pub(super) fn keep_sent_import(self, look: SharedLook, name: String) {
+        let saved = self
+            .records()
+            .library_root()
+            .ok_or_else(|| anyhow::anyhow!("no data directory"))
+            .and_then(|root| {
+                let item = library::new_item(&Shared::Look(look), &name, Origin::Import, now())?;
+                library::save(&root, &item)
+            });
+        match saved {
+            Ok(_) => self.reload_items(),
+            Err(error) => log::warn!("Could not keep the import on the phone: {error:#}"),
+        }
+    }
+
     fn claim_save(self, target: SaveTarget) -> bool {
         if self.phone.saving.with(Option::is_some) {
             return false;

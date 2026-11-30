@@ -77,10 +77,6 @@ fn spec(app: AppState, sheet: &Sheet) -> SheetSpec {
                 move || connect::scan(app).into_element(),
             )
         },
-        Sheet::ImportLook => SheetSpec::closable(
-            move || app.set_sheet(None),
-            move || crate::pages::import_sheet(app).into_element(),
-        ),
         Sheet::Connecting { step } => SheetSpec {
             close: false,
             ..SheetSpec::closable(

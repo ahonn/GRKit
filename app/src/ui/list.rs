@@ -5,7 +5,9 @@
 use nsh_core::prelude::*;
 
 use crate::ui::ty::text;
-use crate::ui::{Choices, busy_state, chevron, held_view, menu_row, quiet_spinner, token};
+use crate::ui::{
+    Choices, busy_state, chevron, held_view, menu_row, menu_value, quiet_spinner, token,
+};
 
 /// The corner radius of a section's card.
 pub const SECTION_RADIUS: f32 = 22.0;
@@ -15,6 +17,9 @@ pub const SECTION_RADIUS: f32 = 22.0;
 pub const ROW_PLAIN: f32 = 48.0;
 pub const ROW_LEADING: f32 = 52.0;
 pub const ROW_TWO_LINES: f32 = 60.0;
+
+/// The room above and below a row's words.
+const ROW_PAD: f32 = 10.0;
 
 /// What a row does when pressed, and the mark at its end that says so.
 enum Action {
@@ -125,8 +130,10 @@ impl ListRow {
         self
     }
 
-    /// Open `menu` when pressed: iOS's pull-down menu, the centered menu
-    /// elsewhere. The row ends with up and down chevrons.
+    /// Open `menu` from the row's value: on iOS the value and its up and
+    /// down chevrons open the system's pull-down menu at the row's end, as
+    /// a Form's Picker does; elsewhere the whole row opens the centered
+    /// menu.
     pub fn menu(mut self, menu: Choices) -> Self {
         self.action = Action::Menu(menu);
         self
@@ -251,6 +258,31 @@ impl ListRow {
                             .child(crate::ui::skeleton_bar(width, 10.0))
                     }),
             );
+        // iOS: the value and its mark alone open the menu, which comes out
+        // of them at the row's end.
+        let picker = match &self.action {
+            Action::Menu(menu) if cfg!(target_os = "ios") && !busy => Some(menu.clone()),
+            _ => None,
+        };
+        let value = self.value.clone().map(|value| {
+            text(value)
+                .flex_shrink(1.0)
+                .text_size(px(crate::ui::ty::BODY))
+                .text_color(move || token("list-secondary"))
+        });
+        let (value, mark) = match picker {
+            Some(menu) => {
+                let pick = view()
+                    .flex_row()
+                    .items_center()
+                    .gap(px(10.0))
+                    .pl_3()
+                    .child(value)
+                    .child(mark);
+                (Some(menu_value(menu, label.clone(), pick, ROW_PAD)), None)
+            }
+            None => (value.map(IntoElement::into_element), mark),
+        };
         let end = view()
             .flex_1()
             .self_stretch()
@@ -259,15 +291,10 @@ impl ListRow {
             .gap(px(10.0))
             .pr_4()
             // Room above and below words that wrap or take two lines.
-            .py(px(10.0))
+            .py(px(ROW_PAD))
             .min_h(px(height))
             .child(words)
-            .child(self.value.clone().map(|value| {
-                text(value)
-                    .flex_shrink(1.0)
-                    .text_size(px(crate::ui::ty::BODY))
-                    .text_color(move || token("list-secondary"))
-            }))
+            .child(value)
             .child(self.trailing)
             .child(mark)
             // Between rows only, from where the words start.
@@ -283,20 +310,25 @@ impl ListRow {
                         v.test_id(&format!("{id}:separator"))
                     })
             }));
+        let ios_menu = cfg!(target_os = "ios") && matches!(self.action, Action::Menu(_));
         let mut row = view()
             .flex_row()
             .items_center()
             .gap_3()
             .pl_4()
             .min_h(px(height))
-            .label(label.clone())
             .accessibility_state(busy_state(
                 busy || (self.placeholder.is_some() && self.subtitle.is_none()),
             ))
             .when_some(self.test_id.as_deref(), |v, id| v.test_id(id))
             .child(self.leading)
             .child(end);
-        let pressable = !busy && !matches!(self.action, Action::None);
+        // On iOS the menu's button is what VoiceOver reaches, with the
+        // row's words: the row is not one element over it.
+        if !ios_menu {
+            row = row.label(label.clone());
+        }
+        let pressable = !busy && !ios_menu && !matches!(self.action, Action::None);
         if pressable {
             row = row.role(AccessibilityRole::Button);
         }
@@ -306,7 +338,8 @@ impl ListRow {
             row = row.bg(move || token("list-card"));
         }
         let row = match self.action {
-            Action::Menu(menu) => return menu_row(menu, !busy, label, pressed_look(row)),
+            Action::Menu(_) if ios_menu => row,
+            Action::Menu(menu) => return menu_row(menu, !busy, pressed_look(row)),
             Action::Press(f) | Action::Page(f) | Action::External(f) if pressable => {
                 pressed_look(row).on_press(f)
             }

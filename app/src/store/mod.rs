@@ -154,8 +154,6 @@ pub enum Sheet {
     /// A confirmed update did not install: GRKit does not answer after the
     /// restart.
     InstallFailed,
-    /// Choose what kind of file becomes a new Look.
-    ImportLook,
 }
 
 /// Shared app state provided at the root (`Copy` handle on signals).

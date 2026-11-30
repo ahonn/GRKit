@@ -110,9 +110,13 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
             tr("share.rights_body", &[]),
             tr("share.rights_confirm", &[]),
         ),
+        // The pages offer Connect Camera, not the update's Reconnect.
         Alert::ManualRestart => (
             tr("restart.title", &[]),
-            tr("restart.manual_body", &[]),
+            tr(
+                "restart.manual_connect_body",
+                &[("connect", &tr("looks.connect", &[]))],
+            ),
             tr("update.ok", &[]),
         ),
     }
@@ -122,7 +126,6 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
 fn show_notice(app: AppState, toasts: crate::ui::Toasts, notice: Notice) {
     let list = |names: &[String], separator: &str| names.join(&tr(separator, &[]));
     let text = match &notice {
-        Notice::LinkLost => tr("cam.lost_title", &[]),
         Notice::ChangeLost => tr("looks.lost_toast", &[]),
         Notice::LookApplied { name } => tr("looks.applied", &[("name", name)]),
         Notice::RecipeApplied { name, skipped } => {

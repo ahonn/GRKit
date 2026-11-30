@@ -11,10 +11,9 @@ use crate::store::{AppState, EditList, Route, Tab};
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::{
-    ButtonKind, ButtonSize, CaptionTone, RowGestures, SECTION_RADIUS, button, check_circle,
-    cover_cell, cover_grid, cover_thumb, drag_handle, empty_state, glyph, header_buttons,
-    header_icon, header_text, list, list_note, list_row, list_section, notice_card, quiet_spinner,
-    reorder_list, token,
+    ButtonKind, ButtonSize, CaptionTone, RowGestures, button, check_circle, cover_cell, cover_grid,
+    cover_thumb, drag_handle, empty_state, glyph, header_buttons, header_icon, header_text, list,
+    list_note, list_row, notice_card, quiet_spinner, reorder_list, token,
 };
 
 const PLUS: &str = "M12 5v14M5 12h14";
@@ -71,7 +70,7 @@ pub fn looks_root(app: AppState) -> impl IntoElement {
                     false,
                     false,
                     tr("phone.import", &[]),
-                    move || app.set_sheet(Some(crate::store::Sheet::ImportLook)),
+                    move || app.begin_import(),
                     move || finish_sort(app, editing),
                 );
             }
@@ -96,13 +95,6 @@ pub(crate) fn finish_edit(app: AppState, list: EditList, editing: Signal<bool>) 
 
 fn finish_sort(app: AppState, editing: Signal<bool>) {
     finish_edit(app, EditList::Looks, editing);
-}
-
-/// The line over an Edit list while Done sends its order (iOS: its bar
-/// cannot spin).
-pub(crate) fn order_saving_card(saving: bool) -> Option<AnyElement> {
-    (saving && cfg!(target_os = "ios"))
-        .then(|| loading_card(tr("modules.order_saving", &[])).into_element())
 }
 
 /// The camera is connected and its Looks are not read yet.
@@ -134,7 +126,7 @@ fn native_header(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> Ve
             HeaderItem::symbol("plus")
                 .key("add")
                 .label(tr("phone.import", &[]))
-                .on_press(move || app.set_sheet(Some(crate::store::Sheet::ImportLook))),
+                .on_press(move || app.begin_import()),
         ];
     }
     if editing.get() {
@@ -210,9 +202,6 @@ fn looks_content(app: AppState, editing: Signal<bool>, part: Signal<Part>) -> im
                         .pt_4()
                         .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                         .gap(px(ROW_GAP))
-                        .child(dynamic(move || {
-                            order_saving_card(app.order_saving(EditList::Looks))
-                        }))
                         .child(dynamic(move || on_camera(app, editing.get(), part))),
                 )
         },
@@ -264,7 +253,9 @@ fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
         .flatten();
     // The notices take a row only when there is one: an empty row would
     // add its gap above the list.
-    let has_notice = app.looks_error().is_some() || blocked || pending;
+    // An update that waits on the camera keeps the list read only and says
+    // so only on the Camera tab: its Software Update row.
+    let has_notice = app.looks_error().is_some() || pending;
     let notices = has_notice.then(|| {
         view()
             .gap(px(ROW_GAP))
@@ -274,9 +265,6 @@ fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
                         .into_element()
                 })
             }))
-            .child(
-                blocked.then(|| banner(tr("looks.pending_title", &[]), "looks.error.pending_body")),
-            )
             .child(pending.then(|| restart_banner(app, &snapshot.looks, editable)))
     });
     if chosen == Part::Phone {
@@ -426,20 +414,6 @@ pub(crate) fn offline_card(app: AppState) -> impl IntoElement {
 /// How many cells hold the place of the Looks while they are read first.
 const LOADING_CELLS: usize = 6;
 
-/// A wait that is not a read, such as Done saving an order: a placeholder
-/// row with a spinner and no copy. `message` is what a screen reader says.
-pub(crate) fn loading_card(message: String) -> impl IntoElement {
-    view()
-        .flex_row()
-        .items_center()
-        .justify_center()
-        .min_h(px(52.0))
-        .rounded(px(SECTION_RADIUS))
-        .bg(move || token("list-card"))
-        .label(message)
-        .child(quiet_spinner(16.0))
-}
-
 /// The last read of a list failed; the list below is the one read before.
 pub(crate) fn refresh_notice(loading: bool, on_retry: impl Fn() + 'static) -> impl IntoElement {
     notice_card(tr("looks.refresh_failed", &[])).action(
@@ -527,7 +501,17 @@ pub(crate) fn look_grid(app: AppState, looks: Vec<Look>, mode: RowMode) -> AnyEl
 /// first, then the Look in use, then a Look the camera did not load.
 fn look_caption(look: &Look) -> Option<(String, CaptionTone)> {
     if look.pending.is_some() {
-        Some((tr("looks.after_restart", &[]), CaptionTone::Pending))
+        // The Look in use says so with its change.
+        let caption = if look.selected && look.enabled {
+            format!(
+                "{} · {}",
+                tr("looks.in_use", &[]),
+                tr("looks.after_restart", &[])
+            )
+        } else {
+            tr("looks.after_restart", &[])
+        };
+        Some((caption, CaptionTone::Pending))
     } else if look.selected && look.enabled {
         Some((tr("looks.in_use", &[]), CaptionTone::Current))
     } else if look.enabled && !look.loaded {
@@ -692,10 +676,6 @@ fn confirm_restart(app: AppState) {
     });
 }
 
-fn banner(title: String, body: &'static str) -> impl IntoElement {
-    notice_card(title).subtitle(tr(body, &[]))
-}
-
 /// The kind of a Look on the camera: its film group, or where it came from.
 pub fn look_kind(look: &Look) -> String {
     match look.source {
@@ -715,28 +695,4 @@ pub(crate) fn no_camera(app: AppState, body: &str) -> impl IntoElement {
             app.set_tab(Tab::Camera);
             app.connect_saved();
         })
-}
-
-/// The sheet behind the Import tile: what kind of file to import.
-pub fn import_sheet(app: AppState) -> impl IntoElement {
-    // The two kinds of file as rows of the shared lists.
-    let option = move |title: String, ext: String| {
-        list_row(title)
-            .subtitle(ext)
-            .page(move || app.begin_import())
-    };
-    crate::ui::sheet_shell(
-        tr("looks.import_title", &[]),
-        Some(tr("looks.import_body", &[])),
-        None,
-        true,
-        move || app.set_sheet(None),
-        list_section([
-            option(tr("looks.import_lut", &[]), tr("looks.import_lut_ext", &[])),
-            option(
-                tr("looks.import_preset", &[]),
-                tr("looks.import_preset_ext", &[]),
-            ),
-        ]),
-    )
 }

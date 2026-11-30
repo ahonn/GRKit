@@ -68,7 +68,9 @@ pub use reorder::{
 };
 
 mod system;
-pub use system::{Choice, Choices, held_view, menu_row, system_segmented, system_switch};
+pub use system::{
+    Choice, Choices, held_view, menu_row, menu_value, system_segmented, system_switch,
+};
 
 mod empty_state;
 pub use empty_state::empty_state;

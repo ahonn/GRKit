@@ -157,7 +157,7 @@ pub(crate) fn page_top(tile: AnyElement, name: String, sub: String, current: boo
                 .text_center()
                 .text_color(move || token("list-secondary")),
         )
-        .child(current.then(|| row_chip(tr("looks.in_use", &[]), ChipTone::Tint)))
+        .child(current.then(|| row_chip(tr("looks.in_use", &[]), ChipTone::Current)))
         .into_element()
 }
 
@@ -305,15 +305,25 @@ fn recipe_content(app: AppState, item: RecipeItem) -> impl IntoElement {
         recipe_tile(app, &item, SETTING_ICON, false),
         open_look,
     );
+    // The recipe in use keeps the button, done, so that the page holds
+    // still.
+    let applied = item.current && !applying;
     let rest = page_rest()
-        .child((item.ready && (!item.current || applying)).then(|| {
+        .child(item.ready.then(|| {
             button(
-                tr("recipes.apply", &[]),
+                tr(
+                    if applied {
+                        "looks.apply_done"
+                    } else {
+                        "recipes.apply"
+                    },
+                    &[],
+                ),
                 ButtonKind::Primary,
                 ButtonSize::Large,
                 move || app.apply_recipe(id),
             )
-            .enabled(editable)
+            .enabled(editable && !applied)
             .loading(applying)
         }))
         // The Look is on the card only: the recipe applies after the Look

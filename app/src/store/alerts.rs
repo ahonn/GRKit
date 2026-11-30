@@ -51,8 +51,6 @@ pub struct AlertRequest {
 /// A short notice at the bottom of the screen.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Notice {
-    /// The link went down.
-    LinkLost,
     /// The link went down during a change, which was not saved.
     ChangeLost,
     LookApplied {

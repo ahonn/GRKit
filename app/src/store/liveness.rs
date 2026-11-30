@@ -308,10 +308,9 @@ impl AppState {
             self.leave_camera_pages(false);
             return;
         }
-        // One notice for the loss, read aloud as it shows: the change it cut
-        // off says it was not saved, which also tells the loss. A change
-        // that failed for this loss before the link went down already told
-        // it.
+        // A change the loss cut off says it was not saved; a plain loss
+        // shows on the Camera tab only. A change that failed for this loss
+        // before the link went down already told it.
         self.tell_loss(cut);
         self.leave_camera_pages(true);
         if lifecycle() == Lifecycle::Active {

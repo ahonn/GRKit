@@ -128,7 +128,7 @@ fn on_camera(app: AppState, editing: bool) -> AnyElement {
             Some(rows) => view()
                 .gap(px(ROW_GAP))
                 .child(offline_card(app))
-                .child(browse_list(app, rows, false, None))
+                .child(browse_list(app, rows, false))
                 .into_element(),
             None => no_camera(app, "modules.no_camera_body").into_element(),
         };
@@ -157,16 +157,13 @@ fn on_camera(app: AppState, editing: bool) -> AnyElement {
     let content = if editing && can_edit(app) {
         edit_list(app, rows)
     } else {
-        let note = (!app.grkit_paused() && !app.safe_mode()).then(|| tr("modules.list_note", &[]));
-        browse_list(app, rows, app.modules_writable(), note)
+        browse_list(app, rows, app.modules_writable())
     };
-    let saving = crate::pages::looks::order_saving_card(app.order_saving(EditList::Modules));
     view()
         .gap(px(ROW_GAP))
         .child(notice)
         .child(state_notice(app))
         .child(draft_notice(app))
-        .child(saving)
         .child(content)
         .child((!editing).then(|| install_section(app)).flatten())
         .into_element()
@@ -290,32 +287,12 @@ fn module_menu(app: AppState, row: &ModuleRow) -> Choices {
     )
 }
 
-fn browse_list(
-    app: AppState,
-    rows: Vec<ModuleRow>,
-    live: bool,
-    note: Option<String>,
-) -> AnyElement {
-    // A module that failed to load has no page: a note under the list says
-    // where the reason is.
-    let failed = rows.iter().any(ModuleRow::failed);
+fn browse_list(app: AppState, rows: Vec<ModuleRow>, live: bool) -> AnyElement {
     let rows = rows.into_iter().map(|row| {
         let trailing = switch(app, &row, live);
         module_row(app, row, trailing, true)
     });
-    let section = list_section(rows);
-    let section = match note {
-        Some(note) => section.footer(note).into_element(),
-        None => section.into_element(),
-    };
-    if !failed {
-        return section;
-    }
-    view()
-        .gap_2()
-        .child(section)
-        .child(crate::ui::list_note(tr("modules.failed_note", &[])))
-        .into_element()
+    list_section(rows).into_element()
 }
 
 /// A row of a list whose rows a handle moves: drawn on its own card fill.
@@ -383,10 +360,14 @@ fn layout_edit(app: AppState, rows: Vec<ModuleRow>, layout: ModuleLayout) -> Any
             .iter()
             .filter_map(|id| rows.iter().find(|row| row.id() == id).cloned())
             .collect();
+        let count = group.len();
         if group.is_empty() {
+            // An empty top row stays, so that the note's move has a place.
+            if place == ModulePlace::Toolbar {
+                content = content.child(empty_toolbar(max));
+            }
             continue;
         }
-        let count = group.len();
         let title = match place {
             ModulePlace::Toolbar => tr(
                 "modules.group_toolbar",
@@ -457,6 +438,33 @@ fn layout_edit(app: AppState, rows: Vec<ModuleRow>, layout: ModuleLayout) -> Any
     }
     content
         .child(crate::ui::list_note(tr("modules.layout_note", &[])))
+        .into_element()
+}
+
+/// The top row without modules: its header, and where its modules come
+/// from.
+fn empty_toolbar(max: usize) -> AnyElement {
+    view()
+        .gap_2()
+        .child(
+            crate::ui::list_note(tr(
+                "modules.group_toolbar",
+                &[("count", "0"), ("max", &max.to_string())],
+            ))
+            .role(AccessibilityRole::Header),
+        )
+        .child(
+            view()
+                .rounded(px(crate::ui::SECTION_RADIUS))
+                .bg(move || token("list-card"))
+                .px_4()
+                .py(px(14.0))
+                .child(
+                    text(tr("modules.toolbar_empty", &[]))
+                        .text_size(px(crate::ui::ty::SUBHEADLINE))
+                        .text_color(move || token("list-secondary")),
+                ),
+        )
         .into_element()
 }
 
@@ -557,12 +565,18 @@ pub(crate) fn summary_text(app: AppState, row: &ModuleRow) -> String {
                 });
         }
         Some(Managed::Recipes) => {
-            // Settings that match no recipe are not an Off value.
-            return app
+            // Settings that match no recipe are not an Off value: they name
+            // the recipe they changed, when the phone saw it.
+            let current = app
                 .recipes_snapshot()
                 .or_else(|| app.offline_recipes())
-                .and_then(|s| s.recipes.into_iter().find(|r| r.current))
-                .map_or_else(String::new, |item| app.recipe_name(&item));
+                .and_then(|s| s.recipes.into_iter().find(|r| r.current));
+            if let Some(item) = current {
+                return app.recipe_name(&item);
+            }
+            return app.changed_recipe().map_or_else(String::new, |item| {
+                tr("recipes.changed_name", &[("name", &app.recipe_name(&item))])
+            });
         }
         None => {}
     }

@@ -91,11 +91,6 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
                             .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                             .gap(px(ROW_GAP))
                             .child(dynamic(move || {
-                                crate::pages::looks::order_saving_card(
-                                    app.order_saving(EditList::Recipes),
-                                )
-                            }))
-                            .child(dynamic(move || {
                                 on_camera(app, editing.get(), expanded, part)
                             })),
                     )
@@ -396,7 +391,7 @@ fn recipe_row(app: AppState, item: RecipeItem, mode: RowMode, editable: bool) ->
         return row;
     }
     let end = if current && !working {
-        row_chip(tr("looks.in_use", &[]), ChipTone::Tint)
+        row_chip(tr("looks.in_use", &[]), ChipTone::Current)
     } else {
         button(
             tr("recipes.apply_short", &[]),

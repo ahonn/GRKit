@@ -10,7 +10,6 @@ use crate::ui::ty::text;
 use grkit_core::cover::Cover;
 
 use crate::domain::CameraModel;
-use crate::strings::tr;
 
 const ART_GR3: ImageAsset = asset!("art-gr3.png");
 const ART_GR3X: ImageAsset = asset!("art-gr3x.png");
@@ -351,24 +350,6 @@ pub fn secondary_button_loading(
         ))
 }
 
-pub fn close_chip(on_press: impl Fn() + 'static) -> impl IntoElement {
-    view()
-        .size(px(touch_target()))
-        .rounded_full()
-        .items_center()
-        .justify_center()
-        .bg(move || theme().muted)
-        .role(AccessibilityRole::Button)
-        .label(tr("scan.close", &[]))
-        .on_press(on_press)
-        .active(|s| s.opacity(0.72))
-        .child(
-            text("✕")
-                .text_size(px(crate::ui::ty::BODY))
-                .text_color(move || theme().muted_foreground),
-        )
-}
-
 #[derive(Clone, Copy)]
 pub enum StepState {
     Done,
@@ -381,65 +362,6 @@ pub enum StepState {
 /// iOS presents the sheets natively: the system draws the grabber, the
 /// bar buttons and the bottom safe area.
 pub const NATIVE_SHEET: bool = cfg!(target_os = "ios");
-
-pub fn sheet_shell(
-    title: impl Into<String>,
-    subtitle: Option<String>,
-    hero: Option<CameraModel>,
-    show_close: bool,
-    on_close: impl Fn() + 'static,
-    body: impl IntoElement,
-) -> impl IntoElement {
-    let title = title.into();
-    view()
-        .relative()
-        .flex_col()
-        .w_full()
-        .gap_5()
-        .pt(px(if NATIVE_SHEET { 24.0 } else { 8.0 }))
-        .px(px(24.0))
-        // A native sheet adds the bottom safe area to its height itself.
-        .when(NATIVE_SHEET, |v| v.pb(px(16.0)))
-        .when(!NATIVE_SHEET, |v| v.pb_safe_area_plus(px(8.0)))
-        .child((!NATIVE_SHEET).then(|| {
-            view()
-                .self_center()
-                .w(px(36.0))
-                .h(px(5.0))
-                .rounded_full()
-                .bg(rgb(0xD1D1D6))
-        }))
-        .child(hero.map(|model| {
-            view()
-                .items_center()
-                .pt_4()
-                .child(camera_art(model, 140.0, false))
-        }))
-        .child(
-            view()
-                .gap(px(6.0))
-                .pt_2()
-                .child(
-                    text(title)
-                        .text_size(px(crate::ui::ty::TITLE2))
-                        .font_weight(FontWeight::BOLD),
-                )
-                .child(subtitle.map(|s| {
-                    text(s)
-                        .text_size(px(crate::ui::ty::SUBHEADLINE))
-                        .line_height(px(22.0))
-                        .text_color(move || theme().muted_foreground)
-                })),
-        )
-        .child((show_close && !NATIVE_SHEET).then(|| {
-            view()
-                .absolute()
-                .right(px(14.0))
-                .top(px(22.0))
-                .child(close_chip(on_close))
-        }))
-        .child(body)
-}
 
 /// The mark of a step an error stopped at: a white cross on amber.
 pub fn failed_icon(size: f32) -> impl IntoElement {

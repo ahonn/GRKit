@@ -63,6 +63,11 @@ pub struct RecipesStore {
     /// The order of the recipes in the menu that Edit made, sent on Done
     /// (`commit_recipe_order`).
     order: ReorderDraft<Vec<u32>>,
+    /// The recipe that the camera's settings last matched in this session,
+    /// or that the phone last applied: the settings changed since when no
+    /// recipe matches now (`changed_recipe`). The camera keeps no such
+    /// record.
+    last_current: Signal<Option<u32>>,
 }
 
 impl RecipesStore {
@@ -73,6 +78,7 @@ impl RecipesStore {
             error: signal(None),
             slot: ChangeSlot::new(),
             order: ReorderDraft::new(),
+            last_current: signal(None),
         }
     }
 }
@@ -110,6 +116,26 @@ impl AppState {
     /// start (`AppState::load_phone`).
     pub(super) fn restore_offline_recipes(self, camera: PeripheralId, snapshot: RecipesSnapshot) {
         self.recipes.snapshot.restore(Some(camera), snapshot);
+    }
+
+    /// The recipe that the camera's settings matched until they changed in
+    /// this session, while no recipe matches them. A change on the camera,
+    /// such as a module value, makes it.
+    pub fn changed_recipe(self) -> Option<RecipeItem> {
+        let snapshot = self.recipes_snapshot()?;
+        if snapshot.recipes.iter().any(|r| r.current) {
+            return None;
+        }
+        let id = self.recipes.last_current.get()?;
+        snapshot.recipes.into_iter().find(|r| r.id == id)
+    }
+
+    /// Keep the camera's list, and the recipe it shows as current.
+    fn take_recipes(self, snapshot: RecipesSnapshot) {
+        if let Some(current) = snapshot.recipes.iter().find(|r| r.current) {
+            self.recipes.last_current.set(Some(current.id));
+        }
+        self.recipes.snapshot.set(self.session_camera(), snapshot);
     }
 
     pub fn recipes_error(self) -> Option<RecipeError> {
@@ -191,6 +217,7 @@ impl AppState {
         self.recipes.slot.reset();
         self.recipes.order.discard();
         self.recipes.error.set(None);
+        self.recipes.last_current.set(None);
     }
 
     /// Take the one change slot as `work`, unless a change holds it.
@@ -257,7 +284,7 @@ impl AppState {
                         value: snapshot,
                         body,
                     }) => {
-                        self.recipes.snapshot.set(self.session_camera(), snapshot);
+                        self.take_recipes(snapshot);
                         self.recipes.error.set(None);
                         self.save_snapshot(Kind::Recipes, &body);
                     }
@@ -330,7 +357,17 @@ impl AppState {
                     // One update, so a switch moves no more than once.
                     batch(|| {
                         self.release_recipe(&work);
-                        self.recipes.snapshot.set(self.session_camera(), snapshot);
+                        // An Apply makes its recipe the one the settings
+                        // come from, even when it left a setting out; an
+                        // Undo goes back to settings of no known recipe.
+                        match &work {
+                            (RecipeKey::Recipe(id), RecipeAction::Apply) => {
+                                self.recipes.last_current.set(Some(*id));
+                            }
+                            (_, RecipeAction::Undo) => self.recipes.last_current.set(None),
+                            _ => {}
+                        }
+                        self.take_recipes(snapshot);
                     });
                     done(self);
                 }
@@ -559,6 +596,11 @@ pub fn native_type_name(image_type: usize) -> String {
 /// Demo screens (`dev::screens`).
 #[cfg(demo)]
 impl AppState {
+    /// The camera's settings came from the recipe `id`, and changed since.
+    pub(crate) fn seed_changed_recipe(self, id: u32) {
+        self.recipes.last_current.set(Some(id));
+    }
+
     pub(crate) fn seed_recipes_failed(self) {
         self.recipes.snapshot.end_session();
         self.recipes.read.reset();

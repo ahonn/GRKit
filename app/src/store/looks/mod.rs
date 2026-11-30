@@ -506,12 +506,20 @@ impl AppState {
             self.alert(Alert::Look(LookError::InvalidName));
             return;
         }
+        let (key_id, new_name) = (id.clone(), name.clone());
         self.change(
             LookKey::Look(id.clone()),
             LookAction::Rename,
             LookChange::Rename { id, name },
+            // The page shows the new name while the list is read again,
+            // instead of the old one until it arrives.
             move |app, ok| {
                 if ok {
+                    app.looks.snapshot.update_live(|snapshot| {
+                        if let Some(look) = snapshot.looks.iter_mut().find(|l| l.id == key_id) {
+                            look.name = new_name;
+                        }
+                    });
                     app.clear_name_draft();
                     app.pop_to(Tab::Looks, 1);
                 }

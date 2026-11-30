@@ -358,6 +358,11 @@ impl AppState {
                 d.sending = true;
             }
         });
+        // The phone keeps a copy, so the Look stays without the camera.
+        let kept = grkit_core::share::SharedLook {
+            grf: grf.clone(),
+            cover: cover.clone(),
+        };
         self.change(
             LookKey::Look(draft.id.clone()),
             LookAction::Send,
@@ -366,8 +371,9 @@ impl AppState {
                 grf,
                 cover: Some(cover),
             },
-            |app, ok| {
+            move |app, ok| {
                 if ok {
+                    app.keep_sent_import(kept, name);
                     app.discard_import();
                     app.pop_to(Tab::Looks, 0);
                 } else {
@@ -427,6 +433,16 @@ impl AppState {
     pub(crate) fn seed_import_failed(self) {
         self.seed_import_draft(None, None);
         self.fail_draft(LookError::ImportFailed(String::new()));
+    }
+
+    /// The converted import with the grade `grade` from the LUT input
+    /// `input`.
+    pub(crate) fn seed_import_fit(self, input: Encoding, grade: Grade) {
+        self.looks.draft.update(|draft| {
+            if let Some(draft) = draft {
+                draft.converted = Some((Some(input), grade));
+            }
+        });
     }
 
     /// The import form of "Kodak Gold 200.cube": converted into `grf`

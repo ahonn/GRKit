@@ -127,12 +127,7 @@ fn enable_card(app: AppState, row: &ModuleRow) -> impl IntoElement {
         saving,
         move |on| app.set_module_enabled(&id, on),
     );
-    let section = list_section([list_row(title).trailing(toggle)]);
-    if row.settings().is_empty() {
-        section
-    } else {
-        section.footer(tr("modules.enabled_note", &[]))
-    }
+    list_section([list_row(title).trailing(toggle)])
 }
 
 /// A managed module: its current item, and the way to the tab that manages
@@ -290,22 +285,13 @@ fn options_content(app: AppState, id: String, options: ModuleChoices) -> impl In
             .child(list_note(tr("modules.not_shown", &[])).role(AccessibilityRole::Header))
             .child(list(rows))
     });
-    let note = tr(
-        if ordered {
-            "modules.shown_note_ordered"
-        } else {
-            "modules.shown_note"
-        },
-        &[],
-    );
     view()
         .gap(px(24.0))
         .child(
             view()
                 .gap_2()
                 .child(list_note(tr("modules.shown", &[])).role(AccessibilityRole::Header))
-                .child(shown_rows)
-                .child(list_note(note)),
+                .child(shown_rows),
         )
         .child(hidden_rows)
 }

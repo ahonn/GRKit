@@ -6,12 +6,14 @@ use std::rc::Rc;
 
 use nsh_base::{MenuButtonItem, context_menu, menu_button};
 use nsh_core::{
-    mobile::{SegmentedControlItem, segmented_control, switch},
+    JsonValue,
+    mobile::{SegmentedControlItem, segmented_control},
+    platform::SWITCH_COMPONENT,
     prelude::*,
 };
 
 use crate::strings::tr;
-use crate::ui::{Segment, held_menu, quiet_spinner, segmented, toggle_loading};
+use crate::ui::{Segment, held_menu, quiet_spinner, segmented, toggle_loading, token};
 
 const IOS: bool = cfg!(target_os = "ios");
 const PHONE: bool = cfg!(any(target_os = "ios", target_os = "android"));
@@ -20,7 +22,9 @@ const PHONE: bool = cfg!(any(target_os = "ios", target_os = "android"));
 ///
 /// `on` is the value to show: while `saving`, the value asked for, so the
 /// switch does not move back until the camera answers. A spinner shows
-/// beside it while `saving`. `flip` gets the value the user asks for.
+/// beside it while `saving`. `flip` gets the value the user asks for. It is
+/// on in `switch-on`, not in the tint: the tint marks what to act on, and a
+/// switch that is on is a state.
 pub fn system_switch(
     on: bool,
     label: String,
@@ -36,13 +40,41 @@ pub fn system_switch(
         .items_center()
         .gap_2()
         .child(saving.then(|| quiet_spinner(18.0)))
-        .child(
-            switch()
-                .checked(on)
-                .disabled(!enabled)
-                .accessibility_label(Some(SharedString::from(label)))
-                .on_change(move |next: &bool| flip(*next)),
-        )
+        .child(native_switch(on, label, enabled, flip))
+        .into_element()
+}
+
+/// NSH's switch (`mobile::switch`) with its own on color: NSH's takes the
+/// theme's `primary`, which the selected tab and the alerts take too.
+fn native_switch(
+    on: bool,
+    label: String,
+    enabled: bool,
+    flip: impl Fn(bool) + 'static,
+) -> AnyElement {
+    // As NSH's: each flip bumps `revision` after the app has heard it, so
+    // the switch shows `checked` again and a value the app keeps (a flip
+    // the camera turned down) moves it back.
+    let flips = signal(0u32);
+    native(SWITCH_COMPONENT)
+        .prop("checked", move || JsonValue::Bool(on))
+        .prop("revision", move || JsonValue::from(flips.get()))
+        .prop("disabled", move || JsonValue::Bool(!enabled))
+        .prop("accessibilityLabel", move || {
+            JsonValue::from(label.as_str())
+        })
+        // One color, for the appearance shown: sent again when it changes.
+        .prop("tint", || {
+            JsonValue::from(color(token("switch-on")).to_hex())
+        })
+        .on_native_event(move |event: &NativeEvent| {
+            if &*event.name == "change"
+                && let Some(checked) = event.data.as_bool()
+            {
+                flip(checked);
+                flips.update(|n| *n = n.wrapping_add(1));
+            }
+        })
         .into_element()
 }
 
@@ -169,25 +201,36 @@ impl Choices {
     }
 }
 
-/// A row whose tap opens `menu`: iOS's pull-down menu from the row, the
-/// centered menu elsewhere. A row that cannot change opens nothing. The
-/// row keeps its own pressed style. On iOS the system's button covers the
-/// row, so `label` is what VoiceOver says for it.
-pub fn menu_row(menu: Choices, enabled: bool, label: String, row: View) -> AnyElement {
+/// A row whose tap opens `menu` in the middle of the screen, where iOS's
+/// pull-down menu is not there to open (Android and the desktops; iOS rows
+/// use [`menu_value`]). A row that cannot change opens nothing. The row
+/// keeps its own pressed style.
+pub fn menu_row(menu: Choices, enabled: bool, row: View) -> AnyElement {
     if !enabled {
         return row.into_element();
     }
-    if IOS {
-        let pick = menu.pick.clone();
-        return menu_button()
-            .items(menu.items())
-            .title(Some(SharedString::from(menu.title.clone())))
-            .accessibility_label(Some(SharedString::from(label)))
-            .on_select(move |id: &SharedString| pick(id))
-            .child(row)
-            .into_element();
-    }
     row.on_press(move || menu.show()).into_element()
+}
+
+/// The value at a row's end that opens `menu` (iOS): the system's
+/// pull-down menu comes out of it, at the row's trailing edge, as a Form's
+/// Picker opens. Like the Picker's, the menu has no title. The system's
+/// button covers `content`, so `label`, the row's words, is what VoiceOver
+/// says for it. `pad` is the room the row keeps above and below its words:
+/// the button reaches over it, so the row's whole height at the value opens
+/// the menu.
+pub fn menu_value(menu: Choices, label: String, content: View, pad: f32) -> AnyElement {
+    let pick = menu.pick.clone();
+    menu_button()
+        .self_stretch()
+        .my(px(-pad))
+        .flex_row()
+        .items_center()
+        .items(menu.items())
+        .accessibility_label(Some(SharedString::from(label)))
+        .on_select(move |id: &SharedString| pick(id))
+        .child(content)
+        .into_element()
 }
 
 /// A view a held finger opens `menu` on: iOS's context menu, which lifts

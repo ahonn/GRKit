@@ -333,9 +333,8 @@ pub(crate) fn problem_line(problem: &ReleaseProblem) -> String {
 }
 
 /// The Software Update row. An update to install, or one that waits on
-/// the camera for its confirmation or a restart, shows as red text with a
-/// dot; one that waits on the camera opens Software Update with its steps
-/// over it.
+/// the camera for its confirmation or a restart, shows as red text; one
+/// that waits on the camera opens Software Update with its steps over it.
 fn software_row(app: AppState) -> Option<ListRow> {
     let row = list_row(tr("software.title", &[])).leading(software_tile());
     let Some(update) = app.update_summary() else {
@@ -353,14 +352,7 @@ fn software_row(app: AppState) -> Option<ListRow> {
         }
     });
     // The version and where it is; its sheet has the steps.
-    let tinted = |row: ListRow, title: String| {
-        row.subtitle(title).tint_subtitle().trailing(
-            view()
-                .size(px(8.0))
-                .rounded_full()
-                .bg(move || token("tint")),
-        )
-    };
+    let tinted = |row: ListRow, title: String| row.subtitle(title).tint_subtitle();
     Some(match update {
         UpdateSummary::Pending { version, confirmed } => tinted(
             row,
@@ -456,10 +448,22 @@ fn current_card(app: AppState) -> Option<AnyElement> {
         .as_ref()
         .filter(|_| looks_on)
         .and_then(|s| s.looks.iter().find(|l| l.selected).cloned());
-    let recipe_row = |item: &crate::domain::recipes::RecipeItem| {
+    // The recipe whose settings changed on the camera since, while none
+    // matches them.
+    let changed = recipe
+        .is_none()
+        .then(|| app.changed_recipe())
+        .flatten()
+        .filter(|_| recipes_on);
+    let recipe_row = |item: &crate::domain::recipes::RecipeItem, changed: bool| {
         let id = item.id;
+        let subtitle = if changed {
+            "cam.changed_recipe"
+        } else {
+            "cam.current_recipe"
+        };
         list_row(app.recipe_name(item))
-            .subtitle(tr("cam.current_recipe", &[]))
+            .subtitle(tr(subtitle, &[]))
             .leading(crate::ui::recipe_badge(
                 crate::pages::recipes::recipe_tile(app, item, 40.0, false),
                 40.0,
@@ -540,13 +544,16 @@ fn current_card(app: AppState) -> Option<AnyElement> {
         }
     } else {
         match (&look, &recipe) {
-            (Some(_), recipe) => recipe.as_ref().map(recipe_row),
+            (Some(_), recipe) => recipe
+                .as_ref()
+                .map(|item| recipe_row(item, false))
+                .or_else(|| changed.as_ref().map(|item| recipe_row(item, true))),
             (None, Some(_)) => looks_on.then(|| {
                 list_row(tr("tab.looks", &[]))
                     .value(tr("modules.not_used", &[]))
                     .into_element()
             }),
-            (None, None) => None,
+            (None, None) => changed.as_ref().map(|item| recipe_row(item, true)),
         }
     };
     Some(current_card_frame(hero, row))

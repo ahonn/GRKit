@@ -39,6 +39,14 @@ impl AppState {
         )
     }
 
+    /// The sample photo with the Look that Import made, as
+    /// [`Self::phone_preview`], once Import is done.
+    pub fn import_preview(self) -> Option<String> {
+        let grf = self.looks.draft_grf.with(|g| g.borrow().clone())?;
+        let key = grkit_core::packaging::sha256(&grf);
+        self.preview(key.clone(), key, Source::Phone { grf })
+    }
+
     /// The sample photo with an official Look of the catalog, for the Add
     /// page, as [`Self::look_preview`].
     pub fn catalog_preview(self, item: &CatalogItem) -> Option<String> {

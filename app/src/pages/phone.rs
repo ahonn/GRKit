@@ -81,6 +81,13 @@ pub(crate) fn phone_looks_section(app: AppState) -> Option<AnyElement> {
 /// saved camera had at the last connection does not show.
 pub(crate) fn offline_looks(app: AppState) -> AnyElement {
     let Some(phone) = phone_looks_section(app) else {
+        // A restart takes the camera away for a moment: the page says so,
+        // not that the phone has no Looks.
+        if app.camera_restarting() {
+            return empty_state(glyph::PICTURE, tr("restart.running_title", &[]))
+                .body(tr("restart.running_body", &[]))
+                .into_element();
+        }
         // + imports a LUT: the page offers the camera only.
         return empty_state(glyph::PICTURE, tr("phone.looks_empty_title", &[]))
             .body(tr("phone.looks_empty_body", &[]))

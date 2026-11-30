@@ -319,6 +319,12 @@ looks.title:
   zh-Hant: "底片風格"
   ja: "フィルムルック"
   ko: "필름 룩"
+looks.apply_done:
+  en: "Applied"
+  zh-Hans: "已应用"
+  zh-Hant: "已套用"
+  ja: "適用済み"
+  ko: "적용됨"
 looks.apply:
   en: "Apply to Camera"
   zh-Hans: "应用到相机"
@@ -493,12 +499,6 @@ looks.connect:
   zh-Hant: "連接相機"
   ja: "カメラに接続"
   ko: "카메라 연결"
-looks.pending_title:
-  en: An update is waiting on the camera
-  zh-Hans: 相机上有等待中的更新
-  zh-Hant: "相機上有等待中的更新"
-  ja: "カメラにアップデートが待機中です"
-  ko: "카메라에 대기 중인 업데이트가 있음"
 looks.after_restart:
   en: "After Restart"
   zh-Hans: "重启后生效"
@@ -943,42 +943,6 @@ looks.save:
   zh-Hant: "儲存"
   ja: "保存"
   ko: "저장"
-looks.import_title:
-  en: Import a Film Look
-  zh-Hans: 导入胶片风格
-  zh-Hant: "匯入底片風格"
-  ja: "フィルムルックを読み込む"
-  ko: "필름 룩 가져오기"
-looks.import_body:
-  en: "Make a Film Look from a file on your phone."
-  zh-Hans: "用手机上的文件制作胶片风格。"
-  zh-Hant: "用手機上的檔案製作底片風格。"
-  ja: "スマートフォンのファイルからフィルムルックを作成します。"
-  ko: "휴대폰의 파일로 필름 룩을 만듭니다."
-looks.import_lut:
-  en: LUT File
-  zh-Hans: LUT 文件
-  zh-Hant: "LUT 檔案"
-  ja: "LUT ファイル"
-  ko: "LUT 파일"
-looks.import_lut_ext:
-  en: ".cube or LUT image"
-  zh-Hans: ".cube 或 LUT 图片"
-  zh-Hant: ".cube 或 LUT 圖片"
-  ja: ".cube または LUT 画像"
-  ko: ".cube 또는 LUT 이미지"
-looks.import_preset:
-  en: Lightroom Preset
-  zh-Hans: Lightroom 预设
-  zh-Hant: "Lightroom 預設集"
-  ja: "Lightroom プリセット"
-  ko: "Lightroom 프리셋"
-looks.import_preset_ext:
-  en: ".xmp"
-  zh-Hans: ".xmp"
-  zh-Hant: ".xmp"
-  ja: ".xmp"
-  ko: ".xmp"
 looks.new_title:
   en: "Import LUT"
   zh-Hans: "导入 LUT"
@@ -1244,17 +1208,17 @@ looks.card_section:
   ja: "カードのみ"
   ko: "카드에만 있음"
 looks.camera_count:
-  en: "%{count}/%{max} on Camera"
-  zh-Hans: "相机上 %{count} / %{max}"
-  zh-Hant: "相機上 %{count} / %{max}"
-  ja: "カメラ上 %{count} / %{max}"
-  ko: "카메라 %{count} / %{max}"
+  en: "%{count}/%{max}"
+  zh-Hans: "%{count} / %{max}"
+  zh-Hant: "%{count} / %{max}"
+  ja: "%{count} / %{max}"
+  ko: "%{count} / %{max}"
 looks.camera_count_full:
-  en: "%{count}/%{max} on Camera · Full"
-  zh-Hans: "相机上 %{count} / %{max} · 已满"
-  zh-Hant: "相機上 %{count} / %{max} · 已滿"
-  ja: "カメラ上 %{count} / %{max} · いっぱい"
-  ko: "카메라 %{count} / %{max} · 가득 참"
+  en: "%{count}/%{max} · Full"
+  zh-Hans: "%{count} / %{max} · 已满"
+  zh-Hant: "%{count} / %{max} · 已滿"
+  ja: "%{count} / %{max} · いっぱい"
+  ko: "%{count} / %{max} · 가득 참"
 looks.camera_full_title:
   en: "The Camera Is Full"
   zh-Hans: "相机上的胶片风格已满"
@@ -1447,6 +1411,12 @@ looks.import_again:
   zh-Hant: "再匯入一個"
   ja: "もう 1 つ読み込む"
   ko: "하나 더 가져오기"
+looks.try_input:
+  en: "Try Another LUT Input"
+  zh-Hans: "换个 LUT 输入再试"
+  zh-Hant: "換個 LUT 輸入再試"
+  ja: "別の LUT 入力で試す"
+  ko: "다른 LUT 입력으로 다시 시도"
 looks.lut_section:
   en: "LUT"
   zh-Hans: "LUT"
@@ -1803,12 +1773,6 @@ cam.nearby:
   zh-Hant: "已開機 · 在附近"
   ja: "電源オン · 近くにあります"
   ko: "켜짐 · 근처에 있음"
-cam.lost_title:
-  en: "Lost Connection"
-  zh-Hans: "连接已断开"
-  zh-Hant: "連線已中斷"
-  ja: "接続が切れました"
-  ko: "연결이 끊김"
 cam.current_none:
   en: "No recipe or Film Look in use"
   zh-Hans: "未使用配方或胶片风格"
@@ -1816,11 +1780,11 @@ cam.current_none:
   ja: "レシピもフィルムルックも未使用"
   ko: "사용 중인 레시피나 필름 룩 없음"
 cam.modules_none_used:
-  en: "%{count} on, all Off"
-  zh-Hans: "%{count} 个已开启，均为关闭"
-  zh-Hant: "%{count} 個已開啟，均為關閉"
-  ja: "%{count} 個オン、すべてオフ"
-  ko: "%{count}개 켜짐, 모두 꺼짐"
+  en: "%{count} on"
+  zh-Hans: "%{count} 个已开启"
+  zh-Hant: "%{count} 個已開啟"
+  ja: "%{count} 個オン"
+  ko: "%{count}개 켜짐"
 cam.current_look:
   en: Current Film Look
   zh-Hans: 当前胶片风格
@@ -1833,6 +1797,12 @@ cam.current_recipe:
   zh-Hant: "目前配方"
   ja: "現在のレシピ"
   ko: "현재 레시피"
+cam.changed_recipe:
+  en: "Current Recipe · Changed"
+  zh-Hans: "当前配方 · 已修改"
+  zh-Hant: "目前配方 · 已修改"
+  ja: "現在のレシピ · 変更あり"
+  ko: "현재 레시피 · 변경됨"
 cam.remove:
   en: "Remove Camera"
   zh-Hans: "移除相机"
@@ -2105,11 +2075,11 @@ update.keep_on:
   ja: "カメラの電源を入れたまま、アプリから離れないでください。"
   ko: "카메라를 켜 두고 앱을 벗어나지 마세요."
 update.download_body:
-  en: "On the camera’s Wi‑Fi, the phone downloads updates over cellular data. Check it and try again."
-  zh-Hans: "连接相机 Wi‑Fi 时，需要用蜂窝数据下载更新。请检查后重试。"
-  zh-Hant: "連線相機 Wi‑Fi 時，需要用行動數據下載更新。請檢查後重試。"
-  ja: "カメラの Wi‑Fi に接続中は、モバイルデータ通信でアップデートをダウンロードします。確認してもう一度お試しください。"
-  ko: "카메라 Wi‑Fi에 연결된 동안에는 모바일 데이터로 업데이트를 다운로드합니다. 확인한 후 다시 시도하세요."
+  en: "On the camera’s Wi‑Fi, the phone downloads updates over cellular data."
+  zh-Hans: "连接相机 Wi‑Fi 时，需要用蜂窝数据下载更新。"
+  zh-Hant: "連線相機 Wi‑Fi 時，需要用行動數據下載更新。"
+  ja: "カメラの Wi‑Fi に接続中は、モバイルデータ通信でアップデートをダウンロードします。"
+  ko: "카메라 Wi‑Fi에 연결된 동안에는 모바일 데이터로 업데이트를 다운로드합니다."
 update.cancel:
   en: "Cancel Update"
   zh-Hans: "取消更新"
@@ -2218,6 +2188,12 @@ restart.manual_body:
   zh-Hant: "請將相機關機再開機，然後點一下「重新連線」。"
   ja: "カメラの電源を入れ直してから、「再接続」をタップしてください。"
   ko: "카메라를 껐다 켠 후 「다시 연결」을 탭하세요."
+restart.manual_connect_body:
+  en: "Turn the camera off and on, then tap %{connect}."
+  zh-Hans: "请把相机关机再开机，然后点「%{connect}」。"
+  zh-Hant: "請將相機關機再開機，然後點一下「%{connect}」。"
+  ja: "カメラの電源を入れ直してから、「%{connect}」をタップしてください。"
+  ko: "카메라를 껐다 켠 후 「%{connect}」을(를) 탭하세요."
 restart.auto_body:
   en: "The app turns the camera off and on, then checks the version."
   zh-Hans: "App 会先关闭相机再打开，然后检查版本。"
@@ -2470,12 +2446,6 @@ software.whats_new_here:
   zh-Hant: "此版本的新功能"
   ja: "このバージョンの新機能"
   ko: "이 버전의 새로운 기능"
-software.confirm_note:
-  en: "You confirm the update on the camera, then restart it once."
-  zh-Hans: "更新需要在相机上确认，并重启一次相机。"
-  zh-Hant: "更新需要在相機上確認，並重新啟動一次相機。"
-  ja: "アップデートはカメラで確認し、カメラを一度再起動します。"
-  ko: "업데이트는 카메라에서 확인한 뒤 카메라를 한 번 재시작합니다."
 error.module_title:
   en: "Update with the Memory Card"
   zh-Hans: "需要用存储卡更新"
@@ -2599,7 +2569,7 @@ recipes.add_title:
   ja: "おすすめレシピを追加"
   ko: "추천 레시피 추가"
 recipes.read_failed:
-  en: "Can’t read the recipes."
+  en: "Couldn’t read the recipes."
   zh-Hans: "无法读取配方。"
   zh-Hant: "無法讀取配方。"
   ja: "レシピを読み取れません。"
@@ -3621,7 +3591,7 @@ modules.no_camera_body:
   ja: "カメラを接続すると、モジュールを調整できます。"
   ko: "카메라를 연결하면 모듈을 조정할 수 있습니다."
 modules.read_failed:
-  en: "Can’t read the modules."
+  en: "Couldn’t read the modules."
   zh-Hans: "无法读取模块。"
   zh-Hant: "無法讀取模組。"
   ja: "モジュールを読み込めません。"
@@ -3656,24 +3626,18 @@ modules.empty_body:
   zh-Hant: "相機沒有列出模組。"
   ja: "カメラにモジュールがありません。"
   ko: "카메라에 모듈이 없습니다."
-modules.list_note:
-  en: "A switch applies at once."
-  zh-Hans: "开关立即生效。"
-  zh-Hant: "開關立即生效。"
-  ja: "スイッチはすぐに反映されます。"
-  ko: "스위치는 바로 적용됩니다."
 modules.edit_note:
-  en: "Drag to change the ADJ order. Top-row and hidden modules stay."
-  zh-Hans: "拖动调整 ADJ 中的顺序。顶栏和隐藏的模块不动。"
-  zh-Hant: "拖曳調整 ADJ 中的順序。頂欄和隱藏的模組不動。"
-  ja: "ドラッグで ADJ の順番を変更します。上段と非表示のモジュールは移動しません。"
-  ko: "드래그하여 ADJ 순서를 변경합니다. 상단과 숨긴 모듈은 그대로 유지됩니다."
+  en: "Drag to change the order in ADJ > GRK. Modules in ADJ and hidden ones stay."
+  zh-Hans: "拖动调整 ADJ > GRK 中的顺序。ADJ 和隐藏的模块不动。"
+  zh-Hant: "拖曳調整 ADJ > GRK 中的順序。ADJ 和隱藏的模組不動。"
+  ja: "ドラッグで ADJ > GRK の順番を変更します。ADJ と非表示のモジュールは移動しません。"
+  ko: "드래그하여 ADJ > GRK 순서를 변경합니다. ADJ와 숨긴 모듈은 그대로 유지됩니다."
 modules.place_toolbar:
-  en: "Top Row"
-  zh-Hans: "顶栏"
-  zh-Hant: "頂欄"
-  ja: "上段"
-  ko: "상단"
+  en: "ADJ"
+  zh-Hans: "ADJ"
+  zh-Hant: "ADJ"
+  ja: "ADJ"
+  ko: "ADJ"
 modules.place_hidden:
   en: "Hidden"
   zh-Hans: "已隐藏"
@@ -3681,11 +3645,11 @@ modules.place_hidden:
   ja: "非表示"
   ko: "숨김"
 modules.not_used:
-  en: "Off"
-  zh-Hans: "关闭"
-  zh-Hant: "關閉"
-  ja: "オフ"
-  ko: "꺼짐"
+  en: "Not Used"
+  zh-Hans: "未使用"
+  zh-Hant: "未使用"
+  ja: "未使用"
+  ko: "사용 안 함"
 modules.failed:
   en: "Failed to load"
   zh-Hans: "加载失败"
@@ -3890,12 +3854,6 @@ modules.enabled:
   zh-Hant: "啟用"
   ja: "有効"
   ko: "사용"
-modules.enabled_note:
-  en: "Turning it off keeps these settings."
-  zh-Hans: "关闭后保留下面的设置。"
-  zh-Hant: "關閉後保留下面的設定。"
-  ja: "オフにしても設定は保持されます。"
-  ko: "꺼도 설정은 유지됩니다."
 modules.settings:
   en: "Settings"
   zh-Hans: "设置"
@@ -3950,18 +3908,6 @@ modules.not_shown:
   zh-Hant: "不顯示"
   ja: "非表示"
   ko: "표시 안 함"
-modules.shown_note:
-  en: "Keep at least one."
-  zh-Hans: "至少保留一个选项。"
-  zh-Hant: "至少保留一個選項。"
-  ja: "少なくとも 1 つ残してください。"
-  ko: "하나 이상 남겨 두세요."
-modules.shown_note_ordered:
-  en: "Drag to reorder. Keep at least one."
-  zh-Hans: "拖动调整顺序，至少保留一个选项。"
-  zh-Hant: "拖動調整順序，至少保留一個選項。"
-  ja: "ドラッグで並べ替えます。少なくとも 1 つ残してください。"
-  ko: "드래그하여 순서를 바꿉니다. 하나 이상 남겨 두세요."
 modules.hide_named:
   en: "Hide %{name}"
   zh-Hans: "隐藏 %{name}"
@@ -3974,12 +3920,6 @@ modules.show_named:
   zh-Hant: "顯示 %{name}"
   ja: "%{name} を表示"
   ko: "%{name} 표시"
-modules.order_saving:
-  en: "Saving the order…"
-  zh-Hans: "正在保存顺序…"
-  zh-Hant: "正在儲存順序…"
-  ja: "順序を保存しています…"
-  ko: "순서를 저장하는 중…"
 modules.title:
   en: "Modules"
   zh-Hans: "模块"
@@ -4240,23 +4180,35 @@ grkit.save_failed:
   ja: "設定を変更できませんでした"
   ko: "설정을 변경할 수 없습니다"
 modules.group_toolbar:
-  en: "Top Row · %{count}/%{max}"
-  zh-Hans: "顶栏 · %{count}/%{max}"
-  zh-Hant: "頂欄 · %{count}/%{max}"
-  ja: "上段 · %{count}/%{max}"
-  ko: "상단 · %{count}/%{max}"
+  en: "ADJ · %{count}/%{max}"
+  zh-Hans: "ADJ · %{count}/%{max}"
+  zh-Hant: "ADJ · %{count}/%{max}"
+  ja: "ADJ · %{count}/%{max}"
+  ko: "ADJ · %{count}/%{max}"
 modules.group_root:
-  en: "GRK Tab"
-  zh-Hans: "GRK 页"
-  zh-Hant: "GRK 頁"
-  ja: "GRK タブ"
-  ko: "GRK 탭"
+  en: "ADJ > GRK"
+  zh-Hans: "ADJ > GRK"
+  zh-Hant: "ADJ > GRK"
+  ja: "ADJ > GRK"
+  ko: "ADJ > GRK"
 modules.layout_note:
-  en: "Checked modules show in ADJ. Tap a module to move it between the top row and the GRK tab."
-  zh-Hans: "勾选的模块显示在 ADJ。点一行可在顶栏和 GRK 页之间移动。"
-  zh-Hant: "勾選的模組顯示在 ADJ。點一列可在頂欄和 GRK 頁之間移動。"
-  ja: "チェックしたモジュールが ADJ に表示されます。行をタップすると上段と GRK タブの間で移動できます。"
-  ko: "체크한 모듈이 ADJ에 표시됩니다. 행을 탭하면 상단과 GRK 탭 사이에서 이동합니다."
+  en: "Uncheck a module to hide it. Tap one to move it between ADJ and ADJ > GRK."
+  zh-Hans: "取消勾选可隐藏模块。点一行可在 ADJ 和 ADJ > GRK 之间移动。"
+  zh-Hant: "取消勾選可隱藏模組。點一列可在 ADJ 和 ADJ > GRK 之間移動。"
+  ja: "チェックを外すと非表示になります。行をタップすると ADJ と ADJ > GRK の間で移動できます。"
+  ko: "체크를 해제하면 숨겨집니다. 행을 탭하면 ADJ와 ADJ > GRK 사이에서 이동합니다."
+recipes.changed_name:
+  en: "%{name} · Changed"
+  zh-Hans: "%{name} · 已修改"
+  zh-Hant: "%{name} · 已修改"
+  ja: "%{name} · 変更あり"
+  ko: "%{name} · 변경됨"
+modules.toolbar_empty:
+  en: "Add from below"
+  zh-Hans: "从下方添加"
+  zh-Hant: "從下方加入"
+  ja: "下から追加"
+  ko: "아래에서 추가"
 modules.group_hidden:
   en: "Hidden"
   zh-Hans: "隐藏"
@@ -4264,29 +4216,23 @@ modules.group_hidden:
   ja: "非表示"
   ko: "숨김"
 modules.move_toolbar:
-  en: "Move to Top Row"
-  zh-Hans: "移到顶栏"
-  zh-Hant: "移到頂欄"
-  ja: "上段へ移動"
-  ko: "상단으로 이동"
+  en: "Move to ADJ"
+  zh-Hans: "移到 ADJ"
+  zh-Hant: "移到 ADJ"
+  ja: "ADJ へ移動"
+  ko: "ADJ로 이동"
 modules.move_root:
-  en: "Move to GRK Tab"
-  zh-Hans: "移到 GRK"
-  zh-Hant: "移到 GRK"
-  ja: "GRK へ移動"
-  ko: "GRK로 이동"
+  en: "Move to ADJ > GRK"
+  zh-Hans: "移到 ADJ > GRK"
+  zh-Hant: "移到 ADJ > GRK"
+  ja: "ADJ > GRK へ移動"
+  ko: "ADJ > GRK로 이동"
 modules.move_hidden:
   en: "Hide"
   zh-Hans: "隐藏"
   zh-Hant: "隱藏"
   ja: "非表示にする"
   ko: "숨기기"
-modules.failed_note:
-  en: "A module that failed to load does not run. GRKIT/⁠REPORT.TXT on the card gives the reason."
-  zh-Hans: "加载失败的模块不会运行。原因见存储卡上的 GRKIT/⁠REPORT.TXT。"
-  zh-Hant: "載入失敗的模組不會執行。原因見記憶卡上的 GRKIT/⁠REPORT.TXT。"
-  ja: "読み込みに失敗したモジュールは動作しません。理由はカードの GRKIT/⁠REPORT.TXT にあります。"
-  ko: "불러오지 못한 모듈은 작동하지 않습니다. 이유는 카드의 GRKIT/⁠REPORT.TXT에 있습니다."
 grkit.change_photo:
   en: "Change Photo"
   zh-Hans: "更换照片"
@@ -4299,12 +4245,6 @@ grkit.choose_photo:
   zh-Hant: "選擇照片"
   ja: "写真を選ぶ"
   ko: "사진 선택"
-grkit.restore_picture:
-  en: "Use the Camera’s Picture"
-  zh-Hans: "恢复相机自带画面"
-  zh-Hant: "恢復相機內建畫面"
-  ja: "カメラの画像に戻す"
-  ko: "카메라 기본 이미지로 복원"
 grkit.crop:
   en: "Crop"
   zh-Hans: "裁剪"

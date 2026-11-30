@@ -9,7 +9,7 @@ use grkit_core::cover::{Cover, Scheme, Variant};
 use crate::domain::{LookFilter, PendingChange};
 use crate::store::Route;
 use crate::store::native_looks::{Firmware, OfferedLook};
-use crate::store::{AppState, CatalogItem, LookAction, Sheet};
+use crate::store::{AppState, CatalogItem, LookAction};
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::{
@@ -432,7 +432,7 @@ fn import_row(app: AppState, full: bool) -> impl IntoElement {
                     crate::domain::LookError::CardFull,
                 ))
             } else {
-                app.set_sheet(Some(Sheet::ImportLook))
+                app.begin_import()
             }
         })
     } else {

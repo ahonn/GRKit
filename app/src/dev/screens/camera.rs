@@ -112,19 +112,6 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.set_sheet(None);
         },
     },
-    // A9 — the connection was lost.
-    DemoScreen {
-        id: "A9",
-        key_text: "Lost Connection",
-        alert: false,
-        seed: |seed| {
-            let app = seed.app;
-            seed.saved();
-            app.notify(crate::store::Notice::LinkLost);
-            app.set_tab(Tab::Camera);
-            app.set_sheet(None);
-        },
-    },
     // A10 — Add Camera found one camera.
     DemoScreen {
         id: "A10",
@@ -188,6 +175,23 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             seed.connected_up_to_date();
             app.set_tab(Tab::Camera);
             app.set_sheet(None);
+            app.refresh_modules();
+        },
+    },
+    // A15 — the settings of the recipe in use changed on the camera.
+    DemoScreen {
+        id: "A15",
+        key_text: "Current Recipe · Changed",
+        alert: false,
+        seed: |seed| {
+            let (app, demo) = (seed.app, seed.demo);
+            demo.edit_recipes(|f| f.recipes.iter_mut().for_each(|r| r.current = false));
+            seed.connected_up_to_date();
+            app.seed_changed_recipe(1);
+            app.set_tab(Tab::Camera);
+            app.set_sheet(None);
+            app.refresh_looks();
+            app.refresh_recipes();
             app.refresh_modules();
         },
     },

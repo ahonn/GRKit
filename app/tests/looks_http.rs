@@ -579,8 +579,9 @@ fn software_update_closes_when_the_link_goes_down() {
         .unwrap();
     app.on_dialog(|_| DialogAnswer::Press("Restart".into()));
     app.press("role:button[Restart Camera]").unwrap();
-    // The restart keeps the tab it started on.
-    app.wait_for_within("No Local Film Looks", WAIT).unwrap();
+    // The restart keeps the tab it started on, which says the camera
+    // restarts.
+    app.wait_for_within("Restarting the Camera", WAIT).unwrap();
     // Without a camera the camera tab is Connect.
     app.press("role:button[Connect]").unwrap();
     app.wait_for_within("Add Camera", WAIT).unwrap();
