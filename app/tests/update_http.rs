@@ -119,6 +119,7 @@ fn summary(id: &str, status: &str, phase: &str) -> serde_json::Value {
         "progress": null,
         "cancellable": status == "running",
         "requiredAction": if phase == "awaitingConfirmation" { json!("confirmOnCamera") } else { json!(null) },
+        "packageSha256": "0".repeat(64),
         "result": null,
         "error": null
     })

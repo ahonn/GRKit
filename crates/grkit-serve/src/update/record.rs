@@ -94,6 +94,11 @@ pub struct SoftwareRequest {
     pub cancellable: bool,
     pub expected: SoftwareIdentity,
     pub before: SoftwareIdentity,
+    /// The SHA-256 of the package that the request staged: a phone whose
+    /// answer did not arrive knows its own request by it. Empty in a record
+    /// written before the service kept it.
+    #[serde(default)]
+    pub package_sha256: String,
     /// The code of a failed request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
@@ -106,6 +111,7 @@ impl SoftwareRequest {
             && valid_context_id(&self.card_id)
             && self.expected.valid()
             && self.before.valid()
+            && (self.package_sha256.is_empty() || valid_hash(&self.package_sha256))
             && self.error.is_some() == (self.status == SoftwareStatus::Failed)
             && self.error.as_deref().is_none_or(valid_context_id)
             && match self.status {

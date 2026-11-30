@@ -173,6 +173,7 @@ fn stage_inner(
             live.iter()
                 .chain(live_startup.as_ref().map(|bytes| (&startup_path, bytes))),
         ),
+        package_sha256: grkit_core::packaging::sha256(zip),
         error: None,
     });
     let record = Record {

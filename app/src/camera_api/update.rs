@@ -69,8 +69,10 @@ pub async fn boot_id() -> Result<String, UpdateError> {
 
 /// Stage an update with the package `body`. The camera checks and writes the
 /// whole package before it answers. When the answer does not arrive, or a
-/// request already waits, the resource tells whether an update waits now.
+/// request already waits, the resource tells whether this package waits now:
+/// a request of another phone or the website is not this one.
 pub async fn stage(body: Vec<u8>, boot_id: &str) -> Result<(), UpdateError> {
+    let package_sha256 = grkit_core::packaging::sha256(&body);
     let headers = vec![("Content-Type", "application/zip".to_owned())];
     let error = match STAGE
         .send("PUT", routes::UPDATE, body, headers, Some(boot_id))
@@ -85,7 +87,10 @@ pub async fn stage(body: Vec<u8>, boot_id: &str) -> Result<(), UpdateError> {
         return Err(error);
     }
     let waiting = snapshot().await.ok().and_then(|s| s.request);
-    if waiting.as_ref().is_some_and(waits) {
+    if waiting
+        .as_ref()
+        .is_some_and(|request| waits(request) && request.package_sha256 == package_sha256)
+    {
         Ok(())
     } else {
         Err(error)

@@ -82,6 +82,7 @@ fn request_survives_restart_and_success_requires_installed_hashes() {
     assert_eq!(request.phase, SoftwarePhase::AwaitingConfirmation);
     assert!(request.cancellable);
     assert_ne!(request.expected, request.before);
+    assert_eq!(request.package_sha256, grkit_core::packaging::sha256(&next));
     assert_eq!(
         test_card(dir.path())
             .software_request()

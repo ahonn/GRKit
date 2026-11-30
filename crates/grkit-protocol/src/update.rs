@@ -66,6 +66,8 @@ pub struct SoftwareRequestSummary {
     /// What the person does next on the camera.
     #[serde(default)]
     pub required_action: Option<RequiredAction>,
+    /// The SHA-256 of the package that the request staged.
+    pub package_sha256: String,
     /// The content identity that a request installed.
     #[serde(default)]
     pub result: Option<RequestResult>,

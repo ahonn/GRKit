@@ -537,6 +537,7 @@ fn software_summary(request: &SoftwareRequest) -> SoftwareRequestSummary {
             SoftwarePhase::AwaitingRestart => Some(RequiredAction::RestartCamera),
             _ => None,
         },
+        package_sha256: request.package_sha256.clone(),
         result: (request.status == SoftwareStatus::Succeeded).then(|| RequestResult {
             identity: request.expected.digest.clone(),
         }),
