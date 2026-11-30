@@ -96,6 +96,21 @@ async function pageElement(language: Language, page: Page): Promise<ReactElement
   }
 }
 
+// A release replaces the chunks, so a page that the browser opened before it cannot load the old
+// chunk of a page. The page then loads once more, with the new chunks; a reload that fails again
+// leaves the page as it is.
+const RELOADED_KEY = 'grkit.chunkReload';
+addEventListener('vite:preloadError', (event) => {
+  try {
+    if (sessionStorage.getItem(RELOADED_KEY) === location.pathname) return;
+    sessionStorage.setItem(RELOADED_KEY, location.pathname);
+  } catch {
+    return;
+  }
+  event.preventDefault();
+  location.reload();
+});
+
 if (target !== null) {
   location.replace(`${target}${location.search}${location.hash}`);
 } else {
