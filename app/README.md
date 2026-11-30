@@ -1,8 +1,9 @@
 # GRKit app
 
-Phone app for connecting to a RICOH GR camera and managing GRKit. The iOS link
-discovers cameras over BLE, joins Wi-Fi, and reads GRKit status. Updates use
-official signed packages. See
+Phone app for iOS and Android that connects to a RICOH GR camera and manages
+GRKit on it: updates, Film Looks, recipes, modules and GRKit settings. The app
+finds the camera over BLE, joins its Wi-Fi, and talks to the GRKit service on
+the camera. Updates use official signed packages. See
 [camera connection](docs/connection.md) and [updates](docs/updates.md) for protocol,
 cancellation, recovery, and hardware verification.
 
@@ -32,6 +33,9 @@ cargo run --release --features demo -- --demo
 # iOS simulator
 GRKIT_DEMO=1 nsh run --target ios
 nsh package --target ios-simulator
+
+# Android APK (needs JAVA_HOME with JDK 17+ and the Android SDK)
+python3 android/build.py --install
 ```
 
 ### Demo failures
@@ -116,7 +120,8 @@ the app.
 - `src/store/` — tabs, sheets, the camera session (`session`) and the update flow
 - `src/dev/` — demo mode (debug builds and `--features demo`): `FakeCamera`, demo screens
 - `src/shell/` — tab bar and nav stacks
-- `src/pages/` — Camera, Settings, Software Update, update sheets
+- `src/pages/` — the Camera, Looks, Recipes and Settings tabs, Modules, Software Update, share links, sheets
 - `src/ui/` — shared chrome
+- `src/platform/` — Bluetooth, Wi-Fi and system bridges: iOS (objc2), Android (JNI to `android/src/`), desktop stubs
 - `locales/app.yml` — all UI text in the five languages; `android.<key>` replaces `<key>` on Android
 - `assets/` — camera line art, confirm screenshots, GR Snap icon

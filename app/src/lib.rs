@@ -1,10 +1,12 @@
-//! GRKit phone app: update GRKit on a RICOH GR camera over Wi-Fi.
+//! GRKit phone app for iOS and Android: connect to a RICOH GR camera and
+//! manage GRKit on it (updates, Film Looks, recipes, modules and settings).
 //!
 //! Layers, top down:
 //! - `dev`: demo mode and development hooks (`cfg(demo)`: debug builds and
 //!   the `demo` feature)
 //! - `shell`: tab bar and navigation stacks
-//! - `pages`: Camera, Settings, Software Update, sheets, alerts
+//! - `pages`: the Camera, Looks, Recipes and Settings tabs, Modules,
+//!   Software Update, share links, sheets, alerts
 //! - `ui`: shared phone chrome
 //! - `store`: app state
 //! - `camera_api`: the camera service, the release site and the phone's
