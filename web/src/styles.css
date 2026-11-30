@@ -405,14 +405,19 @@ label.download[aria-disabled='true'] {
 
 /* The name links to the home page of the language. */
 .masthead-name {
+  display: block;
   margin: 0;
-  color: inherit;
-  text-decoration: none;
-  font-family: 'IBM Plex Sans Condensed', sans-serif;
-  font-weight: 700;
-  font-size: 36px;
-  line-height: 1;
-  letter-spacing: -0.01em;
+}
+
+/* GRKit over the red underline; at 36 px tall its capitals are about as tall as the old name's. */
+.masthead-name img {
+  display: block;
+  height: 36px;
+  width: auto;
+}
+
+.masthead-name:hover img {
+  opacity: 0.8;
 }
 
 .masthead-nav {
@@ -431,28 +436,6 @@ label.download[aria-disabled='true'] {
 .masthead-nav a[aria-current='page'] {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-
-/* The dot of the i in Ricoh red. The text keeps its glyph: a gradient fills it, red down to the
-   gap between the dot and the stem. In IBM Plex Sans Condensed Bold, the gap spans 33% to 38%
-   of the content box at each font size. */
-/* The wordmark: GR, then Kit in a red box as tall as about one em, as
-   resources/brand/logo/wordmark.svg draws it. */
-.masthead-name .kit {
-  display: inline-block;
-  margin-left: 0.11em;
-  padding: 0 0.12em;
-  background: var(--accent);
-  color: var(--paper);
-}
-
-/* On hover the box darkens and GR keeps its color, so GR does not merge into the red box. */
-.masthead-name:hover {
-  color: var(--ink);
-}
-
-.masthead-name:hover .kit {
-  background: var(--warning);
 }
 
 .landing-copy .lead {
@@ -476,8 +459,8 @@ label.download[aria-disabled='true'] {
 }
 
 @media (max-width: 560px) {
-  .masthead-name {
-    font-size: 30px;
+  .masthead-name img {
+    height: 30px;
   }
 }
 

@@ -34,9 +34,9 @@ export function Masthead({ strings: t, language, page, onLanguage, search }: Mas
       <div className="masthead-top">
         <div className="masthead-title">
           {/* The name is not the heading of the page: each page has its own h1. */}
-          {/* The label keeps the name one word: the box would otherwise read as "GR Kit". */}
-          <a href={LANGUAGE_PATHS[language]} className="masthead-name" aria-label="GRKit">
-            GR<span className="kit">Kit</span>
+          {/* The wordmark that resources/brand/build.py writes, so the page needs no Roboto font. */}
+          <a href={LANGUAGE_PATHS[language]} className="masthead-name">
+            <img src="/wordmark.svg" alt="GRKit" />
           </a>
           <a className="masthead-version" href={RELEASE_URL}>
             v{__GRKIT_VERSION__}

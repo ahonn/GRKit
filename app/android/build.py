@@ -147,11 +147,14 @@ class DevActivity {
         run(build_tools / "aapt2", "compile", "--dir", ANDROID / "res", "-o", resources)
         # The launcher icon: the adaptive layers that resources/brand/build.py
         # draws (432 px: 108 dp at xxxhdpi), so the app keeps no copy of them.
+        # The light layers are the default; the dark ones are the night resources.
         icon_res = work / "icon-res"
-        (icon_res / "mipmap-xxxhdpi").mkdir(parents=True)
-        (icon_res / "mipmap-anydpi").mkdir()
-        for layer in ("foreground", "background", "monochrome"):
-            shutil.copyfile(BRAND / f"{layer}.png", icon_res / "mipmap-xxxhdpi" / f"ic_launcher_{layer}.png")
+        for folder in ("mipmap-xxxhdpi", "mipmap-night-xxxhdpi", "mipmap-anydpi"):
+            (icon_res / folder).mkdir(parents=True)
+        for appearance, folder in (("light", "mipmap-xxxhdpi"), ("dark", "mipmap-night-xxxhdpi")):
+            for layer in ("foreground", "background"):
+                shutil.copyfile(BRAND / appearance / f"{layer}.png", icon_res / folder / f"ic_launcher_{layer}.png")
+        shutil.copyfile(BRAND / "monochrome.png", icon_res / "mipmap-xxxhdpi" / "ic_launcher_monochrome.png")
         (icon_res / "mipmap-anydpi" / "ic_launcher.xml").write_text(
             '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
             ' <background android:drawable="@mipmap/ic_launcher_background"/>\n'
