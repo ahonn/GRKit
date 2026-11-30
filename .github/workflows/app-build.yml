@@ -6,8 +6,10 @@ run-name: App Build (${{ inputs.platform }})
 #
 # - iOS: Xcode Cloud archives main and uploads the build. This workflow starts
 #   that build, waits for it, and sends it to the external TestFlight group.
-# - Android: this workflow builds an APK signed with the upload key and keeps
-#   it as a workflow artifact.
+# - Android: this workflow builds an APK signed with the upload key, keeps it
+#   as a workflow artifact, and puts it on the GitHub release app-v<version>,
+#   where the site links to it. That release is a prerelease, so the camera
+#   release stays the latest release of the repository.
 on:
   workflow_dispatch:
     inputs:
@@ -130,6 +132,9 @@ jobs:
     name: Android APK
     needs: check
     if: inputs.platform != 'ios'
+    # The job writes the app release that the site links to.
+    permissions:
+      contents: write
     # The build that app/android/build.py makes was checked on macOS.
     runs-on: macos-15
     timeout-minutes: 60
@@ -197,3 +202,23 @@ jobs:
           name: android-apk
           path: ${{ env.APK }}
           if-no-files-found: error
+
+      # The site links to GRKit-<version>.apk on this release, so a new build
+      # of the same version replaces the file at the same address.
+      - name: Put the APK on the app release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(jq -er .version nsh.json)
+          tag="app-v$version"
+          file="GRKit-$version.apk"
+          cp "$APK" "$RUNNER_TEMP/$file"
+          (cd "$RUNNER_TEMP" && shasum -a 256 "$file" > "$file.sha256")
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "GRKit app $version" \
+              --notes "The GRKit phone app $version for Android. It needs GRKit 1.7.0 or later on the camera."
+          fi
+          gh release upload "$tag" "$RUNNER_TEMP/$file" "$RUNNER_TEMP/$file.sha256" --clobber
+          echo "Android APK: https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$file" >> "$GITHUB_STEP_SUMMARY"
