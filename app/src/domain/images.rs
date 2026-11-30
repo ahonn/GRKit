@@ -3,28 +3,57 @@
 /// A module's pixel icon (a PNG) as SVG markup of its pixels, one
 /// rectangle per run of a color in a row, so that it stays sharp at any
 /// size: image views smooth a scaled bitmap. Transparent pixels are left
-/// out. `None` for bytes that are not a PNG.
+/// out. The icon is the camera's ADJ tile, a one-pixel frame around a fill
+/// with the glyph on it: the frame and the fill are left out too, and the
+/// view box is the inside of the frame, so that the app's own tile is the
+/// glyph's background. An icon without a frame keeps all its pixels.
+/// `None` for bytes that are not a PNG, and for an icon with nothing left
+/// to draw.
 pub fn pixel_icon_svg(bytes: &[u8]) -> Option<String> {
     use std::fmt::Write as _;
     let (width, height, rgba) = grkit_core::png::decode_rgba8(bytes).ok()?;
-    let mut svg = format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" shape-rendering="crispEdges">"#
-    );
     let pixel = |x: usize, y: usize| {
         let at = (y * width + x) * 4;
         rgba.get(at..at + 4)
             .filter(|p| p[3] != 0)
             .map(|p| [p[0], p[1], p[2], p[3]])
     };
-    for y in 0..height {
-        let mut x = 0;
-        while x < width {
-            let Some(color) = pixel(x, y) else {
+    let (
+        Area {
+            left,
+            top,
+            right,
+            bottom,
+        },
+        fill,
+    ) = match frame(width, height, &pixel) {
+        Some((inside, fill)) => (inside, Some(fill)),
+        None if width > 0 && height > 0 => (
+            Area {
+                left: 0,
+                top: 0,
+                right: width - 1,
+                bottom: height - 1,
+            },
+            None,
+        ),
+        None => return None,
+    };
+    let ink = |x: usize, y: usize| pixel(x, y).filter(|color| Some(*color) != fill);
+    let (view_width, view_height) = (right + 1 - left, bottom + 1 - top);
+    let mut svg = format!(
+        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{left} {top} {view_width} {view_height}" width="{view_width}" height="{view_height}" shape-rendering="crispEdges">"#
+    );
+    let mut drawn = false;
+    for y in top..=bottom {
+        let mut x = left;
+        while x <= right {
+            let Some(color) = ink(x, y) else {
                 x += 1;
                 continue;
             };
             let start = x;
-            while x < width && pixel(x, y) == Some(color) {
+            while x <= right && ink(x, y) == Some(color) {
                 x += 1;
             }
             let [r, g, b, a] = color;
@@ -37,10 +66,85 @@ pub fn pixel_icon_svg(bytes: &[u8]) -> Option<String> {
                 let _ = write!(svg, r#" fill-opacity="{:.3}""#, f32::from(a) / 255.0);
             }
             svg.push_str("/>");
+            drawn = true;
         }
     }
     svg.push_str("</svg>");
-    Some(svg)
+    drawn.then_some(svg)
+}
+
+/// A box of pixels, its edges inclusive.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Area {
+    left: usize,
+    top: usize,
+    right: usize,
+    bottom: usize,
+}
+
+/// The inside of an icon's frame and the color that fills it: the edge of
+/// the icon's opaque pixels is a frame when it is one color all round, and
+/// the most common color inside it is the fill (a glyph may touch any
+/// corner). `None` for an icon without one, as for an outline that holds
+/// nothing.
+fn frame(
+    width: usize,
+    height: usize,
+    pixel: &impl Fn(usize, usize) -> Option<[u8; 4]>,
+) -> Option<(Area, [u8; 4])> {
+    let opaque = (0..height).flat_map(|y| (0..width).map(move |x| (x, y)));
+    let mut bounds: Option<Area> = None;
+    for (x, y) in opaque.filter(|&(x, y)| pixel(x, y).is_some()) {
+        bounds = Some(match bounds {
+            None => Area {
+                left: x,
+                top: y,
+                right: x,
+                bottom: y,
+            },
+            Some(a) => Area {
+                left: a.left.min(x),
+                top: a.top.min(y),
+                right: a.right.max(x),
+                bottom: a.bottom.max(y),
+            },
+        });
+    }
+    let Area {
+        left,
+        top,
+        right,
+        bottom,
+    } = bounds?;
+    if right < left + 2 || bottom < top + 2 {
+        return None;
+    }
+    let color = pixel(left, top)?;
+    let mut edge = (left..=right)
+        .flat_map(|x| [(x, top), (x, bottom)])
+        .chain((top..=bottom).flat_map(|y| [(left, y), (right, y)]));
+    if !edge.all(|(x, y)| pixel(x, y) == Some(color)) {
+        return None;
+    }
+    let inside = Area {
+        left: left + 1,
+        top: top + 1,
+        right: right - 1,
+        bottom: bottom - 1,
+    };
+    let mut counts = std::collections::HashMap::<[u8; 4], usize>::new();
+    for y in inside.top..=inside.bottom {
+        for x in inside.left..=inside.right {
+            if let Some(color) = pixel(x, y) {
+                *counts.entry(color).or_default() += 1;
+            }
+        }
+    }
+    let fill = counts
+        .into_iter()
+        .max_by_key(|&(color, count)| (count, color))?
+        .0;
+    Some((inside, fill))
 }
 
 /// A JPEG as a `data:` URI for an image view. `None` for other bytes.
@@ -76,19 +180,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_module_icon_becomes_one_rectangle_per_run_of_its_pixels() {
+    fn a_module_icon_keeps_its_glyph_inside_its_frame() {
+        // Grain's camera tile: a frame from (1, 2) to (38, 37) around a fill
+        // of #333333.
         let png = include_bytes!("../../../modules/grain/tiles/0-module.png");
-        let (width, height, rgba) = grkit_core::png::decode_rgba8(png).unwrap();
+        let (width, _, rgba) = grkit_core::png::decode_rgba8(png).unwrap();
         let svg = pixel_icon_svg(png).unwrap();
-        assert!(svg.contains(&format!(r#"viewBox="0 0 {width} {height}""#)));
+        assert!(svg.contains(r#"viewBox="2 3 36 34""#));
         assert!(svg.contains(r#"shape-rendering="crispEdges""#));
+        assert!(!svg.contains(r##"fill="#333333""##));
+        // Each pixel of the glyph is drawn once.
         let drawn: usize = svg
             .split(r#" width=""#)
             .skip(2)
             .map(|rest| rest[..rest.find('"').unwrap()].parse::<usize>().unwrap())
             .sum();
-        let opaque = rgba.as_chunks::<4>().0.iter().filter(|p| p[3] != 0).count();
-        assert_eq!(drawn, opaque);
+        let glyph = (3..=36)
+            .flat_map(|y| (2..=37).map(move |x| (y * width + x) * 4))
+            .filter(|&at| rgba[at + 3] != 0 && rgba[at..at + 3] != [0x33, 0x33, 0x33])
+            .count();
+        assert_eq!(drawn, glyph);
         assert_eq!(pixel_icon_svg(b"not a png"), None);
     }
 }

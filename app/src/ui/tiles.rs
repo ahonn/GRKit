@@ -81,6 +81,37 @@ pub enum TileTone {
     Camera,
 }
 
+impl TileTone {
+    fn fill(self) -> AdaptiveColor {
+        match self {
+            TileTone::Tint => token("tint-soft"),
+            // A step lighter in dark mode, so the tile stands off a dark card.
+            TileTone::Camera if dark() => rgb(0x3A3A3C).into(),
+            TileTone::Camera => rgb(0x2C2C2E).into(),
+        }
+    }
+
+    fn ink(self) -> AdaptiveColor {
+        match self {
+            TileTone::Tint => token("tint"),
+            TileTone::Camera => rgb(0xFFFFFF).into(),
+        }
+    }
+}
+
+/// The rounded square, `size` points, of a tile in the colors of `tone`,
+/// its content centered.
+fn tile(size: f32, tone: TileTone) -> View {
+    view()
+        .size(px(size))
+        .flex_shrink(0.0)
+        .rounded(px(size * 0.25))
+        .items_center()
+        .justify_center()
+        .bg(move || tone.fill())
+        .text_color(tone.ink())
+}
+
 /// Stroked glyphs on a 24-unit grid for [`icon_tile`], drawn in the tile's
 /// color.
 pub mod glyph {
@@ -111,44 +142,23 @@ pub fn icon_tile(glyph: &str, size: f32, tone: TileTone) -> AnyElement {
     let markup = format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{glyph}</svg>"#
     );
-    let fill = move || match tone {
-        TileTone::Tint => token("tint-soft"),
-        // A step lighter in dark mode, so the tile stands off a dark card.
-        TileTone::Camera if dark() => rgb(0x3A3A3C).into(),
-        TileTone::Camera => rgb(0x2C2C2E).into(),
-    };
-    let ink: AdaptiveColor = match tone {
-        TileTone::Tint => token("tint"),
-        TileTone::Camera => rgb(0xFFFFFF).into(),
-    };
-    view()
-        .size(px(size))
-        .flex_shrink(0.0)
-        .rounded(px(size * 0.25))
-        .items_center()
-        .justify_center()
-        .bg(fill)
-        .text_color(ink)
+    tile(size, tone)
         .child(svg(ImageSrc::svg_markup(&markup)).size(px(size * 0.56)))
         .into_element()
 }
 
-/// The tile of a module, `size` points square: its pixel icon from the
-/// camera (`domain::images::pixel_icon_svg`), else the initial of its title
-/// on the camera's dark tile.
+/// The tile of a module, `size` points square: the glyph of its pixel icon
+/// from the camera (`domain::images::pixel_icon_svg`), else the initial of
+/// its title, on the dark tile of [`TileTone::Camera`] (Software Update's).
 pub fn module_icon_tile(icon: Option<&str>, initial: &str, size: f32, faded: bool) -> AnyElement {
-    let tile = view()
-        .size(px(size))
-        .flex_shrink(0.0)
-        .rounded(px(size * 0.22))
+    let tile = tile(size, TileTone::Camera)
         .overflow_hidden()
-        .bg(rgb(0x353536))
-        .items_center()
-        .justify_center()
         .opacity(if faded { 0.45 } else { 1.0 });
     match icon {
         Some(markup) => tile
-            .child(image(ImageSrc::svg_markup(markup)).size(px(size)))
+            // The glyph fills about the share of the tile that an
+            // `icon_tile` glyph does.
+            .child(image(ImageSrc::svg_markup(markup)).size(px(size * 0.72)))
             .into_element(),
         // Drawn on a fixed tile, as a cover is.
         None => tile
@@ -157,7 +167,7 @@ pub fn module_icon_tile(icon: Option<&str>, initial: &str, size: f32, faded: boo
                     .allow_font_scaling(false)
                     .text_size(px(size * 0.45))
                     .font_weight(FontWeight::SEMIBOLD)
-                    .text_color(rgb(0xffffff)),
+                    .text_color(TileTone::Camera.ink()),
             )
             .into_element(),
     }
