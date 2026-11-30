@@ -8,7 +8,8 @@ import type { DocBlock, DocsContent, Inline, TroubleNode } from '../docs/types';
 import { loadFonts } from '../fonts';
 import { FRAMING_RATIOS } from '../generated/framing';
 import { applyLanguage, STRINGS, type Language } from '../i18n';
-import { landingImage } from '../landing';
+import { LANDING_SIZES, landingPicture } from '../landing';
+import { Picture } from '../pictures';
 import { pagePath } from '../languagePage';
 import { Footer, Masthead, SUPPORT_FORM } from './SiteChrome';
 
@@ -226,7 +227,7 @@ function FramingPreview({ content }: { content: DocsContent }) {
   return (
     <section aria-label={t.label}>
       <div className="docs-frame">
-        <img src={landingImage('looks/portra-400.jpg')} alt={t.alt} width={1200} height={800} />
+        <Picture picture={landingPicture('looks/portra-400.jpg', 1200)} sizes={LANDING_SIZES} alt={t.alt} width={1200} height={800} />
         <div className="docs-frame-area" style={area} />
         <span className="docs-frame-tag">{ratio.label}</span>
       </div>

@@ -4,6 +4,7 @@ import { effectUrl, loadCatalog, type CatalogEffect, type Cover } from '../catal
 import { loadFonts } from '../fonts';
 import { PRESETS } from '../generated/recipes';
 import { PREVIEW_TARGET } from '../generated/site';
+import { Picture, PRESET_PICTURES } from '../pictures';
 import { applyLanguage, STRINGS, type Language, type Strings } from '../i18n';
 import { effectCode } from '../import/names';
 import { installPath, pagePath, type SharePage as Page } from '../languagePage';
@@ -25,7 +26,7 @@ import {
 import { EffectIcon } from './EffectIcon';
 import { PreviewFrame } from './EffectsSection';
 import { ErrorBoundary } from './ErrorBoundary';
-import { lookName, PRESET_PICTURES, RecipeSettings } from './RecipesSection';
+import { lookName, RecipeSettings } from './RecipesSection';
 import { Footer, Masthead, SUPPORT_FORM } from './SiteChrome';
 
 /** The camera line of a recipe as the camera names it. A recipe applies only on its own line. */
@@ -141,7 +142,7 @@ function RecipeCover({ shared, catalog }: { shared: Extract<Shared, { kind: 'rec
   if (cover) return <EffectIcon effect={{ icon: '', cover }} />;
   const preset = presetOf(PRESETS, shared.recipe);
   const picture = preset ? PRESET_PICTURES[preset.id] : undefined;
-  return picture ? <img className="share-picture" src={picture.recipe} alt="" /> : null;
+  return picture ? <Picture className="share-picture" picture={picture.recipe} sizes="128px" alt="" /> : null;
 }
 
 function SharedRecipe({

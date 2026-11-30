@@ -12,6 +12,7 @@
 // developed from GR III DNGs, or a GR IIIx DNG on GR IIIx firmware 1.70, or recorded from a RAW
 // photo of another camera as the scene of the emulator, without a recipe and with each preset
 // (RECIPE_FILES).
+// Each JPEG gets its AVIF copies (scripts/avif.mjs), so avifenc must be on PATH or in AVIFENC.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -21,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import jpeg from 'jpeg-js';
 import { LANDING_LOOKS } from '../src/landing-data.ts';
 import { applyLinearLut } from '../src/preview/lut.ts';
+import { writeAvif } from './avif.mjs';
 import { linearSample } from './linear-sample.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -86,6 +88,11 @@ function photo(key) {
   return bytes;
 }
 const encode = (width, height, rgba) => jpeg.encode({ data: rgba, width, height }, QUALITY).data;
+/** Writes a picture as a JPEG at `file` and its AVIF copies next to it. */
+function write(file, picture, avif) {
+  writeFileSync(file, encode(picture.width, picture.height, picture.rgba));
+  writeAvif(file, picture, avif);
+}
 mkdirSync(join(OUTPUT, 'looks'), { recursive: true });
 
 // 1. The film looks: the Standard development and each look of the hero.
@@ -101,7 +108,7 @@ for (const { name, image } of LANDING_LOOKS) {
 for (const [, slug, path] of tables) {
   const table = readFileSync(join(effects, path));
   const size = Math.round(Math.cbrt(table.length / 3));
-  writeFileSync(join(OUTPUT, 'looks', `${slug}.jpg`), encode(image.width, image.height, applyLinearLut(image.data, table, size)));
+  write(join(OUTPUT, 'looks', `${slug}.jpg`), { width: image.width, height: image.height, rgba: applyLinearLut(image.data, table, size) });
 }
 console.log(`Looks: ${image.width} x ${image.height}, baseline difference ${meanError.toFixed(2)} of 255.`);
 
@@ -165,7 +172,7 @@ try {
       return { width: picture.width, height: picture.height, data: readFileSync(output) };
     };
   }
-  const save = (name, { width, height, rgba }) => writeFileSync(join(OUTPUT, name), encode(width, height, rgba));
+  const save = (name, picture, avif) => write(join(OUTPUT, name), picture, avif);
 
   // The date of the tram photo (EXIF 2024-05-06 16:30), 'YY M D in each digit look, then the
   // bottom right quarter of the photo at half size.
@@ -193,8 +200,7 @@ try {
     RECIPE_FILES.forEach(([file, left, top]) => {
       const picture = jpeg.decode(readFileSync(join(recipes, file)), { useTArray: true, formatAsRGBA: false, maxMemoryUsageInMB: 1024 });
       if (left + 2160 > picture.width || top + 1620 > picture.height) throw new Error(`${file} is too small for its crop`);
-      const { width, height, rgba } = crop(picture, left, top, 2160, 1620, 3);
-      writeFileSync(join(RECIPES, file), encode(width, height, rgba));
+      write(join(RECIPES, file), crop(picture, left, top, 2160, 1620, 3));
     });
     console.log('Recipe presets: done.');
   }
@@ -205,7 +211,7 @@ try {
     GRAIN_FILES.forEach((file, index) => {
       const picture = jpeg.decode(readFileSync(join(grain, file)), { useTArray: true, formatAsRGBA: false, maxMemoryUsageInMB: 1024 });
       if (picture.width !== 6000 || picture.height !== 4000) throw new Error(`${file} is not a 6000 x 4000 picture`);
-      save(`grain-${index + 1}.jpg`, crop(picture, 1950, 450, 720, 540, 1));
+      save(`grain-${index + 1}.jpg`, crop(picture, 1950, 450, 720, 540, 1), { resize: false, quality: 70 });
     });
     console.log('Grain: done.');
   }

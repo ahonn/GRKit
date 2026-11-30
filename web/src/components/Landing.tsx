@@ -18,12 +18,13 @@ import {
   LANDING_LOOKS,
   LANDING_PHOTOS,
   LANDING_RATIOS,
-  landingImage,
+  LANDING_SIZES,
+  landingPicture,
   shotWidth,
   type LandingGuide,
 } from '../landing';
+import { Picture, PRESET_PICTURES, prefetchPictures } from '../pictures';
 import { EffectIcon } from './EffectIcon';
-import { PRESET_PICTURES } from './RecipesSection';
 import { RichText } from './RichText';
 
 type Photo = keyof typeof LANDING_PHOTOS;
@@ -180,15 +181,25 @@ function Looks({ strings, language }: { strings: Strings; language: Language }) 
   const [look, setLook] = useState<Look>(LANDING_LOOKS[0]);
   const comparison = useReactCompareSlider({ clip: 'itemTwo' });
   return (
-    <div className="landing-looks">
+    <div className="landing-looks" ref={prefetchLooks}>
       <div className="frame">
         <Provider {...comparison}>
           <Root className="image-comparison">
             <Item item="itemOne">
-              <img src={landingImage('looks/standard.jpg')} alt={`${strings.samplePhoto} — ${strings.original}`} />
+              <Picture
+                picture={landingPicture('looks/standard.jpg', 1200)}
+                sizes={LANDING_SIZES}
+                alt={`${strings.samplePhoto} — ${strings.original}`}
+                fetchPriority="high"
+              />
             </Item>
             <Item item="itemTwo" className="comparison-effect">
-              <img src={landingImage(`looks/${look.image}.jpg`)} alt={`${strings.samplePhoto} — ${look.name}`} />
+              <Picture
+                picture={lookPicture(look)}
+                sizes={LANDING_SIZES}
+                alt={`${strings.samplePhoto} — ${look.name}`}
+                fetchPriority="high"
+              />
             </Item>
             <HandleRoot aria-label={strings.compare}>
               <Handle buttonStyle={{ width: 32, height: 32, gap: '0.2rem' }} />
@@ -228,20 +239,23 @@ function Looks({ strings, language }: { strings: Strings; language: Language }) 
           <span aria-hidden="true">{t.moreLooks}</span>
         </a>
       </div>
-      {/* The other looks load while the visitor reads, so a pick shows at once. */}
-      {LANDING_LOOKS.filter((item) => item !== look).map((item) => (
-        <link key={item.image} rel="prefetch" as="image" href={landingImage(`looks/${item.image}.jpg`)} />
-      ))}
     </div>
   );
 }
+
+const lookPicture = (look: Look) => landingPicture(`looks/${look.image}.jpg`, 1200);
+
+/** The other looks load while the visitor reads, so a pick shows at once. */
+const prefetchLooks = (element: HTMLElement | null) => {
+  if (element) prefetchPictures(LANDING_LOOKS.slice(1).map(lookPicture), LANDING_SIZES);
+};
 
 /** Framing: the 3:2 display with the frame and guides, and the photo that the camera records. */
 function Framing({ strings }: { strings: Strings }) {
   const t = strings.landing;
   const [ratio, setRatio] = useState<(typeof LANDING_RATIOS)[number]>(LANDING_RATIOS[0]);
   const [guide, setGuide] = useState<LandingGuide>('thirds');
-  const image = landingImage('looks/portra-400.jpg');
+  const image = landingPicture('looks/portra-400.jpg', 1200);
   return (
     <div className="landing-framing">
       <div className="landing-choices" role="group" aria-label={strings.moduleNames.framing}>
@@ -260,7 +274,7 @@ function Framing({ strings }: { strings: Strings }) {
       <div className="landing-framing-views">
         <figure>
           <div className="landing-display">
-            <img src={image} alt="" />
+            <Picture picture={image} sizes={LANDING_SIZES} alt="" />
             <div className="landing-crop" style={{ width: `${cropWidth(ratio.ratio)}%`, aspectRatio: ratio.ratio }}>
               <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                 {guideLines(guide, ratio.ratio).map((points, index) => (
@@ -290,7 +304,7 @@ function Framing({ strings }: { strings: Strings }) {
         </figure>
         <figure>
           <div className="landing-shot" style={{ width: `${shotWidth(ratio.ratio)}%`, aspectRatio: ratio.ratio }}>
-            <img src={image} alt={`${strings.samplePhoto} — ${ratio.label}`} />
+            <Picture picture={image} sizes={LANDING_SIZES} alt={`${strings.samplePhoto} — ${ratio.label}`} />
           </div>
           <figcaption>
             <b>{t.photo}</b> {ratio.label}
@@ -309,8 +323,9 @@ function CropDetail({ strings }: { strings: Strings }) {
   return (
     <figure className="landing-detail">
       <div className="landing-crop-view">
-        <img
-          src={landingImage('looks/portra-400.jpg')}
+        <Picture
+          picture={landingPicture('looks/portra-400.jpg', 1200)}
+          sizes={LANDING_SIZES}
           alt={`${strings.moduleNames.crop} — ${focal} mm`}
           style={{ transform: `scale(${focal / LANDING_CROPS[0]})` }}
           width="1200"
@@ -348,8 +363,9 @@ function BorderDetail({ strings }: { strings: Strings }) {
           className="landing-print"
           style={{ padding: `${side * SHORT}cqw ${side * SHORT}cqw ${bottom * SHORT}cqw` }}
         >
-          <img
-            src={landingImage('looks/portra-400.jpg')}
+          <Picture
+            picture={landingPicture('looks/portra-400.jpg', 1200)}
+            sizes={LANDING_SIZES}
             alt={`${strings.moduleNames.border} — ${t.borderStyles[style]}`}
             style={{ width: `${PRINT_PHOTO}cqw` }}
             width="1200"
@@ -393,10 +409,10 @@ function Recipes({ strings, language }: { strings: Strings; language: Language }
         <Provider {...comparison}>
           <Root className="image-comparison">
             <Item item="itemOne">
-              <img src={picture.original} alt={`${name} — ${strings.original}`} />
+              <Picture picture={picture.original} sizes={LANDING_SIZES} alt={`${name} — ${strings.original}`} />
             </Item>
             <Item item="itemTwo" className="comparison-effect">
-              <img src={picture.recipe} alt={name} />
+              <Picture picture={picture.recipe} sizes={LANDING_SIZES} alt={name} />
             </Item>
             <HandleRoot aria-label={strings.compare}>
               <Handle buttonStyle={{ width: 32, height: 32, gap: '0.2rem' }} />
@@ -440,8 +456,9 @@ function DateDetail({ strings }: { strings: Strings }) {
   return (
     <figure className="landing-detail">
       <div className="landing-zoom">
-        <img
-          src={landingImage(`date-${DATE_LOOKS[look]}.jpg`)}
+        <Picture
+          picture={landingPicture(`date-${DATE_LOOKS[look]}.jpg`, 800)}
+          sizes={LANDING_SIZES}
           alt={`${strings.moduleNames.dateStamp} — ${t.dateLooks[look]}`}
           width="800"
           height="600"
@@ -466,8 +483,9 @@ function GlowDetail({ strings }: { strings: Strings }) {
   return (
     <figure className="landing-detail">
       <div className="landing-zoom">
-        <img
-          src={landingImage(image)}
+        <Picture
+          picture={landingPicture(image, 720)}
+          sizes={LANDING_SIZES}
           alt={`${strings.moduleNames.glow} — ${t.glowKinds[kind]}`}
           width="720"
           height="540"
@@ -491,8 +509,9 @@ function GrainDetail({ strings }: { strings: Strings }) {
   return (
     <figure className="landing-detail">
       <div className="landing-zoom">
-        <img
-          src={landingImage(`grain-${level}.jpg`)}
+        <Picture
+          picture={landingPicture(`grain-${level}.jpg`, 720, false)}
+          sizes={LANDING_SIZES}
           alt={`${strings.moduleNames.grain} — ${t.grainLevels[level - 1]}`}
           width="720"
           height="540"
@@ -551,10 +570,18 @@ function LutDetail({ strings, language }: { strings: Strings; language: Language
   return (
     <figure className="landing-detail">
       <div className="landing-zoom landing-lut">
-        <img src={landingImage('looks/standard.jpg')} alt="" width="720" height="480" loading="lazy" />
-        <img
+        <Picture
+          picture={landingPicture('looks/standard.jpg', 1200)}
+          sizes={LANDING_SIZES}
+          alt=""
+          width="720"
+          height="480"
+          loading="lazy"
+        />
+        <Picture
           className="landing-lut-after"
-          src={landingImage('looks/velvia-100.jpg')}
+          picture={landingPicture('looks/velvia-100.jpg', 1200)}
+          sizes={LANDING_SIZES}
           alt={`${strings.samplePhoto} — ${title}`}
           width="720"
           height="480"

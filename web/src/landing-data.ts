@@ -139,3 +139,16 @@ export const LANDING_PHOTOS = {
     source: 'https://discuss.pixls.us/t/39870',
   },
 } as const;
+
+/** The smaller widths of the AVIF copies of a picture, for the screens that show it smaller. */
+const AVIF_STEPS = [400, 800] as const;
+
+/**
+ * The widths of the AVIF copies that scripts/build-landing.mjs writes next to each JPEG in
+ * public/landing/ and public/recipes/, as `<name>-<width>w.avif`: the width of the JPEG, and
+ * the smaller steps unless `resize` is false. The Grain pictures keep only their full size,
+ * because a smaller size averages the grain away.
+ */
+export function avifWidths(width: number, resize = true): number[] {
+  return [...(resize ? AVIF_STEPS.filter((step) => step < width) : []), width];
+}

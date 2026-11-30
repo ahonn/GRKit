@@ -61,6 +61,12 @@ button {
   color: inherit;
 }
 
+/* A picture only chooses the file of its image (src/pictures.tsx), so the image lays out as if
+   it had no picture around it. */
+picture {
+  display: contents;
+}
+
 /* One focus ring for every control. A hidden file input shows it on its label. */
 :focus-visible {
   outline: 2px solid var(--accent);

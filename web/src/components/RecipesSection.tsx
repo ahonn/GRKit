@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { Handle, HandleRoot, Item, Provider, Root } from 'react-compare-slider/components';
 import { useReactCompareSlider } from 'react-compare-slider/hooks';
-import { siteUrl } from '../catalog';
 import { CORRECTION_VALUES, LEVEL_KEYS, PRESETS, TONE_LABELS, TYPE_NAMES, WHITE_BALANCE_MODES } from '../generated/recipes';
 import type { Language, Strings } from '../i18n';
 import { LANDING_PHOTOS } from '../landing-data';
+import { Picture, PRESET_PICTURES } from '../pictures';
 import { RECIPE_STRINGS, type RecipeStrings } from '../recipeStrings';
 import {
   automaticName,
@@ -44,25 +44,8 @@ interface Props {
   onAddPreset: (recipe: Recipe, effect: string | null) => void;
 }
 
-/**
- * The pictures of each preset: the camera developed a RAW photo with the recipe and without it
- * (scripts/build-landing.mjs). Presets that share a photo share its picture without a recipe.
- */
-export const PRESET_PICTURES: Readonly<Record<string, { recipe: string; original: string; photo: keyof typeof LANDING_PHOTOS }>> = {
-  'cinestill-800t': { recipe: siteUrl('recipes/cinestill-800t.jpg'), original: siteUrl('recipes/takeaway.jpg'), photo: 'takeaway' },
-  'bennet-800': { recipe: siteUrl('recipes/bennet-800.jpg'), original: siteUrl('recipes/dunes.jpg'), photo: 'dunes' },
-  'reggie-negative': { recipe: siteUrl('recipes/reggie-negative.jpg'), original: siteUrl('recipes/corner.jpg'), photo: 'corner' },
-  'bennet-bw800': { recipe: siteUrl('recipes/bennet-bw800.jpg'), original: siteUrl('recipes/platform.jpg'), photo: 'platform' },
-  'portra-160': { recipe: siteUrl('recipes/portra-160.jpg'), original: siteUrl('recipes/cat.jpg'), photo: 'cat' },
-  'cotton-color-400': { recipe: siteUrl('recipes/cotton-color-400.jpg'), original: siteUrl('recipes/azaleas.jpg'), photo: 'azaleas' },
-  'candy-color-400': { recipe: siteUrl('recipes/candy-color-400.jpg'), original: siteUrl('recipes/havana.jpg'), photo: 'havana' },
-  lanzarote: { recipe: siteUrl('recipes/lanzarote.jpg'), original: siteUrl('recipes/coast.jpg'), photo: 'coast' },
-  'dante-sisofo-street-bw': {
-    recipe: siteUrl('recipes/dante-sisofo-street-bw.jpg'),
-    original: siteUrl('recipes/alley.jpg'),
-    photo: 'alley',
-  },
-};
+/** The width of the preset pictures in the recipe dialog (`.dialog` in styles.css). */
+const PRESET_SIZES = '(max-width: 752px) 100vw, 720px';
 
 /** The count of recipes that are on shows from this many below `ON_MAX`. */
 const COUNT_NEAR = 5;
@@ -356,10 +339,10 @@ function RecipeDetails({
               <Provider {...comparison}>
                 <Root className="image-comparison">
                   <Item item="itemOne">
-                    <img src={picture.original} alt={`${name} — ${r.presetBefore}`} />
+                    <Picture picture={picture.original} sizes={PRESET_SIZES} alt={`${name} — ${r.presetBefore}`} />
                   </Item>
                   <Item item="itemTwo" className="comparison-effect">
-                    <img src={picture.recipe} alt={`${name} — ${r.presetAfter}`} />
+                    <Picture picture={picture.recipe} sizes={PRESET_SIZES} alt={`${name} — ${r.presetAfter}`} />
                   </Item>
                   <HandleRoot aria-label={t.compare}>
                     <Handle buttonStyle={{ width: 32, height: 32, gap: '0.2rem' }} />

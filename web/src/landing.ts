@@ -1,6 +1,6 @@
-import { siteUrl } from './catalog';
 import { FRAMING_RATIOS } from './generated/framing';
 import type { Language } from './i18n';
+import { sitePicture, type SitePicture } from './pictures';
 export { BUILT_IN_LOOKS, LANDING_LOOKS, LANDING_PHOTOS } from './landing-data';
 import menuEn from '../../resources/images/grkit-menu.jpg';
 import menuJa from '../../resources/images/grkit-menu.ja.jpg';
@@ -34,10 +34,17 @@ export const LANDING_HERO = 'landing-hero';
 export const LANDING_GUIDES = ['off', 'thirds', 'center', 'golden', 'diagonals', 'spiral', 'symmetry'] as const;
 export type LandingGuide = (typeof LANDING_GUIDES)[number];
 
-/** The image of the landing page with the name `name` in public/landing/. */
-export function landingImage(name: string): string {
-  return siteUrl(`landing/${name}`);
+/** The picture of the landing page with the name `name` in public/landing/, `width` pixels wide. */
+export function landingPicture(name: string, width: number, resize = true): SitePicture {
+  return sitePicture(`landing/${name}`, width, resize);
 }
+
+/**
+ * The widest that the landing pictures show: the whole column on a phone or a tablet, and the
+ * hero on a computer, which is the widest of them. A picture that shows at more than one size
+ * loads one copy for all of them.
+ */
+export const LANDING_SIZES = '(max-width: 860px) 100vw, 620px';
 
 /** The camera screens of the README in each language: the ADJ page and the MENU section. */
 export const CAMERA_SCREENS: Record<Language, { adj: string; menu: string }> = {
