@@ -32,14 +32,36 @@ pub fn system_switch(
     saving: bool,
     flip: impl Fn(bool) + 'static,
 ) -> AnyElement {
+    system_switch_live(move || on, label, move || enabled, move || saving, flip)
+}
+
+/// [`system_switch`] that follows `on`, `enabled` and `saving` as they
+/// change, without being made again: a switch made again under the finger
+/// shows its move once more (iOS animates a new switch that is already on
+/// screen to its value), so a row whose state changes keeps its switch.
+pub fn system_switch_live(
+    on: impl Fn() -> bool + Clone + 'static,
+    label: String,
+    enabled: impl Fn() -> bool + Clone + 'static,
+    saving: impl Fn() -> bool + Clone + 'static,
+    flip: impl Fn(bool) + 'static,
+) -> AnyElement {
     if !PHONE {
-        return toggle_loading(on, label, enabled, saving, move || flip(!on)).into_element();
+        // The drawn switch has no move of its own to show again.
+        let flip = Rc::new(flip);
+        return dynamic(move || {
+            let (flip, next) = (flip.clone(), !on());
+            toggle_loading(on(), label.clone(), enabled(), saving(), move || flip(next))
+                .into_element()
+        })
+        .into_element();
     }
     view()
         .flex_row()
         .items_center()
         .gap_2()
-        .child(saving.then(|| quiet_spinner(18.0)))
+        // Its own dynamic: the spinner comes and goes, the switch stays.
+        .child(dynamic(move || saving().then(|| quiet_spinner(18.0))))
         .child(native_switch(on, label, enabled, flip))
         .into_element()
 }
@@ -47,19 +69,32 @@ pub fn system_switch(
 /// NSH's switch (`mobile::switch`) with its own on color: NSH's takes the
 /// theme's `primary`, which the selected tab and the alerts take too.
 fn native_switch(
-    on: bool,
+    on: impl Fn() -> bool + 'static,
     label: String,
-    enabled: bool,
+    enabled: impl Fn() -> bool + 'static,
     flip: impl Fn(bool) + 'static,
 ) -> AnyElement {
     // As NSH's: each flip bumps `revision` after the app has heard it, so
     // the switch shows `checked` again and a value the app keeps (a flip
     // the camera turned down) moves it back.
     let flips = signal(0u32);
-    native(SWITCH_COMPONENT)
-        .prop("checked", move || JsonValue::Bool(on))
+    let mut switch = native(SWITCH_COMPONENT);
+    if IOS {
+        // UISwitch's own size, given here: the platform reports it only
+        // after the switch is made, and a list made again (after a save)
+        // would show its switches without width for a frame, pushed to the
+        // edge of the screen. Liquid Glass (iOS 26) made it wider and lower.
+        let (width, height) = if os_version().0 >= 26 {
+            (63.0, 28.0)
+        } else {
+            (51.0, 31.0)
+        };
+        switch = switch.w(px(width)).h(px(height)).flex_shrink(0.0);
+    }
+    switch
+        .prop("checked", move || JsonValue::Bool(on()))
         .prop("revision", move || JsonValue::from(flips.get()))
-        .prop("disabled", move || JsonValue::Bool(!enabled))
+        .prop("disabled", move || JsonValue::Bool(!enabled()))
         .prop("accessibilityLabel", move || {
             JsonValue::from(label.as_str())
         })

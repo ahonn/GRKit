@@ -70,13 +70,20 @@ pub use reorder::{
 mod system;
 pub use system::{
     Choice, Choices, held_view, menu_row, menu_value, system_segmented, system_switch,
+    system_switch_live,
 };
 
 mod empty_state;
 pub use empty_state::empty_state;
 
-/// Room under scrolled content for the floating tab bar.
-pub const TAB_BAR_CLEARANCE: f32 = 96.0;
+/// Room under scrolled content for the floating tab bar. iOS floats its
+/// bar over the content; Android's takes its own row below it
+/// (`shell::phone`), so the content needs no room for it there.
+pub const TAB_BAR_CLEARANCE: f32 = if cfg!(target_os = "android") {
+    0.0
+} else {
+    96.0
+};
 
 pub mod setting_icons;
 pub mod ty;

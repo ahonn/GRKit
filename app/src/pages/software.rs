@@ -72,25 +72,6 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
         .enabled(!blocked)
         .into_element()
     };
-    // Check for Updates, or Try Again after a failed check, at the row's
-    // end; it spins while a check runs.
-    let check_button = move |failed: bool| {
-        button(
-            tr(
-                if failed {
-                    "software.retry"
-                } else {
-                    "software.check"
-                },
-                &[],
-            ),
-            ButtonKind::Tinted,
-            ButtonSize::Medium,
-            refresh,
-        )
-        .loading(checking)
-        .into_element()
-    };
     // An action below the page's content; `external` opens a page outside the app.
     let link_button = |title: String, external: bool, on_press: Box<dyn Fn()>| {
         text_link(title, external, on_press)
@@ -136,9 +117,10 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
             } else {
                 tr("software.latest_sub", &[("model", &model)])
             },
-            // The button spins while a check runs.
+            // Check for Updates, under the card (`check`), spins while a
+            // check runs.
             false,
-            Some(check_button(failed)),
+            None,
             failed.then(|| tr("update.download_body", &[])),
             None,
         ),
@@ -198,6 +180,26 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
             ),
         },
     };
+    // Check for Updates, or Try Again after a failed check, as a button
+    // across the page under the card of the version installed: at the row's
+    // end it took half the card and pushed the version onto more lines. It
+    // spins while a check runs.
+    let check = (matches!(state, ReleaseState::UpToDate) && pill.is_none()).then(|| {
+        button(
+            tr(
+                if failed {
+                    "software.retry"
+                } else {
+                    "software.check"
+                },
+                &[],
+            ),
+            ButtonKind::Tinted,
+            ButtonSize::Large,
+            refresh,
+        )
+        .loading(checking)
+    });
     // The notes of the version on offer, or of the one installed.
     let notes = app.release_notes();
     let (items, notes_title) = match &state {
@@ -247,6 +249,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                                 pill,
                             ))
                             .child(caption.map(list_note))
+                            .child(check)
                             .into_element(),
                     })
                     .child(blocked.then(|| notice_card(tr("modules.film_alone", &[]))))

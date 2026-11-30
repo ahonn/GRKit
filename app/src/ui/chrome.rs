@@ -15,6 +15,13 @@ const ART_GR3: ImageAsset = asset!("art-gr3.png");
 const ART_GR3X: ImageAsset = asset!("art-gr3x.png");
 const ART_GR4: ImageAsset = asset!("art-gr4.png");
 const GR_SNAP: ImageAsset = asset!("gr-snap.png");
+/// The line art redrawn for row thumbnails, about 44 points wide: a heavier
+/// line than the large art scaled down, in a 132 x 84 box.
+const ROW_ART_GR3: &str = include_str!("art/gr3-row.svg");
+const ROW_ART_GR3X: &str = include_str!("art/gr3x-row.svg");
+const ROW_ART_GR4: &str = include_str!("art/gr4-row.svg");
+/// The widest that [`camera_art`] draws with the row art.
+const ROW_ART_MAX: f32 = 80.0;
 
 /// The platform's own loader, which each platform registers as a native
 /// view: Android's indeterminate `ProgressBar` (`MainActivity`), iOS's
@@ -241,23 +248,39 @@ pub fn sheet_surface() -> Rgba {
     }
 }
 
-/// Line art for a model, tinted with the text color.
-pub fn camera_art(model: CameraModel, width: f32, faded: bool) -> impl IntoElement {
-    let asset = match model {
-        CameraModel::Gr3 => ART_GR3,
-        CameraModel::Gr3x => ART_GR3X,
-        CameraModel::Gr4 => ART_GR4,
-    };
+/// Line art for a model, tinted with the text color: the row art up to
+/// [`ROW_ART_MAX`] wide, the large art above it.
+pub fn camera_art(model: CameraModel, width: f32, faded: bool) -> AnyElement {
     let opacity = if faded {
         move || if dark() { 0.22_f32 } else { 0.32_f32 }
     } else {
         move || if dark() { 0.85_f32 } else { 1.0_f32 }
+    };
+    if width <= ROW_ART_MAX {
+        let markup = match model {
+            CameraModel::Gr3 => ROW_ART_GR3,
+            CameraModel::Gr3x => ROW_ART_GR3X,
+            CameraModel::Gr4 => ROW_ART_GR4,
+        };
+        return svg(nsh_core::element::ImageSrc::svg_markup(markup))
+            .w(px(width))
+            .h(px(width * 84.0 / 132.0))
+            .flex_shrink(0.0)
+            .text_color(move || theme().foreground)
+            .opacity(opacity)
+            .into_element();
+    }
+    let asset = match model {
+        CameraModel::Gr3 => ART_GR3,
+        CameraModel::Gr3x => ART_GR3X,
+        CameraModel::Gr4 => ART_GR4,
     };
     image(asset)
         .w(px(width))
         .object_fit(ResizeMode::Contain)
         .tint_color(move || theme().foreground)
         .opacity(opacity)
+        .into_element()
 }
 
 /// Full-width primary action inside a sheet.

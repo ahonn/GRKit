@@ -208,7 +208,8 @@ fn on_camera(
         .child(look_off_notice(app, &snapshot))
         .child(section(
             tr("recipes.menu", &[]),
-            move || app.recipes_refreshing(),
+            // Done shows its own wait while the order saves.
+            move || app.recipes_refreshing() && !app.order_saving(EditList::Recipes),
             menu_list,
             None,
         ))

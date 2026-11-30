@@ -120,7 +120,7 @@ fn camera_section(app: AppState) -> Option<AnyElement> {
     let mut rows: Vec<ListRow> = vec![
         list_row(format!("RICOH {}", model.display_name()))
             .subtitle(status)
-            .leading(camera_art(model, 48.0, false)),
+            .leading(camera_art(model, 44.0, false)),
     ];
     let count = app.saved_cameras().len();
     if count > 0 {

@@ -308,7 +308,7 @@ pub fn saved_row(app: AppState, camera: RememberedCamera, connected: bool) -> Li
     let busy = app.camera_online();
     let mut row = list_row(name)
         .subtitle(camera.last_ssid.clone())
-        .leading(camera_art(camera.model, 48.0, false))
+        .leading(camera_art(camera.model, 44.0, false))
         .test_id(format!("camera:{id}"));
     if connected {
         row = row.trailing(status_line(tr("cam.connected", &[]), true));

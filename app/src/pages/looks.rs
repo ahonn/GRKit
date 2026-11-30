@@ -312,7 +312,8 @@ fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
         .child(section_counted(
             tr("looks.menu", &[]),
             camera_count(&snapshot),
-            move || app.looks_refreshing(),
+            // Done shows its own wait while the order saves.
+            move || app.looks_refreshing() && !app.order_saving(EditList::Looks),
             view()
                 .gap_2()
                 // A full camera says so under the count: moving Looks off

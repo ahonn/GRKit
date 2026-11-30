@@ -15,7 +15,7 @@ use crate::ui::ty::text;
 use crate::ui::{
     ButtonKind, ButtonSize, ChipTone, Choice, Choices, ListRow, RowGestures, button, check_circle,
     chip, drag_handle, empty_state, glyph, header_buttons, header_text, list_row, list_section,
-    notice_card, reorder_list, system_switch, token,
+    notice_card, reorder_list, system_switch_live, token,
 };
 
 /// The side of a module's tile in a row.
@@ -523,17 +523,20 @@ fn switch(app: AppState, row: &ModuleRow, live: bool) -> AnyElement {
         .items_center()
         .gap_2()
         .child(custom.then(|| chip(tr("modules.custom", &[]), ChipTone::Neutral)))
-        .child(dynamic(move || {
-            let toggle_id = id.clone();
-            let saving = app.module_part_busy(&id, &ModulePart::Enabled);
-            system_switch(
-                on != saving,
-                title.clone(),
-                live && !paused && app.modules_editable(),
+        // One switch for the row: it follows a save without being made
+        // again, so the other switches do not show their move once more.
+        .child({
+            let busy_id = id.clone();
+            let saving = move || app.module_part_busy(&busy_id, &ModulePart::Enabled);
+            let shown = saving.clone();
+            system_switch_live(
+                move || on != shown(),
+                title,
+                move || live && !paused && app.modules_editable(),
                 saving,
-                move |on| app.set_module_enabled(&toggle_id, on),
+                move |on| app.set_module_enabled(&id, on),
             )
-        }))
+        })
         .into_element()
 }
 
