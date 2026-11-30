@@ -8,6 +8,10 @@ var DOCS_SITE_PAGES = ["docs", ...[
 		group: "start"
 	},
 	{
+		slug: "app",
+		group: "start"
+	},
+	{
 		slug: "grk-not-showing",
 		group: "fix"
 	},
