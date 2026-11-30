@@ -67,7 +67,7 @@ The camera loads each Look in `GRKIT/EFFECTS` at its start, so the service puts 
 
 - `GET /looks` gives the Looks on the camera in `looks` and the Looks on the card only in `stored`. Each Look has a `place`: `camera` or `card`. `counts.stored` and `limits.storedLooks` give the number and the maximum of the Looks on the card only.
 - If the service cannot read `GRKIT/STORED`, `stored` is empty and `diagnostics` contains `stored_unreadable`. The Looks on the camera stay available, and a change that puts a Look on the card returns 503 `library_unavailable`.
-- `PATCH /looks/<id>` with `{"place":"card"}` moves the file of a Look to `GRKIT/STORED`. The camera turns the Look off at once. `activeOff: true` lets the service move the Look that is in use. `{"place":"camera"}` moves the file back. The Look loads at the next start.
+- `PATCH /looks/<id>` with `{"place":"card"}` moves the file of a Look to `GRKIT/STORED`. The camera turns the Look off at once. `activeOff: true` lets the service move the Look that is in use. `{"place":"camera"}` moves the file back and turns the Look on. If the camera loaded the Look at this start, the Look is available again at once. Another Look loads at the next start.
 - A new Look goes to the card only when the camera has no room.
 - In `GET /recipes`, `ready` is false for a recipe whose Look is not on the camera. `effectStored` is true when that Look is on the card only.
 
@@ -76,15 +76,17 @@ A failed move or a power loss can leave the same file in both folders. The servi
 ## Software updates
 
 1. The app sends a signed package to `PUT /update`. The service checks the signature before it decompresses the other files. The signed statement must name this camera and its firmware.
-2. The service writes the files that change to the update folder of the card and reads each one back. It writes the request last. It answers 202 with the request, whose `phase` is `awaitingConfirmation`.
+2. The service writes the files that change to the update folder of the card and reads each one back. It writes the request last. It answers 202 with the request, whose `phase` is `awaitingConfirmation`. The `packageSha256` field of the request is the SHA-256 of the package.
 3. The camera shows an Update row on the MOD page of ADJ and in GRKit Settings of MENU. The person confirms the update in one of them.
 4. The camera installs the update at its next start.
 
-If the card does not have the space for the update, `PUT /update` returns 507 `card_full`. Its `bytesNeeded` field gives the free bytes that the card still needs.
+If the card does not have the space for the update, `PUT /update` returns 507 `card_full`. Its `bytesNeeded` field gives the free bytes that the card still needs. If the service does not accept the package, for example because its signature is not valid, `PUT /update` returns 422 `software_request_rejected`.
 
-The app can cancel an update with `POST /update/cancel` until the person confirms it. A cancel of a request that is already cancelled answers 200 with the same request, so the app can send a cancel again. While an update waits, the service rejects other changes with 409 `software_pending`.
+If the answer to `PUT /update` does not arrive, or `PUT /update` returns 409 `software_pending`, the app reads `GET /update`. The waiting request is the request of the app only when its `packageSha256` is the hash of the package that the app sent. A request from another phone or from the site is not.
 
-The service sends a `software` event on `/v1/changes` only when a request of the app stages or cancels an update. It sends no event when the person confirms the update or when the camera installs it. The app reads `GET /update` to see the outcome. After the confirmation, `phase` is `awaitingRestart`. After the install, `status` is `succeeded`.
+The app can cancel an update with `POST /update/cancel` until the person confirms it. After the confirmation, a cancel returns 409 `software_request_rejected`. If no request waits, a cancel returns 409 `no_software_request`. A cancel of a request that is already cancelled answers 200 with the same request, so the app can send a cancel again. While an update waits, the service rejects other changes with 409 `software_pending`.
+
+The service sends a `software` event on `/v1/changes` only when a request of the app stages or cancels an update. A cancel of a request that is already cancelled also sends the event. It sends no event when the person confirms the update or when the camera installs it. The app reads `GET /update` to see the outcome. After the confirmation, `phase` is `awaitingRestart`. After the install, `status` is `succeeded`.
 
 An update carries no Looks. It does not change a Look file of the card. The service keeps a record of each request on the card. With it, the service reports the outcome after a restart or a power loss ([`crates/grkit-serve/src/update/`](../crates/grkit-serve/src/update/)).
 
