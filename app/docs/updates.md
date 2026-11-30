@@ -7,12 +7,15 @@ An unavailable index is an error, not proof that the camera is up to date.
 
 ## Preparing a package
 
-The app downloads the indexed files, verifies each SHA-256 and size, and uses
-`grkit_core::packaging` to assemble the camera's selected modules, effects and
-`left_out` entries. It verifies the final ZIP with `OFFICIAL_KEYS` before upload.
-Missing custom or withdrawn files stop preparation: omitting them would cause
-the service to delete them. The current camera API reports names without hashes,
-so it cannot distinguish a custom effect that reuses an official filename.
+The app verifies the signed statement of the release index before it offers
+the release. It downloads the runtime files and the module files that keep the
+camera's modules, verifies each SHA-256 and size, and assembles the package with
+`grkit_core::release::assemble_update`. An update carries no Film Looks: the
+camera keeps its own. A camera module that the release does not sign stops
+preparation, as the service deletes a package module that an update omits.
+
+An assembled package is kept for a retry of the same update on the same camera
+while the camera package that it was made from is unchanged.
 
 Validated files are cached by digest in the app's `release-cache-v1` directory,
 limited to 128 MB. Offline retries need all required files cached beforehand.
@@ -30,14 +33,18 @@ response, so preparation and upload show an indeterminate state.
   the camera. A lost HTTP link during restart remains recoverable; Check Installed
   Version reconnects via the normal camera link.
 - Only journal `none` plus an exact installed target version means success.
-  Journal disappearance at the baseline version reports an unconfirmed operation.
+  Journal disappearance after a confirmation, at another version, reports that
+  the update did not install.
 - Reopening the app and reconnecting resumes the saved intent for that camera.
   Recovery records are kept on uncertain failures. Forgetting the camera in
   Settings keeps its intent too (`PhoneRecords::forget`). Unknown pending journals from
   another client require completion or cancellation on the camera first.
 - Preparation can be cancelled immediately. Once PUT starts, cancellation waits
-  for it to settle, sends `DELETE /v1/update`, and reads the journal back. It does
-  not promise that a package is unchanged when the connection is unavailable.
+  for it to settle, cancels the request, and reads the journal back. The recovery
+  record stays until the camera reports no pending update.
+- The release, its package and the journal belong to one camera: a session with
+  another camera starts without them. A silent connect that reaches another
+  camera than the remembered one does not start a session.
 
 ## Simulator verification
 

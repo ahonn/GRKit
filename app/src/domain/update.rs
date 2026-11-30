@@ -26,6 +26,11 @@ pub enum UpdateError {
     Refused,
     /// The link dropped; reconnect and inspect the camera before retrying.
     ConnectionLost,
+    /// The camera confirmed the update and started again on `version`, the
+    /// one it had: the install did not run.
+    NotInstalled {
+        version: String,
+    },
 }
 
 impl UpdateError {
@@ -39,6 +44,7 @@ impl UpdateError {
             | UpdateError::Service(_)
             | UpdateError::Refused
             | UpdateError::ConnectionLost => UpdateStep::Send,
+            UpdateError::NotInstalled { .. } => UpdateStep::Restart,
         }
     }
 }

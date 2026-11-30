@@ -61,7 +61,7 @@ pub use looks::{
 pub use peripheral::PeripheralId;
 pub use remembered::{
     RememberedCamera, SAVED_MAX, decode as decode_saved, encode as encode_saved,
-    remove as remove_saved, upsert as upsert_saved,
+    remove as remove_saved, same_camera, upsert as upsert_saved,
 };
 pub use service::{ServiceError, TransportError};
 pub use update::{

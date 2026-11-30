@@ -148,6 +148,10 @@ pub(crate) fn update_error_copy(error: &UpdateError) -> (String, String) {
             tr("error.refused_body", &[]),
         ),
         UpdateError::ConnectionLost => (tr("error.lost_title", &[]), tr("error.lost_body", &[])),
+        UpdateError::NotInstalled { version } => (
+            tr("error.not_installed_title", &[]),
+            tr("error.not_installed_body", &[("version", version)]),
+        ),
     }
 }
 

@@ -2296,6 +2296,18 @@ error.refused_body:
   zh-Hant: "相機沒有接受這次更新。請重新檢查更新。"
   ja: "カメラはこのアップデートを受け付けませんでした。もう一度アップデートを確認してください。"
   ko: "카메라가 이 업데이트를 받아들이지 않았습니다. 업데이트를 다시 확인하세요."
+error.not_installed_title:
+  en: "The Update Didn’t Install"
+  zh-Hans: "更新没有安装"
+  zh-Hant: "更新沒有安裝"
+  ja: "アップデートがインストールされませんでした"
+  ko: "업데이트가 설치되지 않음"
+error.not_installed_body:
+  en: "The camera restarted on GRKit %{version}. Try the update again."
+  zh-Hans: "相机重启后仍是 GRKit %{version}。请重新更新。"
+  zh-Hant: "相機重新啟動後仍是 GRKit %{version}。請重新更新。"
+  ja: "カメラは GRKit %{version} のまま再起動しました。もう一度アップデートしてください。"
+  ko: "카메라가 GRKit %{version}(으)로 다시 시작되었습니다. 업데이트를 다시 시도하세요."
 error.lost_body:
   en: "Reconnect, and the app continues with this update."
   zh-Hans: "重新连接后，App 会接着处理这次更新。"

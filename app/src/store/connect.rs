@@ -16,7 +16,7 @@ use crate::domain::saved_connect::{
 };
 use crate::domain::{
     BoxFut, CameraModel, CameraStatus, ConnectOptions, ConnectStep, LinkError, PackageInfo,
-    PeripheralId, Probe, UpdatePhase,
+    PeripheralId, Probe, UpdatePhase, same_camera,
 };
 use crate::link::{CameraLink, Connected};
 use crate::platform::{self, link_support};
@@ -442,11 +442,18 @@ impl AppState {
             self.attempt.set(ConnectAttempt::Idle);
             match result {
                 Ok(Some((status, package))) => {
+                    let remembered = self.remembered();
+                    // The network the phone is on may be another camera's:
+                    // its answer is not the remembered camera, whose update
+                    // and records must not meet it.
+                    if let Some(camera) = &remembered
+                        && !same_camera(camera.device_id.as_deref(), camera.model, &status)
+                    {
+                        app_info!("auto connect reached another camera");
+                        return;
+                    }
                     app_info!("auto connect reached the camera");
-                    let id = self
-                        .remembered()
-                        .map(|r| r.peripheral_id)
-                        .unwrap_or_default();
+                    let id = remembered.map(|r| r.peripheral_id).unwrap_or_default();
                     self.finish_connect(
                         &id,
                         Reached::Network { status, package },
@@ -546,10 +553,7 @@ impl SavedTransport for SavedSteps<'_> {
                 .read_camera(self.model, timeout)
                 .await
                 .ok()?;
-            let same = match (self.expected.as_deref(), status.device_id.as_deref()) {
-                (Some(expected), Some(answered)) => expected == answered,
-                _ => status.camera.model == self.model,
-            };
+            let same = same_camera(self.expected.as_deref(), self.model, &status);
             if !same {
                 app_info!("another camera answered the saved-camera probe");
             }

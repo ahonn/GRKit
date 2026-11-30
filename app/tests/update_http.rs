@@ -339,6 +339,31 @@ fn an_update_whose_answer_was_lost_is_found_on_the_camera_and_completes() {
 }
 
 #[test]
+fn a_confirmed_update_that_leaves_the_version_says_it_did_not_install() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let environment = TestEnvironment::new();
+    let (mut app, camera, _) = start_phone_after_a_lost_answer(&environment);
+    let to_confirm = "GRKit 1.8.0 to Confirm";
+    app.wait_for_within(to_confirm, WAIT).unwrap();
+    app.press(to_confirm).unwrap();
+    camera.lock().unwrap().journal = "confirmed";
+    app.wait_for_within("GRKit 1.8.0 to Install", WAIT).unwrap();
+    // The journal ends at the version the camera had.
+    {
+        let mut camera = camera.lock().unwrap();
+        camera.journal = "none";
+        camera.request_id = None;
+    }
+    app.wait_for_within("The Update Didn’t Install", WAIT)
+        .unwrap();
+    app.wait_for_within(
+        "The camera restarted on GRKit 1.7.0. Try the update again.",
+        WAIT,
+    )
+    .unwrap();
+}
+
+#[test]
 fn cancelling_an_update_posts_cancel_and_verifies_the_camera_journal() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let environment = TestEnvironment::new();

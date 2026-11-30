@@ -59,8 +59,8 @@ use crate::domain::{
 use crate::link::CameraLink;
 use crate::records::PhoneRecords;
 
-/// Placeholder App Store id until the listing exists.
-pub const APP_STORE_ID: &str = "0000000000";
+/// The app's Apple ID in App Store Connect.
+pub const APP_STORE_ID: &str = "6839017720";
 pub const PRIVACY_URL: &str = "https://grkit.app/app/privacy/";
 /// The site, which installs GRKit on a memory card.
 pub const INSTALL_URL: &str = "https://grkit.app/";
@@ -126,9 +126,9 @@ pub enum Route {
     LookUnlock(native_looks::Firmware),
     /// A share that the person opened (`share::incoming_share`).
     SharedLink,
-    /// An item of the collection, by ID (`domain::library`).
     /// The cover of the Look being imported.
     LookImportCover,
+    /// An item of the collection, by ID (`domain::library`).
     PhoneItem(String),
     /// The cover of a Look item of the phone.
     PhoneCover(String),
@@ -810,9 +810,14 @@ pub fn app_store_url() -> String {
     }
 }
 
-/// Rate URL for the App Store review prompt.
+/// Where the person rates the app: the App Store's review page, else the
+/// app's page in the platform's store, which has no review link of its own.
 pub fn rate_url() -> String {
-    format!("https://apps.apple.com/app/id{APP_STORE_ID}?action=write-review")
+    if cfg!(target_os = "android") {
+        app_store_url()
+    } else {
+        format!("https://apps.apple.com/app/id{APP_STORE_ID}?action=write-review")
+    }
 }
 
 /// User-facing copy for a connect-time link error.

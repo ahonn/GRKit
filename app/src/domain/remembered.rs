@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::domain::{CameraModel, PeripheralId};
+use crate::domain::{CameraModel, CameraStatus, PeripheralId};
 
 /// Saved after a successful connect so the app can reconnect later.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -32,6 +32,20 @@ impl RememberedCamera {
     pub fn with_device_id(mut self, device_id: Option<String>) -> Self {
         self.device_id = device_id;
         self
+    }
+}
+
+/// Whether the camera that answered with `status` is the one expected: the
+/// same body when both identities are known, else the same model. Every
+/// camera answers at the same address, so an answer alone names none.
+pub fn same_camera(
+    expected_device: Option<&str>,
+    model: CameraModel,
+    status: &CameraStatus,
+) -> bool {
+    match (expected_device, status.device_id.as_deref()) {
+        (Some(expected), Some(answered)) => expected == answered,
+        _ => status.camera.model == model,
     }
 }
 

@@ -22,8 +22,15 @@ use crate::domain::{
 /// before it asks the person to restart the camera.
 const STANDBY_WAIT: Duration = Duration::from_secs(15);
 
-/// The package assembled for a target version: (version, zip bytes).
-type StagedPackage = (String, Vec<u8>);
+/// The package assembled for an update, kept for a send again: it holds
+/// the modules of the camera it was made for, so it serves only that camera
+/// with the same package.
+struct StagedPackage {
+    camera_id: PeripheralId,
+    target: String,
+    before: crate::domain::PackageResponse,
+    body: Vec<u8>,
+}
 
 /// The update task of this phone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,6 +68,9 @@ pub(super) struct UpdateStore {
     journal: Signal<Option<JournalState>>,
     /// The package assembled for the update target, kept for a send again.
     staged: Stored<Option<StagedPackage>>,
+    /// The camera that the release, the journal and the notice above are
+    /// for: a session with another camera starts without them.
+    camera: Stored<Option<PeripheralId>>,
 }
 
 impl UpdateStore {
@@ -80,6 +90,7 @@ impl UpdateStore {
             notice: signal(None),
             journal: signal(None),
             staged: stored(None),
+            camera: stored(None),
         }
     }
 }
@@ -305,7 +316,17 @@ impl AppState {
                         }
                         self.update.release.set(Some(release));
                     }
-                    Err(problem) => self.update.problem.set(Some(problem)),
+                    Err(problem) => {
+                        // No release for this camera: one from an earlier
+                        // check offers nothing.
+                        self.update.release.set(None);
+                        self.package.update(|p| {
+                            if let Some(p) = p {
+                                p.available = None;
+                            }
+                        });
+                        self.update.problem.set(Some(problem));
+                    }
                 }
             }
             self.update.checking.set(false);
@@ -319,8 +340,8 @@ impl AppState {
     /// Read the update journal of the camera for the camera tab.
     pub(super) fn refresh_journal(self) {
         let snapshot = self.api().update_snapshot();
-        self.run(async move {
-            if let Ok(snapshot) = snapshot.await {
+        self.run_in_session(snapshot, move |snapshot| {
+            if let Ok(snapshot) = snapshot {
                 self.note_journal(snapshot.state);
             }
         });
@@ -341,7 +362,7 @@ impl AppState {
         }
         self.run(async move {
             self.refresh_camera_package().await;
-            if let Ok(snapshot) = self.api().update_snapshot().await {
+            if let Some(Ok(snapshot)) = self.within_session(self.api().update_snapshot()).await {
                 self.note_journal(snapshot.state);
             }
         });
@@ -395,8 +416,9 @@ impl AppState {
                 camera_id,
                 kind: UpdateKind::Install,
                 baseline: package.installed,
-                target: package.available.unwrap_or_default(),
-                confirmed: self.update.journal.get() == Some(JournalState::Confirmed),
+                // Another phone or the website chose the version.
+                target: String::new(),
+                confirmed,
                 modules: Vec::new(),
             };
             if self.records().save_intent(&intent).is_err() {
@@ -507,7 +529,6 @@ impl AppState {
         before: &crate::domain::PackageResponse,
     ) -> Result<Option<Vec<u8>>, UpdateError> {
         // A package holds the modules of this update as well as its version.
-        let staged_key = format!("{}|{}", intent.target, intent.modules.join(","));
         let mut before = before.clone();
         if !intent.modules.is_empty() {
             before.modules = Some(serde_json::json!(intent.modules));
@@ -516,8 +537,12 @@ impl AppState {
         if let Some(body) = self.update.staged.with(|staged| {
             staged
                 .as_ref()
-                .filter(|(key, _)| *key == staged_key)
-                .map(|(_, body)| body.clone())
+                .filter(|staged| {
+                    staged.camera_id == intent.camera_id
+                        && staged.target == intent.target
+                        && staged.before == *before
+                })
+                .map(|staged| staged.body.clone())
         }) {
             return Ok(Some(body));
         }
@@ -557,9 +582,14 @@ impl AppState {
                         DownloadError::Package(_) => UpdateError::PackageInvalid,
                     }
                 })?;
-                self.update
-                    .staged
-                    .with(|staged| *staged = Some((staged_key.clone(), body.clone())));
+                self.update.staged.with(|staged| {
+                    *staged = Some(StagedPackage {
+                        camera_id: intent.camera_id.clone(),
+                        target: intent.target.clone(),
+                        before: before.clone(),
+                        body: body.clone(),
+                    })
+                });
                 Ok(Some(body))
             }
             futures_util::future::Either::Right(_) => Ok(None),
@@ -614,8 +644,16 @@ impl AppState {
         let staged = api.stage_update(body, &boot_id).await;
         if self.update_cancelling() {
             // A request can wait even when its answer did not arrive; a
-            // cancel without one changes nothing.
-            let _ = self.cancel_staged().await;
+            // cancel without one changes nothing. The record stays until the
+            // camera says that nothing waits, as a later connect resumes it.
+            let cancelled = self.cancel_staged().await.is_ok()
+                || api
+                    .update_snapshot()
+                    .await
+                    .is_ok_and(|s| s.state == JournalState::None);
+            if !cancelled {
+                return Err(UpdateError::ConnectionLost);
+            }
             self.records().clear_intent();
             self.dismiss_error();
             return Ok(());
@@ -890,15 +928,24 @@ impl AppState {
                             return;
                         }
                         UpdateObservation::Stopped => {
+                            self.records().clear_intent();
+                            self.update.journal.set(None);
+                            self.refresh_camera_package().await;
+                            if intent.confirmed {
+                                // The camera confirmed the update and started
+                                // again on the version it had: the install
+                                // did not run.
+                                self.fail_update(UpdateError::NotInstalled {
+                                    version: version.to_owned(),
+                                });
+                                return;
+                            }
                             // The update left the camera without an
                             // install, as when another phone cancelled it:
                             // the pages show the camera as it is.
-                            self.records().clear_intent();
-                            self.update.journal.set(None);
                             self.update.phase.set(UpdatePhase::Idle);
                             self.sheet.set(None);
                             self.update.shown.set(false);
-                            self.refresh_camera_package().await;
                             return;
                         }
                     }
@@ -1008,8 +1055,10 @@ impl AppState {
         self.update.restart_request.set(true);
         self.resume_update();
         // The step answers the tap at once; the running update turns the
-        // camera off on its next pass.
-        if self.update_running() {
+        // camera off on its next pass. Without one, nothing reads the request.
+        if !self.update_running() {
+            self.update.restart_request.set(false);
+        } else {
             self.update.phase.set(UpdatePhase::Restarting {
                 kind: self.update.kind.get(),
                 step: RestartStep::PoweringOff,
@@ -1023,6 +1072,9 @@ impl AppState {
         // The update's own reconnect: no connect sheet over Software Update.
         self.update.reconnect.set(true);
         self.resume_update();
+        if !self.update_running() {
+            self.update.reconnect.set(false);
+        }
     }
 
     /// The restart is under way: it cannot be stopped or swiped away.
@@ -1075,11 +1127,25 @@ impl AppState {
     pub fn retry_update(self) {
         self.dismiss_error();
         if self.records().intent().is_some() {
-            self.update.reconnect.set(true);
-            self.resume_update();
+            self.reconnect_for_update();
         } else {
             self.begin_update(self.update.kind.get());
         }
+    }
+
+    /// A session with another camera: what the update state held was for
+    /// the camera before.
+    fn forget_camera_update(self, camera: Option<PeripheralId>) {
+        batch(|| {
+            self.update.release.set(None);
+            self.update.notes.set(Vec::new());
+            self.update.presets.set(Vec::new());
+            self.update.problem.set(None);
+            self.update.notice.set(None);
+            self.update.journal.set(None);
+        });
+        self.update.staged.with(|staged| *staged = None);
+        self.update.camera.with(|c| *c = camera);
     }
 
     /// The session's part in the update: a connect checks the release site
@@ -1087,6 +1153,10 @@ impl AppState {
     pub(super) fn update_on(self, event: SessionEvent) {
         match event {
             SessionEvent::Started => {
+                let camera = self.session_camera();
+                if self.update.camera.with(|c| *c != camera) {
+                    self.forget_camera_update(camera);
+                }
                 self.refresh_update_info();
                 self.resume_update();
             }
