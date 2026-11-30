@@ -1,0 +1,1 @@
+import{s as e,t}from"./jsx-runtime-gsldHuwM.js";var n=t();function r({text:t,href:r,lead:i}){let[a,o,s]=t;return(0,n.jsxs)(`p`,{className:`note`,children:[i?e(i,a):a,(0,n.jsx)(`a`,{href:r,target:`_blank`,rel:`noreferrer`,children:o}),s]})}export{r as t};
