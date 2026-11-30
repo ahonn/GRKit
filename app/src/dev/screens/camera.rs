@@ -195,6 +195,50 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.refresh_modules();
         },
     },
+    // A16 — the saved camera is on and nearby.
+    DemoScreen {
+        id: "A16",
+        key_text: "On · Nearby",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.disconnected();
+            // The simulated link lists its camera on and nearby.
+            app.remember_camera(crate::domain::RememberedCamera::new(
+                crate::dev::simulated_link::SIMULATED_ID,
+                crate::domain::CameraModel::Gr3,
+                "GR_A1B2C3",
+            ));
+            app.set_tab(Tab::Camera);
+            app.set_sheet(None);
+        },
+    },
+    // A17 — a silent connect looks for the saved camera.
+    DemoScreen {
+        id: "A17",
+        key_text: "Looking for your camera…",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.saved();
+            app.seed_auto_connecting();
+            app.set_tab(Tab::Camera);
+            app.set_sheet(None);
+        },
+    },
+    // A18 — the phone restarts the saved camera: Connect waits.
+    DemoScreen {
+        id: "A18",
+        key_text: "Restarting the Camera",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.saved();
+            app.seed_look_restart(true, false);
+            app.set_tab(Tab::Camera);
+            app.set_sheet(None);
+        },
+    },
     // H1 — Camera tab, connected, nothing read yet.
     DemoScreen {
         id: "H1",

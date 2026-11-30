@@ -18,8 +18,11 @@ use crate::ui::PageTitle;
 use crate::ui::{
     ButtonKind, ButtonSize, Choice, Choices, ListRow, TileTone, button, camera_art, glyph,
     header_busy, header_buttons, header_icon, held_view, icon_tile, list_row, list_section,
-    notice_card, photo_hero, quiet_spinner, status_line, token,
+    notice_card, photo_hero, quiet_spinner, status_line, steps_card, token,
 };
+
+/// A plus: Add Camera.
+const PLUS: &str = "M12 5v14M5 12h14";
 
 /// Three dots: More.
 const MORE_PATH: &str = "M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0";
@@ -108,70 +111,130 @@ const SOFTWARE_BAR: f32 = 110.0;
 const MODULES_BAR: f32 = 150.0;
 const VERSIONS_BAR: f32 = 150.0;
 
-/// The Connect page: the camera, its title and a line under it in the
-/// middle, and the actions at the foot, within reach of the thumb. The bar
-/// over the page is see-through, so the page keeps clear of the status bar
-/// only.
+/// What the foot of the Connect page takes with one Large button: the tab
+/// bar, the margin over it and the button.
+const ONE_BUTTON_FOOT: f32 = TAB_BAR_CLEARANCE + 20.0 + 50.0;
+
+/// The height of the Connect page's title, one line of 30 pt words.
+const TITLE_HEIGHT: f32 = 38.0;
+
+/// The height of the line under the Connect page's title: a status with a
+/// spinner, or nothing on the first run.
+const LINE_HEIGHT: f32 = 22.0;
+
+/// The Connect page: the camera, its title and a line under it, and the
+/// actions at the foot, within reach of the thumb. The bar over the page is
+/// see-through, so the page keeps clear of the status bar only.
+///
+/// The camera stays in the same place in every state: it is centered over
+/// a foot of one button, whatever the actions are. Only where taller
+/// actions (the first-run steps) would reach it on a short screen does it
+/// rise by what they would cover.
 fn connect_frame(
     app: AppState,
     art: impl IntoElement,
     title: String,
-    line: impl IntoElement,
+    line: Option<AnyElement>,
     actions: impl IntoElement,
 ) -> impl IntoElement {
+    let page = signal(0.0_f32);
+    let hero = signal(0.0_f32);
+    let foot = signal(0.0_f32);
+    let lift = move || {
+        let top = safe_area().top.0;
+        let centered_bottom = top + (page.get() - top - ONE_BUTTON_FOOT + hero.get()) / 2.0;
+        let limit = page.get() - foot.get() - 16.0;
+        (centered_bottom - limit).max(0.0)
+    };
     view()
         .flex_1()
         .bg(move || token("list-background"))
-        .px_5()
-        .pt(move || px(safe_area().top.0))
-        .pb(px(TAB_BAR_CLEARANCE + 20.0))
+        .on_layout(move |bounds: &Bounds<Points>| page.set(bounds.size.height.0))
         .child(
             view()
-                .flex_1()
+                .absolute()
+                .left(px(0.0))
+                .right(px(0.0))
+                .top(px(0.0))
+                .bottom(px(0.0))
+                .px_5()
+                .pt(move || px(safe_area().top.0))
+                .pb(move || px(ONE_BUTTON_FOOT + 2.0 * lift()))
                 .items_center()
                 .justify_center()
-                .gap(px(20.0))
-                .child(art)
                 .child(
-                    text(title)
-                        .mt(px(12.0))
-                        .text_size(px(30.0))
-                        .font_weight(FontWeight::BOLD)
-                        .text_center()
-                        .role(AccessibilityRole::Header),
-                )
-                .child(line),
+                    view()
+                        .items_center()
+                        .on_layout(move |bounds: &Bounds<Points>| hero.set(bounds.size.height.0))
+                        .child(art)
+                        // The title keeps one height for Latin and CJK
+                        // words, so the camera does not move between the
+                        // states.
+                        .child(
+                            view()
+                                .mt(px(28.0))
+                                .h(px(TITLE_HEIGHT))
+                                .justify_center()
+                                .child(
+                                    text(title)
+                                        .text_size(px(30.0))
+                                        .font_weight(FontWeight::BOLD)
+                                        .text_center()
+                                        .role(AccessibilityRole::Header),
+                                ),
+                        )
+                        // The line keeps its height without words, so the
+                        // camera does not move between the states.
+                        .child(
+                            view()
+                                .mt(px(10.0))
+                                .h(px(LINE_HEIGHT))
+                                .justify_center()
+                                .child(line),
+                        ),
+                ),
         )
         .child(
-            // Notices show above the buttons, not over them.
+            // Notices show above the actions, not over them.
             view()
+                .absolute()
+                .left(px(0.0))
+                .right(px(0.0))
+                .bottom(px(TAB_BAR_CLEARANCE + 20.0))
+                .px_5()
                 .on_layout(move |bounds: &Bounds<Points>| {
-                    app.set_connect_foot(TAB_BAR_CLEARANCE + 20.0 + bounds.size.height.0)
+                    let height = TAB_BAR_CLEARANCE + 20.0 + bounds.size.height.0;
+                    foot.set(height);
+                    app.set_connect_foot(height);
                 })
                 .child(actions),
         )
 }
 
-/// No camera saved yet: the camera, what to do on it first, and Add Camera.
+/// No camera saved yet: the camera, the steps on it before the first
+/// connect, and Add Camera under them.
 fn empty_home(app: AppState) -> impl IntoElement {
     connect_frame(
         app,
         camera_art(CameraModel::Gr3, 290.0, false),
         tr("home.title", &[]),
-        text(tr(
-            "home.pair_first",
-            &[("path", &tr("cam.path_common", &[]))],
-        ))
-        .text_size(px(crate::ui::ty::SUBHEADLINE))
-        .line_height(px(22.0))
-        .text_center()
-        .text_color(move || token("list-secondary")),
-        button(
-            tr("home.add", &[]),
-            ButtonKind::Primary,
-            ButtonSize::Large,
-            move || app.open_scan(),
-        ),
+        None,
+        view()
+            .gap(px(16.0))
+            .child(steps_card(
+                tr("home.steps_title", &[]),
+                vec![
+                    tr("home.step_on", &[]),
+                    tr("home.step_pair", &[("path", &tr("cam.path_common", &[]))]),
+                    tr("home.step_add", &[]),
+                ],
+            ))
+            .child(button(
+                tr("home.add", &[]),
+                ButtonKind::Primary,
+                ButtonSize::Large,
+                move || app.open_scan(),
+            )),
     )
 }
 
@@ -209,9 +272,9 @@ fn presence_line(app: AppState, camera: RememberedCamera) -> impl IntoElement {
     })
 }
 
-/// The most recent saved camera while none is connected: Connect, and Add
-/// Camera under it. Press and hold the camera for its menu; the other saved
-/// cameras are in Settings.
+/// The most recent saved camera while none is connected: Connect, which
+/// waits while the camera restarts; Add Camera is in the bar. Press and hold
+/// the camera for its menu; the other saved cameras are in Settings.
 fn saved_home(app: AppState, camera: RememberedCamera) -> impl IntoElement {
     let menu_camera = camera.clone();
     let art = held_view(
@@ -222,21 +285,17 @@ fn saved_home(app: AppState, camera: RememberedCamera) -> impl IntoElement {
         app,
         art,
         format!("RICOH {}", camera.model.display_name()),
-        presence_line(app, camera),
-        view()
-            .gap(px(12.0))
-            .child(button(
+        Some(presence_line(app, camera).into_element()),
+        dynamic(move || {
+            button(
                 tr("nearby.connect", &[]),
                 ButtonKind::Primary,
                 ButtonSize::Large,
                 move || app.connect_saved(),
-            ))
-            .child(button(
-                tr("home.add", &[]),
-                ButtonKind::Tinted,
-                ButtonSize::Large,
-                move || app.open_scan(),
-            )),
+            )
+            .enabled(!app.camera_restarting())
+            .into_element()
+        }),
     )
 }
 
@@ -691,10 +750,24 @@ fn version_line(app: AppState) -> String {
     )
 }
 
-/// More in the header (iOS): a native menu with Disconnect and Turn Off,
-/// each after a confirm. It stays in place, disabled, while the camera
-/// turns off.
+/// Whether the Connect page shows a saved camera: Add Camera is then in
+/// the bar, as the page's own button is Connect.
+fn adds_from_bar(app: AppState) -> bool {
+    !app.initial_connect() && !app.camera_online() && app.remembered().is_some()
+}
+
+/// The header (iOS): Add Camera over a saved camera; with a camera, More,
+/// a native menu with Disconnect and Turn Off, each after a confirm. More
+/// stays in place, disabled, while the camera turns off.
 fn native_header(app: AppState) -> Vec<HeaderItem> {
+    if adds_from_bar(app) {
+        return vec![
+            HeaderItem::symbol("plus")
+                .key("add")
+                .label(tr("home.add", &[]))
+                .on_press(move || app.open_scan()),
+        ];
+    }
     if !app.camera_online() {
         return Vec::new();
     }
@@ -715,9 +788,14 @@ fn native_header(app: AppState) -> Vec<HeaderItem> {
     ]
 }
 
-/// More in the header (Android): Disconnect and Turn Off in a sheet. A
-/// spinner takes its place while the camera turns off.
+/// The header (Android): Add Camera over a saved camera; with a camera,
+/// More, Disconnect and Turn Off in a sheet. A spinner takes its place
+/// while the camera turns off.
 fn header_actions(app: AppState) -> Option<AnyElement> {
+    if adds_from_bar(app) {
+        let add = header_icon(PLUS, tr("home.add", &[]), true, move || app.open_scan());
+        return Some(header_buttons([add]).into_element());
+    }
     if !app.camera_online() {
         return None;
     }

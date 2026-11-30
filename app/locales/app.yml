@@ -25,12 +25,30 @@ home.title:
   zh-Hant: "新增你的相機"
   ja: "カメラを追加"
   ko: "카메라 추가"
-home.pair_first:
-  en: Before connecting the first time, choose %{path} on the camera.
-  zh-Hans: 首次连接前，在相机上选择%{path}。
-  zh-Hant: "首次連線前，在相機上選擇%{path}。"
-  ja: "初めて接続する前に、カメラで%{path}を選択してください。"
-  ko: "처음 연결하기 전에 카메라에서 %{path}을(를) 선택하세요."
+home.steps_title:
+  en: "Before the First Connect"
+  zh-Hans: "首次连接前"
+  zh-Hant: "首次連線前"
+  ja: "初めて接続する前に"
+  ko: "처음 연결하기 전에"
+home.step_on:
+  en: "Turn on the camera"
+  zh-Hans: "打开相机"
+  zh-Hant: "打開相機"
+  ja: "カメラの電源を入れる"
+  ko: "카메라 켜기"
+home.step_pair:
+  en: "On the camera, choose %{path}"
+  zh-Hans: "在相机上选择%{path}"
+  zh-Hant: "在相機上選擇%{path}"
+  ja: "カメラで%{path}を選択"
+  ko: "카메라에서 %{path} 선택"
+home.step_add:
+  en: "Come back here and tap Add Camera"
+  zh-Hans: "回到这里，点「添加相机」"
+  zh-Hant: "回到這裡，點「新增相機」"
+  ja: "ここに戻り、「カメラを追加」をタップ"
+  ko: "여기로 돌아와 「카메라 추가」 탭"
 home.add:
   en: Add Camera
   zh-Hans: 添加相机

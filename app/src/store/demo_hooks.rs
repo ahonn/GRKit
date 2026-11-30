@@ -44,6 +44,12 @@ impl AppState {
         }
     }
 
+    /// A silent connect under way, as when the camera is found on the
+    /// phone's network.
+    pub(crate) fn seed_auto_connecting(self) {
+        self.attempt.set(super::connect::ConnectAttempt::Silent);
+    }
+
     pub(crate) fn seed_modules_editing(self) {
         self.modules.editing.set(true);
     }

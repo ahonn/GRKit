@@ -56,7 +56,7 @@ pub use media::{DetailHeader, HERO_HEIGHT, PhotoHero, detail_header, overlay_but
 #[allow(dead_code)]
 mod cards;
 #[allow(unused_imports)]
-pub use cards::{FeatureCard, NoticeCard, feature_card, notice_card};
+pub use cards::{FeatureCard, NoticeCard, feature_card, notice_card, steps_card};
 
 #[allow(dead_code)]
 mod hud;

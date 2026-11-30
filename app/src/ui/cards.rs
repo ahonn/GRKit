@@ -1,6 +1,6 @@
 //! Cards outside the lists: a notice that asks for something (an update to
-//! confirm, a restart for changed Looks), and the large card that leads a
-//! page (add a camera, connect a saved one).
+//! confirm, a restart for changed Looks), the large card that leads a page
+//! (add a camera, connect a saved one), and numbered steps.
 
 use nsh_core::prelude::*;
 
@@ -248,4 +248,54 @@ impl IntoElement for FeatureCard {
             .child(self.action.map(|action| view().mt(px(24.0)).child(action)))
             .into_element()
     }
+}
+
+/// Numbered steps under a title, on a card: what the person does on the
+/// camera. Screen readers hear the title and the steps as one text.
+pub fn steps_card(title: String, steps: Vec<String>) -> impl IntoElement {
+    let step = |n: usize, words: String| {
+        view()
+            .flex_row()
+            .items_start()
+            .gap(px(10.0))
+            .child(
+                view()
+                    .size(px(22.0))
+                    .rounded_full()
+                    .items_center()
+                    .justify_center()
+                    .bg(move || token("tint"))
+                    .child(
+                        text(n.to_string())
+                            .text_size(px(crate::ui::ty::CAPTION))
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(rgb(0xFFFFFF)),
+                    ),
+            )
+            .child(
+                text(words)
+                    .flex_1()
+                    .text_size(px(crate::ui::ty::SUBHEADLINE))
+                    .line_height(px(22.0)),
+            )
+    };
+    view()
+        .rounded(px(crate::ui::SECTION_RADIUS))
+        .py(px(14.0))
+        .px_4()
+        .gap(px(10.0))
+        .bg(move || token("list-card"))
+        .role(AccessibilityRole::Text)
+        .label(format!("{title}: {}", steps.join(", ")))
+        .child(
+            text(title)
+                .text_size(px(crate::ui::ty::SUBHEADLINE))
+                .font_weight(FontWeight::SEMIBOLD),
+        )
+        .children(
+            steps
+                .into_iter()
+                .enumerate()
+                .map(|(i, words)| step(i + 1, words).into_element()),
+        )
 }

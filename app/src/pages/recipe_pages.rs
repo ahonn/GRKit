@@ -23,8 +23,8 @@ use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::setting_icons::setting_icon;
 use crate::ui::{
-    ButtonKind, ButtonSize, ChipTone, ListRow, SECTION_RADIUS, button, cover_thumb, list_row,
-    list_section, notice_card, row_chip, system_segmented, system_switch, token,
+    ButtonKind, ButtonSize, ChipTone, ListRow, button, cover_thumb, list_row, list_section,
+    notice_card, row_chip, system_segmented, system_switch, token,
 };
 
 /// A page's scroll view around `content`. The scroll view stays while the
@@ -387,57 +387,10 @@ fn edit_steps(current: bool) -> impl IntoElement {
     } else {
         &["recipes.step1", "recipes.step2", "recipes.step3"]
     };
-    let step = |n: u8, key: &'static str| {
-        view()
-            .flex_row()
-            .items_start()
-            .gap(px(10.0))
-            .child(
-                view()
-                    .size(px(22.0))
-                    .rounded_full()
-                    .items_center()
-                    .justify_center()
-                    .bg(move || token("tint"))
-                    .child(
-                        text(n.to_string())
-                            .text_size(px(crate::ui::ty::CAPTION))
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(rgb(0xFFFFFF)),
-                    ),
-            )
-            .child(
-                text(tr(key, &[]))
-                    .flex_1()
-                    .text_size(px(crate::ui::ty::SUBHEADLINE))
-                    .line_height(px(22.0)),
-            )
-    };
-    view()
-        .rounded(px(SECTION_RADIUS))
-        .py(px(14.0))
-        .px_4()
-        .gap(px(10.0))
-        .bg(move || token("list-card"))
-        .role(AccessibilityRole::Text)
-        .label(format!(
-            "{}: {}",
-            tr("recipes.steps_title", &[]),
-            keys.iter()
-                .map(|k| tr(k, &[]))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ))
-        .child(
-            text(tr("recipes.steps_title", &[]))
-                .text_size(px(crate::ui::ty::SUBHEADLINE))
-                .font_weight(FontWeight::SEMIBOLD),
-        )
-        .children(
-            keys.iter()
-                .enumerate()
-                .map(|(i, key)| step(i as u8 + 1, key).into_element()),
-        )
+    crate::ui::steps_card(
+        tr("recipes.steps_title", &[]),
+        keys.iter().map(|key| tr(key, &[])).collect(),
+    )
 }
 
 /// Which presets show.
