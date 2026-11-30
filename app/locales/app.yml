@@ -2612,10 +2612,10 @@ recipes.delete_body:
   ko: "이 작업은 되돌릴 수 없습니다."
 recipes.image_control:
   en: "Image Control"
-  zh-Hans: "图像控制"
+  zh-Hans: "影像控制"
   zh-Hant: "影像控制"
   ja: "イメージコントロール"
-  ko: "이미지 컨트롤"
+  ko: "화상 컨트롤"
 recipes.position:
   en: "No. %{n} in the camera menu"
   zh-Hans: "相机菜单中第 %{n} 个"
