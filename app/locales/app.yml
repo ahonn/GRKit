@@ -1413,10 +1413,16 @@ looks.input_auto_plain:
   ko: "자동"
 looks.input_standard:
   en: "Standard: GR Standard JPEG"
-  zh-Hans: "Standard：GR 标准 JPEG"
-  zh-Hant: "Standard：GR 標準 JPEG"
-  ja: "Standard：GR のスタンダード JPEG"
-  ko: "Standard: GR 표준 JPEG"
+  zh-Hans: "标准：GR 标准 JPEG"
+  zh-Hant: "標準：GR 標準 JPEG"
+  ja: "スタンダード：GR のスタンダード JPEG"
+  ko: "표준: GR 표준 JPEG"
+looks.input_standard_short:
+  en: "Standard"
+  zh-Hans: "标准"
+  zh-Hant: "標準"
+  ja: "スタンダード"
+  ko: "표준"
 looks.input_srgb:
   en: "sRGB: No Tone Curve"
   zh-Hans: "sRGB：无色调曲线"

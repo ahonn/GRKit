@@ -464,12 +464,13 @@ fn name_field(
 /// The LUT inputs, in the order the site offers them.
 const INPUTS: [Encoding; 7] = Encoding::ALL;
 
-/// The name of a LUT input; Standard and sRGB with what they are.
+/// The name of a LUT input; Standard and sRGB with what they are. Standard
+/// is translated; the other inputs keep their technical names.
 fn input_name(input: Encoding, long: bool) -> String {
     match (input, long) {
         (Encoding::Standard, true) => tr("looks.input_standard", &[]),
         (Encoding::Srgb, true) => tr("looks.input_srgb", &[]),
-        (Encoding::Standard, false) => "Standard".into(),
+        (Encoding::Standard, false) => tr("looks.input_standard_short", &[]),
         (Encoding::Srgb, false) => "sRGB".into(),
         (Encoding::Linear, _) => "Linear".into(),
         (Encoding::Vlog, _) => "V-Log".into(),
