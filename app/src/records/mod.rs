@@ -193,7 +193,7 @@ impl PhoneRecords {
                 .read(SAVED_CAMERAS)
                 .and_then(|bytes| String::from_utf8(bytes).ok()),
             #[cfg(target_os = "android")]
-            SavedIn::Host => return crate::platform::load_saved(),
+            SavedIn::Host => crate::platform::load_saved(),
             SavedIn::Nowhere => None,
         };
         text.and_then(|text| decode_saved(&text).ok())
@@ -201,15 +201,17 @@ impl PhoneRecords {
     }
 
     pub fn save_cameras(&self, cameras: &[RememberedCamera]) -> Result<(), String> {
+        if matches!(self.saved, SavedIn::Nowhere) {
+            return Ok(());
+        }
+        let text = encode_saved(cameras)?;
         match self.saved {
-            SavedIn::Store => {
-                let text = encode_saved(cameras)?;
-                self.store
-                    .write(SAVED_CAMERAS, text.as_bytes())
-                    .map_err(|e| e.to_string())
-            }
+            SavedIn::Store => self
+                .store
+                .write(SAVED_CAMERAS, text.as_bytes())
+                .map_err(|e| e.to_string()),
             #[cfg(target_os = "android")]
-            SavedIn::Host => crate::platform::save_saved(cameras),
+            SavedIn::Host => crate::platform::save_saved(&text),
             SavedIn::Nowhere => Ok(()),
         }
     }

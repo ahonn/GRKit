@@ -2,7 +2,9 @@
 //! recipes, modules): one change at a time (`ChangeSlot`), reads that a
 //! change overtakes (`ReadState`), the order that Edit makes and Done sends
 //! (`ReorderDraft`), and a value kept with the camera it came from
-//! (`CameraValue`). Each resource supplies its own fetch, change and settle.
+//! (`CameraValue`). Each resource supplies its own fetch, change and settle;
+//! `AppState::read_in_session` reads it and `AppState::send_in_session`
+//! sends a change.
 
 use futures_channel::oneshot;
 use nsh_core::prelude::*;
@@ -86,19 +88,6 @@ impl<W: Clone + PartialEq + 'static> ChangeSlot<W> {
             self.waiters.with(|waiters| waiters.push(tx));
             let _ = rx.await;
         }
-    }
-
-    /// Hold the slot as `work` while `change` runs, and give it back after.
-    /// `None` when a change held it.
-    pub async fn run<T>(self, work: W, change: impl Future<Output = T>) -> Option<T> {
-        if !self.claim(work.clone()) {
-            return None;
-        }
-        self.mark();
-        let result = change.await;
-        self.mark();
-        self.release_if(&work);
-        Some(result)
     }
 
     /// A change started or ended: a read across it is stale.
@@ -413,7 +402,10 @@ mod tests {
             assert!(!read.loading());
 
             let ticket = read.begin(slot).unwrap();
-            assert_eq!(slot.run("a", async {}).now_or_never(), Some(Some(())));
+            assert!(slot.claim("a"));
+            slot.mark();
+            slot.mark();
+            slot.release_if(&"a");
             assert!(!read.end(ticket, slot));
 
             // A read that the session's end gave up does not end a newer one.

@@ -12,10 +12,13 @@ mod connect;
 mod demo_hooks;
 mod liveness;
 mod looks;
+mod module_draft;
 mod modules;
 pub mod native_looks;
+mod nearby;
 mod phone;
 mod recipes;
+mod release;
 mod rename;
 mod resource;
 mod session;
@@ -28,33 +31,25 @@ pub use looks::{Availability, CatalogItem, ImportDraft, LookAction, LookKey, Loo
 pub use modules::{ModulePart, ModulesBlock, ModulesStore};
 pub use phone::{Part, SaveTarget};
 pub use recipes::{RecipeAction, RecipeKey, RecipesStore, native_type_name};
+pub use release::ReleaseState;
 pub use session::Surface;
 #[cfg(demo)]
 pub(crate) use session::off_thread;
 pub use share::ShareTarget;
-pub use update::{ReleaseLine, ReleaseState, UpdateSummary};
+pub use update::{ReleaseLine, UpdateSummary};
 
 use std::{
-    cell::{Cell, RefCell},
     future::Future,
     rc::Rc,
     task::{Context, Waker},
-    time::{Duration, Instant},
 };
-
-use connect::ConnectAttempt;
-
-use session::now_ms;
 
 use nsh_core::prelude::*;
 
 use crate::camera_api::CameraApi;
-use crate::domain::auto_connect::{AutoTrigger, LeaseWatch};
-use crate::domain::link_health::{LinkHealth, LinkState};
-use crate::domain::nearby_watch::{AdvertisedPower, NearbyWatch, PRUNE_INTERVAL_MS};
+use crate::domain::auto_connect::AutoTrigger;
 use crate::domain::{
-    CameraModel, CameraStatus, ConnectStep, LinkError, NearbyCamera, PackageInfo, PeripheralId,
-    RememberedCamera, UpdateError,
+    CameraStatus, ConnectStep, LinkError, PackageInfo, PeripheralId, RememberedCamera, UpdateError,
 };
 use crate::link::CameraLink;
 use crate::records::PhoneRecords;
@@ -186,6 +181,7 @@ pub struct AppState {
     name_draft: Signal<Option<(rename::NameTarget, String)>>,
     pub(crate) status: Signal<Option<CameraStatus>>,
     pub(crate) package: Signal<Option<PackageInfo>>,
+    release: release::ReleaseStore,
     update: update::UpdateStore,
     /// Moves on at each start and end of a camera session (`session`).
     session_epoch: Stored<u64>,
@@ -193,45 +189,11 @@ pub struct AppState {
     loss_told: Stored<bool>,
     /// The peripheral ID of the camera of this session.
     session_camera: Stored<Option<PeripheralId>>,
-    /// The connect under way, shown or silent.
-    attempt: Signal<ConnectAttempt>,
-    /// The first connect of a link with a fixed camera runs without a
-    /// sheet: the camera tab waits for it instead of showing Connect.
-    initial_connect: Signal<bool>,
     /// A demo screen holds still: the ticker leaves its sheet as it is.
     frozen: Signal<bool>,
-    nearby: Signal<Vec<NearbyCamera>>,
     /// The saved cameras, the most recent first; the first is the one a
     /// saved connect reaches.
     saved: Signal<Vec<RememberedCamera>>,
-    selected_id: Signal<Option<PeripheralId>>,
-    connect_generation: Signal<u64>,
-    /// Aborts the connect task while it runs; it is cleared when the task
-    /// has unwound, so a new task waits for the previous one.
-    connect_abort: Stored<RefCell<Option<futures_util::future::AbortHandle>>>,
-    /// Suppresses the automatic nearby sheet until the camera powers off.
-    nearby_watch: Stored<RefCell<NearbyWatch>>,
-    /// A saved-camera connect waiting for this camera's advertisement.
-    peek_waiter: Stored<RefCell<Option<connect::PeekWaiter>>>,
-    /// The flow of the person's last attempt: a retry repeats it, and the
-    /// connect sheets name its first step.
-    attempt_kind: Signal<connect::AttemptKind>,
-    /// The user disconnected: no silent connect until the user connects again.
-    auto_suppressed: Signal<bool>,
-    /// The user went back from the one camera found to the camera list.
-    scan_list_pinned: Signal<bool>,
-    /// Camera leases seen while disconnected.
-    lease: Stored<RefCell<LeaseWatch>>,
-    /// The probe policy of the current camera session.
-    health: Stored<RefCell<LinkHealth>>,
-    link_state: Signal<LinkState>,
-    /// How far up from the bottom of the content the Connect page's buttons
-    /// reach, so notices show above them.
-    connect_foot: Signal<f32>,
-    /// The tab a lost link moved the user from, restored after a reconnect.
-    return_tab: Signal<Option<Tab>>,
-    /// When the change stream last got a frame; `None` while it is closed.
-    stream_heard: Stored<Cell<Option<Instant>>>,
     /// The app root's owner. Tasks that must outlive the sheet or page that
     /// starts them (a connect, an update) run under it: a task made with
     /// `spawn` ends with the owner it was made under, and a sheet's owner is
@@ -241,6 +203,8 @@ pub struct AppState {
     powering_off: Signal<bool>,
     /// The phone restarts the camera so it reads changed Look files.
     camera_restarting: Signal<bool>,
+    /// The connect and the link (`connect`).
+    connect: connect::ConnectStore,
 }
 
 impl AppState {
@@ -260,6 +224,7 @@ impl AppState {
             records: stored(records),
             queues: stored(alerts::Queues::new()),
             hud: signal(None),
+            release: release::ReleaseStore::new(),
             update: update::UpdateStore::new(),
             session_epoch: stored(0),
             loss_told: stored(false),
@@ -279,27 +244,12 @@ impl AppState {
             sheet: signal(None),
             status: signal(None),
             package: signal(None),
-            attempt: signal(ConnectAttempt::Idle),
-            initial_connect: signal(fixed_camera),
             frozen: signal(false),
-            nearby: signal(Vec::new()),
             saved: signal(saved),
-            selected_id: signal(None),
-            connect_generation: signal(0),
-            connect_abort: stored(RefCell::new(None)),
             root: Owner::current(),
-            nearby_watch: stored(RefCell::new(NearbyWatch::new())),
-            peek_waiter: stored(RefCell::new(None)),
-            attempt_kind: signal(connect::AttemptKind::Device),
-            auto_suppressed: signal(false),
-            scan_list_pinned: signal(false),
-            lease: stored(RefCell::new(LeaseWatch::new())),
-            health: stored(RefCell::new(LinkHealth::default())),
-            link_state: signal(LinkState::Idle),
-            connect_foot: signal(0.0),
             name_draft: signal(None),
-            return_tab: signal(None),
-            stream_heard: stored(Cell::new(None)),
+
+            connect: connect::ConnectStore::new(fixed_camera),
         };
         app.watch_share_links();
         app.load_phone();
@@ -356,10 +306,6 @@ impl AppState {
         });
     }
 
-    pub fn initial_connect(self) -> bool {
-        self.initial_connect.get()
-    }
-
     /// The camera tab's root is the Connect page: no camera is connected
     /// and no first connect runs.
     fn connect_page_shown(self) -> bool {
@@ -367,7 +313,7 @@ impl AppState {
     }
 
     pub(crate) fn set_connect_foot(self, height: f32) {
-        self.connect_foot.set(height);
+        self.connect.connect_foot.set(height);
     }
 
     /// How far up from the bottom of the content notices must stay clear
@@ -377,7 +323,7 @@ impl AppState {
             && self.route_at(Tab::Camera, 0).is_none()
             && self.connect_page_shown();
         if connect_in_front {
-            self.connect_foot.get()
+            self.connect.connect_foot.get()
         } else {
             0.0
         }
@@ -472,267 +418,8 @@ impl AppState {
         self.package.get()
     }
 
-    /// The cameras nearby: those the link lists, else the scan's.
-    pub fn nearby_cameras(self) -> Vec<NearbyCamera> {
-        self.link().listed().unwrap_or_else(|| self.nearby.get())
-    }
-
-    /// The camera a saved connect reaches: the most recent one.
-    pub fn remembered(self) -> Option<RememberedCamera> {
-        self.saved.with(|cams| cams.first().cloned())
-    }
-
-    /// The saved cameras, the most recent first.
-    pub fn saved_cameras(self) -> Vec<RememberedCamera> {
-        self.saved.get()
-    }
-
-    /// Save `camera` as the most recent one.
-    pub(crate) fn remember_camera(self, camera: RememberedCamera) {
-        let mut cams = self.saved.get();
-        crate::domain::upsert_saved(&mut cams, camera);
-        self.store_saved(cams);
-    }
-
-    /// Remove a saved camera and what the phone keeps about it
-    /// (`PhoneRecords::forget`). The connected camera stays.
-    pub fn forget_camera(self, peripheral_id: &PeripheralId) {
-        let connected = self.camera_online()
-            && self
-                .remembered()
-                .is_some_and(|c| c.peripheral_id == *peripheral_id);
-        if connected {
-            return;
-        }
-        let mut cams = self.saved.get();
-        crate::domain::remove_saved(&mut cams, peripheral_id);
-        if let Err(error) = self.records().forget(peripheral_id) {
-            log::warn!("Could not save the cameras: {error}");
-        }
-        self.saved.set(cams);
-    }
-
-    fn store_saved(self, cams: Vec<RememberedCamera>) {
-        if let Err(error) = self.records().save_cameras(&cams) {
-            log::warn!("Could not save the cameras: {error}");
-        }
-        self.saved.set(cams);
-    }
-
-    pub fn link_state(self) -> LinkState {
-        self.link_state.get()
-    }
-
-    /// A camera is connected and its link has not gone down: the one test
-    /// of a camera in hand. The status stays after the link goes down, for
-    /// the pages without a camera.
-    pub fn camera_online(self) -> bool {
-        self.link_state.get().connected() && self.status.with(|s| s.is_some())
-    }
-
-    pub fn model_name(self) -> String {
-        self.status
-            .get()
-            .map(|s| s.camera.model.display_name().to_owned())
-            .or_else(|| self.selected_model().map(|m| m.display_name().to_owned()))
-            .unwrap_or_else(|| CameraModel::Gr3.display_name().to_owned())
-    }
-
-    pub fn selected_model(self) -> Option<CameraModel> {
-        if let Some(id) = self.selected_id.get() {
-            if let Some(cam) = self
-                .nearby_cameras()
-                .into_iter()
-                .find(|c| c.peripheral_id == id)
-            {
-                return Some(cam.model);
-            }
-            if let Some(rem) = self.remembered()
-                && rem.peripheral_id == id
-            {
-                return Some(rem.model);
-            }
-        }
-        self.nearby_model()
-    }
-
-    pub fn nearby_model(self) -> Option<CameraModel> {
-        self.nearby_cameras()
-            .first()
-            .map(|c| c.model)
-            .or_else(|| self.remembered().map(|r| r.model))
-    }
-
-    /// Watch for cameras nearby while the app is in the foreground: a
-    /// background scan keeps the radio busy for a prompt nobody can see.
-    fn start_ble_scan(self) {
-        spawn(async move {
-            let mut scanning = false;
-            loop {
-                let active = lifecycle() == nsh_core::platform::Lifecycle::Active;
-                if active && !scanning {
-                    self.resume_nearby_watch(false);
-                    scanning = true;
-                } else if !active && scanning {
-                    self.link().stop_scanning();
-                    self.nearby_watch.with(|w| w.borrow_mut().clear());
-                    self.nearby.set(Vec::new());
-                    scanning = false;
-                }
-                if scanning {
-                    let changed = self.nearby_watch.with(|w| w.borrow_mut().prune(now_ms()));
-                    if changed {
-                        self.publish_nearby();
-                    }
-                }
-                timer(Duration::from_millis(PRUNE_INTERVAL_MS)).await;
-            }
-        });
-    }
-
-    /// Watch advertisements. Only `ask`, from a user action, may show the
-    /// Bluetooth permission request.
-    fn resume_nearby_watch(self, ask: bool) {
-        let (tx, rx) = async_channel::unbounded();
-        let remembered_id = self.remembered().map(|r| r.peripheral_id.clone());
-        self.link()
-            .start_scanning(tx, remembered_id.as_deref(), ask);
-        // The native side keeps only the newest sender, so this task is the
-        // only listener: it runs under the root, not under the page or sheet
-        // that asked for the scan.
-        self.spawn_task(async move {
-            while let Ok(frame) = rx.recv().await {
-                if frame.power == AdvertisedPower::Standby {
-                    self.camera_powered_off(&frame.peripheral_id);
-                }
-                self.answer_peek(&frame.peripheral_id, frame.power);
-                let changed = self
-                    .nearby_watch
-                    .with(|w| w.borrow_mut().frame(&frame, now_ms()));
-                if changed {
-                    self.publish_nearby();
-                }
-            }
-        });
-    }
-
-    /// Show the sightings and offer the nearby prompt once per power-on.
-    fn publish_nearby(self) {
-        let list = self.nearby_watch.with(|w| w.borrow().sightings().to_vec());
-        self.nearby.set(list);
-        // Only an idle, disconnected app offers a camera.
-        if self.sheet().is_some() || self.camera_online() || self.connect_in_flight() {
-            return;
-        }
-        // The camera restarted for an update: the update joins it again
-        // without a prompt.
-        if self.update_restart_pending() {
-            let back = self
-                .remembered()
-                .is_some_and(|r| self.advertised_powered_on(&r.peripheral_id));
-            if back {
-                self.reconnect_for_update();
-            }
-            return;
-        }
-        let remembered = self.remembered().map(|r| r.peripheral_id);
-        let candidate = self
-            .nearby_watch
-            .with(|w| w.borrow().candidate(remembered.as_ref()));
-        if let Some(camera) = candidate {
-            self.suppress_nearby(&camera.peripheral_id);
-            self.selected_id.set(Some(camera.peripheral_id));
-            self.set_sheet(Some(Sheet::Nearby));
-        }
-    }
-
-    /// Keep a camera out of the nearby prompt for its current power-on.
-    pub(super) fn suppress_nearby(self, peripheral_id: &PeripheralId) {
-        self.nearby_watch
-            .with(|w| w.borrow_mut().suppress(peripheral_id, now_ms()));
-    }
-
-    /// Whether a fresh advertisement says this camera is on.
-    fn advertised_powered_on(self, peripheral_id: &PeripheralId) -> bool {
-        self.nearby_watch.with(|w| {
-            w.borrow()
-                .sightings()
-                .iter()
-                .any(|c| c.powered_on && c.peripheral_id == *peripheral_id)
-        })
-    }
-
-    pub fn dismiss_nearby(self) {
-        if let Some(id) = self.selected_id.get().or_else(|| {
-            self.nearby_cameras()
-                .first()
-                .map(|c| c.peripheral_id.clone())
-        }) {
-            self.suppress_nearby(&id);
-        }
-        self.set_sheet(None);
-    }
-
-    pub fn open_scan(self) {
-        let link = self.link();
-        if let Some(camera) = link.fixed_camera() {
-            self.selected_id.set(Some(camera));
-            self.start_connect();
-            return;
-        }
-        if link.bluetooth_unavailable() {
-            self.set_sheet(Some(Sheet::ConnectError(LinkError::BluetoothUnavailable)));
-            return;
-        }
-        // The first scan the user asks for may show the permission request.
-        self.resume_nearby_watch(true);
-        self.scan_list_pinned.set(false);
-        self.set_sheet(Some(Sheet::Scan));
-    }
-
-    /// Add Camera shows the camera list even when it has one camera.
-    pub fn pin_scan_list(self) {
-        self.scan_list_pinned.set(true);
-    }
-
-    pub fn scan_list_pinned(self) -> bool {
-        self.scan_list_pinned.get()
-    }
-
-    /// Whether this camera is a saved one.
-    pub fn is_saved(self, peripheral_id: &PeripheralId) -> bool {
-        self.saved
-            .with(|cams| cams.iter().any(|c| c.peripheral_id == *peripheral_id))
-    }
-
-    /// Whether the selected camera is a saved one.
-    pub fn selected_is_saved(self) -> bool {
-        self.selected_id.get().is_some_and(|id| self.is_saved(&id))
-    }
-
-    /// The connect under way reaches a saved camera (its first step wakes
-    /// it) rather than pairing a new one.
-    pub fn connecting_saved(self) -> bool {
-        self.attempt_kind.get() == connect::AttemptKind::Saved
-    }
-
     pub fn open_software_update(self) {
         self.push(Route::SoftwareUpdate);
-    }
-
-    /// Spawn a light poll loop: a scan notices that Bluetooth went away.
-    pub fn ensure_ticker(self) {
-        spawn(async move {
-            loop {
-                timer(Duration::from_millis(150)).await;
-                if self.frozen() {
-                    continue;
-                }
-                if self.sheet() == Some(Sheet::Scan) && self.link().bluetooth_unavailable() {
-                    self.set_sheet(Some(Sheet::ConnectError(LinkError::BluetoothUnavailable)));
-                }
-            }
-        });
     }
 }
 

@@ -1,9 +1,35 @@
 //! The sample photo with each Look, made once and kept.
 
+use std::{
+    cell::RefCell,
+    collections::{BTreeMap, BTreeSet},
+};
+
+use nsh_core::prelude::*;
+
 use super::{CatalogItem, Source};
 use crate::domain::look_media;
 use crate::store::AppState;
 use crate::store::session::off_thread;
+
+/// The sample photos, kept in the Looks state.
+#[derive(Clone, Copy)]
+pub(super) struct PreviewState {
+    /// The sample photo with each Look, as PNG `data:` URIs, by the digest
+    /// of the Look's file; `None` when it cannot be made.
+    made: Signal<BTreeMap<String, Option<String>>>,
+    /// The previews asked for, so each is made once.
+    asked: Stored<RefCell<BTreeSet<String>>>,
+}
+
+impl PreviewState {
+    pub(super) fn new() -> Self {
+        Self {
+            made: signal(BTreeMap::new()),
+            asked: stored(RefCell::new(BTreeSet::new())),
+        }
+    }
+}
 
 impl AppState {
     /// The sample photo with the Look `id` as a PNG `data:` URI, once made.
@@ -42,7 +68,7 @@ impl AppState {
     /// The sample photo with the Look that Import made, as
     /// [`Self::phone_preview`], once Import is done.
     pub fn import_preview(self) -> Option<String> {
-        let grf = self.looks.draft_grf.with(|g| g.borrow().clone())?;
+        let grf = self.import_grf()?;
         let key = grkit_core::packaging::sha256(&grf);
         self.preview(key.clone(), key, Source::Phone { grf })
     }
@@ -63,17 +89,18 @@ impl AppState {
     /// The preview kept under `key`, or `None` while it is made: the first
     /// ask starts it.
     fn preview(self, key: String, id: String, source: Source) -> Option<String> {
-        if let Some(made) = self.looks.previews.with(|p| p.get(&key).cloned()) {
+        if let Some(made) = self.looks.preview.made.with(|p| p.get(&key).cloned()) {
             return made;
         }
         let first = self
             .looks
-            .preview_requests
+            .preview
+            .asked
             .with(|r| r.borrow_mut().insert(key.clone()));
         if first {
             self.spawn_task(async move {
                 let made = self.make_preview(&id, source).await;
-                self.looks.previews.update(|p| {
+                self.looks.preview.made.update(|p| {
                     p.insert(key, made);
                 });
             });
@@ -85,17 +112,18 @@ impl AppState {
     /// Look: the site's table for the camera's firmware.
     pub fn standard_preview(self) -> Option<String> {
         const KEY: &str = "standard";
-        if let Some(made) = self.looks.previews.with(|p| p.get(KEY).cloned()) {
+        if let Some(made) = self.looks.preview.made.with(|p| p.get(KEY).cloned()) {
             return made;
         }
         let first = self
             .looks
-            .preview_requests
+            .preview
+            .asked
             .with(|r| r.borrow_mut().insert(KEY.to_owned()));
         if first {
             self.spawn_task(async move {
                 self.ensure_catalog().await;
-                let made = match self.looks.catalog_target.get() {
+                let made = match self.catalog_target() {
                     Some(target) => match self.api().standard_table(&target).await {
                         Ok(table) => off_thread(move || {
                             crate::domain::look_preview::sample_preview_png(&table).ok()
@@ -107,7 +135,7 @@ impl AppState {
                     },
                     None => None,
                 };
-                self.looks.previews.update(|p| {
+                self.looks.preview.made.update(|p| {
                     p.insert(KEY.to_owned(), made);
                 });
             });
@@ -141,11 +169,8 @@ impl AppState {
     /// camera's own tone of a Look made from a native one.
     async fn catalog_table(self, id: &str) -> Option<Vec<u8>> {
         self.ensure_catalog().await;
-        let target = self.looks.catalog_target.get()?;
-        let item = self
-            .looks
-            .catalog
-            .with(|c| c.as_ref()?.iter().find(|i| i.look.id == id).cloned())?;
-        self.api().preview_table(&target, &item.look).await.ok()
+        let target = self.catalog_target()?;
+        let look = self.catalog_look(|other| other == id)?;
+        self.api().preview_table(&target, &look).await.ok()
     }
 }

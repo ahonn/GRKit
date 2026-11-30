@@ -7,22 +7,16 @@ mod catalog;
 mod import;
 mod preview;
 
-use std::{
-    cell::RefCell,
-    collections::{BTreeMap, BTreeSet},
-};
-
 use grkit_core::cover::Cover;
 use nsh_core::prelude::*;
 
-use super::alerts::HudGuard;
 use super::resource::{CameraValue, ChangeSlot, ReadState, ReorderDraft};
-use super::session::{SessionEvent, Surface};
+use super::session::{Sent, SessionEvent, Surface};
 use super::{Alert, AppState, Notice, Route, Tab};
 use crate::camera_api::Fetched;
 use crate::domain::PeripheralId;
 use crate::domain::{
-    CameraModel, CatalogLook, JournalState, Look, LookError, LookFilter, LooksSnapshot, look_media,
+    CatalogLook, JournalState, Look, LookError, LookFilter, LooksSnapshot, look_media,
     looks::LookChange, valid_name,
 };
 use crate::records::snapshot::Kind;
@@ -85,29 +79,15 @@ pub struct LooksStore {
     error: Signal<Option<LookError>>,
     slot: ChangeSlot<LookWork>,
     filter: Signal<LookFilter>,
-    catalog: Signal<Option<Vec<CatalogItem>>>,
-    catalog_error: Signal<Option<String>>,
-    catalog_target: Signal<Option<String>>,
-    /// The camera model and firmware that the catalog, its error, and the
-    /// base gamma are for.
-    catalog_for: Stored<Option<(CameraModel, Option<String>)>>,
-    adding: Signal<BTreeSet<String>>,
-    /// The camera's base gamma, from the catalog: imports fit to it.
-    base_gamma: Stored<RefCell<Option<Vec<u16>>>>,
-    draft: Signal<Option<ImportDraft>>,
-    /// The modal of the Import under way.
-    draft_hud: Stored<Option<HudGuard>>,
+    /// The official catalog (`catalog`).
+    catalog: catalog::CatalogState,
+    /// The Import of a Look file (`import`).
+    import: import::ImportState,
     /// The order of the camera's Looks that Edit made, sent on Done
     /// (`commit_look_order`): one request for all the moves of a visit.
     order: ReorderDraft<Vec<String>>,
-    draft_grf: Stored<RefCell<Option<Vec<u8>>>>,
-    /// The file of the draft, kept to convert again with another input.
-    draft_source: Stored<RefCell<Option<Vec<u8>>>>,
-    /// The sample photo with each Look, as PNG `data:` URIs, by the digest
-    /// of the Look's file; `None` when it cannot be made.
-    previews: Signal<BTreeMap<String, Option<String>>>,
-    /// The previews asked for, so each is made once.
-    preview_requests: Stored<RefCell<BTreeSet<String>>>,
+    /// The sample photos (`preview`).
+    preview: preview::PreviewState,
     /// Held while a preview reads a Look file from the camera: one read at
     /// a time, so a card of many Looks does not load the camera.
     camera_reads: Stored<std::rc::Rc<futures_util::lock::Mutex<()>>>,
@@ -121,19 +101,10 @@ impl LooksStore {
             error: signal(None),
             slot: ChangeSlot::new(),
             filter: signal(LookFilter::All),
-            catalog: signal(None),
-            catalog_error: signal(None),
-            catalog_target: signal(None),
-            catalog_for: stored(None),
-            adding: signal(BTreeSet::new()),
-            base_gamma: stored(RefCell::new(None)),
-            draft: signal(None),
-            draft_hud: stored(None),
+            catalog: catalog::CatalogState::new(),
+            import: import::ImportState::new(),
             order: ReorderDraft::new(),
-            draft_grf: stored(RefCell::new(None)),
-            draft_source: stored(RefCell::new(None)),
-            previews: signal(BTreeMap::new()),
-            preview_requests: stored(RefCell::new(BTreeSet::new())),
+            preview: preview::PreviewState::new(),
             camera_reads: stored(std::rc::Rc::new(futures_util::lock::Mutex::new(()))),
         }
     }
@@ -334,7 +305,7 @@ impl AppState {
             }
             Source::Phone { grf } => Some(grf.clone()),
             Source::Catalog { look } => {
-                let target = self.looks.catalog_target.get()?;
+                let target = self.catalog_target()?;
                 self.api().catalog_file(&target, look).await.ok()
             }
         }
@@ -369,74 +340,56 @@ impl AppState {
             settle(self, false);
             return false;
         }
-        self.send_and_report(work, change, settle).await
+        let sent = self.send_look_change(work, change, settle).await;
+        self.report_look_change(sent)
     }
 
-    /// Run a change that holds the slot, and give the slot back.
-    fn run_change(
-        self,
-        work: LookWork,
-        change: LookChange,
-        settle: impl FnOnce(AppState, bool) + 'static,
-    ) {
-        self.run(async move {
-            self.send_and_report(work, change, settle).await;
-        });
-    }
-
-    async fn send_and_report(
-        self,
-        work: LookWork,
-        change: LookChange,
-        settle: impl FnOnce(AppState, bool),
-    ) -> bool {
-        match self.send_change(work, change, settle).await {
-            Some(Ok(())) => true,
-            Some(Err(error)) => {
+    /// Whether the camera made a change that was sent; a refused one shows
+    /// its alert.
+    fn report_look_change(self, sent: Sent<Result<(), LookError>>) -> bool {
+        match sent {
+            Sent::Answered(Ok(())) => true,
+            Sent::Answered(Err(error)) => {
                 self.change_failed(Alert::Look(error));
                 false
             }
-            None => false,
+            Sent::Cut => false,
         }
     }
 
     /// Send a change that holds the slot `work`. One update then gives the
     /// slot back, reads the Looks again, and runs `settle` with whether the
-    /// change was made. `None`: the change did not run in this session, as
-    /// its end reset the slot, and has nothing to report; `settle` hears
-    /// `false`.
-    async fn send_change(
+    /// camera made the change. `Cut`: the change did not run in this
+    /// session, as its end reset the slot, and has nothing to report;
+    /// `settle` hears `false`.
+    async fn send_look_change(
         self,
         work: LookWork,
         change: LookChange,
         settle: impl FnOnce(AppState, bool),
-    ) -> Option<Result<(), LookError>> {
+    ) -> Sent<Result<(), LookError>> {
         let holds = self.looks.slot.holds(&work);
         let Some(snapshot) = self.looks.snapshot.live().filter(|_| holds) else {
             self.looks.slot.release_if(&work);
             settle(self, false);
-            return None;
+            return Sent::Cut;
         };
-        self.looks.slot.mark();
-        let answer = self
-            .within_session(self.api().change_look(&snapshot.boot_id, change))
+        let answer = self.api().change_look(&snapshot.boot_id, change);
+        let mut settle = Some(settle);
+        let sent = self
+            .send_in_session(self.looks.slot, work, answer, |result| {
+                self.refresh_looks();
+                if let Some(settle) = settle.take() {
+                    settle(self, result.is_ok());
+                }
+                result
+            })
             .await;
-        // An answer from an earlier session: the new one has its own slot
-        // and Looks.
-        let Some(result) = answer else {
+        // A cut change: the new session has its own slot and Looks.
+        if let Some(settle) = settle {
             settle(self, false);
-            return None;
-        };
-        let ok = result.is_ok();
-        // A read that ran while the camera made the change is older too.
-        self.looks.slot.mark();
-        // One update: the slot is free when the result shows.
-        batch(|| {
-            self.looks.slot.release_if(&work);
-            self.refresh_looks();
-            settle(self, ok);
-        });
-        Some(result)
+        }
+        sent
     }
 
     /// Make `change`, which another flow (a recipe, a share) needs first, in
@@ -452,9 +405,10 @@ impl AppState {
         if !self.looks.slot.claim(work.clone()) {
             return Err(LookError::Busy);
         }
-        self.send_change(work, change, |_, _| {})
-            .await
-            .unwrap_or(Err(LookError::ConnectionLost))
+        match self.send_look_change(work, change, |_, _| {}).await {
+            Sent::Answered(result) => result,
+            Sent::Cut => Err(LookError::ConnectionLost),
+        }
     }
 
     pub fn set_look_enabled(self, id: String, enabled: bool) {
@@ -565,19 +519,19 @@ impl AppState {
                 }
             };
             let page_id = id.clone();
-            self.run_change(
-                work,
-                LookChange::Content {
-                    id,
-                    grf,
-                    cover: Some(cover),
-                },
-                move |app, ok| {
+            let change = LookChange::Content {
+                id,
+                grf,
+                cover: Some(cover),
+            };
+            let sent = self
+                .send_look_change(work, change, move |app, ok| {
                     if ok {
                         app.close_cover(&page_id);
                     }
-                },
-            );
+                })
+                .await;
+            self.report_look_change(sent);
         });
     }
 

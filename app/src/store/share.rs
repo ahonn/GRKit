@@ -346,15 +346,13 @@ impl AppState {
             }
             let added = Notice::ShareAdded { name, restart };
             match recipe {
-                Some(recipe) => self.run_recipe_change(
-                    work,
-                    RecipeChange::AddRecipe(recipe),
-                    move |app| {
-                        app.notify(added);
-                        done(app);
-                    },
-                    |_| {},
-                ),
+                Some(recipe) => {
+                    let change = RecipeChange::AddRecipe(recipe);
+                    if self.send_recipe_change(work, change).await {
+                        self.notify(added);
+                        done(self);
+                    }
+                }
                 None => {
                     self.release_recipe(&work);
                     self.notify(added);

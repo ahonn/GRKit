@@ -1,5 +1,5 @@
-//! The camera that the Looks tests control: its Looks, the HTTP routes it
-//! answers, and the phone started against it.
+//! The camera that the HTTP tests control: its Looks and recipes, the HTTP
+//! routes it answers, and the phone started against it.
 
 use std::{
     env,
@@ -13,7 +13,7 @@ use std::{
 use grkit_app::App;
 use grkit_core::cover::Cover;
 use grkit_protocol::looks::{self as wire, LookSource, PendingChange};
-use grkit_protocol::props;
+use grkit_protocol::{props, recipes};
 use nsh_core::platform::{HttpBody, HttpRequest, Os};
 use nsh_engine::{EngineConfig, Root};
 use nsh_testing::{Headless, StubNetwork, StubResponse, StubRoute};
@@ -57,7 +57,7 @@ impl TestEnvironment {
             .unwrap()
             .as_nanos();
         let directory =
-            env::temp_dir().join(format!("grkit-looks-test-{}-{unique}", std::process::id()));
+            env::temp_dir().join(format!("grkit-phone-test-{}-{unique}", std::process::id()));
         Self {
             previous,
             directory,
@@ -107,6 +107,8 @@ pub struct Camera {
     pub write_delay: Duration,
     /// The person's text size.
     pub font_scale: f32,
+    /// The recipes as the camera service lists them (`recipe`).
+    pub recipes: Vec<Value>,
 }
 
 pub fn definition(id: &str) -> Value {
@@ -153,7 +155,30 @@ impl Camera {
             official_covers: "gray",
             write_delay: Duration::ZERO,
             font_scale: 1.0,
+            recipes: Vec::new(),
         }
+    }
+
+    /// The recipe list of the camera service (`GET /v1/recipes`), which
+    /// each change answers with.
+    pub fn recipe_list(&self) -> Value {
+        let on = self.recipes.iter().filter(|r| r["enabled"] == true).count();
+        serde_json::to_value(recipes::RecipeList {
+            boot_id: "boot-test".into(),
+            revision: 0,
+            undo: 0,
+            counts: recipes::RecipeCounts {
+                listed: self.recipes.len(),
+                on,
+            },
+            limits: recipes::RecipeLimits { listed: 64, on: 40 },
+            recipes: self.recipes.clone(),
+            image_control: None,
+            applied: None,
+            skipped: None,
+            added: None,
+        })
+        .unwrap()
     }
 
     /// The list of the camera service (`wire::LookList`).
@@ -214,6 +239,23 @@ impl Camera {
         })
         .unwrap()
     }
+}
+
+/// A recipe of the camera without a Film Look, shown in the menu.
+pub fn recipe(id: u32, name: &str) -> Value {
+    let settings = grkit_core::recipes::presets()
+        .into_iter()
+        .flat_map(|preset| preset.recipes)
+        .find(|recipe| {
+            recipe.family == grkit_core::recipes::Family::Gr3
+                && !matches!(recipe.look, grkit_core::recipes::Look::Effect { .. })
+        })
+        .unwrap();
+    let mut value = serde_json::to_value(settings).unwrap();
+    value["id"] = json!(id);
+    value["name"] = json!(name);
+    value["enabled"] = json!(true);
+    value
 }
 
 pub fn header<'a>(request: &'a HttpRequest, name: &str) -> Option<&'a str> {
@@ -327,11 +369,35 @@ pub fn start_phone_with(
                        "state": "none"}, "request": null}),
             ),
             ("GET", ["", "v1", "looks"]) => response(200, camera.list()),
-            // The camera tab reads the recipes at connect; these tests have none.
-            ("GET", ["", "v1", "recipes"]) => response(
-                200,
-                json!({"recipes": [], "limits": {"on": 40, "listed": 64}, "bootId": "boot-test"}),
-            ),
+            ("GET", ["", "v1", "recipes"]) => response(200, camera.recipe_list()),
+            ("PATCH", ["", "v1", "recipes", id]) => match admit(&mut camera, &request) {
+                Err(refused) => refused,
+                Ok(()) => {
+                    let patch: Value = serde_json::from_slice(body(&request)).unwrap();
+                    let id: u64 = id.parse().unwrap();
+                    let recipe = camera.recipes.iter_mut().find(|r| r["id"] == id).unwrap();
+                    if let Some(enabled) = patch["enabled"].as_bool() {
+                        recipe["enabled"] = json!(enabled);
+                    }
+                    response(200, camera.recipe_list())
+                }
+            },
+            ("PUT", ["", "v1", "recipes", "order"]) => match admit(&mut camera, &request) {
+                Err(refused) => refused,
+                Ok(()) => {
+                    let order: Value = serde_json::from_slice(body(&request)).unwrap();
+                    let ids: Vec<u64> = serde_json::from_value(order["ids"].clone()).unwrap();
+                    // The recipes the order names, then the others.
+                    let mut recipes = Vec::new();
+                    for id in ids {
+                        let at = camera.recipes.iter().position(|r| r["id"] == id).unwrap();
+                        recipes.push(camera.recipes.remove(at));
+                    }
+                    recipes.append(&mut camera.recipes);
+                    camera.recipes = recipes;
+                    response(200, camera.recipe_list())
+                }
+            },
             // Disconnect asks the camera to close its access point.
             ("POST", ["", "v1", "device", "wlan", "finish"]) => finish(),
             ("POST", ["", "v1", "device", "finish"]) => finish(),

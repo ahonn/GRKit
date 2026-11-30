@@ -117,6 +117,24 @@ pub enum UpdatePhase {
     Failed(UpdateError),
 }
 
+impl UpdatePhase {
+    /// The camera restarts for the update: the phone asks for it, runs it,
+    /// or waits for the person. The camera going away is the restart, not a
+    /// lost connection.
+    pub fn restarting(&self) -> bool {
+        matches!(
+            self,
+            Self::Restart { .. } | Self::Restarting { .. } | Self::ManualRestart { .. }
+        )
+    }
+
+    /// The restart waits for the person, who may take longer than any
+    /// limit of the phone.
+    pub fn waits_for_person(&self) -> bool {
+        matches!(self, Self::Restart { .. } | Self::ManualRestart { .. })
+    }
+}
+
 /// The step of the update sheet a phase is at.
 pub fn update_step(phase: &UpdatePhase) -> UpdateStep {
     match phase {

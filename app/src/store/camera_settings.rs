@@ -7,7 +7,7 @@ use std::rc::Rc;
 use nsh_core::prelude::*;
 
 use super::resource::{ChangeSlot, ReadState};
-use super::session::{SessionEvent, Surface, off_thread};
+use super::session::{Sent, SessionEvent, Surface, off_thread};
 use super::{Alert, AppState, Notice};
 use crate::domain::camera_settings::{CameraSettings, SettingChange, SettingSwitch};
 use crate::domain::images::jpeg_data_uri;
@@ -148,7 +148,7 @@ impl AppState {
         let SettingsRead::Ready(before) = store.settings.get() else {
             return;
         };
-        if store.slot.is_busy() {
+        if !store.slot.claim(change) {
             return;
         }
         store.settings.set(SettingsRead::Ready(before.with(change)));
@@ -156,17 +156,21 @@ impl AppState {
             .api()
             .change_camera_setting(&self.modules_boot_id(), change);
         self.run(async move {
-            let answer = store.slot.run(change, self.within_session(answer)).await;
-            // An answer from an earlier session: its end reset the settings.
-            let Some(Some(answer)) = answer else {
-                return;
-            };
-            match answer {
-                Ok(settings) => store.settings.set(SettingsRead::Ready(settings)),
-                Err(error) => {
-                    store.settings.set(SettingsRead::Ready(before));
-                    self.change_failed(Alert::Setting(error));
-                }
+            let sent = self
+                .send_in_session(store.slot, change, answer, |answer| match answer {
+                    Ok(settings) => {
+                        store.settings.set(SettingsRead::Ready(settings));
+                        None
+                    }
+                    Err(error) => {
+                        store.settings.set(SettingsRead::Ready(before));
+                        Some(error)
+                    }
+                })
+                .await;
+            // A cut change: the session's end reset the settings.
+            if let Sent::Answered(Some(error)) = sent {
+                self.change_failed(Alert::Setting(error));
             }
         });
     }

@@ -1,17 +1,47 @@
 //! The official Look catalog of the camera's firmware, and the Looks added
 //! from it.
 
-use grkit_core::cover::{Cover, Variant};
+use std::cell::RefCell;
 
-use super::{LookAction, LookKey, Source};
+use grkit_core::cover::{Cover, Variant};
+use nsh_core::prelude::*;
+
+use super::{LookAction, LookKey, LookWork, Source};
 use crate::camera_api::CatalogProblem;
 use crate::domain::{
     CameraModel, CatalogLook, Look, LookError, LookGroup, LookSource, LooksSnapshot, look_media,
     looks::LookChange,
 };
 use crate::store::native_looks::Firmware;
+use crate::store::session::Sent;
 use crate::store::{Alert, AppState, Route};
 use crate::strings::tr;
+
+/// The official catalog, kept in the Looks state.
+#[derive(Clone, Copy)]
+pub(super) struct CatalogState {
+    items: Signal<Option<Vec<CatalogItem>>>,
+    error: Signal<Option<String>>,
+    /// The site's name of the camera firmware that the catalog is for.
+    target: Signal<Option<String>>,
+    /// The camera model and firmware that the catalog, its error, and the
+    /// base gamma are for.
+    camera: Stored<Option<(CameraModel, Option<String>)>>,
+    /// The camera's base gamma, from the catalog: imports fit to it.
+    base_gamma: Stored<RefCell<Option<Vec<u16>>>>,
+}
+
+impl CatalogState {
+    pub(super) fn new() -> Self {
+        Self {
+            items: signal(None),
+            error: signal(None),
+            target: signal(None),
+            camera: stored(None),
+            base_gamma: stored(RefCell::new(None)),
+        }
+    }
+}
 
 /// An official Look of the catalog.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -83,13 +113,13 @@ impl AppState {
     }
 
     pub fn catalog_items(self) -> Option<Vec<CatalogItem>> {
-        self.looks.catalog.get()
+        self.looks.catalog.items.get()
     }
 
     /// `snapshot` with the catalog cover of each Look that came without a
     /// cover (`LooksSnapshot::with_catalog_covers`).
     pub(super) fn with_catalog_covers(self, snapshot: LooksSnapshot) -> LooksSnapshot {
-        self.looks.catalog.with(|catalog| match catalog {
+        self.looks.catalog.items.with(|catalog| match catalog {
             Some(items) => snapshot.with_catalog_covers(|id| {
                 items
                     .iter()
@@ -112,8 +142,8 @@ impl AppState {
     }
 
     /// The catalog Look whose ID `matches`, once the catalog is read.
-    fn catalog_look(self, matches: impl Fn(&str) -> bool) -> Option<CatalogLook> {
-        self.looks.catalog.with(|catalog| {
+    pub(super) fn catalog_look(self, matches: impl Fn(&str) -> bool) -> Option<CatalogLook> {
+        self.looks.catalog.items.with(|catalog| {
             catalog
                 .as_ref()?
                 .iter()
@@ -155,12 +185,20 @@ impl AppState {
         }
     }
 
-    pub fn catalog_error(self) -> Option<String> {
-        self.looks.catalog_error.get()
+    /// The site's name of the camera firmware, once the catalog is read:
+    /// the files of its official Looks are under it.
+    pub(super) fn catalog_target(self) -> Option<String> {
+        self.looks.catalog.target.get()
     }
 
+    pub fn catalog_error(self) -> Option<String> {
+        self.looks.catalog.error.get()
+    }
+
+    /// The official Look `id` is being added, from the Add page or for a
+    /// recipe or a share.
     pub fn catalog_adding(self, id: &str) -> bool {
-        self.looks.adding.get().contains(id)
+        self.look_working(id, LookAction::Add)
     }
 
     /// Load the official catalog for the camera firmware.
@@ -171,19 +209,20 @@ impl AppState {
         if !self.camera_online() {
             return Some(
                 self.looks
+                    .catalog
                     .base_gamma
                     .with(|b| b.borrow().clone())
                     .unwrap_or_else(crate::domain::look_media::builtin_base_gamma),
             );
         }
-        if self.looks.base_gamma.with(|b| b.borrow().is_none()) {
+        if self.looks.catalog.base_gamma.with(|b| b.borrow().is_none()) {
             self.ensure_catalog().await;
         }
-        self.looks.base_gamma.with(|b| b.borrow().clone())
+        self.looks.catalog.base_gamma.with(|b| b.borrow().clone())
     }
 
     pub(super) async fn ensure_catalog(self) {
-        if self.looks.catalog.get().is_some() {
+        if self.looks.catalog.items.get().is_some() {
             return;
         }
         let Some(status) = self.status.get() else {
@@ -199,20 +238,22 @@ impl AppState {
         {
             return;
         }
-        self.looks.catalog_for.with(|key| *key = Some(camera));
+        self.looks.catalog.camera.with(|key| *key = Some(camera));
         match catalog {
             Err(CatalogProblem::Unsupported) => {
                 self.looks
-                    .catalog_error
+                    .catalog
+                    .error
                     .set(Some(tr("looks.catalog_unsupported", &[])));
             }
             Ok((target, catalog)) => {
                 self.looks
+                    .catalog
                     .base_gamma
                     .with(|b| *b.borrow_mut() = Some(catalog.base_gamma.clone()));
-                self.looks.catalog_target.set(Some(target));
-                self.looks.catalog_error.set(None);
-                self.looks.catalog.set(Some(
+                self.looks.catalog.target.set(Some(target));
+                self.looks.catalog.error.set(None);
+                self.looks.catalog.items.set(Some(
                     catalog
                         .looks
                         .into_iter()
@@ -226,7 +267,8 @@ impl AppState {
             Err(CatalogProblem::Offline(error)) => {
                 log::warn!("Could not load the Look catalog: {error}");
                 self.looks
-                    .catalog_error
+                    .catalog
+                    .error
                     .set(Some(tr("looks.catalog_offline", &[])));
             }
         }
@@ -236,29 +278,32 @@ impl AppState {
     /// model or firmware. The same camera keeps them, and so does the phone
     /// without a camera (`base_gamma`).
     pub(crate) fn keep_catalog_for(self, model: CameraModel, firmware: Option<&str>) {
-        let other = self.looks.catalog_for.with(|key| {
+        let other = self.looks.catalog.camera.with(|key| {
             key.as_ref()
                 .is_some_and(|(m, f)| *m != model || f.as_deref() != firmware)
         });
         if other {
-            self.looks.catalog_for.with(|key| *key = None);
-            self.looks.catalog.set(None);
-            self.looks.catalog_error.set(None);
-            self.looks.catalog_target.set(None);
-            self.looks.base_gamma.with(|b| *b.borrow_mut() = None);
+            self.looks.catalog.camera.with(|key| *key = None);
+            self.looks.catalog.items.set(None);
+            self.looks.catalog.error.set(None);
+            self.looks.catalog.target.set(None);
+            self.looks
+                .catalog
+                .base_gamma
+                .with(|b| *b.borrow_mut() = None);
         }
     }
 
     /// Read the catalog again after a failed read: the error goes while the
     /// read runs.
     pub fn retry_catalog(self) {
-        self.looks.catalog_error.set(None);
+        self.looks.catalog.error.set(None);
         self.load_catalog();
     }
 
     /// Show the All Looks list: load the catalog.
     pub fn load_catalog(self) {
-        if self.looks.catalog.get().is_some() {
+        if self.looks.catalog.items.get().is_some() {
             return;
         }
         self.spawn_task(async move { self.ensure_catalog().await });
@@ -278,39 +323,46 @@ impl AppState {
         let Some(item) = self
             .looks
             .catalog
+            .items
             .get()
             .and_then(|items| items.into_iter().find(|item| item.look.id == id))
         else {
             return;
         };
-        // The slot covers the download too: a second add waits its turn
-        // instead of losing the slot after its download.
-        let work = (LookKey::Look(id.clone()), LookAction::Add);
-        if !self.looks.slot.claim(work.clone()) {
+        let Some(work) = self.claim_official(&id) else {
             return;
-        }
-        self.looks.adding.update(|adding| {
-            adding.insert(id.clone());
-        });
+        };
         self.run(async move {
-            let (grf, cover) = match self.official_grf(&item).await {
-                Ok(parts) => parts,
-                Err(error) => {
-                    self.looks.slot.release_if(&work);
-                    self.looks.adding.update(|a| {
-                        a.remove(&id);
-                    });
-                    self.change_failed(Alert::Look(error));
-                    return;
-                }
-            };
-            let finish = move |app: AppState, _ok: bool| {
-                app.looks.adding.update(|a| {
-                    a.remove(&item.look.id);
-                });
-            };
-            self.run_change(work, LookChange::Content { id, grf, cover }, finish);
+            let sent = self.add_official(work, &item).await;
+            self.report_look_change(sent);
         });
+    }
+
+    /// Take the Looks slot to add the official Look `id`. The slot covers
+    /// the download too: a second add waits its turn instead of losing the
+    /// slot after its download.
+    fn claim_official(self, id: &str) -> Option<LookWork> {
+        let work = (LookKey::Look(id.to_owned()), LookAction::Add);
+        self.looks.slot.claim(work.clone()).then_some(work)
+    }
+
+    /// Add the official Look `item` in the slot that `work` holds
+    /// (`claim_official`): its file, then the change. A download that fails
+    /// gives the slot back and answers with its error.
+    async fn add_official(self, work: LookWork, item: &CatalogItem) -> Sent<Result<(), LookError>> {
+        let (grf, cover) = match self.official_grf(item).await {
+            Ok(parts) => parts,
+            Err(error) => {
+                self.looks.slot.release_if(&work);
+                return Sent::Answered(Err(error));
+            }
+        };
+        let change = LookChange::Content {
+            id: item.look.id.clone(),
+            grf,
+            cover,
+        };
+        self.send_look_change(work, change, |_, _| {}).await
     }
 
     /// The file of an official Look as the camera gets it, with the cover of
@@ -357,32 +409,18 @@ impl AppState {
         let item = self
             .looks
             .catalog
+            .items
             .get()
             .and_then(|items| items.into_iter().find(|item| item.look.id == id))
             .ok_or_else(|| LookError::Service(tr("looks.catalog_offline", &[])))?;
         if self.looks.snapshot.live().is_none() {
             return Err(LookError::Changed);
         }
-        // The slot covers the download too.
-        let work = (LookKey::Look(id.to_owned()), LookAction::Add);
-        if !self.looks.slot.claim(work.clone()) {
-            return Err(LookError::Busy);
+        let work = self.claim_official(id).ok_or(LookError::Busy)?;
+        match self.add_official(work, &item).await {
+            Sent::Answered(result) => result,
+            Sent::Cut => Err(LookError::ConnectionLost),
         }
-        let (grf, cover) = match self.official_grf(&item).await {
-            Ok(parts) => parts,
-            Err(error) => {
-                self.looks.slot.release_if(&work);
-                return Err(error);
-            }
-        };
-        let change = LookChange::Content {
-            id: id.to_owned(),
-            grf,
-            cover,
-        };
-        self.send_change(work, change, |_, _| {})
-            .await
-            .unwrap_or(Err(LookError::ConnectionLost))
     }
 }
 
@@ -391,8 +429,6 @@ impl AppState {
 impl AppState {
     /// A catalog Look being added.
     pub(crate) fn seed_adding(self, id: &str) {
-        self.looks.adding.update(|a| {
-            a.insert(id.to_owned());
-        });
+        self.claim_official(id);
     }
 }

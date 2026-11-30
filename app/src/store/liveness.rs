@@ -161,14 +161,14 @@ impl AppState {
     /// Apply one step to the session's link health, publish its state, and
     /// end the link when it went down.
     fn health_step(self, step: impl FnOnce(&mut LinkHealth) -> Next) -> Next {
-        let (next, state) = self.health.with(|h| {
+        let (next, state) = self.connect.health.with(|h| {
             let mut h = h.borrow_mut();
             let next = step(&mut h);
             (next, h.state())
         });
-        if self.link_state.get() != state {
+        if self.connect.link_state.get() != state {
             app_info!("camera link {state:?}");
-            self.link_state.set(state);
+            self.connect.link_state.set(state);
         }
         if let Next::Down(reason) = next {
             self.link_down(reason);
@@ -178,8 +178,10 @@ impl AppState {
 
     /// A connect succeeded: a new session starts ready.
     pub(super) fn start_link_session(self) {
-        self.health.with(|h| *h.borrow_mut() = LinkHealth::ready());
-        self.link_state.set(LinkState::Ready);
+        self.connect
+            .health
+            .with(|h| *h.borrow_mut() = LinkHealth::ready());
+        self.connect.link_state.set(LinkState::Ready);
     }
 
     /// The user disconnects: the camera closes its access point and the phone
@@ -205,7 +207,7 @@ impl AppState {
             return;
         }
         let peripheral = self.remembered().map(|r| r.peripheral_id);
-        self.auto_suppressed.set(true);
+        self.connect.auto_suppressed.set(true);
         self.powering_off.set(power_off);
         let link = self.link();
         self.spawn_task(async move {
@@ -234,7 +236,7 @@ impl AppState {
     /// off does, without a notice: the first half of a restart by the phone
     /// (for an update, or for changed Looks).
     pub(super) async fn turn_camera_off(self, peripheral_id: &PeripheralId) {
-        self.auto_suppressed.set(true);
+        self.connect.auto_suppressed.set(true);
         // Neither way may hold the restart step: a camera that does not
         // answer, or a phone without Bluetooth, falls back to a restart by
         // hand.
@@ -285,26 +287,26 @@ impl AppState {
         }
         if let Some(remembered) = self.remembered() {
             self.suppress_nearby(&remembered.peripheral_id);
-            if self.attempt.get() != super::connect::ConnectAttempt::Manual {
+            if self.connect.attempt.get() != super::connect::ConnectAttempt::Manual {
                 self.link().release(&remembered.peripheral_id);
             }
         }
         // A restart for changed Looks or by the phone for an update keeps
         // the page, and connects when it ends.
         if self.camera_restarting.get() || phone_restart {
-            self.return_tab.set(None);
+            self.connect.return_tab.set(None);
             return;
         }
         // The person restarts the camera for an update: back to the camera
         // tab, without the loss toast; the update reconnects when the camera
         // is back.
         if self.update_restart_pending() {
-            self.return_tab.set(None);
+            self.connect.return_tab.set(None);
             self.leave_camera_pages(false);
             return;
         }
         if !reason.unexpected() {
-            self.return_tab.set(None);
+            self.connect.return_tab.set(None);
             self.leave_camera_pages(false);
             return;
         }
@@ -325,7 +327,7 @@ impl AppState {
         // The status already says disconnected, so `tab()` reads Camera here.
         let tab = self.tab.get();
         if tab != Tab::Camera {
-            self.return_tab.set(restore.then_some(tab));
+            self.connect.return_tab.set(restore.then_some(tab));
             self.set_tab(Tab::Camera);
         }
         self.pop_to(Tab::Looks, 0);
@@ -365,7 +367,11 @@ impl AppState {
         }
         timer(LEASE_DEBOUNCE).await;
         self.sample_lease().await;
-        if self.lease.with(|l| l.borrow_mut().take_due(now_ms())) {
+        if self
+            .connect
+            .lease
+            .with(|l| l.borrow_mut().take_due(now_ms()))
+        {
             self.auto_connect(AutoTrigger::Subnet);
         }
     }
@@ -375,7 +381,7 @@ impl AppState {
         let models: Vec<_> = self.remembered().map(|r| r.model).into_iter().collect();
         let snapshot = self.link().network().await;
         let disconnected = !self.camera_online() && !self.connect_in_flight();
-        self.lease.with(|l| {
+        self.connect.lease.with(|l| {
             l.borrow_mut()
                 .observe(observe_lease(snapshot, &models), disconnected, now_ms())
         })

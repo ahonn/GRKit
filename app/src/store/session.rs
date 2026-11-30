@@ -65,6 +65,16 @@ pub enum Surface {
     Share,
 }
 
+/// What came of a change sent in the session (`AppState::send_in_session`).
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Sent<R> {
+    /// The change has no answer in this session: the session's end cut it
+    /// off, and said so.
+    Cut,
+    /// The camera answered, and the answer was settled.
+    Answered(R),
+}
+
 /// The session an answer was asked for in: the connect generation (a
 /// cancel or a new attempt) and the session's start or end.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -76,7 +86,7 @@ pub(super) struct Session {
 impl AppState {
     pub(super) fn session(self) -> Session {
         Session {
-            generation: self.connect_generation.get(),
+            generation: self.connect.connect_generation.get(),
             epoch: self.session_epoch.with(|epoch| *epoch),
         }
     }
@@ -131,6 +141,35 @@ impl AppState {
             }
         });
         true
+    }
+
+    /// Send a change of a resource of the session, which `work` holds in
+    /// `slot` (`ChangeSlot::claim`). Reads that run across the change are
+    /// stale. One update gives the slot back and `settle`s the camera's
+    /// answer, so that a control shows the result as it becomes free. `Cut`
+    /// when the slot no longer held `work` (the session's end freed it), or
+    /// when the session ended before the answer: there is nothing to
+    /// report, and the new session has its own slot.
+    pub(super) async fn send_in_session<W: Clone + PartialEq + 'static, T, R>(
+        self,
+        slot: ChangeSlot<W>,
+        work: W,
+        change: impl Future<Output = T>,
+        settle: impl FnOnce(T) -> R,
+    ) -> Sent<R> {
+        if !slot.holds(&work) {
+            return Sent::Cut;
+        }
+        slot.mark();
+        let Some(answer) = self.within_session(change).await else {
+            return Sent::Cut;
+        };
+        // A read that ran while the camera made the change is older too.
+        slot.mark();
+        Sent::Answered(batch(|| {
+            slot.release_if(&work);
+            settle(answer)
+        }))
     }
 
     /// The camera of this session, by its peripheral ID, which what it

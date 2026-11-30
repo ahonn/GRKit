@@ -4,8 +4,8 @@
 //! implement it:
 //!
 //! - [`NativeLink`]: the phone's Bluetooth and Wi-Fi (`platform`);
-//! - [`HttpOnlyLink`]: HTTP alone to `GRKIT_CAMERA_URL`, in a development
-//!   build (`cfg(demo)`);
+//! - HTTP alone to `GRKIT_CAMERA_URL`, in a development build
+//!   (`dev::HttpOnlyLink`);
 //! - the demo camera's link (`dev::SimulatedLink`).
 //!
 //! The camera service half of a link (probes, the reads of a connect, the
@@ -192,42 +192,8 @@ impl CameraLink for NativeLink {
     }
 }
 
-/// HTTP alone to the camera service at `GRKIT_CAMERA_URL`: no Bluetooth
-/// and no Wi-Fi join (the iOS simulator, a local server). A connect runs
-/// the shared flow against the URL.
-#[cfg(demo)]
-pub struct HttpOnlyLink;
-
-#[cfg(demo)]
-impl CameraLink for HttpOnlyLink {
-    fn fixed_camera(&self) -> Option<PeripheralId> {
-        Some(platform::DEV_CAMERA.into())
-    }
-
-    fn connect(
-        &self,
-        _camera: &str,
-        model_hint: CameraModel,
-        _options: ConnectOptions,
-        deadline: Option<Duration>,
-        mut on_step: OnStep,
-    ) -> Fut<Result<Connected, LinkError>> {
-        Box::pin(
-            async move { platform::connect_over_http(model_hint, deadline, &mut on_step).await },
-        )
-    }
-}
-
-/// The link of a build that talks to a real camera: the development URL
-/// when a development build has `GRKIT_CAMERA_URL`, else the phone's own.
+/// The link of a build that talks to a real camera: the phone's own. A
+/// development build may use another (`dev::launch`).
 pub fn real() -> std::rc::Rc<dyn CameraLink> {
-    #[cfg(demo)]
-    if crate::camera_api::has_dev_camera_url() {
-        app_info!(
-            "GRKIT_CAMERA_URL set; no Bluetooth ({})",
-            crate::camera_api::camera_http_base()
-        );
-        return std::rc::Rc::new(HttpOnlyLink);
-    }
     std::rc::Rc::new(NativeLink)
 }

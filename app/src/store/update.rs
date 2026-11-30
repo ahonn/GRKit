@@ -1,21 +1,19 @@
-//! The update of GRKit on the camera: the release check, the download and
-//! send, the camera's confirmation, and the restart that installs it. The
-//! camera journal is authoritative across reconnects.
+//! The update of GRKit on the camera: the download and send of the release
+//! on offer (`release`), the camera's confirmation, and the restart that
+//! installs it. The camera journal is authoritative across reconnects.
 
 use std::time::{Duration, Instant};
 
-use grkit_core::release_index::{IndexPreset, ModuleInfo};
-use nsh_core::element::SignalEquals;
 use nsh_core::prelude::*;
 
+use super::release::ReleaseState;
 use super::session::{SessionEvent, Surface, now_ms};
 use super::{Alert, AppState, Notice, Sheet, Tab, tab_index};
-use crate::camera_api::{DownloadError, ReleaseOffer};
-use crate::domain::release_notes::VersionNotes;
+use crate::camera_api::DownloadError;
 use crate::domain::{
     CameraModel, CameraStatus, JournalState, LinkError, PeripheralId, ReleaseProblem, RestartStep,
     UpdateError, UpdateIntent, UpdateKind, UpdateObservation, UpdatePhase, card_shortfall,
-    observe_update, package_to_models, version_at_least,
+    observe_update, package_to_models,
 };
 
 /// How long the phone waits for a camera it turned off to advertise again
@@ -41,22 +39,14 @@ enum UpdateRun {
     Cancelling,
 }
 
-/// The release check, the update and its sheet, kept in the app state
-/// (`Copy` handles). Only this module reads and writes it; the rest of the
-/// store asks `AppState`.
+/// The update and its sheet, kept in the app state (`Copy` handles). Only
+/// this module reads and writes it; the rest of the store asks `AppState`.
 #[derive(Clone, Copy)]
 pub(super) struct UpdateStore {
     run: Signal<UpdateRun>,
     reconnect: Signal<bool>,
     kind: Signal<UpdateKind>,
     phase: Signal<UpdatePhase>,
-    checking: Signal<bool>,
-    problem: Signal<Option<ReleaseProblem>>,
-    notes: Signal<Vec<VersionNotes>>,
-    /// The release on offer; every check notifies.
-    release: Signal<Option<ReleaseOffer>>,
-    /// The recipe presets of the release index.
-    presets: Signal<Vec<IndexPreset>>,
     /// The phone restarts the camera for the update.
     restart_request: Signal<bool>,
     /// The person opened the update: its steps show in the sheet.
@@ -68,8 +58,8 @@ pub(super) struct UpdateStore {
     journal: Signal<Option<JournalState>>,
     /// The package assembled for the update target, kept for a send again.
     staged: Stored<Option<StagedPackage>>,
-    /// The camera that the release, the journal and the notice above are
-    /// for: a session with another camera starts without them.
+    /// The camera that the release check, the journal and the notice above
+    /// are for: a session with another camera starts without them.
     camera: Stored<Option<PeripheralId>>,
 }
 
@@ -80,11 +70,6 @@ impl UpdateStore {
             reconnect: signal(false),
             kind: signal(UpdateKind::Install),
             phase: signal(UpdatePhase::Idle),
-            checking: signal(false),
-            problem: signal(None),
-            notes: signal(Vec::new()),
-            release: signal_with(None, SignalEquals::Never),
-            presets: signal(Vec::new()),
             restart_request: signal(false),
             shown: signal(false),
             notice: signal(None),
@@ -93,18 +78,6 @@ impl UpdateStore {
             camera: stored(None),
         }
     }
-}
-
-/// What the release check says of the installed GRKit.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ReleaseState {
-    /// A newer version: the phone can install it.
-    Available(String),
-    UpToDate,
-    /// The first check is under way.
-    Checking,
-    /// No answer: why.
-    Problem(ReleaseProblem),
 }
 
 /// The update state of the camera, as its row on the camera tab says it.
@@ -133,55 +106,9 @@ pub enum ReleaseLine {
 }
 
 impl AppState {
-    pub fn release_checking(self) -> bool {
-        self.update.checking.get()
-    }
-    /// The notes of recent releases, from the last release check.
-    pub fn release_notes(self) -> Vec<VersionNotes> {
-        self.update.notes.get()
-    }
-    /// Why the phone cannot offer an update, after a failed check.
-    pub fn release_problem(self) -> Option<ReleaseProblem> {
-        self.update.problem.get()
-    }
-
-    /// The recipe presets of the release index.
-    pub(super) fn index_presets(self) -> Vec<IndexPreset> {
-        self.update.presets.get()
-    }
-
-    /// The official modules that the release on offer signs.
-    pub(super) fn release_modules(self) -> Vec<(String, ModuleInfo)> {
-        self.update.release.with(|release| {
-            release
-                .as_ref()
-                .map_or_else(Vec::new, |release| release.modules.clone())
-        })
-    }
-
     /// The update phase of this phone.
     pub fn flow_phase(self) -> UpdatePhase {
         self.update.phase.get()
-    }
-
-    /// What the release check says of the installed GRKit.
-    pub fn release_state(self) -> ReleaseState {
-        let package = self.package.get();
-        let installed = package
-            .as_ref()
-            .map(|p| p.installed.clone())
-            .unwrap_or_default();
-        match package.and_then(|p| p.available) {
-            Some(latest) if !version_at_least(&installed, &latest) => {
-                ReleaseState::Available(latest)
-            }
-            Some(_) => ReleaseState::UpToDate,
-            None if self.release_checking() => ReleaseState::Checking,
-            // No answer and no check under way: another try is offered.
-            None => {
-                ReleaseState::Problem(self.release_problem().unwrap_or(ReleaseProblem::Network))
-            }
-        }
     }
 
     /// The update state of the camera: one that waits on the camera, one
@@ -237,7 +164,8 @@ impl AppState {
             .or_else(|| self.package.get().and_then(|p| p.available))
     }
     fn camera_id(self) -> Option<PeripheralId> {
-        self.selected_id
+        self.connect
+            .selected_id
             .get()
             .or_else(|| self.remembered().map(|r| r.peripheral_id))
     }
@@ -255,86 +183,6 @@ impl AppState {
     /// The phone restarts the camera so it reads changed Look files.
     pub fn camera_restarting(self) -> bool {
         self.camera_restarting.get()
-    }
-
-    /// Check the release site. A check that a reconnect overtakes runs again
-    /// for the new connection, so no page waits on a dropped answer.
-    pub fn refresh_update_info(self) {
-        if self.update.checking.get() {
-            return;
-        }
-        if self.update_running() {
-            // A reconnect during an update reads a package without an offer.
-            let known = self
-                .update
-                .release
-                .with(|release| release.as_ref().map(|r| r.version.clone()));
-            if known.is_some() {
-                self.package.update(|p| {
-                    if let Some(p) = p {
-                        p.available = known;
-                    }
-                });
-            }
-            return;
-        }
-        if !self.camera_online() {
-            return;
-        }
-        let Some(status) = self.status.get() else {
-            return;
-        };
-        self.update.checking.set(true);
-        self.update.problem.set(None);
-        let release = self
-            .api()
-            .latest_release(status.camera.model, status.camera.firmware.as_deref());
-        self.run(async move {
-            let release = self.within_session(release).await;
-            let current = release.is_some();
-            if let Some(release) = release {
-                match release {
-                    Ok(release) => {
-                        log::info!(
-                            "Release {} transfer estimate {} bytes",
-                            release.version,
-                            release.bytes
-                        );
-                        self.package.update(|p| {
-                            if let Some(p) = p {
-                                p.available = Some(release.version.clone());
-                                // Transfer estimates are not the final archive's size.
-                                p.package_bytes = 0;
-                            }
-                        });
-                        self.update.notes.set(release.notes.clone());
-                        self.update.presets.set(release.presets.clone());
-                        // The cached release still offers its update, but
-                        // the check itself failed.
-                        if release.offline {
-                            self.update.problem.set(Some(ReleaseProblem::Network));
-                        }
-                        self.update.release.set(Some(release));
-                    }
-                    Err(problem) => {
-                        // No release for this camera: one from an earlier
-                        // check offers nothing.
-                        self.update.release.set(None);
-                        self.package.update(|p| {
-                            if let Some(p) = p {
-                                p.available = None;
-                            }
-                        });
-                        self.update.problem.set(Some(problem));
-                    }
-                }
-            }
-            self.update.checking.set(false);
-            if !current {
-                self.refresh_update_info();
-            }
-        });
-        self.refresh_journal();
     }
 
     /// Read the update journal of the camera for the camera tab.
@@ -392,12 +240,7 @@ impl AppState {
     pub(super) fn update_restart_pending(self) -> bool {
         self.has_pending_update()
             && (self.update.journal.get() == Some(JournalState::Confirmed)
-                || matches!(
-                    self.flow_phase(),
-                    UpdatePhase::Restart { .. }
-                        | UpdatePhase::Restarting { .. }
-                        | UpdatePhase::ManualRestart { .. }
-                ))
+                || self.flow_phase().restarting())
     }
 
     /// Open the update that waits on the camera: the sheet continues at
@@ -546,7 +389,7 @@ impl AppState {
         }) {
             return Ok(Some(body));
         }
-        let release = self.update.release.get().ok_or_else(|| {
+        let release = self.offered_release().ok_or_else(|| {
             UpdateError::Download(crate::strings::tr("update.download_body", &[]))
         })?;
         if release.version != intent.target {
@@ -734,7 +577,7 @@ impl AppState {
         let started = Instant::now();
         while started.elapsed() < STANDBY_WAIT {
             timer(Duration::from_millis(500)).await;
-            let heard = self.nearby_watch.with(|w| {
+            let heard = self.connect.nearby_watch.with(|w| {
                 let window = now_ms().saturating_sub(off_at);
                 w.borrow().heard_since(id, window, now_ms()).is_some()
             });
@@ -850,14 +693,9 @@ impl AppState {
                     continue;
                 }
             }
-            let waiting_for_person = matches!(
-                self.flow_phase(),
-                UpdatePhase::Restart { .. }
-                    | UpdatePhase::ManualRestart { .. }
-                    | UpdatePhase::Restarting { .. }
-            );
             // The camera tab's connect owns the sheet until it ends.
-            if waiting_for_person && (!self.camera_online() || self.connect_in_flight()) {
+            if self.flow_phase().restarting() && (!self.camera_online() || self.connect_in_flight())
+            {
                 timer(Duration::from_millis(500)).await;
                 continue;
             }
@@ -893,38 +731,7 @@ impl AppState {
                             }
                         }
                         UpdateObservation::Installed => {
-                            self.refresh_camera_package().await;
-                            let version = if intent.target.is_empty() {
-                                version.to_owned()
-                            } else {
-                                intent.target.clone()
-                            };
-                            self.update.phase.set(UpdatePhase::Installed {
-                                kind: intent.kind,
-                                version: version.clone(),
-                            });
-                            self.update.journal.set(None);
-                            self.update.staged.with(|staged| *staged = None);
-                            self.records().clear_intent();
-                            if !intent.modules.is_empty() {
-                                self.clear_module_draft();
-                            }
-                            self.records()
-                                .save_seen_version(&intent.camera_id, &version);
-                            if self.update.shown.get() {
-                                haptic(Haptic::Notification(HapticNotification::Success));
-                                self.sheet.set(Some(Sheet::Installed {
-                                    version,
-                                    previous: intent.baseline.clone(),
-                                }));
-                            } else {
-                                // Software Update reads the new version; a
-                                // toast says it once, and the flow is idle.
-                                self.notify(Notice::Updated {
-                                    version: version.clone(),
-                                });
-                                self.update.phase.set(UpdatePhase::Idle);
-                            }
+                            self.update_installed(&intent, version).await;
                             return;
                         }
                         UpdateObservation::Stopped => {
@@ -952,13 +759,7 @@ impl AppState {
                 }
                 Err(_) => {
                     failures += 1;
-                    let restarting = matches!(
-                        self.flow_phase(),
-                        UpdatePhase::Restart { .. }
-                            | UpdatePhase::Restarting { .. }
-                            | UpdatePhase::ManualRestart { .. }
-                    );
-                    if failures >= 3 && !restarting {
+                    if failures >= 3 && !self.flow_phase().restarting() {
                         self.fail_update(UpdateError::ConnectionLost);
                         return;
                     }
@@ -966,15 +767,47 @@ impl AppState {
             }
             // Leave the intent for a later reconnect; never infer success or
             // delete on timeout. A restart the person runs may take longer.
-            let manual = matches!(
-                self.flow_phase(),
-                UpdatePhase::Restart { .. } | UpdatePhase::ManualRestart { .. }
-            );
-            if !manual && started.elapsed() > Duration::from_secs(600) {
+            if !self.flow_phase().waits_for_person() && started.elapsed() > Duration::from_secs(600)
+            {
                 self.fail_update(UpdateError::ConnectionLost);
                 return;
             }
             timer(Duration::from_secs(1)).await;
+        }
+    }
+
+    /// The camera runs the update of `intent`, at `version` as it reports
+    /// it: the update ends, and the sheet or a notice says so.
+    async fn update_installed(self, intent: &UpdateIntent, version: &str) {
+        self.refresh_camera_package().await;
+        let version = if intent.target.is_empty() {
+            version.to_owned()
+        } else {
+            intent.target.clone()
+        };
+        self.update.phase.set(UpdatePhase::Installed {
+            kind: intent.kind,
+            version: version.clone(),
+        });
+        self.update.journal.set(None);
+        self.update.staged.with(|staged| *staged = None);
+        self.records().clear_intent();
+        if !intent.modules.is_empty() {
+            self.clear_module_draft();
+        }
+        self.records()
+            .save_seen_version(&intent.camera_id, &version);
+        if self.update.shown.get() {
+            haptic(Haptic::Notification(HapticNotification::Success));
+            self.sheet.set(Some(Sheet::Installed {
+                version,
+                previous: intent.baseline.clone(),
+            }));
+        } else {
+            // Software Update reads the new version; a toast says it once,
+            // and the flow is idle.
+            self.notify(Notice::Updated { version });
+            self.update.phase.set(UpdatePhase::Idle);
         }
     }
 
@@ -988,10 +821,7 @@ impl AppState {
         if let Ok(raw) = api.update_package().await
             && let Ok((camera, mut package)) = package_to_models(&raw, model)
         {
-            package.available = self
-                .update
-                .release
-                .with(|release| release.as_ref().map(|r| r.version.clone()));
+            package.available = self.offered_version();
             // Prefer camera metadata from the live props read when package omits it.
             if camera.firmware.is_none()
                 && let Ok((status, _)) = api.read_package(model).await
@@ -1133,14 +963,11 @@ impl AppState {
         }
     }
 
-    /// A session with another camera: what the update state held was for
-    /// the camera before.
+    /// A session with another camera: what the release check and the update
+    /// state held was for the camera before.
     fn forget_camera_update(self, camera: Option<PeripheralId>) {
         batch(|| {
-            self.update.release.set(None);
-            self.update.notes.set(Vec::new());
-            self.update.presets.set(Vec::new());
-            self.update.problem.set(None);
+            self.forget_release();
             self.update.notice.set(None);
             self.update.journal.set(None);
         });
@@ -1179,19 +1006,6 @@ impl AppState {
 /// Demo screens (`dev::screens`).
 #[cfg(demo)]
 impl AppState {
-    pub(crate) fn seed_release_notes(self, notes: Vec<VersionNotes>) {
-        self.update.notes.set(notes);
-    }
-
-    pub(crate) fn seed_presets(self, presets: Vec<IndexPreset>) {
-        self.update.presets.set(presets);
-    }
-
-    pub(crate) fn seed_release_check(self, checking: bool, problem: Option<ReleaseProblem>) {
-        self.update.checking.set(checking);
-        self.update.problem.set(problem);
-    }
-
     pub(crate) fn seed_update(self, phase: UpdatePhase) {
         self.update.shown.set(true);
         self.update.phase.set(phase);

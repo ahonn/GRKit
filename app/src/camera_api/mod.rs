@@ -34,8 +34,6 @@ pub use http::HttpCamera;
 pub use modules::ModuleAccess;
 pub use release::DownloadError;
 pub use site::SiteError;
-#[cfg(demo)]
-pub(crate) use transport::has_dev_camera_url;
 pub(crate) use transport::{camera_http_base, camera_request};
 
 use crate::domain::{

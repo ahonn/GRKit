@@ -1,3 +1,5 @@
-//! Test doubles shared by the integration tests.
+//! Test doubles shared by the integration tests. Each test file uses a
+//! part of them.
+#![allow(dead_code)]
 
-pub mod looks;
+pub mod phone;

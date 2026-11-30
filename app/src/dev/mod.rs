@@ -12,12 +12,13 @@
 //!   `modules`, `looks-add`), for simulator runs without taps.
 //!
 //! `GRKIT_CAMERA_URL` (HTTP only, without Bluetooth) picks the link
-//! (`link::HttpOnlyLink`), under the same `cfg(demo)`.
+//! ([`HttpOnlyLink`]).
 
 mod fake;
 pub mod fake_looks;
 pub mod fake_modules;
 mod fake_recipes;
+mod http_link;
 mod screens;
 mod simulated_link;
 
@@ -30,6 +31,7 @@ use crate::records::PhoneRecords;
 use crate::store::{AppState, Tab};
 
 pub use fake::{DemoFail, FakeCamera, FakeConfig, ModuleSupport};
+pub use http_link::HttpOnlyLink;
 pub use screens::{DemoScreen, demo_screen_from_env, demo_screens, parse_demo_screen};
 pub use simulated_link::SimulatedLink;
 
@@ -56,7 +58,7 @@ pub fn launch() -> AppState {
     } else {
         let app = AppState::new(
             Rc::new(HttpCamera),
-            crate::link::real(),
+            http_link::real_link(),
             Rc::new(PhoneRecords::phone()),
         );
         open_start_tab(app);

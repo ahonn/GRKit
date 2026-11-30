@@ -36,7 +36,7 @@ impl AppState {
                     timer(WATCH_INTERVAL).await;
                     continue;
                 }
-                let generation = self.connect_generation.get();
+                let generation = self.connect.connect_generation.get();
                 // The connect reads the camera itself; a later stream reads
                 // it again after its hello.
                 let reconnect = session == Some(generation);
@@ -46,8 +46,8 @@ impl AppState {
                 };
                 let greeted = self.follow_changes(&stream, generation, reconnect).await;
                 drop(stream);
-                self.stream_heard.with(|heard| heard.set(None));
-                if !self.stream_wanted() || self.connect_generation.get() != generation {
+                self.connect.stream_heard.with(|heard| heard.set(None));
+                if !self.stream_wanted() || self.connect.connect_generation.get() != generation {
                     continue;
                 }
                 // The socket dropped while the link is up.
@@ -56,7 +56,7 @@ impl AppState {
                 }
                 let retry_at = Instant::now() + retry_delay(failures);
                 failures = failures.saturating_add(1);
-                while self.stream_wanted() && self.connect_generation.get() == generation {
+                while self.stream_wanted() && self.connect.connect_generation.get() == generation {
                     let Some(remaining) = retry_at.checked_duration_since(Instant::now()) else {
                         break;
                     };
@@ -79,7 +79,8 @@ impl AppState {
             match select(Box::pin(stream.next()), Box::pin(timer(WATCH_INTERVAL))).await {
                 Either::Left((None, _)) => return greeted,
                 Either::Left((Some(event), _)) => {
-                    self.stream_heard
+                    self.connect
+                        .stream_heard
                         .with(|heard| heard.set(Some(Instant::now())));
                     // The camera answers: a loss that a change told is over.
                     self.link_answered();
@@ -99,7 +100,7 @@ impl AppState {
                 }
                 Either::Right(_) => {}
             }
-            if !self.stream_wanted() || self.connect_generation.get() != generation {
+            if !self.stream_wanted() || self.connect.connect_generation.get() != generation {
                 return greeted;
             }
         }
@@ -112,7 +113,8 @@ impl AppState {
 
     /// The change stream got a frame lately, so the camera service answers.
     pub(super) fn change_stream_fresh(self) -> bool {
-        self.stream_heard
+        self.connect
+            .stream_heard
             .with(|heard| heard.get().is_some_and(|at| at.elapsed() < FRESH))
     }
 }

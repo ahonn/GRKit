@@ -28,8 +28,6 @@ use std::net::{SocketAddr, TcpStream};
 use std::rc::Rc;
 use std::time::Duration;
 
-#[cfg(demo)]
-use crate::domain::BoxFut;
 use crate::domain::connect_policy::NetworkSnapshot;
 use crate::domain::nearby_watch::Frame;
 use crate::domain::{
@@ -114,16 +112,16 @@ pub fn bluetooth_unavailable() -> bool {
     imp::bluetooth_unavailable()
 }
 
-/// The saved cameras in the host's storage, the most recent first
-/// (`records::PhoneRecords`).
+/// The text of the saved cameras in the host's storage, which
+/// `records::PhoneRecords` reads and writes.
 #[cfg(target_os = "android")]
-pub fn load_saved() -> Vec<RememberedCamera> {
+pub fn load_saved() -> Option<String> {
     imp::load_saved()
 }
 
 #[cfg(target_os = "android")]
-pub fn save_saved(cameras: &[RememberedCamera]) -> Result<(), String> {
-    imp::save_saved(cameras)
+pub fn save_saved(text: &str) -> Result<(), String> {
+    imp::save_saved(text)
 }
 
 /// End the session over Bluetooth, when the camera's API did not: close the
@@ -209,115 +207,10 @@ pub async fn connect_camera(
         .map(Connected::joined)
 }
 
-/// The peripheral ID of the camera of a development URL.
-#[cfg(demo)]
-pub(crate) const DEV_CAMERA: &str = "dev-url";
-
-/// Skip Bluetooth and Wi-Fi: the connect flow against
-/// `camera_api::camera_http_base`, as on the camera network.
-#[cfg(demo)]
-pub(crate) async fn connect_over_http(
-    model_hint: CameraModel,
-    deadline: Option<Duration>,
-    on_step: &mut dyn FnMut(ConnectStep),
-) -> Result<Connected, LinkError> {
-    app_info!(
-        "connect HTTP-only against {}",
-        crate::camera_api::camera_http_base()
-    );
-    let last = Cell::new(ConnectStep::Bluetooth);
-    let mut steps = |step| {
-        last.set(step);
-        on_step(step);
-    };
-    let mut transport = link_support::ServiceTransport(HttpOnly::new(model_hint));
-    let attempt = crate::domain::run_connect(
-        &mut transport,
-        DEV_CAMERA,
-        ConnectOptions::default(),
-        &mut steps,
-    );
-    let report = within(deadline, &AttemptEnd::default(), &last, attempt).await?;
-    Ok(Connected {
-        remembered: Some(RememberedCamera::new(
-            DEV_CAMERA,
-            report.status.camera.model,
-            "dev".to_owned(),
-        )),
-        status: report.status,
-        package: report.package,
-        report: None,
-    })
-}
-
-/// The radio of a development URL: no Bluetooth and no join, a camera
-/// network route, and wall-clock time.
-#[cfg(demo)]
-struct HttpOnly {
-    model: CameraModel,
-    started: std::time::Instant,
-}
-
-#[cfg(demo)]
-impl HttpOnly {
-    fn new(model: CameraModel) -> Self {
-        Self {
-            model,
-            started: std::time::Instant::now(),
-        }
-    }
-}
-
-#[cfg(demo)]
-impl link_support::Radio for HttpOnly {
-    fn ble_setup(
-        &mut self,
-        peripheral_id: &str,
-    ) -> BoxFut<'_, Result<crate::domain::BleSetup, LinkError>> {
-        let setup = crate::domain::BleSetup {
-            peripheral_id: peripheral_id.to_owned(),
-            model: self.model,
-            powered_on_already: true,
-            credentials: crate::domain::WifiCredentials {
-                ssid: "dev".into(),
-                passphrase: String::new(),
-            },
-            ap_ready: true,
-        };
-        Box::pin(async { Ok(setup) })
-    }
-
-    fn wait_foreground(&mut self) -> BoxFut<'_, ()> {
-        Box::pin(async {})
-    }
-
-    fn join_wifi(
-        &mut self,
-        _creds: &crate::domain::WifiCredentials,
-        _force: bool,
-    ) -> BoxFut<'_, Result<crate::domain::Join, LinkError>> {
-        Box::pin(async { Ok(crate::domain::Join::Joined) })
-    }
-
-    fn network(&mut self) -> BoxFut<'_, NetworkSnapshot> {
-        // A lease of the camera network: the flow reads the service as on it.
-        Box::pin(async {
-            NetworkSnapshot {
-                wifi: true,
-                address: Some(std::net::Ipv4Addr::new(192, 168, 0, 2)),
-            }
-        })
-    }
-
-    fn clock(&mut self) -> Duration {
-        self.started.elapsed()
-    }
-}
-
 /// Await `attempt`, within `deadline` of foreground time when one is given.
 /// At the deadline, `end` says so and the attempt is dropped; the step it was
 /// on (`last`) names the timeout.
-async fn within<T>(
+pub(crate) async fn within<T>(
     deadline: Option<Duration>,
     end: &AttemptEnd,
     last: &Cell<ConnectStep>,

@@ -366,8 +366,8 @@ pub async fn end_session(peripheral_id: &str, power_off: bool) -> bool {
     .is_ok()
 }
 
-pub fn load_saved() -> Vec<RememberedCamera> {
-    let text = with_env(|env, class| {
+pub fn load_saved() -> Option<String> {
+    with_env(|env, class| {
         let value = env
             .call_static_method(class, "remembered", "()Ljava/lang/String;", &[])?
             .l()?;
@@ -378,14 +378,11 @@ pub fn load_saved() -> Vec<RememberedCamera> {
         env.get_string(&value).map(|s| Some(String::from(s)))
     })
     .ok()
-    .flatten();
-    text.and_then(|text| decode_saved(&text).ok())
-        .unwrap_or_default()
+    .flatten()
 }
-pub fn save_saved(cameras: &[RememberedCamera]) -> Result<(), String> {
-    let encoded = encode_saved(cameras)?;
+pub fn save_saved(text: &str) -> Result<(), String> {
     with_env(|env, class| {
-        let value = env.new_string(encoded)?;
+        let value = env.new_string(text)?;
         env.call_static_method(
             class,
             "saveRemembered",

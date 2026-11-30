@@ -23,7 +23,8 @@ impl AppState {
 
     /// The link went down; the status stays for the pages without a camera.
     pub(crate) fn seed_link_down(self) {
-        self.link_state
+        self.connect
+            .link_state
             .set(crate::domain::link_health::LinkState::Down);
     }
 
@@ -33,21 +34,25 @@ impl AppState {
 
     /// The camera that the app connected to, as a connect picks it.
     pub(crate) fn seed_selected(self, peripheral_id: &str) {
-        self.selected_id.set(Some(peripheral_id.into()));
+        self.connect.selected_id.set(Some(peripheral_id.into()));
     }
 
     /// A restart for changed Looks, or the connect that ends it.
     pub(crate) fn seed_look_restart(self, restarting: bool, connect: bool) {
         self.camera_restarting.set(restarting);
         if connect {
-            self.attempt.set(super::connect::ConnectAttempt::Manual);
+            self.connect
+                .attempt
+                .set(super::connect::ConnectAttempt::Manual);
         }
     }
 
     /// A silent connect under way, as when the camera is found on the
     /// phone's network.
     pub(crate) fn seed_auto_connecting(self) {
-        self.attempt.set(super::connect::ConnectAttempt::Silent);
+        self.connect
+            .attempt
+            .set(super::connect::ConnectAttempt::Silent);
     }
 
     pub(crate) fn seed_modules_editing(self) {
