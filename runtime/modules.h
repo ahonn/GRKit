@@ -24,7 +24,7 @@ static const MenuPage about_module = ABOUT_PAGE;
    One generic choice page serves each module page (runtime/sdk/grkit.h).
    menu_page() selects the slot in GRKIT_HOST_MODULE_CHOICE before it returns
    the page, so get a page again after you get another one. */
-#define CHOICE_ENTRY(h) ((h)+GRKIT_HOST_MODULE_PAGES/4+(h)[GRKIT_HOST_MODULE_CHOICE/4]*3)
+#define CHOICE_ENTRY(h) ((h)+GRKIT_HOST_MODULE_PAGES/4+(h)[GRKIT_HOST_MODULE_CHOICE/4]*GRKIT_MODULE_PAGE_WORDS)
 /* GrkitPage fields, its kinds and flags, and GRKIT_CHOICE_OFF_ROW, from the
    module format, which tests/runtime/layout_contract.c checks against the
    SDK structs. */
@@ -51,6 +51,13 @@ static const MenuPage about_module = ABOUT_PAGE;
 #ifndef PAGE_WORD
 #define PAGE_WORD(p,o) WORD(p,o)
 #endif
+/* The address of text `index` of a text list of a module whose texts have
+   `languages` languages (the fourth word of the entry of its page), in
+   `language`: the English text in a language that the module does not
+   have. */
+static u32 module_text(u32 list,u32 languages,u32 index,u32 language) {
+    return PAGE_WORD(list,(index*languages+(language<languages ? language : 0))*4);
+}
 #ifndef MODULE_ICON_WORD
 #define MODULE_ICON_WORD(address,offset) PAGE_WORD(address,offset)
 #endif
@@ -185,7 +192,7 @@ static u32 crop_tile(u32 handle,u32 value) {
 static const u16 *choice_text(volatile u32 *h,u32 field,u32 index) {
     const u16 *crop=field!=PAGE_TITLE ? crop_text(CHOICE_ENTRY(h)[1],index) : 0;
     if(crop) return crop;
-    return MENU_TEXT(PAGE_WORD(PAGE_WORD(CHOICE_ENTRY(h)[0],field),(index*GRKIT_TEXT_LANGUAGES+menu_language())*4));
+    return MENU_TEXT(module_text(PAGE_WORD(CHOICE_ENTRY(h)[0],field),CHOICE_ENTRY(h)[3],index,menu_language()));
 }
 /* Tile n of the module of the page. A module without tiles shows Off. */
 static u32 choice_tile(volatile u32 *h,u32 n) {
@@ -243,7 +250,7 @@ static u32 choice_row_handle(volatile u32 *h,u32 row) {
 static const u16 *choice_row_text(volatile u32 *h,u32 row,u32 field,u32 index) {
     const u16 *crop=field==ROW_VALUES ? crop_text(choice_row_handle(h,row),index) : 0;
     if(crop) return crop;
-    return MENU_TEXT(PAGE_WORD(PAGE_WORD(choice_row(h,row),field),(index*GRKIT_TEXT_LANGUAGES+menu_language())*4));
+    return MENU_TEXT(module_text(PAGE_WORD(choice_row(h,row),field),CHOICE_ENTRY(h)[3],index,menu_language()));
 }
 #define CHOICE_SETTING(row) \
     static const u16 *choice_label_##row(volatile u32 *h) { return choice_row_text(h,row,ROW_LABEL,0); } \
@@ -286,16 +293,16 @@ static u32 group_child_address(volatile u32 *h,u32 row) {
 static u32 group_child(volatile u32 *h,u32 row) {
     u32 address=group_child_address(h,row), i;
     for(i=0;i<module_pages(h);++i)
-        if(h[GRKIT_HOST_MODULE_PAGES/4+i*3]==address) return i;
+        if(h[GRKIT_HOST_MODULE_PAGES/4+i*GRKIT_MODULE_PAGE_WORDS]==address) return i;
     return MODULE_TOTAL;
 }
 static const u16 *group_label(volatile u32 *h,u32 row) {
     u32 child=group_child_address(h,row);
-    return MENU_TEXT(PAGE_WORD(PAGE_WORD(child,PAGE_TITLE),menu_language()*4));
+    return MENU_TEXT(module_text(PAGE_WORD(child,PAGE_TITLE),CHOICE_ENTRY(h)[3],0,menu_language()));
 }
 static u32 group_setting(volatile u32 *h,u32 row) {
     u32 child=group_child(h,row);
-    return child<module_pages(h) ? h[GRKIT_HOST_MODULE_PAGES/4+child*3+1] : 0xffffffffU;
+    return child<module_pages(h) ? h[GRKIT_HOST_MODULE_PAGES/4+child*GRKIT_MODULE_PAGE_WORDS+1] : 0xffffffffU;
 }
 static u32 group_checked(volatile u32 *h,u32 row) { return setting_value(h,group_setting(h,row))!=0; }
 static u32 group_icon(volatile u32 *h,u32 row) {
@@ -349,7 +356,7 @@ static const MenuPage group_module={choice_title,group_summary,group_rows,group_
 static u32 group_parent(volatile u32 *h,u32 slot,u32 *row) {
     u32 choice=h[GRKIT_HOST_MODULE_CHOICE/4], parent=MODULE_TOTAL, address, i, r;
     if(slot<module_pages(h)) {
-        address=h[GRKIT_HOST_MODULE_PAGES/4+slot*3];
+        address=h[GRKIT_HOST_MODULE_PAGES/4+slot*GRKIT_MODULE_PAGE_WORDS];
         for(i=0;i<module_pages(h) && parent==MODULE_TOTAL;++i) {
             h[GRKIT_HOST_MODULE_CHOICE/4]=i;
             if(!choice_group(h)) continue;

@@ -145,8 +145,8 @@ static u32 playback_icon_of(volatile u32 *h,u32 handle,u32 value) {
     u32 icon=detail_module_icon(h,handle,value), i, tile;
     if(icon && (icon<GRKIT_ICON_CORE_LABEL(0) || icon>=GRKIT_ICON_EFFECT(0))) return icon;
     for(i=0;i<module_pages(h);++i) {
-        tile=h[GRKIT_HOST_MODULE_PAGES/4+i*3+2];
-        if(h[GRKIT_HOST_MODULE_PAGES/4+i*3+1]!=handle || tile==MANAGE_NO_TILE) continue;
+        tile=h[GRKIT_HOST_MODULE_PAGES/4+i*GRKIT_MODULE_PAGE_WORDS+2];
+        if(h[GRKIT_HOST_MODULE_PAGES/4+i*GRKIT_MODULE_PAGE_WORDS+1]!=handle || tile==MANAGE_NO_TILE) continue;
         return tile<GRKIT_MODULE_TILES_MAX && value<GRKIT_MODULE_TILES_MAX-tile ? GRKIT_ICON_MODULE_TILE(tile+value) : 0;
     }
     return 0;

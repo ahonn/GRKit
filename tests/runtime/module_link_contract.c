@@ -37,7 +37,7 @@ enum {
     CODE_WORDS = TILES + 2 * GRM_TILE_BYTES / 4
 };
 static u32 code_words[CODE_WORDS], data_words[2];
-static u32 relocations[128], relocation_count;
+static u32 relocations[256], relocation_count;
 static u32 import_hash, abi;
 static const char *id;
 static u8 file[GRM_HEADER + CODE_WORDS * 4 + 1024 + 3 * GRM_TILE_BYTES];
@@ -55,6 +55,7 @@ static u32 fnv(const char *s)
 static void pointer(u32 word, u32 target, u32 extra)
 {
     code_words[word] = target * 4 + extra;
+    assert(relocation_count < sizeof relocations / sizeof *relocations);
     relocations[relocation_count++] = word * 4;
 }
 static void bytes(u32 word, const void *s, u32 n) { memcpy(&code_words[word], s, n); }
@@ -401,6 +402,23 @@ int main(void)
         assert(flags == GRM_MODULE_COLOR_ONLY);
         reset(); code_words[DESCRIPTOR] = GRM_DESCRIPTOR_FLAGS; code_words[SETTING] = 2; build();
         assert(grm_parse(file, file_size, &m) == 0 && grm_module_flags(&m, m.code, &flags) == GRM_BAD_DESCRIPTOR);
+    }
+
+    /* ABI 2.8: the number of languages of each text, after the flags. The
+       texts of a shorter descriptor have 5 (the fixture above). */
+    {
+        u32 words[GRM_DESCRIPTOR_LANGUAGES / 4] = {GRM_DESCRIPTOR_LANGUAGES}, languages = 0;
+        struct grm_module d = {.code_size = sizeof words};
+        words[GRM_DESCRIPTOR_LANGUAGES_AT / 4] = GRM_LANGUAGES;
+        assert(grm_module_languages(&d, (const u8 *)words, &languages) == 0 && languages == GRM_LANGUAGES);
+        words[GRM_DESCRIPTOR_LANGUAGES_AT / 4] = GRM_LANGUAGES + 1;
+        assert(grm_module_languages(&d, (const u8 *)words, &languages) == GRM_BAD_DESCRIPTOR);
+        words[GRM_DESCRIPTOR_LANGUAGES_AT / 4] = GRM_LANGUAGES_BEFORE - 1;
+        assert(grm_module_languages(&d, (const u8 *)words, &languages) == GRM_BAD_DESCRIPTOR);
+        words[0] = GRM_DESCRIPTOR_FLAGS;
+        assert(grm_module_languages(&d, (const u8 *)words, &languages) == 0 && languages == GRM_LANGUAGES_BEFORE);
+        words[0] = GRM_DESCRIPTOR_LANGUAGES; d.code_size = GRM_DESCRIPTOR_FLAGS;
+        assert(grm_module_languages(&d, (const u8 *)words, &languages) == GRM_BAD_DESCRIPTOR);
     }
 
     /* Layers: an unknown flag, a setting that the module does not have. A

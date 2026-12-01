@@ -3,7 +3,7 @@ import type { Language } from './i18n';
 // The Noto styles declare 100 to 125 Unicode-range faces per weight. Each Chinese, Japanese, or
 // Korean page loads only its own styles, so the English page does not download or parse about
 // 1,000 faces.
-const STYLES: Record<Exclude<Language, 'en'>, () => Promise<unknown>> = {
+const STYLES: Record<Exclude<Language, 'en' | 'es'>, () => Promise<unknown>> = {
   'zh-Hans': () =>
     Promise.all([
       import('@fontsource/noto-sans-sc/400.css'),
@@ -37,7 +37,7 @@ const loaded = new Set<Language>();
  * the text uses a system font.
  */
 export function loadFonts(language: Language): void {
-  if (language === 'en' || loaded.has(language)) return;
+  if (language === 'en' || language === 'es' || loaded.has(language)) return;
   loaded.add(language);
   STYLES[language]().catch(() => loaded.delete(language));
 }

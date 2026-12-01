@@ -200,6 +200,8 @@ pub const HOST_VERSION_VALUE: u32 = 1;
 /// The most module pages that the header holds: one for each listed module,
 /// and one for each child of a group page (Glow has a group of two).
 pub const MODULE_PAGES_MAX: usize = 16;
+/// The words of each module page in `HOST_MODULE_PAGES`.
+pub const MODULE_PAGE_WORDS: usize = 4;
 // The menu keeps the pages, the GRKit switch, Modules, and About as bits of
 // one word (runtime/modules.h).
 const _: () = assert!(MODULE_PAGES_MAX >= MODULES_MAX && MODULE_PAGES_MAX + 3 <= 32);
@@ -494,10 +496,11 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     HOST_MODULE_PREVIEW: 8;
     /// Number of module pages in GRKIT_HOST_MODULE_PAGES. INSTALL writes it.
     HOST_MODULE_PAGE_COUNT: 4;
-    /// Three words for each module page (runtime/sdk/grkit.h), in load order:
-    /// the address of its GrkitPage, its setting handle, and the global index
-    /// of its tile 0 (GRKIT_ICON_MODULE_TILE).
-    HOST_MODULE_PAGES: 12 * MODULE_PAGES_MAX;
+    /// `MODULE_PAGE_WORDS` words for each module page (runtime/sdk/grkit.h),
+    /// in load order: the address of its GrkitPage, its setting handle, the
+    /// global index of its tile 0 (GRKIT_ICON_MODULE_TILE), and the number of
+    /// languages of each text of its module.
+    HOST_MODULE_PAGES: 4 * MODULE_PAGE_WORDS * MODULE_PAGES_MAX;
     /// The module page that the generic page callbacks of the menu serve.
     HOST_MODULE_CHOICE: 4;
     /// Number of module layers in GRKIT_HOST_MODULE_LAYERS. INSTALL writes it.
@@ -1462,6 +1465,7 @@ pub fn header() -> String {
         "The most module pages, layers, and plane filters that the header holds.",
     );
     writeln!(out, "#define GRKIT_MODULE_PAGES_MAX {MODULE_PAGES_MAX}").unwrap();
+    writeln!(out, "#define GRKIT_MODULE_PAGE_WORDS {MODULE_PAGE_WORDS}").unwrap();
     writeln!(out, "#define GRKIT_MODULE_LAYERS_MAX {MODULE_LAYERS_MAX}").unwrap();
     writeln!(out, "#define GRKIT_MODULE_FILTERS_MAX {MODULE_FILTERS_MAX}").unwrap();
     writeln!(out, "#define GRKIT_INDICATORS_MAX {INDICATORS_MAX}").unwrap();
@@ -2000,7 +2004,7 @@ pub fn header() -> String {
     define(
         &mut out,
         "Menu text after the picture scratch, in each menu language: 0 English, 1 \
-         Simplified Chinese, 2 Traditional Chinese, 3 Japanese, 4 Korean. The installer copies the label \
+         Simplified Chinese, 2 Traditional Chinese, 3 Japanese, 4 Korean, 5 Spanish. The installer copies the label \
          table of the build to offset 0: for each language, GRKIT_TEXT_STRINGS u16 \
          byte offsets from the text start, then NUL-terminated UTF-16 strings. At \
          GRKIT_TEXT_SUMMARY, the installer writes the Image Control summary of each \

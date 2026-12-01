@@ -3,11 +3,13 @@ import type { Language } from './i18n';
 import { sitePicture, type SitePicture } from './pictures';
 export { BUILT_IN_LOOKS, LANDING_LOOKS, LANDING_PHOTOS } from './landing-data';
 import menuEn from '../../resources/images/grkit-menu.jpg';
+import menuEs from '../../resources/images/grkit-menu.es.jpg';
 import menuJa from '../../resources/images/grkit-menu.ja.jpg';
 import menuKo from '../../resources/images/grkit-menu.ko.jpg';
 import menuZhHans from '../../resources/images/grkit-menu.zh-Hans.jpg';
 import menuZhHant from '../../resources/images/grkit-menu.zh-Hant.jpg';
 import rootEn from '../../resources/images/grkit-root.jpg';
+import rootEs from '../../resources/images/grkit-root.es.jpg';
 import rootJa from '../../resources/images/grkit-root.ja.jpg';
 import rootKo from '../../resources/images/grkit-root.ko.jpg';
 import rootZhHans from '../../resources/images/grkit-root.zh-Hans.jpg';
@@ -53,6 +55,7 @@ export const CAMERA_SCREENS: Record<Language, { adj: string; menu: string }> = {
   'zh-Hant': { adj: rootZhHant, menu: menuZhHant },
   ja: { adj: rootJa, menu: menuJa },
   ko: { adj: rootKo, menu: menuKo },
+  es: { adj: rootEs, menu: menuEs },
 };
 
 /** A guide line through points, in percent of the frame width and height. */

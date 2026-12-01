@@ -4,7 +4,7 @@ import json
 import re
 import sys
 
-LANGUAGES = {"en": "en", "zhHans": "zh-Hans", "zhHant": "zh-Hant", "ja": "ja", "ko": "ko"}
+LANGUAGES = {"en": "en", "zhHans": "zh-Hans", "zhHant": "zh-Hant", "ja": "ja", "ko": "ko", "es": "es"}
 
 source = open(sys.argv[1], encoding="utf-8").read()
 result = {}

@@ -25,6 +25,7 @@ impl Language {
             Language::TraditionalChinese => "GRKit 安裝指南",
             Language::Japanese => "GRKit インストールガイド",
             Language::Korean => "GRKit 설치 가이드",
+            Language::Spanish => "Guía de instalación de GRKit",
         }
     }
 
@@ -58,6 +59,10 @@ impl Language {
             (true, Language::Korean) => {
                 include_str!("../../../resources/INSTALLATION-GR4.ko.md")
             }
+            (false, Language::Spanish) => include_str!("../../../resources/INSTALLATION.es.md"),
+            (true, Language::Spanish) => {
+                include_str!("../../../resources/INSTALLATION-GR4.es.md")
+            }
         }
     }
 
@@ -72,6 +77,7 @@ impl Language {
             Language::TraditionalChinese => ("與", "韌體", "、", " 或 "),
             Language::Japanese => ("および", "ファームウェア", "、", " または "),
             Language::Korean => ("및", "펌웨어", ", ", " 또는 "),
+            Language::Spanish => ("y", "con firmware", ", ", " o "),
         };
         let list = match versions {
             [] => String::new(),
@@ -153,6 +159,7 @@ fn recovery_guide(language: Language) -> &'static str {
         Language::TraditionalChinese => include_str!("../../../resources/RECOVERY.zh-Hant.md"),
         Language::Japanese => include_str!("../../../resources/RECOVERY.ja.md"),
         Language::Korean => include_str!("../../../resources/RECOVERY.ko.md"),
+        Language::Spanish => include_str!("../../../resources/RECOVERY.es.md"),
     }
 }
 
@@ -166,6 +173,7 @@ fn text_settings(language: Language) -> &'static str {
         Language::TraditionalChinese => r#"font: "Noto Sans TC", lang: "zh", region: "tw""#,
         Language::Japanese => r#"font: "Noto Sans JP", lang: "ja""#,
         Language::Korean => r#"font: "Noto Sans KR", lang: "ko""#,
+        Language::Spanish => r#"font: "Noto Sans SC", lang: "es""#,
     }
 }
 

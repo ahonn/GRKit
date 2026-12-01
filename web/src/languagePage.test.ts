@@ -23,6 +23,7 @@ describe('pathLanguage', () => {
     expect(pathLanguage('/zh-Hans')).toBe('zh-Hans');
     expect(pathLanguage('/ja/')).toBe('ja');
     expect(pathLanguage('/ko')).toBe('ko');
+    expect(pathLanguage('/es/')).toBe('es');
     expect(pathLanguage('/faq')).toBe('en');
   });
 
@@ -41,6 +42,7 @@ describe('pathLanguage', () => {
     expect(pathPage('/install/')).toEqual({ language: 'en', page: 'install' });
     expect(pathPage('/zh-Hant/install')).toEqual({ language: 'zh-Hant', page: 'install' });
     expect(pathPage('/ko/fastboot/')).toEqual({ language: 'ko', page: 'fastboot' });
+    expect(pathPage('/es/install')).toEqual({ language: 'es', page: 'install' });
     expect(pathPage('/ja/')).toEqual({ language: 'ja', page: 'home' });
     expect(pathPage('/faq/install/')).toEqual({ language: 'en', page: 'home' });
     expect(installPath('en')).toBe('/install/');
@@ -59,6 +61,7 @@ describe('pathLanguage', () => {
     expect(pathPage('/ja/resources/')).toEqual({ language: 'ja', page: 'resources' });
     expect(resourcesPath('en')).toBe('/resources/');
     expect(resourcesPath('ko')).toBe('/ko/resources/');
+    expect(resourcesPath('es')).toBe('/es/resources/');
   });
 });
 

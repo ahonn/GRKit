@@ -967,6 +967,7 @@ static void xmp_page(void)
     WORD(XMP_PAGE + 0x400, GRM_ROW_VALUES_AT) = xmp_texts(XMP_PAGE + 0x600, XMP_PAGE + 0x3000, color, 2);
     header[GRKIT_HOST_MODULE_PAGES / 4] = XMP_PAGE;
     header[GRKIT_HOST_MODULE_PAGES / 4 + 1] = GRKIT_CORE_GRAIN;
+    header[GRKIT_HOST_MODULE_PAGES / 4 + 3] = GRKIT_TEXT_LANGUAGES;
     /* A child page of a group: its setting is a row, and the page has no
        rows of its own. */
     WORD(XMP_PAGE + 0x8000, 0) = GRM_PAGE_SETTINGS_AT + 4;
@@ -974,8 +975,9 @@ static void xmp_page(void)
     WORD(XMP_PAGE + 0x8000, GRM_PAGE_SETTINGS_AT) = XMP_PAGE + 0x8400;
     WORD(XMP_PAGE + 0x8400, GRM_ROW_SETTING_AT) = GRKIT_CORE_BORDER;
     WORD(XMP_PAGE + 0x8400, GRM_ROW_VALUES_AT) = xmp_texts(XMP_PAGE + 0x8600, XMP_PAGE + 0x9000, border, 2);
-    header[GRKIT_HOST_MODULE_PAGES / 4 + 3] = XMP_PAGE + 0x8000;
-    header[GRKIT_HOST_MODULE_PAGES / 4 + 4] = GRKIT_CORE_BORDER;
+    header[GRKIT_HOST_MODULE_PAGES / 4 + GRKIT_MODULE_PAGE_WORDS] = XMP_PAGE + 0x8000;
+    header[GRKIT_HOST_MODULE_PAGES / 4 + GRKIT_MODULE_PAGE_WORDS + 1] = GRKIT_CORE_BORDER;
+    header[GRKIT_HOST_MODULE_PAGES / 4 + GRKIT_MODULE_PAGE_WORDS + 3] = GRKIT_TEXT_LANGUAGES;
     header[GRKIT_HOST_MODULE_PAGE_COUNT / 4] = 2;
 }
 static void jpeg_xmp_contract(void)

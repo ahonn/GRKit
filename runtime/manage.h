@@ -149,16 +149,18 @@
 #define MANAGE_HEADER 60U
 /* Each module: its status at this start, the address of the title texts of
    its page or 0, the global index of its tile 0 or MANAGE_NO_TILE, the start
-   and the end of its code and the capabilities that it uses (a loaded module;
-   0 otherwise), then its name: the file name before .GRM, with the error
-   status after a module that did not link. */
+   and the end of its code, the capabilities that it uses, and the number of
+   languages of its texts (a loaded module; 0 otherwise), then its name: the
+   file name before .GRM, with the error status after a module that did not
+   link. */
 #define MANAGE_STATUS 0U
 #define MANAGE_TITLE 4U
 #define MANAGE_TILE 8U
 #define MANAGE_CODE 12U
 #define MANAGE_CODE_END 16U
 #define MANAGE_USES 20U
-#define MANAGE_NAME 24U
+#define MANAGE_LANGUAGES 24U
+#define MANAGE_NAME 28U
 #define MANAGE_NAME_UNITS 16U
 #define MANAGE_STRIDE (MANAGE_NAME + 2U * MANAGE_NAME_UNITS)
 #define MANAGE_NO_TILE 0xffffffffU
@@ -424,8 +426,20 @@ static void manage_set_all_off(volatile u32 *h,u32 off) {
    its file name. */
 static const u16 *manage_name(volatile u32 *h,u32 module) {
     u32 entry=manage_entry(h,module), title=MANAGE_MAP(entry+MANAGE_TITLE)[0];
-    if(title) return MENU_TEXT(PAGE_WORD(title,menu_language()*4));
+    if(title) return MENU_TEXT(module_text(title,MANAGE_MAP(entry+MANAGE_LANGUAGES)[0],0,menu_language()));
     return (const u16 *)MANAGE_MAP(entry+MANAGE_NAME);
+}
+
+/* The number of languages of the texts of the module whose code holds
+   `code`, or GRKIT_TEXT_LANGUAGES for the core (runtime/ui.h). */
+static u32 manage_languages_at(volatile u32 *h,u32 code) {
+    u32 i, entry;
+    for(i=0;code && i<manage_count(h);++i) {
+        entry=manage_entry(h,i);
+        if(code>=MANAGE_MAP(entry+MANAGE_CODE)[0] && code<MANAGE_MAP(entry+MANAGE_CODE_END)[0])
+            return MANAGE_MAP(entry+MANAGE_LANGUAGES)[0];
+    }
+    return GRKIT_TEXT_LANGUAGES;
 }
 
 /* The listed module of a loaded module page, by the address of its title

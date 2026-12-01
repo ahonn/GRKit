@@ -35,7 +35,7 @@ pub const DATA_LOCATION: u32 = 0x8000_0000;
 /// in the low half. The installer loads a module whose major equals its own
 /// and whose minor is not larger than its own (`runtime/sdk/grkit.h`).
 pub const ABI_MAJOR: u32 = 2;
-pub const ABI_MINOR: u32 = 7;
+pub const ABI_MINOR: u32 = 8;
 /// The largest code, data, or BSS size of one module that the installer
 /// accepts.
 pub const MAX_SEGMENT: usize = 0x10000;
@@ -81,6 +81,9 @@ pub const DESCRIPTOR_SIZE: u32 = 40;
 /// The size of a descriptor with the module flags (ABI 2.4), which the
 /// build writes (`GRM_DESCRIPTOR_FLAGS`).
 pub const DESCRIPTOR_FLAGS_SIZE: u32 = 44;
+/// The size of a descriptor with the number of languages of its texts (ABI
+/// 2.8), which the build writes (`GRM_DESCRIPTOR_LANGUAGES`).
+pub const DESCRIPTOR_LANGUAGES_SIZE: u32 = 48;
 
 /// The parts of the descriptor that package verification reads
 /// (`runtime/grm_format.h`, under the same names with `GRM_`).
@@ -552,6 +555,7 @@ int main(void)
             Language::TraditionalChinese => r#"["關閉", "開啟"]"#,
             Language::Japanese => r#"["オフ", "オン"]"#,
             Language::Korean => r#"["꺼짐", "켜짐"]"#,
+            Language::Spanish => r#"["Off", "On"]"#,
         };
         files.insert(
             format!("text/{}.toml", language.code()),

@@ -184,6 +184,19 @@ static int grm_module_flags(const struct grm_module *m, const u8 *code, u32 *fla
     return *flags & ~GRM_MODULE_COLOR_ONLY ? GRM_BAD_DESCRIPTOR : 0;
 }
 
+/* The number of languages of each text of a module in `code`:
+   GRM_LANGUAGES_BEFORE for a descriptor of ABI 2.7 or earlier. Return 0, or
+   GRM_BAD_DESCRIPTOR for a number out of range. */
+static int grm_module_languages(const struct grm_module *m, const u8 *code, u32 *languages)
+{
+    const u8 *d = code + m->descriptor;
+    *languages = GRM_LANGUAGES_BEFORE;
+    if (grm_word(d) < GRM_DESCRIPTOR_LANGUAGES) return 0;
+    if (!grm_inside(m->descriptor, GRM_DESCRIPTOR_LANGUAGES, m->code_size)) return GRM_BAD_DESCRIPTOR;
+    *languages = grm_word(d + GRM_DESCRIPTOR_LANGUAGES_AT);
+    return *languages < GRM_LANGUAGES_BEFORE || *languages > GRM_LANGUAGES ? GRM_BAD_DESCRIPTOR : 0;
+}
+
 /* Read the settings and the used settings of the descriptor of a module whose
    code was linked for `base` (0 for the file itself). A used setting is a
    full name, MODULE.KEY, with '?' first when it is optional. Return 0 or
@@ -379,7 +392,9 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
     u32 abi = grm_word(d + GRM_DESCRIPTOR_ABI_AT), n = grm_word(d + GRM_DESCRIPTOR_REGISTRATION_COUNT_AT), tile_count;
     if (grm_word(d) < GRM_DESCRIPTOR) return GRM_BAD_DESCRIPTOR;
     if (abi >> 16 != GRM_ABI_MAJOR || (abi & 0xffff) > GRM_ABI_MINOR) return GRM_BAD_ABI;
-    if (n > GRM_REGISTRATIONS || grm_tiles(m, code, base, &tiles, &tile_count)) return GRM_BAD_DESCRIPTOR;
+    u32 languages;
+    if (n > GRM_REGISTRATIONS || grm_tiles(m, code, base, &tiles, &tile_count) ||
+        grm_module_languages(m, code, &languages)) return GRM_BAD_DESCRIPTOR;
     const u8 *list = n ? grm_code_at(m, code, base, grm_word(d + GRM_DESCRIPTOR_REGISTRATIONS_AT), n * GRM_REGISTRATION) : d;
     if (!list) return GRM_BAD_DESCRIPTOR;
     for (u32 i = 0; i < n; ++i) {
@@ -433,7 +448,7 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
                 if (grm_word(page) < GRM_GROUP_PAGE || !grm_code_at(m, code, base, impl, GRM_GROUP_PAGE) ||
                     grm_word(page + GRM_PAGE_SETTING_AT) != GRM_NO_SETTING || grm_word(page + GRM_PAGE_FLAGS_AT) ||
                     grm_word(page + GRM_PAGE_SETTING_ROWS_AT) || !rows || rows > GRM_PAGE_CHILDREN || rows + 1 > tile_count ||
-                    !grm_texts(m, code, base, grm_word(page + GRM_PAGE_TITLE_AT), GRM_LANGUAGES) ||
+                    !grm_texts(m, code, base, grm_word(page + GRM_PAGE_TITLE_AT), languages) ||
                     !grm_code_at(m, code, base, grm_word(page + GRM_PAGE_CHILDREN_AT), rows * 4)) return GRM_BAD_DESCRIPTOR;
                 if (*page_count >= max) return GRM_NO_ROOM;
                 struct grm_page *p = pages + (*page_count)++;
@@ -456,7 +471,7 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
                page has only its title. The installer checks the setting. */
             if (flags & GRM_CHOICE_CORE_ROWS) {
                 if (!(setting & GRM_USED) || rows || grm_word(page + GRM_PAGE_SETTING_ROWS_AT) ||
-                    !grm_texts(m, code, base, grm_word(page + GRM_PAGE_TITLE_AT), GRM_LANGUAGES)) return GRM_BAD_DESCRIPTOR;
+                    !grm_texts(m, code, base, grm_word(page + GRM_PAGE_TITLE_AT), languages)) return GRM_BAD_DESCRIPTOR;
                 if (*page_count >= max) return GRM_NO_ROOM;
                 struct grm_page *p = pages + (*page_count)++;
                 p->address = impl; p->setting = setting; p->flags = flags; p->rows = 0;
@@ -466,9 +481,9 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
                values of a used setting. */
             if (!(setting & GRM_USED) && rows != settings[setting].values) return GRM_BAD_DESCRIPTOR;
             if (!rows || rows > GRM_PAGE_ROWS || (direct ? !tile_count : rows > tile_count) ||
-                !grm_texts(m, code, base, grm_word(page + GRM_PAGE_TITLE_AT), GRM_LANGUAGES) ||
-                (!direct && (!grm_texts(m, code, base, grm_word(page + GRM_PAGE_SUMMARIES_AT), rows * GRM_LANGUAGES) ||
-                 !grm_texts(m, code, base, grm_word(page + GRM_PAGE_LABELS_AT), rows * GRM_LANGUAGES)))) return GRM_BAD_DESCRIPTOR;
+                !grm_texts(m, code, base, grm_word(page + GRM_PAGE_TITLE_AT), languages) ||
+                (!direct && (!grm_texts(m, code, base, grm_word(page + GRM_PAGE_SUMMARIES_AT), rows * languages) ||
+                 !grm_texts(m, code, base, grm_word(page + GRM_PAGE_LABELS_AT), rows * languages)))) return GRM_BAD_DESCRIPTOR;
             /* The rows of a native settings page: settings of the module, the
                first the page setting, each with its label and value texts. */
             u32 setting_rows = grm_word(page + GRM_PAGE_SETTING_ROWS_AT);
@@ -491,8 +506,8 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
                     if (grm_word(row) < GRM_ROW ||
                         (r ? !grm_setting_reference(named, setting_count, use_count) : named != setting) ||
                         !values || values > GRM_SETTING_ROW_VALUES ||
-                        !grm_texts(m, code, base, grm_word(row + GRM_ROW_LABEL_AT), GRM_LANGUAGES) ||
-                        !grm_texts(m, code, base, grm_word(row + GRM_ROW_VALUES_AT), values * GRM_LANGUAGES))
+                        !grm_texts(m, code, base, grm_word(row + GRM_ROW_LABEL_AT), languages) ||
+                        !grm_texts(m, code, base, grm_word(row + GRM_ROW_VALUES_AT), values * languages))
                         return GRM_BAD_DESCRIPTOR;
                 }
             }

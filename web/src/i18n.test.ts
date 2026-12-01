@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MODESET_TOKEN } from './cameras';
-import { APP_FEATURES, LANGUAGES, matchLanguage, STRINGS } from './i18n';
+import { APP_FEATURES, appScreenLanguage, LANGUAGES, matchLanguage, STRINGS } from './i18n';
 import { RESOURCE_LINKS } from './resources';
 
 describe('matchLanguage', () => {
@@ -18,6 +18,13 @@ describe('matchLanguage', () => {
     expect(matchLanguage(['ja-JP'])).toBe('ja');
     expect(matchLanguage(['ko'])).toBe('ko');
     expect(matchLanguage(['ko-KR'])).toBe('ko');
+  });
+
+  it('maps Spanish tags', () => {
+    expect(matchLanguage(['es'])).toBe('es');
+    expect(matchLanguage(['es-ES'])).toBe('es');
+    expect(matchLanguage(['es-419', 'en'])).toBe('es');
+    expect(matchLanguage(['fr', 'es-MX', 'en'])).toBe('es');
   });
 
   it('uses the first supported tag and falls back to English', () => {
@@ -50,6 +57,7 @@ describe('STRINGS', () => {
     expect(shape('zh-Hant')).toEqual(shape('en'));
     expect(shape('ja')).toEqual(shape('en'));
     expect(shape('ko')).toEqual(shape('en'));
+    expect(shape('es')).toEqual(shape('en'));
     expect(Object.keys(STRINGS.en.lookHints).sort()).toEqual(Object.keys(STRINGS.en.looks).sort());
   });
 
@@ -67,7 +75,8 @@ describe('STRINGS', () => {
   it('has a screenshot of each app feature in each language', () => {
     for (const feature of APP_FEATURES) {
       for (const { code } of LANGUAGES) {
-        expect(existsSync(new URL(`../public/app-screens/${feature}.${code}.jpg`, import.meta.url)), `${feature} ${code}`).toBe(true);
+        const shown = appScreenLanguage(code);
+        expect(existsSync(new URL(`../public/app-screens/${feature}.${shown}.jpg`, import.meta.url)), `${feature} ${code}`).toBe(true);
       }
     }
   });

@@ -645,6 +645,10 @@ fn the_guide_names_the_camera_once_and_the_modeset_file_twice() {
             Language::Korean,
             include_str!("../../../resources/INSTALLATION.ko.md"),
         ),
+        (
+            Language::Spanish,
+            include_str!("../../../resources/INSTALLATION.es.md"),
+        ),
     ] {
         // The resource names the first GR III release; the package guide
         // names each release of the runtime build.
@@ -686,6 +690,10 @@ fn the_gr4_guide_names_each_release_once() {
         (
             Language::Korean,
             include_str!("../../../resources/INSTALLATION-GR4.ko.md"),
+        ),
+        (
+            Language::Spanish,
+            include_str!("../../../resources/INSTALLATION-GR4.es.md"),
         ),
     ] {
         let phrase = language.camera_phrase(&camera::GR4, &["1.11"]);
@@ -729,6 +737,7 @@ fn a_package_has_the_guide_of_its_language_only() {
             "GRKit 安裝指南.pdf",
             "GRKit インストールガイド.pdf",
             "GRKit 설치 가이드.pdf",
+            "Guía de instalación de GRKit.pdf",
         ]
     );
     // The GR IV guide names each release of GR IV; each has its own build.
@@ -772,6 +781,7 @@ fn a_package_has_exactly_one_pdf_guide() {
     assert!(Language::parse("fr").is_err());
     assert_eq!(Language::parse("ja").unwrap(), Language::Japanese);
     assert_eq!(Language::parse("ko").unwrap(), Language::Korean);
+    assert_eq!(Language::parse("es").unwrap(), Language::Spanish);
 }
 
 #[test]

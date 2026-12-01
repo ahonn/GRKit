@@ -4,8 +4,8 @@ _Static_assert(MANAGE_COLOR_ONLY == GRM_COLOR_ONLY, "MENU knows the status of a 
 /* A part of the installer: the link of the modules and the module array.
    installer.c includes it once, in its order, after the helpers and the state
    that this part uses. */
-/* The header entries of the module pages (runtime/abi.h): three words. */
-static u32 module_pages[GRKIT_MODULE_PAGES_MAX * 3], module_page_count;
+/* The header entries of the module pages (runtime/abi.h): GRKIT_MODULE_PAGE_WORDS words each. */
+static u32 module_pages[GRKIT_MODULE_PAGES_MAX * GRKIT_MODULE_PAGE_WORDS], module_page_count;
 /* The plane filters in stage order (GRKIT_HOST_MODULE_FILTERS), two words
    each. */
 static u32 module_filters[GRKIT_MODULE_FILTERS_MAX * 2], module_filter_count;
@@ -289,6 +289,7 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
         /* The file itself: module_code gets the code of this module at its link. */
         if (!status) status = grm_module_flags(&module, module.code, &module_flags);
         if (!status && monochrome && (module_flags & GRM_MODULE_COLOR_ONLY)) status = GRM_COLOR_ONLY;
+        if (!status) status = grm_module_languages(&module, module.code, &module_languages[i]);
         if (!status) status = grm_link(&module, module_code, module_data, code_base, data_base, symbols, n, &failed);
         if (!status) status = grm_settings(&module, module_code, code_base, own, &own_count, own_names, &own_uses);
         if (!status) status = grm_tiles(&module, module_code, code_base, &tiles, &tile_count);
@@ -346,7 +347,7 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
                 if (!(named & GRM_USED) || handle == GRM_NO_SETTING) continue;
                 u32 values = handle_values(handle);
                 if (!values || values > GRM_SETTING_ROW_VALUES ||
-                    !grm_texts(&module, module_code, code_base, grm_word(row + GRM_ROW_VALUES_AT), values * GRM_LANGUAGES))
+                    !grm_texts(&module, module_code, code_base, grm_word(row + GRM_ROW_VALUES_AT), values * module_languages[i]))
                     status = GRM_BAD_DESCRIPTOR;
             }
         }
@@ -451,10 +452,12 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
            layer goes after the layers with the same or a lower order. */
         for (u32 k = 0; k < page_count; ++k) {
             if (pages[k].setting == GRM_NO_SETTING && word(pages[k].address + GRM_PAGE_KIND_AT) != GRM_PAGE_GROUP) continue;
-            module_pages[module_page_count * 3] = pages[k].address;
-            module_pages[module_page_count * 3 + 1] = pages[k].setting;
+            u32 *entry = module_pages + module_page_count * GRKIT_MODULE_PAGE_WORDS;
+            entry[0] = pages[k].address;
+            entry[1] = pages[k].setting;
             /* A module without tiles has no tile 0 for its root row. */
-            module_pages[module_page_count * 3 + 2] = tile_count ? module_tile_first[i] : MANAGE_NO_TILE;
+            entry[2] = tile_count ? module_tile_first[i] : MANAGE_NO_TILE;
+            entry[3] = module_languages[i];
             ++module_page_count;
             points |= POINT_MENU_PAGE;
         }
@@ -529,6 +532,7 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
         store(entry + MANAGE_CODE, status ? 0 : module_code_from[i]);
         store(entry + MANAGE_CODE_END, status ? 0 : module_code_to[i]);
         store(entry + MANAGE_USES, status ? 0 : module_capabilities[i]);
+        store(entry + MANAGE_LANGUAGES, status ? 0 : module_languages[i]);
         char id[9];
         module_id(i, id);
         for (const char *p = id; *p; ++p) name[n++] = (u16)*p;

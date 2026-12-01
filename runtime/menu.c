@@ -142,8 +142,9 @@ static const u16 grkit_title[] = {'G','R','K','i','t',0};
 #define MENU_TEXT(address) ((const u16 *)(address))
 #endif
 #ifndef MENU_LANGUAGE
-/* The camera's UI language byte (runtime/targets): 0 is English, 17
-   Korean, 18 Traditional Chinese, 19 Simplified Chinese, and 20 Japanese. */
+/* The camera's UI language byte (runtime/targets): 0 is English, 3
+   Spanish, 17 Korean, 18 Traditional Chinese, 19 Simplified Chinese, and 20
+   Japanese. */
 static u32 camera_language(void) {
 #if defined(UI_SETTINGS_SLOT)
     u32 settings=WORD(UI_SETTINGS_SLOT,0);
@@ -161,6 +162,7 @@ static u32 camera_menu_language(void) {
     case 18: return 2;
     case 20: return 3;
     case 17: return 4;
+    case 3: return 5;
     default: return 0;
     }
 }
@@ -171,17 +173,18 @@ static u32 menu_language(void) {
     return language<GRKIT_TEXT_LANGUAGES ? language : 0;
 }
 /* Whether the menu language puts spaces between words and uses ASCII
-   parentheses, as English and Korean do. Chinese and Japanese do not. */
+   parentheses, as English, Korean, and Spanish do. Chinese and Japanese do
+   not. */
 static u32 menu_spaced(void) {
     u32 language=menu_language();
-    return language==0 || language==4;
+    return language==0 || language>=4;
 }
 /* The language table index that the text hooks of menu.S pass on for GRKit
    text. It selects the font: a Chinese, Japanese, or Korean font draws that
    text, and the Latin table index 1 draws English. Such text with index 1
    shows "?" glyphs. The firmware maps the UI language byte to this index:
-   Korean and Chinese keep their bytes 17, 18, and 19, and Japanese (byte 20)
-   uses index 0.
+   Korean and Chinese keep their bytes 17, 18, and 19, Japanese (byte 20)
+   uses index 0, and Spanish (byte 3) index 4.
    The Korean font draws ASCII and the Hangul of KS X 1001 only
    (Language::undrawable). */
 A32_ENTRY u32 menu_table_index(void) {
@@ -190,6 +193,7 @@ A32_ENTRY u32 menu_table_index(void) {
     case 2: return 18;
     case 3: return 0;
     case 4: return 17;
+    case 5: return 4;
     default: return 1;
     }
 }
@@ -2057,7 +2061,7 @@ static volatile u32 *aspect_page(volatile u32 *h) {
     u32 slot;
     if(!CAPABILITY_USED(h,GRKIT_CORE_ASPECT)) return 0;
     for(slot=0;slot<module_pages(h);++slot) {
-        entry=h+GRKIT_HOST_MODULE_PAGES/4+slot*3;
+        entry=h+GRKIT_HOST_MODULE_PAGES/4+slot*GRKIT_MODULE_PAGE_WORDS;
         if(entry[1]==GRKIT_CORE_ASPECT && PAGE_WORD(entry[0],PAGE_KIND)!=PAGE_GROUP) return entry;
     }
     return 0;
@@ -2101,7 +2105,8 @@ static u32 aspect_icon(volatile u32 *h,u32 ratio) {
 }
 /* The row label of a ratio on the Framing page, in the menu language. */
 static const u16 *aspect_name(volatile u32 *h,u32 ratio) {
-    return MENU_TEXT(PAGE_WORD(PAGE_WORD(aspect_page(h)[0],PAGE_LABELS),(ratio*GRKIT_TEXT_LANGUAGES+menu_language())*4));
+    volatile u32 *entry=aspect_page(h);
+    return MENU_TEXT(module_text(PAGE_WORD(entry[0],PAGE_LABELS),entry[3],ratio,menu_language()));
 }
 /* The text of the label that shows a ratio. */
 static u32 aspect_text(volatile u32 *h,u32 id) {

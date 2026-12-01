@@ -6,7 +6,7 @@ import type { ModuleKey } from './modules';
 
 /** The title of each official module in each language, as the camera menu shows it. */
 export const MODULE_TITLES: {
-  readonly [language in 'en' | 'zh-Hans' | 'zh-Hant' | 'ja' | 'ko']: Readonly<Record<ModuleKey, string>>;
+  readonly [language in 'en' | 'zh-Hans' | 'zh-Hant' | 'ja' | 'ko' | 'es']: Readonly<Record<ModuleKey, string>>;
 } = {
   en: {
     recipes: 'Recipes',
@@ -62,5 +62,16 @@ export const MODULE_TITLES: {
     glow: '글로우',
     border: '테두리',
     grain: '입자감',
+  },
+  es: {
+    recipes: 'Recetas',
+    filmLook: 'Film Look',
+    framing: 'Encuadre',
+    crop: 'Recorte',
+    guides: 'Guías',
+    dateStamp: 'Impresión de fecha',
+    glow: 'Glow',
+    border: 'Borde',
+    grain: 'Grano',
   },
 };

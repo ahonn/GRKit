@@ -21,7 +21,7 @@ typedef signed int s32;
    equals that of the core and whose minor version is not larger. A minor
    version adds functions, registration types, or trailing descriptor fields. */
 #define GRKIT_ABI_MAJOR 2U
-#define GRKIT_ABI_MINOR 7U
+#define GRKIT_ABI_MINOR 8U
 #define GRKIT_ABI (GRKIT_ABI_MAJOR << 16 | GRKIT_ABI_MINOR)
 
 /* ---- overlay.layer -------------------------------------------------------- */
@@ -250,8 +250,11 @@ typedef struct {
 /* ---- menu.page ------------------------------------------------------------ */
 
 /* The menu languages, in this order: English, Simplified Chinese,
-   Traditional Chinese, Japanese, Korean. */
-#define GRKIT_LANGUAGES 5U
+   Traditional Chinese, Japanese, Korean, Spanish (since ABI 2.8). Each text
+   list of a module has `languages` entries for each text (GrkitModule): a
+   module of an earlier ABI has 5, and the core shows its English text in a
+   later language. */
+#define GRKIT_LANGUAGES 6U
 /* A 40 x 40 tile in RGBA order. */
 #define GRKIT_TILE_BYTES 6400U
 
@@ -549,6 +552,11 @@ typedef struct {
     /* Since ABI 2.4: GRKIT_MODULE_COLOR_ONLY, or 0. A 40-byte descriptor of
        an earlier ABI has no flags. */
     u32 flags;
+    /* Since ABI 2.8: the number of languages of each text of the module,
+       from 5 to GRKIT_LANGUAGES: GRKIT_LANGUAGES for a module of this
+       header. A descriptor of an earlier ABI has none, and its texts have
+       5 languages. */
+    u32 languages;
 } GrkitModule;
 
 /* The module loads only on a camera with a color sensor. On GR IV
@@ -567,6 +575,6 @@ extern const GrkitModule grkit_module;
 #define GRKIT_MODULE(registrations, settings, setting_count, uses, use_count, tiles, tile_count) \
     __attribute__((used)) const GrkitModule grkit_module = { \
         sizeof(GrkitModule), GRKIT_ABI, (registrations), GRKIT_COUNT(registrations), \
-        (settings), (setting_count), (uses), (use_count), (tiles), (tile_count) }
+        (settings), (setting_count), (uses), (use_count), (tiles), (tile_count), 0, GRKIT_LANGUAGES }
 
 #endif
