@@ -40,7 +40,9 @@ pub const TARGET: Target = Target {
     relocation_bases: &[(0x55379610, 0x5537960c), (0x55082038, 0x55082028)],
     // Build 8 moves the byte fields 0x429 and 0x42a of a live-view object by
     // 0x10 in the function of crop_live_3, so its window ends at the hook.
-    site_windows: &[0x5363b8d8],
+    // GR IV 1.04 differs elsewhere in the functions of menu_develop_rows_6,
+    // menu_develop_rows_7, menu_develop_rows_10, and menu_develop_keep_value.
+    site_windows: &[0x5363b8d8, 0x531a923c, 0x531a9240, 0x531a9b44, 0x531a9cf0],
 };
 
 /// GR IV tables hold 0x22 entries for each of three model variants, which are
