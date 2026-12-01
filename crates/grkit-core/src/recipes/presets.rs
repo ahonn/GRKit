@@ -143,6 +143,239 @@ impl Native {
     }
 }
 
+/// The source of the spektrafilm presets.
+const SPEKTRAFILM: &str = "https://github.com/andreavolpato/spektrafilm";
+
+/// A preset of a spektrafilm effect: the effect with the grain and the
+/// halation of its film, as its spektrafilm profile gives them, each as a
+/// setting that the recipe shows. The Film-like grain takes the tone of the
+/// film, Slide for a slide film, else Print, and the size of its exposure
+/// index as Auto takes the ISO of a shot: Small to ISO 400, Medium to ISO
+/// 800, Large above. Halation takes Scarlet for a film with a weak
+/// anti-halation layer, else Orange. Grain Medium and Halation Weak, with
+/// Bloom Off, Auto white balance, and the neutral corrections.
+struct Spektrafilm {
+    id: &'static str,
+    effect: &'static str,
+    /// The name of the film, which names the recipe.
+    name: &'static str,
+    /// The exposure index of the film.
+    iso: u32,
+    slide: bool,
+    weak_antihalation: bool,
+}
+
+impl Spektrafilm {
+    fn preset(&self) -> Preset {
+        let size = match self.iso {
+            0..=400 => 1,
+            401..=800 => 2,
+            _ => 3,
+        };
+        let recipe = |&family: &Family| Recipe {
+            name: self.name.into(),
+            family,
+            look: Look::Effect {
+                code: effect_code(self.effect),
+                adjustments: [0; 9],
+                keep_color: 0,
+            },
+            grain: Some(Grain { level: 2, size }),
+            grain_style: Some(1),
+            grain_tone: Some(u8::from(self.slide)),
+            glow: Some(Glow {
+                bloom: 0,
+                halation: 1,
+                halation_color: Some(if self.weak_antihalation { 4 } else { 1 }),
+            }),
+            // A preset keeps the border of the camera.
+            border: None,
+            white_balance: Some(AUTO_WHITE_BALANCE),
+            corrections: std::array::from_fn(|n| {
+                Some(stored(&native::CORRECTIONS[n].labels, NEUTRAL_CORRECTIONS[n]))
+            }),
+            exposure: Exposure::default(),
+            enabled: true,
+            hidden: false,
+            number: 0,
+            id: 0,
+        };
+        Preset {
+            id: self.id,
+            effect: Some(self.effect),
+            author: Some("spektrafilm"),
+            source: Some(SPEKTRAFILM),
+            recipes: COLOR_LINES.iter().map(recipe).collect(),
+        }
+    }
+}
+
+/// The spektrafilm presets: the still negatives, the slide films, then the
+/// motion picture films. The anti-halation layer and the exposure index of
+/// each film are those of its spektrafilm profile.
+const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
+    Spektrafilm {
+        id: "spektrafilm-portra-160",
+        effect: "portra-160-endura-v1",
+        name: "Portra 160",
+        iso: 160,
+        slide: false,
+        weak_antihalation: false,
+    },
+    Spektrafilm {
+        id: "spektrafilm-portra-400",
+        effect: "portra-400-endura-v1",
+        name: "Portra 400",
+        iso: 400,
+        slide: false,
+        weak_antihalation: false,
+    },
+    Spektrafilm {
+        id: "spektrafilm-portra-800",
+        effect: "portra-800-endura-v1",
+        name: "Portra 800",
+        iso: 800,
+        slide: false,
+        weak_antihalation: false,
+    },
+    Spektrafilm {
+        id: "spektrafilm-portra-800-push1",
+        effect: "portra-800-push1-v1",
+        name: "Portra 800 +1",
+        iso: 1600,
+        slide: false,
+        weak_antihalation: false,
+    },
+    Spektrafilm {
+        id: "spektrafilm-portra-800-push2",
+        effect: "portra-800-push2-v1",
+        name: "Portra 800 +2",
+        iso: 3200,
+        slide: false,
+        weak_antihalation: false,
+    },
+    Spektrafilm {
+        id: "spektrafilm-ektar-100",
+        effect: "ektar-100-edge-v1",
+        name: "Ektar 100",
+        iso: 100,
+        slide: false,
+        weak_antihalation: false,
+    },
+    Spektrafilm {
+        id: "spektrafilm-pro-400h",
+        effect: "pro-400h-crystal-v1",
+        name: "Pro 400H",
+        iso: 400,
+        slide: false,
+        weak_antihalation: false,
+    },
+    Spektrafilm {
+        id: "spektrafilm-gold-200",
+        effect: "gold-200-premier-v1",
+        name: "Gold 200",
+        iso: 200,
+        slide: false,
+        weak_antihalation: true,
+    },
+    Spektrafilm {
+        id: "spektrafilm-ultramax-400",
+        effect: "ultramax-400-ultra-v1",
+        name: "UltraMax 400",
+        iso: 400,
+        slide: false,
+        weak_antihalation: true,
+    },
+    Spektrafilm {
+        id: "spektrafilm-c200",
+        effect: "c200-premier-v1",
+        name: "Fujicolor C200",
+        iso: 200,
+        slide: false,
+        weak_antihalation: true,
+    },
+    Spektrafilm {
+        id: "spektrafilm-superia-400",
+        effect: "xtra-400-crystal-v1",
+        name: "Superia 400",
+        iso: 400,
+        slide: false,
+        weak_antihalation: true,
+    },
+    Spektrafilm {
+        id: "spektrafilm-kodachrome-64",
+        effect: "kodachrome-64-v1",
+        name: "Kodachrome 64",
+        iso: 64,
+        slide: true,
+        weak_antihalation: true,
+    },
+    Spektrafilm {
+        id: "spektrafilm-ektachrome-e100",
+        effect: "ektachrome-e100-v1",
+        name: "Ektachrome E100",
+        iso: 100,
+        slide: true,
+        weak_antihalation: false,
+    },
+    Spektrafilm {
+        id: "spektrafilm-provia-100f",
+        effect: "provia-100f-v1",
+        name: "Provia 100F",
+        iso: 100,
+        slide: true,
+        weak_antihalation: false,
+    },
+    Spektrafilm {
+        id: "spektrafilm-velvia-100",
+        effect: "velvia-100-v1",
+        name: "Velvia 100",
+        iso: 100,
+        slide: true,
+        weak_antihalation: false,
+    },
+    Spektrafilm {
+        id: "spektrafilm-vision3-50d",
+        effect: "vision3-50d-2383-v1",
+        name: "Vision3 50D",
+        iso: 50,
+        slide: false,
+        weak_antihalation: false,
+    },
+    Spektrafilm {
+        id: "spektrafilm-vision3-200t",
+        effect: "vision3-200t-2393-v1",
+        name: "Vision3 200T",
+        iso: 200,
+        slide: false,
+        weak_antihalation: false,
+    },
+    Spektrafilm {
+        id: "spektrafilm-vision3-250d",
+        effect: "vision3-250d-2383-v1",
+        name: "Vision3 250D",
+        iso: 250,
+        slide: false,
+        weak_antihalation: false,
+    },
+    Spektrafilm {
+        id: "spektrafilm-vision3-500t",
+        effect: "vision3-500t-supra-v1",
+        name: "Vision3 500T",
+        iso: 500,
+        slide: false,
+        weak_antihalation: false,
+    },
+    Spektrafilm {
+        id: "spektrafilm-verita-200d",
+        effect: "verita-200d-2383-v1",
+        name: "Verita 200D",
+        iso: 200,
+        slide: false,
+        weak_antihalation: false,
+    },
+];
+
 /// The stored value of a label.
 fn stored(labels: &native::Labels, label: &str) -> u8 {
     labels
@@ -241,7 +474,7 @@ pub fn presets() -> Vec<Preset> {
     };
     // The site lists the presets in this order: the recipe of GRKit, then
     // the community recipes by look: color negative, positive, cinema, and
-    // black and white. The community recipes give their settings for GR III
+    // black and white, then the spektrafilm presets. The community recipes give their settings for GR III
     // or GR IIIx. GR IV has the same types with the same levels, so each one
     // that uses no GR IV setting is on both color lines.
     vec![
@@ -393,4 +626,7 @@ pub fn presets() -> Vec<Preset> {
             .recipes(COLOR_LINES),
         },
     ]
+    .into_iter()
+    .chain(SPEKTRAFILM_PRESETS.iter().map(Spektrafilm::preset))
+    .collect()
 }
