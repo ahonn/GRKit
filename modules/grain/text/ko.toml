@@ -12,6 +12,10 @@ values = ["자동", "소", "중", "대"]
 label = "스타일"
 values = ["시스템", "필름 느낌"]
 
+[settings.TONE]
+label = "톤"
+values = ["프린트", "슬라이드"]
+
 [settings.ICON]
 label = "아이콘 표시"
 values = ["켜짐", "꺼짐"]
