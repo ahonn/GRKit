@@ -437,8 +437,9 @@
 /* The App-task timer of a crop change that waits for a shot
    (runtime/modules.h: crop_follow). */
 #define SERVICES_CROP_TIMER (SERVICES_GOODBYE + 4U + GOODBYE_SCRATCH_BYTES)
-/* The module code that services_call runs now, or 0. The UI texts of a
-   module have the languages of its module (runtime/ui.h). */
+/* The code that services_call runs now, or 0 outside such a call. A UI
+   text has the languages of the module whose code range holds it, and the
+   core's own callbacks have each language (runtime/ui.h). */
 #define SERVICES_CALLER (SERVICES_CROP_TIMER + 4U)
 #define SERVICES_SIZE (SERVICES_CALLER + 4U)
 #define SERVICES_WORDS (SERVICES_SIZE / 4U)

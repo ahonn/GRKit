@@ -142,8 +142,9 @@ static const u16 grkit_title[] = {'G','R','K','i','t',0};
 #define MENU_TEXT(address) ((const u16 *)(address))
 #endif
 #ifndef MENU_LANGUAGE
-/* The camera's UI language byte (runtime/targets): 0 is English, 17
-   Korean, 18 Traditional Chinese, 19 Simplified Chinese, and 20 Japanese. */
+/* The camera's UI language byte (runtime/targets): 0 is English, 3
+   Spanish, 17 Korean, 18 Traditional Chinese, 19 Simplified Chinese, and 20
+   Japanese. */
 static u32 camera_language(void) {
 #if defined(UI_SETTINGS_SLOT)
     u32 settings=WORD(UI_SETTINGS_SLOT,0);

@@ -81,6 +81,9 @@ pub const DESCRIPTOR_SIZE: u32 = 40;
 /// The size of a descriptor with the module flags (ABI 2.4), which the
 /// build writes (`GRM_DESCRIPTOR_FLAGS`).
 pub const DESCRIPTOR_FLAGS_SIZE: u32 = 44;
+/// The size of a descriptor with the number of languages of its texts (ABI
+/// 2.8), which the build writes (`GRM_DESCRIPTOR_LANGUAGES`).
+pub const DESCRIPTOR_LANGUAGES_SIZE: u32 = 48;
 
 /// The parts of the descriptor that package verification reads
 /// (`runtime/grm_format.h`, under the same names with `GRM_`).

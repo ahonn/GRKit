@@ -575,6 +575,6 @@ extern const GrkitModule grkit_module;
 #define GRKIT_MODULE(registrations, settings, setting_count, uses, use_count, tiles, tile_count) \
     __attribute__((used)) const GrkitModule grkit_module = { \
         sizeof(GrkitModule), GRKIT_ABI, (registrations), GRKIT_COUNT(registrations), \
-        (settings), (setting_count), (uses), (use_count), (tiles), (tile_count) }
+        (settings), (setting_count), (uses), (use_count), (tiles), (tile_count), 0, GRKIT_LANGUAGES }
 
 #endif

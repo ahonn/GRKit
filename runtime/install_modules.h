@@ -4,7 +4,7 @@ _Static_assert(MANAGE_COLOR_ONLY == GRM_COLOR_ONLY, "MENU knows the status of a 
 /* A part of the installer: the link of the modules and the module array.
    installer.c includes it once, in its order, after the helpers and the state
    that this part uses. */
-/* The header entries of the module pages (runtime/abi.h): three words. */
+/* The header entries of the module pages (runtime/abi.h): GRKIT_MODULE_PAGE_WORDS words each. */
 static u32 module_pages[GRKIT_MODULE_PAGES_MAX * GRKIT_MODULE_PAGE_WORDS], module_page_count;
 /* The plane filters in stage order (GRKIT_HOST_MODULE_FILTERS), two words
    each. */

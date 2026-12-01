@@ -866,7 +866,14 @@ fn the_module_format_constants_agree() {
         ("GRM_ABI_MINOR", grm::ABI_MINOR.into()),
         ("GRM_DESCRIPTOR", grm::DESCRIPTOR_SIZE.into()),
         ("GRM_DESCRIPTOR_FLAGS", grm::DESCRIPTOR_FLAGS_SIZE.into()),
+        (
+            "GRM_DESCRIPTOR_LANGUAGES",
+            grm::DESCRIPTOR_LANGUAGES_SIZE.into(),
+        ),
         ("GRM_MAX_ORDER", grm::MAX_ORDER.into()),
+        // A module of this SDK has a text for each language of the menu
+        // text (layout_contract.c checks GRKIT_LANGUAGES against it).
+        ("GRM_LANGUAGES", language::Language::ALL.len() as u64),
     ] {
         assert_eq!(link[name], value, "{name}");
     }
