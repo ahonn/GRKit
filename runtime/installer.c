@@ -588,12 +588,17 @@ static void apply_state(u32 base, u32 table)
         }
         sync_alias(table, 4 * SETTINGS_WORDS(n));
     }
-    /* The adjustments of an effect: base-9 digits, the first lowest. */
+    /* The adjustments of an effect: base-9 digits, the first lowest. A
+       Solarized look keeps those of GRKIT_SOLARIZED_FN, the others neutral. */
     for (u32 i = 0; i < count; ++i) {
         u32 record = base + GRKIT_HOST_HEADER_SIZE + i * GRKIT_RECORD_SIZE;
         u32 code = *(volatile u16 *)at(record + GRKIT_RECORD_CODE) & 0x7fffU;
+        u32 taken = word(record + GRKIT_RECORD_MONOCHROME) & 4U ? GRKIT_SOLARIZED_FN : 0x1ffU;
         if (!state_value(&saved_state, PARAMETER_KEY_BASE + code, &value) || value > PARAMETER_VALUE_MAX) continue;
-        for (u32 d = 0; d < 9; ++d) { at(record + GRKIT_RECORD_PARAMETERS + d)[0] = (u8)(value % 9); value /= 9; }
+        for (u32 d = 0; d < 9; ++d) {
+            at(record + GRKIT_RECORD_PARAMETERS + d)[0] = (u8)(taken >> d & 1U ? value % 9 : 0);
+            value /= 9;
+        }
     }
     /* The Toning of each native look with its own curves in a slot. */
     for (u32 i = 0; i < count; ++i) {
@@ -832,9 +837,12 @@ static void write_records(const struct arrays *a, u32 pixels)
         }
         u32 n = length((const char *)profile + CATALOG_EFFECT_NAME);
         for (u32 j = 0; j < n; ++j) at(record + GRKIT_RECORD_NAME + j * 2)[0] = profile[CATALOG_EFFECT_NAME + j];
-        /* Bit 0 renders monochrome, and bit 1 keeps that the effect is
-           monochrome while Keep Color renders it in color. */
-        store(record + GRKIT_RECORD_MONOCHROME, get32(profile + GRKIT_GRF_FLAGS) == 1 ? 3 : 0);
+        /* Bit 0 renders monochrome, bit 1 keeps that the effect is
+           monochrome while Keep Color renders it in color, and bit 2 marks a
+           Solarized look, which takes only the Fn adjustments of
+           GRKIT_SOLARIZED_FN. */
+        store(record + GRKIT_RECORD_MONOCHROME, get32(profile + GRKIT_GRF_FLAGS) != 1 ? 0 :
+            grf_equal(profile + GRKIT_GRF_ID, (const u8 *)GRKIT_SOLARIZED_PREFIX, sizeof(GRKIT_SOLARIZED_PREFIX) - 1) ? 7 : 3);
         copy(at(record + GRKIT_RECORD_ID), profile + GRKIT_GRF_ID, GRKIT_GRF_ID_SIZE);
         /* The grain of a look of GR IV Monochrome (runtime/picture.c): Grainy
            takes the Rough grain of GR IV firmware, and Hi-Contrast has the

@@ -907,7 +907,9 @@
 #define GRKIT_RECORD_NAME 0x668
 /* Bit 0 while the record renders monochrome, which the processing and the
    picture hooks read; bit 1 for a monochrome effect, which keeps it while Keep
-   Color renders it in color (`keep_color`). */
+   Color renders it in color (`keep_color`); bit 2 for a Solarized look
+   (GRKIT_SOLARIZED_PREFIX), which takes only the Fn adjustments of
+   GRKIT_SOLARIZED_FN. */
 #define GRKIT_RECORD_MONOCHROME 0x690
 /* Address of the effect icon. */
 #define GRKIT_RECORD_ICON 0x694
@@ -962,6 +964,12 @@
    GRKIT_RECORD_CURVE_SIZE bytes apart. */
 #define GRKIT_RECORD_CURVES 0x68
 #define GRKIT_RECORD_CURVE_SIZE 0x200
+/* The Solarized looks of GR IV Monochrome (grkit_core::gr4_looks): the start
+   of their effect IDs, and the Fn adjustments that they take as bits of their
+   GRKIT_RECORD_PARAMETERS index. Their native type has no others, so the
+   others stay neutral. */
+#define GRKIT_SOLARIZED_PREFIX "gr4-mono-solarized-"
+#define GRKIT_SOLARIZED_FN 0x144U
 /* Keep Color of a monochrome effect (grkit_core::keep_color): the count of
    colors with Off, the count of its looks and the index of each in
    NATIVE_TYPE_CODES, the label of each color on the parameter page, and the

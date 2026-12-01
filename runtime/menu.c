@@ -1068,12 +1068,18 @@ A32_ENTRY void menu_parameter_page_snapshot(u32 model) {
    one entry of the row table: the rows and their count. */
 static const u8 keep_rows[]=PARAMETER_KEEP_ROWS;
 static const struct { const u8 *rows; u32 count; } keep_row_table={keep_rows,sizeof(keep_rows)/2U};
+/* Those of a Solarized look, which takes only the adjustments of
+   GRKIT_SOLARIZED_FN, as its native type: PARAMETER_SOLARIZED_ROWS. */
+static const u8 solarized_rows[]=PARAMETER_SOLARIZED_ROWS;
+static const struct { const u8 *rows; u32 count; } solarized_row_table={solarized_rows,sizeof(solarized_rows)/2U};
 /* The row table of the page: the native `table`, or for a monochrome effect
    a table whose entry of the Standard rows, the first, holds the rows of
-   keep_rows. The page of a record shows the Standard base set
-   (menu_parameter_page_kinds), so it reads only that entry. */
+   keep_rows or solarized_rows. The page of a record shows the Standard base
+   set (menu_parameter_page_kinds), so it reads only that entry. */
 A32_ENTRY u32 menu_parameter_rows(u32 table) {
-    return keep_page_record(menu_parameter_session()) ? (u32)&keep_row_table : table;
+    u32 record=keep_page_record(menu_parameter_session());
+    if(!record) return table;
+    return WORD(record,GRKIT_RECORD_MONOCHROME)&4U ? (u32)&solarized_row_table : (u32)&keep_row_table;
 }
 /* Nonzero while the page of a monochrome effect runs: its Keep Color row has
    a level for each color, and the value of a level is the level
@@ -2336,13 +2342,16 @@ A32_ENTRY u32 menu_develop_keep_session(void) {
     return develop_keep_record(menu_header())!=0;
 }
 /* The entry of the row table that the page reads at `entry`: for a
-   monochrome effect, the rows of DEVELOP_KEEP_ROWS, with its first row only
-   for a set of rows that starts with that row. */
+   monochrome effect, the rows of DEVELOP_KEEP_ROWS, or of a Solarized look
+   DEVELOP_SOLARIZED_ROWS, with its first row only for a set of rows that
+   starts with that row. */
 A32_ENTRY u32 menu_develop_rows(u32 entry) {
-    static const u8 rows[]=DEVELOP_KEEP_ROWS;
-    static const struct { const u8 *rows; u32 count; } entries[2]={{rows+1,sizeof(rows)-1U},{rows,sizeof(rows)}};
-    if(!develop_keep_record(menu_header())) return entry;
-    return (u32)&entries[BYTE(WORD(entry,0),0)==rows[0]];
+    static const u8 rows[]=DEVELOP_KEEP_ROWS, solarized[]=DEVELOP_SOLARIZED_ROWS;
+    static const struct { const u8 *rows; u32 count; } entries[4]={
+        {rows+1,sizeof(rows)-1U},{rows,sizeof(rows)},{solarized+1,sizeof(solarized)-1U},{solarized,sizeof(solarized)}};
+    u32 record=develop_keep_record(menu_header());
+    if(!record) return entry;
+    return (u32)&entries[(WORD(record,GRKIT_RECORD_MONOCHROME)&4U ? 2U : 0U)+(BYTE(WORD(entry,0),0)==rows[0])];
 }
 /* The kept color of the set plus 1, or 0 for the native getter. */
 A32_ENTRY u32 menu_develop_keep_get(u32 model) {

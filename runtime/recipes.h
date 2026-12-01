@@ -306,9 +306,26 @@ static u32 recipe_keep_write(volatile u32 *h,u32 record,u32 color) {
 /* n / 9 for each u32 n, without a division helper, which the core does
    not link: the product with ceil(2^33 / 9). */
 static u32 recipe_div9(u32 n) { return (u32)((unsigned long long)n*0x38e38e39ULL>>33); }
-/* Write the adjustments of `value` to a record: 1 when one changed. */
+/* The adjustments `value` (base-9 digits, the first lowest) that `record`
+   takes: a Solarized look (bit 2 of GRKIT_RECORD_MONOCHROME) takes those of
+   GRKIT_SOLARIZED_FN, and the others are neutral. */
+static u32 recipe_fn_taken(u32 record,u32 value) {
+    u32 d, digit, rest, taken=0, place=1;
+    if(!record || !(WORD(record,GRKIT_RECORD_MONOCHROME)&4U)) return value;
+    for(d=0;d<9U;++d) {
+        rest=recipe_div9(value);
+        digit=value-9U*rest;
+        value=rest;
+        if(GRKIT_SOLARIZED_FN>>d&1U) taken+=digit*place;
+        place*=9U;
+    }
+    return taken;
+}
+/* Write the adjustments of `value` that a record takes to it: 1 when one
+   changed. */
 static u32 recipe_fn_write(u32 record,u32 value) {
     u32 d, digit, changed=0, rest;
+    value=recipe_fn_taken(record,value);
     for(d=0;d<9U;++d) {
         rest=recipe_div9(value);
         digit=value-9U*rest;
@@ -462,9 +479,12 @@ static u32 recipe_matches_now(volatile u32 *h,u32 e,const u32 *now) {
     look=RECIPE_LOOK(w[0]);
     if(look!=RECIPE_LOOK_KEPT && RECIPE_CAPABILITY(h,TONE)) {
         if(RECIPE_LOOK(now[0])!=look) return 0;
-        if(look==RECIPE_LOOK_EFFECT &&
-           (RECIPE_CODE(now[0])!=RECIPE_CODE(w[0]) || now[RECIPE_FN_WORD]!=w[RECIPE_FN_WORD] ||
-            RECIPE_KEEP(now)!=RECIPE_KEEP(w))) return 0;
+        if(look==RECIPE_LOOK_EFFECT) {
+            /* The current adjustments are those that the effect takes. */
+            c=recipe_effect(h,RECIPE_CODE(w[0]));
+            if(RECIPE_CODE(now[0])!=RECIPE_CODE(w[0]) || RECIPE_KEEP(now)!=RECIPE_KEEP(w) ||
+               now[RECIPE_FN_WORD]!=recipe_fn_taken(c<GRKIT_TEXT_RECORDS ? recipe_record(h,c) : 0,w[RECIPE_FN_WORD])) return 0;
+        }
         held=1;
     }
     if((w[0]&RECIPE_GRAIN) && RECIPE_CAPABILITY(h,GRAIN)) {

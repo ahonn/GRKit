@@ -187,6 +187,7 @@ static void detail_levels_of(volatile u32 *h,DetailList *list,const u32 *w) {
     if(effect) {
         index=recipe_effect(h,RECIPE_CODE(w[0]));
         if(index<GRKIT_TEXT_RECORDS) record=recipe_record(h,index);
+        digits=recipe_fn_taken(record,digits);
     }
     else if(!(type && type<=NATIVE_TYPES)) return;
     for(p=0;p<NATIVE_LEVELS;++p) {

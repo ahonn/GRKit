@@ -84,6 +84,10 @@
    the five native levels 90 pixels apart do. */
 #define PARAMETER_KEEP_KIND 12
 #define PARAMETER_KEEP_ROWS {2,2,2,3,2,4,2,5,2,6,2,12,2,13,0,14}
+/* The rows of a Solarized look (GRKIT_SOLARIZED_FN): those of the native
+   Solarized type of GR IV Monochrome, High/Low Key, Sharpness, and Clarity,
+   with Keep Color before Clarity, in the order of PARAMETER_KEEP_ROWS. */
+#define PARAMETER_SOLARIZED_ROWS {2,2,2,6,2,12,0,14}
 #define PARAMETER_KEEP_STEP 60U
 /* The text ID of the name of the Filter Effect row, which the subtitle of
    the page shows (2.21: the string view at +0x160 of the page). */
@@ -93,6 +97,8 @@
    row, kind 17, which a set of rows of the page can start with
    (runtime/menu.c: menu_develop_rows). */
 #define DEVELOP_KEEP_ROWS {17,2,3,4,5,6,12,13,14}
+/* Those of a Solarized look, from PARAMETER_SOLARIZED_ROWS. */
+#define DEVELOP_SOLARIZED_ROWS {17,2,6,12,14}
 /* The reads of the row table of that page: kind, destination, table base,
    and entry index (runtime/menu.S: DEVELOP_ROWS). Then the load of the value
    of a level before the call of the model setter of the filter: the value,
