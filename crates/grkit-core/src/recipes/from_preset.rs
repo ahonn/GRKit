@@ -39,6 +39,7 @@ pub fn from_preset(hints: &Hints, family: Family, name: &str, effect_id: &str) -
         look: Look::Effect {
             code: effect_code(effect_id),
             adjustments: [0; 9],
+            keep_color: 0,
         },
         grain,
         glow: None,
@@ -395,6 +396,7 @@ mod tests {
             Look::Effect {
                 code: effect_code("vision3-500t-supra-v1"),
                 adjustments: [0; 9],
+                keep_color: 0,
             }
         );
         assert!(recipe.glow.is_none());

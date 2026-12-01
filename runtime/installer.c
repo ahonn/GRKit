@@ -118,6 +118,14 @@ _Static_assert(GRM_BAD_FILE > STATUS_OTHER_BUILD, "The module statuses follow th
 #include "state.h"
 #define TONING_HALF(address) (*(volatile u16 *)at(address))
 #include "toning.h"
+#define KEEP_HALF(address) (*(volatile u16 *)at(address))
+#define KEEP_BYTE(address) (*(volatile u8 *)at(address))
+#define KEEP_WORD(address) (*(volatile u32 *)at(address))
+#include "keep_color.h"
+/* The native types of the build (module_payload.h), as the core has them. */
+#ifdef NATIVE_HEADER
+#include NATIVE_HEADER
+#endif
 #include "manage.h"
 /* The effect files that GRKit lists (runtime/effects.h): the head of each
    profile, which holds its ID and name, its file name, its status at this
@@ -597,6 +605,20 @@ static void apply_state(u32 base, u32 table)
         toning_curves(record + GRKIT_RECORD_CURVES,
             word(base + GRKIT_HOST_TAIL) + GRKIT_TONE_CURVES + (slot - 1) * GRKIT_TONE_SLOT_SIZE, toning_value(value));
     }
+    /* The kept color of each monochrome effect, which the same key keeps, in
+       the look of Keep Color Base, which the settings table now holds. */
+    u32 look = 0;
+    if (table && module_list && word(module_list + MANAGE_KEEP_LOOK))
+        look = word(table + 4 * SETTINGS_ENTRY(word(module_list + MANAGE_KEEP_LOOK) - 1) + 4);
+    if (look >= GRKIT_KEEP_COLOR_LOOKS) look = 0;
+    for (u32 i = 0; i < count; ++i) {
+        u32 record = base + GRKIT_HOST_HEADER_SIZE + i * GRKIT_RECORD_SIZE;
+        u32 code = *(volatile u16 *)at(record + GRKIT_RECORD_CODE) & 0x7fffU;
+        if (!word(record + GRKIT_RECORD_MONOCHROME) || !state_value(&saved_state, TONING_KEY_BASE + code, &value) ||
+            value >= GRKIT_KEEP_COLORS) continue;
+        keep_color_apply(record, value, base + GRKIT_HOST_KEEP_LOOKS + look * 18, base + GRKIT_HOST_BASE_GAMMA,
+                         base + GRKIT_HOST_KEEP_SCRATCH);
+    }
 }
 /* The script arrays that the loader allocated (grkit_core::runtime::loader):
    the registry, the icon chunks, the module array, the tail, then the text
@@ -749,6 +771,23 @@ static void write_records(const struct arrays *a, u32 pixels)
     u32 tone_slots = 0;
     u32 base = a->base, text = a->text;
     const u32 *icon_bases = a->icon_bases;
+    /* The look matrix of each look of Keep Color (runtime/keep_color.h): the
+       coefficients of the record of its type in the type table. A look that
+       the build does not have takes the matrix of Standard. */
+    {
+        static const u8 codes[] = {NATIVE_TYPE_CODES};
+        static const u8 looks[] = GRKIT_KEEP_COLOR_LOOK_TYPES;
+        for (u32 t = 0; t < GRKIT_KEEP_COLOR_LOOKS; ++t) {
+            u32 code = codes[looks[t]] == 0xffU ? codes[0] : codes[looks[t]];
+            u32 matrix = word(word(TABLE_ADDRESS(0) + code * 4) + 4);
+            for (u32 i = 0; i < 18; i += 2)
+                *(volatile u16 *)at(base + GRKIT_HOST_KEEP_LOOKS + t * 18 + i) = *(volatile u16 *)at(matrix + i);
+        }
+        /* The Standard base gamma, through which Keep Color places the hue
+           sectors of a kept color for the curves of each record. */
+        for (u32 i = 0; i < 512; i += 2)
+            *(volatile u16 *)at(base + GRKIT_HOST_BASE_GAMMA + i) = *(volatile u16 *)at(BASE_GAMMA + i);
+    }
     for (u32 i = 0; i < count; ++i) {
         u32 record = base + GRKIT_HOST_HEADER_SIZE + i * GRKIT_RECORD_SIZE;
         const u8 *profile = profiles[i];
@@ -783,9 +822,19 @@ static void write_records(const struct arrays *a, u32 pixels)
             copy(at(slot + 512), profile + GRKIT_GRF_CURVES + 1024, 512);
             at(record + GRKIT_RECORD_TONE_SLOT)[0] = (u8)++tone_slots;
         }
+        /* Keep Color of a monochrome effect (runtime/keep_color.h): its gray
+           row and its MultiAxial set. Off until the loader restores the saved
+           color. */
+        zero(at(record + GRKIT_RECORD_KEEP_COLOR), 6);
+        if (get32(profile + GRKIT_GRF_FLAGS) == 1) {
+            keep_color_rows(record);
+            keep_color_multiaxial(record, word(TABLE_ADDRESS(1) + 11 * 4));
+        }
         u32 n = length((const char *)profile + CATALOG_EFFECT_NAME);
         for (u32 j = 0; j < n; ++j) at(record + GRKIT_RECORD_NAME + j * 2)[0] = profile[CATALOG_EFFECT_NAME + j];
-        store(record + GRKIT_RECORD_MONOCHROME, get32(profile + GRKIT_GRF_FLAGS));
+        /* Bit 0 renders monochrome, and bit 1 keeps that the effect is
+           monochrome while Keep Color renders it in color. */
+        store(record + GRKIT_RECORD_MONOCHROME, get32(profile + GRKIT_GRF_FLAGS) == 1 ? 3 : 0);
         copy(at(record + GRKIT_RECORD_ID), profile + GRKIT_GRF_ID, GRKIT_GRF_ID_SIZE);
         /* The grain of a look of GR IV Monochrome (runtime/picture.c): Grainy
            takes the Rough grain of GR IV firmware, and Hi-Contrast has the

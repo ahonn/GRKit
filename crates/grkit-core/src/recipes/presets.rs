@@ -166,6 +166,7 @@ pub fn presets() -> Vec<Preset> {
         look: Look::Effect {
             code: effect_code("vision3-500t-supra-v1"),
             adjustments: [0; 9],
+            keep_color: 0,
         },
         grain: Some(Grain { level: 2, size: 0 }),
         glow: Some(Glow {

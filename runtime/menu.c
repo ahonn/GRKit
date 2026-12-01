@@ -263,6 +263,10 @@ static void native_ic_selected(volatile u32 *h) {
    development. */
 #define TONING_HALF(address) HALF(address,0)
 #include "toning.h"
+#define KEEP_HALF(address) HALF(address,0)
+#define KEEP_BYTE(address) BYTE(address,0)
+#define KEEP_WORD(address) WORD(address,0)
+#include "keep_color.h"
 #include "develop.h"
 #ifndef MENU_FRAMING_REQUEST
 /* The family header sends the native aspect request again after a Framing
@@ -825,12 +829,41 @@ static void toning_apply(volatile u32 *h,u32 record,u32 stored) {
     toning_curves(record+GRKIT_RECORD_CURVES,slot,toning_value(stored));
     h[GRKIT_HOST_GAMMA_KEY/4]=0;
 }
+/* Keep Color (runtime/keep_color.h) is the adjustment after Toning. A
+   monochrome effect keeps it in the byte of Toning, which it has no use
+   for. For a monochrome effect, the parameter page shows Keep Color on the
+   Filter Effect row of the native Monotone type, row kind
+   PARAMETER_KEEP_KIND: a page value is a stored color. */
+#define PARAMETER_KEEP 10
+static u32 keep_record(u32 record) {
+    return record && WORD(record,GRKIT_RECORD_MONOCHROME)&2U ? record : 0;
+}
+/* The record of a started page with the Keep Color row, or 0. */
+static u32 keep_page_record(u32 record) {
+#ifdef PARAMETER_KEEP_KIND
+    return keep_record(record);
+#else
+    (void)record;
+    return 0;
+#endif
+}
+/* Set the stored byte of Toning of `record`: the Toning of a native look,
+   the kept color of a monochrome effect, else the byte. */
+static void record_toning_set(volatile u32 *h,u32 record,u32 stored) {
+    if(toning_record(record)) toning_apply(h,record,stored);
+    else if(keep_record(record)) keep_color_set(h,record,stored);
+    else BYTE(record,GRKIT_RECORD_TONING)=(u8)stored;
+}
 /* The native value plus 1, or 0 to run the native getter. */
 A32_ENTRY u32 menu_parameter_get(u32 index) {
     u32 record=menu_parameter_session();
     if(index==PARAMETER_TONING) {
         record=toning_record(record);
         return record ? (u32)(toning_value(BYTE(record,GRKIT_RECORD_TONING))+1)+1 : 0;
+    }
+    if(index==PARAMETER_KEEP) {
+        record=keep_page_record(record);
+        return record ? BYTE(record,GRKIT_RECORD_TONING)+1U : 0;
     }
     return record ? record_parameter(record,index)+1 : 0;
 }
@@ -839,9 +872,11 @@ A32_ENTRY u32 menu_parameter_set(u32 index,u32 value) {
     volatile u32 *h=menu_header();
     u32 record=menu_parameter_session();
     if(index==PARAMETER_TONING) record=toning_record(record);
+    if(index==PARAMETER_KEEP) record=keep_page_record(record);
     if(!record) return 0;
     if(value<=8) {
         if(index==PARAMETER_TONING) toning_apply(h,record,mod9((value>2U ? 2U : value)+8U));
+        else if(index==PARAMETER_KEEP) keep_color_set(h,record,value);
         else BYTE(record,GRKIT_RECORD_PARAMETERS+index)=(u8)mod9(value+14-BYTE(record,GRKIT_RECORD_FN_DEFAULTS+index));
         ++h[GRKIT_HOST_PARAMETER_CHANGES/4];
         GRKIT_STATE_CHANGED(h);
@@ -854,6 +889,7 @@ A32_ENTRY u32 menu_parameter_set(u32 index,u32 value) {
    native marker. The default of Toning is its middle level. */
 static u32 parameter_mark(u32 record,u32 index) {
     if(index==PARAMETER_TONING) return toning_record(record) ? 1U+1U : 0;
+    if(index==PARAMETER_KEEP) return keep_page_record(record) ? 0U+1U : 0;
     return record ? mod9(BYTE(record,GRKIT_RECORD_FN_DEFAULTS+index)+4U)+1U : 0;
 }
 A32_ENTRY u32 menu_parameter_mark(u32 index) {
@@ -928,7 +964,7 @@ static u32 toning_track(volatile u32 *h,u32 record) {
             pixel|=ui_divide(colors[c]*(span-t)+colors[3U+c]*t+span/2U,span)<<(8U*c);
         for(y=TONING_TRACK_TOP;y<=TONING_TRACK_BOTTOM;++y) WORD(track,8U+(y*TONING_TRACK_WIDTH+x)*4U)=pixel;
     }
-    return GRKIT_ICON_TONING_TRACK(0);
+    return GRKIT_ICON_SLIDER_TRACK(0);
 }
 /* The setup of the Toning slider (FW_SLIDER_INIT) of a page: for `record`, a
    look with Toning, the three levels of GR IV, PARAMETER_TONING_STEP pixels
@@ -981,8 +1017,10 @@ A32_ENTRY void menu_parameter_page_start(void) {
    and for the shooting screen that a half-press shows over the page, and
    ends for any other controller. A record that waits for its page to start
    (bit 0) stays: ADJ opens the page with it. */
+static void develop_keep_done(volatile u32 *h,u32 id);
 static void menu_parameter_controller(volatile u32 *h,u32 id) {
     u32 record=h[GRKIT_HOST_PARAMETERS/4];
+    develop_keep_done(h,id);
     if(!record || record&1U || id==IC_PARAMETERS_CONTROLLER || id==SHOOTING_CONTROLLER) return;
     h[GRKIT_HOST_PARAMETERS/4]=0;
 }
@@ -1019,7 +1057,134 @@ A32_ENTRY void menu_parameter_page_snapshot(u32 model) {
     if(toning_record(record))
         BYTE(model,MODEL_SNAPSHOT+PARAMETER_TONING_KIND)=(u8)(toning_value(BYTE(record,GRKIT_RECORD_TONING))+1);
 #endif
+#ifdef PARAMETER_KEEP_KIND
+    if(keep_page_record(record))
+        BYTE(model,MODEL_SNAPSHOT+PARAMETER_KEEP_KIND)=BYTE(record,GRKIT_RECORD_TONING);
+#endif
 }
+#ifdef PARAMETER_KEEP_KIND
+/* The rows of the page of a monochrome effect: those of the native Monotone
+   type without its Toning and its grain, as (flags, row kind) pairs. Its
+   one entry of the row table: the rows and their count. */
+static const u8 keep_rows[]=PARAMETER_KEEP_ROWS;
+static const struct { const u8 *rows; u32 count; } keep_row_table={keep_rows,sizeof(keep_rows)/2U};
+/* The row table of the page: the native `table`, or for a monochrome effect
+   a table whose entry of the Standard rows, the first, holds the rows of
+   keep_rows. The page of a record shows the Standard base set
+   (menu_parameter_page_kinds), so it reads only that entry. */
+A32_ENTRY u32 menu_parameter_rows(u32 table) {
+    return keep_page_record(menu_parameter_session()) ? (u32)&keep_row_table : table;
+}
+/* Nonzero while the page of a monochrome effect runs: its Keep Color row has
+   a level for each color, and the value of a level is the level
+   (runtime/menu.S: menu_parameter_keep_level, menu_parameter_keep_value). */
+A32_ENTRY u32 menu_parameter_keep_session(void) {
+    return keep_page_record(menu_parameter_session())!=0;
+}
+/* The labels of the colors after Off on the track, as glyphs 10 rows high
+   and at most 8 columns wide, the first column the high bit: R, O, Y, G, B,
+   P. */
+static const u8 keep_glyphs[GRKIT_KEEP_COLORS-1U][10]={
+    {0xf8,0xcc,0xcc,0xcc,0xf8,0xd8,0xcc,0xcc,0xc6,0xc6},
+    {0x7c,0xc6,0xc6,0xc6,0xc6,0xc6,0xc6,0xc6,0xc6,0x7c},
+    {0xc3,0xc3,0x66,0x66,0x3c,0x18,0x18,0x18,0x18,0x18},
+    {0x7c,0xc6,0xc0,0xc0,0xc0,0xde,0xc6,0xc6,0xc6,0x7c},
+    {0xfc,0xc6,0xc6,0xc6,0xfc,0xc6,0xc6,0xc6,0xc6,0xfc},
+    {0xfc,0xc6,0xc6,0xc6,0xfc,0xc0,0xc0,0xc0,0xc0,0xc0},
+};
+static const u8 keep_glyph_widths[GRKIT_KEEP_COLORS-1U]={7,7,8,7,7,7};
+/* The pixel offsets of the black edge around a pixel of a glyph. */
+static const int keep_edge[9]={
+    -(int)KEEP_TRACK_WIDTH-1,-(int)KEEP_TRACK_WIDTH,-(int)KEEP_TRACK_WIDTH+1,
+    -1,0,1,(int)KEEP_TRACK_WIDTH-1,(int)KEEP_TRACK_WIDTH,(int)KEEP_TRACK_WIDTH+1,
+};
+/* Paint the label of color k + 1 on the pixels of a track, centered on
+   column `center`: in pass 0 the black edge, in pass 1 the white glyph. */
+static void keep_track_label(u32 pixels,u32 k,u32 center,u32 pass) {
+    u32 left=center-keep_glyph_widths[k]/2U, x, y, d;
+    for(y=0;y<10U;++y)
+        for(x=0;x<keep_glyph_widths[k];++x) {
+            if(!(keep_glyphs[k][y]>>(7U-x)&1U)) continue;
+            u32 at=(KEEP_TRACK_LABEL_TOP+y)*KEEP_TRACK_WIDTH+left+x;
+            if(pass) WORD(pixels,at*4U)=0xffffffffU;
+            else for(d=0;d<9U;++d) WORD(pixels,(at+keep_edge[d])*4U)=0xff000000U;
+        }
+}
+/* The track of the Keep Color slider of a monochrome effect: the native
+   track of the row, `icon`, with the label of each color in the place of
+   its number. The core copies the native track once into a firmware block
+   after a copy of its descriptor (GRKIT_HOST_KEEP_TRACK), which gives the
+   pixels as an offset in words from the base of the icon drawer, as the
+   descriptor of the GRKit icon shows (runtime/viewfinder.h: native_icon).
+   The icon ID, or 0 for a native track of another size: the page keeps the
+   native one. */
+static u32 keep_track(volatile u32 *h,u32 icon) {
+    const u32 size=KEEP_TRACK_WIDTH*KEEP_TRACK_HEIGHT*4U;
+    u32 track=h[GRKIT_HOST_KEEP_TRACK/4], own=h[GRKIT_HOST_GRKIT_ICON/4], d, base, pixels, offset, i, x, y, k, pass;
+    if(track) return GRKIT_ICON_SLIDER_TRACK(1);
+    d=WORD(FW_ICON_TABLE,icon*4U);
+    if(!own || !d) return 0;
+#if GRKIT_ICON_STRIDE-GRKIT_GRF_ICON_SIZE==12
+#define KEEP_TRACK_DESCRIPTOR 12U
+    if(WORD(d,0)>>16!=KEEP_TRACK_WIDTH || WORD(d,4)!=KEEP_TRACK_HEIGHT) return 0;
+    base=own+12U-WORD(own,8)*4U; offset=WORD(d,8);
+#else
+#define KEEP_TRACK_DESCRIPTOR 8U
+    if(WORD(d,0)!=(KEEP_TRACK_WIDTH|KEEP_TRACK_HEIGHT<<16)) return 0;
+    base=own+8U-WORD(own,4)*4U; offset=WORD(d,4);
+#endif
+    track=CALL1(FW_ALLOCATE)(KEEP_TRACK_DESCRIPTOR+size);
+    if(!track) return 0;
+    pixels=track+KEEP_TRACK_DESCRIPTOR;
+    for(i=0;i<size;i+=4) WORD(pixels,i)=WORD(base+offset*4U,i);
+    /* Clear the numbers: each row of the labels takes the pixel of the
+       track left of them. */
+    for(y=KEEP_TRACK_LABEL_TOP-1U;y<=KEEP_TRACK_LABEL_TOP+10U;++y)
+        for(x=KEEP_TRACK_CLEAR;x<KEEP_TRACK_WIDTH;++x)
+            WORD(pixels,(y*KEEP_TRACK_WIDTH+x)*4U)=WORD(pixels,(y*KEEP_TRACK_WIDTH+KEEP_TRACK_CLEAR-1U)*4U);
+    for(pass=0;pass<2U;++pass)
+        for(k=0;k<GRKIT_KEEP_COLORS-1U;++k)
+            keep_track_label(pixels,k,KEEP_TRACK_ORIGIN+(k+1U)*PARAMETER_KEEP_STEP,pass);
+    for(i=0;i<KEEP_TRACK_DESCRIPTOR;i+=4) WORD(track,i)=WORD(d,i);
+    WORD(track,KEEP_TRACK_DESCRIPTOR-4U)=(pixels-base)>>2;
+    h[GRKIT_HOST_KEEP_TRACK/4]=track;
+    return GRKIT_ICON_SLIDER_TRACK(1);
+}
+/* The setup of the Keep Color slider (FW_SLIDER_INIT) of a page: for
+   `keep`, a level for each color, PARAMETER_KEEP_STEP pixels apart, on the
+   track with their labels; else the native slider. The other arguments are
+   those of the setup. */
+static void keep_slider(u32 keep,u32 config,u32 low,u32 high,u32 step,u32 base,u32 a,u32 b,u32 c,
+                        u32 track,u32 knob,u32 held) {
+    if(keep) {
+        u32 own=keep_track(menu_header(),track);
+        high=GRKIT_KEEP_COLORS-1U;
+        step=PARAMETER_KEEP_STEP;
+        if(own) track=own;
+    }
+    ((void (*)(u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32))FW_SLIDER_INIT)(config,low,high,step,base,a,b,c,track,knob,held);
+}
+A32_ENTRY void menu_parameter_filter_slider(u32 config,u32 low,u32 high,u32 step,u32 base,u32 a,u32 b,u32 c,
+                                            u32 track,u32 knob,u32 held) {
+    keep_slider(keep_page_record(menu_parameter_session())!=0,config,low,high,step,base,a,b,c,track,knob,held);
+}
+/* Write the label of kept color `stored` at `text`, which holds three
+   bytes. The length. */
+static u32 keep_label(u32 text,u32 stored) {
+    static const char labels[GRKIT_KEEP_COLORS][3]={GRKIT_KEEP_COLOR_LABELS};
+    u32 i;
+    if(stored>=GRKIT_KEEP_COLORS) stored=0;
+    for(i=0;labels[stored][i];++i) BYTE(text,i)=(u8)labels[stored][i];
+    BYTE(text,i)=0;
+    return i;
+}
+/* The text of the row of a monochrome effect at `text`: the label of its
+   kept color. The length, or 0 for the native text. */
+A32_ENTRY u32 menu_parameter_filter_label(u32 text) {
+    u32 record=keep_page_record(menu_parameter_session());
+    return record ? keep_label(text,BYTE(record,GRKIT_RECORD_TONING)) : 0;
+}
+#endif
 /* The text descriptor for `view`: the effect name for the title of a page
    that GRKit started, or 0 for native text. A page whose first word is no
    longer its vtable has ended, and its memory may hold another object. */
@@ -1125,6 +1290,7 @@ A32_ENTRY void menu_timers_due(void) {
    the GRKit section. So the screens can use the same text IDs: the rows of
    the GRKit section use those of the borrowed rows (MENU_ROW_LABEL_TEXT).
    The Snap focus distances show in feet on each screen (distance_text). */
+static u32 develop_keep_titled(volatile u32 *h);
 #ifdef DEVELOP_TONE_LIST
 static u32 develop_text(volatile u32 *h,u32 view,u32 id);
 #else
@@ -1134,6 +1300,15 @@ A32_ENTRY u32 menu_text_override(u32 view,u32 id) {
     volatile u32 *h=menu_header();
     u32 title=menu_parameter_title(view);
     if(title) return title;
+#ifdef PARAMETER_KEEP_TITLE_TEXT
+    /* The page of a monochrome effect names its Filter Effect row Keep
+       Color. */
+    if(id==PARAMETER_KEEP_TITLE_TEXT && (keep_page_record(menu_parameter_session()) || develop_keep_titled(h))) {
+        volatile u32 *at=parameter_title(h)+4;
+        descriptor(at,text(h,TEXT_KEEP_COLOR));
+        return (u32)at|1U;
+    }
+#endif
     title=distance_text(h,id);
     if(title) return title;
     title=develop_text(h,view,id);
@@ -1624,7 +1799,8 @@ static u32 icon_address(volatile u32 *h,u32 id) {
     if(id==GRKIT_ICON_OFF) return h[GRKIT_HOST_OFF_ICON/4] ? h[GRKIT_HOST_OFF_ICON/4] : NATIVE_OFF_ICON();
     /* Host slot s has the ID GRKIT_HOST_ICON_TOP - s. */
     if(slot<GRKIT_HOST_ICON_COUNT) return GRKIT_HOST_ICON(h,slot);
-    if(id==GRKIT_ICON_TONING_TRACK(0)) return h[GRKIT_HOST_TONING_TRACK/4];
+    if(id==GRKIT_ICON_SLIDER_TRACK(0)) return h[GRKIT_HOST_TONING_TRACK/4];
+    if(id==GRKIT_ICON_SLIDER_TRACK(1)) return h[GRKIT_HOST_KEEP_TRACK/4];
     if(index>=h[GRKIT_HOST_COUNT/4]) return 0;
     return WORD(h[GRKIT_HOST_RECORDS/4]+index*GRKIT_RECORD_SIZE,GRKIT_RECORD_ICON);
 }
@@ -2047,15 +2223,15 @@ static void develop_toning_curves(volatile u32 *h) {
     h[GRKIT_HOST_GAMMA_KEY/4]=0;
 }
 #endif
+static void develop_keep(volatile u32 *h);
 static void develop_set(volatile u32 *h) {
 #ifdef DEVELOP_PARAMETERS
     develop_hold(h,h[GRKIT_HOST_DEVELOP/4]);
 #ifdef PARAMETER_TONING_STEP
     develop_toning_curves(h);
 #endif
-#else
-    (void)h;
 #endif
+    develop_keep(h);
 }
 #if defined(DEVELOP_PARAMETERS) && defined(PARAMETER_TONING_STEP)
 /* The parameter page of the development (RawDevelopmentImageControlDetail-
@@ -2092,6 +2268,116 @@ A32_ENTRY void menu_develop_toning_changed(void) {
 A32_ENTRY u32 menu_develop_toning_label(u32 text,u32 value) {
     return develop_toning_record(menu_header()) ? toning_label(text,value) : 0;
 }
+#endif
+#if defined(DEVELOP_PARAMETERS) && defined(DEVELOP_KEEP_ROWS)
+/* Keep Color in the development (runtime/develop.h). The record of the
+   development whose kept color the set holds: a monochrome effect, else 0. */
+static u32 develop_keep_record(volatile u32 *h) {
+    u32 record=h[GRKIT_HOST_DEVELOP_FILLED/4];
+    return record>1U ? keep_record(record) : 0;
+}
+/* Give the record of the development the kept color of the set, and an
+   effect that the development no longer shows its own color back. The first
+   change keeps the color of the effect in GRKIT_HOST_DEVELOP_KEPT, which
+   persist.h saves instead of the color of the record. Each change makes the
+   live view and the builds take the record again. */
+static void develop_keep_end(volatile u32 *h) {
+    volatile u32 *kept=h+GRKIT_HOST_DEVELOP_KEPT/4;
+    u32 record=kept[0];
+    if(!record) return;
+    keep_color_set(h,record,kept[1]);
+    kept[0]=0;
+    ++h[GRKIT_HOST_PARAMETER_CHANGES/4];
+    h[GRKIT_HOST_GAMMA_KEY/4]=0;
+}
+static void develop_keep(volatile u32 *h) {
+    volatile u32 *kept=h+GRKIT_HOST_DEVELOP_KEPT/4;
+    u32 record=develop_keep_record(h), color;
+    if(kept[0] && kept[0]!=record) develop_keep_end(h);
+    if(!record) return;
+    color=DEVELOP_SET(PARAMETER_KEEP_KIND);
+    if(color>=GRKIT_KEEP_COLORS) color=0;
+    if(color==BYTE(record,GRKIT_RECORD_TONING)) return;
+    if(!kept[0]) {
+        kept[1]=BYTE(record,GRKIT_RECORD_TONING);
+        kept[0]=record;
+    }
+    if(color==kept[1]) {
+        develop_keep_end(h);
+        return;
+    }
+    keep_color_set(h,record,color);
+    ++h[GRKIT_HOST_PARAMETER_CHANGES/4];
+    h[GRKIT_HOST_GAMMA_KEY/4]=0;
+}
+/* The effect gets its own kept color back when the development no longer
+   shows it: after the development, at a change to a controller of another
+   family than those of the development (`id`; 0 for none), and when the next
+   development starts, which takes the effect of its DNG
+   (runtime/picture.c: picture_develop_start). The change to the shooting
+   screen comes before the end of the development. */
+static void develop_keep_done(volatile u32 *h,u32 id) {
+    u32 kept=h[GRKIT_HOST_DEVELOP_KEPT/4];
+    if(kept && (!develop_running() || (id && id>>24!=DEVELOP_TONE_LIST>>24) || h[GRKIT_HOST_DEVELOP_FILLED/4]!=kept))
+        develop_keep_end(h);
+}
+/* The parameter page of the development shows the rows of the page of a
+   record for a monochrome effect: Keep Color on the Filter Effect row
+   (PARAMETER_KEEP_KIND), a level for each color. Its model getter and
+   setter of the filter take the byte of the set while Standard holds the
+   effect; the native ones have no filter for Standard. */
+static u32 develop_keep_model(u32 model) {
+    return !BYTE(model,DEVELOP_CATEGORY) && BYTE(model,DEVELOP_VALUES)==DEVELOP_STANDARD ?
+        develop_keep_record(menu_header()) : 0;
+}
+/* Nonzero while the page shows Keep Color: the value of a level is the level
+   (runtime/menu.S: menu_develop_keep_level, menu_develop_keep_value). */
+A32_ENTRY u32 menu_develop_keep_session(void) {
+    return develop_keep_record(menu_header())!=0;
+}
+/* The entry of the row table that the page reads at `entry`: for a
+   monochrome effect, the rows of DEVELOP_KEEP_ROWS, with its first row only
+   for a set of rows that starts with that row. */
+A32_ENTRY u32 menu_develop_rows(u32 entry) {
+    static const u8 rows[]=DEVELOP_KEEP_ROWS;
+    static const struct { const u8 *rows; u32 count; } entries[2]={{rows+1,sizeof(rows)-1U},{rows,sizeof(rows)}};
+    if(!develop_keep_record(menu_header())) return entry;
+    return (u32)&entries[BYTE(WORD(entry,0),0)==rows[0]];
+}
+/* The kept color of the set plus 1, or 0 for the native getter. */
+A32_ENTRY u32 menu_develop_keep_get(u32 model) {
+    return develop_keep_model(model) ? DEVELOP_SET(PARAMETER_KEEP_KIND)+1U : 0;
+}
+/* Store kept color `value` in the set: 1, or 0 for the native setter. */
+A32_ENTRY u32 menu_develop_keep_store(u32 model,u32 value) {
+    if(!develop_keep_model(model)) return 0;
+    DEVELOP_SET(PARAMETER_KEEP_KIND)=(u8)(value<GRKIT_KEEP_COLORS ? value : 0U);
+    return 1;
+}
+/* After the model setter of the filter: a change, or the restore of a
+   cancel. */
+A32_ENTRY void menu_develop_keep_changed(void) {
+    develop_keep(menu_header());
+}
+A32_ENTRY void menu_develop_filter_slider(u32 config,u32 low,u32 high,u32 step,u32 base,u32 a,u32 b,u32 c,
+                                          u32 track,u32 knob,u32 held) {
+    keep_slider(develop_keep_record(menu_header())!=0,config,low,high,step,base,a,b,c,track,knob,held);
+}
+/* The text of the Filter Effect row for set value `value`. The length, or 0
+   for the native text. */
+A32_ENTRY u32 menu_develop_filter_label(u32 text,u32 value) {
+    return develop_keep_record(menu_header()) ? keep_label(text,value) : 0;
+}
+/* The row of the page names Keep Color, as on the page of a record. The
+   effect stays in the set after the development, so the name needs the
+   development to run. */
+static u32 develop_keep_titled(volatile u32 *h) {
+    return develop_running() && develop_keep_record(h);
+}
+#else
+static void develop_keep(volatile u32 *h) { (void)h; }
+static void develop_keep_done(volatile u32 *h,u32 id) { (void)h; (void)id; }
+static u32 develop_keep_titled(volatile u32 *h) { (void)h; return 0; }
 #endif
 /* The choice of a row, also of each highlighted row for the preview. It runs
    before the native choice, which passes the parameter set of the row on. */
@@ -2164,9 +2450,12 @@ A32_ENTRY u32 menu_develop_label(u32 model,u32 category,u32 value,u32 view) {
     }
     return id;
 }
-/* The icon of an Image Control in the rows of the development. */
+/* The icon of an Image Control in the rows of the development, which show
+   when a development starts. */
 A32_ENTRY u32 menu_develop_top_icon(u32 model,u32 category,u32 value) {
-    u32 i=develop_index(menu_header());
+    u32 i;
+    develop_keep_done(menu_header(),0);
+    i=develop_index(menu_header());
     if(i!=DEVELOP_NONE && !category && value==DEVELOP_STANDARD) return GRKIT_ICON_EFFECT(i);
     return CALL3(FW_DEVELOP_TONE_ICON)(model,category,value);
 }
@@ -2272,6 +2561,10 @@ static u32 develop_text(volatile u32 *h,u32 view,u32 id) {
     if(id && id==h[GRKIT_HOST_DEVELOP_TEXT/4] && develop_index(h)!=DEVELOP_NONE) return (u32)(h+GRKIT_HOST_DEVELOP_NAME/4);
     return aspect_text(h,id);
 }
+#endif
+#ifndef DEVELOP_TONE_LIST
+static void develop_keep_done(volatile u32 *h,u32 id) { (void)h; (void)id; }
+static u32 develop_keep_titled(volatile u32 *h) { (void)h; return 0; }
 #endif
 #ifdef CROP_NATIVE_BITS
 /* The camera's crop button (runtime/menu.S: crop_button). With CORE.CROP

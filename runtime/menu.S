@@ -638,7 +638,6 @@ PARAMETER_ROW 9, HOOK_MENU_PARAMETER_ROW_9_TARGET
 #endif
 .ltorg
 
-#ifdef HOOK_MENU_PARAMETER_MARK_0
 /* Replace the call of the slider setup of a row to the native default of the
    type, which places the marker of the slider. The read keeps its arguments,
    so a native read is a tail call. */
@@ -657,6 +656,7 @@ menu_parameter_mark_\index:
     ldr r12, =\target
     bx r12
 .endm
+#ifdef HOOK_MENU_PARAMETER_MARK_0
 PARAMETER_MARK 0, HOOK_MENU_PARAMETER_MARK_0_TARGET
 PARAMETER_MARK 1, HOOK_MENU_PARAMETER_MARK_1_TARGET
 PARAMETER_MARK 2, HOOK_MENU_PARAMETER_MARK_2_TARGET
@@ -690,6 +690,138 @@ menu_parameter_toning_text:
     bxne lr
     ldr r12, =HOOK_MENU_PARAMETER_TONING_TEXT_TARGET
     bx r12
+.ltorg
+#endif
+
+#ifdef HOOK_MENU_PARAMETER_SET_10_RESUME
+/* Keep Color of a monochrome effect, on the Filter Effect row of
+   PARAMETER_KEEP_KIND (runtime/keep_color.h): the model setter, the BL of
+   the slider to the model getter of its current value, the BL of the slider
+   setup to the native default, and the BL of the setup to FW_SLIDER_INIT.
+   The model getter itself keeps the native value, so the Fn hint and Fn,
+   which open the native custom filter, stay off: the page shows Standard. */
+PARAMETER_SET 10, HOOK_MENU_PARAMETER_SET_10_RESUME
+PARAMETER_ROW 10, HOOK_MENU_PARAMETER_ROW_10_TARGET
+PARAMETER_MARK 10, HOOK_MENU_PARAMETER_MARK_10_TARGET
+.global menu_parameter_filter_init
+.type menu_parameter_filter_init, %function
+menu_parameter_filter_init:
+    b menu_parameter_filter_slider
+/* The end of the Filter Effect row text, a branch to the native text of a
+   value. r1 = the text. The row text returns the length of the text. */
+.global menu_parameter_filter_text
+.type menu_parameter_filter_text, %function
+menu_parameter_filter_text:
+    push {r0-r3, r12, lr}
+    mov r0, r1
+    bl menu_parameter_filter_label
+    cmp r0, #0
+    strne r0, [sp]
+    pop {r0-r3, r12, lr}
+    bxne lr
+    ldr r12, =HOOK_MENU_PARAMETER_FILTER_TEXT_TARGET
+    bx r12
+.ltorg
+
+/* The reads of the row table of the page (menu.c: menu_parameter_rows).
+   Each replaces one instruction that uses the native table base in a
+   register: `load` gives dst = the word of entry index of the table, and
+   `address` gives dst = the address of that entry. The table comes from
+   menu_parameter_rows. Registers other than dst and lr keep their values;
+   the flags do not. r0-r3 and r12 are read from and written to their saved
+   slots, and r4-r11 directly, which the C call keeps. */
+.macro ROWS_READ out, reg
+.ifc \reg,r0
+    ldr \out, [sp, #0]
+.else
+.ifc \reg,r1
+    ldr \out, [sp, #4]
+.else
+.ifc \reg,r2
+    ldr \out, [sp, #8]
+.else
+.ifc \reg,r3
+    ldr \out, [sp, #12]
+.else
+.ifc \reg,ip
+    ldr \out, [sp, #16]
+.else
+    mov \out, \reg
+.endif
+.endif
+.endif
+.endif
+.endif
+.endm
+.macro ROWS_WRITE reg
+.ifc \reg,r0
+    str r0, [sp, #0]
+.else
+.ifc \reg,r1
+    str r0, [sp, #4]
+.else
+.ifc \reg,r2
+    str r0, [sp, #8]
+.else
+.ifc \reg,r3
+    str r0, [sp, #12]
+.else
+.ifc \reg,ip
+    str r0, [sp, #16]
+.else
+    mov \reg, r0
+.endif
+.endif
+.endif
+.endif
+.endif
+.endm
+.macro PARAMETER_ROWS name, kind, dst, base, index
+.global \name
+.type \name, %function
+\name:
+    push {r0-r3, ip, lr}
+    ROWS_READ r0, \base
+    bl menu_parameter_rows
+    ROWS_READ r1, \index
+.ifc \kind,load
+    ldr r0, [r0, r1, lsl #3]
+.else
+    add r0, r0, r1, lsl #3
+.endif
+    ROWS_WRITE \dst
+    pop {r0-r3, ip, pc}
+.endm
+PARAMETER_ROWS menu_parameter_rows_0, PARAMETER_ROWS_0
+PARAMETER_ROWS menu_parameter_rows_1, PARAMETER_ROWS_1
+PARAMETER_ROWS menu_parameter_rows_2, PARAMETER_ROWS_2
+PARAMETER_ROWS menu_parameter_rows_3, PARAMETER_ROWS_3
+
+/* The native row has five levels, and the page maps a level to a value and
+   back through a table of five values. Keep Color has a level for each color
+   and its value is its level: the BL after the read of the current value to
+   the native map of a value to a level (r0 = the value), and the load of the
+   value of level r6 before the call of the model setter. */
+.global menu_parameter_keep_level
+.type menu_parameter_keep_level, %function
+menu_parameter_keep_level:
+    push {r0-r4, lr}
+    bl menu_parameter_keep_session
+    cmp r0, #0
+    pop {r0-r4, lr}
+    bxne lr
+    ldr r12, =HOOK_MENU_PARAMETER_KEEP_LEVEL_TARGET
+    bx r12
+.global menu_parameter_keep_value
+.type menu_parameter_keep_value, %function
+menu_parameter_keep_value:
+    push {r0, r2, r3, r4, r12, lr}
+    bl menu_parameter_keep_session
+    cmp r0, #0
+    pop {r0, r2, r3, r4, r12, lr}
+    movne r1, r6
+    ldrbeq r1, [r3, r6]
+    bx lr
 .ltorg
 #endif
 
@@ -776,6 +908,169 @@ menu_develop_toning_text:
     pop {r0-r3, r12, lr}
     bxne lr
     ldr r12, =HOOK_MENU_DEVELOP_TONING_TEXT_TARGET
+    bx r12
+.ltorg
+#endif
+
+#ifdef HOOK_MENU_DEVELOP_GET_10
+/* Keep Color on the parameter page of the development (menu.c:
+   menu_develop_keep_session). The reads of the row table of the page: the
+   entry at table + 8 x index goes to menu_develop_rows, which can give
+   another one. */
+.macro DEVELOP_ROWS name, kind, dst, base, index
+.global \name
+.type \name, %function
+\name:
+    push {r0-r3, ip, lr}
+    ROWS_READ r0, \base
+    ROWS_READ r1, \index
+    add r0, r0, r1, lsl #3
+    bl menu_develop_rows
+.ifc \kind,load
+    ldr r0, [r0]
+.endif
+    ROWS_WRITE \dst
+    pop {r0-r3, ip, pc}
+.endm
+#ifdef DEVELOP_ROWS_0
+DEVELOP_ROWS menu_develop_rows_0, DEVELOP_ROWS_0
+#endif
+#ifdef DEVELOP_ROWS_1
+DEVELOP_ROWS menu_develop_rows_1, DEVELOP_ROWS_1
+#endif
+#ifdef DEVELOP_ROWS_2
+DEVELOP_ROWS menu_develop_rows_2, DEVELOP_ROWS_2
+#endif
+#ifdef DEVELOP_ROWS_3
+DEVELOP_ROWS menu_develop_rows_3, DEVELOP_ROWS_3
+#endif
+#ifdef DEVELOP_ROWS_4
+DEVELOP_ROWS menu_develop_rows_4, DEVELOP_ROWS_4
+#endif
+#ifdef DEVELOP_ROWS_5
+DEVELOP_ROWS menu_develop_rows_5, DEVELOP_ROWS_5
+#endif
+#ifdef DEVELOP_ROWS_6
+DEVELOP_ROWS menu_develop_rows_6, DEVELOP_ROWS_6
+#endif
+#ifdef DEVELOP_ROWS_7
+DEVELOP_ROWS menu_develop_rows_7, DEVELOP_ROWS_7
+#endif
+#ifdef DEVELOP_ROWS_8
+DEVELOP_ROWS menu_develop_rows_8, DEVELOP_ROWS_8
+#endif
+#ifdef DEVELOP_ROWS_9
+DEVELOP_ROWS menu_develop_rows_9, DEVELOP_ROWS_9
+#endif
+#ifdef DEVELOP_ROWS_10
+DEVELOP_ROWS menu_develop_rows_10, DEVELOP_ROWS_10
+#endif
+#ifdef DEVELOP_ROWS_11
+DEVELOP_ROWS menu_develop_rows_11, DEVELOP_ROWS_11
+#endif
+#ifdef DEVELOP_ROWS_12
+DEVELOP_ROWS menu_develop_rows_12, DEVELOP_ROWS_12
+#endif
+#ifdef DEVELOP_ROWS_13
+DEVELOP_ROWS menu_develop_rows_13, DEVELOP_ROWS_13
+#endif
+#ifdef DEVELOP_ROWS_14
+DEVELOP_ROWS menu_develop_rows_14, DEVELOP_ROWS_14
+#endif
+/* The entry of the model getter of the filter (r0 = the model). */
+.global menu_develop_get_10
+.type menu_develop_get_10, %function
+menu_develop_get_10:
+    push {r0-r3, r12, lr}
+    bl menu_develop_keep_get
+    subs r0, r0, #1
+    strge r0, [sp]
+    pop {r0-r3, r12, lr}
+    bxge lr
+    .inst HOOK_MENU_DEVELOP_GET_10_STOCK
+    ldr pc, =HOOK_MENU_DEVELOP_GET_10_RESUME
+/* The entry of the model setter of the filter (r0 = the model, r1 = the
+   value). For Keep Color, the core stores the value and the model updates as
+   after a native store; then the record follows the set (menu.c:
+   menu_develop_keep_changed). */
+.global menu_develop_set_10
+.type menu_develop_set_10, %function
+menu_develop_set_10:
+    push {r0, r1, r4, lr}
+    bl menu_develop_keep_store
+    cmp r0, #0
+    pop {r0, r1}
+    beq 2f
+    ldr r12, =FW_DEVELOP_FILTER_UPDATE
+    blx r12
+    b 3f
+2:
+    bl 1f
+3:
+    bl menu_develop_keep_changed
+    pop {r4, pc}
+1:
+    .inst HOOK_MENU_DEVELOP_SET_10_STOCK
+    ldr pc, =HOOK_MENU_DEVELOP_SET_10_RESUME
+/* The entry of the map of a filter value to a level (r0 = the value): the
+   level of a kept color is its value. */
+.global menu_develop_keep_level
+.type menu_develop_keep_level, %function
+menu_develop_keep_level:
+    push {r0-r3, r12, lr}
+    bl menu_develop_keep_session
+    cmp r0, #0
+    pop {r0-r3, r12, lr}
+    bxne lr
+    mov r12, sp
+    ldr pc, =HOOK_MENU_DEVELOP_KEEP_LEVEL_RESUME
+/* The load of the value of a level from the table of filter values before
+   the call of the model setter (DEVELOP_KEEP_VALUE: the value, the table,
+   the level). */
+.macro DEVELOP_KEEP_LOAD value, table, level
+.global menu_develop_keep_value
+.type menu_develop_keep_value, %function
+menu_develop_keep_value:
+    push {r0-r3, r12, lr}
+    bl menu_develop_keep_session
+    cmp r0, #0
+    pop {r0-r3, r12, lr}
+    movne \value, \level
+    ldrbeq \value, [\table, \level]
+    bx lr
+.endm
+DEVELOP_KEEP_LOAD DEVELOP_KEEP_VALUE
+/* The call of the slider setup of the filter row to the native default of
+   the type, whose mark shows Off for Keep Color, and to FW_SLIDER_INIT. */
+.global menu_develop_mark_10
+.type menu_develop_mark_10, %function
+menu_develop_mark_10:
+    push {r0-r3, r12, lr}
+    bl menu_develop_keep_session
+    cmp r0, #0
+    pop {r0-r3, r12, lr}
+    movne r0, #0
+    bxne lr
+    ldr r12, =HOOK_MENU_DEVELOP_MARK_10_TARGET
+    bx r12
+.global menu_develop_filter_init
+.type menu_develop_filter_init, %function
+menu_develop_filter_init:
+    b menu_develop_filter_slider
+/* The call of the filter row text to the native text of a value: r1 = the
+   text, r2 = the value. */
+.global menu_develop_filter_text
+.type menu_develop_filter_text, %function
+menu_develop_filter_text:
+    push {r0-r3, r12, lr}
+    mov r0, r1
+    mov r1, r2
+    bl menu_develop_filter_label
+    cmp r0, #0
+    strne r0, [sp]
+    pop {r0-r3, r12, lr}
+    bxne lr
+    ldr r12, =HOOK_MENU_DEVELOP_FILTER_TEXT_TARGET
     bx r12
 .ltorg
 #endif

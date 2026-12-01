@@ -81,7 +81,13 @@
    battery icon (runtime/battery_percent.h). Its setting, CORE.BATPCT, follows
    Effect Icons in Playback in the table. Off, as the camera, is the default.
 
-   The header keeps a copy of these nine settings (GRKIT_HOST_MANAGE_COPY,
+   Keep Color Base, a row of Shooting Settings, chooses the look whose
+   colors a kept color of a monochrome effect has (runtime/keep_color.h):
+   Standard, the default, Vivid, or Positive Film. Its setting, CORE.KCLOOK,
+   follows Battery Percentage in the table. A change gives each kept color
+   the matrix of the new look at once.
+
+   The header keeps a copy of these ten settings (GRKIT_HOST_MANAGE_COPY,
    manage_copy), which the resident loader saves in the file of the user
    modes of the mode dial. On a user mode with a snapshot, the core holds
    the main state file (runtime/mode_dial.h), but not that file, so a change
@@ -122,6 +128,8 @@
 #define MANAGE_PLAYBACK_INFO 44U
 /* The handle + 1 of CORE.BATPCT, Battery Percentage, or 0 without it. */
 #define MANAGE_BATTERY_PERCENT 48U
+/* The handle + 1 of CORE.KCLOOK, Keep Color Base, or 0 without it. */
+#define MANAGE_KEEP_LOOK 52U
 /* The handle + 1 of CORE.ORDER of module 0, or 0 without it. Module i has
    CORE.ORDER at handle base + MANAGE_ORDER_WORDS * i, then CORE.ORDER2.
    The two settings hold the values of the page of the module after its
@@ -133,12 +141,12 @@
    (runtime/modules.h: choice_sequence), so the nibbles order each page with
    options: its MANAGE_OPTION_VALUES - 1 values after the first row but the
    last one, which follows. */
-#define MANAGE_ORDERS 52U
+#define MANAGE_ORDERS 56U
 #define MANAGE_ORDER_WORDS 2U
 #define MANAGE_ORDER_NIBBLES 7U
 #define MANAGE_ORDER_VALUES (MANAGE_ORDER_NIBBLES * MANAGE_ORDER_WORDS)
 #define MANAGE_ORDER_LIMIT (1U << 4U * MANAGE_ORDER_NIBBLES)
-#define MANAGE_HEADER 56U
+#define MANAGE_HEADER 60U
 /* Each module: its status at this start, the address of the title texts of
    its page or 0, the global index of its tile 0 or MANAGE_NO_TILE, the start
    and the end of its code and the capabilities that it uses (a loaded module;
@@ -223,6 +231,10 @@
 /* The setting of Battery Percentage: 0 Off, as the camera, 1 On. */
 #define MANAGE_BATTERY_PERCENT_KEY "CORE.BATPCT"
 #define MANAGE_BATTERY_PERCENT_VALUES 2U
+/* The setting of Keep Color Base: the index of its look in
+   GRKIT_KEEP_COLOR_LOOK_TYPES, 0 Standard, the default. */
+#define MANAGE_KEEP_LOOK_KEY "CORE.KCLOOK"
+#define MANAGE_KEEP_LOOK_VALUES GRKIT_KEEP_COLOR_LOOKS
 
 #ifdef MENU_TEXT
 /* The module list at a camera address. A host test maps it. */
@@ -368,8 +380,8 @@ static void manage_off_changed(volatile u32 *h) {
     if(changed&GRKIT_CORE_TONE_BIT) tone_stored(h);
 }
 /* Keep the switch, Enable at Start, Distance Unit, Uncropped RAW, Simplified
-   Info. Battery, Custom Picture, Show Text, and Effect
-   Icons in Playback in their copy, each as its value + 1, after a change of one of them. A copy
+   Info. Battery, Custom Picture, Show Text, Effect Icons in Playback, Battery
+   Percentage, and Keep Color Base in their copy, each as its value + 1, after a change of one of them. A copy
    that changes
    counts as a change of the file of the user modes, which the loader saves
    independently of the main state file. Off of the mode dial is not the
@@ -381,8 +393,9 @@ _Static_assert(MANAGE_START==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_START &&
                MANAGE_GOODBYE==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_GOODBYE &&
                MANAGE_GOODBYE_TEXT==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_GOODBYE_TEXT &&
                MANAGE_PLAYBACK_INFO==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_PLAYBACK_INFO &&
-               MANAGE_BATTERY_PERCENT==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_BATTERY_PERCENT && GRKIT_MANAGE_COPY_SWITCH==0U &&
-               GRKIT_MANAGE_COPY_WORDS==9U, "The copy follows the handles of the module list");
+               MANAGE_BATTERY_PERCENT==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_BATTERY_PERCENT &&
+               MANAGE_KEEP_LOOK==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_KEEP_LOOK && GRKIT_MANAGE_COPY_SWITCH==0U &&
+               GRKIT_MANAGE_COPY_WORDS==10U, "The copy follows the handles of the module list");
 static void manage_copy(volatile u32 *h) {
     u32 i, at, value, changed=0;
     if(!h[GRKIT_HOST_MANAGE/4]) return;
@@ -750,8 +763,42 @@ static void battery_percent_set(volatile u32 *h,u32 value) {
     }
 }
 static const u16 *battery_percent_label(volatile u32 *h) { return text(h,TEXT_BATTERY_PERCENT); }
+static u32 keep_look_handle(volatile u32 *h) {
+    return h[GRKIT_HOST_MANAGE/4] ? manage_word(h,MANAGE_KEEP_LOOK) : 0;
+}
+static u32 keep_look_value(volatile u32 *h) {
+    u32 at=keep_look_handle(h), value=at ? setting_value(h,at-1) : 0;
+    return value<MANAGE_KEEP_LOOK_VALUES ? value : 0;
+}
+/* The look matrix (i16[9]) of a kept color in the look of Keep Color Base. */
+static u32 keep_look_matrix(volatile u32 *h) {
+    return (u32)h+GRKIT_HOST_KEEP_LOOKS+keep_look_value(h)*18U;
+}
+/* Give `record` kept color `stored` (runtime/keep_color.h) in the look of
+   Keep Color Base, with its hue sectors for the curves of the record. */
+static void keep_color_set(volatile u32 *h,u32 record,u32 stored) {
+    keep_color_apply(record,stored,keep_look_matrix(h),(u32)h+GRKIT_HOST_BASE_GAMMA,(u32)h+GRKIT_HOST_KEEP_SCRATCH);
+}
+/* Store the look, and give each kept color of a monochrome effect its
+   matrix: the next live-view frame builds them again. */
+static void keep_look_set(volatile u32 *h,u32 value) {
+    u32 at=keep_look_handle(h), i, record;
+    if(!at || value>=MANAGE_KEEP_LOOK_VALUES) return;
+    setting_store(h,at-1,value);
+    manage_copy(h);
+    for(i=0;i<h[GRKIT_HOST_COUNT/4];++i) {
+        record=h[GRKIT_HOST_RECORDS/4]+i*GRKIT_RECORD_SIZE;
+        if((WORD(record,GRKIT_RECORD_MONOCHROME)&2U) && BYTE(record,GRKIT_RECORD_TONING))
+            keep_color_set(h,record,BYTE(record,GRKIT_RECORD_TONING));
+    }
+    ++h[GRKIT_HOST_PARAMETER_CHANGES/4];
+}
+static const u16 *keep_look_label(volatile u32 *h) { return text(h,TEXT_KEEP_LOOK); }
+static u32 keep_look_values(volatile u32 *h) { (void)h; return MANAGE_KEEP_LOOK_VALUES; }
+static const u16 *keep_look_value_text(volatile u32 *h,u32 value) { return text(h,TEXT_KEEP_LOOK+1U+value); }
 #define START_SETTING {start_label,start_values,start_value_text,start_value,start_set}
 #define UNIT_SETTING {unit_label,unit_values,unit_value_text,unit_value,unit_set}
+#define KEEP_LOOK_SETTING {keep_look_label,keep_look_values,keep_look_value_text,keep_look_value,keep_look_set}
 /* The value page of an On/Off setting lists On, then Off, as Enable GRKit:
    row 0 is On. Each stores 1 for On. */
 static u32 onoff_values(volatile u32 *h) { (void)h; return 2; }
@@ -765,7 +812,8 @@ ONOFF_ROWS(goodbye_text,goodbye_text_shown)
 ONOFF_ROWS(playback_info,playback_info_on)
 ONOFF_ROWS(battery_percent,battery_percent_on)
 #define ONOFF_SETTING(name) {name##_label,onoff_values,switch_value_text,name##_row,name##_choose}
-static const Setting core_settings[8]={START_SETTING,UNIT_SETTING,ONOFF_SETTING(raw),ONOFF_SETTING(battery),
-    ONOFF_SETTING(goodbye),ONOFF_SETTING(goodbye_text),ONOFF_SETTING(playback_info),ONOFF_SETTING(battery_percent)};
+static const Setting core_settings[9]={START_SETTING,UNIT_SETTING,ONOFF_SETTING(raw),ONOFF_SETTING(battery),
+    ONOFF_SETTING(goodbye),ONOFF_SETTING(goodbye_text),ONOFF_SETTING(playback_info),ONOFF_SETTING(battery_percent),
+    KEEP_LOOK_SETTING};
 #endif
 #endif

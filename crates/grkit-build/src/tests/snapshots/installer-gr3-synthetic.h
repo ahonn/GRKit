@@ -1,5 +1,6 @@
 static const char target_marker[] __attribute__((used)) = "GRKIT_TARGET=gr3-2.10";
 static const char version_marker[] __attribute__((used)) = "GRKIT_VERSION=0.0.0";
+#define NATIVE_HEADER "targets/gr3-2.10-native.h"
 #define MAX_COUNT 0x32U
 #define MAX_CHUNKS 0x6U
 #define ICONS_PER_CHUNK 0x28U
@@ -15,7 +16,7 @@ static const char version_marker[] __attribute__((used)) = "GRKIT_VERSION=0.0.0"
 #define CODE_RELOCATION_COUNT 0x1U
 #define TAIL_SYMBOL 0U
 #define TAIL_BYTES 0x0U
-static const u32 relocation_words[] = { /* 2520 values, SHA-256 c7dd2bcfde6f77fe3718ceaad6a414daf3e60d0513f0af82acf66fd9dbfa7c37 */ };
+static const u32 relocation_words[] = { /* 2712 values, SHA-256 df241719f11fc399e8f7f45226e46344e4f441100da42120114ddaad360de89b */ };
 static const struct relocation_window relocation_windows[] = {
 {0x53010500,0,576,1,0,1},
 {0x53010600,576,512,1,0,1},
@@ -23,16 +24,17 @@ static const struct relocation_window relocation_windows[] = {
 {0x55002b6c,1112,64,0,1,1},
 {0x55018fcc,1176,64,0,1,1},
 {0x53010100,1240,768,1,0,1},
-{0x550186f4,2008,64,0,1,1},
-{0x55018d54,2072,64,1,1,1},
-{0x55018cb0,2136,64,0,1,1},
-{0x55018e0c,2200,64,0,1,1},
-{0x53dc2774,2264,64,0,0,1},
-{0x53dc28f8,2328,64,0,0,1},
-{0x53dc299c,2392,64,1,0,1},
-{0x53dc2404,2456,64,0,0,1},
+{0x53dcf500,2008,192,1,0,1},
+{0x550186f4,2200,64,0,1,1},
+{0x55018d54,2264,64,1,1,1},
+{0x55018cb0,2328,64,0,1,1},
+{0x55018e0c,2392,64,0,1,1},
+{0x53dc2774,2456,64,0,0,1},
+{0x53dc28f8,2520,64,0,0,1},
+{0x53dc299c,2584,64,1,0,1},
+{0x53dc2404,2648,64,0,0,1},
 };
-static const u32 relocation_symbols[] = { /* 15 values, SHA-256 cb2b3274bda7d58aaaa1998a9b17324e3c26a9d27974571a603ef9833ce6bf59 */ };
+static const u32 relocation_symbols[] = { /* 16 values, SHA-256 b33a69ee2119784114664bdbbc220541d13945193ec966d2c738e1e4a9cc42e1 */ };
 static const struct relocation_source relocation_sources[] = {
 {0,5,0,0,0xffff,0},
 {1,2,0,0,0xffff,256},
@@ -41,7 +43,7 @@ static const struct relocation_source relocation_sources[] = {
 {4,0,0,3,0xffff,64},
 {5,0,0,4,0xffff,64},
 {6,2,0,5,0xffff,256},
-{7,0,0,6,0xffff,64},
+{7,0,0,6,0xffff,752},
 {8,0,0,7,0xffff,64},
 {9,0,0,8,0xffff,64},
 {10,0,0,9,0xffff,64},
@@ -49,13 +51,14 @@ static const struct relocation_source relocation_sources[] = {
 {12,0,0,11,0xffff,64},
 {13,0,0,12,0xffff,64},
 {14,0,0,13,0xffff,64},
+{15,0,0,14,0xffff,64},
 };
-#define RELOCATION_SYMBOL_COUNT 15U
-#define RELOCATION_WINDOW_COUNT 14U
-static const struct relocation_tables relocation_tables = {relocation_windows,14,relocation_words,relocation_symbols,15,relocation_sources,15,2,0x10000,0x0};
+#define RELOCATION_SYMBOL_COUNT 16U
+#define RELOCATION_WINDOW_COUNT 15U
+static const struct relocation_tables relocation_tables = {relocation_windows,15,relocation_words,relocation_symbols,16,relocation_sources,16,2,0x10000,0x0};
 static u32 relocated[RELOCATION_SYMBOL_COUNT];
-static const u32 symbol_points[] = {0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0};
-static const u32 window_optional[] = {0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0};
+static const u32 symbol_points[] = {0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0};
+static const u32 window_optional[] = {0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0,0x0};
 static const u32 patch_symbols[] = {0xffff,0xffff};
 static const u32 patch_compare[] = {0x0,0x0};
 #define RELOCATION_REFERENCE_COUNT 0U
@@ -69,10 +72,11 @@ static const u32 relocation_references[] = {};
 #define ENGLISH_SLOT (relocated[4] + 0x4U)
 #define STOCK_RECORD (relocated[5] + 0x0U)
 #define SETTINGS_DOMAIN (relocated[6] + 0x0U)
-#define ICON_PIXEL_BASE_SLOT (relocated[7] + 0x0U)
-static const u32 table_symbols[] = {0x8,0x9,0xa};
+#define BASE_GAMMA (relocated[7] + 0x0U)
+#define ICON_PIXEL_BASE_SLOT (relocated[8] + 0x0U)
+static const u32 table_symbols[] = {0x9,0xa,0xb};
 #define TABLE_ADDRESS(i) relocated[table_symbols[i]]
-static const u32 initialized_symbols[] = {0xb,0xc,0xd,0xe};
+static const u32 initialized_symbols[] = {0xc,0xd,0xe,0xf};
 #define GUARD_PAIR_COUNT 0U
 static const u32 guard_symbols[] = {};
 #define RTOS_IDENTITY 0x53002038U
@@ -143,8 +147,8 @@ static const u8 update_pixels[] __attribute__((aligned(4))) = { /* 6400 values, 
 static const u8 scale_feet_pixels[] __attribute__((aligned(4))) = { /* 2400 values, SHA-256 3035b84a34c34a48cf875d679bf732869c4b70c8e01f9a1a6c904e721f5bc1ef */ };
 static const u8 scale_sixteen_pixels[] __attribute__((aligned(4))) = { /* 2400 values, SHA-256 39ce4c2f7f5579af5c39910e572b3987d7875b3aa451cf90726fb42d0a56148b */ };
 static const u8 recipe_card_pixels[] __attribute__((aligned(4))) = { /* 6400 values, SHA-256 08f40ffcc7f1ac6a7839fba8956becc7493be6a5f2f7cb4a23f4752dda76fff8 */ };
-#define MENU_TEXT_BYTES 7928U
-static const u8 menu_text[] __attribute__((aligned(4))) = { /* 7928 values, SHA-256 692fcc5486a80e5b67ae51df02fb09bc1ea4e08c8f23eef2748e1a66b24b4bfb */ };
+#define MENU_TEXT_BYTES 8314U
+static const u8 menu_text[] __attribute__((aligned(4))) = { /* 8314 values, SHA-256 f93f5dee18b5ded8cc15fcdff5f2c8053266cb871080fcfc26b3787d4ab4116b */ };
 #define LABELS_BYTES 87952U
 static const u8 overlay_labels[] __attribute__((aligned(4))) = { /* 87952 values, SHA-256 0675eb668002c49d0a50dee604128c29ca3fe20e74928c95b50442f9e82e06be */ };
 static const u8 stock_tables[] __attribute__((aligned(4))) = { /* 312 values, SHA-256 43c6a333770e97d39d0749933c4cc8fd3d39ab51233e06eaefe7dda15bae5cb6 */ };

@@ -21,9 +21,27 @@
    develop_toning_curves). A record without Toning leaves the byte at its own
    value.
 
-   The includer defines u32, u8, BYTE, the header fields, and
+   The includer defines u32, u8, BYTE, WORD, the header fields, and
    record_parameter (runtime/tone.h). A target without DEVELOP_PARAMETERS has
-   no Fn in the development: its builds read the record. */
+   no Fn in the development: its builds read the record.
+
+   Keep Color of a monochrome effect goes the same way where the parameter
+   page of the development shows it (DEVELOP_KEEP_ROWS): the set keeps the
+   kept color in its byte of PARAMETER_KEEP_KIND, which Standard has no use
+   for, and GRKIT_HOST_DEVELOP_NATIVE and _CHANGES keep it after Toning. The
+   kept color of a record makes its matrix, its selective color, and its hue
+   sectors, which each stage of a build reads from the record. So while the
+   set holds another color, the record has that color, and
+   GRKIT_HOST_DEVELOP_KEPT keeps the color of the effect for shooting, which
+   the record gets back when the development ends (runtime/menu.c:
+   develop_keep). */
+/* The stored byte of Toning of `record` for shooting: the kept color that
+   GRKIT_HOST_DEVELOP_KEPT keeps while a development changed it, else the
+   byte of the record. */
+static __attribute__((unused)) u32 record_toning(volatile u32 *h,u32 record) {
+    volatile u32 *kept=h+GRKIT_HOST_DEVELOP_KEPT/4;
+    return kept[0] && kept[0]==record ? kept[1] : BYTE(record,GRKIT_RECORD_TONING);
+}
 #ifdef DEVELOP_PARAMETERS
 /* The byte of parameter kind `kind` in the Standard set. A host test
    replaces it. */
@@ -31,8 +49,8 @@
 #define DEVELOP_SET(kind) BYTE(FW_DEVELOP_MODEL,DEVELOP_PARAMETERS+(kind))
 #endif
 static const u8 develop_kinds[]=PARAMETER_KINDS;
-_Static_assert(sizeof(develop_kinds)==9 && GRKIT_HOST_DEVELOP_NATIVE_WORDS*4>=10,
-               "GRKIT_RECORD_PARAMETERS holds nine adjustments, and Toning follows them");
+_Static_assert(sizeof(develop_kinds)==9 && GRKIT_HOST_DEVELOP_NATIVE_WORDS*4>=11,
+               "GRKIT_RECORD_PARAMETERS holds nine adjustments, and Toning and Keep Color follow them");
 #ifdef PARAMETER_TONING_KIND
 #include "toning.h"
 /* The place of Toning in GRKIT_HOST_DEVELOP_NATIVE and _CHANGES. */
@@ -41,6 +59,15 @@ _Static_assert(sizeof(develop_kinds)==9 && GRKIT_HOST_DEVELOP_NATIVE_WORDS*4>=10
    Toning, whose set keeps its own byte. */
 static __attribute__((unused)) u32 develop_toning(u32 record) {
     return BYTE(record,GRKIT_RECORD_TONE_SLOT) ? (u32)(toning_value(BYTE(record,GRKIT_RECORD_TONING))+1) : 0x100U;
+}
+#endif
+#ifdef DEVELOP_KEEP_ROWS
+/* The place of Keep Color in GRKIT_HOST_DEVELOP_NATIVE and _CHANGES. */
+#define DEVELOP_KEEP 10U
+/* The set value of the kept color of `record` for shooting, or 0x100 for a
+   record without Keep Color, whose set keeps its own byte. */
+static __attribute__((unused)) u32 develop_keep_color(volatile u32 *h,u32 record) {
+    return WORD(record,GRKIT_RECORD_MONOCHROME)&2U ? record_toning(h,record) : 0x100U;
 }
 #endif
 /* Fn adjustment `index` (0..8, 4 neutral) of `record` in a build: from the
@@ -75,10 +102,18 @@ static __attribute__((unused)) void develop_hold(volatile u32 *h,u32 record) {
     if(!filled) native[DEVELOP_TONING]=DEVELOP_SET(PARAMETER_TONING_KIND);
     else if(develop_toning(filled)<0x100U && DEVELOP_SET(PARAMETER_TONING_KIND)!=develop_toning(filled)) changed=1;
 #endif
+#ifdef DEVELOP_KEEP
+    if(!filled) native[DEVELOP_KEEP]=DEVELOP_SET(PARAMETER_KEEP_KIND);
+    else if(develop_keep_color(h,filled)<0x100U && DEVELOP_SET(PARAMETER_KEEP_KIND)!=develop_keep_color(h,filled))
+        changed=1;
+#endif
     if(changed) {
         for(i=0;i<sizeof(develop_kinds);++i) changes[i]=DEVELOP_SET(develop_kinds[i]);
 #ifdef PARAMETER_TONING_KIND
         changes[DEVELOP_TONING]=DEVELOP_SET(PARAMETER_TONING_KIND);
+#endif
+#ifdef DEVELOP_KEEP
+        changes[DEVELOP_KEEP]=DEVELOP_SET(PARAMETER_KEEP_KIND);
 #endif
         h[GRKIT_HOST_DEVELOP_CHANGED/4]=filled;
     }
@@ -88,6 +123,10 @@ static __attribute__((unused)) void develop_hold(volatile u32 *h,u32 record) {
 #ifdef PARAMETER_TONING_KIND
     DEVELOP_SET(PARAMETER_TONING_KIND)=(u8)(!record || develop_toning(record)>=0x100U ? native[DEVELOP_TONING] :
         h[GRKIT_HOST_DEVELOP_CHANGED/4]==record ? changes[DEVELOP_TONING] : develop_toning(record));
+#endif
+#ifdef DEVELOP_KEEP
+    DEVELOP_SET(PARAMETER_KEEP_KIND)=(u8)(!record || develop_keep_color(h,record)>=0x100U ? native[DEVELOP_KEEP] :
+        h[GRKIT_HOST_DEVELOP_CHANGED/4]==record ? changes[DEVELOP_KEEP] : develop_keep_color(h,record));
 #endif
     h[GRKIT_HOST_DEVELOP_FILLED/4]=record;
 }

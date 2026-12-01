@@ -214,6 +214,43 @@
 /* The last two of them, Shading and Clarity, for assembly (runtime/processing.h). */
 #define PARAMETER_KIND_SHADING 14
 #define PARAMETER_KIND_CLARITY 15
+/* Keep Color of a monochrome effect (runtime/keep_color.h), as on GR III
+   (gr3.h) with the row kinds of GR IV: the Filter Effect row of Monotone is
+   row kind 13, its Toning 7, and its grain 16. */
+#define PARAMETER_KEEP_KIND 13
+#define PARAMETER_KEEP_ROWS {2,2,2,3,2,4,2,5,2,6,2,13,2,14,0,15}
+/* The rows of the parameter page of a development for a monochrome effect,
+   as on GR III (gr3.h): those of PARAMETER_KEEP_ROWS, after the Image
+   Control row, kind 19. Then the reads of the row table of that page
+   (runtime/menu.S: DEVELOP_ROWS), and the load of the value of a level
+   before the call of the model setter of the filter. */
+#define DEVELOP_KEEP_ROWS {19,2,3,4,5,6,13,14,15}
+#define DEVELOP_ROWS_0 load, r3, r3, r2
+#define DEVELOP_ROWS_1 load, r3, r3, r2
+#define DEVELOP_ROWS_2 load, r2, r2, r1
+#define DEVELOP_ROWS_3 address, r3, r3, r2
+#define DEVELOP_ROWS_4 address, r3, r3, r2
+#define DEVELOP_ROWS_5 load, r3, r3, r2
+#define DEVELOP_ROWS_6 address, r1, r3, r2
+#define DEVELOP_ROWS_7 load, r5, r3, r2
+#define DEVELOP_ROWS_8 load, r3, r3, r2
+#define DEVELOP_ROWS_9 load, r3, r3, r2
+#define DEVELOP_ROWS_10 load, r3, r3, r2
+#define DEVELOP_ROWS_11 address, r3, r3, r2
+#define DEVELOP_ROWS_12 load, r3, r3, r2
+#define DEVELOP_ROWS_13 load, r3, r3, r2
+#define DEVELOP_ROWS_14 load, r3, r3, r2
+#define DEVELOP_KEEP_VALUE r1, r0, r5
+#define PARAMETER_KEEP_STEP 60U
+#define KEEP_TRACK_WIDTH 400U
+#define KEEP_TRACK_HEIGHT 60U
+#define KEEP_TRACK_LABEL_TOP 7U
+#define KEEP_TRACK_ORIGIN 20U
+#define KEEP_TRACK_CLEAR 40U
+#define PARAMETER_ROWS_0 load, r2, ip, r2
+#define PARAMETER_ROWS_1 address, r3, r3, r2
+#define PARAMETER_ROWS_2 load, r7, ip, r3
+#define PARAMETER_ROWS_3 load, r3, r3, r2
 #define DETAIL_EV_SUBPAGE 0x8c
 /* The native settings page of a GRKit root row, as on GR III: the MENU
    submenu Instant Review (0x20000d4, entry 11 of FW_SUBMENU_KINDS), its three

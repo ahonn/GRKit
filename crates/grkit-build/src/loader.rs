@@ -81,6 +81,8 @@ pub fn header(plan: &PatchPlan, body: &FirmwareImage, version: &str) -> Result<S
         addresses.extend([
             ("STOCK_RECORD", record_address),
             ("SETTINGS_DOMAIN", native.settings_domain),
+            // Keep Color (runtime/keep_color.h) reads the Standard base gamma.
+            ("BASE_GAMMA", native.base_gamma),
         ]);
         constants.extend([
             ("TABLE_BYTES", native.table_bytes),
@@ -134,6 +136,16 @@ pub fn header(plan: &PatchPlan, body: &FirmwareImage, version: &str) -> Result<S
         grkit_core::packaging::VERSION_MARKER,
         version
     )?;
+    if image_control.is_some() {
+        // The native header of the build, which the installer includes as the
+        // core does: Keep Color takes its looks from NATIVE_TYPE_CODES
+        // (runtime/keep_color.h).
+        writeln!(
+            result,
+            "#define NATIVE_HEADER \"targets/{}-native.h\"",
+            target.name
+        )?;
+    }
     if target.icon_descriptor_bytes()? == 12 {
         // GR IV icon descriptors: width and a valid flag, height, pixel offset.
         result.push_str("#define GRKIT_ICON_DESCRIPTOR_12 1\n");

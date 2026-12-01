@@ -290,6 +290,59 @@ const SITES: &[Site] = &[
     ("grain_gate", 0x5373a990, "c5feffeb"),
     // The grain tables: `mov r0, #0x200` after the luma amplitude load.
     ("grain_amplitude", 0x538c6980, "020ca0e3"),
+    // Keep Color on the parameter page of the development: the reads of its row
+    // table 0x53dc5ee4 (in 0x531a7228, 0x531a9714, 0x531a9b1c, 0x531aa6ac,
+    // 0x531aa7f4, 0x531aa8ec, two in 0x531aab20, 0x531aaee8, 0x531ab068,
+    // 0x531ab428, 0x531ab8dc, two in 0x531ab9a0, and 0x531abae0), the entries of
+    // the model getter and setter of the filter and of the map of a filter value
+    // to a level (0x531a6c84), the load of the value of a level before the call
+    // of the setter, the calls of the filter row setup 0x531a8854 to the native
+    // default and to FW_SLIDER_INIT, and the call of the filter row text
+    // 0x531aaa9c to the native text of a value.
+    ("menu_develop_rows_0", 0x531a726c, "823193e7"),
+    ("menu_develop_rows_1", 0x531a9748, "823193e7"),
+    ("menu_develop_rows_2", 0x531a9b64, "812192e7"),
+    ("menu_develop_rows_3", 0x531aa6e4, "823183e0"),
+    ("menu_develop_rows_4", 0x531aa82c, "823183e0"),
+    ("menu_develop_rows_5", 0x531aa924, "823193e7"),
+    ("menu_develop_rows_6", 0x531aab4c, "821183e0"),
+    ("menu_develop_rows_7", 0x531aab50, "825193e7"),
+    ("menu_develop_rows_8", 0x531aaf34, "823193e7"),
+    ("menu_develop_rows_9", 0x531ab09c, "823193e7"),
+    ("menu_develop_rows_10", 0x531ab47c, "823193e7"),
+    ("menu_develop_rows_11", 0x531ab930, "823183e0"),
+    ("menu_develop_rows_12", 0x531aba24, "823193e7"),
+    ("menu_develop_rows_13", 0x531aba9c, "823193e7"),
+    ("menu_develop_rows_14", 0x531abb34, "823193e7"),
+    ("menu_develop_get_10", 0x5337b44c, "9c10d0e5"),
+    ("menu_develop_set_10", 0x53381e0c, "04e02de5"),
+    ("menu_develop_keep_level", 0x531a6c84, "0dc0a0e1"),
+    ("menu_develop_keep_value", 0x531ab644, "0510d0e7"),
+    ("menu_develop_mark_10", 0x531a8898, "034e07eb"),
+    ("menu_develop_filter_init", 0x531a88f8, "b2da0feb"),
+    ("menu_develop_filter_text", 0x531aaae8, "a8ffffeb"),
+    // The Filter Effect row of ImageControlDetailController: the model
+    // setter of the filter (0x533c79c4), the BL of the current slider value
+    // to the model getter (0x533c7c44), the slider setup (0x531c9d0c): its
+    // call to the native default (0x533d9110) and to FW_SLIDER_INIT, and the
+    // branch of the row text (0x533ab280) to the native text of a value
+    // (0x533ab1d0).
+    ("menu_parameter_set_10", 0x533c79c4, "0dc0a0e1"),
+    ("menu_parameter_row_10", 0x531cc81c, "08ed07eb"),
+    ("menu_parameter_mark_10", 0x531c9d40, "f23c08eb"),
+    ("menu_parameter_filter_init", 0x531c9d8c, "8d550feb"),
+    ("menu_parameter_filter_text", 0x533ab2b4, "c5ffffea"),
+    // The reads of the row table of the page (0x53dc61a4): the flags of a
+    // row (0x531cbbdc), the count of the rows (0x531cbc84), the rows at the
+    // page start (0x531cc160), and the kind of a row (0x531cc3d4).
+    ("menu_parameter_rows_0", 0x531cbbfc, "82219ce7"),
+    ("menu_parameter_rows_1", 0x531cbca8, "823183e0"),
+    ("menu_parameter_rows_2", 0x531cc190, "83719ce7"),
+    ("menu_parameter_rows_3", 0x531cc404, "823193e7"),
+    // The map of a value to a level after the read of the current value, and
+    // the load of the value of a level before the call of the model setter.
+    ("menu_parameter_keep_level", 0x531cc820, "e2eeffeb"),
+    ("menu_parameter_keep_value", 0x531cd1cc, "0610d3e7"),
     // AeModel's apply of a dial position (0x5325a228): the BL to
     // UserModeModel::SetUserMode (0x533f7a68).
     ("menu_dial", 0x5325a28c, "f57506eb"),

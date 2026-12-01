@@ -103,9 +103,16 @@ impl Recipe {
         match &self.look {
             Look::Kept => w[0] |= LOOK_KEPT,
             Look::Off => w[0] |= LOOK_OFF,
-            Look::Effect { code, adjustments } => {
+            Look::Effect {
+                code,
+                adjustments,
+                keep_color,
+            } => {
                 w[0] |= LOOK_EFFECT | u32::from(*code) << CODE_SHIFT;
                 w[FN_WORD] = digits(adjustments, u32::from);
+                // An effect holds no native type: the kept color takes the
+                // bits of the native filter.
+                w[NATIVE_WORD] = u32::from(*keep_color) << FILTER_SHIFT;
             }
             Look::Native(look) => {
                 w[0] |= LOOK_OFF;
@@ -157,6 +164,7 @@ impl Recipe {
             LOOK_EFFECT => Look::Effect {
                 code: (w[0] >> CODE_SHIFT & CODE_MASK) as u16,
                 adjustments: undigits(w[FN_WORD], |digit| digit as u8),
+                keep_color: (w[NATIVE_WORD] >> FILTER_SHIFT & FILTER_MASK) as u8,
             },
             LOOK_OFF if image_type != 0 => Look::Native(NativeLook {
                 image_type: image_type as usize - 1,

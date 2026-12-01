@@ -39,7 +39,7 @@ static u32 persist_fn_value(volatile u32 *h,u32 record,u32 i) {
     return dial_word(h,DIAL_ACTIVE)[0] ? dial_word(h,DIAL_BASE_FN+4U*i)[0] : persist_live_fn(record);
 }
 static u32 persist_toning_value(volatile u32 *h,u32 record,u32 i) {
-    return dial_word(h,DIAL_ACTIVE)[0] ? ((volatile u8 *)dial_word(h,DIAL_BASE_TONING))[i] : BYTE(record,GRKIT_RECORD_TONING);
+    return dial_word(h,DIAL_ACTIVE)[0] ? ((volatile u8 *)dial_word(h,DIAL_BASE_TONING))[i] : record_toning(h,record);
 }
 static u32 persist_module_value(volatile u32 *h,volatile u32 *t,u32 i) {
     return dial_word(h,DIAL_ACTIVE)[0] && dial_set_holds(h,t,i) ? dial_word(h,DIAL_BASE_SETTINGS+4U*i)[0] : t[SETTINGS_ENTRY(i)+1];

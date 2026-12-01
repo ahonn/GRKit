@@ -99,7 +99,7 @@ pub const STAGE: [[f64; 3]; 3] = [
     [128.0, -107.0, -21.0],
 ];
 /// The hardware quadrant of each quarter of the joined coordinate.
-const QUADRANT_AT: [usize; 4] = [0, 3, 2, 1];
+pub(crate) const QUADRANT_AT: [usize; 4] = [0, 3, 2, 1];
 /// Four descending bounds per hardware quadrant (12-bit), for 11 equal sectors.
 pub const BOUNDS: [u16; 16] = [
     1490, 745, 0, 0, 1304, 559, 0, 0, 1862, 1118, 373, 0, 1676, 931, 187, 0,
@@ -159,14 +159,19 @@ pub fn direction(coordinate: f64) -> (f64, f64) {
 
 /// The bank (0..=11) that the hardware picks at a joined coordinate.
 pub fn bank_at(coordinate: f64) -> usize {
+    bank_in(&BOUNDS, &SELECTORS, coordinate)
+}
+
+/// The bank that the hardware picks at a joined coordinate with `bounds` and `selectors`.
+pub fn bank_in(bounds: &[u16; 16], selectors: &[u8; 20], coordinate: f64) -> usize {
     let quarter = ((coordinate / 2048.0) as usize).min(3);
     let q = QUADRANT_AT[quarter];
     let x = (coordinate - 2048.0 * quarter as f64).floor();
-    let n = BOUNDS[q * 4..q * 4 + 4]
+    let n = bounds[q * 4..q * 4 + 4]
         .iter()
         .position(|b| x >= f64::from(*b))
         .unwrap_or(4);
-    SELECTORS[5 * q + n] as usize
+    selectors[5 * q + n] as usize
 }
 
 /// The sector (0..SECTORS) whose matrix the stage applies to a linear color, or `None` for

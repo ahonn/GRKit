@@ -297,6 +297,10 @@
    record. */
 #define FW_IMAGE_CONTROL_SET FIRMWARE(0x532bb27c)
 #define FW_MODEL_RECORD FIRMWARE(0x553a22f8)
+/* The text ID of the name of the Filter Effect row, which the subtitle of
+   the parameter page shows for Keep Color (runtime/menu.c): entry 13 of the
+   row names of the page, 4 bytes apart. */
+#define PARAMETER_KEEP_TITLE_TEXT 0x15d
 #define FW_ICON_TABLE FIRMWARE(0x55014280)
 /* The native icons of the settings of a recipe, as the camera's own menus
    show them (runtime/recipe_details.h), by ID in FW_ICON_TABLE, 0 for
@@ -323,6 +327,9 @@
    range, and one flag) and its apply to a SliderView, and the icons that the
    native sliders use. */
 #define FW_SLIDER_INIT FIRMWARE(0x5359a8d8)
+/* The update of the development model after the store of a filter value,
+   which the model setter of the filter ends with. */
+#define FW_DEVELOP_FILTER_UPDATE FIRMWARE(0x5338034c)
 #define FW_SLIDER_RANGE FIRMWARE(0x5359a934)
 #define FW_SLIDER_FLAG FIRMWARE(0x5359a954)
 #define FW_SLIDER_APPLY FIRMWARE(0x5359aa6c)

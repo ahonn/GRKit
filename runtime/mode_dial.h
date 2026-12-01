@@ -257,8 +257,7 @@ static void dial_restore(volatile u32 *h) {
         u32 record=recipe_record(h,i), stored=((volatile u8 *)dial_word(h,DIAL_BASE_TONING))[i];
         if(recipe_fn_write(record,dial_word(h,DIAL_BASE_FN+4U*i)[0])) changed=1;
         if(BYTE(record,GRKIT_RECORD_TONING)!=stored) {
-            if(toning_record(record)) toning_apply(h,record,stored);
-            else BYTE(record,GRKIT_RECORD_TONING)=(u8)stored;
+            record_toning_set(h,record,stored);
             changed=1;
         }
     }
@@ -333,8 +332,7 @@ static void dial_set_apply(volatile u32 *h,u32 u) {
         changed=recipe_fn_write(record,s[GRKIT_DIAL_SET_FN]);
         value=s[GRKIT_DIAL_SET_TONING]&0xffU;
         if(BYTE(record,GRKIT_RECORD_TONING)!=value) {
-            if(toning_record(record)) toning_apply(h,record,value);
-            else BYTE(record,GRKIT_RECORD_TONING)=(u8)value;
+            record_toning_set(h,record,value);
             changed=1;
         }
         if(changed) {

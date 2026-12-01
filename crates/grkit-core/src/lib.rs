@@ -1,5 +1,8 @@
 //! Portable effect formats and SD package rules. All platform I/O lives outside this crate.
 
+// The header fields of `abi` (packed_fields!) expand one level per field.
+#![recursion_limit = "256"]
+
 pub mod abi;
 pub mod artwork;
 pub mod aspect;
@@ -22,6 +25,7 @@ pub mod guide;
 pub mod hue;
 pub mod imports;
 pub mod jpeg;
+pub mod keep_color;
 pub mod language;
 pub mod lut_image;
 pub mod menu_text;

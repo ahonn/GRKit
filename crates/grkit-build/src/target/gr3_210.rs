@@ -331,6 +331,57 @@ const SITES: &[Site] = &[
     ("menu_develop_toning_init", 0x5318f1d8, "ed3f08eb"),
     ("menu_develop_toning_set", 0x53287980, "04e02de5"),
     ("menu_develop_toning_text", 0x53190c8c, "046f04eb"),
+    // Keep Color on the parameter page of the development: the reads of its
+    // row table 0x53b3476c (in 0x53190264, 0x5319062c, 0x53191054,
+    // 0x53191160, 0x53191258, two in 0x53191474, 0x53191814, 0x53191994,
+    // 0x53191d14, 0x53192160, and two in 0x53192204), the entries of the model getter and
+    // setter of the filter and of the map of a filter value to a level
+    // (0x5318dc5c), the load of the value of a level before the call of the
+    // setter, the calls of the filter row setup 0x5318f518 to the native
+    // default and to FW_SLIDER_INIT, and the call of the filter row text
+    // 0x531913f0 to the native text of a value.
+    ("menu_develop_rows_0", 0x53190298, "823193e7"),
+    ("menu_develop_rows_1", 0x53190670, "833192e7"),
+    ("menu_develop_rows_2", 0x5319108c, "823183e0"),
+    ("menu_develop_rows_3", 0x53191198, "823183e0"),
+    ("menu_develop_rows_4", 0x53191290, "823193e7"),
+    ("menu_develop_rows_5", 0x531914a0, "821183e0"),
+    ("menu_develop_rows_6", 0x531914a4, "825193e7"),
+    ("menu_develop_rows_7", 0x53191860, "823193e7"),
+    ("menu_develop_rows_8", 0x531919c8, "823193e7"),
+    ("menu_develop_rows_9", 0x53191d68, "823193e7"),
+    ("menu_develop_rows_10", 0x531921dc, "823183e0"),
+    ("menu_develop_rows_11", 0x53192288, "823193e7"),
+    ("menu_develop_rows_12", 0x53192300, "823193e7"),
+    ("menu_develop_get_10", 0x53284168, "8210d0e5"),
+    ("menu_develop_set_10", 0x532880d0, "04e02de5"),
+    ("menu_develop_keep_level", 0x5318dc5c, "0dc0a0e1"),
+    ("menu_develop_keep_value", 0x53191f10, "0510d0e7"),
+    ("menu_develop_mark_10", 0x5318f55c, "86d503eb"),
+    ("menu_develop_filter_init", 0x5318f5bc, "f43e08eb"),
+    ("menu_develop_filter_text", 0x5319143c, "a8ffffeb"),
+    // The Filter Effect row of ImageControlDetailController: the model
+    // setter of the filter (0x532c0b3c), the BL of the current slider value
+    // to the model getter (0x532c1ac0), the slider setup (0x531adeec): its
+    // call to the native default (0x532c7520) and to FW_SLIDER_INIT, and the
+    // branch of the row text (0x532acb50) to the native text of a value
+    // (0x532acaa0).
+    ("menu_parameter_set_10", 0x532c0b3c, "0dc0a0e1"),
+    ("menu_parameter_row_10", 0x531b0534, "614504eb"),
+    ("menu_parameter_mark_10", 0x531adf20, "7e6504eb"),
+    ("menu_parameter_filter_init", 0x531adf6c, "88c407eb"),
+    ("menu_parameter_filter_text", 0x532acb84, "c5ffffea"),
+    // The reads of the row table of the page (0x53b3488c): the flags of a
+    // row (0x531afa10), the count of the rows (0x531afab8), the rows at the
+    // page start (0x531aff84), and the kind of a row (0x531b01d0).
+    ("menu_parameter_rows_0", 0x531afa30, "82219ce7"),
+    ("menu_parameter_rows_1", 0x531afadc, "823183e0"),
+    ("menu_parameter_rows_2", 0x531affb4, "83719ce7"),
+    ("menu_parameter_rows_3", 0x531b0200, "823193e7"),
+    // The map of a value to a level after the read of the current value, and
+    // the load of the value of a level before the call of the model setter.
+    ("menu_parameter_keep_level", 0x531b0538, "9af0ffeb"),
+    ("menu_parameter_keep_value", 0x531b0d60, "0610d3e7"),
     // The entry of the apply of a dial position, which each App event of the
     // dial reaches.
     ("menu_dial", 0x532241a8, "0dc0a0e1"),

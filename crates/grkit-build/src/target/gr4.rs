@@ -45,6 +45,8 @@ const GROUPS: &[&[HookSpec]] = &[
     common::DEVELOP_ASPECT,
     common::DEVELOP_TOP_KINDS,
     GRAIN,
+    DEVELOP_KEEP,
+    common::FILTER,
     DIAL,
     CANVAS,
     common::BATTERY,
@@ -149,4 +151,36 @@ const CANVAS: &[HookSpec] = &[
     bl("canvas_review", Framing, PictureCanvas),
     bl("canvas_filter_0", Framing, PictureCanvas),
     bl("canvas_filter_1", Framing, PictureCanvas),
+];
+
+/// Keep Color on the parameter page of a RAW development, as on GR III
+/// (`gr3::DEVELOP_KEEP`): the fifteen reads of the row table of the page, the
+/// entries of the model getter and setter of the filter and of the map of a
+/// filter value to a level, the load of the value of a level before the call
+/// of the setter, the calls of the filter row setup to the native default and
+/// to `FW_SLIDER_INIT`, and the call of the filter row text to the native text
+/// of a value.
+const DEVELOP_KEEP: &[HookSpec] = &[
+    bl("menu_develop_rows_0", Menu, Tuning),
+    bl("menu_develop_rows_1", Menu, Tuning),
+    bl("menu_develop_rows_2", Menu, Tuning),
+    bl("menu_develop_rows_3", Menu, Tuning),
+    bl("menu_develop_rows_4", Menu, Tuning),
+    bl("menu_develop_rows_5", Menu, Tuning),
+    bl("menu_develop_rows_6", Menu, Tuning),
+    bl("menu_develop_rows_7", Menu, Tuning),
+    bl("menu_develop_rows_8", Menu, Tuning),
+    bl("menu_develop_rows_9", Menu, Tuning),
+    bl("menu_develop_rows_10", Menu, Tuning),
+    bl("menu_develop_rows_11", Menu, Tuning),
+    bl("menu_develop_rows_12", Menu, Tuning),
+    bl("menu_develop_rows_13", Menu, Tuning),
+    bl("menu_develop_rows_14", Menu, Tuning),
+    b("menu_develop_get_10", Menu, Tuning),
+    b("menu_develop_set_10", Menu, Tuning),
+    b("menu_develop_keep_level", Menu, Tuning),
+    bl("menu_develop_keep_value", Menu, Tuning),
+    bl("menu_develop_mark_10", Menu, Tuning),
+    bl("menu_develop_filter_init", Menu, Tuning),
+    bl("menu_develop_filter_text", Menu, Tuning),
 ];

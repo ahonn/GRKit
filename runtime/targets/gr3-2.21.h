@@ -147,6 +147,9 @@
 #define FW_DEVELOP_MODEL FIRMWARE(0x550669b0)
 /* The update of the development model after a store of Toning. */
 #define FW_DEVELOP_TONING_UPDATE FIRMWARE(0x5328a05c)
+/* The update of the development model after the store of a filter value,
+   which the model setter of the filter ends with. */
+#define FW_DEVELOP_FILTER_UPDATE FIRMWARE(0x5328a7c0)
 /* RAW development, the Image Control list (runtime/menu.c): the label and
    the icon of an Image Control (model, category, value). */
 #define FW_DEVELOP_TONE_TEXT FIRMWARE(0x5328b97c)
