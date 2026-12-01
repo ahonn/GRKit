@@ -1187,6 +1187,7 @@ fn library_recipes() -> Vec<grkit_core::recipes::Recipe> {
                 halation_color: Some(2),
             }),
             grain_style: None,
+            grain_tone: None,
             border: Some(Border {
                 style: 3,
                 color: Some(1),
@@ -1225,6 +1226,7 @@ fn library_recipes() -> Vec<grkit_core::recipes::Recipe> {
             grain: None,
             glow: None,
             grain_style: None,
+            grain_tone: None,
             border: None,
             white_balance: None,
             corrections: [None; 4],
@@ -1245,6 +1247,7 @@ fn library_recipes() -> Vec<grkit_core::recipes::Recipe> {
                 halation_color: None,
             }),
             grain_style: None,
+            grain_tone: None,
             border: None,
             white_balance: None,
             corrections: [None; 4],

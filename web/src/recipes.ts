@@ -36,7 +36,7 @@ export interface Grain {
 }
 
 /** Glow: Bloom and Halation 0 Off to 3 Strong, and the Halation color 0 Red, 1 Orange, 2 Gold,
- * 3 White, or null to keep the camera's. GR IV Monochrome has no color. */
+ * 3 White, 4 Scarlet, or null to keep the camera's. GR IV Monochrome has no color. */
 export interface Glow {
   bloom: number;
   halation: number;
@@ -78,6 +78,8 @@ export interface Recipe {
   grain: Grain | null;
   /** The style of Grain: 0 System, 1 Film-like, or null in a recipe without the Grain module. */
   grainStyle?: number | null;
+  /** The tone of the Film-like grain: 0 Print, 1 Slide, or null to keep the camera's. */
+  grainTone?: number | null;
   glow: Glow | null;
   border: Border | null;
   whiteBalance: WhiteBalance | null;

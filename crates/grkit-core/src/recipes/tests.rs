@@ -26,6 +26,7 @@ pub(crate) fn sample() -> Vec<Recipe> {
                 halation_color: Some(2),
             }),
             grain_style: Some(1),
+            grain_tone: Some(1),
             border: Some(Border {
                 style: 2,
                 color: Some(1),
@@ -64,6 +65,7 @@ pub(crate) fn sample() -> Vec<Recipe> {
             grain: None,
             glow: None,
             grain_style: None,
+            grain_tone: None,
             border: Some(Border {
                 style: 0,
                 color: None,
@@ -101,6 +103,7 @@ pub(crate) fn sample() -> Vec<Recipe> {
                 halation_color: None,
             }),
             grain_style: None,
+            grain_tone: None,
             border: None,
             white_balance: None,
             corrections: [Some(0), Some(4), Some(0), Some(5)],
@@ -156,10 +159,11 @@ fn the_words_follow_the_camera_layout() {
     // Without a color, the camera keeps its own.
     assert_eq!(sample()[2].words().unwrap()[MODULE_WORD], 0b101_001);
     // The border follows in the next word: Wide, then black, then the Grain
-    // style Film-like.
+    // style Film-like, and after the bits of Extra Weak the Grain tone Slide.
     assert_eq!(SETTING_PLACES[3], (SETTINGS_WORD, 0));
     assert_eq!(SETTING_PLACES[5], (SETTINGS_WORD, 6));
-    assert_eq!(effect[SETTINGS_WORD], 0b1111_0101);
+    assert_eq!(SETTING_PLACES[8], (SETTINGS_WORD, 10));
+    assert_eq!(effect[SETTINGS_WORD], 0b1100_1111_0101);
     // Border Off holds no color.
     assert_eq!(words[SETTINGS_WORD], 0b0001);
     assert_eq!(sample()[2].words().unwrap()[SETTINGS_WORD], 0);
@@ -321,7 +325,7 @@ fn extra_weak_is_weak_with_a_later_bit() {
     assert_eq!(words[MODULE_WORD] & 0x1ff, 0b101_011_011);
     assert_eq!(SETTING_PLACES[6], (SETTINGS_WORD, 8));
     assert_eq!(SETTING_PLACES[7], (SETTINGS_WORD, 9));
-    assert_eq!(words[SETTINGS_WORD] >> 8, 0b11);
+    assert_eq!(words[SETTINGS_WORD] >> 8 & 0b11, 0b11);
     let read = Recipe::from_words(recipe.name.clone(), recipe.family, words).unwrap();
     assert_eq!(read.glow, recipe.glow);
     // Without the later bit, an earlier build reads Weak.
@@ -617,4 +621,33 @@ fn a_write_drops_the_keys_of_the_mode_dial() {
 fn a_package_library_holds_no_ids() {
     let decoded = decode(&encode(&named(&[("A", 11), ("B", 22)])).unwrap()).unwrap();
     assert_eq!(decoded, named(&[("A", 0), ("B", 0)]));
+}
+
+/// Scarlet, value 4 of the Halation color, is Orange in its bits, which an
+/// earlier build applies, and a later setting holds it. A color that fits
+/// holds no later setting, so the words of such a recipe stay as before.
+#[test]
+fn scarlet_is_orange_with_a_later_setting() {
+    let mut recipe = sample()[0].clone();
+    assert_eq!(sample()[0].words().unwrap()[SETTINGS_WORD] >> 12, 0);
+    recipe.glow.as_mut().unwrap().halation_color = Some(4);
+    recipe.check().unwrap();
+    let words = recipe.words().unwrap();
+    // Bloom 1, Halation 3, and the color 1, Orange.
+    assert_eq!(words[MODULE_WORD] & 0x1ff, 0b011_111_011);
+    assert_eq!(SETTING_PLACES[9], (SETTINGS_WORD, 12));
+    assert_eq!(words[SETTINGS_WORD] >> 12, 0b01);
+    let read = Recipe::from_words(recipe.name.clone(), recipe.family, words).unwrap();
+    assert_eq!(read.glow, recipe.glow);
+    // Without the later setting, an earlier build reads Orange.
+    let mut earlier = words;
+    earlier[SETTINGS_WORD] &= !(0b11 << 12);
+    let orange = Recipe::from_words(recipe.name.clone(), recipe.family, earlier).unwrap();
+    assert_eq!(orange.glow.unwrap().halation_color, Some(1));
+    // The later setting holds only with Orange.
+    let mut red = words;
+    red[MODULE_WORD] &= !(0b110 << 6);
+    assert!(Recipe::from_words(recipe.name.clone(), recipe.family, red).is_err());
+    recipe.glow.as_mut().unwrap().halation_color = Some(5);
+    assert!(recipe.check().is_err(), "Scarlet is the last color");
 }

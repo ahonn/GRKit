@@ -125,6 +125,15 @@ layout! {
 /// bits there. Bit 0 holds the setting, and the bits of its value follow.
 /// The settings fill MODULE_WORD below the exposure settings, then
 /// SETTINGS_WORD, in order, so a new setting moves no other.
+///
+/// Released builds read these places from recipes that they share, so a
+/// change keeps them:
+/// - A new setting goes at the end of `SETTINGS`.
+/// - The `bits` of a released setting stay as they are.
+/// - A value added to a setting with no spare value goes in a later
+///   setting (`More`), whose bits hold a near value for an earlier build.
+/// - A setting that can get more values takes a spare bit now, as the
+///   `More` of the Halation color does.
 pub const SETTING_PLACES: [(usize, u32); SETTINGS.len()] = {
     let mut places = [(0, 0); SETTINGS.len()];
     let (mut word, mut shift, mut i) = (MODULE_WORD, 0, 0);

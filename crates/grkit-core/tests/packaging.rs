@@ -1620,6 +1620,7 @@ fn a_package_holds_the_recipe_library_of_its_camera() {
         grain: None,
         glow: None,
         grain_style: None,
+        grain_tone: None,
         border: None,
         white_balance: None,
         corrections: [None; 4],

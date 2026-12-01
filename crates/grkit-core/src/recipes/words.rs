@@ -204,6 +204,7 @@ impl Recipe {
             }),
             glow: None,
             grain_style: None,
+            grain_tone: None,
             border: None,
             exposure: Exposure::of_bits(w[MODULE_WORD])?,
             enabled: w[MODULE_WORD] & OFF == 0,
