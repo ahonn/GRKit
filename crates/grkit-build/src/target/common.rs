@@ -40,6 +40,31 @@ pub const IMAGE_CONTROL_PAGES: &[HookSpec] = &[
     b("menu_native_page_exit", Menu, Tuning),
 ];
 
+/// Keep Color of a monochrome effect on the parameter page
+/// (`runtime/keep_color.h`), on the Filter Effect row of Monotone: the model
+/// setter of the filter, the BL of the slider to the model getter of its
+/// current value, the call of the slider setup to the native default of the
+/// type and to `FW_SLIDER_INIT`, and the end of the row text, which asks for
+/// the native text of a value. Then the four reads of the row table of the
+/// page, which take the Monotone rows for a monochrome effect
+/// (`runtime/menu.S`: `PARAMETER_ROWS`). Last, the BL after the read of the
+/// current value to the native map of a value to one of five levels, and the
+/// load of the value of a level before the call of the model setter: Keep
+/// Color has seven levels, each its own value.
+pub const FILTER: &[HookSpec] = &[
+    b("menu_parameter_set_10", Menu, Tuning),
+    bl("menu_parameter_row_10", Menu, Tuning),
+    bl("menu_parameter_mark_10", Menu, Tuning),
+    bl("menu_parameter_filter_init", Menu, Tuning),
+    b("menu_parameter_filter_text", Menu, Tuning),
+    bl("menu_parameter_rows_0", Menu, Tuning),
+    bl("menu_parameter_rows_1", Menu, Tuning),
+    bl("menu_parameter_rows_2", Menu, Tuning),
+    bl("menu_parameter_rows_3", Menu, Tuning),
+    bl("menu_parameter_keep_level", Menu, Tuning),
+    bl("menu_parameter_keep_value", Menu, Tuning),
+];
+
 /// The `menu_settings_{count,draw,apply,current}_<page>` hooks of each
 /// settings value page, page by page.
 macro_rules! settings_values {

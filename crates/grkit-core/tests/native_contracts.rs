@@ -1168,6 +1168,7 @@ fn library_recipes() -> Vec<grkit_core::recipes::Recipe> {
             look: Look::Effect {
                 code: 0x1234,
                 adjustments: [4, 5, 3, 4, 4, 4, 4, 8, 0],
+                keep_color: 0,
             },
             grain: Some(Grain { level: 2, size: 1 }),
             glow: Some(Glow {

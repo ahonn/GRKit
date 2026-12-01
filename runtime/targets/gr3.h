@@ -76,6 +76,37 @@
    black edges in columns TONING_TRACK_MARK_LEFT to TONING_TRACK_MARK_RIGHT.
    GR IV draws the track of a Cinema look the same way, with a gradient
    between two colors. */
+/* Keep Color of a monochrome effect (runtime/keep_color.h), on the Filter
+   Effect row of Monotone, row kind 12. The page of a monochrome effect shows
+   the rows of Monotone without its Toning (7) and its grain (15), as
+   (flags, row kind) pairs of the row table of the page. The slider has a
+   level for Off and each color, 60 pixels apart, which spans the track as
+   the five native levels 90 pixels apart do. */
+#define PARAMETER_KEEP_KIND 12
+#define PARAMETER_KEEP_ROWS {2,2,2,3,2,4,2,5,2,6,2,12,2,13,0,14}
+#define PARAMETER_KEEP_STEP 60U
+/* The text ID of the name of the Filter Effect row, which the subtitle of
+   the page shows (2.21: the string view at +0x160 of the page). */
+#define PARAMETER_KEEP_TITLE_TEXT 0x127
+/* The track of that slider, which its setup gives, has
+   KEEP_TRACK_WIDTH x KEEP_TRACK_HEIGHT pixels: its labels OFF and 1 to 4
+   have the rows KEEP_TRACK_LABEL_TOP to KEEP_TRACK_LABEL_TOP + 9 with a
+   black edge around them, centered on the levels from column
+   KEEP_TRACK_ORIGIN, and OFF ends before column KEEP_TRACK_CLEAR. */
+#define KEEP_TRACK_WIDTH 400U
+#define KEEP_TRACK_HEIGHT 60U
+#define KEEP_TRACK_LABEL_TOP 7U
+#define KEEP_TRACK_ORIGIN 20U
+#define KEEP_TRACK_CLEAR 40U
+/* The four reads of the row table of the parameter page, each `load` (the
+   entry word) or `address` (the entry address), with its destination, its
+   table base, and its entry index (runtime/menu.S: PARAMETER_ROWS): the
+   flags of a row, the count of the rows, the rows at the page start, and
+   the kind of a row. */
+#define PARAMETER_ROWS_0 load, r2, ip, r2
+#define PARAMETER_ROWS_1 address, r3, r3, r2
+#define PARAMETER_ROWS_2 load, r7, ip, r3
+#define PARAMETER_ROWS_3 load, r3, r3, r2
 #define PARAMETER_TONING_LEVELS 3U
 #define PARAMETER_TONING_STEP 180U
 #define TONING_TRACK_ICON 0x232U

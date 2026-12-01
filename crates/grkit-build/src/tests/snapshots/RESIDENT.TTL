@@ -7,7 +7,7 @@ if result = 0 stateok = 0
 hasserve = 0
 servepolls = 0
 respon = 0
-cword = registry[1634]
+cword = registry[1635]
 if cword < 1 goto resident_serve
 if cword > modulewords - 1072 goto resident_serve
 filesearch 'C:\SCRIPT\GRKIT\SERVE.BIN'
@@ -22,7 +22,7 @@ if result <> 0 goto resident_updated
 filedelete 'C:\SCRIPT\GRKIT\COMMIT.VER'
 :resident_updated
 legacy = 0
-export = registry[1633]
+export = registry[1634]
 if modulewords <> 0 goto resident_export
 if export <> 0 goto resident_export
 legacy = 1
@@ -260,7 +260,7 @@ filecreate sfh 'C:\GRKIT\USERMODE.TMP'
 if sfh < 0 goto save_usermode_end
 rindex = 0
 :set_word
-if rindex >= 619 goto set_word_end
+if rindex >= 620 goto set_word_end
 rvalue = registry[1014 + rindex]
 if rvalue <= 0 goto set_word_next
 if rvalue > 999999999 goto set_word_next
@@ -307,7 +307,7 @@ return
 captured = 0
 if legacy <> 0 goto legacy_capture
 if modulewords < 487 return
-pbase = registry[1633]
+pbase = registry[1634]
 if pbase < 2 return
 pmax = modulewords - 487
 if pbase > pmax return
@@ -362,7 +362,7 @@ rest = offset % 4352
 if rest <> 0 goto legacy_values
 index = offset / 4352
 if index >= pcount goto legacy_values
-value0 = registry[1649 + index * 1088 + 446] and 65535
+value0 = registry[1665 + index * 1088 + 446] and 65535
 :legacy_values
 value1 = registry[53]
 value2 = registry[12]
@@ -376,10 +376,10 @@ value9 = registry[274]
 value10 = registry[275]
 return
 :legacy_parameters
-pcode = registry[1649 + pindex * 1088 + 446] and 32767
-pw0 = registry[1649 + pindex * 1088 + 459]
-pw1 = registry[1649 + pindex * 1088 + 460]
-pw2 = registry[1649 + pindex * 1088 + 461]
+pcode = registry[1665 + pindex * 1088 + 446] and 32767
+pw0 = registry[1665 + pindex * 1088 + 459]
+pw1 = registry[1665 + pindex * 1088 + 460]
+pw2 = registry[1665 + pindex * 1088 + 461]
 pvalue = 0
 pdigit = (pw2 >> 0) and 255
 if pdigit > 8 pdigit = 0
@@ -408,10 +408,10 @@ pvalue = pvalue * 9 + pdigit
 pdigit = (pw0 >> 0) and 255
 if pdigit > 8 pdigit = 0
 pvalue = pvalue * 9 + pdigit
-ptone = (registry[1649 + pindex * 1088 + 463] >> 16) and 255
+ptone = (registry[1665 + pindex * 1088 + 463] >> 16) and 255
 return
 :serve
-wlan = registry[1647]
+wlan = registry[1663]
 running = modulecode[cword + 25]
 if running <> 0 running = 1
 if running = wlan goto serve_settled
@@ -429,10 +429,10 @@ return
 servepolls = 0
 return
 :update_poll
-updstate = registry[1644]
+updstate = registry[1660]
 if updstate = 2 goto update_confirmed
 if updlooked = 0 goto update_count
-updwlan = registry[1647] + updstate
+updwlan = registry[1663] + updstate
 if updwlan = 0 return
 :update_count
 updatepolls = updatepolls + 1
@@ -446,13 +446,13 @@ if updstate <> 3 return
 filesearch 'C:\SCRIPT\GRKIT\COMMIT.TTL'
 if result <> 0 return
 :update_none
-registry[1644] = 0
+registry[1660] = 0
 return
 :update_waits
 if updstate = 1 return
 call update_version
-registry[1644] = 1
-registry[1646] = 1
+registry[1660] = 1
+registry[1662] = 1
 registry[49] = 1
 return
 :update_confirmed
@@ -462,7 +462,7 @@ filerename 'C:\SCRIPT\GRKIT\COMMIT.REQ' 'C:\SCRIPT\GRKIT\COMMIT.TTL'
 :update_renamed
 filesearch 'C:\SCRIPT\GRKIT\COMMIT.TTL'
 if result = 0 goto update_none
-registry[1644] = 3
+registry[1660] = 3
 return
 :update_version
 updversion = 0
@@ -484,7 +484,7 @@ next
 :update_version_close
 fileclose updfh
 :update_version_end
-registry[1645] = updversion
+registry[1661] = updversion
 return
 :profile_watch
 ppolls = 0

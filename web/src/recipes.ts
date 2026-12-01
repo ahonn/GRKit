@@ -24,7 +24,8 @@ export interface NativeLook {
 export type Look =
   | { kind: 'kept' }
   | { kind: 'off' }
-  | { kind: 'effect'; code: number; adjustments: number[] }
+  /** `keepColor` is the kept color of a monochrome effect: 0 Off, 1 Red, 2 Yellow, 3 Green, 4 Blue. */
+  | { kind: 'effect'; code: number; adjustments: number[]; keepColor?: number }
   | ({ kind: 'native' } & NativeLook);
 
 export interface Grain {

@@ -331,15 +331,17 @@ static void read_manage_copy(void)
     static const char *const keys[GRKIT_MANAGE_COPY_WORDS] = {MANAGE_SWITCH_KEY, MANAGE_START_KEY, MANAGE_UNIT_KEY,
                                                                MANAGE_RAW_KEY, MANAGE_BATTERY_KEY,
                                                                MANAGE_GOODBYE_KEY, MANAGE_GOODBYE_TEXT_KEY,
-                                                               MANAGE_PLAYBACK_INFO_KEY, MANAGE_BATTERY_PERCENT_KEY};
+                                                               MANAGE_PLAYBACK_INFO_KEY, MANAGE_BATTERY_PERCENT_KEY,
+                                                               MANAGE_KEEP_LOOK_KEY};
     static const u32 values[GRKIT_MANAGE_COPY_WORDS] = {2U, MANAGE_START_VALUES, MANAGE_UNIT_VALUES, MANAGE_RAW_VALUES,
                                                         MANAGE_BATTERY_VALUES, MANAGE_GOODBYE_VALUES,
                                                         MANAGE_GOODBYE_TEXT_VALUES, MANAGE_PLAYBACK_INFO_VALUES,
-                                                        MANAGE_BATTERY_PERCENT_VALUES};
+                                                        MANAGE_BATTERY_PERCENT_VALUES, MANAGE_KEEP_LOOK_VALUES};
     _Static_assert(GRKIT_MANAGE_COPY_SWITCH == 0U && GRKIT_MANAGE_COPY_START == 1U && GRKIT_MANAGE_COPY_UNIT == 2U &&
                        GRKIT_MANAGE_COPY_RAW == 3U && GRKIT_MANAGE_COPY_BATTERY == 4U &&
                        GRKIT_MANAGE_COPY_GOODBYE == 5U && GRKIT_MANAGE_COPY_GOODBYE_TEXT == 6U &&
-                       GRKIT_MANAGE_COPY_PLAYBACK_INFO == 7U && GRKIT_MANAGE_COPY_BATTERY_PERCENT == 8U,
+                       GRKIT_MANAGE_COPY_PLAYBACK_INFO == 7U && GRKIT_MANAGE_COPY_BATTERY_PERCENT == 8U &&
+                       GRKIT_MANAGE_COPY_KEEP_LOOK == 9U,
                    "the keys follow the words of the copy");
     long n = read_text(dial_sets_path, recipes_text, sizeof(recipes_text));
     if (n < 0) n = read_text(dial_sets_tmp_path, recipes_text, sizeof(recipes_text));

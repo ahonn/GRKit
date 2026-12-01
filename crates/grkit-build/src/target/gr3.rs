@@ -39,6 +39,7 @@ const GROUPS: &[&[HookSpec]] = &[
     common::DEVELOP_TOP,
     GRAIN,
     TONING,
+    common::FILTER,
     DIAL,
     CANVAS,
     common::BATTERY,

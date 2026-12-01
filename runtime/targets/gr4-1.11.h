@@ -286,6 +286,10 @@
    record. */
 #define FW_IMAGE_CONTROL_SET FIRMWARE(0x532b6f80)
 #define FW_MODEL_RECORD FIRMWARE(0x553a0850)
+/* The text ID of the name of the Filter Effect row, which the subtitle of
+   the parameter page shows for Keep Color (runtime/menu.c): entry 13 of the
+   row names of the page, 4 bytes apart. */
+#define PARAMETER_KEEP_TITLE_TEXT 0x14b
 #define FW_ICON_TABLE FIRMWARE(0x55013410)
 /* The native icons of the settings of a recipe, as the camera's own menus
    show them (runtime/recipe_details.h), by ID in FW_ICON_TABLE, 0 for

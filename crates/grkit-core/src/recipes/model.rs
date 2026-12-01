@@ -91,9 +91,15 @@ pub enum Look {
     /// A GRKit effect, by the low 15 bits of its record code, with its Fn
     /// adjustments as the record stores them (`abi::RECORD_PARAMETERS`): each
     /// 0 to 8, the offset from the Fn default of the effect mod 9, so 0
-    /// keeps the default.
+    /// keeps the default. A monochrome effect also has its kept color
+    /// (`keep_color::COLORS`, 0 Off), which a color effect keeps at 0.
     #[serde(rename_all = "camelCase")]
-    Effect { code: u16, adjustments: [u8; 9] },
+    Effect {
+        code: u16,
+        adjustments: [u8; 9],
+        #[serde(default)]
+        keep_color: u8,
+    },
     /// Film Look Off and a native Image Control type.
     Native(NativeLook),
 }
@@ -440,7 +446,11 @@ impl Recipe {
         );
         let family = self.family.native();
         match &self.look {
-            Look::Effect { code, adjustments } => {
+            Look::Effect {
+                code,
+                adjustments,
+                keep_color,
+            } => {
                 ensure!(
                     *code != 0 && u32::from(*code) <= CODE_MASK,
                     "Effect code {code} is out of range"
@@ -448,6 +458,10 @@ impl Recipe {
                 ensure!(
                     adjustments.iter().all(|&v| v <= 8),
                     "An Fn adjustment is out of range"
+                );
+                ensure!(
+                    usize::from(*keep_color) < crate::keep_color::COLORS.len(),
+                    "The kept color {keep_color} is out of range"
                 );
             }
             Look::Native(look) => check_native(self.family, look)?,

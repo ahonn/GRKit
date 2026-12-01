@@ -297,6 +297,27 @@ const SITES: &[Site] = &[
     ("grain_gate", 0x5371557c, "defeffeb"),
     // The grain tables: `mov r0, #0x200` after the luma amplitude load.
     ("grain_amplitude", 0x5389e3c8, "020ca0e3"),
+    // The Filter Effect row of ImageControlDetailController: the model
+    // setter of the filter (0x533b6b1c), the BL of the current slider value
+    // to the model getter (0x533b6d4c), the slider setup (0x531c8158): its
+    // call to the native default and to FW_SLIDER_INIT, and the branch of the
+    // row text to the native text of a value.
+    ("menu_parameter_set_10", 0x533b6b1c, "0dc0a0e1"),
+    ("menu_parameter_row_10", 0x531caaf4, "94b007eb"),
+    ("menu_parameter_mark_10", 0x531c818c, "eafc07eb"),
+    ("menu_parameter_filter_init", 0x531c81d8, "7dcd0eeb"),
+    ("menu_parameter_filter_text", 0x5339b34c, "c5ffffea"),
+    // The reads of the row table of the page (0x53d9a458): the flags of a
+    // row, the count of the rows, the rows at the page start, and the kind of
+    // a row.
+    ("menu_parameter_rows_0", 0x531c9e70, "82219ce7"),
+    ("menu_parameter_rows_1", 0x531c9f1c, "823183e0"),
+    ("menu_parameter_rows_2", 0x531ca400, "83719ce7"),
+    ("menu_parameter_rows_3", 0x531ca660, "823193e7"),
+    // The map of a value to a level after the read of the current value, and
+    // the load of the value of a level before the call of the model setter.
+    ("menu_parameter_keep_level", 0x531caaf8, "5cefffeb"),
+    ("menu_parameter_keep_value", 0x531cb3e8, "0610d3e7"),
     // AeModel's apply of a dial position (0x53257d80): the BL to
     // UserModeModel::SetUserMode (0x533e5498).
     ("menu_dial", 0x53257de4, "ab3506eb"),

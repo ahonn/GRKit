@@ -194,8 +194,15 @@ static void setting_store(volatile u32 *h, u32 handle, u32 value)
    sets so that it knows each candidate. */
 static u32 test_id_source;
 #define RECIPE_ID_SOURCE(high) (*(high) = 0U, test_id_source)
+#define KEEP_HALF(address) HALF(address, 0)
+#define KEEP_BYTE(address) BYTE(address, 0)
+#define KEEP_WORD(address) WORD(address, 0)
 #include "native_look.h"
 #include "recipes.h"
+/* The look matrix of Keep Color Base, in the last words of the mapped
+   services memory. */
+#define TEST_KEEP_LOOK (TEST_SERVICES + sizeof(services_memory) - 32U)
+static u32 keep_look_matrix(volatile u32 *h) { (void)h; return TEST_KEEP_LOOK; }
 #include "services.h"
 #include "recipe_preview.h"
 #include "recipe_undo.h"
@@ -664,6 +671,29 @@ static void effects_hold_no_type(void)
     assert(recipe_save(header) == 0);
     assert(NATIVE_TYPE(recipe_at(header, 0)[RECIPE_NATIVE_WORD]) == 0);
     assert(NATIVE_MODE(recipe_at(header, 0)[RECIPE_NATIVE_WORD]) == MODE_DAYLIGHT + 1);
+}
+
+/* A monochrome effect holds its kept color: a save holds it, and an apply
+   renders the record in color with the matrix of the look and selective color.
+   The color decides the match. */
+static void monochrome_effects_hold_their_kept_color(void)
+{
+    reset();
+    u32 r = record_at(1);
+    WORD(r, GRKIT_RECORD_MONOCHROME) = 3;
+    for (u32 i = 0; i < 3; ++i) HALF(r, GRKIT_RECORD_KEEP_COLOR + i * 2) = (u16)(1000 + i);
+    for (u32 i = 0; i < 9; ++i) HALF(TEST_KEEP_LOOK, i * 2) = (u16)(1003 + i);
+    select_effect(1);
+    keep_color_apply(r, 2, keep_look_matrix(header));
+    assert(recipe_save(header) == 0);
+    assert(RECIPE_KEEP(recipe_at(header, 0)) == 2 && NATIVE_TYPE(recipe_at(header, 0)[RECIPE_NATIVE_WORD]) == 0);
+    keep_color_apply(r, 0, keep_look_matrix(header));
+    assert(WORD(r, GRKIT_RECORD_MONOCHROME) == 3 && !(WORD(r, GRKIT_RECORD_FEATURES) & GRKIT_FEATURE_SELECTIVE));
+    assert(!recipe_matches(header, 0));
+    assert(recipe_apply(header, 0) == RECIPE_READY && recipe_matches(header, 0));
+    assert(BYTE(r, GRKIT_RECORD_TONING) == 2 && WORD(r, GRKIT_RECORD_MONOCHROME) == 2);
+    assert(WORD(r, GRKIT_RECORD_FEATURES) & GRKIT_FEATURE_SELECTIVE);
+    for (u32 i = 0; i < 9; ++i) assert(HALF(r, GRKIT_RECORD_COEFFICIENTS + i * 2) == 1003 + i);
 }
 
 /* A Custom set is active: a save holds its type and parameters, from the
@@ -2030,6 +2060,7 @@ int main(void)
     empty_recipe_matches_nothing();
     native_looks_save_and_apply();
     effects_hold_no_type();
+    monochrome_effects_hold_their_kept_color();
     custom_sets_hold_their_type();
     saves_hold_modules_that_do_not_run_at_off();
     unsupported_native_values_change_nothing();

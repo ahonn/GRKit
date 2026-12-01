@@ -17,6 +17,7 @@ pub(crate) fn sample() -> Vec<Recipe> {
             look: Look::Effect {
                 code: 0x1234,
                 adjustments: [4, 5, 3, 4, 4, 4, 4, 8, 0],
+                keep_color: 2,
             },
             grain: Some(Grain { level: 2, size: 0 }),
             glow: Some(Glow {
@@ -139,6 +140,8 @@ fn the_words_follow_the_camera_layout() {
     assert_eq!(effect[0] & 3, LOOK_EFFECT);
     assert_eq!(effect[0] >> CODE_SHIFT & CODE_MASK, 0x1234);
     assert_eq!(effect[0] >> GRAIN_LEVEL_SHIFT & 7, 2);
+    // The kept color Yellow in the bits of the native filter.
+    assert_eq!(effect[NATIVE_WORD] >> FILTER_SHIFT & FILTER_MASK, 2);
     assert_eq!(effect[3] >> CORRECTION_SHIFT & 7, 3);
     assert_eq!(effect[3] >> (CORRECTION_SHIFT + 3) & 7, 0);
     // Bloom 1, Halation 3, color 2: held bit, then the value.
@@ -421,7 +424,12 @@ fn the_presets_are_recipes_of_the_camera() {
             );
             assert_eq!(recipe.exposure, Exposure::default(), "{}", preset.id);
             match (&recipe.look, preset.effect) {
-                (Look::Effect { code, adjustments }, Some(effect)) => {
+                (
+                    Look::Effect {
+                        code, adjustments, ..
+                    },
+                    Some(effect),
+                ) => {
                     assert_eq!(*code, effect_code(effect));
                     // A preset keeps the Fn defaults of its effect: a
                     // stored 0 is the default, not a native 0.

@@ -418,6 +418,7 @@ mod tests {
         missing.recipe.look = Look::Effect {
             code: 1,
             adjustments: [0; 9],
+            keep_color: 0,
         };
         missing.recipe.number = 0;
         assert_eq!(

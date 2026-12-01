@@ -761,11 +761,12 @@ static void install_writes_the_settings_and_the_contexts(void)
     assert(install() == 0);
     /* The settings of the modules, the choices of the GRKit section, the
        switch, Enable at Start, Distance Unit, Uncropped RAW, Simplified Info.
-       Battery, Custom Picture, Show Text, and Effect Icons in Playback, the order of the values
+       Battery, Custom Picture, Show Text, Effect Icons in Playback, Battery
+       Percentage, and Keep Color Base, the order of the values
        of each module, then the saved values that no setting takes: CORE.GRAIN, which no module uses, and unknown keys,
        including a value 0. The saved unit is a setting, not a kept value:
        apply_state restores it. */
-    assert(word(ARRAY_AT) == 26 && word(ARRAY_AT + 4) == 0);
+    assert(word(ARRAY_AT) == 27 && word(ARRAY_AT + 4) == 0);
     expect_setting(0, id_of("GUIDES.STYLE"), 0, 6);
     expect_setting(1, id_of("GUIDES.COLOR"), 0, 3);
     expect_setting(2, 0, 0, 2);
@@ -785,16 +786,17 @@ static void install_writes_the_settings_and_the_contexts(void)
     expect_setting(16, id_of("CORE.BYETEXT"), MANAGE_GOODBYE_TEXT_ON, MANAGE_GOODBYE_TEXT_VALUES);
     expect_setting(17, id_of("CORE.PBINFO"), MANAGE_PLAYBACK_INFO_ON, MANAGE_PLAYBACK_INFO_VALUES);
     expect_setting(18, id_of("CORE.BATPCT"), 0, MANAGE_BATTERY_PERCENT_VALUES);
-    expect_setting(19, id_of("CORE.ORDER.GUIDES"), 0x321, MANAGE_ORDER_LIMIT);
-    expect_setting(20, id_of("CORE.ORDER2.GUIDES"), 0, MANAGE_ORDER_LIMIT);
-    expect_setting(21, id_of("CORE.ORDER.DATE"), 0, MANAGE_ORDER_LIMIT);
-    expect_setting(22, id_of("CORE.ORDER2.DATE"), 0x7, MANAGE_ORDER_LIMIT);
-    expect_setting(23, 12345, 7, 8);
-    expect_setting(24, 23456, 0, 1);
-    expect_setting(25, id_of("CORE.GRAIN"), 1, 2);
+    expect_setting(19, id_of("CORE.KCLOOK"), 0, MANAGE_KEEP_LOOK_VALUES);
+    expect_setting(20, id_of("CORE.ORDER.GUIDES"), 0x321, MANAGE_ORDER_LIMIT);
+    expect_setting(21, id_of("CORE.ORDER2.GUIDES"), 0, MANAGE_ORDER_LIMIT);
+    expect_setting(22, id_of("CORE.ORDER.DATE"), 0, MANAGE_ORDER_LIMIT);
+    expect_setting(23, id_of("CORE.ORDER2.DATE"), 0x7, MANAGE_ORDER_LIMIT);
+    expect_setting(24, 12345, 7, 8);
+    expect_setting(25, 23456, 0, 1);
+    expect_setting(26, id_of("CORE.GRAIN"), 1, 2);
     /* The contexts: the first setting, the count, reserved, then the handle
        of each used setting. */
-    u32 context = ARRAY_AT + 4 * SETTINGS_WORDS(26);
+    u32 context = ARRAY_AT + 4 * SETTINGS_WORDS(27);
     assert(word(context) == 0 && word(context + 4) == 3 && word(context + 8) == 0);
     assert(word(context + 12) == GRKIT_CORE_ASPECT && word(context + 16) == GRM_NO_SETTING);
     u32 date_context = context + 4 * CONTEXT_WORDS(2);
@@ -810,7 +812,7 @@ static void install_writes_the_settings_and_the_contexts(void)
     assert(word(module_list + MANAGE_SETTINGS) == 4);
     assert(word(module_list + MANAGE_SWITCH) == 10 + 1);
     assert(word(module_list + MANAGE_START) == 11 + 1);
-    assert(word(module_list + MANAGE_ORDERS) == 19 + 1);
+    assert(word(module_list + MANAGE_ORDERS) == 20 + 1);
     assert(word(module_list + MANAGE_UNIT) == 12 + 1);
     assert(word(module_list + MANAGE_RAW) == 13 + 1);
     assert(word(module_list + MANAGE_BATTERY) == 14 + 1);
@@ -818,6 +820,7 @@ static void install_writes_the_settings_and_the_contexts(void)
     assert(word(module_list + MANAGE_GOODBYE_TEXT) == 16 + 1);
     assert(word(module_list + MANAGE_PLAYBACK_INFO) == 17 + 1);
     assert(word(module_list + MANAGE_BATTERY_PERCENT) == 18 + 1);
+    assert(word(module_list + MANAGE_KEEP_LOOK) == 19 + 1);
 }
 /* Defaults initialize both saved and transient settings. Explicit saved zero
    survives a restart and a period without the module installed. */

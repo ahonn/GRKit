@@ -124,7 +124,9 @@ static void post_matrix(volatile u32 *h,u32 object,u32 context,u32 settings) {
             WORD(object,(i*3+j)*4)=(u32)(sum<-256 ? -256 : sum>255 ? 255 : sum);
         }
     }
-    if((features&GRKIT_FEATURE_SELECTIVE) && BYTE(settings,PICTURE_LIVE_CONTEXT)==1)
+    /* The hue sectors of Keep Color (runtime/keep_color.h) remove the chroma
+       of the other hues in the live view too: it keeps its chroma rows. */
+    if((features&GRKIT_FEATURE_SELECTIVE) && !(features&GRKIT_FEATURE_HUE) && BYTE(settings,PICTURE_LIVE_CONTEXT)==1)
         for(i=3;i<9;++i) WORD(object,i*4)=0;
 }
 void picture_post(u32 object,u32 context,u32 settings) {

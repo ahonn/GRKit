@@ -11,11 +11,13 @@ use crate::language::Language;
 /// The size of the text area after the picture scratch.
 pub const TEXT_SIZE: usize = 28672;
 /// Where the Image Control summaries start in the text area. The label table
-/// must end before it.
-pub const TEXT_SUMMARY: usize = 8192;
-/// The last 16 bytes of the text area: the parameter page title of a GRKit
-/// session. Words: the page, its vtable, then the descriptor of the effect name.
-pub const TEXT_PARAMETER_TITLE: usize = TEXT_SIZE - 16;
+/// must end before it. The summaries of `abi::MAX_COUNT` records end before the
+/// value of a group page (`abi`).
+pub const TEXT_SUMMARY: usize = 8704;
+/// The last 24 bytes of the text area: the parameter page title of a GRKit
+/// session. Words: the page, its vtable, the descriptor of the effect name,
+/// then the descriptor of the Keep Color row of a monochrome effect.
+pub const TEXT_PARAMETER_TITLE: usize = TEXT_SIZE - 24;
 /// The 512 bytes before the parameter page title: the native settings page of
 /// a GRKit session (`runtime/menu.c`).
 pub const TEXT_SETTINGS: usize = TEXT_PARAMETER_TITLE - 512;
@@ -27,7 +29,7 @@ pub const TEXT_GROUP_VALUE: usize = TEXT_SETTINGS - 2 * GROUP_UNITS;
 /// The units of the longest string with its NUL, and of each summary slot.
 pub const SUMMARY_UNITS: usize = 32;
 /// The number of strings in each language (`GRKIT_TEXT_STRINGS`).
-pub const STRINGS: usize = 93;
+pub const STRINGS: usize = 98;
 /// The project address that About GRKit shows.
 const PROJECT: &str = "github.com/ahonn/grkit";
 /// The longest effect name in a record.
@@ -121,6 +123,14 @@ struct Words {
     options: &'static str,
     /// The settings row that orders the options of a module page.
     order: &'static str,
+    /// The Keep Color row of the parameter page of a monochrome effect.
+    keep_color: &'static str,
+    /// The Keep Color Base row of Shooting Settings, then its values: the
+    /// looks whose colors a kept color has (`keep_color::LOOKS`).
+    keep_look: &'static str,
+    look_standard: &'static str,
+    look_vivid: &'static str,
+    look_positive: &'static str,
     /// The MENU row of the GRKit switch, its version, and its project.
     about: &'static str,
     project: &'static str,
@@ -211,6 +221,11 @@ const ENGLISH: Words = Words {
     adj_hidden: "Hidden",
     options: "Options",
     order: "Order",
+    keep_color: "Keep Color",
+    keep_look: "Keep Color Base",
+    look_standard: "Standard",
+    look_vivid: "Vivid",
+    look_positive: "Positive Film",
     about: "About GRKit",
     project: "Project",
     adjustments: "Parameters",
@@ -295,6 +310,11 @@ const SIMPLIFIED_CHINESE: Words = Words {
     adj_hidden: "隐藏",
     options: "可选项",
     order: "顺序",
+    keep_color: "保留颜色",
+    keep_look: "保留颜色的色彩",
+    look_standard: "标准",
+    look_vivid: "鲜艳",
+    look_positive: "正片",
     about: "关于 GRKit",
     project: "项目地址",
     adjustments: "效果参数",
@@ -379,6 +399,11 @@ const TRADITIONAL_CHINESE: Words = Words {
     adj_hidden: "隱藏",
     options: "可選項",
     order: "順序",
+    keep_color: "保留顏色",
+    keep_look: "保留顏色的色彩",
+    look_standard: "標準",
+    look_vivid: "鮮豔",
+    look_positive: "正片",
     about: "關於 GRKit",
     project: "專案網址",
     adjustments: "效果參數",
@@ -465,6 +490,11 @@ const JAPANESE: Words = Words {
     adj_hidden: "非表示",
     options: "オプション",
     order: "順番",
+    keep_color: "パートカラー",
+    keep_look: "パートカラーの色",
+    look_standard: "スタンダード",
+    look_vivid: "ビビッド",
+    look_positive: "ポジフィルム調",
     about: "GRKit について",
     project: "プロジェクト",
     adjustments: "パラメーター",
@@ -554,6 +584,11 @@ const KOREAN: Words = Words {
     adj_hidden: "숨김",
     options: "옵션",
     order: "순서",
+    keep_color: "파트 컬러",
+    keep_look: "파트 컬러 색상",
+    look_standard: "스탠다드",
+    look_vivid: "비비드",
+    look_positive: "포지티브 필름",
     about: "GRKit 정보",
     project: "프로젝트",
     adjustments: "파라미터",
@@ -741,6 +776,18 @@ pub const RUNS: &[Run] = &[
         "The settings row that orders the options of a module page.",
     ),
     run(
+        "KEEP_COLOR",
+        1,
+        "The Keep Color row of the parameter page of a monochrome effect, in the \
+         place of the native Filter Effect row.",
+    ),
+    run(
+        "KEEP_LOOK",
+        4,
+        "The Keep Color Base row of Shooting Settings, then its values Standard, \
+         Vivid, and Positive Film: the look whose colors a kept color has.",
+    ),
+    run(
         "RAW",
         1,
         "The Uncropped RAW row of GRKit Settings. Its On and Off are TEXT_ON and \
@@ -868,6 +915,8 @@ fn run_strings(w: &Words, name: &str, version: &str) -> Vec<String> {
         ]),
         "UNIT" => words(&[w.grkit_settings, w.distance_unit, w.meters, w.feet]),
         "ORDER" => words(&[w.order]),
+        "KEEP_COLOR" => words(&[w.keep_color]),
+        "KEEP_LOOK" => words(&[w.keep_look, w.look_standard, w.look_vivid, w.look_positive]),
         "RAW" => words(&[w.uncropped_raw]),
         "BATTERY" => words(&[w.battery_simple]),
         "DISPLAY" => words(&[w.display_settings, w.shooting_settings, w.shutdown_settings]),

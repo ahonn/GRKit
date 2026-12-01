@@ -61,6 +61,8 @@
    setting_store (runtime/setting_store.h), and the native settings
    (runtime/native_look.h). */
 #include "recipe_id.h"
+/* The includer may map the record memory of runtime/keep_color.h. */
+#include "keep_color.h"
 
 /* The bit layout of the words is GRKIT_RECIPE_* of runtime/abi.h
    (grkit_core::recipes::layout); these are the short names of the core.
@@ -283,6 +285,24 @@ static u32 recipe_fn_read(u32 record) {
     }
     return value;
 }
+/* The kept color of a recipe of an effect (runtime/keep_color.h), in the
+   bits of the native filter: a recipe of an effect holds no native type. */
+#define RECIPE_KEEP(w) ((w)[RECIPE_NATIVE_WORD]>>GRKIT_RECIPE_FILTER_SHIFT&GRKIT_RECIPE_FILTER_MASK)
+/* The stored color of a monochrome effect, else 0. */
+static u32 recipe_keep_read(u32 record) {
+    u32 stored=BYTE(record,GRKIT_RECORD_TONING);
+    return WORD(record,GRKIT_RECORD_MONOCHROME)&2U && stored<GRKIT_KEEP_COLORS ? stored : 0U;
+}
+/* The look matrix of a kept color in the look of Keep Color Base
+   (runtime/manage.h, which the core includes before this file). */
+static u32 keep_look_matrix(volatile u32 *h);
+/* Set the kept color of a monochrome effect: 1 when it changed. A color
+   effect keeps no color. */
+static u32 recipe_keep_write(volatile u32 *h,u32 record,u32 color) {
+    if(!(WORD(record,GRKIT_RECORD_MONOCHROME)&2U) || color>=GRKIT_KEEP_COLORS || recipe_keep_read(record)==color) return 0;
+    keep_color_apply(record,color,keep_look_matrix(h));
+    return 1;
+}
 /* n / 9 for each u32 n, without a division helper, which the core does
    not link: the product with ceil(2^33 / 9). */
 static u32 recipe_div9(u32 n) { return (u32)((unsigned long long)n*0x38e38e39ULL>>33); }
@@ -358,6 +378,7 @@ static void recipe_capture(volatile u32 *h,u32 *out) {
         if(index<GRKIT_TEXT_RECORDS) {
             out[0]|=RECIPE_LOOK_EFFECT|recipe_effect_code(record)<<RECIPE_CODE_SHIFT;
             out[RECIPE_FN_WORD]=recipe_fn_read(record);
+            out[RECIPE_NATIVE_WORD]=recipe_keep_read(record)<<GRKIT_RECIPE_FILTER_SHIFT;
         }
         else out[0]|=RECIPE_LOOK_OFF;
     }
@@ -408,7 +429,7 @@ static u32 recipe_set(volatile u32 *h,const u32 *w) {
         index=recipe_effect(h,RECIPE_CODE(w[0]));
         if(index<GRKIT_TEXT_RECORDS) {
             record=recipe_record(h,index);
-            if(recipe_fn_write(record,w[RECIPE_FN_WORD])) {
+            if(recipe_fn_write(record,w[RECIPE_FN_WORD]) | recipe_keep_write(h,record,RECIPE_KEEP(w))) {
                 ++h[GRKIT_HOST_PARAMETER_CHANGES/4];
                 GRKIT_STATE_CHANGED(h);
             }
@@ -442,7 +463,8 @@ static u32 recipe_matches_now(volatile u32 *h,u32 e,const u32 *now) {
     if(look!=RECIPE_LOOK_KEPT && RECIPE_CAPABILITY(h,TONE)) {
         if(RECIPE_LOOK(now[0])!=look) return 0;
         if(look==RECIPE_LOOK_EFFECT &&
-           (RECIPE_CODE(now[0])!=RECIPE_CODE(w[0]) || now[RECIPE_FN_WORD]!=w[RECIPE_FN_WORD])) return 0;
+           (RECIPE_CODE(now[0])!=RECIPE_CODE(w[0]) || now[RECIPE_FN_WORD]!=w[RECIPE_FN_WORD] ||
+            RECIPE_KEEP(now)!=RECIPE_KEEP(w))) return 0;
         held=1;
     }
     if((w[0]&RECIPE_GRAIN) && RECIPE_CAPABILITY(h,GRAIN)) {

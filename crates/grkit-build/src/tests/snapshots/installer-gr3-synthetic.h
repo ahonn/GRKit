@@ -1,5 +1,6 @@
 static const char target_marker[] __attribute__((used)) = "GRKIT_TARGET=gr3-2.10";
 static const char version_marker[] __attribute__((used)) = "GRKIT_VERSION=0.0.0";
+#define NATIVE_HEADER "targets/gr3-2.10-native.h"
 #define MAX_COUNT 0x32U
 #define MAX_CHUNKS 0x6U
 #define ICONS_PER_CHUNK 0x28U
@@ -143,8 +144,8 @@ static const u8 update_pixels[] __attribute__((aligned(4))) = { /* 6400 values, 
 static const u8 scale_feet_pixels[] __attribute__((aligned(4))) = { /* 2400 values, SHA-256 3035b84a34c34a48cf875d679bf732869c4b70c8e01f9a1a6c904e721f5bc1ef */ };
 static const u8 scale_sixteen_pixels[] __attribute__((aligned(4))) = { /* 2400 values, SHA-256 39ce4c2f7f5579af5c39910e572b3987d7875b3aa451cf90726fb42d0a56148b */ };
 static const u8 recipe_card_pixels[] __attribute__((aligned(4))) = { /* 6400 values, SHA-256 08f40ffcc7f1ac6a7839fba8956becc7493be6a5f2f7cb4a23f4752dda76fff8 */ };
-#define MENU_TEXT_BYTES 7928U
-static const u8 menu_text[] __attribute__((aligned(4))) = { /* 7928 values, SHA-256 692fcc5486a80e5b67ae51df02fb09bc1ea4e08c8f23eef2748e1a66b24b4bfb */ };
+#define MENU_TEXT_BYTES 8314U
+static const u8 menu_text[] __attribute__((aligned(4))) = { /* 8314 values, SHA-256 f93f5dee18b5ded8cc15fcdff5f2c8053266cb871080fcfc26b3787d4ab4116b */ };
 #define LABELS_BYTES 87952U
 static const u8 overlay_labels[] __attribute__((aligned(4))) = { /* 87952 values, SHA-256 0675eb668002c49d0a50dee604128c29ca3fe20e74928c95b50442f9e82e06be */ };
 static const u8 stock_tables[] __attribute__((aligned(4))) = { /* 312 values, SHA-256 43c6a333770e97d39d0749933c4cc8fd3d39ab51233e06eaefe7dda15bae5cb6 */ };

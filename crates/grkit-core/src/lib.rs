@@ -22,6 +22,7 @@ pub mod guide;
 pub mod hue;
 pub mod imports;
 pub mod jpeg;
+pub mod keep_color;
 pub mod language;
 pub mod lut_image;
 pub mod menu_text;
