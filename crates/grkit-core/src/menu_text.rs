@@ -9,11 +9,11 @@ use anyhow::{bail, ensure, Result};
 use crate::language::Language;
 
 /// The size of the text area after the picture scratch.
-pub const TEXT_SIZE: usize = 28672;
+pub const TEXT_SIZE: usize = 32768;
 /// Where the Image Control summaries start in the text area. The label table
 /// must end before it. The summaries of `abi::MAX_COUNT` records end before the
 /// value of a group page (`abi`).
-pub const TEXT_SUMMARY: usize = 8704;
+pub const TEXT_SUMMARY: usize = 12288;
 /// The last 24 bytes of the text area: the parameter page title of a GRKit
 /// session. Words: the page, its vtable, the descriptor of the effect name,
 /// then the descriptor of the Keep Color row of a monochrome effect.
@@ -47,6 +47,9 @@ const NAME_UNITS: usize = 16;
 /// The Korean words use the camera terms too (켜짐/꺼짐, 약/중/강, 입자감,
 /// 화상비율, 9분할, 화면 중앙). The camera's Korean font draws only the 2350
 /// Hangul syllables of KS X 1001 and ASCII, so each Korean text keeps to them.
+/// The Spanish words use the terms of the Spanish camera menus (Off/On,
+/// Ajustes de pantalla, Ajustes de toma, Guardar ajustes, Renombrar, Borrar)
+/// and keep to Latin-1.
 /// The camera's Chinese and Japanese fonts draw each of these characters only
 /// while the camera language is that language, which is when the menu shows
 /// them.
@@ -639,6 +642,95 @@ const KOREAN: Words = Words {
     update: ["업데이트", "설치", "GRKit ", " 설치를 진행할까요?"],
 };
 
+const SPANISH: Words = Words {
+    separator: ": ",
+    image_control: "Film Look",
+    version: "Versión",
+    off: "Off",
+    modules: "Módulos",
+    restart: "Reiniciar para aplicar",
+    safe_mode: "Modo seguro",
+    enable: "Activar",
+    on: "On",
+    enable_grkit: "Activar GRKit",
+    enable_at_start: "Activar al iniciar",
+    keep_last: "Anterior",
+    mode_dial: "Dial de modo",
+    dial_save: "Guardar ajustes actuales",
+    dial_overwrite: ("¿Sobrescribir ", "?"),
+    grkit_settings: "Ajustes de GRKit",
+    distance_unit: "Unidad de distancia",
+    meters: "Metros",
+    feet: "Pies",
+    uncropped_raw: "RAW sin recortar",
+    battery_simple: "Batería en info. simple",
+    display_settings: "Ajustes de pantalla",
+    shutdown_settings: "Pantalla de apagado",
+    shooting_settings: "Ajustes de toma",
+    shutdown_screen: "Imagen personalizada",
+    shutdown_text: "Mostrar texto",
+    playback_info: "Iconos efecto reproduc.",
+    battery_percent: "Porcentaje de batería",
+    adj_order: "Orden de ADJ",
+    adj_pins: ["Arriba 1", "Arriba 2", "Arriba 3", "Arriba 4"],
+    adj_hidden: "Oculto",
+    options: "Opciones",
+    order: "Orden",
+    keep_color: "Conservar color",
+    keep_look: "Base de color",
+    look_standard: "Estándar",
+    look_vivid: "Intenso",
+    look_positive: "Película positiva",
+    about: "Acerca de GRKit",
+    project: "Proyecto",
+    adjustments: "Parámetros",
+    film: "Película",
+    turn: "",
+    back: "Atrás",
+    recipe_undo: "Deshacer",
+    recipe_save: "Guardar ajustes",
+    recipe_saved: "Guardado: ",
+    recipe_delete: ("¿Borrar ", "?"),
+    recipe_full: "Lleno. Fn borra una receta",
+    recipe_missing: "Efecto no instalado",
+    recipe_name: "Receta",
+    recipe_unsupported: "No disponible en esta cámara",
+    recipe_no_grain: "Grano requiere el módulo Grano",
+    recipe_actions: ["Renombrar", "Borrar"],
+    recipe_apply: "Aplicar",
+    recipe_view: "Ver",
+    recipe_no_module: [
+        "Glow requiere el módulo Glow",
+        "Borde requiere el módulo Borde",
+        "Grano requiere el módulo Grano",
+    ],
+    recipe_missing_mark: "falta el efecto",
+    native_types: [
+        "Estándar",
+        "Intenso",
+        "Monótono",
+        "Monótono suave",
+        "Monótono fuerte",
+        "B&N alto contraste",
+        "Película negativa",
+        "Película positiva",
+        "Desaturación color",
+        "Retro",
+        "Tono HDR",
+        "Proceso cruzado",
+        "Cine (amarillo)",
+        "Cine (verde)",
+        "Estándar",
+        "Contraste suave",
+        "Alto contraste",
+        "Granuloso",
+        "Liso",
+        "Tono HDR",
+        "Efecto solarizado",
+    ],
+    update: ["Actualizar", "Instalar", "¿Instalar GRKit ", "?"],
+};
+
 /// The text between a page title and its value in a root row summary, such
 /// as "Guides: Thirds".
 pub fn separator(language: Language) -> &'static str {
@@ -652,6 +744,7 @@ fn words(language: Language) -> &'static Words {
         Language::TraditionalChinese => &TRADITIONAL_CHINESE,
         Language::Japanese => &JAPANESE,
         Language::Korean => &KOREAN,
+        Language::Spanish => &SPANISH,
     }
 }
 

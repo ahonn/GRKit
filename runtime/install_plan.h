@@ -63,6 +63,8 @@ static u32 module_value_order[GRKIT_MODULES_MAX][MANAGE_ORDER_WORDS];
    CORE.ORDER2.<ID>. */
 static const char *const manage_order_keys[MANAGE_ORDER_WORDS] = {"ORDER", "ORDER2"};
 static u32 module_title[GRKIT_MODULES_MAX], module_tile[GRKIT_MODULES_MAX];
+/* The number of languages of the texts of each module (GrkitModule). */
+static u32 module_languages[GRKIT_MODULES_MAX];
 /* The GRKit switch: 1 while it is Off, which stops each module as its own
    Off does, and keeps the Enable of each. */
 static u32 all_off;
@@ -361,7 +363,7 @@ static void plan_modules(void)
     module_overflow = 0;
     module_contexts = module_data_words = 0;
     for (u32 i = 0; i < GRKIT_MODULES_MAX; ++i) {
-        module_status[i] = module_off[i] = module_position[i] = module_rows[i] = module_title[i] = 0;
+        module_status[i] = module_off[i] = module_position[i] = module_rows[i] = module_title[i] = module_languages[i] = 0;
         module_value_order[i][0] = module_value_order[i][1] = 0;
         module_code_from[i] = module_code_to[i] = module_capabilities[i] = 0;
         module_detail[i][0] = 0;

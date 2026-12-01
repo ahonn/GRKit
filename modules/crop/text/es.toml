@@ -1,0 +1,14 @@
+title = "Recorte"
+rows = ["Off", "35mm", "40mm", "50mm", "70mm"]
+summaries = ["Off", "35mm", "40mm", "50mm", "70mm"]
+
+[settings."CORE.CROP"]
+label = "Distancia focal"
+
+[settings."CORE.CROP_MODE"]
+label = "Modo"
+values = ["Recortar", "Solo marco"]
+
+[settings.MASK]
+label = "Máscara"
+values = ["Oscura", "Negra", "Líneas de marco"]

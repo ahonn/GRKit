@@ -15,35 +15,40 @@ pub enum Language {
     TraditionalChinese,
     Japanese,
     Korean,
+    Spanish,
 }
 
 impl Language {
-    pub const ALL: [Language; 5] = [
+    pub const ALL: [Language; 6] = [
         Language::English,
         Language::SimplifiedChinese,
         Language::TraditionalChinese,
         Language::Japanese,
         Language::Korean,
+        Language::Spanish,
     ];
 
-    /// Parses a language tag of the site: `en`, `zh-Hans`, `zh-Hant`, `ja`, or `ko`.
+    /// Parses a language tag of the site: `en`, `zh-Hans`, `zh-Hant`, `ja`,
+    /// `ko`, or `es`.
     pub fn parse(code: &str) -> Result<Self> {
         Self::ALL
             .into_iter()
             .find(|language| language.code() == code)
             .with_context(|| {
-                format!("Unknown language {code:?}. Use en, zh-Hans, zh-Hant, ja, or ko")
+                format!("Unknown language {code:?}. Use en, zh-Hans, zh-Hant, ja, ko, or es")
             })
     }
 
     /// The first character of `text` that the camera's font of this language
-    /// cannot draw, which the camera then shows as "?". Only the Korean font is
-    /// checked: it draws ASCII, the 2350 Hangul syllables of KS X 1001, and the
-    /// other symbols of KS X 1001 that `korean_font.txt` lists (RT_KR.bin, the
-    /// same on GR III and GR IV).
+    /// cannot draw, which the camera then shows as "?". The Korean font draws
+    /// ASCII, the 2350 Hangul syllables of KS X 1001, and the other symbols of
+    /// KS X 1001 that `korean_font.txt` lists (RT_KR.bin, the same on GR III
+    /// and GR IV). Spanish text keeps to ASCII and Latin-1, which the camera's
+    /// Latin font (RT_Latin.bin) draws.
     pub fn undrawable(self, text: &str) -> Option<char> {
         match self {
             Language::Korean => text.chars().find(|&c| !KOREAN_FONT.trim_end().contains(c)),
+            Language::Spanish => text.chars().find(|&c| u32::from(c) > 0xff),
             _ => None,
         }
     }
@@ -55,6 +60,7 @@ impl Language {
             Language::TraditionalChinese => "zh-Hant",
             Language::Japanese => "ja",
             Language::Korean => "ko",
+            Language::Spanish => "es",
         }
     }
 }
@@ -72,5 +78,7 @@ mod tests {
         assert_eq!(Language::Korean.undrawable("똠"), Some('똠'));
         assert_eq!(Language::Korean.undrawable("A—B"), Some('—'));
         assert_eq!(Language::Japanese.undrawable("똠"), None);
+        assert_eq!(Language::Spanish.undrawable("¿Borrar «Año»? Ñ ü"), None);
+        assert_eq!(Language::Spanish.undrawable("A—B"), Some('—'));
     }
 }

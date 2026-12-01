@@ -933,7 +933,7 @@ static int write_modules(const struct arrays *a, u32 pixels, u32 code)
     store(base + GRKIT_HOST_CONTROL_WORD, (SERVICES_CONTROL_ADDRESS(services_block) - a->module_array) / 4U);
     store(base + GRKIT_HOST_CAPABILITIES, capabilities_running);
     store(base + GRKIT_HOST_MODULE_PAGE_COUNT, module_page_count);
-    for (u32 i = 0; i < module_page_count * 3; ++i) store(base + GRKIT_HOST_MODULE_PAGES + i * 4, module_pages[i]);
+    for (u32 i = 0; i < module_page_count * GRKIT_MODULE_PAGE_WORDS; ++i) store(base + GRKIT_HOST_MODULE_PAGES + i * 4, module_pages[i]);
     store(base + GRKIT_HOST_MODULE_LAYER_COUNT, module_layer_count);
     for (u32 i = 0; i < module_layer_count * 4; ++i) store(base + GRKIT_HOST_MODULE_LAYERS + i * 4, module_layers[i]);
     store(base + GRKIT_HOST_LEGACY_TONE_OWNER, module_legacy_tone_owner);

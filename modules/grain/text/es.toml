@@ -1,0 +1,17 @@
+title = "Grano"
+rows = ["Off", "Baja", "Media", "Alta", "Muy alta"]
+
+[settings."CORE.GRAIN"]
+label = "Intensidad"
+
+[settings."CORE.GRAIN_SIZE"]
+label = "Tamaño"
+values = ["Auto", "Pequeño", "Medio", "Grande"]
+
+[settings.STYLE]
+label = "Estilo"
+values = ["Sistema", "Tipo película"]
+
+[settings.ICON]
+label = "Mostrar icono"
+values = ["On", "Off"]

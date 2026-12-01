@@ -18,7 +18,7 @@
 #define GRM_MAX_SEGMENT 0x10000U
 /* The ABI of the core (runtime/sdk/grkit.h). */
 #define GRM_ABI_MAJOR 2U
-#define GRM_ABI_MINOR 7U
+#define GRM_ABI_MINOR 8U
 #define GRM_POINT_OVERLAY_LAYER 1U
 #define GRM_POINT_MENU_PAGE 2U
 #define GRM_POINT_PICTURE_PLANE 3U
@@ -41,7 +41,7 @@
 #define GRM_MAX_LAYER_ORDER 0xffffU
 /* The menu languages, the tile size, the most tiles of one module, and the
    most rows of a choice page and UTF-16 units of one text. */
-#define GRM_LANGUAGES 5U
+#define GRM_LANGUAGES 6U
 #define GRM_TILE_BYTES 6400U
 #define GRM_TILES 64U
 #define GRM_PAGE_ROWS 64U
@@ -76,6 +76,13 @@
    bytes or more has them. */
 #define GRM_DESCRIPTOR_FLAGS_AT 40U
 #define GRM_DESCRIPTOR_FLAGS 44U
+/* ABI 2.8 appends the number of languages of each text: a descriptor of
+   GRM_DESCRIPTOR_LANGUAGES bytes or more has it, from GRM_LANGUAGES_BEFORE
+   to GRM_LANGUAGES. The texts of an earlier module have
+   GRM_LANGUAGES_BEFORE languages. */
+#define GRM_DESCRIPTOR_LANGUAGES_AT 44U
+#define GRM_DESCRIPTOR_LANGUAGES 48U
+#define GRM_LANGUAGES_BEFORE 5U
 #define GRM_MODULE_COLOR_ONLY 1U
 /* GrkitRegistration (no size word). */
 #define GRM_REGISTRATION 8U

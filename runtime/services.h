@@ -437,7 +437,10 @@
 /* The App-task timer of a crop change that waits for a shot
    (runtime/modules.h: crop_follow). */
 #define SERVICES_CROP_TIMER (SERVICES_GOODBYE + 4U + GOODBYE_SCRATCH_BYTES)
-#define SERVICES_SIZE (SERVICES_CROP_TIMER + 4U)
+/* The module code that services_call runs now, or 0. The UI texts of a
+   module have the languages of its module (runtime/ui.h). */
+#define SERVICES_CALLER (SERVICES_CROP_TIMER + 4U)
+#define SERVICES_SIZE (SERVICES_CALLER + 4U)
 #define SERVICES_WORDS (SERVICES_SIZE / 4U)
 /* The events (GRKIT_EVENT_*). */
 #define SERVICE_EVENT_SYSTEM_READY 1U
@@ -491,34 +494,46 @@ static __attribute__((unused)) u32 services_suspended(volatile u32 *h,u32 fn) {
         if(fn>=services_word(h,SERVICES_SUSPENDED+4+8*i)[0] && fn<services_word(h,SERVICES_SUSPENDED+8+8*i)[0]) return 1;
     return 0;
 }
+/* The start and the end of a call of module code `fn` in the App task:
+   SERVICES_CALLER names it while it runs. Return the earlier caller. */
+static __attribute__((unused)) u32 services_enter(volatile u32 *h,u32 fn) {
+    u32 caller=services_word(h,SERVICES_CALLER)[0];
+    services_word(h,SERVICES_CALLER)[0]=fn;
+    ++services_word(h,SERVICES_APP)[0];
+    return caller;
+}
+static __attribute__((unused)) void services_leave(volatile u32 *h,u32 caller) {
+    --services_word(h,SERVICES_APP)[0];
+    services_word(h,SERVICES_CALLER)[0]=caller;
+}
 /* Call module code in the App task with one, two, or three arguments. Code
    of a stopped module does not run. */
 static __attribute__((unused)) void services_call1(volatile u32 *h,u32 fn,u32 a) {
-    u32 start;
+    u32 start, caller;
     if(services_suspended(h,fn)) return;
-    ++services_word(h,SERVICES_APP)[0];
+    caller=services_enter(h,fn);
     start=profile_begin(h);
     ((void (*)(u32))fn)(a);
     profile_end_module(h,start,fn,GRKIT_PROFILE_CALL);
-    --services_word(h,SERVICES_APP)[0];
+    services_leave(h,caller);
 }
 static __attribute__((unused)) void services_call2(volatile u32 *h,u32 fn,u32 a,u32 b) {
-    u32 start;
+    u32 start, caller;
     if(services_suspended(h,fn)) return;
-    ++services_word(h,SERVICES_APP)[0];
+    caller=services_enter(h,fn);
     start=profile_begin(h);
     ((void (*)(u32,u32))fn)(a,b);
     profile_end_module(h,start,fn,GRKIT_PROFILE_CALL);
-    --services_word(h,SERVICES_APP)[0];
+    services_leave(h,caller);
 }
 static __attribute__((unused)) void services_call3(volatile u32 *h,u32 fn,u32 a,u32 b,u32 c) {
-    u32 start;
+    u32 start, caller;
     if(services_suspended(h,fn)) return;
-    ++services_word(h,SERVICES_APP)[0];
+    caller=services_enter(h,fn);
     start=profile_begin(h);
     ((void (*)(u32,u32,u32))fn)(a,b,c);
     profile_end_module(h,start,fn,GRKIT_PROFILE_CALL);
-    --services_word(h,SERVICES_APP)[0];
+    services_leave(h,caller);
 }
 
 /* Call the handler of each subscriber to `event`. A handler that changes a

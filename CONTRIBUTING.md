@@ -98,7 +98,7 @@ For the web site, see [web/README.md](web/README.md).
 - Add a change file in `.changeset/` for each change that a user can see. [docs/releasing.md](docs/releasing.md#record-a-change) describes the format.
 - Keep firmware, build outputs, archives, and local paths out of Git.
 - Keep third-party notices. Review each new effect input and its license.
-- Change the English, Simplified Chinese, Traditional Chinese, Japanese, and Korean guides in `resources/` together, with their headings and steps in the same order. Use only the Markdown that `grkit guides` converts to Typst: headings, paragraphs, lists, images, strong text, code spans, and links. To check the PDFs, run `.github/scripts/build-guides.sh`.
+- Change the English, Simplified Chinese, Traditional Chinese, Japanese, Korean, and Spanish guides in `resources/` together, with their headings and steps in the same order. Use only the Markdown that `grkit guides` converts to Typst: headings, paragraphs, lists, images, strong text, code spans, and links. To check the PDFs, run `.github/scripts/build-guides.sh`.
 
 ## License of contributions
 
