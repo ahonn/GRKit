@@ -707,10 +707,22 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// with the matrix of the look that Keep Color Base chooses
     /// (runtime/keep_color.h).
     HOST_KEEP_LOOKS: 56;
+    /// The camera's Standard base gamma (u16[256], 0..16384 for scene-linear
+    /// light at the index K * linear), which INSTALL copies from the firmware:
+    /// Keep Color finds the light that the hue-sector stage sees for a color of
+    /// a picture through it and the curves of a record (runtime/keep_color.h).
+    HOST_BASE_GAMMA: 512;
+    /// The work area of Keep Color when it places the hue sectors of a kept
+    /// color (runtime/keep_color.h: keep_color_sectors).
+    HOST_KEEP_SCRATCH: 1360;
     /// The record whose Toning in the RAW development differs from its own
     /// (runtime/develop.h): while a development runs, its builds take the
     /// curves at GRKIT_DEVELOP_CURVES of the tail for it; else 0.
     HOST_DEVELOP_TONED: 4;
+    /// The record whose kept color the RAW development changed (runtime/menu.c:
+    /// develop_keep), else 0, then the kept color of that record for shooting,
+    /// which the record gets back when the development ends.
+    HOST_DEVELOP_KEPT: 8;
     /// An update over Wi-Fi (grkit_core::runtime::update): UPDATE_WAITING
     /// while its journal waits for the confirmation on the camera, which the
     /// resident loader sets; UPDATE_CONFIRMED after the confirmation in GRKit
@@ -1808,10 +1820,9 @@ pub fn header() -> String {
         "Keep Color of a monochrome effect (grkit_core::keep_color): the count \
          of colors with Off, the count of its looks and the index of each in \
          NATIVE_TYPE_CODES, the label of each color on the parameter page, and \
-         the selective color bytes of each color after Off. Then the MultiAxial \
-         stage that shows the kept color in the live view: the rows of the bank \
-         that removes chroma (Q10), and the bounds and bank selectors of each \
-         color after Off.",
+         the selective color bytes of each color after Off. Then the rows of the \
+         bank of the MultiAxial stage that removes chroma (Q10), which shows the \
+         kept color in the live view (runtime/keep_color.h).",
     );
     writeln!(
         out,
@@ -1856,39 +1867,14 @@ pub fn header() -> String {
             .join(",")
     )
     .unwrap();
-    let list = |values: Vec<String>| values.join(",");
-    let sectors = crate::keep_color::sectors();
     writeln!(
         out,
         "#define GRKIT_KEEP_COLOR_DESATURATE {{{}}}",
-        list(
-            crate::keep_color::DESATURATE
-                .iter()
-                .map(|v| v.to_string())
-                .collect()
-        )
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "#define GRKIT_KEEP_COLOR_BOUNDS {{{}}}",
-        list(
-            sectors
-                .iter()
-                .flat_map(|(b, _)| b.iter().map(|v| v.to_string()))
-                .collect()
-        )
-    )
-    .unwrap();
-    writeln!(
-        out,
-        "#define GRKIT_KEEP_COLOR_BANKS {{{}}}",
-        list(
-            sectors
-                .iter()
-                .flat_map(|(_, s)| s.iter().map(|v| v.to_string()))
-                .collect()
-        )
+        crate::keep_color::DESATURATE
+            .iter()
+            .map(|v| v.to_string())
+            .collect::<Vec<_>>()
+            .join(",")
     )
     .unwrap();
     grf_table(&mut out);

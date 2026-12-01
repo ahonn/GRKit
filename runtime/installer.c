@@ -616,7 +616,8 @@ static void apply_state(u32 base, u32 table)
         u32 code = *(volatile u16 *)at(record + GRKIT_RECORD_CODE) & 0x7fffU;
         if (!word(record + GRKIT_RECORD_MONOCHROME) || !state_value(&saved_state, TONING_KEY_BASE + code, &value) ||
             value >= GRKIT_KEEP_COLORS) continue;
-        keep_color_apply(record, value, base + GRKIT_HOST_KEEP_LOOKS + look * 18);
+        keep_color_apply(record, value, base + GRKIT_HOST_KEEP_LOOKS + look * 18, base + GRKIT_HOST_BASE_GAMMA,
+                         base + GRKIT_HOST_KEEP_SCRATCH);
     }
 }
 /* The script arrays that the loader allocated (grkit_core::runtime::loader):
@@ -782,6 +783,10 @@ static void write_records(const struct arrays *a, u32 pixels)
             for (u32 i = 0; i < 18; i += 2)
                 *(volatile u16 *)at(base + GRKIT_HOST_KEEP_LOOKS + t * 18 + i) = *(volatile u16 *)at(matrix + i);
         }
+        /* The Standard base gamma, through which Keep Color places the hue
+           sectors of a kept color for the curves of each record. */
+        for (u32 i = 0; i < 512; i += 2)
+            *(volatile u16 *)at(base + GRKIT_HOST_BASE_GAMMA + i) = *(volatile u16 *)at(BASE_GAMMA + i);
     }
     for (u32 i = 0; i < count; ++i) {
         u32 record = base + GRKIT_HOST_HEADER_SIZE + i * GRKIT_RECORD_SIZE;

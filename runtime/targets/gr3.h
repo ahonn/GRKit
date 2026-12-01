@@ -88,6 +88,29 @@
 /* The text ID of the name of the Filter Effect row, which the subtitle of
    the page shows (2.21: the string view at +0x160 of the page). */
 #define PARAMETER_KEEP_TITLE_TEXT 0x127
+/* The rows of the parameter page of a development for a monochrome effect,
+   one row kind each: those of PARAMETER_KEEP_ROWS, after the Image Control
+   row, kind 17, which a set of rows of the page can start with
+   (runtime/menu.c: menu_develop_rows). */
+#define DEVELOP_KEEP_ROWS {17,2,3,4,5,6,12,13,14}
+/* The reads of the row table of that page: kind, destination, table base,
+   and entry index (runtime/menu.S: DEVELOP_ROWS). Then the load of the value
+   of a level before the call of the model setter of the filter: the value,
+   the table, and the level. */
+#define DEVELOP_ROWS_0 load, r3, r3, r2
+#define DEVELOP_ROWS_1 load, r3, r2, r3
+#define DEVELOP_ROWS_2 address, r3, r3, r2
+#define DEVELOP_ROWS_3 address, r3, r3, r2
+#define DEVELOP_ROWS_4 load, r3, r3, r2
+#define DEVELOP_ROWS_5 address, r1, r3, r2
+#define DEVELOP_ROWS_6 load, r5, r3, r2
+#define DEVELOP_ROWS_7 load, r3, r3, r2
+#define DEVELOP_ROWS_8 load, r3, r3, r2
+#define DEVELOP_ROWS_9 load, r3, r3, r2
+#define DEVELOP_ROWS_10 address, r3, r3, r2
+#define DEVELOP_ROWS_11 load, r3, r3, r2
+#define DEVELOP_ROWS_12 load, r3, r3, r2
+#define DEVELOP_KEEP_VALUE r1, r0, r5
 /* The track of that slider, which its setup gives, has
    KEEP_TRACK_WIDTH x KEEP_TRACK_HEIGHT pixels: its labels OFF and 1 to 4
    have the rows KEEP_TRACK_LABEL_TOP to KEEP_TRACK_LABEL_TOP + 9 with a

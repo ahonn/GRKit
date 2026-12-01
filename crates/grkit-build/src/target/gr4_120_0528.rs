@@ -294,6 +294,37 @@ const SITES: &[Site] = &[
     ("grain_gate", 0x53734c2c, "defeffeb"),
     // The grain tables: `mov r0, #0x200` after the luma amplitude load.
     ("grain_amplitude", 0x538bf418, "020ca0e3"),
+    // Keep Color on the parameter page of the development: the reads of its row
+    // table 0x53dbcf38 (in 0x531a6724, 0x531a8ab0, 0x531a8ea4, 0x531a99a8,
+    // 0x531a9af0, 0x531a9be8, two in 0x531a9e1c, 0x531aa1d0, 0x531aa350,
+    // 0x531aa6fc, 0x531aab94, two in 0x531aac58, and 0x531aad98), the entries of
+    // the model getter and setter of the filter and of the map of a filter value
+    // to a level (0x531a6198), the load of the value of a level before the call
+    // of the setter, the calls of the filter row setup 0x531a7d50 to the native
+    // default and to FW_SLIDER_INIT, and the call of the filter row text
+    // 0x531a9d98 to the native text of a value.
+    ("menu_develop_rows_0", 0x531a6768, "823193e7"),
+    ("menu_develop_rows_1", 0x531a8ae4, "823193e7"),
+    ("menu_develop_rows_2", 0x531a8eec, "812192e7"),
+    ("menu_develop_rows_3", 0x531a99e0, "823183e0"),
+    ("menu_develop_rows_4", 0x531a9b28, "823183e0"),
+    ("menu_develop_rows_5", 0x531a9c20, "823193e7"),
+    ("menu_develop_rows_6", 0x531a9e48, "821183e0"),
+    ("menu_develop_rows_7", 0x531a9e4c, "825193e7"),
+    ("menu_develop_rows_8", 0x531aa21c, "823193e7"),
+    ("menu_develop_rows_9", 0x531aa384, "823193e7"),
+    ("menu_develop_rows_10", 0x531aa750, "823193e7"),
+    ("menu_develop_rows_11", 0x531aabe8, "823183e0"),
+    ("menu_develop_rows_12", 0x531aacdc, "823193e7"),
+    ("menu_develop_rows_13", 0x531aad54, "823193e7"),
+    ("menu_develop_rows_14", 0x531aadec, "823193e7"),
+    ("menu_develop_get_10", 0x53379f84, "9c10d0e5"),
+    ("menu_develop_set_10", 0x533803e4, "04e02de5"),
+    ("menu_develop_keep_level", 0x531a6198, "0dc0a0e1"),
+    ("menu_develop_keep_value", 0x531aa8fc, "0510d0e7"),
+    ("menu_develop_mark_10", 0x531a7d94, "7f4b07eb"),
+    ("menu_develop_filter_init", 0x531a7df4, "b7ca0feb"),
+    ("menu_develop_filter_text", 0x531a9de4, "a8ffffeb"),
     // The Filter Effect row of ImageControlDetailController: the model
     // setter of the filter (0x533c44bc), the BL of the current slider value
     // to the model getter (0x533c46ec), the slider setup (0x531c8d28): its

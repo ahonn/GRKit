@@ -200,9 +200,13 @@ static u32 test_id_source;
 #include "native_look.h"
 #include "recipes.h"
 /* The look matrix of Keep Color Base, in the last words of the mapped
-   services memory. */
+   services memory. The test leaves the hue sectors off. */
 #define TEST_KEEP_LOOK (TEST_SERVICES + sizeof(services_memory) - 32U)
-static u32 keep_look_matrix(volatile u32 *h) { (void)h; return TEST_KEEP_LOOK; }
+static void keep_color_set(volatile u32 *h, u32 record, u32 stored)
+{
+    (void)h;
+    keep_color_apply(record, stored, TEST_KEEP_LOOK, 0, 0);
+}
 #include "services.h"
 #include "recipe_preview.h"
 #include "recipe_undo.h"
@@ -684,16 +688,61 @@ static void monochrome_effects_hold_their_kept_color(void)
     for (u32 i = 0; i < 3; ++i) HALF(r, GRKIT_RECORD_KEEP_COLOR + i * 2) = (u16)(1000 + i);
     for (u32 i = 0; i < 9; ++i) HALF(TEST_KEEP_LOOK, i * 2) = (u16)(1003 + i);
     select_effect(1);
-    keep_color_apply(r, 2, keep_look_matrix(header));
+    keep_color_set(header, r, 2);
     assert(recipe_save(header) == 0);
     assert(RECIPE_KEEP(recipe_at(header, 0)) == 2 && NATIVE_TYPE(recipe_at(header, 0)[RECIPE_NATIVE_WORD]) == 0);
-    keep_color_apply(r, 0, keep_look_matrix(header));
+    keep_color_set(header, r, 0);
     assert(WORD(r, GRKIT_RECORD_MONOCHROME) == 3 && !(WORD(r, GRKIT_RECORD_FEATURES) & GRKIT_FEATURE_SELECTIVE));
     assert(!recipe_matches(header, 0));
     assert(recipe_apply(header, 0) == RECIPE_READY && recipe_matches(header, 0));
     assert(BYTE(r, GRKIT_RECORD_TONING) == 2 && WORD(r, GRKIT_RECORD_MONOCHROME) == 2);
     assert(WORD(r, GRKIT_RECORD_FEATURES) & GRKIT_FEATURE_SELECTIVE);
     for (u32 i = 0; i < 9; ++i) assert(HALF(r, GRKIT_RECORD_COEFFICIENTS + i * 2) == 1003 + i);
+}
+
+/* The hue sectors of a kept color follow the curves of the record: through a
+   soft curve and a hard one, a saturated color of the picture lands in the bank
+   that keeps it only for its own color. */
+static int keep_bank(u32 slot, int r, int g, int b)
+{
+    static const int quadrant_at[4] = {0, 3, 2, 1};
+    int cb = -43 * r - 85 * g + 128 * b, cr = 128 * r - 107 * g - 21 * b, q, x, y;
+    if (cr >= 0) { if (cb >= 0) { q = 0; x = cr; y = cb; } else { q = 3; x = -cb; y = cr; } }
+    else if (cb >= 0) { q = 1; x = cb; y = -cr; }
+    else { q = 2; x = -cr; y = -cb; }
+    int at = (int)(2048LL * y / ((long long)x + y)), hq = quadrant_at[q], n = 0;
+    while (n < 4 && at < HALF(slot, 0x20 + (hq * 4 + n) * 2)) ++n;
+    return BYTE(slot, 0x40 + hq * 5 + n);
+}
+static void kept_colors_follow_the_curves(void)
+{
+    static const u8 selective[] = GRKIT_KEEP_COLOR_SELECTIVE;
+    static const double samples[6][3] = {{0.85, 0.1, 0.12}, {0.95, 0.5, 0.1}, {0.95, 0.8, 0.1},
+                                         {0.15, 0.7, 0.2}, {0.15, 0.35, 0.9}, {0.7, 0.1, 0.8}};
+    u32 r = record_at(2), gamma = TEST_SERVICES + 0xe000U, scratch = TEST_SERVICES + 0xe400U;
+    /* The base gamma: index i holds the light i / 43.3 (K of grkit_core::fit). */
+    for (u32 i = 0; i < 256; ++i) HALF(gamma, i * 2) = (u16)(16384.0 * pow(fmin(i / 43.3 / 4.0, 1.0), 1 / 2.2));
+    for (int hard = 0; hard < 2; ++hard) {
+        /* A curve from the base gamma level (Q14 at 64 per entry) to the picture. */
+        for (u32 i = 0; i < 256; ++i) {
+            double x = i / 255.0, y = hard ? 1.0 / (1.0 + exp(-9.0 * (x - 0.5))) : x;
+            if (hard) y = (y - 1.0 / (1.0 + exp(4.5))) / (1.0 / (1.0 + exp(-4.5)) - 1.0 / (1.0 + exp(4.5)));
+            for (u32 c = 0; c < 3; ++c) HALF(r, GRKIT_RECORD_CURVES + c * GRKIT_RECORD_CURVE_SIZE + i * 2) = (u16)(16384.0 * y);
+        }
+        for (int color = 0; color < 6; ++color) {
+            keep_color_sectors(r, selective + color * GRKIT_GRF_SELECTIVE_SIZE, gamma, scratch);
+            for (int k = 0; k < 6; ++k) {
+                /* The light of the sample through the inverse of the curves. */
+                int light[3];
+                for (int c = 0; c < 3; ++c)
+                    light[c] = (int)keep_light(r, gamma, (u32)c, (u32)(16384.0 * samples[k][c] + 0.5));
+                int bank = keep_bank(r + GRKIT_RECORD_MULTIAXIAL, light[0], light[1], light[2]);
+                if ((bank == 0) != (k == color))
+                    fprintf(stderr, "hard %d color %d sample %d bank %d\n", hard, color, k, bank);
+                assert((bank == 0) == (k == color));
+            }
+        }
+    }
 }
 
 /* A Custom set is active: a save holds its type and parameters, from the
@@ -2061,6 +2110,7 @@ int main(void)
     native_looks_save_and_apply();
     effects_hold_no_type();
     monochrome_effects_hold_their_kept_color();
+    kept_colors_follow_the_curves();
     custom_sets_hold_their_type();
     saves_hold_modules_that_do_not_run_at_off();
     unsupported_native_values_change_nothing();

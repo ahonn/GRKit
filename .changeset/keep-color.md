@@ -1,5 +1,5 @@
 ---
-default: minor
+default: patch
 ---
 
-On the Fn page, black-and-white film looks can keep one color, red to purple, in Standard, Vivid, or Positive Film colors, also in live view.
+Black-and-white film looks can keep one color, red to purple, in Standard, Vivid, or Positive Film colors, on the Fn page and in RAW development.

@@ -7,7 +7,7 @@
 /* The private header: the start of the registry array. ARM code addresses it
    through the literal GRKIT_HEADER_REFERENCE, which the installer relocates. */
 #define GRKIT_HEADER_REFERENCE 0x58012340
-#define GRKIT_HOST_HEADER_SIZE 6660
+#define GRKIT_HOST_HEADER_SIZE 8540
 /* The most module pages, layers, and plane filters that the header holds. */
 #define GRKIT_MODULE_PAGES_MAX 16
 #define GRKIT_MODULE_LAYERS_MAX 16
@@ -648,31 +648,46 @@
    matrix of the look that Keep Color Base chooses (runtime/keep_color.h). */
 #define GRKIT_HOST_KEEP_LOOKS 6580
 #define GRKIT_HOST_KEEP_LOOKS_WORDS 14
+/* The camera's Standard base gamma (u16[256], 0..16384 for scene-linear light
+   at the index K * linear), which INSTALL copies from the firmware: Keep Color
+   finds the light that the hue-sector stage sees for a color of a picture
+   through it and the curves of a record (runtime/keep_color.h). */
+#define GRKIT_HOST_BASE_GAMMA 6636
+#define GRKIT_HOST_BASE_GAMMA_WORDS 128
+/* The work area of Keep Color when it places the hue sectors of a kept color
+   (runtime/keep_color.h: keep_color_sectors). */
+#define GRKIT_HOST_KEEP_SCRATCH 7148
+#define GRKIT_HOST_KEEP_SCRATCH_WORDS 340
 /* The record whose Toning in the RAW development differs from its own
    (runtime/develop.h): while a development runs, its builds take the curves at
    GRKIT_DEVELOP_CURVES of the tail for it; else 0. */
-#define GRKIT_HOST_DEVELOP_TONED 6636
+#define GRKIT_HOST_DEVELOP_TONED 8508
+/* The record whose kept color the RAW development changed (runtime/menu.c:
+   develop_keep), else 0, then the kept color of that record for shooting,
+   which the record gets back when the development ends. */
+#define GRKIT_HOST_DEVELOP_KEPT 8512
+#define GRKIT_HOST_DEVELOP_KEPT_WORDS 2
 /* An update over Wi-Fi (grkit_core::runtime::update): UPDATE_WAITING while its
    journal waits for the confirmation on the camera, which the resident loader
    sets; UPDATE_CONFIRMED after the confirmation in GRKit Settings
    (runtime/menu_settings.h); UPDATE_READY after the resident loader made the
    journal run at the next power-on; else 0. */
-#define GRKIT_HOST_UPDATE 6640
+#define GRKIT_HOST_UPDATE 8520
 /* The version of that update, from `card::VERSION_FILE`: major << 16, minor <<
    8, and patch, or 0 when the package does not name it. */
-#define GRKIT_HOST_UPDATE_VERSION 6644
+#define GRKIT_HOST_UPDATE_VERSION 8524
 /* The text of the load cue (GRKIT_HOST_LOAD_CUE): 0 for GRKit Loaded,
    CUE_UPDATE_READY while an update over Wi-Fi waits, or CUE_UPDATE_RESTART
    after its confirmation in ADJ. The cue sets it back to 0 when it ends
    (runtime/viewfinder.h). */
-#define GRKIT_HOST_CUE_LABEL 6648
+#define GRKIT_HOST_CUE_LABEL 8528
 /* 1 while the Wi-Fi access point of the camera is on, else 0. The App task
    copies it at each timer dispatch (runtime/menu.c); the resident loader
    starts the Wi-Fi service while it is 1 and stops it at 0. */
-#define GRKIT_HOST_WLAN 6652
+#define GRKIT_HOST_WLAN 8532
 /* Address of the text area, an array of its own: the menu text, then the
    live-view labels (`TEXT_AREA_SIZE`). INSTALL writes it. */
-#define GRKIT_HOST_TEXT_AREA 6656
+#define GRKIT_HOST_TEXT_AREA 8536
 /* Consumer request ticket, 1..2147483647. Zero means no request. */
 #define GRKIT_PERSIST_REQUEST 0
 /* Producer publishes this ticket after all payload stores are visible. */
@@ -950,18 +965,15 @@
 /* Keep Color of a monochrome effect (grkit_core::keep_color): the count of
    colors with Off, the count of its looks and the index of each in
    NATIVE_TYPE_CODES, the label of each color on the parameter page, and the
-   selective color bytes of each color after Off. Then the MultiAxial stage
-   that shows the kept color in the live view: the rows of the bank that
-   removes chroma (Q10), and the bounds and bank selectors of each color after
-   Off. */
+   selective color bytes of each color after Off. Then the rows of the bank of
+   the MultiAxial stage that removes chroma (Q10), which shows the kept color
+   in the live view (runtime/keep_color.h). */
 #define GRKIT_KEEP_COLORS 7U
 #define GRKIT_KEEP_COLOR_LOOKS 3U
 #define GRKIT_KEEP_COLOR_LOOK_TYPES {0U,1U,7U}
 #define GRKIT_KEEP_COLOR_LABELS "--","R","O","Y","G","B","P"
-#define GRKIT_KEEP_COLOR_SELECTIVE {0xe6,0xfa,0x2a,0x0f,0x2d,0x00,0x53,0x00,0x1b,0x00,0x36,0x00,0x01,0x05,0xb0,0xf4,0x50,0x0b,0x1b,0x00,0x40,0x00,0x1b,0x00,0x40,0x00,0x01,0x05,0xf7,0xf0,0x79,0x05,0x2d,0x00,0x53,0x00,0x24,0x00,0x49,0x00,0x01,0x05,0x64,0xf3,0x26,0xf6,0xa0,0x00,0xf7,0x00,0xa0,0x00,0xf7,0x00,0x01,0x05,0x42,0x0c,0xb7,0xf5,0x94,0x00,0xd7,0x00,0x94,0x00,0xd7,0x00,0x01,0x05,0x50,0x0b,0x50,0x0b,0x53,0x00,0x94,0x00,0x49,0x00,0x88,0x00,0x01,0x05}
+#define GRKIT_KEEP_COLOR_SELECTIVE {0x02,0xfa,0xd6,0x0e,0x40,0x00,0x67,0x00,0x36,0x00,0x5d,0x00,0x01,0x05,0xb0,0xf4,0x50,0x0b,0x53,0x00,0x88,0x00,0x1b,0x00,0x40,0x00,0x01,0x05,0xf7,0xf0,0x79,0x05,0x2d,0x00,0x53,0x00,0x24,0x00,0x49,0x00,0x01,0x05,0x64,0xf3,0x26,0xf6,0xa0,0x00,0xf7,0x00,0xa0,0x00,0xf7,0x00,0x01,0x05,0x42,0x0c,0xb7,0xf5,0x94,0x00,0xd7,0x00,0x94,0x00,0xd7,0x00,0x01,0x05,0x50,0x0b,0x50,0x0b,0x53,0x00,0x94,0x00,0x49,0x00,0x88,0x00,0x01,0x05}
 #define GRKIT_KEEP_COLOR_DESATURATE {308,600,116}
-#define GRKIT_KEEP_COLOR_BOUNDS {0,0,0,0,1744,1632,1472,0,0,0,0,0,0,0,0,0,0,0,0,0,1440,1072,928,0,0,0,0,0,0,0,0,0,0,0,0,0,1136,992,288,32,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2032,1776,672,528,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1824,1632,288,0,1984,1760,432,208,0,0,0,0,0,0,0,0,0,0,0,0}
-#define GRKIT_KEEP_COLOR_BANKS {1,0,0,0,0,1,2,0,1,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,2,1,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,2,0,2,1,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,2,0,2,1,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,2,0,1,0,1,2,0,2,1,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0}
 /* A GRFX0001 effect file has GRKIT_GRF_SIZE bytes, or GRKIT_GRF_MAX_SIZE with
    hue levels (feature 16). Each byte that no field holds is zero. */
 #define GRKIT_GRF_SIZE 8192U

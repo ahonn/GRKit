@@ -293,14 +293,14 @@ static u32 recipe_keep_read(u32 record) {
     u32 stored=BYTE(record,GRKIT_RECORD_TONING);
     return WORD(record,GRKIT_RECORD_MONOCHROME)&2U && stored<GRKIT_KEEP_COLORS ? stored : 0U;
 }
-/* The look matrix of a kept color in the look of Keep Color Base
-   (runtime/manage.h, which the core includes before this file). */
-static u32 keep_look_matrix(volatile u32 *h);
+/* Give a record a kept color (runtime/manage.h, which the core includes
+   before this file). */
+static void keep_color_set(volatile u32 *h,u32 record,u32 stored);
 /* Set the kept color of a monochrome effect: 1 when it changed. A color
    effect keeps no color. */
 static u32 recipe_keep_write(volatile u32 *h,u32 record,u32 color) {
     if(!(WORD(record,GRKIT_RECORD_MONOCHROME)&2U) || color>=GRKIT_KEEP_COLORS || recipe_keep_read(record)==color) return 0;
-    keep_color_apply(record,color,keep_look_matrix(h));
+    keep_color_set(h,record,color);
     return 1;
 }
 /* n / 9 for each u32 n, without a division helper, which the core does

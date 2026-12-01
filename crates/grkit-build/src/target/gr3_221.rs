@@ -331,6 +331,35 @@ const SITES: &[Site] = &[
     ("menu_develop_toning_init", 0x5318ffd8, "fc4608eb"),
     ("menu_develop_toning_set", 0x5328a108, "04e02de5"),
     ("menu_develop_toning_text", 0x53191a8c, "6e7504eb"),
+    // Keep Color on the parameter page of the development: the reads of its
+    // row table 0x53b38df4 (in 0x53191064, 0x5319142c, 0x53191e54,
+    // 0x53191f60, 0x53192058, two in 0x53192274, 0x53192614, 0x53192794,
+    // 0x53192b14, 0x53192f60, and two in 0x53193004), the entries of the model getter and
+    // setter of the filter and of the map of a filter value to a level
+    // (0x5318ea5c), the load of the value of a level before the call of the
+    // setter, the calls of the filter row setup 0x53190318 to the native
+    // default and to FW_SLIDER_INIT, and the call of the filter row text
+    // 0x531921f0 to the native text of a value.
+    ("menu_develop_rows_0", 0x53191098, "823193e7"),
+    ("menu_develop_rows_1", 0x53191470, "833192e7"),
+    ("menu_develop_rows_2", 0x53191e8c, "823183e0"),
+    ("menu_develop_rows_3", 0x53191f98, "823183e0"),
+    ("menu_develop_rows_4", 0x53192090, "823193e7"),
+    ("menu_develop_rows_5", 0x531922a0, "821183e0"),
+    ("menu_develop_rows_6", 0x531922a4, "825193e7"),
+    ("menu_develop_rows_7", 0x53192660, "823193e7"),
+    ("menu_develop_rows_8", 0x531927c8, "823193e7"),
+    ("menu_develop_rows_9", 0x53192b68, "823193e7"),
+    ("menu_develop_rows_10", 0x53192fdc, "823183e0"),
+    ("menu_develop_rows_11", 0x53193088, "823193e7"),
+    ("menu_develop_rows_12", 0x53193100, "823193e7"),
+    ("menu_develop_get_10", 0x532868f0, "8210d0e5"),
+    ("menu_develop_set_10", 0x5328a858, "04e02de5"),
+    ("menu_develop_keep_level", 0x5318ea5c, "0dc0a0e1"),
+    ("menu_develop_keep_value", 0x53192d10, "0510d0e7"),
+    ("menu_develop_mark_10", 0x5319035c, "e8db03eb"),
+    ("menu_develop_filter_init", 0x531903bc, "034608eb"),
+    ("menu_develop_filter_text", 0x5319223c, "a8ffffeb"),
     // The Filter Effect row of ImageControlDetailController: the model
     // setter of the filter (0x532c32dc), the BL of the current slider value
     // to the model getter (0x532c4260), the slider setup (0x531aef1c): its

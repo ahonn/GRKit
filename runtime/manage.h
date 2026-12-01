@@ -774,6 +774,11 @@ static u32 keep_look_value(volatile u32 *h) {
 static u32 keep_look_matrix(volatile u32 *h) {
     return (u32)h+GRKIT_HOST_KEEP_LOOKS+keep_look_value(h)*18U;
 }
+/* Give `record` kept color `stored` (runtime/keep_color.h) in the look of
+   Keep Color Base, with its hue sectors for the curves of the record. */
+static void keep_color_set(volatile u32 *h,u32 record,u32 stored) {
+    keep_color_apply(record,stored,keep_look_matrix(h),(u32)h+GRKIT_HOST_BASE_GAMMA,(u32)h+GRKIT_HOST_KEEP_SCRATCH);
+}
 /* Store the look, and give each kept color of a monochrome effect its
    matrix: the next live-view frame builds them again. */
 static void keep_look_set(volatile u32 *h,u32 value) {
@@ -784,7 +789,7 @@ static void keep_look_set(volatile u32 *h,u32 value) {
     for(i=0;i<h[GRKIT_HOST_COUNT/4];++i) {
         record=h[GRKIT_HOST_RECORDS/4]+i*GRKIT_RECORD_SIZE;
         if((WORD(record,GRKIT_RECORD_MONOCHROME)&2U) && BYTE(record,GRKIT_RECORD_TONING))
-            keep_color_apply(record,BYTE(record,GRKIT_RECORD_TONING),keep_look_matrix(h));
+            keep_color_set(h,record,BYTE(record,GRKIT_RECORD_TONING));
     }
     ++h[GRKIT_HOST_PARAMETER_CHANGES/4];
 }

@@ -327,6 +327,9 @@
    range, and one flag) and its apply to a SliderView, and the icons that the
    native sliders use. */
 #define FW_SLIDER_INIT FIRMWARE(0x5359a8d8)
+/* The update of the development model after the store of a filter value,
+   which the model setter of the filter ends with. */
+#define FW_DEVELOP_FILTER_UPDATE FIRMWARE(0x5338034c)
 #define FW_SLIDER_RANGE FIRMWARE(0x5359a934)
 #define FW_SLIDER_FLAG FIRMWARE(0x5359a954)
 #define FW_SLIDER_APPLY FIRMWARE(0x5359aa6c)
