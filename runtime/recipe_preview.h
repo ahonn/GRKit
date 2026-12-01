@@ -51,7 +51,7 @@ static void recipe_preview_look(volatile u32 *h,const u32 *w) {
         else if(RECIPE_LOOK(w[0])==RECIPE_LOOK_OFF) preview=1;
     }
     if(record) {
-        digits=w[RECIPE_FN_WORD];
+        digits=recipe_fn_taken(record,w[RECIPE_FN_WORD]);
         for(i=0;i<9U;++i) {
             rest=recipe_div9(digits);
             bytes[i>>2]|=(digits-9U*rest)<<(8U*(i&3U));

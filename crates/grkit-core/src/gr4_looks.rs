@@ -150,6 +150,21 @@ pub struct Look {
 /// matches this ID (`runtime/installer.c`), and other runtimes give its tone only.
 pub const ROUGH_EFFECT_ID: &str = "gr4-mono-grainy";
 
+/// The start of the effect ID of each Solarized look. The native type has only these Fn
+/// adjustments (`effects::FN_KEYS`), so its page and the recipes of these looks hold only
+/// them; the others stay neutral (`runtime/menu.c`, `runtime/recipes.h`).
+pub const SOLARIZED_ID_PREFIX: &str = "gr4-mono-solarized-";
+pub const SOLARIZED_FN_KEYS: [&str; 3] = ["key", "sharpness", "clarity"];
+
+/// The Fn adjustments of a Solarized look as bits of their `effects::FN_KEYS` index.
+pub fn solarized_fn_mask() -> u32 {
+    crate::effects::FN_KEYS
+        .iter()
+        .enumerate()
+        .filter(|(_, key)| SOLARIZED_FN_KEYS.contains(key))
+        .fold(0, |mask, (i, _)| mask | 1 << i)
+}
+
 /// The looks, in the order of the camera lists. A monochrome look whose curve set the file
 /// lacks is left out.
 pub const LOOKS: [Look; 10] = [
@@ -641,6 +656,19 @@ fn inverse(m: &[[f64; 3]; 3]) -> Result<[[f64; 3]; 3]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn solarized_looks_and_only_they_take_the_prefix() {
+        for look in &LOOKS {
+            assert_eq!(
+                look.effect_id.starts_with(SOLARIZED_ID_PREFIX),
+                matches!(look.kind, Kind::Solarized(_)),
+                "{}",
+                look.effect_id
+            );
+        }
+        assert_eq!(solarized_fn_mask(), 1 << 2 | 1 << 6 | 1 << 8);
+    }
 
     #[test]
     fn other_files_name_the_supported_versions() {

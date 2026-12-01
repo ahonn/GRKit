@@ -219,12 +219,15 @@
    row kind 13, its Toning 7, and its grain 16. */
 #define PARAMETER_KEEP_KIND 13
 #define PARAMETER_KEEP_ROWS {2,2,2,3,2,4,2,5,2,6,2,13,2,14,0,15}
+/* The rows of a Solarized look, as on GR III (gr3.h). */
+#define PARAMETER_SOLARIZED_ROWS {2,2,2,6,2,13,0,15}
 /* The rows of the parameter page of a development for a monochrome effect,
    as on GR III (gr3.h): those of PARAMETER_KEEP_ROWS, after the Image
    Control row, kind 19. Then the reads of the row table of that page
    (runtime/menu.S: DEVELOP_ROWS), and the load of the value of a level
    before the call of the model setter of the filter. */
 #define DEVELOP_KEEP_ROWS {19,2,3,4,5,6,13,14,15}
+#define DEVELOP_SOLARIZED_ROWS {19,2,6,13,15}
 #define DEVELOP_ROWS_0 load, r3, r3, r2
 #define DEVELOP_ROWS_1 load, r3, r3, r2
 #define DEVELOP_ROWS_2 load, r2, r2, r1

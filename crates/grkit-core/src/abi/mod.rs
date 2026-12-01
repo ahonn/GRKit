@@ -765,7 +765,9 @@ fields!(RECORD_FIELDS {
     RECORD_NAME = 0x668, 34;
     /// Bit 0 while the record renders monochrome, which the processing and the
     /// picture hooks read; bit 1 for a monochrome effect, which keeps it while
-    /// Keep Color renders it in color (`keep_color`).
+    /// Keep Color renders it in color (`keep_color`); bit 2 for a Solarized look
+    /// (GRKIT_SOLARIZED_PREFIX), which takes only the Fn adjustments of
+    /// GRKIT_SOLARIZED_FN.
     RECORD_MONOCHROME = 0x690, 4;
     /// Address of the effect icon.
     RECORD_ICON = 0x694, 4;
@@ -1813,6 +1815,25 @@ pub fn header() -> String {
     writeln!(
         out,
         "#define GRKIT_RECORD_CURVE_SIZE {RECORD_CURVE_SIZE:#x}"
+    )
+    .unwrap();
+    comment(
+        &mut out,
+        "The Solarized looks of GR IV Monochrome (grkit_core::gr4_looks): the \
+         start of their effect IDs, and the Fn adjustments that they take as bits \
+         of their GRKIT_RECORD_PARAMETERS index. Their native type has no others, \
+         so the others stay neutral.",
+    );
+    writeln!(
+        out,
+        "#define GRKIT_SOLARIZED_PREFIX \"{}\"",
+        crate::gr4_looks::SOLARIZED_ID_PREFIX
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "#define GRKIT_SOLARIZED_FN {:#x}U",
+        crate::gr4_looks::solarized_fn_mask()
     )
     .unwrap();
     comment(

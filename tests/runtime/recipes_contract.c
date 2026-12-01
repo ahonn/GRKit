@@ -707,6 +707,21 @@ static void monochrome_effects_hold_their_kept_color(void)
     }
 }
 
+/* A Solarized look takes only the adjustments of GRKIT_SOLARIZED_FN: an
+   apply leaves the others neutral, and the match does not read them. */
+static void solarized_looks_take_their_adjustments(void)
+{
+    reset();
+    u32 r = record_at(1);
+    select_effect(1);
+    for (u32 d = 0; d < 9; ++d) set_fn(1, d, (u8)(d % 8 + 1));
+    assert(recipe_save(header) == 0);
+    WORD(r, GRKIT_RECORD_MONOCHROME) = 7;
+    for (u32 d = 0; d < 9; ++d) set_fn(1, d, 0);
+    assert(recipe_apply(header, 0) == RECIPE_READY && recipe_matches(header, 0));
+    for (u32 d = 0; d < 9; ++d) assert(fn_of(1, d) == (GRKIT_SOLARIZED_FN >> d & 1U ? d % 8 + 1 : 0));
+}
+
 /* The hue sectors of a kept color follow the curves of the record: through a
    soft curve and a hard one, a saturated color of the picture lands in the bank
    that keeps it for its own color, and in a bank that removes it for each
@@ -2121,6 +2136,7 @@ int main(void)
     native_looks_save_and_apply();
     effects_hold_no_type();
     monochrome_effects_hold_their_kept_color();
+    solarized_looks_take_their_adjustments();
     kept_colors_follow_the_curves();
     custom_sets_hold_their_type();
     saves_hold_modules_that_do_not_run_at_off();
