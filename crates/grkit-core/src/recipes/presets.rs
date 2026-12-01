@@ -147,31 +147,38 @@ impl Native {
 const SPEKTRAFILM: &str = "https://github.com/andreavolpato/spektrafilm";
 
 /// A preset of a spektrafilm effect: the effect with the grain and the
-/// halation of its film, as its spektrafilm profile gives them, each as a
-/// setting that the recipe shows. The Film-like grain takes the tone of the
-/// film, Slide for a slide film, else Print, and the size of its exposure
-/// index as Auto takes the ISO of a shot: Small to ISO 400, Medium to ISO
-/// 800, Large above. Halation takes Scarlet for a film with a weak
-/// anti-halation layer, else Orange. Grain Medium and Halation Weak, with
-/// Bloom Off, Auto white balance, and the neutral corrections.
+/// halation of its film, as spektrafilm renders them, each as a setting that
+/// the recipe shows.
+///
+/// spektrafilm gives every film the same grain particles (0.2 um^2, blur
+/// 0.65), which are the Film-like grain at Medium with the Medium size: a
+/// film's grain differs only by its density curves, and not by its speed.
+/// So the size is Medium for each film, and the level is the grain that
+/// spektrafilm draws on the film and its print, measured on a gray wedge
+/// as the luma deviation at the middle gray relative to Portra 400 on
+/// Portra Endura (spektrafilm's default), at the nearest of the levels,
+/// which step by the square root of 2: Weak below 0.84, Medium to 1.19,
+/// Strong to 1.68, Extra Strong above. The grain takes the tone of the
+/// film, Slide for a slide film, else Print.
+///
+/// spektrafilm gives a film with a weak anti-halation layer about five
+/// times the halation of one with a strong layer (0.08 against 0.015 in
+/// red), and Strong is 4.5 times Weak: Halation Strong and Scarlet for a
+/// weak layer, else Weak and Orange. Bloom Off, Auto white balance, and
+/// the neutral corrections.
 struct Spektrafilm {
     id: &'static str,
     effect: &'static str,
     /// The name of the film, which names the recipe.
     name: &'static str,
-    /// The exposure index of the film.
-    iso: u32,
+    /// The level of the Film-like grain, 1 Weak to 4 Extra Strong.
+    grain: u8,
     slide: bool,
     weak_antihalation: bool,
 }
 
 impl Spektrafilm {
     fn preset(&self) -> Preset {
-        let size = match self.iso {
-            0..=400 => 1,
-            401..=800 => 2,
-            _ => 3,
-        };
         let recipe = |&family: &Family| Recipe {
             name: self.name.into(),
             family,
@@ -180,19 +187,25 @@ impl Spektrafilm {
                 adjustments: [0; 9],
                 keep_color: 0,
             },
-            grain: Some(Grain { level: 2, size }),
+            grain: Some(Grain {
+                level: self.grain,
+                size: 2,
+            }),
             grain_style: Some(1),
             grain_tone: Some(u8::from(self.slide)),
             glow: Some(Glow {
                 bloom: 0,
-                halation: 1,
+                halation: if self.weak_antihalation { 3 } else { 1 },
                 halation_color: Some(if self.weak_antihalation { 4 } else { 1 }),
             }),
             // A preset keeps the border of the camera.
             border: None,
             white_balance: Some(AUTO_WHITE_BALANCE),
             corrections: std::array::from_fn(|n| {
-                Some(stored(&native::CORRECTIONS[n].labels, NEUTRAL_CORRECTIONS[n]))
+                Some(stored(
+                    &native::CORRECTIONS[n].labels,
+                    NEUTRAL_CORRECTIONS[n],
+                ))
             }),
             exposure: Exposure::default(),
             enabled: true,
@@ -211,14 +224,16 @@ impl Spektrafilm {
 }
 
 /// The spektrafilm presets: the still negatives, the slide films, then the
-/// motion picture films. The anti-halation layer and the exposure index of
-/// each film are those of its spektrafilm profile.
+/// motion picture films. The anti-halation layer of each film is that of
+/// its spektrafilm profile, and the grain level is measured, with its
+/// ratio to Portra 400 (see Spektrafilm).
 const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
     Spektrafilm {
         id: "spektrafilm-portra-160",
         effect: "portra-160-endura-v1",
         name: "Portra 160",
-        iso: 160,
+        // 0.94 of Portra 400.
+        grain: 2,
         slide: false,
         weak_antihalation: false,
     },
@@ -226,7 +241,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-portra-400",
         effect: "portra-400-endura-v1",
         name: "Portra 400",
-        iso: 400,
+        // 1.00 of Portra 400.
+        grain: 2,
         slide: false,
         weak_antihalation: false,
     },
@@ -234,7 +250,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-portra-800",
         effect: "portra-800-endura-v1",
         name: "Portra 800",
-        iso: 800,
+        // 1.00 of Portra 400.
+        grain: 2,
         slide: false,
         weak_antihalation: false,
     },
@@ -242,7 +259,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-portra-800-push1",
         effect: "portra-800-push1-v1",
         name: "Portra 800 +1",
-        iso: 1600,
+        // 1.22 of Portra 400.
+        grain: 3,
         slide: false,
         weak_antihalation: false,
     },
@@ -250,7 +268,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-portra-800-push2",
         effect: "portra-800-push2-v1",
         name: "Portra 800 +2",
-        iso: 3200,
+        // 1.43 of Portra 400.
+        grain: 3,
         slide: false,
         weak_antihalation: false,
     },
@@ -258,7 +277,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-ektar-100",
         effect: "ektar-100-edge-v1",
         name: "Ektar 100",
-        iso: 100,
+        // 1.25 of Portra 400.
+        grain: 3,
         slide: false,
         weak_antihalation: false,
     },
@@ -266,7 +286,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-pro-400h",
         effect: "pro-400h-crystal-v1",
         name: "Pro 400H",
-        iso: 400,
+        // 1.07 of Portra 400.
+        grain: 2,
         slide: false,
         weak_antihalation: false,
     },
@@ -274,7 +295,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-gold-200",
         effect: "gold-200-premier-v1",
         name: "Gold 200",
-        iso: 200,
+        // 1.32 of Portra 400.
+        grain: 3,
         slide: false,
         weak_antihalation: true,
     },
@@ -282,7 +304,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-ultramax-400",
         effect: "ultramax-400-ultra-v1",
         name: "UltraMax 400",
-        iso: 400,
+        // 1.29 of Portra 400.
+        grain: 3,
         slide: false,
         weak_antihalation: true,
     },
@@ -290,7 +313,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-c200",
         effect: "c200-premier-v1",
         name: "Fujicolor C200",
-        iso: 200,
+        // 1.85 of Portra 400.
+        grain: 4,
         slide: false,
         weak_antihalation: true,
     },
@@ -298,7 +322,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-superia-400",
         effect: "xtra-400-crystal-v1",
         name: "Superia 400",
-        iso: 400,
+        // 1.67 of Portra 400.
+        grain: 3,
         slide: false,
         weak_antihalation: true,
     },
@@ -306,7 +331,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-kodachrome-64",
         effect: "kodachrome-64-v1",
         name: "Kodachrome 64",
-        iso: 64,
+        // 0.59 of Portra 400.
+        grain: 1,
         slide: true,
         weak_antihalation: true,
     },
@@ -314,7 +340,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-ektachrome-e100",
         effect: "ektachrome-e100-v1",
         name: "Ektachrome E100",
-        iso: 100,
+        // 0.62 of Portra 400.
+        grain: 1,
         slide: true,
         weak_antihalation: false,
     },
@@ -322,7 +349,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-provia-100f",
         effect: "provia-100f-v1",
         name: "Provia 100F",
-        iso: 100,
+        // 0.56 of Portra 400.
+        grain: 1,
         slide: true,
         weak_antihalation: false,
     },
@@ -330,7 +358,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-velvia-100",
         effect: "velvia-100-v1",
         name: "Velvia 100",
-        iso: 100,
+        // 0.60 of Portra 400.
+        grain: 1,
         slide: true,
         weak_antihalation: false,
     },
@@ -338,7 +367,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-vision3-50d",
         effect: "vision3-50d-2383-v1",
         name: "Vision3 50D",
-        iso: 50,
+        // 0.97 of Portra 400.
+        grain: 2,
         slide: false,
         weak_antihalation: false,
     },
@@ -346,7 +376,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-vision3-200t",
         effect: "vision3-200t-2393-v1",
         name: "Vision3 200T",
-        iso: 200,
+        // 1.04 of Portra 400.
+        grain: 2,
         slide: false,
         weak_antihalation: false,
     },
@@ -354,7 +385,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-vision3-250d",
         effect: "vision3-250d-2383-v1",
         name: "Vision3 250D",
-        iso: 250,
+        // 1.16 of Portra 400.
+        grain: 2,
         slide: false,
         weak_antihalation: false,
     },
@@ -362,7 +394,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-vision3-500t",
         effect: "vision3-500t-supra-v1",
         name: "Vision3 500T",
-        iso: 500,
+        // 1.21 of Portra 400.
+        grain: 3,
         slide: false,
         weak_antihalation: false,
     },
@@ -370,7 +403,8 @@ const SPEKTRAFILM_PRESETS: &[Spektrafilm] = &[
         id: "spektrafilm-verita-200d",
         effect: "verita-200d-2383-v1",
         name: "Verita 200D",
-        iso: 200,
+        // 0.93 of Portra 400.
+        grain: 2,
         slide: false,
         weak_antihalation: false,
     },

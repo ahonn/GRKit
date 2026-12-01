@@ -1064,7 +1064,7 @@ export const PRESETS: readonly Preset[] = [
         },
         "grain": {
           "level": 2,
-          "size": 1
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -1118,7 +1118,7 @@ export const PRESETS: readonly Preset[] = [
         },
         "grain": {
           "level": 2,
-          "size": 1
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -1180,7 +1180,7 @@ export const PRESETS: readonly Preset[] = [
         },
         "grain": {
           "level": 2,
-          "size": 1
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -1234,7 +1234,7 @@ export const PRESETS: readonly Preset[] = [
         },
         "grain": {
           "level": 2,
-          "size": 1
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -1411,8 +1411,8 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 3
+          "level": 3,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -1465,8 +1465,8 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 3
+          "level": 3,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -1527,8 +1527,8 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 3
+          "level": 3,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -1581,8 +1581,8 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 3
+          "level": 3,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -1643,8 +1643,8 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 3,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -1697,8 +1697,8 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 3,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -1760,7 +1760,7 @@ export const PRESETS: readonly Preset[] = [
         },
         "grain": {
           "level": 2,
-          "size": 1
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -1814,7 +1814,7 @@ export const PRESETS: readonly Preset[] = [
         },
         "grain": {
           "level": 2,
-          "size": 1
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -1875,14 +1875,14 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 3,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
         "glow": {
           "bloom": 0,
-          "halation": 1,
+          "halation": 3,
           "halationColor": 4
         },
         "border": null,
@@ -1929,14 +1929,14 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 3,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
         "glow": {
           "bloom": 0,
-          "halation": 1,
+          "halation": 3,
           "halationColor": 4
         },
         "border": null,
@@ -1991,14 +1991,14 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 3,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
         "glow": {
           "bloom": 0,
-          "halation": 1,
+          "halation": 3,
           "halationColor": 4
         },
         "border": null,
@@ -2045,14 +2045,14 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 3,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
         "glow": {
           "bloom": 0,
-          "halation": 1,
+          "halation": 3,
           "halationColor": 4
         },
         "border": null,
@@ -2107,14 +2107,14 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 4,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
         "glow": {
           "bloom": 0,
-          "halation": 1,
+          "halation": 3,
           "halationColor": 4
         },
         "border": null,
@@ -2161,14 +2161,14 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 4,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
         "glow": {
           "bloom": 0,
-          "halation": 1,
+          "halation": 3,
           "halationColor": 4
         },
         "border": null,
@@ -2223,14 +2223,14 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 3,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
         "glow": {
           "bloom": 0,
-          "halation": 1,
+          "halation": 3,
           "halationColor": 4
         },
         "border": null,
@@ -2277,14 +2277,14 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 3,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
         "glow": {
           "bloom": 0,
-          "halation": 1,
+          "halation": 3,
           "halationColor": 4
         },
         "border": null,
@@ -2339,14 +2339,14 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 1,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 1,
         "glow": {
           "bloom": 0,
-          "halation": 1,
+          "halation": 3,
           "halationColor": 4
         },
         "border": null,
@@ -2393,14 +2393,14 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 1,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 1,
         "glow": {
           "bloom": 0,
-          "halation": 1,
+          "halation": 3,
           "halationColor": 4
         },
         "border": null,
@@ -2455,8 +2455,8 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 1,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 1,
@@ -2509,8 +2509,8 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 1,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 1,
@@ -2571,8 +2571,8 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 1,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 1,
@@ -2625,8 +2625,8 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 1,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 1,
@@ -2687,8 +2687,8 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 1,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 1,
@@ -2741,8 +2741,8 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
-          "size": 1
+          "level": 1,
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 1,
@@ -2804,7 +2804,7 @@ export const PRESETS: readonly Preset[] = [
         },
         "grain": {
           "level": 2,
-          "size": 1
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -2858,7 +2858,7 @@ export const PRESETS: readonly Preset[] = [
         },
         "grain": {
           "level": 2,
-          "size": 1
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -2920,7 +2920,7 @@ export const PRESETS: readonly Preset[] = [
         },
         "grain": {
           "level": 2,
-          "size": 1
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -2974,7 +2974,7 @@ export const PRESETS: readonly Preset[] = [
         },
         "grain": {
           "level": 2,
-          "size": 1
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -3036,7 +3036,7 @@ export const PRESETS: readonly Preset[] = [
         },
         "grain": {
           "level": 2,
-          "size": 1
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -3090,7 +3090,7 @@ export const PRESETS: readonly Preset[] = [
         },
         "grain": {
           "level": 2,
-          "size": 1
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -3151,7 +3151,7 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
+          "level": 3,
           "size": 2
         },
         "grainStyle": 1,
@@ -3205,7 +3205,7 @@ export const PRESETS: readonly Preset[] = [
           "keepColor": 0
         },
         "grain": {
-          "level": 2,
+          "level": 3,
           "size": 2
         },
         "grainStyle": 1,
@@ -3268,7 +3268,7 @@ export const PRESETS: readonly Preset[] = [
         },
         "grain": {
           "level": 2,
-          "size": 1
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,
@@ -3322,7 +3322,7 @@ export const PRESETS: readonly Preset[] = [
         },
         "grain": {
           "level": 2,
-          "size": 1
+          "size": 2
         },
         "grainStyle": 1,
         "grainTone": 0,

@@ -654,8 +654,9 @@ fn scarlet_is_orange_with_a_later_setting() {
 
 /// Each effect that spektrafilm generates has one preset, named after its
 /// film as the effect is, that credits spektrafilm and holds the grain and
-/// halation of the film in visible settings: the Film-like grain, Medium,
-/// with a tone and a size, and Halation Weak with a color.
+/// halation of the film in visible settings: the Film-like grain at a level
+/// with a tone and the Medium size, and Halation Weak in Orange or Strong
+/// in Scarlet.
 #[test]
 fn each_spektrafilm_effect_has_a_preset_of_its_film() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../effects");
@@ -667,7 +668,9 @@ fn each_spektrafilm_effect_has_a_preset_of_its_film() {
         }
         let definition: serde_json::Value =
             serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
-        let generator = definition["attribution"]["generator"].as_str().unwrap_or("");
+        let generator = definition["attribution"]["generator"]
+            .as_str()
+            .unwrap_or("");
         if generator.starts_with("spektrafilm") {
             effects.insert(
                 definition["effect_id"].as_str().unwrap().to_owned(),
@@ -679,8 +682,10 @@ fn each_spektrafilm_effect_has_a_preset_of_its_film() {
         .into_iter()
         .filter(|preset| preset.author == Some("spektrafilm"))
         .collect();
-    let named: std::collections::BTreeSet<_> =
-        presets.iter().map(|preset| preset.effect.unwrap()).collect();
+    let named: std::collections::BTreeSet<_> = presets
+        .iter()
+        .map(|preset| preset.effect.unwrap())
+        .collect();
     assert_eq!(named.len(), presets.len());
     assert_eq!(
         named.into_iter().collect::<Vec<_>>(),
@@ -693,23 +698,52 @@ fn each_spektrafilm_effect_has_a_preset_of_its_film() {
             Some("https://github.com/andreavolpato/spektrafilm")
         );
         for recipe in &preset.recipes {
-            assert_eq!(recipe.name, effects[preset.effect.unwrap()], "{}", preset.id);
+            assert_eq!(
+                recipe.name,
+                effects[preset.effect.unwrap()],
+                "{}",
+                preset.id
+            );
             let grain = recipe.grain.unwrap();
-            assert_eq!(grain.level, 2, "{}", preset.id);
-            assert!((1..=3).contains(&grain.size), "{}", preset.id);
+            assert!((1..=4).contains(&grain.level), "{}", preset.id);
+            assert_eq!(grain.size, 2, "{}", preset.id);
             assert_eq!(recipe.grain_style, Some(1), "{}", preset.id);
             assert!(recipe.grain_tone.is_some(), "{}", preset.id);
             let glow = recipe.glow.unwrap();
-            assert_eq!((glow.bloom, glow.halation), (0, 1), "{}", preset.id);
-            assert!(matches!(glow.halation_color, Some(1 | 4)), "{}", preset.id);
+            assert_eq!(glow.bloom, 0, "{}", preset.id);
+            assert!(
+                matches!(
+                    (glow.halation, glow.halation_color),
+                    (1, Some(1)) | (3, Some(4))
+                ),
+                "{}",
+                preset.id
+            );
         }
     }
-    // Slide films take the Slide tone, and films with a weak anti-halation
-    // layer Scarlet.
-    let of = |id: &str| presets.iter().find(|preset| preset.id == id).unwrap().recipes[0].clone();
+    // Slide films take the Slide tone, films with a weak anti-halation layer
+    // Strong Scarlet halation, and the grain follows spektrafilm, not the
+    // speed of the film.
+    let of = |id: &str| {
+        presets
+            .iter()
+            .find(|preset| preset.id == id)
+            .unwrap()
+            .recipes[0]
+            .clone()
+    };
     assert_eq!(of("spektrafilm-velvia-100").grain_tone, Some(1));
     assert_eq!(of("spektrafilm-portra-400").grain_tone, Some(0));
-    assert_eq!(of("spektrafilm-gold-200").glow.unwrap().halation_color, Some(4));
-    assert_eq!(of("spektrafilm-vision3-500t").glow.unwrap().halation_color, Some(1));
-    assert_eq!(of("spektrafilm-portra-800-push2").grain.unwrap().size, 3);
+    let glow = of("spektrafilm-gold-200").glow.unwrap();
+    assert_eq!((glow.halation, glow.halation_color), (3, Some(4)));
+    let glow = of("spektrafilm-vision3-500t").glow.unwrap();
+    assert_eq!((glow.halation, glow.halation_color), (1, Some(1)));
+    let level = |id: &str| of(id).grain.unwrap().level;
+    assert_eq!(level("spektrafilm-velvia-100"), 1);
+    assert_eq!(
+        level("spektrafilm-portra-160"),
+        level("spektrafilm-portra-800")
+    );
+    assert_eq!(level("spektrafilm-portra-800-push2"), 3);
+    assert_eq!(level("spektrafilm-c200"), 4);
 }
