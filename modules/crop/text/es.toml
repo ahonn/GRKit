@@ -7,7 +7,7 @@ label = "Distancia focal"
 
 [settings."CORE.CROP_MODE"]
 label = "Modo"
-values = ["Recortar", "Solo marco"]
+values = ["Recortar", "Solo marco", "Recortar + marco"]
 
 [settings.MASK]
 label = "Máscara"

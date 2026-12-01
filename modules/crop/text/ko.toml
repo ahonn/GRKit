@@ -7,7 +7,7 @@ label = "초점 거리"
 
 [settings."CORE.CROP_MODE"]
 label = "모드"
-values = ["자르기", "프레임만"]
+values = ["자르기", "프레임만", "자르기 + 프레임"]
 
 [settings.MASK]
 label = "마스크"

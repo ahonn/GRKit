@@ -208,9 +208,10 @@ pub const CAPABILITIES: [Capability; 12] = [
         points: &[Point::ViewfinderOverlay, Point::CaptureCrop],
     },
     Capability {
-        // 0 crops the photo, 1 draws the frame only.
+        // 0 crops the photo, 1 draws the frame only, 2 crops the photo and
+        // draws the frame in the uncropped live view.
         key: "CROP_MODE",
-        values: 2,
+        values: 3,
         state: State::Word(HOST_CROP_MODE),
         points: &[Point::ViewfinderOverlay, Point::CaptureCrop],
     },

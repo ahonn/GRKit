@@ -8,7 +8,8 @@
    that frame. A longer crop has no value: even 70 mm shows only its frame
    (crop_view_value).
 
-   CORE.CROP_MODE selects cropping (0, the default) or the frame only (1).
+   CORE.CROP_MODE selects cropping (0, the default), the frame only (1), or
+   cropping with the frame in the uncropped live view (2, crop_full_view).
    The resident loader saves both settings.
 
    A crop is a crop of the camera in each native aspect and with each
@@ -135,9 +136,19 @@ static __attribute__((unused)) u32 crop_shown(volatile u32 *h) {
     value=h[GRKIT_HOST_MODULE_PREVIEW/4+1];
     return value<GRKIT_CORE_CROP_VALUES ? value : 0;
 }
-/* A module that does not use CROP_MODE crops. */
+/* The values of CORE.CROP_MODE. A module that does not use it crops. */
+#define CROP_MODE_FRAME_ONLY 1U
+#define CROP_MODE_FULL_VIEW 2U
 static __attribute__((unused)) u32 crop_frame_only(volatile u32 *h) {
-    return CAPABILITY_USED(h,GRKIT_CORE_CROP_MODE) && h[GRKIT_HOST_CROP_MODE/4]==1;
+    return CAPABILITY_USED(h,GRKIT_CORE_CROP_MODE) && h[GRKIT_HOST_CROP_MODE/4]==CROP_MODE_FRAME_ONLY;
+}
+/* The camera crops as in Crop mode, and the live view shows the uncropped
+   view with the frame of the crop, as an optical viewfinder does: the live
+   factor is that of Off (crop_sync). The focus and the exposure follow the
+   camera's factor, so they stay inside the frame. Only where the live view
+   can take another factor than the camera's (CROP_LIVE_FACTOR). */
+static __attribute__((unused)) u32 crop_full_view(volatile u32 *h) {
+    return CROP_LIVE_FACTOR && CAPABILITY_USED(h,GRKIT_CORE_CROP_MODE) && h[GRKIT_HOST_CROP_MODE/4]==CROP_MODE_FULL_VIEW;
 }
 /* The crop that the camera applies, or 0: the shown crop (crop_shown) in
    Crop mode, in each native aspect and with each Framing ratio. */
@@ -262,7 +273,7 @@ static __attribute__((unused)) void crop_sync(volatile u32 *h) {
     want=crop ? crop_factors[crop_live_values[crop]] : 0;
     owned=h[GRKIT_HOST_CROP_NATIVE/4];
     now=CROP_NATIVE_BITS();
-    view=crop_view_value(crop);
+    view=crop_full_view(h) ? 0U : crop_view_value(crop);
     live=crop && view!=crop_live_values[crop] ? crop_factors[view] : 0;
     before=h[GRKIT_HOST_CROP_LIVE/4];
     h[GRKIT_HOST_CROP_SHOT/4]=crop && crop_live_values[crop]!=crop ? crop_factors[crop] : 0;

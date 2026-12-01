@@ -318,7 +318,7 @@ export const en: DocsContent = {
         { kind: 'h2', id: 'crop', text: 'Crop' },
         { kind: 'facts', items: [['Where', 'ADJ › GRK › Crop'], ['Choices', '35, 40, 50, 70 mm'], ['GR IIIx', '50, 57, 71, 100 mm']] },
         { kind: 'screen', screens: ['crop', 'crop-gr3x'] },
-        { kind: 'p', text: 'Press {{Fn}} to set **Mode** and **Mask**. **Frame Only** shows the frame and keeps the whole photo. To keep the whole sensor picture in the DNG, turn on [Uncropped RAW](doc:settings).' },
+        { kind: 'p', text: 'Press {{Fn}} to set **Mode** and **Mask**. **Frame Only** shows the frame and keeps the whole photo. **Crop + Frame** crops the photo and shows its frame in the uncropped view. To keep the whole sensor picture in the DNG, turn on [Uncropped RAW](doc:settings).' },
         { kind: 'h2', id: 'guides', text: 'Guides' },
         { kind: 'p', text: 'Thirds, Center, Golden Ratio, Diagonals, Golden Spiral, and Dynamic Symmetry. The lines are on the screen only, not in the photo. Press {{Fn}} to set **Color**, **Opacity**, and **Hide with DISP**.' },
       ],

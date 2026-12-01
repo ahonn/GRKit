@@ -7,7 +7,7 @@ label = "焦距"
 
 [settings."CORE.CROP_MODE"]
 label = "模式"
-values = ["裁切拍摄", "仅显示取景框"]
+values = ["裁切拍摄", "仅显示取景框", "裁切 + 取景框"]
 
 [settings.MASK]
 label = "遮罩"

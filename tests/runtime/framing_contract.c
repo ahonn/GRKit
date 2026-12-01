@@ -957,6 +957,20 @@ static void crop_zooms_the_live_view(void)
         assert(header[GRKIT_HOST_CROP_LIVE/4] == (views[crop] ? crop_factors[views[crop]] : 0));
         assert(header[GRKIT_HOST_CROP_LIVE_ZOOM/4] == (views[crop] ? crop_zoom(crop_factors[views[crop]]) : 0));
         assert(header[GRKIT_HOST_CROP_CAMERA_ZOOM/4] == crop_zoom(native_crop_bits));
+        /* Crop + Frame: the camera keeps its factor and arms the same
+           shot, and the live view shows the factor of Off with the frame
+           of the crop. */
+        u32 native = native_crop_bits, shot = header[GRKIT_HOST_CROP_SHOT/4];
+        header[GRKIT_HOST_CROP_MODE/4] = CROP_MODE_FULL_VIEW;
+        header[GRKIT_HOST_CAPABILITIES/4] |= GRKIT_CORE_CROP_MODE_BIT;
+        framing_bind(TEST_OWNER);
+        assert(native_crop_bits == native && header[GRKIT_HOST_CROP_SHOT/4] == shot);
+        assert(header[GRKIT_HOST_CROP_LIVE/4] == crop_factors[0] && crop_capture(header) == crop);
+        assert(crop_badge_label(header) == crop_value_label(crop));
+        crop_calls = 0;
+        framing_paint(TEST_CANVAS, TEST_BITMAP);
+        assert(crop_calls != 0);
+        assert_frame(crop_box_seen, 0, 0, 720, 480, crop, CROP_SCALE_ONE);
     }
     /* 35 mm to 40 mm: the camera factor stays 35 mm and changes twice. */
     reset();

@@ -9,7 +9,7 @@ label = "Focal Length"
 
 [settings."CORE.CROP_MODE"]
 label = "Mode"
-values = ["Crop", "Frame Only"]
+values = ["Crop", "Frame Only", "Crop + Frame"]
 
 [settings.MASK]
 label = "Mask"

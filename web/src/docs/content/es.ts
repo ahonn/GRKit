@@ -318,7 +318,7 @@ export const es: DocsContent = {
         { kind: 'h2', id: 'crop', text: 'Recorte' },
         { kind: 'facts', items: [['Dónde', 'ADJ › GRK › Recorte'], ['Opciones', '35, 40, 50, 70 mm'], ['GR IIIx', '50, 57, 71, 100 mm']] },
         { kind: 'screen', screens: ['crop', 'crop-gr3x'] },
-        { kind: 'p', text: 'Pulsa {{Fn}} para ajustar **Modo** y **Máscara**. **Solo marco** muestra el encuadre y conserva la foto completa. Para conservar toda la imagen del sensor en el DNG, activa [RAW sin recortar](doc:settings).' },
+        { kind: 'p', text: 'Pulsa {{Fn}} para ajustar **Modo** y **Máscara**. **Solo marco** muestra el encuadre y conserva la foto completa. **Recortar + marco** recorta la foto y muestra su encuadre en la vista sin recortar. Para conservar toda la imagen del sensor en el DNG, activa [RAW sin recortar](doc:settings).' },
         { kind: 'h2', id: 'guides', text: 'Guías' },
         { kind: 'p', text: 'Tercios, Centro, Proporción áurea, Diagonales, Espiral áurea y Simetría dinámica. Las líneas aparecen solo en la pantalla, no en la foto. Pulsa {{Fn}} para ajustar **Color**, **Opacidad** y **Ocultar con DISP**.' },
       ],

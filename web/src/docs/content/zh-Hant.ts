@@ -318,7 +318,7 @@ export const zhHant: DocsContent = {
         { kind: 'h2', id: 'crop', text: '裁切' },
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 裁切'], ['選項', '35、40、50、70 mm'], ['GR IIIx', '50、57、71、100 mm']] },
         { kind: 'screen', screens: ['crop', 'crop-gr3x'] },
-        { kind: 'p', text: '按 {{Fn}} 設定**模式**和**遮罩**。**僅顯示取景框**會顯示取景框並保留完整照片。要在 DNG 中保留完整感光元件畫面，請開啟 [RAW 不裁切](doc:settings)。' },
+        { kind: 'p', text: '按 {{Fn}} 設定**模式**和**遮罩**。**僅顯示取景框**會顯示取景框並保留完整照片。**裁切 + 取景框**會裁切照片，並在未裁切的畫面中顯示取景框。要在 DNG 中保留完整感光元件畫面，請開啟 [RAW 不裁切](doc:settings)。' },
         { kind: 'h2', id: 'guides', text: '輔助線' },
         { kind: 'p', text: '三分法、中心、黃金分割、對角線、黃金螺旋和動態對稱。這些線只顯示在螢幕上，不會出現在照片中。按 {{Fn}} 設定**顏色**、**不透明度**和**隨 DISP 隱藏**。' },
       ],

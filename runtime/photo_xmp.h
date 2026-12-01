@@ -128,7 +128,7 @@ static __attribute__((unused)) u32 photo_xmp_properties(volatile u32 *h, u8 *out
         handle = photo_xmp_handle(h, &photo_xmp_settings[i]);
         if (handle == PHOTO_XMP_NO_SETTING) continue;
         if (handle == GRKIT_CORE_ASPECT && setting_value(h, GRKIT_CORE_ASPECT_MODE)) continue;
-        if (handle == GRKIT_CORE_CROP && photo_xmp_value(h, GRKIT_CORE_CROP_MODE)) continue;
+        if (handle == GRKIT_CORE_CROP && photo_xmp_value(h, GRKIT_CORE_CROP_MODE) == CROP_MODE_FRAME_ONLY) continue;
         value = photo_xmp_value(h, handle);
         at = photo_xmp_put(out, at, size, " grkit:");
         at = photo_xmp_put(out, at, size, photo_xmp_settings[i].property);

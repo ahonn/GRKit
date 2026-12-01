@@ -7,7 +7,7 @@ label = "焦点距離"
 
 [settings."CORE.CROP_MODE"]
 label = "モード"
-values = ["切り抜き", "枠のみ"]
+values = ["切り抜き", "枠のみ", "切り抜き + 枠"]
 
 [settings.MASK]
 label = "マスク"

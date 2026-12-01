@@ -524,7 +524,8 @@
 #define GRKIT_HOST_ADJ_IC_TYPE 1112
 /* CORE.CROP: 0 Off, then a focal-length crop step (runtime/crop.h). */
 #define GRKIT_HOST_CROP 1116
-/* CORE.CROP_MODE: 0 crops photos, 1 draws the frame only. */
+/* CORE.CROP_MODE: 0 crops photos, 1 draws the frame only, 2 crops photos and
+   draws the frame in the uncropped live view. */
 #define GRKIT_HOST_CROP_MODE 1120
 /* The native crop factor that the core set for CORE.CROP, as float bits, or 0
    while the camera keeps its own (runtime/crop.h). */
@@ -886,7 +887,7 @@
 #define GRKIT_CORE_CROP_VALUES 5U
 #define GRKIT_CORE_CROP_BIT 0x80
 #define GRKIT_CORE_CROP_MODE 0x108U
-#define GRKIT_CORE_CROP_MODE_VALUES 2U
+#define GRKIT_CORE_CROP_MODE_VALUES 3U
 #define GRKIT_CORE_CROP_MODE_BIT 0x100
 #define GRKIT_CORE_BORDER 0x109U
 #define GRKIT_CORE_BORDER_VALUES 4U
@@ -898,7 +899,7 @@
 #define GRKIT_CORE_RECIPE_VALUES 0U
 #define GRKIT_CORE_RECIPE_BIT 0x800
 #define GRKIT_CORE_SETTING_WORDS 0,212,48,244,1048,260,192,1116,1120,1160,1164,0
-#define GRKIT_CORE_SETTING_VALUES 0,9,5,4,2,6,16,5,2,4,2,0
+#define GRKIT_CORE_SETTING_VALUES 0,9,5,4,2,6,16,5,3,4,2,0
 /* The state file ID of each CORE setting that has a header word, or 0
    (grkit_core::runtime::state_key_id). */
 #define GRKIT_CORE_SETTING_IDS 0U,484706023U,790270076U,977751003U,826089556U,458876999U,697053196U,660632122U,618415657U,862826181U,360900158U,0U

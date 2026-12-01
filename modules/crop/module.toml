@@ -1,6 +1,7 @@
 # Crop: a focal-length crop of the lens. CORE.CROP selects the crop, and
-# CORE.CROP_MODE whether the camera crops the photo or the live view shows
-# the frame only. The layer draws the outside of the frame.
+# CORE.CROP_MODE whether the camera crops the photo, the live view shows the
+# frame only, or both: the photo is cropped and the uncropped live view shows
+# the frame. The layer draws the outside of the frame.
 id = "CROP"
 version = 1
 order = 25
