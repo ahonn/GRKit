@@ -205,15 +205,16 @@ static void control_text_record(ControlTexts *w,u32 kind,u32 a,u32 b,const u16 *
     ++w->index;
     ++w->count;
 }
-/* Text `index` of a text list in `language`, or 0 without the list. */
-static const u16 *control_list_text(u32 list,u32 index,u32 language) {
-    u32 address=list ? PAGE_WORD(list,(index*GRKIT_TEXT_LANGUAGES+language)*4) : 0;
+/* Text `index` of a text list of a module with `languages` languages, in
+   `language`, or 0 without the list. */
+static const u16 *control_list_text(u32 list,u32 languages,u32 index,u32 language) {
+    u32 address=list ? module_text(list,languages,index,language) : 0;
     return address ? MENU_TEXT(address) : 0;
 }
 /* The label of a row of the selected page. */
 static const u16 *control_row_label(volatile u32 *h,const ControlModuleRow *row,u32 language) {
     u32 list=row->row==CONTROL_ROW_PAGE ? PAGE_WORD(CHOICE_ENTRY(h)[0],PAGE_TITLE) : PAGE_WORD(choice_row(h,row->row),ROW_LABEL);
-    return control_list_text(list,0,language);
+    return control_list_text(list,CHOICE_ENTRY(h)[3],0,language);
 }
 /* The text of a value of a row of the selected page. */
 static const u16 *control_value_text(volatile u32 *h,const ControlModuleRow *row,u32 value,u32 language) {
@@ -221,14 +222,14 @@ static const u16 *control_value_text(volatile u32 *h,const ControlModuleRow *row
     u32 list;
     if(crop) return crop;
     list=row->row==CONTROL_ROW_PAGE ? PAGE_WORD(CHOICE_ENTRY(h)[0],PAGE_LABELS) : PAGE_WORD(choice_row(h,row->row),ROW_VALUES);
-    return control_list_text(list,value,language);
+    return control_list_text(list,CHOICE_ENTRY(h)[3],value,language);
 }
 /* The title of a module: the title of its page, or for a module without a
    page, its file name without the error status after it. */
 static void control_module_title(volatile u32 *h,u32 module,u32 language,u16 *name,const u16 **title) {
     u32 entry=manage_entry(h,module), list=MANAGE_MAP(entry+MANAGE_TITLE)[0], i;
     const volatile u16 *units=(const volatile u16 *)MANAGE_MAP(entry+MANAGE_NAME);
-    *title=list ? control_list_text(list,0,language) : 0;
+    *title=list ? control_list_text(list,MANAGE_MAP(entry+MANAGE_LANGUAGES)[0],0,language) : 0;
     if(*title) return;
     for(i=0;i<MANAGE_NAME_UNITS && units[i] && units[i]!=' ';++i) name[i]=units[i];
     name[i]=0;
@@ -270,7 +271,7 @@ static CONTROL_FRAME u32 control_module_texts(volatile u32 *h,const u8 *payload,
         h[GRKIT_HOST_MODULE_CHOICE/4]=rows[i].slot;
         if(group && (!i || rows[i].slot!=rows[i-1].slot))
             control_text_record(&w,GRKIT_CONTROL_MODULE_RECORD_GROUP,0,0,
-                                control_list_text(PAGE_WORD(CHOICE_ENTRY(h)[0],PAGE_TITLE),0,language));
+                                control_list_text(PAGE_WORD(CHOICE_ENTRY(h)[0],PAGE_TITLE),CHOICE_ENTRY(h)[3],0,language));
         control_text_record(&w,GRKIT_CONTROL_MODULE_RECORD_SETTING,control_module_key(h,rows[i].handle),0,
                             control_row_label(h,&rows[i],language));
         values=setting_rows(h,rows[i].handle);

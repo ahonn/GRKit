@@ -985,9 +985,11 @@ static void install_group_page(void)
     assert(install() == 0 && module_status[0] == 0 && module_page_count == 3 && module_tiles == 3);
     u32 page = module_pages[0], children = word(page + GRM_PAGE_CHILDREN_AT);
     assert(word(page + GRM_PAGE_KIND_AT) == GRM_PAGE_GROUP && module_pages[1] == GRM_NO_SETTING);
+    /* A descriptor without the languages: the texts have 5. */
+    assert(module_pages[3] == GRM_LANGUAGES_BEFORE && module_languages[0] == GRM_LANGUAGES_BEFORE);
     for (u32 c = 0; c < 2; ++c) {
-        u32 child = module_pages[(c + 1) * 3], rows = word(child + GRM_PAGE_SETTINGS_AT);
-        assert(word(children + c * 4) == child && module_pages[(c + 1) * 3 + 1] == c * 2);
+        u32 child = module_pages[(c + 1) * GRKIT_MODULE_PAGE_WORDS], rows = word(child + GRM_PAGE_SETTINGS_AT);
+        assert(word(children + c * 4) == child && module_pages[(c + 1) * GRKIT_MODULE_PAGE_WORDS + 1] == c * 2);
         assert(word(rows + GRM_ROW_SETTING_AT) == c * 2 && word(rows + GRM_ROW + GRM_ROW_SETTING_AT) == c * 2 + 1);
         assert(word(child + GRM_PAGE_FLAGS_AT) == GRM_PAGE_MENU_ONLY);
     }

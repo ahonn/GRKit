@@ -1,0 +1,27 @@
+title = "Glow"
+
+[children.BLOOM]
+title = "Bloom"
+
+[children.HALATION]
+title = "Halation"
+
+[settings.BLOOM]
+label = "Intensidad"
+values = ["Off", "Baja", "Media", "Alta"]
+
+[settings.HALATION]
+label = "Intensidad"
+values = ["Off", "Baja", "Media", "Alta"]
+
+[settings.HALATION_COLOR]
+label = "Color"
+values = ["Rojo", "Naranja", "Dorado", "Blanco"]
+
+[settings.BLOOM_ICON]
+label = "Mostrar icono"
+values = ["On", "Off"]
+
+[settings.HALATION_ICON]
+label = "Mostrar icono"
+values = ["On", "Off"]

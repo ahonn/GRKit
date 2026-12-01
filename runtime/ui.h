@@ -140,9 +140,16 @@ static u32 ui_text_override(volatile u32 *h,u32 view,u32 id) {
     if(mode==UI_CHOICE && id==UI_CANCEL_TEXT) return (u32)ui_word(h,UI_CHOICE_TEXTS+8U)|1U;
     return 0;
 }
+/* The number of languages of the module whose code holds `code`
+   (runtime/manage.h). */
+static u32 manage_languages_at(volatile u32 *h,u32 code);
+/* A text has the languages of the module that called the service, or of
+   the core. A language that it does not have shows its English text. */
 static void ui_set_text(volatile u32 *h,const u16 *const *text) {
+    u32 language=menu_language();
     ui_word(h,UI_TEXT)[0]=(u32)text;
-    descriptor(ui_word(h,UI_DESCRIPTOR),text[menu_language()]);
+    if(language>=manage_languages_at(h,services_word(h,SERVICES_CALLER)[0])) language=0;
+    descriptor(ui_word(h,UI_DESCRIPTOR),text[language]);
     CALL2(FW_MESSAGE_SET)(ui_word(h,UI_VIEW)[0],SETTINGS_TITLE_TEXT);
 }
 /* Open a box of `mode` on the canvas of `controller`: the GRKit page of ADJ,

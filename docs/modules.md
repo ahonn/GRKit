@@ -109,7 +109,7 @@ Indicators reflect committed settings. The status row shows only in the full-inf
 
 ## Write the text and the tiles
 
-A page has text in the five menu languages: `text/en.toml`, `text/zh-Hans.toml`, `text/zh-Hant.toml`, `text/ja.toml`, and `text/ko.toml`.
+A page has text in the six menu languages: `text/en.toml`, `text/zh-Hans.toml`, `text/zh-Hant.toml`, `text/ja.toml`, `text/ko.toml`, and `text/es.toml`.
 
 ```toml
 title = "Guides"

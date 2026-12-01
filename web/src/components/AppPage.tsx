@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { loadFonts } from '../fonts';
-import { APP_FEATURES, applyLanguage, STRINGS, type Language } from '../i18n';
+import { APP_FEATURES, applyLanguage, appScreenLanguage, STRINGS, type Language } from '../i18n';
 import { installPath, pagePath } from '../languagePage';
 import { APK_URL, IOS_BETA_FORM } from '../links';
 import { Footer, Masthead } from './SiteChrome';
@@ -66,7 +66,7 @@ export function AppPage({ initialLanguage }: { initialLanguage: Language }) {
                 return (
                   <li key={feature} className="app-feature">
                     <img
-                      src={`/app-screens/${feature}.${language}.jpg`}
+                      src={`/app-screens/${feature}.${appScreenLanguage(language)}.jpg`}
                       alt=""
                       width="540"
                       height="1173"

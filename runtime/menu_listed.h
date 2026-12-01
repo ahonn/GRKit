@@ -57,8 +57,8 @@ static const MenuListing tone_listing={tone_listed,0,effects_count,tone_option_l
    The controller dispatcher opens the child's native settings page. */
 static const u16 *group_value(volatile u32 *h,u32 row) {
     u32 child=group_child_address(h,row), value=setting_value(h,group_setting(h,row));
-    return MENU_TEXT(PAGE_WORD(PAGE_WORD(PAGE_WORD(child,PAGE_SETTING_LIST),ROW_VALUES),
-                               (value*GRKIT_TEXT_LANGUAGES+menu_language())*4));
+    return MENU_TEXT(module_text(PAGE_WORD(PAGE_WORD(child,PAGE_SETTING_LIST),ROW_VALUES),CHOICE_ENTRY(h)[3],
+                                 value,menu_language()));
 }
 #define GROUP_SETTING(n) \
     static const u16 *group_label_##n(volatile u32 *h) { return group_label(h,n); } \

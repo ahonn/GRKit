@@ -1,0 +1,13 @@
+title = "Borde"
+rows = ["Off", "Fino", "Ancho", "Instantáneo"]
+
+[settings."CORE.BORDER"]
+label = "Estilo"
+
+[settings."CORE.BORDER_COLOR"]
+label = "Color"
+values = ["Blanco", "Negro"]
+
+[settings.ICON]
+label = "Mostrar icono"
+values = ["On", "Off"]

@@ -84,8 +84,6 @@ describe('docs', () => {
     for (const screen of Object.keys(DOC_SCREENS)) {
       if (screen === 'modeset') continue;
       for (const { code } of LANGUAGES) {
-        // Spanish uses the English captures.
-        if (code === 'es') continue;
         expect(existsSync(new URL(`../../public/docs-screens/${screen}.${code}.jpg`, import.meta.url)), `${screen} ${code}`).toBe(true);
       }
     }

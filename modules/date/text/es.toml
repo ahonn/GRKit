@@ -1,0 +1,17 @@
+title = "Impresión de fecha"
+rows = ["Off", "'YY M D", "'YY M D H:MM", "M D 'YY", "D M 'YY", "D M 'YY H:MM"]
+
+[settings.STYLE]
+label = "Formato de fecha"
+
+[settings.LOOK]
+label = "Fuente de fecha"
+values = ["Clásica", "GR1s", "GR II"]
+
+[settings.POSITION]
+label = "Posición de fecha"
+values = ["Película", "Según orientación"]
+
+[settings.ICON]
+label = "Mostrar icono"
+values = ["On", "Off"]

@@ -86,19 +86,20 @@ static __attribute__((unused)) u32 photo_xmp_handle(volatile u32 *h, const Photo
    module page of the setting, or its row on a page (a child page of a group
    has its setting as a row). 0 without one. */
 static __attribute__((unused)) const volatile u16 *photo_xmp_label(volatile u32 *h, u32 handle, u32 value) {
-    u32 n = h[GRKIT_HOST_MODULE_PAGE_COUNT / 4], i, page, table = 0, rows, list, r;
+    u32 n = h[GRKIT_HOST_MODULE_PAGE_COUNT / 4], i, page, table = 0, rows, list, r, languages = 0;
     if (n > GRKIT_MODULE_PAGES_MAX) return 0;
     for (i = 0; i < n && !table; ++i) {
-        page = h[GRKIT_HOST_MODULE_PAGES / 4 + i * 3];
+        page = h[GRKIT_HOST_MODULE_PAGES / 4 + i * GRKIT_MODULE_PAGE_WORDS];
+        languages = h[GRKIT_HOST_MODULE_PAGES / 4 + i * GRKIT_MODULE_PAGE_WORDS + 3];
         if (!page) continue;
-        if (h[GRKIT_HOST_MODULE_PAGES / 4 + i * 3 + 1] == handle && (table = WORD(page, GRM_PAGE_LABELS_AT))) break;
+        if (h[GRKIT_HOST_MODULE_PAGES / 4 + i * GRKIT_MODULE_PAGE_WORDS + 1] == handle && (table = WORD(page, GRM_PAGE_LABELS_AT))) break;
         if (WORD(page, 0) < GRM_PAGE_SETTINGS_AT + 4U) continue;
         rows = WORD(page, GRM_PAGE_SETTING_ROWS_AT);
         list = WORD(page, GRM_PAGE_SETTINGS_AT);
         for (r = 0; list && r < rows && !table; ++r)
             if (WORD(list + r * GRM_ROW, GRM_ROW_SETTING_AT) == handle) table = WORD(list + r * GRM_ROW, GRM_ROW_VALUES_AT);
     }
-    return table ? PHOTO_XMP_TEXT(WORD(table, (value * GRKIT_TEXT_LANGUAGES + PHOTO_XMP_LANGUAGE) * 4)) : 0;
+    return table ? PHOTO_XMP_TEXT(WORD(table, (value * languages + PHOTO_XMP_LANGUAGE) * 4)) : 0;
 }
 /* The value of a setting for the packet. GR IV changes its crop only after
    the back end has written the files of a shot (runtime/crop.h: crop_busy),

@@ -1,0 +1,21 @@
+title = "Guías"
+rows = ["Off", "Tercios", "Centro", "Proporción áurea", "Diagonales", "Tercios + centro", "Espiral áurea", "Simetría dinámica"]
+
+[settings.STYLE]
+label = "Estilo"
+
+[settings.COLOR]
+label = "Color"
+values = ["Negro", "Blanco", "Amarillo"]
+
+[settings.OPACITY]
+label = "Opacidad"
+values = ["50%", "100%"]
+
+[settings.DISP]
+label = "Ocultar con DISP"
+values = ["On", "Off"]
+
+[settings.SPIRAL]
+label = "Centro de espiral"
+values = ["Arriba izquierda", "Arriba derecha", "Abajo derecha", "Abajo izquierda"]
