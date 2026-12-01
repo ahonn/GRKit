@@ -68,31 +68,30 @@ static void recipe_preview_look(volatile u32 *h,const u32 *w) {
     if(changed) ++h[GRKIT_HOST_PARAMETER_CHANGES/4];
 }
 
-/* Whether the preview shows recipe e. */
+/* Whether the preview shows entry e, a recipe or Off. */
 static u32 recipe_preview_shows(volatile u32 *h,u32 e) {
-    u32 i;
-    if(!recipe_preview_on(h) || e>=recipe_entries(h)) return 0;
-    for(i=0;i<GRKIT_RECIPE_WORDS;++i) if(preview_words(h)[i]!=recipe_words(h,e)[i]) return 0;
+    u32 w[GRKIT_RECIPE_WORDS], i;
+    if(!recipe_preview_on(h) || !recipe_entry_known(h,e)) return 0;
+    recipe_entry_words(h,e,w);
+    for(i=0;i<GRKIT_RECIPE_WORDS;++i) if(preview_words(h)[i]!=w[i]) return 0;
     return 1;
 }
-/* Show recipe e, or end the preview for RECIPE_NONE or a recipe that
-   cannot apply. Showing the recipe that shows changes nothing besides the
-   look, which another page may have cleared. */
+/* Show entry e, a recipe or Off, or end the preview for RECIPE_NONE or an
+   entry that cannot apply. Showing the entry that shows changes nothing
+   besides the look, which another page may have cleared. */
 static void recipe_preview_show(volatile u32 *h,u32 e) {
     u32 to[GRKIT_RECIPE_WORDS], from[GRKIT_RECIPE_WORDS], on, want, i, live, image;
     if(!h[GRKIT_HOST_SERVICES/4]) return;
     on=recipe_preview_on(h);
-    want=e<recipe_entries(h) && recipe_entry_reason(h,e)==RECIPE_READY;
+    want=recipe_entry_reason(h,e)==RECIPE_READY;
     if(!on && !want) return;
+    if(want) recipe_entry_words(h,e,to);
+    else for(i=0;i<GRKIT_RECIPE_WORDS;++i) to[i]=0;
     if(want && recipe_preview_shows(h,e)) {
-        for(i=0;i<GRKIT_RECIPE_WORDS;++i) to[i]=recipe_words(h,e)[i];
         recipe_preview_look(h,to);
         return;
     }
-    for(i=0;i<GRKIT_RECIPE_WORDS;++i) {
-        from[i]=preview_words(h)[i];
-        to[i]=want ? recipe_words(h,e)[i] : 0U;
-    }
+    for(i=0;i<GRKIT_RECIPE_WORDS;++i) from[i]=preview_words(h)[i];
     live=native_record();
     image=preview_image(h);
     /* The start copies the settings record. Without one, the preview shows

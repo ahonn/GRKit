@@ -7,11 +7,14 @@
    - Enable, then Options, which chooses the recipes that ADJ shows, as the
      Options of other modules choose their values (runtime/menu_listed.h),
      then Order, which orders the recipes (recipe_move).
-   - Recipes shows the recipe that the current settings match. Its value
-     page lists each recipe that is on (runtime/recipes.h), also those that
-     ADJ does not show, with the mark on that recipe and the cursor on it,
-     else on the first recipe. The camera keeps the recipes that are off for
-     the site and does not list them.
+   - Recipes shows the recipe that the current settings match, else Off
+     while they match Off. Its value page lists Off, then each recipe that
+     is on (runtime/recipes.h), also those that ADJ does not show, with the
+     mark on that entry and the cursor on it, else on the first recipe. The
+     camera keeps the recipes that are off for the site and does not list
+     them.
+   - OK on Off applies it (RECIPE_ENTRY_OFF) and returns to the Recipes
+     page, as Apply does.
    - OK on a recipe shows the page of the recipe in place of the list, with
      the name of the recipe as its title: Apply, View, Rename, and Delete.
      MENU there returns to the list, with the cursor on the recipe. A list
@@ -35,8 +38,8 @@
      its name. OK keeps the recipe; MENU on the keyboard takes it back
      (recipe_save_left). Its row shows the number of recipes that are on and the most
      of them, and while no recipe can be on, OK does nothing.
-   - Without a recipe, the page has Enable and Save Settings. The undo
-     steps show only in ADJ.
+   - Without a recipe, Recipes lists only Off. The undo steps show only in
+     ADJ.
 
    The list and the page of a recipe are one own value page of the Recipes
    row, which shows the page of a recipe while MENU_ROWS_PAGE_STATE holds
@@ -75,9 +78,22 @@ static const u16 *menu_recipe_name(volatile u32 *h,u32 e) {
     recipe_append_name(h,to,0,e);
     return (const u16 *)to;
 }
-static const u16 *recipe_list_text(volatile u32 *h,u32 value) {
-    return value<recipe_entries(h) ? menu_recipe_name(h,value) : no_value_text;
+/* The text of entry e: Off, the name of a recipe, or no value. */
+static const u16 *recipe_list_text(volatile u32 *h,u32 e) {
+    if(e==RECIPE_ENTRY_OFF) return text(h,TEXT_OFF);
+    return e<recipe_entries(h) ? menu_recipe_name(h,e) : no_value_text;
 }
+/* The values of the list: Off, then entry e as value e + 1. */
+#define RECIPE_LIST_OFF 0U
+static u32 recipe_list_entry(u32 value) { return value==RECIPE_LIST_OFF ? RECIPE_ENTRY_OFF : value-1U; }
+/* The recipe that the current settings match, else Off while they match
+   it, else RECIPE_NONE. */
+static u32 recipe_list_matching(volatile u32 *h) {
+    u32 e=recipe_matching(h,0);
+    if(e!=RECIPE_NONE) return e;
+    return recipe_matches(h,RECIPE_ENTRY_OFF) ? RECIPE_ENTRY_OFF : RECIPE_NONE;
+}
+static u32 recipe_list_value(u32 e) { return e==RECIPE_ENTRY_OFF ? RECIPE_LIST_OFF : e+1U; }
 
 /* ---- The page of a recipe --------------------------------------------------- */
 /* Show the list again, with the cursor on recipe e, or return to the
@@ -133,27 +149,31 @@ static void recipe_action(volatile u32 *h,u32 controller,u32 e,u32 action) {
 /* Recipes: the list, or the actions on the recipe whose page shows. */
 static const u16 *recipes_row_label(volatile u32 *h) { return recipe_title(h); }
 static u32 recipes_row_values(volatile u32 *h) {
-    return recipe_page_shown(h)!=RECIPE_NONE ? RECIPE_PAGE_ACTIONS : recipe_entries(h);
+    return recipe_page_shown(h)!=RECIPE_NONE ? RECIPE_PAGE_ACTIONS : recipe_entries(h)+1U;
 }
 static const u16 *recipes_row_text(volatile u32 *h,u32 value) {
     static const u32 actions[RECIPE_PAGE_ACTIONS]={RECIPE_TEXT_APPLY,RECIPE_TEXT_VIEW,RECIPE_TEXT_RENAME,RECIPE_TEXT_REMOVE};
-    if(recipe_page_shown(h)==RECIPE_NONE) return recipe_list_text(h,value);
+    if(recipe_page_shown(h)==RECIPE_NONE)
+        return value<=recipe_entries(h) ? recipe_list_text(h,recipe_list_entry(value)) : no_value_text;
     return value<RECIPE_PAGE_ACTIONS ? text(h,actions[value]) : no_value_text;
 }
-/* The mark is on the recipe that the settings match; the actions have
+/* The mark is on the entry that the settings match; the actions have
    none. */
 static u32 recipes_row_get(volatile u32 *h) {
-    return recipe_page_shown(h)!=RECIPE_NONE ? RECIPE_NONE : recipe_matching(h,0);
+    u32 e=recipe_page_shown(h)!=RECIPE_NONE ? RECIPE_NONE : recipe_list_matching(h);
+    return e!=RECIPE_NONE ? recipe_list_value(e) : RECIPE_NONE;
 }
 /* The camera shows the mark only on the row where the cursor starts
-   (menu_check_dot), so the cursor starts on the recipe that the settings
-   match. Without a match, it starts on the recipe of the last action. */
+   (menu_check_dot), so the cursor starts on the entry that the settings
+   match. Without a match, it starts on the recipe of the last action, else
+   on the first recipe, or on Off without one. */
 static u32 recipes_row_cursor(volatile u32 *h) {
     u32 state=recipe_page_state(h)[0], e;
     if(state&RECIPE_PAGE_SHOWN) return state&RECIPE_PAGE_VIEWED ? RECIPE_ACTION_VIEW : 0;
-    e=recipe_matching(h,0);
-    if(e!=RECIPE_NONE) return e;
-    return state ? state-1U : 0;
+    e=recipe_list_matching(h);
+    if(e!=RECIPE_NONE) return recipe_list_value(e);
+    if(state) return recipe_list_value(state-1U);
+    return recipe_entries(h) ? recipe_list_value(0) : RECIPE_LIST_OFF;
 }
 /* The page of a recipe has the name of the recipe as its title, which its
    text buffer holds since OK on the recipe or the return from the
@@ -162,14 +182,21 @@ static const u16 *recipes_row_title(volatile u32 *h) {
     u32 e=recipe_page_shown(h);
     return e<GRKIT_RECIPE_ON_MAX ? (const u16 *)recipe_text_at(h,(e+1U)*RECIPE_TEXT_SIZE) : 0;
 }
-/* OK on a recipe shows its page; OK on an action does it. MENU on the page
-   of a recipe returns to the list. */
+/* OK on Off applies it, and OK on a recipe shows its page; OK on an
+   action does it. MENU on the page of a recipe returns to the list. */
 static u32 recipes_row_select(volatile u32 *h,u32 controller,u32 value) {
     u32 e=recipe_page_shown(h);
     if(e==RECIPE_NONE) {
-        if(value>=recipe_entries(h)) return 0;
-        menu_recipe_name(h,value);
-        recipe_page_state(h)[0]=RECIPE_PAGE_SHOWN|value;
+        if(value>recipe_entries(h)) return 0;
+        e=recipe_list_entry(value);
+        if(e==RECIPE_ENTRY_OFF) {
+            recipe_apply(h,e);
+            recipe_page_state(h)[0]=0;
+            settings_value_again(h,1);
+            return 1;
+        }
+        menu_recipe_name(h,e);
+        recipe_page_state(h)[0]=RECIPE_PAGE_SHOWN|e;
         settings_value_again(h,0);
         return 1;
     }
@@ -207,18 +234,20 @@ static u32 save_row_select(volatile u32 *h,u32 controller,u32 value) {
     services_word(h,SERVICES_MENU+MENU_ROWS_MOVED)[0]=MENU_MOVED_SETTING+1U;
     return KEYBOARD_CONTROLLER;
 }
-/* Recipes, then Save Settings. Without a recipe, Recipes does not show. */
+/* Recipes, then Save Settings. Recipes shows also without a recipe: it
+   lists Off. */
 static const Setting recipe_menu_settings[2]={
     {recipes_row_label,recipes_row_values,recipes_row_text,recipes_row_get,no_set,recipes_row_select,
      SETTING_OWN_PAGE,recipes_row_cursor,recipes_row_title},
     {save_row_label,one_value,save_row_text,no_value,no_set,save_row_select,SETTING_ACTION},
 };
 static const Setting *recipe_menu_base(volatile u32 *h,u32 *n) {
-    *n=recipe_entries(h) ? 2U : 1U;
-    return recipe_menu_settings+(recipe_entries(h) ? 0U : 1U);
+    (void)h;
+    *n=2U;
+    return recipe_menu_settings;
 }
-/* The row of the module shows the recipe that the settings match. */
-static const u16 *recipe_menu_value(volatile u32 *h) { return recipe_list_text(h,recipe_matching(h,0)); }
+/* The row of the module shows the entry that the settings match. */
+static const u16 *recipe_menu_value(volatile u32 *h) { return recipe_list_text(h,recipe_list_matching(h)); }
 /* The options are the recipes that are on: an option is on while ADJ shows
    the recipe. */
 static u32 recipe_option_off(volatile u32 *h,u32 e) { return !recipe_shown(h,e); }

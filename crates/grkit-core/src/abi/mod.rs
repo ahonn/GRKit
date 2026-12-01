@@ -1238,6 +1238,43 @@ fn recipe_settings(out: &mut String) {
     )
     .unwrap();
     writeln!(out, "#define GRKIT_RECIPE_MODULES {}U", modules.len()).unwrap();
+    recipe_off(out);
+}
+
+/// The words of the Off row of the Recipes page (`recipes::off_recipe`):
+/// one for the color lines, whose words are the same, and one for GR IV
+/// Monochrome.
+fn recipe_off(out: &mut String) {
+    use crate::recipes::{off_recipe, Family};
+    let words = |family| {
+        off_recipe(family)
+            .words()
+            .unwrap()
+            .iter()
+            .map(|word| format!("{word}U"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let color = words(Family::Gr3);
+    assert_eq!(
+        color,
+        words(Family::Gr4),
+        "the color lines share the Off words"
+    );
+    comment(
+        out,
+        "The words of the Off row of the Recipes page (grkit_core::recipes::off_recipe): \
+         Film Look Off, Standard with neutral levels and no native grain, Grain, Bloom, \
+         Halation, and the border Off, and Auto white balance without a shift. \
+         _MONOCHROME_WORDS: Monochrome Standard, without a white balance.",
+    );
+    writeln!(out, "#define GRKIT_OFF_RECIPE_WORDS {color}").unwrap();
+    writeln!(
+        out,
+        "#define GRKIT_OFF_RECIPE_MONOCHROME_WORDS {}",
+        words(Family::Gr4Monochrome)
+    )
+    .unwrap();
 }
 
 /// The recipe library: the offset and the size of each field.

@@ -117,6 +117,13 @@
 #define GRKIT_RECIPE_SETTING_WITH_PREVIOUS 16U
 #define GRKIT_RECIPE_SETTING_MODULES 0U, 0U, 0U, 1U, 1U, 2U
 #define GRKIT_RECIPE_MODULES 3U
+/* The words of the Off row of the Recipes page
+   (grkit_core::recipes::off_recipe): Film Look Off, Standard with neutral
+   levels and no native grain, Grain, Bloom, Halation, and the border Off, and
+   Auto white balance without a shift. _MONOCHROME_WORDS: Monochrome Standard,
+   without a white balance. */
+#define GRKIT_OFF_RECIPE_WORDS 134217733U, 0U, 242237441U, 300U, 9U, 1U
+#define GRKIT_OFF_RECIPE_MONOCHROME_WORDS 134217733U, 0U, 15U, 0U, 9U, 1U
 #define GRKIT_RECIPE_KEY_BASE 991000000U
 #define GRKIT_RECIPE_KEY_STRIDE 100U
 #define GRKIT_RECIPE_NAME_KEY_BASE 991005000U

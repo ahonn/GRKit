@@ -763,7 +763,7 @@ fn native_control_mailbox_contract_bounds_and_serializes_requests() {
 /// library), and the site reads each recipe that the camera saves.
 #[test]
 fn native_recipes_contract_saves_applies_and_undoes_recipes() {
-    use grkit_core::recipes::{presets, Family, Recipe};
+    use grkit_core::recipes::{off_recipe, presets, Family, Recipe};
     let Some(compiler) = compiler() else {
         return;
     };
@@ -772,6 +772,7 @@ fn native_recipes_contract_saves_applies_and_undoes_recipes() {
         .into_iter()
         .flat_map(|preset| preset.recipes)
         .chain(library_recipes())
+        .chain([Family::Gr3, Family::Gr4, Family::Gr4Monochrome].map(off_recipe))
         .collect();
     let words = temporary.path().join("recipe-words.txt");
     let mut lines = String::new();

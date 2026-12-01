@@ -1158,6 +1158,45 @@ static void glow_saves_applies_and_undoes(void)
     assert(recipe_apply(header, 0) == RECIPE_READY);
 }
 
+
+/* Off (RECIPE_ENTRY_OFF): Film Look Off and Standard with neutral levels,
+   Grain, Glow, and the border Off, and Auto white balance. It keeps the
+   color of Halation, matches after the apply, and an undo takes it back. On
+   GR IV Monochrome it sets Monochrome Standard and no white balance. */
+static void off_resets_the_look(void)
+{
+    reset();
+    load_glow(1);
+    header[GRKIT_HOST_CAPABILITIES / 4] = RUNNING | BORDER_BITS;
+    set_native_look();
+    dispatch_live = 1;
+    header[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
+    select_effect(1); set_grain(3, 2); set_glow(2, 3, 1); set_border(2, 1);
+    assert(!recipe_matches(header, RECIPE_ENTRY_OFF));
+    assert(recipe_apply(header, RECIPE_ENTRY_OFF) == RECIPE_READY);
+    assert(!header[GRKIT_HOST_ACTIVE / 4] && !header[GRKIT_HOST_GRAIN / 4] && !header[GRKIT_HOST_BORDER / 4]);
+    assert(glow_value(0) == 0 && glow_value(1) == 0 && glow_value(2) == 1);
+    assert(native_record_bytes[NATIVE_TYPE_FIELD] == native_type_codes[TYPE_STANDARD]);
+    assert(native_record_bytes[native_field(TYPE_STANDARD, NATIVE_PARAMETER_SATURATION)] == 4);
+    assert(native_record_bytes[NATIVE_MODE_FIELD] == (u8)native_mode_codes[0]);
+    assert(native_record_bytes[native_shift_fields[0]] == 14 && native_record_bytes[native_shift_fields[1]] == 14);
+    assert(recipe_matches(header, RECIPE_ENTRY_OFF));
+    recipe_undo(header);
+    assert(header[GRKIT_HOST_ACTIVE / 4] == record_at(1) && header[GRKIT_HOST_GRAIN / 4] == 3);
+    assert(glow_value(0) == 2 && header[GRKIT_HOST_BORDER / 4] == 2);
+    assert(native_record_bytes[NATIVE_TYPE_FIELD] == native_type_codes[TYPE_POSITIVE]);
+    assert(!recipe_matches(header, RECIPE_ENTRY_OFF));
+#ifdef FW_IMAGE_CONTROL_SET
+    char type[16];
+    reset();
+    camera_monochrome = 1;
+    settings_present = 1;
+    assert(recipe_apply(header, RECIPE_ENTRY_OFF) == RECIPE_READY);
+    snprintf(type, sizeof type, "TYPE=%u", native_type_codes[NATIVE_FIRST_MONOCHROME]);
+    assert(!strcmp(native_calls[0], type));
+    for (u32 i = 0; i < native_call_count; ++i) assert(strncmp(native_calls[i], "StillWhiteBalance", 17));
+#endif
+}
 /* With the Border module, a save holds the border, and the color of a
    border that is on. Apply sets them, and an undo step restores them. The
    border is not part of the look: it does not decide a match, a recipe
@@ -2148,6 +2187,7 @@ int main(void)
     undo_steps_are_not_saved();
     glow_saves_applies_and_undoes();
     border_saves_applies_and_does_not_match();
+    off_resets_the_look();
     exposure_saves_applies_and_fits_the_camera();
     preview_copy_holds_each_field();
     preview_shows_and_restores();

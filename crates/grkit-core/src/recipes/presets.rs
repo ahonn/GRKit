@@ -1,6 +1,8 @@
 //! The recipes that the site offers.
 
-use super::{effect_code, Exposure, Family, Glow, Grain, Look, NativeLook, Recipe, WhiteBalance};
+use super::{
+    effect_code, Border, Exposure, Family, Glow, Grain, Look, NativeLook, Recipe, WhiteBalance,
+};
 use crate::native;
 use serde::Serialize;
 
@@ -147,6 +149,51 @@ fn stored(labels: &native::Labels, label: &str) -> u8 {
         .find(|(name, _)| *name == label)
         .map(|(_, value)| value as u8)
         .unwrap_or_else(|| panic!("no label {label}"))
+}
+
+/// The recipe of the Off row of the Recipes page on the camera
+/// (`runtime/recipes.h`): Film Look Off and Standard (Monochrome Standard on
+/// GR IV Monochrome) with each level neutral and no native grain; GRKit
+/// Grain, Bloom, Halation, and the border Off; and Auto white balance without
+/// a shift, which GR IV Monochrome does not have. It keeps the color of
+/// Halation, the style of Grain, the corrections, and the exposure settings.
+pub fn off_recipe(family: Family) -> Recipe {
+    let label = if family.monochrome() {
+        "MonochromeStandard"
+    } else {
+        "Standard"
+    };
+    Recipe {
+        name: String::new(),
+        family,
+        look: Look::Native(NativeLook {
+            image_type: native::TYPES.iter().position(|t| t.label == label).unwrap(),
+            levels: [4; 9],
+            tone: 0,
+            intensity: 0,
+            filter: 0,
+            grain_strength: 0,
+            grain_size: 0,
+            solarization: 0,
+        }),
+        grain: Some(GRAIN_OFF),
+        grain_style: None,
+        glow: Some(Glow {
+            halation_color: None,
+            ..GLOW_OFF
+        }),
+        border: Some(Border {
+            style: 0,
+            color: None,
+        }),
+        white_balance: (!family.monochrome()).then_some(AUTO_WHITE_BALANCE),
+        corrections: [None; 4],
+        exposure: Exposure::default(),
+        enabled: true,
+        hidden: false,
+        number: 0,
+        id: 0,
+    }
 }
 
 /// The recipes that the site offers.

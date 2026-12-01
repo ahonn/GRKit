@@ -1,19 +1,23 @@
 #ifndef GRKIT_RECIPE_PAGE_H
 #define GRKIT_RECIPE_PAGE_H
 /* The rows of a module page of CORE.RECIPE (runtime/recipes.h), for the
-   menu. The rows are Undo while an undo step exists, each recipe that is on
-   and shows in ADJ, then Save Settings. The rows are actions, so an ADJ exit
-   applies none of them (MENU_PAGE_ACTIONS).
+   menu. The rows are Undo while an undo step exists, Off, each recipe that
+   is on and shows in ADJ, then Save Settings. The rows are actions, so an
+   ADJ exit applies none of them (MENU_PAGE_ACTIONS).
+
+   - Off is the entry RECIPE_ENTRY_OFF (runtime/recipes.h): it previews,
+     applies, and has its check mark as a recipe does, with the text and
+     the tile of Off. It has no panel and no Fn box.
 
    - A move of the cursor to a recipe shows it in the live view, as the
      native ADJ previews a highlighted value, and leaving it without OK
      writes back the settings from before (runtime/recipe_preview.h). The
      page opens without a preview.
-   - OK on a recipe applies it and closes ADJ, as OK on a native value does.
-     A recipe that cannot apply shows a message with the reason instead. A
-     recipe whose Grain has no effect or whose Glow module is not loaded
-     (the RECIPE_SKIPPED bits) applies and shows a message, which keeps ADJ
-     open.
+   - OK on a recipe applies it and returns to the GRKit list
+     (runtime/menu.c: confirm_returns). A recipe that cannot apply shows a
+     message with the reason instead. A recipe whose Grain has no effect or
+     whose Glow module is not loaded (the RECIPE_SKIPPED bits) applies and
+     shows a message, which keeps the page.
    - OK on Undo restores the newest undo step and keeps ADJ open, so that
      a person can undo again or choose a recipe. When no undo step is left,
      the Undo row goes, and the cursor moves to the recipe that the
@@ -76,19 +80,27 @@ _Static_assert(TEXT_RECIPE+15U+GRKIT_RECIPE_MODULES==TEXT_NATIVE_TYPE,"a message
 #define RECIPE_NAME_UNITS 17U
 _Static_assert(RECIPE_ROWS_MAX>=GRKIT_RECIPE_ON_MAX+1U,"a text buffer for Undo and each recipe that is on");
 
-/* The row of entry 0: after Undo, if it shows. */
-static u32 recipe_first_row(volatile u32 *h) { return recipe_undo_count(h) ? 1U : 0U; }
+_Static_assert(RECIPE_ENTRY_OFF!=RECIPE_ROW_UNDO && RECIPE_ENTRY_OFF!=RECIPE_ROW_SAVE &&
+               RECIPE_ENTRY_OFF!=RECIPE_NONE,"Off is neither a row kind nor no entry");
+
+/* The row of Off: after Undo, if it shows. */
+static u32 recipe_off_row(volatile u32 *h) { return recipe_undo_count(h) ? 1U : 0U; }
+/* The row of entry 0: after Off. */
+static u32 recipe_first_row(volatile u32 *h) { return recipe_off_row(h)+1U; }
 static u32 recipe_rows(volatile u32 *h) { return recipe_first_row(h)+recipe_shown_count(h)+1U; }
-/* The recipe of a row (runtime/recipes.h), RECIPE_ROW_UNDO, or
-   RECIPE_ROW_SAVE. */
+/* The entry of a row (runtime/recipes.h): a recipe or RECIPE_ENTRY_OFF; or
+   RECIPE_ROW_UNDO or RECIPE_ROW_SAVE. */
 static u32 recipe_row_slot(volatile u32 *h,u32 row) {
     u32 first=recipe_first_row(h);
-    if(row<first) return RECIPE_ROW_UNDO;
+    if(row<recipe_off_row(h)) return RECIPE_ROW_UNDO;
+    if(row<first) return RECIPE_ENTRY_OFF;
     return row-first<recipe_shown_count(h) ? recipe_shown_at(h,row-first) : RECIPE_ROW_SAVE;
 }
-/* The row of recipe e, or Save while it does not show. */
+/* The row of entry e, or Save while a recipe does not show. */
 static u32 recipe_row_of(volatile u32 *h,u32 e) {
-    u32 i=recipe_shown_index(h,e);
+    u32 i;
+    if(e==RECIPE_ENTRY_OFF) return recipe_off_row(h);
+    i=recipe_shown_index(h,e);
     return recipe_first_row(h)+(i!=RECIPE_NONE ? i : recipe_shown_count(h));
 }
 
@@ -262,11 +274,12 @@ static void recipe_delete_done(u32 executed,u32 slot) {
 /* ---- The page --------------------------------------------------------------- */
 static const u16 *recipe_title(volatile u32 *h) { return choice_title(h); }
 /* The root row: the title, then the name of the recipe that the current
-   settings match. */
+   settings match, else Off while they match Off. */
 static const u16 *recipe_summary(volatile u32 *h) {
     volatile u16 *to=recipe_text_at(h,RECIPE_SUMMARY_AT);
     u32 e=recipe_current(h), at=recipe_append(to,0,choice_title(h));
     if(e!=RECIPE_NONE) recipe_append_name(h,to,recipe_append(to,at,text(h,RECIPE_TEXT_SEPARATOR)),e);
+    else if(recipe_matches(h,RECIPE_ENTRY_OFF)) recipe_append(to,recipe_append(to,at,text(h,RECIPE_TEXT_SEPARATOR)),text(h,TEXT_OFF));
     return (const u16 *)to;
 }
 /* Append " (mark)" to a name when entry e cannot apply because its effect
@@ -285,6 +298,7 @@ static const u16 *recipe_label(volatile u32 *h,u32 row) {
     u32 e=recipe_row_slot(h,row), at;
     volatile u16 *to;
     if(e==RECIPE_ROW_SAVE) return text(h,RECIPE_TEXT_SAVE);
+    if(e==RECIPE_ENTRY_OFF) return text(h,TEXT_OFF);
     if(e==RECIPE_ROW_UNDO) {
         to=recipe_text_at(h,0);
         at=recipe_append(to,0,text(h,RECIPE_TEXT_UNDO));
@@ -307,17 +321,17 @@ static u32 recipe_icon(volatile u32 *h,u32 row) {
     slot=recipe_row_slot(h,row);
     if(slot==RECIPE_ROW_UNDO) return choice_tile(h,RECIPE_TILE_UNDO);
     if(slot==RECIPE_ROW_SAVE) return choice_tile(h,RECIPE_TILE_SAVE);
+    if(slot==RECIPE_ENTRY_OFF) return GRKIT_ICON_OFF;
     return slot<GRKIT_RECIPE_SLOTS ? GRKIT_ICON_RECIPE(slot) : choice_tile(h,RECIPE_TILE_RECIPE);
 }
-static u32 recipe_checked(volatile u32 *h,u32 row) {
-    u32 e=recipe_row_slot(h,row);
-    return e<recipe_entries(h) && recipe_matches(h,e);
-}
+static u32 recipe_checked(volatile u32 *h,u32 row) { return recipe_matches(h,recipe_row_slot(h,row)); }
 /* The page opens on the recipe that the current settings match, else on
-   the first recipe, or on Save without one. */
+   Off while they match it, else on the first recipe, or on Save without
+   one. */
 static u32 recipe_committed(volatile u32 *h) {
     u32 e=recipe_current(h);
-    return e!=RECIPE_NONE && recipe_shown(h,e) ? recipe_row_of(h,e) : recipe_first_row(h);
+    if(e!=RECIPE_NONE && recipe_shown(h,e)) return recipe_row_of(h,e);
+    return recipe_matches(h,RECIPE_ENTRY_OFF) ? recipe_off_row(h) : recipe_first_row(h);
 }
 
 /* ---- Messages after an apply ------------------------------------------------ */
@@ -406,10 +420,10 @@ static void recipe_highlight(volatile u32 *h) { recipe_preview_show(h,recipe_row
 /* OK on Undo keeps ADJ open. */
 static u32 recipe_stays(volatile u32 *h,u32 row) { return recipe_row_slot(h,row)==RECIPE_ROW_UNDO; }
 /* Fn on a recipe shows its name with Rename and Delete: 1 when the page
-   took the key. */
+   took the key. Off has neither. */
 static u32 recipe_fn(volatile u32 *h,u32 row) {
     u32 e=recipe_row_slot(h,row);
-    if(e==RECIPE_ROW_UNDO || e==RECIPE_ROW_SAVE) return 0;
+    if(e==RECIPE_ROW_UNDO || e==RECIPE_ROW_SAVE || e==RECIPE_ENTRY_OFF) return 0;
     recipe_append_name(h,recipe_text_at(h,RECIPE_BOX_AT),0,e);
     ++services_word(h,SERVICES_APP)[0];
     ui_choice(h,recipe_box(h),text(h,RECIPE_TEXT_RENAME),text(h,RECIPE_TEXT_REMOVE),recipe_action_done,e);

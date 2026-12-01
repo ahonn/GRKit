@@ -226,6 +226,21 @@ static u32 recipe_entries(volatile u32 *h) {
     return e;
 }
 static volatile u32 *recipe_words(volatile u32 *h,u32 e) { return recipe_at(h,e); }
+/* The entry of the Off row of ADJ and MENU, which no slot holds: Film Look
+   Off and Standard with each setting of the look at its neutral value, and
+   Auto white balance (GRKIT_OFF_RECIPE_WORDS). It applies, previews, and
+   matches as a recipe does, and an undo takes it back. It has no name, no
+   ID, and no page of its own. */
+#define RECIPE_ENTRY_OFF 0xfffffffcU
+static const u32 recipe_off_words[2][GRKIT_RECIPE_WORDS]={{GRKIT_OFF_RECIPE_WORDS},{GRKIT_OFF_RECIPE_MONOCHROME_WORDS}};
+/* Whether e is an entry: a recipe that is on, or Off. */
+static u32 recipe_entry_known(volatile u32 *h,u32 e) { return e<recipe_entries(h) || e==RECIPE_ENTRY_OFF; }
+/* The words of entry e (recipe_entry_known) in `w`. */
+static void recipe_entry_words(volatile u32 *h,u32 e,u32 *w) {
+    u32 i;
+    for(i=0;i<GRKIT_RECIPE_WORDS;++i)
+        w[i]=e==RECIPE_ENTRY_OFF ? recipe_off_words[NATIVE_MONOCHROME() ? 1 : 0][i] : recipe_words(h,e)[i];
+}
 /* Whether entry e shows in ADJ, and its change (the Options of the module). */
 static u32 recipe_shown(volatile u32 *h,u32 e) { return !(recipe_at(h,e)[0]&RECIPE_HIDDEN); }
 static void recipe_show_in_adj(volatile u32 *h,u32 e,u32 shown) {
@@ -471,11 +486,10 @@ static u32 recipe_set(volatile u32 *h,const u32 *w) {
     return skipped;
 }
 /* Whether the current settings `now` (recipe_capture) equal each setting
-   of the look that entry e (below recipe_entries) holds and that runs. A
-   recipe that holds nothing of the look that runs matches nothing. */
-static u32 recipe_matches_now(volatile u32 *h,u32 e,const u32 *now) {
-    u32 w[GRKIT_RECIPE_WORDS], look, held=0, c;
-    for(c=0;c<GRKIT_RECIPE_WORDS;++c) w[c]=recipe_words(h,e)[c];
+   of the look that the words `w` hold and that runs. A recipe that holds
+   nothing of the look that runs matches nothing. */
+static u32 recipe_words_match(volatile u32 *h,const u32 *w,const u32 *now) {
+    u32 look, held=0, c;
     look=RECIPE_LOOK(w[0]);
     if(look!=RECIPE_LOOK_KEPT && RECIPE_CAPABILITY(h,TONE)) {
         if(RECIPE_LOOK(now[0])!=look) return 0;
@@ -518,9 +532,16 @@ static u32 recipe_matches_now(volatile u32 *h,u32 e,const u32 *now) {
     }
     return held;
 }
+/* The same for entry e, a recipe or Off. */
+static u32 recipe_matches_now(volatile u32 *h,u32 e,const u32 *now) {
+    u32 w[GRKIT_RECIPE_WORDS];
+    recipe_entry_words(h,e,w);
+    return recipe_words_match(h,w,now);
+}
+/* Whether the current settings match entry e, a recipe or Off. */
 static u32 recipe_matches(volatile u32 *h,u32 e) {
     u32 now[GRKIT_RECIPE_WORDS];
-    if(e>=recipe_entries(h)) return 0;
+    if(!recipe_entry_known(h,e)) return 0;
     recipe_capture(h,now);
     return recipe_matches_now(h,e,now);
 }
@@ -665,20 +686,23 @@ static u32 recipe_undo_push(volatile u32 *h) {
     for(i=0;i<GRKIT_RECIPE_WORDS;++i) recipe_at(h,GRKIT_RECIPE_SLOTS+n)[i]=w[i];
     return GRKIT_RECIPE_SLOTS+n;
 }
-/* Whether entry e can apply: RECIPE_READY or the reason. */
+/* Whether entry e, a recipe or Off, can apply: RECIPE_READY or the
+   reason. */
 static u32 recipe_entry_reason(volatile u32 *h,u32 e) {
-    if(e>=recipe_entries(h)) return RECIPE_MISSING;
-    return recipe_reason(h,recipe_words(h,e));
+    u32 w[GRKIT_RECIPE_WORDS];
+    if(!recipe_entry_known(h,e)) return RECIPE_MISSING;
+    recipe_entry_words(h,e,w);
+    return recipe_reason(h,w);
 }
-/* Apply entry e: RECIPE_READY with the RECIPE_SKIPPED bits of the settings
-   that it left out, or the reason, and then nothing changes. The settings
-   before it become an undo step, which also keeps the native settings that
-   the apply writes. */
+/* Apply entry e, a recipe or Off: RECIPE_READY with the RECIPE_SKIPPED
+   bits of the settings that it left out, or the reason, and then nothing
+   changes. The settings before it become an undo step, which also keeps the
+   native settings that the apply writes. */
 static u32 recipe_apply(volatile u32 *h,u32 e) {
-    u32 w[GRKIT_RECIPE_WORDS], reason, i, slot, skipped;
+    u32 w[GRKIT_RECIPE_WORDS], reason, slot, skipped;
     reason=recipe_entry_reason(h,e);
     if(reason!=RECIPE_READY) return reason;
-    for(i=0;i<GRKIT_RECIPE_WORDS;++i) w[i]=recipe_words(h,e)[i];
+    recipe_entry_words(h,e,w);
     slot=recipe_undo_push(h);
     skipped=recipe_set(h,w);
     recipe_native_apply(h,w,slot);

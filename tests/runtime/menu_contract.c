@@ -1770,8 +1770,8 @@ static void the_grain_page_changes_only_the_grain_word(void)
 }
 
 /* The page of CORE.RECIPE in place of Grain: Undo while an undo step
-   exists, the camera recipes, then Save. The rows are actions: an ADJ exit
-   applies none, and the page shows with Save alone. The recipes here hold
+   exists, Off, the camera recipes, then Save. The rows are actions: an ADJ
+   exit applies none, and the page shows with Off and Save alone. The recipes here hold
    Film Look Off and the grain, so no record is read. */
 static void the_recipe_page_saves_applies_and_deletes(void)
 {
@@ -1781,44 +1781,47 @@ static void the_recipe_page_saves_applies_and_deletes(void)
     test_header[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
     test_header[GRKIT_HOST_ACTIVE / 4] = 0;
     test_header[GRKIT_HOST_GRAIN / 4] = 0;
-    assert(MODULE(GRAIN_MODULE).rows(test_header) == 1);
+    assert(MODULE(GRAIN_MODULE).rows(test_header) == 2);
     assert(visible_modules(test_header) >> GRAIN_MODULE & 1);
     test_header[GRKIT_HOST_MENU_LEVEL / 4] = MENU_ROOT;
     test_header[GRKIT_HOST_MENU_CURSOR / 4] = GRAIN_ROW;
     assert(same(current_module(test_header)->summary(test_header), "Recipes"));
     assert(PAGE_ICON(GRAIN_MODULE, GRAIN_ROW) == GRAIN_TILE(0));
     menu_confirm(test_header);
-    assert(test_header[GRKIT_HOST_MENU_LEVEL / 4] == MENU_MODULE && test_header[GRKIT_HOST_MENU_CURSOR / 4] == 0);
-    assert(same(current_module(test_header)->label(test_header, 0), "Save Settings"));
-    assert(CURRENT_ICON(0) == GRAIN_TILE(2));
+    assert(test_header[GRKIT_HOST_MENU_LEVEL / 4] == MENU_MODULE && test_header[GRKIT_HOST_MENU_CURSOR / 4] == 1);
+    assert(same(current_module(test_header)->label(test_header, 0), "Off"));
+    assert(same(current_module(test_header)->label(test_header, 1), "Save Settings"));
+    assert(CURRENT_ICON(0) == GRKIT_ICON_OFF && CURRENT_ICON(1) == GRAIN_TILE(2));
     /* OK on Save adds a recipe and puts the cursor on it. The second of a
        look gets a number. */
     menu_confirm(test_header);
-    assert(recipe_count(test_header) == 1 && test_header[GRKIT_HOST_MENU_CURSOR / 4] == 0);
+    assert(recipe_count(test_header) == 1 && test_header[GRKIT_HOST_MENU_CURSOR / 4] == 1);
     test_header[GRKIT_HOST_GRAIN / 4] = 3;
-    test_header[GRKIT_HOST_MENU_CURSOR / 4] = 1;
+    test_header[GRKIT_HOST_MENU_CURSOR / 4] = 2;
     menu_confirm(test_header);
-    assert(recipe_count(test_header) == 2 && test_header[GRKIT_HOST_MENU_CURSOR / 4] == 1);
-    assert(count(test_header) == 3);
-    assert(same(current_module(test_header)->label(test_header, 0), "Film Look: Off"));
-    assert(same(current_module(test_header)->label(test_header, 1), "Film Look: Off 2"));
+    assert(recipe_count(test_header) == 2 && test_header[GRKIT_HOST_MENU_CURSOR / 4] == 2);
+    assert(count(test_header) == 4);
+    assert(same(current_module(test_header)->label(test_header, 1), "Film Look: Off"));
+    assert(same(current_module(test_header)->label(test_header, 2), "Film Look: Off 2"));
     /* A recipe shows its tile (runtime/recipe_card.h). */
-    assert(CURRENT_ICON(0) == GRKIT_ICON_RECIPE(0) && CURRENT_ICON(1) == GRKIT_ICON_RECIPE(1));
-    assert(!current_module(test_header)->checked(test_header, 0) && current_module(test_header)->checked(test_header, 1));
+    assert(CURRENT_ICON(1) == GRKIT_ICON_RECIPE(0) && CURRENT_ICON(2) == GRKIT_ICON_RECIPE(1));
+    assert(!current_module(test_header)->checked(test_header, 0));
+    assert(!current_module(test_header)->checked(test_header, 1) && current_module(test_header)->checked(test_header, 2));
     assert(same(current_module(test_header)->summary(test_header), "Recipes: Film Look: Off 2"));
     /* OK on a recipe applies it and stores an undo step, which adds the Undo
        row first. */
-    test_header[GRKIT_HOST_MENU_CURSOR / 4] = 0;
+    test_header[GRKIT_HOST_MENU_CURSOR / 4] = 1;
     menu_confirm(test_header);
     assert(test_header[GRKIT_HOST_GRAIN / 4] == 0 && recipe_undo_count(test_header) == 1);
-    assert(count(test_header) == 4);
+    assert(count(test_header) == 5);
     assert(same(current_module(test_header)->label(test_header, 0), "Undo (1)"));
     assert(CURRENT_ICON(0) == GRAIN_TILE(1));
-    assert(same(current_module(test_header)->label(test_header, 2), "Film Look: Off 2"));
-    assert(current_module(test_header)->committed(test_header) == 1);
+    assert(same(current_module(test_header)->label(test_header, 1), "Off"));
+    assert(same(current_module(test_header)->label(test_header, 3), "Film Look: Off 2"));
+    assert(current_module(test_header)->committed(test_header) == 2);
     /* An ADJ exit on a recipe applies nothing, and an ADJ press closes ADJ
        without applying it: its confirm is not OK. */
-    test_header[GRKIT_HOST_MENU_CURSOR / 4] = 2;
+    test_header[GRKIT_HOST_MENU_CURSOR / 4] = 3;
     exit_commit(test_header);
     assert(test_header[GRKIT_HOST_GRAIN / 4] == 0 && recipe_undo_count(test_header) == 1);
     test_header[GRKIT_HOST_MENU_EVENTS / 4] = 2;
@@ -1828,12 +1831,13 @@ static void the_recipe_page_saves_applies_and_deletes(void)
     assert(recipe_count(test_header) == 2 && test_header[GRKIT_HOST_MENU_LEVEL / 4] == MENU_MODULE);
     test_header[GRKIT_HOST_MENU_EVENT_RING / 4] = 0;
     test_header[GRKIT_HOST_MENU_EVENTS / 4] = 0;
-    /* Fn on a recipe shows its name with Rename and Delete; Fn on Undo or
-       Save does nothing. Delete asks to delete it. */
-    assert(current_module(test_header)->fn(test_header, 2));
+    /* Fn on a recipe shows its name with Rename and Delete; Fn on Undo,
+       Off, or Save does nothing. Delete asks to delete it. */
+    assert(current_module(test_header)->fn(test_header, 3));
     assert(same((const u16 *)recipe_text_at(test_header, RECIPE_BOX_AT), "Film Look: Off 2"));
     assert(same(text(test_header, RECIPE_TEXT_RENAME), "Rename") && same(text(test_header, RECIPE_TEXT_REMOVE), "Delete"));
-    assert(!current_module(test_header)->fn(test_header, 0) && !current_module(test_header)->fn(test_header, 3));
+    assert(!current_module(test_header)->fn(test_header, 0) && !current_module(test_header)->fn(test_header, 1));
+    assert(!current_module(test_header)->fn(test_header, 4));
     recipe_action_done(2, 1);
     assert(same((const u16 *)recipe_text_at(test_header, RECIPE_BOX_AT), "Film Look: Off 2"));
     recipe_action_done(1, 1);
@@ -1841,11 +1845,11 @@ static void the_recipe_page_saves_applies_and_deletes(void)
     /* A typed name replaces the automatic name in the label, the summary,
        and the texts of the boxes. */
     recipe_name_set(test_header, 1, (const volatile u8 *)"  Street  Nega  ");
-    assert(same(current_module(test_header)->label(test_header, 2), "Street  Nega"));
+    assert(same(current_module(test_header)->label(test_header, 3), "Street  Nega"));
     recipe_action_done(1, 1);
     assert(same((const u16 *)recipe_text_at(test_header, RECIPE_BOX_AT), "Delete Street  Nega?"));
     recipe_name_set(test_header, 1, (const volatile u8 *)"   ");
-    assert(same(current_module(test_header)->label(test_header, 2), "Film Look: Off 2"));
+    assert(same(current_module(test_header)->label(test_header, 3), "Film Look: Off 2"));
     recipe_name_set(test_header, 1, (const volatile u8 *)"Street Nega");
     recipe_delete_done(0, 1);
     assert(recipe_count(test_header) == 2);
@@ -1853,9 +1857,9 @@ static void the_recipe_page_saves_applies_and_deletes(void)
        move up. */
     recipe_name_set(test_header, 0, (const volatile u8 *)"First");
     recipe_delete_done(1, 1);
-    assert(recipe_count(test_header) == 1 && count(test_header) == 3);
-    assert(test_header[GRKIT_HOST_MENU_CURSOR / 4] == 2);
-    assert(same(current_module(test_header)->label(test_header, 1), "First"));
+    assert(recipe_count(test_header) == 1 && count(test_header) == 4);
+    assert(test_header[GRKIT_HOST_MENU_CURSOR / 4] == 3);
+    assert(same(current_module(test_header)->label(test_header, 2), "First"));
     assert(!recipe_name_length(test_header, 1) && !test_header[GRKIT_HOST_RECIPE_NAMES / 4 + GRKIT_RECIPE_NAME_WORDS]);
     recipe_delete_done(1, 0);
     assert(!recipe_count(test_header) && !recipe_name_length(test_header, 0));
@@ -1869,12 +1873,12 @@ static void the_recipe_page_saves_applies_and_deletes(void)
     test_header[GRKIT_HOST_MENU_CURSOR / 4] = 0;
     menu_confirm(test_header);
     assert(test_header[GRKIT_HOST_GRAIN / 4] == 3 && recipe_undo_count(test_header) == 0);
-    assert(count(test_header) == 2);
+    assert(count(test_header) == 3);
     assert(test_header[GRKIT_HOST_MENU_CURSOR / 4] == current_module(test_header)->committed(test_header));
     /* With undo steps left, the cursor stays on Undo for the next one. */
-    test_header[GRKIT_HOST_MENU_CURSOR / 4] = 0;
+    test_header[GRKIT_HOST_MENU_CURSOR / 4] = 1;
     menu_confirm(test_header);
-    assert(recipe_undo_count(test_header) == 1 && test_header[GRKIT_HOST_MENU_CURSOR / 4] == 1);
+    assert(recipe_undo_count(test_header) == 1 && test_header[GRKIT_HOST_MENU_CURSOR / 4] == 2);
     menu_confirm(test_header);
     assert(recipe_undo_count(test_header) == 2);
     test_header[GRKIT_HOST_MENU_CURSOR / 4] = 0;
@@ -1934,41 +1938,47 @@ static void the_recipe_page_previews_the_highlighted_recipe(void)
     h[GRKIT_HOST_MENU_LEVEL / 4] = MENU_ROOT;
     h[GRKIT_HOST_MENU_CURSOR / 4] = GRAIN_ROW;
     menu_confirm(h);
-    /* The page opens on recipe 2, which the settings match, and its draw
-       starts no preview: the live view keeps the committed look. */
-    assert(h[GRKIT_HOST_MENU_LEVEL / 4] == MENU_MODULE && h[GRKIT_HOST_MENU_CURSOR / 4] == 2);
+    /* The rows: Off, the recipes 0 to 3, and Save. The page opens on recipe
+       2, which the settings match, and its draw starts no preview: the live
+       view keeps the committed look. */
+    assert(h[GRKIT_HOST_MENU_LEVEL / 4] == MENU_MODULE && h[GRKIT_HOST_MENU_CURSOR / 4] == 3);
     frame_preview(h, ADJ_C, 0);
     assert(!recipe_preview_on(h) && !h[GRKIT_HOST_PREVIEW / 4]);
     const u32 built = h[GRKIT_HOST_PARAMETER_CHANGES / 4], state = h[GRKIT_HOST_STATE_CHANGES / 4];
-    h[GRKIT_HOST_MENU_CURSOR / 4] = 0;
+    h[GRKIT_HOST_MENU_CURSOR / 4] = 1;
     highlight(h);
     assert(h[GRKIT_HOST_PREVIEW / 4] == b && h[GRKIT_HOST_PREVIEW_FN / 4] == b);
     assert((h[GRKIT_HOST_PREVIEW_FN_BYTES / 4] & 0xff) == 3 && BYTE(b, GRKIT_RECORD_PARAMETERS) == 0);
     assert(h[GRKIT_HOST_PARAMETER_CHANGES / 4] != built && h[GRKIT_HOST_STATE_CHANGES / 4] == state);
     assert(h[GRKIT_HOST_ACTIVE / 4] == 0);
-    assert(current_module(h)->checked(h, 2) && !current_module(h)->checked(h, 0));
+    assert(current_module(h)->checked(h, 3) && !current_module(h)->checked(h, 1));
     /* The other recipe of effect b builds the live view again. */
     u32 before = h[GRKIT_HOST_PARAMETER_CHANGES / 4];
-    h[GRKIT_HOST_MENU_CURSOR / 4] = 1;
+    h[GRKIT_HOST_MENU_CURSOR / 4] = 2;
     highlight(h);
     assert(h[GRKIT_HOST_PREVIEW / 4] == b && (h[GRKIT_HOST_PREVIEW_FN_BYTES / 4] & 0xff) == 6);
     assert(h[GRKIT_HOST_PARAMETER_CHANGES / 4] != before);
-    h[GRKIT_HOST_MENU_CURSOR / 4] = 2;
-    highlight(h);
-    assert(h[GRKIT_HOST_PREVIEW / 4] == 1 && !h[GRKIT_HOST_PREVIEW_FN / 4]);
-    /* A recipe that cannot apply, and Save, end the preview. */
     h[GRKIT_HOST_MENU_CURSOR / 4] = 3;
     highlight(h);
-    assert(!recipe_preview_on(h) && !h[GRKIT_HOST_PREVIEW / 4]);
+    assert(h[GRKIT_HOST_PREVIEW / 4] == 1 && !h[GRKIT_HOST_PREVIEW_FN / 4]);
+    /* Off shows Film Look Off as native processing too. */
     h[GRKIT_HOST_MENU_CURSOR / 4] = 0;
     highlight(h);
-    assert(recipe_preview_on(h));
+    assert(recipe_preview_shows(h, RECIPE_ENTRY_OFF));
+    assert(h[GRKIT_HOST_PREVIEW / 4] == 1 && !h[GRKIT_HOST_PREVIEW_FN / 4]);
+    /* A recipe that cannot apply, and Save, end the preview. */
     h[GRKIT_HOST_MENU_CURSOR / 4] = 4;
+    highlight(h);
+    assert(!recipe_preview_on(h) && !h[GRKIT_HOST_PREVIEW / 4]);
+    h[GRKIT_HOST_MENU_CURSOR / 4] = 1;
+    highlight(h);
+    assert(recipe_preview_on(h));
+    h[GRKIT_HOST_MENU_CURSOR / 4] = 5;
     highlight(h);
     assert(!recipe_preview_on(h) && !h[GRKIT_HOST_PREVIEW / 4]);
     /* A draw keeps the preview, and follows a recipe that moved under the
        cursor, as after a delete. */
-    h[GRKIT_HOST_MENU_CURSOR / 4] = 0;
+    h[GRKIT_HOST_MENU_CURSOR / 4] = 1;
     highlight(h);
     frame_preview(h, ADJ_C, 0);
     assert(recipe_preview_shows(h, 0));
@@ -1985,7 +1995,7 @@ static void the_recipe_page_previews_the_highlighted_recipe(void)
     assert(!recipe_preview_on(h) && !h[GRKIT_HOST_PREVIEW / 4] && !h[GRKIT_HOST_PREVIEW_FN / 4]);
     /* OK applies the recipe of the preview, which ends. */
     menu_confirm(h);
-    h[GRKIT_HOST_MENU_CURSOR / 4] = 0;
+    h[GRKIT_HOST_MENU_CURSOR / 4] = 1;
     highlight(h);
     assert(recipe_preview_shows(h, 0));
     menu_confirm(h);
@@ -2087,15 +2097,15 @@ static void the_keyboard_serves_the_grkit_text_only_while_borrowed(void)
     menu_confirm(test_header);
     assert(recipe_count(test_header) == 1);
     recipe_saved_back(0);
-    assert(same(current_module(test_header)->label(test_header, 0), "Nega Two"));
+    assert(same(current_module(test_header)->label(test_header, 1), "Nega Two"));
     /* MENU on the keyboard keeps the name. */
     ui_word(test_header, UI_KEYBOARD_RESULT)[0] = 0;
     recipe_renamed_back(0);
-    assert(same(current_module(test_header)->label(test_header, 0), "Nega Two"));
+    assert(same(current_module(test_header)->label(test_header, 1), "Nega Two"));
     strcpy((char *)grkit, "Rio");
     ui_word(test_header, UI_KEYBOARD_RESULT)[0] = 1;
     recipe_renamed_back(0);
-    assert(same(current_module(test_header)->label(test_header, 0), "Rio"));
+    assert(same(current_module(test_header)->label(test_header, 1), "Rio"));
     /* A change to another controller ends a borrow; the change to the
        keyboard keeps it. */
     ui_word(test_header, UI_KEYBOARD)[0] = UI_KEYBOARD_SHOWN;
@@ -2197,26 +2207,27 @@ static void the_recipe_page_lists_the_shown_recipes(void)
     test_header[GRKIT_HOST_MENU_LEVEL / 4] = MENU_ROOT;
     test_header[GRKIT_HOST_MENU_CURSOR / 4] = GRAIN_ROW;
     menu_confirm(test_header);
-    assert(count(test_header) == 2);
-    assert(same(current_module(test_header)->label(test_header, 0), "Street"));
-    assert(same(current_module(test_header)->label(test_header, 1), "Save Settings"));
+    assert(count(test_header) == 3);
+    assert(same(current_module(test_header)->label(test_header, 0), "Off"));
+    assert(same(current_module(test_header)->label(test_header, 1), "Street"));
+    assert(same(current_module(test_header)->label(test_header, 2), "Save Settings"));
     /* Save goes after the recipes, and the cursor shows it. */
     u32 recipes = test_header[GRKIT_HOST_RECIPE_CHANGES / 4];
-    test_header[GRKIT_HOST_MENU_CURSOR / 4] = 1;
+    test_header[GRKIT_HOST_MENU_CURSOR / 4] = 2;
     menu_confirm(test_header);
-    assert(recipe_count(test_header) == 3 && test_header[GRKIT_HOST_MENU_CURSOR / 4] == 1);
+    assert(recipe_count(test_header) == 3 && test_header[GRKIT_HOST_MENU_CURSOR / 4] == 2);
     assert(test_header[GRKIT_HOST_RECIPE_CHANGES / 4] == recipes + 1);
-    assert(current_module(test_header)->checked(test_header, 1) && !current_module(test_header)->checked(test_header, 0));
+    assert(current_module(test_header)->checked(test_header, 2) && !current_module(test_header)->checked(test_header, 1));
     /* Street: applied. An apply saves no recipe. */
-    test_header[GRKIT_HOST_MENU_CURSOR / 4] = 0;
+    test_header[GRKIT_HOST_MENU_CURSOR / 4] = 1;
     menu_confirm(test_header);
     assert(test_header[GRKIT_HOST_GRAIN / 4] == 0 && recipe_undo_count(test_header) == 1);
     assert(test_header[GRKIT_HOST_RECIPE_CHANGES / 4] == recipes + 1);
     /* The Undo row came first, and the cursor stays on the recipe. */
-    assert(test_header[GRKIT_HOST_MENU_CURSOR / 4] == 1);
+    assert(test_header[GRKIT_HOST_MENU_CURSOR / 4] == 2);
     assert(same(current_module(test_header)->summary(test_header), "Recipes: Street"));
-    /* Undo, Street, the saved recipe, Save. */
-    assert(count(test_header) == 4 && current_module(test_header)->committed(test_header) == 1);
+    /* Undo, Off, Street, the saved recipe, Save. */
+    assert(count(test_header) == 5 && current_module(test_header)->committed(test_header) == 2);
 }
 
 /* A recipe with a name whose effect is not installed shows a mark after its
@@ -2234,8 +2245,8 @@ static void the_recipe_page_marks_a_missing_effect(void)
     test_header[GRKIT_HOST_MENU_LEVEL / 4] = MENU_ROOT;
     test_header[GRKIT_HOST_MENU_CURSOR / 4] = GRAIN_ROW;
     menu_confirm(test_header);
-    assert(same(current_module(test_header)->label(test_header, 0), "Street"));
-    assert(same(current_module(test_header)->label(test_header, 1), "Gone (effect missing)"));
+    assert(same(current_module(test_header)->label(test_header, 1), "Street"));
+    assert(same(current_module(test_header)->label(test_header, 2), "Gone (effect missing)"));
 }
 
 /* Each recipe shows its own tile (runtime/recipe_card.h), whatever its
@@ -2263,12 +2274,14 @@ static void the_recipe_page_shows_recipe_tiles(void)
     test_header[GRKIT_HOST_MENU_LEVEL / 4] = MENU_ROOT;
     test_header[GRKIT_HOST_MENU_CURSOR / 4] = GRAIN_ROW;
     menu_confirm(test_header);
-    assert(count(test_header) == 4);
+    assert(count(test_header) == 5);
     assert(icons[0] && icons[0] < GRKIT_ICON_FIRST);
-    assert(CURRENT_ICON(0) == GRKIT_ICON_RECIPE(0));
-    assert(CURRENT_ICON(1) == GRKIT_ICON_RECIPE(1));
-    assert(CURRENT_ICON(2) == GRKIT_ICON_RECIPE(2));
-    assert(CURRENT_ICON(3) == GRAIN_TILE(2));
+    /* The Off row shows the icon of Off. */
+    assert(CURRENT_ICON(0) == GRKIT_ICON_OFF);
+    assert(CURRENT_ICON(1) == GRKIT_ICON_RECIPE(0));
+    assert(CURRENT_ICON(2) == GRKIT_ICON_RECIPE(1));
+    assert(CURRENT_ICON(3) == GRKIT_ICON_RECIPE(2));
+    assert(CURRENT_ICON(4) == GRAIN_TILE(2));
 }
 
 static void invalid_cursors_form_no_effect_pointer(void)
@@ -4106,30 +4119,31 @@ static void the_recipes_menu_page_chooses_a_recipe_then_an_action(void)
     *state = 0;
     settings_open(h, LISTED_PAGE, 0);
     const Setting *recipes = listed_setting(h, 3);
-    /* The list has each recipe, also one that ADJ does not show. Without a
-       recipe that the settings match, the row shows no value, the page has
-       no mark, and the cursor is on the first recipe. */
-    assert(listed_values(h, 3) == 3 && same(listed_text(h, 3, 0), "Far Away") && same(listed_text(h, 3, 2), "Corner"));
+    /* The list has Off, then each recipe, also one that ADJ does not show.
+       Without an entry that the settings match, the row shows no value, the
+       page has no mark, and the cursor is on the first recipe. */
+    assert(listed_values(h, 3) == 4 && same(listed_text(h, 3, 0), "Off"));
+    assert(same(listed_text(h, 3, 1), "Far Away") && same(listed_text(h, 3, 3), "Corner"));
     assert(listed_get(h, 3) == RECIPE_NONE && same(listed_text(h, 3, listed_get(h, 3)), ""));
-    assert(recipes->cursor(h) == 0 && !recipes->title(h));
+    assert(recipes->cursor(h) == 1 && !recipes->title(h));
     /* Grain 2 matches Corner: the row shows it, and the list has the mark
        and the cursor on it. */
     h[GRKIT_HOST_GRAIN / 4] = 2;
-    assert(listed_get(h, 3) == 2 && recipes->cursor(h) == 2 && same(listed_text(h, 3, 2), "Corner"));
-    assert(menu_settings_current(2, 0, 3) == 2 && menu_settings_current(1, 0, 3) == 1);
+    assert(listed_get(h, 3) == 3 && recipes->cursor(h) == 3 && same(listed_text(h, 3, 3), "Corner"));
+    assert(menu_settings_current(3, 0, 3) == 2 && menu_settings_current(2, 0, 3) == 1);
     /* MENU lists the recipes that ADJ does not show, so its mark can be on
        one of them, while ADJ names the first recipe that it shows. */
     volatile u32 *far = h + GRKIT_HOST_RECIPES / 4;
     far[0] = (far[0] & ~(7U << RECIPE_GRAIN_LEVEL_SHIFT)) | 2U << RECIPE_GRAIN_LEVEL_SHIFT;
-    assert(listed_get(h, 3) == 0 && recipes->cursor(h) == 0 && same(recipe_menu_value(h), "Far Away"));
+    assert(listed_get(h, 3) == 1 && recipes->cursor(h) == 1 && same(recipe_menu_value(h), "Far Away"));
     assert(recipe_current(h) == 2);
     far[0] = (far[0] & ~(7U << RECIPE_GRAIN_LEVEL_SHIFT)) | 4U << RECIPE_GRAIN_LEVEL_SHIFT;
-    assert(listed_get(h, 3) == 2);
+    assert(listed_get(h, 3) == 3);
     /* MENU on the list returns to the page as MENU does. */
-    assert(!recipes->select(h, 0, SETTING_BACK) && !recipes->select(h, 0, 3));
+    assert(!recipes->select(h, 0, SETTING_BACK) && !recipes->select(h, 0, 4));
     /* OK on Street shows its page: its name, Apply, View, Rename, and
        Delete, the cursor on Apply and no mark. */
-    assert(recipes->select(h, 0, 1));
+    assert(recipes->select(h, 0, 2));
     assert(*state == (RECIPE_PAGE_SHOWN | 1U) && same(recipes->title(h), "Street"));
     assert(listed_values(h, 3) == 4 && same(listed_text(h, 3, 0), "Apply") && same(listed_text(h, 3, 1), "View"));
     assert(same(listed_text(h, 3, 2), "Rename") && same(listed_text(h, 3, 3), "Delete"));
@@ -4160,15 +4174,15 @@ static void the_recipes_menu_page_chooses_a_recipe_then_an_action(void)
        settings match: the camera shows the mark only on the row where the
        cursor starts. Without a match, the cursor is on Street. */
     assert(recipes->select(h, 0, SETTING_BACK));
-    assert(*state == 2 && listed_get(h, 3) == 2 && recipes->cursor(h) == 2 && menu_settings_current(2, 0, 3) == 2);
+    assert(*state == 2 && listed_get(h, 3) == 3 && recipes->cursor(h) == 3 && menu_settings_current(3, 0, 3) == 2);
     h[GRKIT_HOST_GRAIN / 4] = 3;
-    assert(listed_get(h, 3) == RECIPE_NONE && recipes->cursor(h) == 1 && same(listed_text(h, 3, 1), "Street"));
+    assert(listed_get(h, 3) == RECIPE_NONE && recipes->cursor(h) == 2 && same(listed_text(h, 3, 2), "Street"));
     h[GRKIT_HOST_GRAIN / 4] = 2;
     /* Rename: the return from the keyboard names the recipe after an OK,
        keeps the name after MENU, and the page shows the new name. The
        change from the keyboard calls the callback (ui_keyboard_change); a
        host pointer does not fit the services word, so the test calls it. */
-    assert(recipes->select(h, 0, 1));
+    assert(recipes->select(h, 0, 2));
     ui_word(h, UI_KEYBOARD)[0] = UI_KEYBOARD_ARMED;
     assert(menu_keyboard_text_in(0, buffer));
     for (u32 i = 0; i < sizeof "Night"; ++i) BYTE(buffer, i) = (u8)"Night"[i];
@@ -4193,26 +4207,33 @@ static void the_recipes_menu_page_chooses_a_recipe_then_an_action(void)
        shows it. */
     assert(recipes->select(h, 0, 0));
     assert(h[GRKIT_HOST_GRAIN / 4] == 0 && recipe_undo_count(h) == 1 && !*state);
-    assert(listed_get(h, 3) == 1 && same(listed_text(h, 3, listed_get(h, 3)), "Night"));
+    assert(listed_get(h, 3) == 2 && same(listed_text(h, 3, listed_get(h, 3)), "Night"));
     /* Delete asks first: Cancel keeps the recipe, and Execute returns to
        the list with the cursor on the recipe after it. */
-    assert(recipes->select(h, 0, 1) && recipes->select(h, controller, 3));
+    assert(recipes->select(h, 0, 2) && recipes->select(h, controller, 3));
     recipe_menu_deleted(0, 1);
     assert(recipe_entries(h) == 3 && *state == (RECIPE_PAGE_SHOWN | 1U));
     recipe_menu_deleted(1, 1);
-    assert(recipe_entries(h) == 2 && *state == 2 && recipes->cursor(h) == 1 && same(listed_text(h, 3, 1), "Corner"));
+    assert(recipe_entries(h) == 2 && *state == 2 && recipes->cursor(h) == 2 && same(listed_text(h, 3, 2), "Corner"));
     /* The last recipe: the cursor goes to the one before it. */
-    assert(recipes->select(h, 0, 1) && recipes->select(h, controller, 3));
+    assert(recipes->select(h, 0, 2) && recipes->select(h, controller, 3));
     recipe_menu_deleted(1, 1);
-    assert(recipe_entries(h) == 1 && *state == 1 && recipes->cursor(h) == 0);
+    assert(recipe_entries(h) == 1 && *state == 1 && recipes->cursor(h) == 1);
     /* After the last recipe, the page returns to the Recipes page, which
-       has Enable and Save Settings. */
-    assert(recipes->select(h, 0, 0) && recipes->select(h, controller, 3));
+       has Enable, Recipes, and Save Settings. */
+    assert(recipes->select(h, 0, 1) && recipes->select(h, controller, 3));
     recipe_menu_deleted(1, 0);
     assert(!recipe_entries(h) && !*state && recipe_count(h) == 1);
     settings_open(h, LISTED_PAGE, 0);
-    assert(settings_rows(h) == 2 && same(listed_label(h, 1), "Save Settings"));
-    assert(settings_flags(h, listed_settings, 1) == SETTING_ACTION);
+    assert(settings_rows(h) == 3 && same(listed_label(h, 1), "Recipes") && same(listed_label(h, 2), "Save Settings"));
+    assert(settings_flags(h, listed_settings, 2) == SETTING_ACTION);
+    /* Recipes lists only Off, with the cursor on it. OK on Off applies it
+       with an undo step and returns to the Recipes page, as Apply does. */
+    recipes = listed_setting(h, 1);
+    assert(listed_values(h, 1) == 1 && same(listed_text(h, 1, 0), "Off") && recipes->cursor(h) == 0);
+    const u32 undo = recipe_undo_count(h), sets = native_sets_count;
+    assert(recipes->select(h, 0, 0));
+    assert(recipe_undo_count(h) == undo + 1 && native_sets_count > sets && !*state);
     menu[MENU_ROWS_CURRENT / 4] = SETTINGS_SUBMENU;
 }
 
