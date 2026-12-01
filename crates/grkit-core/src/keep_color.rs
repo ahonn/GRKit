@@ -56,7 +56,7 @@ fn definition(color: usize) -> serde_json::Value {
     match color {
         1 => json!({"hue": 108.6, "lower": [10, 18], "higher": [6, 12], "chroma": [1, 5]}),
         2 => json!({"hue": 135, "lower": [6, 14], "higher": [6, 14], "chroma": [1, 5]}),
-        3 => json!({"hue": 160, "lower": [10, 18], "higher": [12, 22], "chroma": [1, 5]}),
+        3 => json!({"hue": 160, "lower": [10, 18], "higher": [8, 16], "chroma": [1, 5]}),
         4 => json!({"hue": 218, "lower": [32, 44], "higher": [32, 44], "chroma": [1, 5]}),
         5 => json!({"hue": 320, "lower": [30, 40], "higher": [30, 40], "chroma": [1, 5]}),
         6 => json!({"hue": 45, "lower": [18, 30], "higher": [16, 28], "chroma": [1, 5]}),
