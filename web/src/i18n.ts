@@ -17,6 +17,8 @@ export type Language = (typeof LANGUAGES)[number]['code'];
 
 /** The features on the page of the phone app, each with a screenshot. */
 export const APP_FEATURES = ['updates', 'looks', 'recipes', 'modules'] as const;
+/** The language of the app screenshots of a page: the app has no Spanish text, so it shows English. */
+export const appScreenLanguage = (language: Language): Language => (language === 'es' ? 'en' : language);
 export type AppFeature = (typeof APP_FEATURES)[number];
 
 /** Text with inline code: a part that starts with a backtick is code. */
@@ -3641,7 +3643,7 @@ const es: Strings = {
     guideRows: ['Off', 'Tercios', 'Centro', 'Proporción áurea', 'Diagonales', 'Espiral áurea', 'Simetría dinámica'],
     details: 'Más funciones',
     dateText: 'Imprime la fecha en la esquina inferior derecha de las fotos.',
-    dateLooks: ['Clásico', 'GR1s', 'GR II'],
+    dateLooks: ['Clásica', 'GR1s', 'GR II'],
     glowText: 'Bloom añade un resplandor suave a las luces altas. Halation añade un halo rojo anaranjado alrededor de las luces brillantes.',
     glowKinds: ['Off', 'Bloom', 'Halation'],
     grainText: 'El grano de película de la propia cámara.',
@@ -3686,7 +3688,7 @@ const es: Strings = {
   /** Separates the module names in the package summary. */
   listSeparator: ', ',
   /** Module names as the camera menu shows them in this language: the titles in modules/<module>/text. */
-  moduleNames: MODULE_TITLES.en,
+  moduleNames: MODULE_TITLES.es,
   package: 'Descargar',
   install: 'Instalar',
   /** The installer page in the top navigation. */
@@ -3946,6 +3948,64 @@ const es: Strings = {
     title: 'Política de privacidad',
     lead: 'Cómo tratan tus datos la app de GRKit para el móvil y grkit.app. El texto de la política está en inglés.',
   },
+  /** The page of the phone app in the masthead and the footer. */
+  appLink: 'App',
+  /** The page of the GRKit phone app (`AppPage`). */
+  appPage: {
+    /** The document title. */
+    title: 'App de GRKit para iPhone y Android',
+    description: 'Gestiona GRKit en tu RICOH GR desde el móvil. Beta para iPhone con registro, APK para Android.',
+    tagline: 'Gestiona GRKit en tu RICOH GR',
+    ios: 'Regístrate en la beta de iOS',
+    iosNote: 'Te enviamos una invitación de TestFlight por correo.',
+    android: 'Descargar APK',
+    androidNote: 'Android 10 o posterior. Permite la instalación cuando el móvil lo pida.',
+    /** The Google Play button, which is not a link until the app is in the store. */
+    googlePlaySoon: 'Próximamente',
+    featuresTitle: 'Qué hace',
+    /** The name and the text of each feature, in the order of the page. */
+    features: {
+      updates: ['Actualizaciones', 'Busca una nueva versión de GRKit y la envía a la cámara. Tú la confirmas en la cámara.'],
+      looks: ['Looks de película', 'Muestra los looks de película de la cámara y de la tarjeta. Actívalos o desactívalos, aplica uno, importa una LUT o desbloquea más desde tu propio archivo de firmware.'],
+      recipes: ['Recetas', 'Añade recetas preestablecidas, aplica una receta y compártela con un enlace.'],
+      modules: ['Módulos y ajustes', 'Activa o desactiva módulos, cambia los ajustes de GRKit y pon tu propia pantalla de apagado.'],
+    },
+    needsTitle: 'Qué necesitas',
+    needs: 'Una GR III, GR IIIx o GR IV con GRKit 1.7.0 o posterior.',
+    installLink: 'Instalar GRKit',
+    connectLink: 'Cómo conectar',
+  },
+  /** The pages that open a share link of the GRKit app (`SharePage`). */
+  share: {
+    recipeTitle: 'Receta compartida',
+    filmLookTitle: 'Look de película compartido',
+    recipeDescription: 'Una receta de GRKit de un enlace compartido.',
+    filmLookDescription: 'Un look de película de GRKit de un enlace compartido.',
+    reading: 'Leyendo el enlace…',
+    missing: 'Este enlace no está disponible.',
+    invalid: 'No se puede leer este enlace. Puede que esté incompleto.',
+    update: 'Este enlace necesita una versión más reciente de GRKit.',
+    forCamera: (camera: string) => `Para ${camera}`,
+    openApp: 'Abrir en la app de GRKit',
+    appNote: 'Necesitas la app de GRKit en este móvil. La app lo añade a la cámara por Wi-Fi.',
+    /** The link to the app page after appNote. */
+    getApp: 'Consigue la app',
+    wechat: 'WeChat no puede abrir la app de GRKit. Toca ⋯ y abre esta página en tu navegador.',
+    addRecipe: 'Añadir a mis recetas',
+    addFilmLook: 'Añadir a mis looks de película',
+    adding: 'Añadiendo…',
+    addedRecipe: 'Añadida a tus recetas en este sitio. La próxima instalación la pone en la cámara.',
+    addedLook: 'Añadido a tus looks de película en este sitio. La próxima instalación lo pone en la cámara.',
+    heldRecipe: 'Tus recetas ya tienen esta receta.',
+    haveLook: 'Tus looks de película ya tienen este look.',
+    fullRecipes: (max: number) => `Tienes ${max} recetas, el máximo. Quita una antes en la página de instalación.`,
+    renamed: (id: string) => `Tienes otro look de película con este ID, así que este se añade como ${id}.`,
+    selectionFull: 'El paquete está lleno. Para instalar este look de película, desmarca otro en la página de instalación.',
+    unlock: (name: string) => `${name} viene de un firmware de Ricoh. Desbloquéalo en la página de instalación para que la receta pueda usarlo.`,
+    addError: 'Este navegador no puede guardarlo.',
+    installPage: 'Abrir la página de instalación',
+    report: 'Informar de este enlace',
+  },
   /** The text before, in, and after the terms link, next to the buttons that write or download GRKit. */
   termsNote: [
     'Si continúas, aceptas las ',
@@ -4003,7 +4063,7 @@ const es: Strings = {
     ['Borra la carpeta ', '`SCRIPT', ' de la tarjeta.'],
     ['Abre el nuevo GRKit.zip. De ', '`SD_ROOT', ', copia solo la carpeta ', '`SCRIPT', ' en la raíz de la tarjeta.'],
     ['Inserta la tarjeta y enciende la cámara. No hace falta mantener pulsado MENU.'],
-    ['Los looks de película que ya están en la tarjeta se conservan. Para ocultar uno, desactívalo en Options de Film Look, en la sección GRKit de MENU.'],
+    ['Los looks de película que ya están en la tarjeta se conservan. Para ocultar uno, desactívalo en Opciones de Film Look, en la sección GRKit de MENU.'],
   ] as readonly RichText[],
   faqTitle: 'Preguntas frecuentes',
   faq: [
@@ -4043,7 +4103,7 @@ const es: Strings = {
     },
     {
       q: '¿Qué versión de GRKit hay en mi tarjeta?',
-      a: ['En la cámara, abre MENU. Sobre GRKit (About GRKit) está al final de la sección GRKit de la pestaña Ajustes de personalización.'],
+      a: ['En la cámara, abre MENU. Acerca de GRKit está al final de la sección GRKit de la pestaña Ajustes de personalización.'],
     },
   ] as readonly { q: string; a: RichText }[],
   /** The section of the fast-boot firmware: the text, then the patch of an official file. */
@@ -4192,6 +4252,9 @@ const es: Strings = {
   appPromoBeta: 'Beta para Android',
   /** Under the GR Snap name when the package is ready, on a computer: what it does. */
   grSnapNote: 'Descarga las fotos de tu GR y dispara a distancia desde el móvil.',
+  /** The GRKit app card after a download or a card write. */
+  grkitAppName: 'App de GRKit',
+  grkitAppNote: 'Gestiona looks de película, recetas y actualizaciones desde el móvil.',
   appBrowser: 'Puede que una aplicación no guarde GRKit.zip. Abre esta página en tu navegador desde el menú de la aplicación (normalmente arriba a la derecha) o abre grkit.app en un ordenador.',
   recommended: 'Recomendado',
   cardStepInsert: 'Inserta la tarjeta en la cámara.',
@@ -4241,7 +4304,7 @@ const es: Strings = {
     downloadNote: 'Copia el archivo en la carpeta GRKIT de la tarjeta SD.',
     failed: 'El navegador no puede leer esta imagen.',
     alt: 'Previsualización de la pantalla de apagado',
-    textNote: 'La cámara dibuja el contador de disparos y la versión del firmware sobre la imagen, como se muestra. Show Text en GRKit Settings > Shutdown Screen, en la cámara, los oculta.',
+    textNote: 'La cámara dibuja el contador de disparos y la versión del firmware sobre la imagen, como se muestra. Mostrar texto en Ajustes de GRKit > Pantalla de apagado, en la cámara, los oculta.',
     changeWrite: 'Escribir la imagen',
     changeRemove: 'Quitar la imagen',
   },

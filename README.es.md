@@ -8,8 +8,8 @@
 GRKit añade looks de película, recortes XPan y de otras proporciones, sello de fecha, resplandor y grano a las RICOH GR III, GR IIIx y GR IV. Se ejecuta desde la tarjeta SD y nunca escribe en el firmware. Si sacas la tarjeta, la cámara vuelve a su estado original.
 
 <p>
-  <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-root.jpg" alt="La página de GRKit en el menú ADJ" width="49%">
-  <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-menu.jpg" alt="La sección de GRKit en la pestaña Personalizar de MENU" width="49%">
+  <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-root.es.jpg" alt="La página de GRKit en el menú ADJ" width="49%">
+  <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-menu.es.jpg" alt="La sección de GRKit en la pestaña Personalizar de MENU" width="49%">
 </p>
 
 Foto: [MIKI Yoshihito](https://www.flickr.com/photos/mujitra/53311001084/), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).
@@ -19,14 +19,14 @@ Foto: [MIKI Yoshihito](https://www.flickr.com/photos/mujitra/53311001084/), [CC 
 Pulsa la palanca ADJ mientras fotografías y elige el sexto elemento, GRK.
 
 - **Film Look**: looks de película como Portra 400 y Tri-X 400 con vista previa en directo, además de tus propias LUT y ajustes preestablecidos de Lightroom ([fuentes](effects/NOTICE.md)).
-- **Framing**: fotos en XPan, 2,35:1, 16:9, 4:3, 5:4, 7:6, 1:1 o 3:4, o solo las líneas del encuadre.
-- **Crop**: recortes de 35, 40, 50 o 70 mm (de 50 a 100 mm en la GR IIIx).
-- **Guides**: tercios, centro, proporción áurea, diagonales, espiral áurea o simetría dinámica.
-- **Date Imprint**: la fecha sobre la foto en estilo clásico, matriz de puntos GR1s o GR II.
+- **Encuadre**: fotos en XPan, 2,35:1, 16:9, 4:3, 5:4, 7:6, 1:1 o 3:4, o solo las líneas del encuadre.
+- **Recorte**: recortes de 35, 40, 50 o 70 mm (de 50 a 100 mm en la GR IIIx).
+- **Guías**: tercios, centro, proporción áurea, diagonales, espiral áurea o simetría dinámica.
+- **Impresión de fecha**: la fecha sobre la foto en estilo clásico, matriz de puntos GR1s o GR II.
 - **Glow**: bloom y halación de película alrededor de las luces brillantes.
-- **Border**: un borde blanco o negro, fino, ancho o de estilo instantáneo, alrededor de la foto completa.
-- **Grain**: grano de película en cuatro intensidades y cuatro tamaños, tal como lo dibuja la cámara o Film-like: el grano de un negativo de color en papel, según el modelo de grano de [spektrafilm](https://github.com/andreavolpato/spektrafilm).
-- **Recipes**: guarda un look con los ajustes de la cámara como receta, o añade una desde [grkit.app](https://grkit.app), y cambia a ella en un solo paso.
+- **Borde**: un borde blanco o negro, fino, ancho o de estilo instantáneo, alrededor de la foto completa.
+- **Grano**: grano de película en cuatro intensidades y cuatro tamaños, tal como lo dibuja la cámara o Tipo película: el grano de un negativo de color en papel, según el modelo de grano de [spektrafilm](https://github.com/andreavolpato/spektrafilm).
+- **Recetas**: guarda un look con los ajustes de la cámara como receta, o añade una desde [grkit.app](https://grkit.app), y cambia a ella en un solo paso.
 
 GRKit tarda de 8 a 10 segundos en cargarse tras encender la cámara, y más en la GR IV o en el primer arranque después de instalar o actualizar. Hasta entonces, la cámara usa sus propios ajustes. Todos los ajustes están en la sección GRKit, al final de la pestaña Personalizar de MENU. Para escribir tu propio módulo, consulta [Writing a module](docs/modules.md) (en inglés).
 

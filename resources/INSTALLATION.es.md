@@ -28,13 +28,13 @@ Unos segundos después de encender la cámara, la pantalla de disparo muestra **
 Foto: [MIKI Yoshihito](https://www.flickr.com/photos/mujitra/53311001084/), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).
 
 - **Film Look:** resalta un efecto para previsualizarlo en Live View y pulsa OK para conservarlo. Pulsa Fn para ajustar el efecto. No cambia los ajustes de Control de imagen de la cámara.
-- **Framing:** XPan, 2,35:1, 16:9 y otras proporciones. Recorta las fotos JPEG, y los archivos DNG siguen siendo 3:2. Pulsa Fn para usar el encuadre solo como ayuda de composición o para configurar una máscara.
-- **Guides:** líneas solo en la pantalla, no en la foto.
-- **Date Imprint:** la fecha en la esquina inferior derecha de las fotos. Pulsa Fn para elegir el estilo de la fecha y la tipografía.
+- **Encuadre:** XPan, 2,35:1, 16:9 y otras proporciones. Recorta las fotos JPEG, y los archivos DNG siguen siendo 3:2. Pulsa Fn para usar el encuadre solo como ayuda de composición o para configurar una máscara.
+- **Guías:** líneas solo en la pantalla, no en la foto.
+- **Impresión de fecha:** la fecha en la esquina inferior derecha de las fotos. Pulsa Fn para elegir el estilo de la fecha y la tipografía.
 - **Glow:** Bloom y Halation, solo en fotos JPEG y sin previsualización en Live View.
-- **Grain:** grano de película en las fotos. Pulsa Fn para elegir el tamaño del grano.
+- **Grano:** grano de película en las fotos. Pulsa Fn para elegir el tamaño del grano.
 
-Todos los ajustes están también en la sección **GRKit**, al final de la pestaña Ajustes de personalización (icono C) de MENU. Cada módulo tiene una fila. Allí puedes activar o desactivar el módulo, marcar los efectos, proporciones o estilos que ADJ muestra en **Options**, ponerlos en tu orden en **Order** y fijar el orden de los módulos en **ADJ Order**. GRKit conserva tus ajustes al apagar la cámara.
+Todos los ajustes están también en la sección **GRKit**, al final de la pestaña Ajustes de personalización (icono C) de MENU. Cada módulo tiene una fila. Allí puedes activar o desactivar el módulo, marcar los efectos, proporciones o estilos que ADJ muestra en **Opciones**, ponerlos en tu orden en **Orden** y fijar el orden de los módulos en **Orden de ADJ**. GRKit conserva tus ajustes al apagar la cámara.
 
 ## Actualización
 

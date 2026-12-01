@@ -10,8 +10,7 @@ interface ScreenText {
   alt: Readonly<Record<Language, string>>;
 }
 
-/** The camera screens of the docs: captures of each camera language in `public/docs-screens/`.
- * Spanish uses the English captures until the camera menu has Spanish text. */
+/** The camera screens of the docs: captures of each camera language in `public/docs-screens/`. */
 export const DOC_SCREENS = {
   modeset: {
     alt: {
@@ -155,7 +154,7 @@ export type DocScreen = keyof typeof DOC_SCREENS;
 
 /** The address of a camera screen in the camera language of the page. */
 export function screenUrl(screen: DocScreen, language: Language): string {
-  return screen === 'modeset' ? modeset : siteUrl(`docs-screens/${screen}.${language === 'es' ? 'en' : language}.jpg`);
+  return screen === 'modeset' ? modeset : siteUrl(`docs-screens/${screen}.${language}.jpg`);
 }
 
 /** The model of a screen, for its caption. */
