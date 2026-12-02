@@ -74,7 +74,9 @@ pub fn decode(bytes: &[u8]) -> Result<Vec<Recipe>> {
         .map(|index| {
             let record = &bytes[HEADER_SIZE + RECORD_SIZE * index..][..RECORD_SIZE];
             let units: Vec<u16> = record[RCP_RECORD_NAME..RCP_RECORD_NAME + 2 * NAME_UNITS]
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
                 .take_while(|&unit| unit != 0)
                 .collect();

@@ -106,8 +106,8 @@ fn word_at(bytes: &[u8], offset: usize) -> u32 {
 
 /// The sum of the code page `words`, as the head computes it.
 fn page_sum(words: &[u8]) -> u32 {
-    words.chunks_exact(4).fold(0, |sum, word| {
-        u32::from_le_bytes(word.try_into().expect("a word")).wrapping_add(sum.rotate_right(27))
+    words.as_chunks::<4>().0.iter().fold(0, |sum, word| {
+        u32::from_le_bytes(*word).wrapping_add(sum.rotate_right(27))
     })
 }
 
@@ -394,8 +394,8 @@ mod tests {
         assert_eq!(word_at(&install, FAST_SHIFT_OFFSET), 12);
         // The sum of the head: add each word to the sum rotated right by 27.
         let mut sum = 0u32;
-        for word in code[8192..].chunks_exact(4) {
-            sum = u32::from_le_bytes(word.try_into().unwrap()).wrapping_add(sum.rotate_right(27));
+        for word in code[8192..].as_chunks::<4>().0 {
+            sum = u32::from_le_bytes(*word).wrapping_add(sum.rotate_right(27));
         }
         assert_eq!(word_at(&install, FAST_SUMS_OFFSET + 8), sum);
         assert_ne!(

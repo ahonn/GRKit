@@ -273,7 +273,9 @@ fn module_catalog(
                 .get(at + 12..at + 12 + 2 * units)
                 .ok_or_else(malformed)?;
             let text = String::from_utf16_lossy(
-                &raw.chunks_exact(2)
+                &raw.as_chunks::<2>()
+                    .0
+                    .iter()
                     .map(|unit| u16::from_le_bytes([unit[0], unit[1]]))
                     .collect::<Vec<u16>>(),
             );

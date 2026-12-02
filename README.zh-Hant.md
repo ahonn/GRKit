@@ -60,7 +60,7 @@ GRK 沒有出現時，先看 [grkit.app](https://grkit.app) 上的常見問題�
 
 ## 從原始碼建置
 
-需要 Rust 1.92 以上版本、支援 ARM 的 Clang 與 LLD，以及理光官方韌體檔案（儲存庫不含韌體）。
+需要 Rust 1.99 以上版本、支援 ARM 的 Clang 與 LLD，以及理光官方韌體檔案（儲存庫不含韌體）。
 
 ```sh
 cargo install --path crates/grkit-cli --locked

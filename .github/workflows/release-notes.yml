@@ -43,7 +43,8 @@ jobs:
           fi
           echo "version=$(jq -r .version site/release/index.json)" >> "$GITHUB_OUTPUT"
       - if: steps.site.outputs.version != ''
-        run: rustup toolchain install 1.92.0 --profile minimal && rustup default 1.92.0
+        working-directory: source
+        run: rustup toolchain install
       - if: steps.site.outputs.version != ''
         working-directory: source
         run: cargo build --release --locked -p grkit-cli

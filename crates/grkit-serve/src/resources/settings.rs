@@ -65,8 +65,10 @@ fn read_settings(backend: &mut dyn RuntimeBackend) -> Result<Vec<Option<u32>>> {
         return Err(malformed());
     }
     Ok(bytes
-        .chunks_exact(4)
-        .map(|word| u32::from_le_bytes(word.try_into().expect("a word")))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|word| u32::from_le_bytes(*word))
         .map(|value| (value != CONTROL_SETTING_NONE).then_some(value))
         .collect())
 }

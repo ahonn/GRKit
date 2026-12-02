@@ -60,7 +60,7 @@ GRK が表示されないときは、まず [grkit.app](https://grkit.app) の F
 
 ## ソースからのビルド
 
-Rust 1.92 以降、ARM 対応の Clang と LLD、リコー公式のファームウェアファイルが必要です（ファームウェアはリポジトリに含まれていません）。
+Rust 1.99 以降、ARM 対応の Clang と LLD、リコー公式のファームウェアファイルが必要です（ファームウェアはリポジトリに含まれていません）。
 
 ```sh
 cargo install --path crates/grkit-cli --locked

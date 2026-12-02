@@ -286,9 +286,11 @@ fn code_component(
         "Private component is outside the RTOS tail"
     );
     let relocations: Vec<_> = code
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .enumerate()
-        .filter_map(|(i, word)| (word == HEADER_REFERENCE.to_le_bytes()).then_some(i * 4))
+        .filter_map(|(i, word)| (*word == HEADER_REFERENCE.to_le_bytes()).then_some(i * 4))
         .collect();
     ensure!(!relocations.is_empty(), "Missing private header literal");
     let code_size = code.len();

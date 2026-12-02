@@ -344,7 +344,9 @@ impl Image {
     fn u16s(&self, address: u32, n: usize) -> Result<Vec<u16>> {
         Ok(self
             .bytes(address, n * 2)?
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|p| u16::from_le_bytes([p[0], p[1]]))
             .collect())
     }

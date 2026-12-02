@@ -465,7 +465,9 @@ pub fn effect_preview(blob: &[u8], base_gamma: &[u16], tone: &[u16]) -> Result<V
 /// has no transparency: a pixel shows over black by its alpha.
 pub fn shutdown_picture(rgba: &[u8]) -> Result<Vec<u8>> {
     let rgb: Vec<u8> = rgba
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .flat_map(|pixel| {
             let alpha = pixel[3] as u32;
             [0, 1, 2].map(|channel| ((pixel[channel] as u32 * alpha + 127) / 255) as u8)
@@ -926,7 +928,7 @@ pub fn decode_share(text: &str) -> Result<SharedLink, JsError> {
                 "kind": "recipe",
                 "recipe": recipe,
                 "lookId": look_id,
-                "look": look.as_ref().map(&look_json).transpose().map_err(js_error)?,
+                "look": look.as_ref().map(look_json).transpose().map_err(js_error)?,
             }),
             look.as_ref()
                 .map(|look| look.grf.clone())

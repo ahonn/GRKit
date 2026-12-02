@@ -55,7 +55,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/$name.tgz" -C "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/$name" >> "$GITHUB_PATH"
       - if: steps.changes.outputs.pending == 'true'
-        run: rustup toolchain install 1.92.0 --profile minimal && rustup default 1.92.0
+        run: rustup toolchain install
       - name: Prepare the release commit
         id: prepare
         if: steps.changes.outputs.pending == 'true'

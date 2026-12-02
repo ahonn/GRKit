@@ -220,9 +220,11 @@ fn synthetic_hooks(target: &'static target::Target, tools: &Toolchain) -> Result
 
         let relocations: Vec<_> = code
             .after
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .enumerate()
-            .filter_map(|(index, word)| (word == [0x40, 0x23, 0x01, 0x58]).then_some(index * 4))
+            .filter_map(|(index, word)| (*word == [0x40, 0x23, 0x01, 0x58]).then_some(index * 4))
             .collect();
         assert!(!relocations.is_empty());
         assert_eq!(component.relocations, relocations);

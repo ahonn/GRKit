@@ -38,12 +38,14 @@ impl Image<'_> {
         let target = self.image.target;
         let end = (target.data_source - crate::target::RTOS_BASE) as usize;
         self.image.body[..end]
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .enumerate()
             .map(|(index, word)| {
                 (
                     crate::target::RTOS_BASE + index as u32 * 4,
-                    u32::from_le_bytes(word.try_into().unwrap()),
+                    u32::from_le_bytes(*word),
                 )
             })
     }

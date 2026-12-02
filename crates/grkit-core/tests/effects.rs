@@ -120,7 +120,7 @@ fn scale_labels_are_white_in_a_black_edge() {
     ] {
         assert_eq!(pixels.len(), width * height * 4);
         assert_eq!(columns(&pixels), shown);
-        for pixel in pixels.chunks_exact(4) {
+        for pixel in pixels.as_chunks::<4>().0 {
             assert!(matches!(
                 pixel,
                 [0, 0, 0, 0] | [0, 0, 0, 255] | [255, 255, 255, 255]

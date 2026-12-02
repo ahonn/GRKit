@@ -20,8 +20,10 @@ impl RuntimeBackend for Backend {
     fn exchange(&mut self, command: u32, payload: &[u8]) -> Result<(u32, Vec<u8>)> {
         let mut camera = self.0.lock().unwrap();
         let words: Vec<u32> = payload
-            .chunks_exact(4)
-            .map(|word| u32::from_le_bytes(word.try_into().unwrap()))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|word| u32::from_le_bytes(*word))
             .collect();
         Ok(match (command, words.as_slice()) {
             (CONTROL_LOOKS_READ, []) => (0, camera.looks.encode()),

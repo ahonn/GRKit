@@ -417,7 +417,7 @@ impl HueSectors {
             std::iter::once(&self.matrices)
                 .chain(upper)
                 .flatten()
-                .flat_map(|m| m.chunks_exact(2))
+                .flat_map(|m| m.as_chunks::<2>().0)
                 .all(|p| p[0] != i8::MIN
                     && p[1] != i8::MIN
                     && i32::from(p[0]) + i32::from(p[1]) >= -127),

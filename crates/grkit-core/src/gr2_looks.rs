@@ -182,7 +182,7 @@ fn library(file: &[u8]) -> Result<Vec<u8>> {
     let directory = be32(&decrypt(part, SECTOR, 4)?, 0)? as usize;
     ensure!(directory < disk_size, "Unexpected GR II resource disk");
     let entries = decrypt(part, SECTOR + directory, disk_size - directory)?;
-    for entry in entries.chunks_exact(0x40) {
+    for entry in entries.as_chunks::<0x40>().0 {
         let end = entry[..32].iter().position(|b| *b == 0).unwrap_or(32);
         if end == 0 {
             break;
@@ -247,9 +247,11 @@ impl Library {
         ensure!(
             record[..4] == [77, 150, 29, 1]
                 && be16(record, 22)? == 0
-                && matrix
-                    .chunks_exact(3)
-                    .all(|row| row.iter().map(|v| i32::from(*v)).sum::<i32>() == 256),
+                && matrix.as_chunks::<3>().0.iter().all(|row| row
+                    .iter()
+                    .map(|v| i32::from(*v))
+                    .sum::<i32>()
+                    == 256),
             "Unexpected GR II color matrix {index}"
         );
         Ok(matrix)

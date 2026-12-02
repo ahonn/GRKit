@@ -190,7 +190,7 @@ pub fn elf_text_relocations(blob: &[u8]) -> Result<LinkedText> {
         let table = elf.symbols(section[6] as usize)?;
         let entries = elf.content(section)?;
         ensure!(entries.len() % 8 == 0, "Invalid ELF relocation size");
-        for entry in entries.chunks_exact(8) {
+        for entry in entries.as_chunks::<8>().0 {
             let address = u32_at(entry, 0)?;
             let info = u32_at(entry, 4)?;
             let &(name, value, shndx) = table
@@ -364,7 +364,7 @@ pub fn elf_module(blob: &[u8]) -> Result<LinkedModule> {
         let table = elf.symbols(section[6] as usize)?;
         let entries = elf.content(section)?;
         ensure!(entries.len() % 8 == 0, "Invalid ELF relocation size");
-        for entry in entries.chunks_exact(8) {
+        for entry in entries.as_chunks::<8>().0 {
             let at = u32_at(entry, 0)?;
             let info = u32_at(entry, 4)?;
             let &(name, _, shndx) = table

@@ -108,7 +108,9 @@ fn effect_previews_follow_the_effect() {
     let base = synthetic_base();
     let mono = site::preview_lut(&base, &decoded(&definition("red-filter-mono-v1"))).unwrap();
     assert!(mono
-        .chunks_exact(3)
+        .as_chunks::<3>()
+        .0
+        .iter()
         .all(|rgb| rgb[0] == rgb[1] && rgb[1] == rgb[2]));
     let ektar = site::preview_lut(&base, &decoded(&definition("ektar-100-edge-v1"))).unwrap();
     let gray = |table: &[u8], i| entry(table, i, i, i);

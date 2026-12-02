@@ -391,8 +391,10 @@ pub fn port(base: &FirmwareImage, other: &[u8], radius: u32) -> Result<Port> {
         Some(hex::encode(other.get(start..start + size)?))
     };
     let masked: Vec<u32> = other
-        .chunks_exact(4)
-        .map(|word| relocation::mask(u32::from_le_bytes(word.try_into().unwrap())))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|word| relocation::mask(u32::from_le_bytes(*word)))
         .collect();
     // How often `words` occur within twice the radius of `at` in `other`.
     let occurrences = |at: u32, words: &[u32]| -> usize {

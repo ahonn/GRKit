@@ -30,8 +30,10 @@ const LITERAL_FRAME: usize = 0x6000;
 
 /// The 32-bit little-endian word sum of `data`, a whole number of words.
 pub fn sum32(data: &[u8]) -> u32 {
-    data.chunks_exact(4)
-        .map(|word| u32::from_le_bytes(word.try_into().unwrap()))
+    data.as_chunks::<4>()
+        .0
+        .iter()
+        .map(|word| u32::from_le_bytes(*word))
         .fold(0, u32::wrapping_add)
 }
 

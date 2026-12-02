@@ -479,7 +479,9 @@ fn snap_distance_texts_are_those_of_each_firmware() -> Result<()> {
             let (header, text) = (word(descriptor)?, word(descriptor + 4)?);
             let units: Vec<u16> = image
                 .read(text, 2 * distance.len())?
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|unit| u16::from_le_bytes([unit[0], unit[1]]))
                 .collect();
             assert_eq!(
@@ -640,8 +642,10 @@ fn fn_hint_ids_are_those_of_the_native_adj_refresh() -> Result<()> {
         );
         let code = &image.body[..(target.data_source - target::RTOS_BASE) as usize];
         let words: Vec<u32> = code
-            .chunks_exact(4)
-            .map(|word| u32::from_le_bytes(word.try_into().unwrap()))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|word| u32::from_le_bytes(*word))
             .collect();
         let calls = (0..words.len()).filter(|&index| {
             let address = target::RTOS_BASE + index as u32 * 4;
@@ -784,8 +788,10 @@ fn parameter_rows_are_those_of_their_row_kinds() -> Result<()> {
         let path = std::env::var(variable).with_context(|| format!("Set {variable}"))?;
         let image = verify_firmware(Path::new(&path), target)?;
         let words: Vec<u32> = image.body[..(target.data_source - target::RTOS_BASE) as usize]
-            .chunks_exact(4)
-            .map(|word| u32::from_le_bytes(word.try_into().unwrap()))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|word| u32::from_le_bytes(*word))
             .collect();
         let definitions = header_definitions(&target.header(), false);
         let kinds: Vec<u32> = definitions["PARAMETER_KINDS"]
@@ -1321,8 +1327,10 @@ fn keyboard_definitions_match_each_firmware() -> Result<()> {
         );
         let code = &image.body[..(target.data_source - target::RTOS_BASE) as usize];
         let words: Vec<u32> = code
-            .chunks_exact(4)
-            .map(|word| u32::from_le_bytes(word.try_into().unwrap()))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|word| u32::from_le_bytes(*word))
             .collect();
         let address = |index: usize| target::RTOS_BASE + index as u32 * 4;
         let calls = |index: usize, callee: u32| {
@@ -1530,8 +1538,10 @@ fn user_mode_slots_match_each_firmware() -> Result<()> {
         };
         let code = &image.body[..(target.data_source - target::RTOS_BASE) as usize];
         let words: Vec<u32> = code
-            .chunks_exact(4)
-            .map(|word| u32::from_le_bytes(word.try_into().unwrap()))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|word| u32::from_le_bytes(*word))
             .collect();
         let at = |address: u32| words[((address - target::RTOS_BASE) / 4) as usize];
         // Whether the word at `site` is a BL (`link`) or a B to `callee`.

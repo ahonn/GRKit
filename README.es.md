@@ -60,7 +60,7 @@ Si GRK no aparece, consulta las preguntas frecuentes en [grkit.app](https://grki
 
 ## Compilar desde el código fuente
 
-Necesitas Rust 1.92 o posterior, Clang y LLD con soporte ARM, y el archivo de firmware oficial de Ricoh, que este repositorio no incluye.
+Necesitas Rust 1.99 o posterior, Clang y LLD con soporte ARM, y el archivo de firmware oficial de Ricoh, que este repositorio no incluye.
 
 ```sh
 cargo install --path crates/grkit-cli --locked

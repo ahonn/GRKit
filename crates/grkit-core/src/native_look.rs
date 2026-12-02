@@ -182,7 +182,9 @@ impl NativeLook {
     pub fn check(&self) -> Result<()> {
         ensure!(
             self.bounds
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .all(|q| q.windows(2).all(|p| p[0] >= p[1]) && q[0] <= 2048),
             "Expected four non-increasing hue bounds of 0..=2048 for each quadrant"
         );

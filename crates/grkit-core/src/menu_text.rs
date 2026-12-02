@@ -1102,7 +1102,9 @@ mod tests {
                 let at = index * STRINGS + id;
                 let offset = u16::from_le_bytes([table[at * 2], table[at * 2 + 1]]) as usize;
                 let read: Vec<u16> = table[offset..]
-                    .chunks_exact(2)
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
                     .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
                     .take_while(|unit| *unit != 0)
                     .collect();

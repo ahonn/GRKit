@@ -383,7 +383,7 @@ fn identity_hald_round_trips_through_png_and_tiff() {
         let bytes = tiff(64, 64, &samples, little, depth, deflate, predictor);
         let read = Cube::read(&bytes).unwrap();
         let tolerance = if depth == 8 { 0.5 / 255.0 + 1e-6 } else { 1e-6 };
-        for (entry, expected) in read.table.iter().zip(samples.chunks_exact(3)) {
+        for (entry, expected) in read.table.iter().zip(samples.as_chunks::<3>().0) {
             for (a, e) in entry.iter().zip(expected) {
                 assert!(
                     (a - *e as f32 / 65535.0).abs() <= tolerance as f32,

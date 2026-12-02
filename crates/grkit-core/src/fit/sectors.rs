@@ -310,7 +310,9 @@ fn seam_step(sectors: &[f64], a: usize, b: usize, color: &Rgb, weight: f64) -> [
 fn stage_of(sectors: &[f64], weight: &[f64]) -> hue::Stage {
     hue::Stage {
         levels: sectors
-            .chunks_exact(LEVEL_COEFFICIENTS)
+            .as_chunks::<LEVEL_COEFFICIENTS>()
+            .0
+            .iter()
             .map(|level| std::array::from_fn(|k| hue::matrix(&level[k * 6..k * 6 + 6])))
             .collect(),
         curve: hue::Curve::through(std::array::from_fn(|k| weight[k].clamp(0.0, 1.0))),
@@ -693,7 +695,7 @@ impl Problem {
 
 /// Rounds sector coefficients and weights as an effect stores them.
 fn quantize_sectors(sectors: &[f64], weight: &[f64]) -> hue::HueSectors {
-    let level = |coefficients: &[f64]| -> hue::Sectors {
+    let level = |coefficients: &[f64; LEVEL_COEFFICIENTS]| -> hue::Sectors {
         std::array::from_fn(|k| {
             let mut m = [0i8; 6];
             for (j, v) in m.iter_mut().enumerate() {
@@ -711,7 +713,7 @@ fn quantize_sectors(sectors: &[f64], weight: &[f64]) -> hue::HueSectors {
             m
         })
     };
-    let mut chunks = sectors.chunks_exact(LEVEL_COEFFICIENTS);
+    let mut chunks = sectors.as_chunks::<LEVEL_COEFFICIENTS>().0.iter();
     let matrices = level(chunks.next().expect("level 0"));
     let upper: Vec<hue::Sectors> = chunks.map(level).collect();
     let weight = std::array::from_fn(|k| (weight[k] * 255.0).round().clamp(0.0, 255.0) as u8);

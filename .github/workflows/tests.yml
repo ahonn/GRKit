@@ -28,8 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
-      - run: rustup toolchain install 1.92.0 --profile minimal --component clippy --component rustfmt --target wasm32-unknown-unknown
-      - run: rustup default 1.92.0
+      - run: rustup toolchain install
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y clang lld
       # The ARM builds use the release toolchain. Code sizes depend on the LLVM version,
@@ -89,8 +88,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
-      - run: rustup toolchain install 1.92.0 --profile minimal
-      - run: rustup default 1.92.0
+      - run: rustup toolchain install
       - run: cargo build --locked -p grkit-cli
       - name: Build the installation guides
         run: |
@@ -102,8 +100,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
-      - run: rustup toolchain install 1.92.0 --profile minimal --target wasm32-unknown-unknown
-      - run: rustup default 1.92.0
+      - run: rustup toolchain install
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
           package_json_file: web/package.json
@@ -130,8 +127,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
-      - run: rustup toolchain install 1.92.0 --profile minimal
-      - run: rustup default 1.92.0
+      - run: rustup toolchain install
       - name: Install cargo-deny
         run: |
           name="cargo-deny-$CARGO_DENY_VERSION-x86_64-unknown-linux-musl"

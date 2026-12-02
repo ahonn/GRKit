@@ -2,7 +2,7 @@
 
 ## Set up
 
-- Rust 1.92 or later. Use the checked-in `Cargo.lock`.
+- Rust 1.99 or later. Use the checked-in `Cargo.lock`.
 - Clang and LLD with ARM support for runtime builds. No ARM libc or sysroot is necessary. Effect builds and package verification need no ARM compiler.
 - The official firmware for runtime builds, from Ricoh's download page: `fwdc239b.bin` in `gr3_v210.zip` (GR III 2.10), and `fwdc248b.bin` in `gr4_v111.zip` (GR IV 1.11). The build rejects other firmware.
 

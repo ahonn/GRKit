@@ -18,7 +18,7 @@ The official modules in `modules/` are complete examples:
 
 ## Prerequisites
 
-- Rust 1.92 or later, to build the `grkit` command.
+- Rust 1.99 or later, to build the `grkit` command.
 - Clang with ARM support. Apple Clang works. The build does not need an ARM libc or sysroot.
 - LLD as `ld.lld`. The Rust toolchain has one at `$(rustc --print sysroot)/lib/rustlib/<host>/bin/gcc-ld/ld.lld`.
 - A host C compiler as `cc`, for the host tests.

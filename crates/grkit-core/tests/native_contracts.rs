@@ -1003,8 +1003,10 @@ fn the_installer_links_a_module_that_rust_writes() {
     // the base of its segment, and an import gets the value of its symbol.
     let link = |bytes: &[u8], relocations: &[u32], segment: Segment| {
         let mut words: Vec<u32> = bytes
-            .chunks_exact(4)
-            .map(|w| u32::from_le_bytes(w.try_into().unwrap()))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|w| u32::from_le_bytes(*w))
             .collect();
         for &offset in relocations {
             let word = &mut words[offset as usize / 4];

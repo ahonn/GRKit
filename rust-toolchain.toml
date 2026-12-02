@@ -1,0 +1,7 @@
+# The toolchain of the workspace and of CI. The app (app/rust-toolchain.toml) uses the same
+# channel with its own targets.
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown", "armv7-unknown-linux-musleabi"]

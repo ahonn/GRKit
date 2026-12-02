@@ -60,7 +60,7 @@ GRK가 보이지 않으면 먼저 [grkit.app](https://grkit.app)의 FAQ를 확�
 
 ## 소스에서 빌드
 
-Rust 1.92 이상, ARM을 지원하는 Clang과 LLD, 리코 공식 펌웨어 파일이 필요합니다(펌웨어는 저장소에 들어 있지 않습니다).
+Rust 1.99 이상, ARM을 지원하는 Clang과 LLD, 리코 공식 펌웨어 파일이 필요합니다(펌웨어는 저장소에 들어 있지 않습니다).
 
 ```sh
 cargo install --path crates/grkit-cli --locked
