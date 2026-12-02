@@ -4,6 +4,7 @@ import type { Strings } from '../i18n';
 import { PRIMARY_VIDEO } from '../resources';
 import { FastbootInstall } from './FastbootInstall';
 import { TermsNote } from './TermsNote';
+import { VideoHint } from './VideoHint';
 
 type State =
   | { state: 'idle' }
@@ -56,14 +57,7 @@ export function FastbootSection({ strings, terms }: { strings: Strings; terms: s
               ))}
             </tbody>
           </table>
-          <p className="note">
-            {t.videoHint[0]}
-            <a href={PRIMARY_VIDEO.href} target="_blank" rel="noreferrer">
-              {t.videoHint[1]}
-            </a>
-            {t.videoHint[2]}
-            <span className="resource-source">{PRIMARY_VIDEO.source}</span>
-          </p>
+          <VideoHint text={t.videoHint} item={PRIMARY_VIDEO} />
         </div>
       </section>
       <section className="section fastboot" id="fastboot" aria-labelledby="fastboot-make">

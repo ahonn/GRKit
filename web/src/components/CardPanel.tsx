@@ -72,6 +72,8 @@ interface StartProps {
   onConnect: () => void;
   onReconnect: () => void;
   onDisconnect: () => void;
+  /** The line under the modes that links to an install walkthrough. */
+  guide?: ReactNode;
   /** What the ZIP mode shows under the modes, such as the open of an earlier GRKit.zip. */
   zip?: ReactNode;
   /** The next step with a connected card: what a write would do. */
@@ -97,6 +99,7 @@ export function StartSection({
   onConnect,
   onReconnect,
   onDisconnect,
+  guide,
   zip,
   next,
 }: StartProps) {
@@ -136,6 +139,7 @@ export function StartSection({
             </span>
           </label>
         </div>
+        {guide}
 
         {mode === 'zip' && zip}
 

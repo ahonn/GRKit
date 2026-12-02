@@ -81,6 +81,7 @@ import { RecipesSection } from './components/RecipesSection';
 import { ShutdownSection } from './components/ShutdownSection';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FastbootHint } from './components/FastbootHint';
+import { VideoHint } from './components/VideoHint';
 import { RichText } from './components/RichText';
 import { FEATURE_BOARD, Footer, Masthead, RELEASE_URL, SUPPORT_FORM } from './components/SiteChrome';
 import { TermsNote } from './components/TermsNote';
@@ -118,6 +119,7 @@ import {
   type Family,
   type Recipe,
 } from './recipes';
+import { installGuide } from './resources';
 import { pictureChange, type PictureChoice } from './shutdownPicture';
 import { loadSelection, resolveSelection, saveSelection, type Selection } from './selection';
 import { TransferError } from './transfer';
@@ -950,6 +952,8 @@ export function InstallPage({
   // The camera steps end with the wait after power-on: a camera with fast-boot releases points to
   // the fast-boot firmware there.
   const fastbootHint = camera.fastboot ? <FastbootHint text={t.fastbootHint} href={fastbootPath(language)} /> : null;
+  // Under the install modes, or first in the camera section where the modes are not shown.
+  const installHint = <VideoHint text={t.installVideo} item={installGuide(language)} />;
 
   // After a download or a card write: the problem report, which the install may need, and feature
   // ideas, in one row. Photo sharing and the donation wait for the footer.
@@ -1030,6 +1034,7 @@ export function InstallPage({
             onConnect={connectCard}
             onReconnect={reconnectCard}
             onDisconnect={disconnectCard}
+            guide={installHint}
             zip={packageOpen}
             next={
               card && (
@@ -1055,6 +1060,7 @@ export function InstallPage({
             <h2 id="camera-label" ref={scrollToAnchor}>{t.camera}</h2>
             <div className="section-body">
               {/* Without the mode section, the ZIP is the only mode, and this is the first section. */}
+              {!canWriteCards() && installHint}
               {!canWriteCards() && packageOpen}
               <div role="radiogroup" aria-labelledby="camera-label" className="cameras">
                 {CAMERAS.map((item) => (

@@ -76,6 +76,8 @@ const en = {
     safe: 'Safe to try',
     /** The fast-boot firmware, after the safety facts: a title, a text, and a link. */
     fastFact: ['Optional fast start', 'GRKit loads one to two seconds after power-on.', 'About fast start'] as readonly [string, string, string],
+    /** The articles about GRKit, before and after their names. */
+    press: ['Featured in ', '.'] as readonly [string, string],
     /** The LUT import card among the details: a title, a text, and a link. */
     lut: ['Import a LUT', 'Use your own .cube LUT or Lightroom preset as a film look.', 'Import on the install page'] as readonly [string, string, string],
     facts: [
@@ -602,6 +604,8 @@ const en = {
   docsLink: 'Docs',
   /** The line after the step that turns the camera on: the text before the link to the fast-boot page, the link, and the text after it. */
   fastbootHint: ['To load GRKit sooner, try ', 'Fast start', '.'] as readonly [string, string, string],
+  /** Under the install modes: the text before the link to an install walkthrough, the link, and the text before its author. */
+  installVideo: ['', 'Install walkthrough', ' by '] as readonly [string, string, string],
   /** The resources page in the footer. */
   resourcesLink: 'More resources',
   /** The page of videos and articles about GRKit. */
@@ -613,10 +617,15 @@ const en = {
     /** A short note under each link on the resources page, keyed by `resources.ts`. */
     notes: {
       'drnick-full': 'Install, Fast start, bloom, halation, crop, recipes, and border on a GR IV.',
+      'drnick-1-7': 'What is new in GRKit 1.7.0, such as GR II Positive.',
       'drnick-intro': 'A first look at film looks, framing, date imprint, and grain.',
+      'shot-by-allday': 'Install steps on a GR IV HDF, then Fujifilm-style looks.',
+      whitegraphy: 'Korean walkthrough on a GR IV, from install to XPan and date imprint.',
       'pentax-rumors': 'Overview for Ricoh and Pentax readers, with the intro video.',
       'diy-photography': 'Film looks, XPan framing, glow, grain, and how install works.',
       '852-camera': 'Cantonese introduction of film looks, XPan, and the card-based install.',
+      'note-film-comparison': 'Japanese side-by-side comparison of about 30 film looks.',
+      cined: 'A roundup of community camera mods, GRKit included.',
       abduzeedo: 'A longer write-up of the modules and the optional fast start.',
     },
   },
@@ -886,6 +895,7 @@ const zhHans: Strings = {
     menuCaption: '全部设置在 MENU 的 GRKit 小节。',
     safe: '放心安装',
     fastFact: ['可选快速启动', '开机一到两秒即可加载。', '了解快速启动'],
+    press: ['媒体报道：', '。'],
     lut: ['导入 LUT', '把自己的 .cube LUT 或 Lightroom 预设变成胶片风格。', '去安装页导入'],
     facts: [
       ['无需刷机', '从存储卡加载，不修改固件。'],
@@ -1332,6 +1342,7 @@ const zhHans: Strings = {
   fastbootLink: '快速启动',
   docsLink: '文档',
   fastbootHint: ['想更快加载 GRKit？试试', '快速启动', '。'],
+  installVideo: ['', '安装演示视频', ' by '],
   resourcesLink: '更多资源',
   resources: {
     title: '资源',
@@ -1340,10 +1351,15 @@ const zhHans: Strings = {
     articles: '文章',
     notes: {
       'drnick-full': '在 GR IV 上演示安装、快速启动、光晕、裁切、配方和边框。',
+      'drnick-1-7': 'GRKit 1.7.0 的新内容，比如 GR II Positive。',
       'drnick-intro': '胶片风格、画幅、日期印字和颗粒的初次介绍。',
+      'shot-by-allday': '在 GR IV HDF 上演示安装，再用富士风格的胶片风格拍摄。',
+      whitegraphy: '韩语演示在 GR IV 上从安装到使用 XPan 和日期印字。',
       'pentax-rumors': '面向 Ricoh / Pentax 读者的概览，并附介绍视频。',
       'diy-photography': '胶片风格、XPan、光晕、颗粒，以及安装方式。',
       '852-camera': '粤语介绍胶片风格、XPan，以及从存储卡安装。',
+      'note-film-comparison': '日语文章，对比约 30 款胶片风格。',
+      cined: '社区相机改装汇总，其中介绍了 GRKit。',
       abduzeedo: '对各模块和可选快速启动的较长介绍。',
     },
   },
@@ -1574,6 +1590,7 @@ const zhHant: Strings = {
     menuCaption: '所有設定都在 MENU 的 GRKit 小節。',
     safe: '放心試用',
     fastFact: ['可選快速啟動', '開機一到兩秒即可載入。', '了解快速啟動'],
+    press: ['媒體報導：', '。'],
     lut: ['匯入 LUT', '把自己的 .cube LUT 或 Lightroom 預設變成底片風格。', '到安裝頁匯入'],
     facts: [
       ['不改韌體', '從記憶卡載入，韌體保持原樣。'],
@@ -2020,6 +2037,7 @@ const zhHant: Strings = {
   fastbootLink: '快速啟動',
   docsLink: '文件',
   fastbootHint: ['想更快載入 GRKit？試試', '快速啟動', '。'],
+  installVideo: ['', '安裝示範影片', ' by '],
   resourcesLink: '更多資源',
   resources: {
     title: '資源',
@@ -2028,10 +2046,15 @@ const zhHant: Strings = {
     articles: '文章',
     notes: {
       'drnick-full': '在 GR IV 上示範安裝、快速啟動、光暈、裁切、配方和邊框。',
+      'drnick-1-7': 'GRKit 1.7.0 的新內容，例如 GR II Positive。',
       'drnick-intro': '底片風格、畫幅、日期印字和顆粒的初次介紹。',
+      'shot-by-allday': '在 GR IV HDF 上示範安裝，再用富士風格的底片風格拍攝。',
+      whitegraphy: '韓語示範在 GR IV 上從安裝到使用 XPan 和日期印字。',
       'pentax-rumors': '面向 Ricoh / Pentax 讀者的概覽，並附介紹影片。',
       'diy-photography': '底片風格、XPan、光暈、顆粒，以及安裝方式。',
       '852-camera': '粵語介紹底片風格、XPan，以及從記憶卡安裝。',
+      'note-film-comparison': '日語文章，比較約 30 款底片風格。',
+      cined: '社群相機改裝彙整，其中介紹了 GRKit。',
       abduzeedo: '對各模組和可選快速啟動的較長介紹。',
     },
   },
@@ -2262,6 +2285,7 @@ const ja: Strings = {
     menuCaption: 'すべての設定は MENU の GRKit にあります。',
     safe: 'カメラへの影響',
     fastFact: ['任意の高速起動', '電源オンから 1〜2 秒で読み込みます。', '高速起動について'],
+    press: ['掲載：', '。'],
     lut: ['LUT を読み込む', '手持ちの .cube LUT や Lightroom プリセットをフィルムルックとして使えます。', 'インストールページで読み込む'],
     facts: [
       ['ファームウェアの書き換え不要', 'SD カードから読み込みます。ファームウェアは変わりません。'],
@@ -2714,6 +2738,7 @@ const ja: Strings = {
   fastbootLink: '高速起動',
   docsLink: 'ドキュメント',
   fastbootHint: ['GRKit をもっと早く読み込むには、', '高速起動', 'をお試しください。'],
+  installVideo: ['', 'インストールの動画', ' by '],
   resourcesLink: 'その他の資料',
   resources: {
     title: '資料',
@@ -2722,10 +2747,15 @@ const ja: Strings = {
     articles: '記事',
     notes: {
       'drnick-full': 'GR IV でのインストール、高速起動、ブルーム、ハレーション、クロップ、レシピ、ボーダー。',
+      'drnick-1-7': 'GR II Positive など、GRKit 1.7.0 の新機能。',
       'drnick-intro': 'フィルムルック、フレーミング、日付入れ撮影、粒状感の紹介。',
+      'shot-by-allday': 'GR IV HDF でのインストール手順と、富士フイルム風のルック。',
+      whitegraphy: '韓国語で、GR IV へのインストールから XPan と日付入れ撮影まで。',
       'pentax-rumors': 'Ricoh / Pentax 向けの概要と紹介動画。',
       'diy-photography': 'フィルムルック、XPan、グロー、粒状感、インストールの説明。',
       '852-camera': '広東語でのフィルムルック、XPan、カードからのインストール紹介。',
+      'note-film-comparison': '約 30 種類のフィルムルックを撮り比べた日本語の記事。',
+      cined: 'コミュニティによるカメラ改造のまとめ。GRKit も紹介。',
       abduzeedo: '各モジュールと任意の高速起動についての長い記事。',
     },
   },
@@ -2956,6 +2986,7 @@ const ko: Strings = {
     menuCaption: '모든 설정은 MENU의 GRKit 항목에 있습니다.',
     safe: '안심하고 써 보세요',
     fastFact: ['선택 사항: 빠른 시작', '전원을 켜고 1~2초면 로드됩니다.', '빠른 시작 알아보기'],
+    press: ['소개된 곳: ', '.'],
     lut: ['LUT 가져오기', '가지고 있는 .cube LUT나 Lightroom 프리셋을 필름 룩으로 쓸 수 있습니다.', '설치 페이지에서 가져오기'],
     facts: [
       ['펌웨어 수정 없음', 'GRKit은 SD 카드에서 실행됩니다. 펌웨어는 그대로입니다.'],
@@ -3422,6 +3453,7 @@ const ko: Strings = {
   fastbootLink: '빠른 시작',
   docsLink: '문서',
   fastbootHint: ['GRKit을 더 빨리 불러오려면 ', '빠른 시작', '을 써 보세요.'],
+  installVideo: ['', '설치 안내 영상', ' by '],
   resourcesLink: '더 많은 자료',
   resources: {
     title: '자료',
@@ -3430,10 +3462,15 @@ const ko: Strings = {
     articles: '글',
     notes: {
       'drnick-full': 'GR IV에서 설치, 빠른 시작, 블룸, 헤일레이션, 크롭, 레시피, 테두리를 보여 줍니다.',
+      'drnick-1-7': 'GR II Positive 등 GRKit 1.7.0의 새 기능.',
       'drnick-intro': '필름 룩, 프레이밍, 날짜 인화, 그레인의 첫 소개.',
+      'shot-by-allday': 'GR IV HDF에서 설치 과정과 후지필름 스타일 룩.',
+      whitegraphy: 'GR IV에 설치하는 것부터 XPan과 날짜 인화까지, 한국어 안내.',
       'pentax-rumors': 'Ricoh / Pentax 독자를 위한 개요와 소개 영상.',
       'diy-photography': '필름 룩, XPan, 글로우, 그레인, 설치 방법.',
       '852-camera': '광둥어로 필름 룩, XPan, 카드 설치를 소개합니다.',
+      'note-film-comparison': '필름 룩 약 30개를 비교한 일본어 글.',
+      cined: '커뮤니티 카메라 개조 모음, GRKit도 소개합니다.',
       abduzeedo: '모듈과 선택 사항인 빠른 시작에 대한 긴 글.',
     },
   },
@@ -3672,6 +3709,7 @@ const es: Strings = {
     safe: 'Se puede probar sin riesgo',
     /** The fast-boot firmware, after the safety facts: a title, a text, and a link. */
     fastFact: ['Inicio rápido opcional', 'GRKit se carga de uno a dos segundos después de encender la cámara.', 'Sobre el inicio rápido'] as readonly [string, string, string],
+    press: ['Han escrito sobre GRKit: ', '.'] as readonly [string, string],
     /** The LUT import card among the details: a title, a text, and a link. */
     lut: ['Importar una LUT', 'Usa tu propia LUT .cube o un ajuste preestablecido de Lightroom como look de película.', 'Importar en la página de instalación'] as readonly [string, string, string],
     facts: [
@@ -4198,6 +4236,7 @@ const es: Strings = {
   docsLink: 'Documentación',
   /** The line after the step that turns the camera on: the text before the link to the fast-boot page, the link, and the text after it. */
   fastbootHint: ['Para que GRKit se cargue antes, prueba el ', 'Inicio rápido', '.'] as readonly [string, string, string],
+  installVideo: ['', 'Vídeo de la instalación', ' de '] as readonly [string, string, string],
   /** The resources page in the footer. */
   resourcesLink: 'Más recursos',
   /** The page of videos and articles about GRKit. */
@@ -4209,10 +4248,15 @@ const es: Strings = {
     /** A short note under each link on the resources page, keyed by `resources.ts`. */
     notes: {
       'drnick-full': 'Instalación, Inicio rápido, bloom, halación, recorte, recetas y borde en una GR IV.',
+      'drnick-1-7': 'Las novedades de GRKit 1.7.0, como GR II Positive.',
       'drnick-intro': 'Un primer vistazo a los looks de película, el encuadre, el sello de fecha y el grano.',
+      'shot-by-allday': 'La instalación en una GR IV HDF y después looks al estilo Fujifilm.',
+      whitegraphy: 'Guía en coreano en una GR IV, de la instalación a XPan y el sello de fecha.',
       'pentax-rumors': 'Resumen para lectores de Ricoh y Pentax, con el vídeo de introducción.',
       'diy-photography': 'Looks de película, encuadre XPan, resplandor, grano y cómo funciona la instalación.',
       '852-camera': 'Introducción en cantonés a los looks de película, XPan y la instalación desde la tarjeta.',
+      'note-film-comparison': 'Comparación en japonés de unos 30 looks de película.',
+      cined: 'Un resumen de mods de cámara de la comunidad, GRKit incluido.',
       abduzeedo: 'Un análisis más extenso de los módulos y del inicio rápido opcional.',
     },
   },

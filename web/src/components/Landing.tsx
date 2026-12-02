@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Handle, HandleRoot, Item, Provider, Root } from 'react-compare-slider/components';
 import { useReactCompareSlider } from 'react-compare-slider/hooks';
 import { sentences, type Language, type Strings } from '../i18n';
-import { fastbootPath, installPath } from '../languagePage';
+import { fastbootPath, installPath, resourcesPath } from '../languagePage';
 import { REPOSITORY } from '../links';
 import { PRESETS } from '../generated/recipes';
 import { RECIPE_STRINGS } from '../recipeStrings';
+import { pressFor } from '../resources';
 import {
   BUILT_IN_LOOKS,
   CAMERA_SCREENS,
@@ -138,12 +139,37 @@ export function Landing({ strings, language, canWrite }: Props) {
               </p>
             </li>
           </ul>
+          <Press strings={strings} language={language} />
           <a className="download landing-install landing-safe-install" href={installPath(language)}>
             {t.install}
           </a>
         </div>
       </section>
     </>
+  );
+}
+
+/** The sites that wrote about GRKit, each a link to its article, then the resources page. */
+function Press({ strings, language }: { strings: Strings; language: Language }) {
+  const [before, after] = strings.landing.press;
+  const items = pressFor(language);
+  // The list is joined as the language joins one, such as "A, B, and C" or "A、B和C".
+  const parts = new Intl.ListFormat(language, { type: 'conjunction' }).formatToParts(items.map((item) => item.source));
+  let next = 0;
+  return (
+    <p className="note landing-press">
+      {before}
+      {parts.map((part, index) => {
+        if (part.type === 'literal') return part.value;
+        const item = items[next++]!;
+        return (
+          <a key={index} href={item.href} target="_blank" rel="noreferrer">
+            {item.source}
+          </a>
+        );
+      })}
+      {after} <a href={resourcesPath(language)}>{strings.resourcesLink}</a>
+    </p>
   );
 }
 
