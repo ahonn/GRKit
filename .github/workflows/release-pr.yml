@@ -71,8 +71,9 @@ jobs:
           # knope updates the versions and the changelogs, deletes the change
           # files, and adds these changes to the index.
           knope prepare-release
-          # Reject a Cargo.lock that does not match the new versions.
+          # Reject a Cargo.lock that does not match the new versions, also that of the app.
           cargo metadata --format-version 1 --locked > /dev/null
+          cargo metadata --manifest-path app/Cargo.toml --format-version 1 --locked > /dev/null
           version=$(camera_version)
           app=$(app_version)
           test -n "$version"

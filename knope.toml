@@ -24,6 +24,9 @@ versioned_files = [
     { path = "Cargo.lock", dependency = "grkit-protocol" },
     { path = "Cargo.lock", dependency = "grkit-serve" },
     { path = "Cargo.lock", dependency = "grkit-wasm" },
+    # The app is outside the workspace, so its lock file records the GRKit crates too.
+    { path = "app/Cargo.lock", dependency = "grkit-core" },
+    { path = "app/Cargo.lock", dependency = "grkit-protocol" },
 ]
 changelog = "CHANGELOG.md"
 
