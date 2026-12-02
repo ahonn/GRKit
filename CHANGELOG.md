@@ -1,3 +1,15 @@
+## 1.7.1 (2026-12-02)
+
+### Fixes
+
+- Crop has a Crop + Frame mode, which crops the photo and shows the frame of the crop in the uncropped live view.
+- Color negative Film Looks keep highlight detail up to the camera's white without changing their colors at normal exposure.
+- Fn Highlight below 0 now keeps more highlight detail in Film Looks, as it does in Standard, and keeps the color of each look.
+- Black-and-white film looks have Partial Color, which keeps one color, red to purple, in Standard, Vivid, or Positive Film colors, on the Fn page and in RAW development.
+- The Recipes lists in ADJ and MENU start with Off, which turns off Film Look, Grain, Glow, and the border and sets Standard with Auto white balance.
+- The Fn page of the Solarized looks shows only High/Low Key, Sharpness, Partial Color, and Clarity, as on GR IV Monochrome.
+- GRKit is in Spanish on a camera set to Español.
+
 ## 1.7.0 (2026-11-30)
 
 ### Features
