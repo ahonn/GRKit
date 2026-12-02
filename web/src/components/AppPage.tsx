@@ -66,13 +66,13 @@ export function AppPage({ initialLanguage }: { initialLanguage: Language }) {
               <div className="app-download">
                 <p className="app-platform">Android</p>
                 <div className="app-buttons">
-                  <a className="app-apk" href={APK_URL} aria-label={`${page.android} ${__GRKIT_APP_VERSION__}`}>
+                  <a className="app-apk" href={APK_URL}>
                     <svg className="app-apk-logo" viewBox="0 0 24 24" aria-hidden="true">
                       <path d={ANDROID_HEAD} />
                     </svg>
-                    <span className="app-apk-text" aria-hidden="true">
+                    <span className="app-apk-text">
                       <small>{__GRKIT_APP_VERSION__}</small>
-                      APK
+                      {page.android}
                     </span>
                   </a>
                   {/* Not a link until the app is on Google Play: the badge is grey, with a note. */}

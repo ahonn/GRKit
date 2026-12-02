@@ -4575,13 +4575,13 @@ button.row-body {
 }
 
 /* The APK download, a black badge like those of the stores: the Android robot, the app version,
-   and APK. */
+   and the action. */
 .app-apk {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   height: 48px;
-  padding: 0 14px 0 10px;
+  padding: 0 16px 0 12px;
   border: 1px solid #a6a6a6;
   border-radius: 8px;
   background: #000;
@@ -4598,7 +4598,7 @@ button.row-body {
 .app-apk-text {
   display: flex;
   flex-direction: column;
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.1;
 }
