@@ -834,16 +834,16 @@ static void toning_apply(volatile u32 *h,u32 record,u32 stored) {
     ++h[GRKIT_HOST_CURVE_CHANGES/4];
     h[GRKIT_HOST_GAMMA_KEY/4]=0;
 }
-/* Keep Color (runtime/keep_color.h) is the adjustment after Toning. A
+/* Partial Color (runtime/keep_color.h) is the adjustment after Toning. A
    monochrome effect keeps it in the byte of Toning, which it has no use
-   for. For a monochrome effect, the parameter page shows Keep Color on the
+   for. For a monochrome effect, the parameter page shows Partial Color on the
    Filter Effect row of the native Monotone type, row kind
    PARAMETER_KEEP_KIND: a page value is a stored color. */
 #define PARAMETER_KEEP 10
 static u32 keep_record(u32 record) {
     return record && WORD(record,GRKIT_RECORD_MONOCHROME)&2U ? record : 0;
 }
-/* The record of a started page with the Keep Color row, or 0. */
+/* The record of a started page with the Partial Color row, or 0. */
 static u32 keep_page_record(u32 record) {
 #ifdef PARAMETER_KEEP_KIND
     return keep_record(record);
@@ -1086,7 +1086,7 @@ A32_ENTRY u32 menu_parameter_rows(u32 table) {
     if(!record) return table;
     return WORD(record,GRKIT_RECORD_MONOCHROME)&4U ? (u32)&solarized_row_table : (u32)&keep_row_table;
 }
-/* Nonzero while the page of a monochrome effect runs: its Keep Color row has
+/* Nonzero while the page of a monochrome effect runs: its Partial Color row has
    a level for each color, and the value of a level is the level
    (runtime/menu.S: menu_parameter_keep_level, menu_parameter_keep_value). */
 A32_ENTRY u32 menu_parameter_keep_session(void) {
@@ -1121,7 +1121,7 @@ static void keep_track_label(u32 pixels,u32 k,u32 center,u32 pass) {
             else for(d=0;d<9U;++d) WORD(pixels,(at+keep_edge[d])*4U)=0xff000000U;
         }
 }
-/* The track of the Keep Color slider of a monochrome effect: the native
+/* The track of the Partial Color slider of a monochrome effect: the native
    track of the row, `icon`, with the label of each color in the place of
    its number. The core copies the native track once into a firmware block
    after a copy of its descriptor (GRKIT_HOST_KEEP_TRACK), which gives the
@@ -1161,7 +1161,7 @@ static u32 keep_track(volatile u32 *h,u32 icon) {
     h[GRKIT_HOST_KEEP_TRACK/4]=track;
     return GRKIT_ICON_SLIDER_TRACK(1);
 }
-/* The setup of the Keep Color slider (FW_SLIDER_INIT) of a page: for
+/* The setup of the Partial Color slider (FW_SLIDER_INIT) of a page: for
    `keep`, a level for each color, PARAMETER_KEEP_STEP pixels apart, on the
    track with their labels; else the native slider. The other arguments are
    those of the setup. */
@@ -2283,7 +2283,7 @@ A32_ENTRY u32 menu_develop_toning_label(u32 text,u32 value) {
 }
 #endif
 #if defined(DEVELOP_PARAMETERS) && defined(DEVELOP_KEEP_ROWS)
-/* Keep Color in the development (runtime/develop.h). The record of the
+/* Partial Color in the development (runtime/develop.h). The record of the
    development whose kept color the set holds: a monochrome effect, else 0. */
 static u32 develop_keep_record(volatile u32 *h) {
     u32 record=h[GRKIT_HOST_DEVELOP_FILLED/4];
@@ -2335,7 +2335,7 @@ static void develop_keep_done(volatile u32 *h,u32 id) {
         develop_keep_end(h);
 }
 /* The parameter page of the development shows the rows of the page of a
-   record for a monochrome effect: Keep Color on the Filter Effect row
+   record for a monochrome effect: Partial Color on the Filter Effect row
    (PARAMETER_KEEP_KIND), a level for each color. Its model getter and
    setter of the filter take the byte of the set while Standard holds the
    effect; the native ones have no filter for Standard. */
@@ -2343,7 +2343,7 @@ static u32 develop_keep_model(u32 model) {
     return !BYTE(model,DEVELOP_CATEGORY) && BYTE(model,DEVELOP_VALUES)==DEVELOP_STANDARD ?
         develop_keep_record(menu_header()) : 0;
 }
-/* Nonzero while the page shows Keep Color: the value of a level is the level
+/* Nonzero while the page shows Partial Color: the value of a level is the level
    (runtime/menu.S: menu_develop_keep_level, menu_develop_keep_value). */
 A32_ENTRY u32 menu_develop_keep_session(void) {
     return develop_keep_record(menu_header())!=0;
@@ -2384,7 +2384,7 @@ A32_ENTRY void menu_develop_filter_slider(u32 config,u32 low,u32 high,u32 step,u
 A32_ENTRY u32 menu_develop_filter_label(u32 text,u32 value) {
     return develop_keep_record(menu_header()) ? keep_label(text,value) : 0;
 }
-/* The row of the page names Keep Color, as on the page of a record. The
+/* The row of the page names Partial Color, as on the page of a record. The
    effect stays in the set after the development, so the name needs the
    development to run. */
 static u32 develop_keep_titled(volatile u32 *h) {

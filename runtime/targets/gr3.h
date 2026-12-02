@@ -76,7 +76,7 @@
    black edges in columns TONING_TRACK_MARK_LEFT to TONING_TRACK_MARK_RIGHT.
    GR IV draws the track of a Cinema look the same way, with a gradient
    between two colors. */
-/* Keep Color of a monochrome effect (runtime/keep_color.h), on the Filter
+/* Partial Color of a monochrome effect (runtime/keep_color.h), on the Filter
    Effect row of Monotone, row kind 12. The page of a monochrome effect shows
    the rows of Monotone without its Toning (7) and its grain (15), as
    (flags, row kind) pairs of the row table of the page. The slider has a
@@ -86,7 +86,7 @@
 #define PARAMETER_KEEP_ROWS {2,2,2,3,2,4,2,5,2,6,2,12,2,13,0,14}
 /* The rows of a Solarized look (GRKIT_SOLARIZED_FN): those of the native
    Solarized type of GR IV Monochrome, High/Low Key, Sharpness, and Clarity,
-   with Keep Color before Clarity, in the order of PARAMETER_KEEP_ROWS. */
+   with Partial Color before Clarity, in the order of PARAMETER_KEEP_ROWS. */
 #define PARAMETER_SOLARIZED_ROWS {2,2,2,6,2,12,0,14}
 #define PARAMETER_KEEP_STEP 60U
 /* The text ID of the name of the Filter Effect row, which the subtitle of

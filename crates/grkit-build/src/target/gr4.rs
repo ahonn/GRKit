@@ -153,7 +153,7 @@ const CANVAS: &[HookSpec] = &[
     bl("canvas_filter_1", Framing, PictureCanvas),
 ];
 
-/// Keep Color on the parameter page of a RAW development, as on GR III
+/// Partial Color on the parameter page of a RAW development, as on GR III
 /// (`gr3::DEVELOP_KEEP`): the fifteen reads of the row table of the page, the
 /// entries of the model getter and setter of the filter and of the map of a
 /// filter value to a level, the load of the value of a level before the call

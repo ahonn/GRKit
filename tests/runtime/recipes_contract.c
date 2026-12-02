@@ -199,7 +199,7 @@ static u32 test_id_source;
 #define KEEP_WORD(address) WORD(address, 0)
 #include "native_look.h"
 #include "recipes.h"
-/* The look matrix of Keep Color Base, in the last words of the mapped
+/* The look matrix of Partial Color Base, in the last words of the mapped
    services memory. The test leaves the hue sectors off. */
 #define TEST_KEEP_LOOK (TEST_SERVICES + sizeof(services_memory) - 32U)
 static void keep_color_set(volatile u32 *h, u32 record, u32 stored)

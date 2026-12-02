@@ -762,7 +762,7 @@ static void install_writes_the_settings_and_the_contexts(void)
     /* The settings of the modules, the choices of the GRKit section, the
        switch, Enable at Start, Distance Unit, Uncropped RAW, Simplified Info.
        Battery, Custom Picture, Show Text, Effect Icons in Playback, Battery
-       Percentage, and Keep Color Base, the order of the values
+       Percentage, and Partial Color Base, the order of the values
        of each module, then the saved values that no setting takes: CORE.GRAIN, which no module uses, and unknown keys,
        including a value 0. The saved unit is a setting, not a kept value:
        apply_state restores it. */

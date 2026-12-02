@@ -214,7 +214,7 @@
 /* The last two of them, Shading and Clarity, for assembly (runtime/processing.h). */
 #define PARAMETER_KIND_SHADING 14
 #define PARAMETER_KIND_CLARITY 15
-/* Keep Color of a monochrome effect (runtime/keep_color.h), as on GR III
+/* Partial Color of a monochrome effect (runtime/keep_color.h), as on GR III
    (gr3.h) with the row kinds of GR IV: the Filter Effect row of Monotone is
    row kind 13, its Toning 7, and its grain 16. */
 #define PARAMETER_KEEP_KIND 13

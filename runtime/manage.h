@@ -81,7 +81,7 @@
    battery icon (runtime/battery_percent.h). Its setting, CORE.BATPCT, follows
    Effect Icons in Playback in the table. Off, as the camera, is the default.
 
-   Keep Color Base, a row of Shooting Settings, chooses the look whose
+   Partial Color Base, a row of Shooting Settings, chooses the look whose
    colors a kept color of a monochrome effect has (runtime/keep_color.h):
    Standard, the default, Vivid, or Positive Film. Its setting, CORE.KCLOOK,
    follows Battery Percentage in the table. A change gives each kept color
@@ -128,7 +128,7 @@
 #define MANAGE_PLAYBACK_INFO 44U
 /* The handle + 1 of CORE.BATPCT, Battery Percentage, or 0 without it. */
 #define MANAGE_BATTERY_PERCENT 48U
-/* The handle + 1 of CORE.KCLOOK, Keep Color Base, or 0 without it. */
+/* The handle + 1 of CORE.KCLOOK, Partial Color Base, or 0 without it. */
 #define MANAGE_KEEP_LOOK 52U
 /* The handle + 1 of CORE.ORDER of module 0, or 0 without it. Module i has
    CORE.ORDER at handle base + MANAGE_ORDER_WORDS * i, then CORE.ORDER2.
@@ -233,7 +233,7 @@
 /* The setting of Battery Percentage: 0 Off, as the camera, 1 On. */
 #define MANAGE_BATTERY_PERCENT_KEY "CORE.BATPCT"
 #define MANAGE_BATTERY_PERCENT_VALUES 2U
-/* The setting of Keep Color Base: the index of its look in
+/* The setting of Partial Color Base: the index of its look in
    GRKIT_KEEP_COLOR_LOOK_TYPES, 0 Standard, the default. */
 #define MANAGE_KEEP_LOOK_KEY "CORE.KCLOOK"
 #define MANAGE_KEEP_LOOK_VALUES GRKIT_KEEP_COLOR_LOOKS
@@ -383,7 +383,7 @@ static void manage_off_changed(volatile u32 *h) {
 }
 /* Keep the switch, Enable at Start, Distance Unit, Uncropped RAW, Simplified
    Info. Battery, Custom Picture, Show Text, Effect Icons in Playback, Battery
-   Percentage, and Keep Color Base in their copy, each as its value + 1, after a change of one of them. A copy
+   Percentage, and Partial Color Base in their copy, each as its value + 1, after a change of one of them. A copy
    that changes
    counts as a change of the file of the user modes, which the loader saves
    independently of the main state file. Off of the mode dial is not the
@@ -784,12 +784,12 @@ static u32 keep_look_value(volatile u32 *h) {
     u32 at=keep_look_handle(h), value=at ? setting_value(h,at-1) : 0;
     return value<MANAGE_KEEP_LOOK_VALUES ? value : 0;
 }
-/* The look matrix (i16[9]) of a kept color in the look of Keep Color Base. */
+/* The look matrix (i16[9]) of a kept color in the look of Partial Color Base. */
 static u32 keep_look_matrix(volatile u32 *h) {
     return (u32)h+GRKIT_HOST_KEEP_LOOKS+keep_look_value(h)*18U;
 }
 /* Give `record` kept color `stored` (runtime/keep_color.h) in the look of
-   Keep Color Base, with its hue sectors for the curves of the record. */
+   Partial Color Base, with its hue sectors for the curves of the record. */
 static void keep_color_set(volatile u32 *h,u32 record,u32 stored) {
     keep_color_apply(record,stored,keep_look_matrix(h),(u32)h+GRKIT_HOST_BASE_GAMMA,(u32)h+GRKIT_HOST_KEEP_SCRATCH);
 }

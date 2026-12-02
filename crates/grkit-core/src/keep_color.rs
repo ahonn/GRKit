@@ -1,4 +1,4 @@
-//! Keep Color of a monochrome effect: the picture keeps one color, and the rest is black and
+//! Partial Color of a monochrome effect: the picture keeps one color, and the rest is black and
 //! white.
 //!
 //! A monochrome effect renders gray: its matrix has one gray row (`effects/README.md`). With
@@ -22,7 +22,7 @@ use serde_json::json;
 /// are those of the Partial Color filters of Fujifilm cameras.
 pub const COLORS: [&str; 7] = ["Off", "Red", "Orange", "Yellow", "Green", "Blue", "Purple"];
 /// The looks whose colors a kept color can have, as labels of `native::TYPES`, in
-/// the order of the values of Keep Color Base: Standard is the default. Negative Film is left
+/// the order of the values of Partial Color Base: Standard is the default. Negative Film is left
 /// out: on GR IV 1.20 and later its look matrix is that of Standard.
 pub const LOOKS: [&str; 3] = ["Standard", "Vivid", "PositiveFilm"];
 

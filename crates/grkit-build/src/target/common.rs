@@ -40,7 +40,7 @@ pub const IMAGE_CONTROL_PAGES: &[HookSpec] = &[
     b("menu_native_page_exit", Menu, Tuning),
 ];
 
-/// Keep Color of a monochrome effect on the parameter page
+/// Partial Color of a monochrome effect on the parameter page
 /// (`runtime/keep_color.h`), on the Filter Effect row of Monotone: the model
 /// setter of the filter, the BL of the slider to the model getter of its
 /// current value, the call of the slider setup to the native default of the

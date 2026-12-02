@@ -298,7 +298,7 @@
 #define FW_IMAGE_CONTROL_SET FIRMWARE(0x532bbe84)
 #define FW_MODEL_RECORD FIRMWARE(0x553a2550)
 /* The text ID of the name of the Filter Effect row, which the subtitle of
-   the parameter page shows for Keep Color (runtime/menu.c): entry 13 of the
+   the parameter page shows for Partial Color (runtime/menu.c): entry 13 of the
    row names of the page, 4 bytes apart. */
 #define PARAMETER_KEEP_TITLE_TEXT 0x15d
 #define FW_ICON_TABLE FIRMWARE(0x55014280)

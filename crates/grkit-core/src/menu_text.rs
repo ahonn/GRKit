@@ -16,7 +16,7 @@ pub const TEXT_SIZE: usize = 32768;
 pub const TEXT_SUMMARY: usize = 12288;
 /// The last 24 bytes of the text area: the parameter page title of a GRKit
 /// session. Words: the page, its vtable, the descriptor of the effect name,
-/// then the descriptor of the Keep Color row of a monochrome effect.
+/// then the descriptor of the Partial Color row of a monochrome effect.
 pub const TEXT_PARAMETER_TITLE: usize = TEXT_SIZE - 24;
 /// The 512 bytes before the parameter page title: the native settings page of
 /// a GRKit session (`runtime/menu.c`).
@@ -126,9 +126,9 @@ struct Words {
     options: &'static str,
     /// The settings row that orders the options of a module page.
     order: &'static str,
-    /// The Keep Color row of the parameter page of a monochrome effect.
+    /// The Partial Color row of the parameter page of a monochrome effect.
     keep_color: &'static str,
-    /// The Keep Color Base row of Shooting Settings, then its values: the
+    /// The Partial Color Base row of Shooting Settings, then its values: the
     /// looks whose colors a kept color has (`keep_color::LOOKS`).
     keep_look: &'static str,
     look_standard: &'static str,
@@ -224,8 +224,8 @@ const ENGLISH: Words = Words {
     adj_hidden: "Hidden",
     options: "Options",
     order: "Order",
-    keep_color: "Keep Color",
-    keep_look: "Keep Color Base",
+    keep_color: "Partial Color",
+    keep_look: "Partial Color Base",
     look_standard: "Standard",
     look_vivid: "Vivid",
     look_positive: "Positive Film",
@@ -871,13 +871,13 @@ pub const RUNS: &[Run] = &[
     run(
         "KEEP_COLOR",
         1,
-        "The Keep Color row of the parameter page of a monochrome effect, in the \
+        "The Partial Color row of the parameter page of a monochrome effect, in the \
          place of the native Filter Effect row.",
     ),
     run(
         "KEEP_LOOK",
         4,
-        "The Keep Color Base row of Shooting Settings, then its values Standard, \
+        "The Partial Color Base row of Shooting Settings, then its values Standard, \
          Vivid, and Positive Film: the look whose colors a kept color has.",
     ),
     run(

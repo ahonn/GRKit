@@ -25,7 +25,7 @@
    record_parameter (runtime/tone.h). A target without DEVELOP_PARAMETERS has
    no Fn in the development: its builds read the record.
 
-   Keep Color of a monochrome effect goes the same way where the parameter
+   Partial Color of a monochrome effect goes the same way where the parameter
    page of the development shows it (DEVELOP_KEEP_ROWS): the set keeps the
    kept color in its byte of PARAMETER_KEEP_KIND, which Standard has no use
    for, and GRKIT_HOST_DEVELOP_NATIVE and _CHANGES keep it after Toning. The
@@ -50,7 +50,7 @@ static __attribute__((unused)) u32 record_toning(volatile u32 *h,u32 record) {
 #endif
 static const u8 develop_kinds[]=PARAMETER_KINDS;
 _Static_assert(sizeof(develop_kinds)==9 && GRKIT_HOST_DEVELOP_NATIVE_WORDS*4>=11,
-               "GRKIT_RECORD_PARAMETERS holds nine adjustments, and Toning and Keep Color follow them");
+               "GRKIT_RECORD_PARAMETERS holds nine adjustments, and Toning and Partial Color follow them");
 #ifdef PARAMETER_TONING_KIND
 #include "toning.h"
 /* The place of Toning in GRKIT_HOST_DEVELOP_NATIVE and _CHANGES. */
@@ -62,10 +62,10 @@ static __attribute__((unused)) u32 develop_toning(u32 record) {
 }
 #endif
 #ifdef DEVELOP_KEEP_ROWS
-/* The place of Keep Color in GRKIT_HOST_DEVELOP_NATIVE and _CHANGES. */
+/* The place of Partial Color in GRKIT_HOST_DEVELOP_NATIVE and _CHANGES. */
 #define DEVELOP_KEEP 10U
 /* The set value of the kept color of `record` for shooting, or 0x100 for a
-   record without Keep Color, whose set keeps its own byte. */
+   record without Partial Color, whose set keeps its own byte. */
 static __attribute__((unused)) u32 develop_keep_color(volatile u32 *h,u32 record) {
     return WORD(record,GRKIT_RECORD_MONOCHROME)&2U ? record_toning(h,record) : 0x100U;
 }

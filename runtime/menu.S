@@ -694,7 +694,7 @@ menu_parameter_toning_text:
 #endif
 
 #ifdef HOOK_MENU_PARAMETER_SET_10_RESUME
-/* Keep Color of a monochrome effect, on the Filter Effect row of
+/* Partial Color of a monochrome effect, on the Filter Effect row of
    PARAMETER_KEEP_KIND (runtime/keep_color.h): the model setter, the BL of
    the slider to the model getter of its current value, the BL of the slider
    setup to the native default, and the BL of the setup to FW_SLIDER_INIT.
@@ -798,7 +798,7 @@ PARAMETER_ROWS menu_parameter_rows_2, PARAMETER_ROWS_2
 PARAMETER_ROWS menu_parameter_rows_3, PARAMETER_ROWS_3
 
 /* The native row has five levels, and the page maps a level to a value and
-   back through a table of five values. Keep Color has a level for each color
+   back through a table of five values. Partial Color has a level for each color
    and its value is its level: the BL after the read of the current value to
    the native map of a value to a level (r0 = the value), and the load of the
    value of level r6 before the call of the model setter. */
@@ -913,7 +913,7 @@ menu_develop_toning_text:
 #endif
 
 #ifdef HOOK_MENU_DEVELOP_GET_10
-/* Keep Color on the parameter page of the development (menu.c:
+/* Partial Color on the parameter page of the development (menu.c:
    menu_develop_keep_session). The reads of the row table of the page: the
    entry at table + 8 x index goes to menu_develop_rows, which can give
    another one. */
@@ -990,7 +990,7 @@ menu_develop_get_10:
     .inst HOOK_MENU_DEVELOP_GET_10_STOCK
     ldr pc, =HOOK_MENU_DEVELOP_GET_10_RESUME
 /* The entry of the model setter of the filter (r0 = the model, r1 = the
-   value). For Keep Color, the core stores the value and the model updates as
+   value). For Partial Color, the core stores the value and the model updates as
    after a native store; then the record follows the set (menu.c:
    menu_develop_keep_changed). */
 .global menu_develop_set_10
@@ -1041,7 +1041,7 @@ menu_develop_keep_value:
 .endm
 DEVELOP_KEEP_LOAD DEVELOP_KEEP_VALUE
 /* The call of the slider setup of the filter row to the native default of
-   the type, whose mark shows Off for Keep Color, and to FW_SLIDER_INIT. */
+   the type, whose mark shows Off for Partial Color, and to FW_SLIDER_INIT. */
 .global menu_develop_mark_10
 .type menu_develop_mark_10, %function
 menu_develop_mark_10:

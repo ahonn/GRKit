@@ -144,7 +144,7 @@ static const Setting adj_order_setting={adj_order_label,one_value,adj_order_text
    (runtime/manage.h), in the order of its page. */
 #define CORE_GROUP_MAX 4U
 static const u8 core_groups[CORE_GROUPS][CORE_GROUP_MAX]={
-    /* Shooting Settings: Uncropped RAW, Keep Color Base. */
+    /* Shooting Settings: Uncropped RAW, Partial Color Base. */
     {2U,8U,0xffU,0xffU},
     /* Display Settings: Distance Unit, Simplified Info. Battery, Battery
        Percentage, Effect Icons in Playback. */

@@ -612,7 +612,7 @@ static void apply_state(u32 base, u32 table)
         store(base + GRKIT_HOST_CURVE_CHANGES, word(base + GRKIT_HOST_CURVE_CHANGES) + 1);
     }
     /* The kept color of each monochrome effect, which the same key keeps, in
-       the look of Keep Color Base, which the settings table now holds. */
+       the look of Partial Color Base, which the settings table now holds. */
     u32 look = 0;
     if (table && module_list && word(module_list + MANAGE_KEEP_LOOK))
         look = word(table + 4 * SETTINGS_ENTRY(word(module_list + MANAGE_KEEP_LOOK) - 1) + 4);
@@ -780,7 +780,7 @@ static void write_records(const struct arrays *a, u32 pixels)
     u32 tone_slots = 0;
     u32 base = a->base, text = a->text;
     const u32 *icon_bases = a->icon_bases;
-    /* The look matrix of each look of Keep Color (runtime/keep_color.h): the
+    /* The look matrix of each look of Partial Color (runtime/keep_color.h): the
        coefficients of the record of its type in the type table. A look that
        the build does not have takes the matrix of Standard. */
     {
@@ -792,7 +792,7 @@ static void write_records(const struct arrays *a, u32 pixels)
             for (u32 i = 0; i < 18; i += 2)
                 *(volatile u16 *)at(base + GRKIT_HOST_KEEP_LOOKS + t * 18 + i) = *(volatile u16 *)at(matrix + i);
         }
-        /* The Standard base gamma, through which Keep Color places the hue
+        /* The Standard base gamma, through which Partial Color places the hue
            sectors of a kept color for the curves of each record. */
         for (u32 i = 0; i < 512; i += 2)
             *(volatile u16 *)at(base + GRKIT_HOST_BASE_GAMMA + i) = *(volatile u16 *)at(BASE_GAMMA + i);
@@ -831,7 +831,7 @@ static void write_records(const struct arrays *a, u32 pixels)
             copy(at(slot + 512), profile + GRKIT_GRF_CURVES + 1024, 512);
             at(record + GRKIT_RECORD_TONE_SLOT)[0] = (u8)++tone_slots;
         }
-        /* Keep Color of a monochrome effect (runtime/keep_color.h): its gray
+        /* Partial Color of a monochrome effect (runtime/keep_color.h): its gray
            row and its MultiAxial set. Off until the loader restores the saved
            color. */
         zero(at(record + GRKIT_RECORD_KEEP_COLOR), 6);
@@ -842,7 +842,7 @@ static void write_records(const struct arrays *a, u32 pixels)
         u32 n = length((const char *)profile + CATALOG_EFFECT_NAME);
         for (u32 j = 0; j < n; ++j) at(record + GRKIT_RECORD_NAME + j * 2)[0] = profile[CATALOG_EFFECT_NAME + j];
         /* Bit 0 renders monochrome, bit 1 keeps that the effect is
-           monochrome while Keep Color renders it in color, and bit 2 marks a
+           monochrome while Partial Color renders it in color, and bit 2 marks a
            Solarized look, which takes only the Fn adjustments of
            GRKIT_SOLARIZED_FN. */
         store(record + GRKIT_RECORD_MONOCHROME, get32(profile + GRKIT_GRF_FLAGS) != 1 ? 0 :

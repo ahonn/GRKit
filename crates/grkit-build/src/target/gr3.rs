@@ -153,7 +153,7 @@ const TONING: &[HookSpec] = &[
     bl("menu_develop_toning_text", Menu, Tuning),
 ];
 
-/// Keep Color on the parameter page of a RAW development, as on the page of a
+/// Partial Color on the parameter page of a RAW development, as on the page of a
 /// record (`common::FILTER`, which follows): the thirteen reads of the row table of the page,
 /// the entries of the model getter and setter of the filter and of the map of
 /// a filter value to a level, the load of the value of a level before the

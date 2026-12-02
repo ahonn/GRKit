@@ -1,11 +1,11 @@
 #ifndef GRKIT_KEEP_COLOR_H
 #define GRKIT_KEEP_COLOR_H
-/* Keep Color of a monochrome effect (grkit_core::keep_color): the picture
+/* Partial Color of a monochrome effect (grkit_core::keep_color): the picture
    keeps one color, and the rest is black and white. The gray of a
    monochrome effect is the one row of its matrix. INSTALL writes that row
    to GRKIT_RECORD_KEEP_COLOR, and the look matrix of each look of Keep
    Color (GRKIT_KEEP_COLOR_LOOK_TYPES) to GRKIT_HOST_KEEP_LOOKS. A kept color
-   puts the matrix of the look that Keep Color Base chooses in the record
+   puts the matrix of the look that Partial Color Base chooses in the record
    (runtime/manage.h: keep_look_matrix), clears bit 0 of
    GRKIT_RECORD_MONOCHROME, so the record renders color, and turns on
    selective color for the hue range of the color
@@ -136,7 +136,7 @@ static __attribute__((unused)) u32 keep_weight(const u8 *s, int u, int v) {
 /* Levels of each channel of the grid of picture colors. */
 #define KEEP_GRID 17U
 #define KEEP_SCRATCH (9U * KEEP_BINS + 12U * KEEP_GRID)
-_Static_assert(KEEP_SCRATCH <= GRKIT_HOST_KEEP_SCRATCH_WORDS * 4U, "The work area of Keep Color fits its header field");
+_Static_assert(KEEP_SCRATCH <= GRKIT_HOST_KEEP_SCRATCH_WORDS * 4U, "The work area of Partial Color fits its header field");
 
 /* Place the banks of the MultiAxial set of `record` for kept color `stored`
    (1 and on): the share of chroma that selective color `s` leaves to the

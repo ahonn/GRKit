@@ -331,7 +331,7 @@ const SITES: &[Site] = &[
     ("menu_develop_toning_init", 0x5318ffd8, "fc4608eb"),
     ("menu_develop_toning_set", 0x5328a108, "04e02de5"),
     ("menu_develop_toning_text", 0x53191a8c, "6e7504eb"),
-    // Keep Color on the parameter page of the development: the reads of its
+    // Partial Color on the parameter page of the development: the reads of its
     // row table 0x53b38df4 (in 0x53191064, 0x5319142c, 0x53191e54,
     // 0x53191f60, 0x53192058, two in 0x53192274, 0x53192614, 0x53192794,
     // 0x53192b14, 0x53192f60, and two in 0x53193004), the entries of the model getter and

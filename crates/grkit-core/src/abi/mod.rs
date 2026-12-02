@@ -147,7 +147,7 @@ pub struct IconRange {
 /// The icon ID runs, in order from `ICON_FIRST`: the module tiles, the tiles
 /// of recipes by recipe slot (`runtime/recipe_card.h`), the core live-view
 /// labels, and the slider tracks of the parameter page (`runtime/menu.c`): 0
-/// the Toning of a native look (`toning_track`), 1 Keep Color of a monochrome
+/// the Toning of a native look (`toning_track`), 1 Partial Color of a monochrome
 /// effect (`keep_track`). The effect icons follow the
 /// host icons, from `HOST_ICON_TOP + 1`, as `GRKIT_ICON_EFFECT(n)` of record
 /// n.
@@ -275,7 +275,7 @@ const _: () = assert!(DIAL_SET_EFFECT > crate::recipes::layout::CODE_MASK);
 /// Custom Picture (`MANAGE_COPY_GOODBYE`), Show Text
 /// (`MANAGE_COPY_GOODBYE_TEXT`), Effect Icons in Playback
 /// (`MANAGE_COPY_PLAYBACK_INFO`), Battery Percentage
-/// (`MANAGE_COPY_BATTERY_PERCENT`), and Keep Color Base
+/// (`MANAGE_COPY_BATTERY_PERCENT`), and Partial Color Base
 /// (`MANAGE_COPY_KEEP_LOOK`), each as its value + 1, or 0 without a copy.
 pub const MANAGE_COPY_SWITCH: usize = 0;
 pub const MANAGE_COPY_START: usize = 1;
@@ -666,7 +666,7 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     HOST_DIAL_SHARED_OFF: 4;
     /// The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW,
     /// Simplified Info. Battery, Custom Picture, Show Text, Effect Icons in
-    /// Playback, Battery Percentage, and Keep Color Base,
+    /// Playback, Battery Percentage, and Partial Color Base,
     /// `MANAGE_COPY_WORDS`
     /// words (runtime/manage.h), right after
     /// HOST_DIAL_SHARED_OFF, in the same file. INSTALL takes them from the copy
@@ -702,21 +702,21 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// the pixels, in a firmware block that the core makes at its first use;
     /// else 0.
     HOST_TONING_TRACK: 4;
-    /// The Keep Color track that the parameter page shows for a monochrome
+    /// The Partial Color track that the parameter page shows for a monochrome
     /// effect (runtime/menu.c: keep_track): the native track of its row with a
     /// label for each color, as HOST_TONING_TRACK keeps it; else 0.
     HOST_KEEP_TRACK: 4;
-    /// The look matrix of each look of Keep Color (`keep_color::LOOKS`),
+    /// The look matrix of each look of Partial Color (`keep_color::LOOKS`),
     /// i16[9] each, which INSTALL copies from the camera: a kept color renders
-    /// with the matrix of the look that Keep Color Base chooses
+    /// with the matrix of the look that Partial Color Base chooses
     /// (runtime/keep_color.h).
     HOST_KEEP_LOOKS: 56;
     /// The camera's Standard base gamma (u16[256], 0..16384 for scene-linear
     /// light at the index K * linear), which INSTALL copies from the firmware:
-    /// Keep Color finds the light that the hue-sector stage sees for a color of
+    /// Partial Color finds the light that the hue-sector stage sees for a color of
     /// a picture through it and the curves of a record (runtime/keep_color.h).
     HOST_BASE_GAMMA: 512;
-    /// The work area of Keep Color when it places the hue sectors of a kept
+    /// The work area of Partial Color when it places the hue sectors of a kept
     /// color (runtime/keep_color.h: keep_color_sectors).
     HOST_KEEP_SCRATCH: 1360;
     /// The record whose Toning in the RAW development differs from its own
@@ -778,7 +778,7 @@ fields!(RECORD_FIELDS {
     RECORD_NAME = 0x668, 34;
     /// Bit 0 while the record renders monochrome, which the processing and the
     /// picture hooks read; bit 1 for a monochrome effect, which keeps it while
-    /// Keep Color renders it in color (`keep_color`); bit 2 for a Solarized look
+    /// Partial Color renders it in color (`keep_color`); bit 2 for a Solarized look
     /// (GRKIT_SOLARIZED_PREFIX), which takes only the Fn adjustments of
     /// GRKIT_SOLARIZED_FN.
     RECORD_MONOCHROME = 0x690, 4;
@@ -829,7 +829,7 @@ fields!(RECORD_FIELDS {
     /// matrices at +0x98, the highlight-correction set at +0x908, and its control fields
     /// at +0x920. Zero without hue sectors.
     RECORD_MULTIAXIAL = 0x740, 0x980;
-    /// Keep Color of a monochrome effect: the Q13 gray row of the GRF (i16[3]),
+    /// Partial Color of a monochrome effect: the Q13 gray row of the GRF (i16[3]),
     /// which INSTALL writes (`runtime/keep_color.h`). Zero for a color effect.
     RECORD_KEEP_COLOR = 0x10c0, 6;
 });
@@ -1899,7 +1899,7 @@ pub fn header() -> String {
     .unwrap();
     comment(
         &mut out,
-        "Keep Color of a monochrome effect (grkit_core::keep_color): the count \
+        "Partial Color of a monochrome effect (grkit_core::keep_color): the count \
          of colors with Off, the count of its looks and the index of each in \
          NATIVE_TYPE_CODES, the label of each color on the parameter page, and \
          the selective color bytes of each color after Off. Then the rows of the \
@@ -2165,7 +2165,7 @@ pub fn header() -> String {
         &mut out,
         "The parameter page title of a GRKit session, after the summaries: the \
          page, its vtable, the descriptor of the effect name, and the descriptor \
-         of the Keep Color row of a monochrome effect.",
+         of the Partial Color row of a monochrome effect.",
         "TEXT_PARAMETER_TITLE",
         menu_text::TEXT_PARAMETER_TITLE,
     );

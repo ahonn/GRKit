@@ -299,7 +299,7 @@ const SITES: &[Site] = &[
     ("grain_gate", 0x5371557c, "defeffeb"),
     // The grain tables: `mov r0, #0x200` after the luma amplitude load.
     ("grain_amplitude", 0x5389e3c8, "020ca0e3"),
-    // Keep Color on the parameter page of the development: the reads of its row
+    // Partial Color on the parameter page of the development: the reads of its row
     // table 0x53d9a1d8 (in 0x531a5b18, 0x531a7ea4, 0x531a8298, 0x531a8d9c,
     // 0x531a8ee4, 0x531a8fdc, two in 0x531a9210, 0x531a95c4, 0x531a9744,
     // 0x531a9af0, 0x531a9f88, two in 0x531aa04c, and 0x531aa18c), the entries of

@@ -81,7 +81,7 @@ pub fn header(plan: &PatchPlan, body: &FirmwareImage, version: &str) -> Result<S
         addresses.extend([
             ("STOCK_RECORD", record_address),
             ("SETTINGS_DOMAIN", native.settings_domain),
-            // Keep Color (runtime/keep_color.h) reads the Standard base gamma.
+            // Partial Color (runtime/keep_color.h) reads the Standard base gamma.
             ("BASE_GAMMA", native.base_gamma),
         ]);
         constants.extend([
@@ -138,7 +138,7 @@ pub fn header(plan: &PatchPlan, body: &FirmwareImage, version: &str) -> Result<S
     )?;
     if image_control.is_some() {
         // The native header of the build, which the installer includes as the
-        // core does: Keep Color takes its looks from NATIVE_TYPE_CODES
+        // core does: Partial Color takes its looks from NATIVE_TYPE_CODES
         // (runtime/keep_color.h).
         writeln!(
             result,
