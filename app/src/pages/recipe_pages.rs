@@ -70,7 +70,9 @@ pub fn recipe_page(app: AppState, id: u32, on_dismiss: impl Fn() + 'static) -> i
             share_header_item(app, key.clone(), true, move || app.share_recipe(id))
         })
         .header_right(dynamic(move || {
-            share_header_button(app, android_key.clone(), true, move || app.share_recipe(id))
+            share_header_button(app, android_key.clone(), true, false, move || {
+                app.share_recipe(id)
+            })
         }))
         .on_dismiss(on_dismiss)
         .child(page_body(

@@ -1,6 +1,7 @@
-//! The system's own controls: switches, segmented controls and menus. NSH
-//! has them only on the phones (the segmented control and the menus only
-//! on iOS); elsewhere the app's drawn controls stand in for them.
+//! The system's own controls: switches, segmented controls and menus. The
+//! phones have them (Android's switch and segmented button are Material 3's,
+//! [`crate::ui::material`]; the menus are iOS's only); elsewhere the app's
+//! drawn controls stand in for them.
 
 use std::rc::Rc;
 
@@ -18,7 +19,7 @@ use crate::ui::{Segment, held_menu, quiet_spinner, segmented, toggle_loading, to
 const IOS: bool = cfg!(target_os = "ios");
 const PHONE: bool = cfg!(any(target_os = "ios", target_os = "android"));
 
-/// The system's switch: `UISwitch` on iOS, the Material switch on Android.
+/// The system's switch: `UISwitch` on iOS, Material 3's switch on Android.
 ///
 /// `on` is the value to show: while `saving`, the value asked for, so the
 /// switch does not move back until the camera answers. A spinner shows
@@ -62,12 +63,16 @@ pub fn system_switch_live(
         .gap_2()
         // Its own dynamic: the spinner comes and goes, the switch stays.
         .child(dynamic(move || saving().then(|| quiet_spinner(18.0))))
-        .child(native_switch(on, label, enabled, flip))
+        .child(if crate::ui::material::ANDROID {
+            crate::ui::material::switch(on, label, enabled, flip)
+        } else {
+            native_switch(on, label, enabled, flip)
+        })
         .into_element()
 }
 
-/// NSH's switch (`mobile::switch`) with its own on color: NSH's takes the
-/// theme's `primary`, which the selected tab and the alerts take too.
+/// NSH's switch (`mobile::switch`, iOS) with its own on color: NSH's takes
+/// the theme's `primary`, which the selected tab and the alerts take too.
 fn native_switch(
     on: impl Fn() -> bool + 'static,
     label: String,
@@ -113,8 +118,12 @@ fn native_switch(
         .into_element()
 }
 
-/// The system's segmented control on iOS; the drawn one elsewhere.
+/// The system's segmented control: `UISegmentedControl` on iOS, Material
+/// 3's segmented button on Android, the drawn one elsewhere.
 pub fn system_segmented(items: Vec<Segment>) -> AnyElement {
+    if crate::ui::material::ANDROID {
+        return crate::ui::material::segmented(items);
+    }
     if !IOS {
         return segmented(items).into_element();
     }

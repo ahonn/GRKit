@@ -24,8 +24,9 @@ const ROW_ART_GR4: &str = include_str!("art/gr4-row.svg");
 const ROW_ART_MAX: f32 = 80.0;
 
 /// The platform's own loader, which each platform registers as a native
-/// view: Android's indeterminate `ProgressBar` (`MainActivity`), iOS's
-/// `UIActivityIndicatorView` (`platform::ios::activity`).
+/// view: Material 3's circular progress indicator on Android
+/// (`MaterialComponents.kt`), iOS's `UIActivityIndicatorView`
+/// (`platform::ios::activity`).
 pub const ACTIVITY_COMPONENT: &str = "grkit/activity";
 
 /// The platform's loader in the tint color, `size` points square. Where no
@@ -403,7 +404,23 @@ pub fn failed_icon(size: f32) -> impl IntoElement {
 }
 
 /// Controls scoped to the connection flow.
-pub fn connection_button(title: String, on_press: impl Fn() + 'static) -> impl IntoElement {
+pub fn connection_button(title: String, on_press: impl Fn() + 'static) -> AnyElement {
+    if crate::ui::material::ANDROID {
+        let spec = crate::ui::material::ButtonSpec {
+            title,
+            label: None,
+            variant: crate::ui::material::Variant::Filled,
+            height: 50.0,
+            padding: 20.0,
+            wide: true,
+            container: token("tint-fill"),
+            content: rgb(0xFFFFFF).into(),
+            enabled: true,
+            loading: false,
+            trailing: None,
+        };
+        return crate::ui::material::button(spec, on_press);
+    }
     view()
         .w_full()
         .min_h(px(50.0))
@@ -422,6 +439,7 @@ pub fn connection_button(title: String, on_press: impl Fn() + 'static) -> impl I
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(rgb(0xFFFFFF)),
         )
+        .into_element()
 }
 
 pub fn connection_icon(path: &'static str) -> impl IntoElement {
@@ -431,8 +449,8 @@ pub fn connection_icon(path: &'static str) -> impl IntoElement {
 }
 
 /// The buttons at the end of a page header (Android), as a toolbar's
-/// actions: no container, and the system ripple on press. iOS shows its
-/// native bar buttons instead.
+/// actions: Material 3's icon and text buttons. iOS shows its native bar
+/// buttons instead.
 pub fn header_buttons(buttons: impl IntoIterator<Item = AnyElement>) -> impl IntoElement {
     let mut row = view().flex_row().items_center();
     for button in buttons {
@@ -452,13 +470,17 @@ fn header_ripple(borderless: bool) -> nsh_core::Ripple {
     }
 }
 
-/// A 24-point stroked icon in a header, in a touch target of its own.
+/// A 24-point stroked icon in a header, in a touch target of its own:
+/// Material 3's icon button on Android.
 pub fn header_icon(
     path: &'static str,
     label: String,
     enabled: bool,
     on_press: impl Fn() + 'static,
 ) -> AnyElement {
+    if crate::ui::material::ANDROID {
+        return crate::ui::material::icon_button(path, label, enabled, false, on_press);
+    }
     view()
         .size(px(touch_target()))
         .items_center()
@@ -477,18 +499,37 @@ pub fn header_icon(
         .into_element()
 }
 
+/// A [`header_icon`] in a container of its own, for a header over a photo:
+/// Material 3's filled tonal icon button on Android, white in both
+/// appearances as the photo's own buttons. Elsewhere the plain header icon
+/// stands in for it.
+pub fn header_photo_icon(
+    path: &'static str,
+    label: String,
+    on_press: impl Fn() + 'static,
+) -> AnyElement {
+    if crate::ui::material::ANDROID {
+        return crate::ui::material::icon_button(path, label, true, true, on_press);
+    }
+    header_icon(path, label, true, on_press)
+}
+
 /// A title in a header, such as Edit.
 pub fn header_text(title: String, on_press: impl Fn() + 'static) -> AnyElement {
     header_text_enabled(title, true, on_press)
 }
 
 /// A [`header_text`] that is dimmed and takes no press unless `enabled`,
-/// such as Save before the form is ready.
+/// such as Save before the form is ready. Material 3's text button on
+/// Android.
 pub fn header_text_enabled(
     title: String,
     enabled: bool,
     on_press: impl Fn() + 'static,
 ) -> AnyElement {
+    if crate::ui::material::ANDROID {
+        return crate::ui::material::text_button(title, enabled, false, on_press);
+    }
     view()
         .min_h(px(touch_target()))
         .px_3()
@@ -517,6 +558,9 @@ pub fn header_text_enabled(
 /// A text header button whose action runs: a spinner before its dimmed
 /// title, which takes no press until the action ends.
 pub fn header_text_busy(title: String) -> AnyElement {
+    if crate::ui::material::ANDROID {
+        return crate::ui::material::text_button(title, false, true, || {});
+    }
     view()
         .flex_row()
         .min_h(px(touch_target()))

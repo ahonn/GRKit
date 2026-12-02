@@ -338,11 +338,14 @@ pub(crate) fn share_header_item(
     ]
 }
 
-/// Share in the header (Android): a spinner while the link is made.
+/// Share in the header (Android): a spinner while the link is made. Over
+/// the page's photo (`over_photo`) the button has a container that reads
+/// on it.
 pub(crate) fn share_header_button(
     app: AppState,
     key: ShareTarget,
     needs_camera: bool,
+    over_photo: bool,
     share: impl Fn() + 'static,
 ) -> Option<AnyElement> {
     if needs_camera && !app.camera_online() {
@@ -350,6 +353,8 @@ pub(crate) fn share_header_button(
     }
     let button = if app.share_working(&key) {
         crate::ui::header_busy(tr("share.button", &[]))
+    } else if over_photo {
+        crate::ui::header_photo_icon(SHARE_PATH, tr("share.button", &[]), share)
     } else {
         crate::ui::header_icon(SHARE_PATH, tr("share.button", &[]), true, share)
     };

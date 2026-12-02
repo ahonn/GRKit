@@ -275,10 +275,15 @@ pub fn phone_item_page(
     .header_right(dynamic(move || {
         let id = android.clone();
         let share = id.clone();
+        // A Look's page shows its sample photo once it is made.
+        let over_photo = app
+            .phone_item(&id)
+            .is_some_and(|item| app.phone_preview(&item).is_some());
         crate::pages::share::share_header_button(
             app,
             ShareTarget::PhoneItem(id),
             false,
+            over_photo,
             move || app.share_phone_item(&share),
         )
     }))

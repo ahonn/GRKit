@@ -51,9 +51,15 @@ pub fn look_page(app: AppState, id: String, on_dismiss: impl Fn() + 'static) -> 
                 return None;
             }
             let share_id = id.clone();
-            crate::pages::share::share_header_button(app, ShareTarget::Look(id), true, move || {
-                app.share_look(share_id.clone())
-            })
+            // The page's header shows the sample photo once it is made.
+            let over_photo = app.look_preview(&id).is_some();
+            crate::pages::share::share_header_button(
+                app,
+                ShareTarget::Look(id),
+                true,
+                over_photo,
+                move || app.share_look(share_id.clone()),
+            )
         }))
         .on_dismiss(on_dismiss)
         .child(dynamic(move || match app.look(&id) {

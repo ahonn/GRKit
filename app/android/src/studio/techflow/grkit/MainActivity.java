@@ -1,13 +1,13 @@
 package studio.techflow.grkit;
 
-import android.app.Activity;
+import androidx.activity.ComponentActivity;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
 import com.longbridge.nsh.GrkitView;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends ComponentActivity {
     /**
      * The system's views here, such as the tab bar with its fixed height,
      * clip larger text. The app's own text follows the system through
@@ -41,7 +41,7 @@ public final class MainActivity extends Activity {
                 development ? BuildConfig.RELEASE_PUBLIC_KEY : "");
         CameraBridge.initialize(this);
         view = new GrkitView(this);
-        view.registerComponent(ActivityIndicator.NAME, context -> new ActivityIndicator(this));
+        MaterialComponents.register(view, new ComposeHost(this));
         view.setFontScale(systemFontScale());
         setContentView(view);
         view.runRustApp("nsh");

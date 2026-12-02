@@ -1,0 +1,4 @@
+# Gradle outputs and caches
+/build/
+/.gradle/
+/.kotlin/

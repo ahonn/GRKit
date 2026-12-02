@@ -1,8 +1,10 @@
 //! Buttons in a capsule: the one main action of a page, and small actions
-//! inside rows and cards.
+//! inside rows and cards. Android shows Material 3's buttons in the same
+//! sizes and colors ([`crate::ui::material::button`]).
 
 use nsh_core::prelude::*;
 
+use crate::ui::material::{ANDROID, ButtonSpec, Variant};
 use crate::ui::ty::text;
 use crate::ui::{busy_state, loading_content, token};
 
@@ -35,6 +37,27 @@ pub enum ButtonSize {
     /// 28 points, as wide as its title: an action in a row or a notice
     /// card.
     Small,
+}
+
+impl ButtonKind {
+    fn ink(self) -> AdaptiveColor {
+        match self {
+            ButtonKind::Primary => rgb(0xFFFFFF).into(),
+            ButtonKind::Tinted => token("tint"),
+            ButtonKind::Destructive => token("destructive-text"),
+        }
+    }
+
+    fn fill(self) -> AdaptiveColor {
+        match self {
+            // A darker red under white words in dark mode, for their contrast.
+            ButtonKind::Primary => token("tint-fill"),
+            // The system's fill: a darker gray would not show on black.
+            ButtonKind::Tinted | ButtonKind::Destructive => {
+                AdaptiveColor::new(rgba(0x7676801F), rgba(0x7878805C))
+            }
+        }
+    }
 }
 
 impl ButtonSize {
@@ -124,27 +147,30 @@ impl IntoElement for Button {
             loading,
             on_press,
         } = self;
-        let pressable = enabled && !loading;
         let height = size.height();
-        let ink = move || -> AdaptiveColor {
-            match kind {
-                ButtonKind::Primary => rgb(0xFFFFFF).into(),
-                ButtonKind::Tinted => token("tint"),
-                ButtonKind::Destructive => token("destructive-text"),
-            }
-        };
-        let fill = move || match kind {
-            // A darker red under white words in dark mode, for their contrast.
-            ButtonKind::Primary => token("tint-fill"),
-            // The system's fill: a darker gray would not show on black.
-            ButtonKind::Tinted | ButtonKind::Destructive => {
-                if dark() {
-                    rgba(0x7878805C).into()
+        if ANDROID {
+            let spec = ButtonSpec {
+                title,
+                label,
+                variant: if kind == ButtonKind::Primary {
+                    Variant::Filled
                 } else {
-                    rgba(0x7676801F).into()
-                }
-            }
-        };
+                    Variant::Tonal
+                },
+                height,
+                padding: size.side(),
+                wide: size == ButtonSize::Large,
+                container: kind.fill(),
+                content: kind.ink(),
+                enabled,
+                loading,
+                trailing: None,
+            };
+            return crate::ui::material::button(spec, on_press);
+        }
+        let pressable = enabled && !loading;
+        let ink = move || kind.ink();
+        let fill = move || kind.fill();
         // The title stays until the spinner shows, in the title's color,
         // and keeps the button's width under it.
         let title_text = loading_content(
@@ -180,6 +206,9 @@ impl IntoElement for Button {
     }
 }
 
+/// The arrow of a page outside the app, on a 14-unit square.
+const EXTERNAL_ARROW: &str = "M5 2h7v7M12 2L3 11";
+
 /// A link in the tint below a page's content, 44 points tall so that it is
 /// easy to press. `external` adds the arrow of a page outside the app.
 pub fn text_link(
@@ -188,6 +217,22 @@ pub fn text_link(
     on_press: impl Fn() + 'static,
 ) -> AnyElement {
     let title = title.into();
+    if ANDROID {
+        let spec = ButtonSpec {
+            title,
+            label: None,
+            variant: Variant::Text,
+            height: 44.0,
+            padding: 12.0,
+            wide: false,
+            container: AdaptiveColor::TRANSPARENT,
+            content: token("tint"),
+            enabled: true,
+            loading: false,
+            trailing: external.then_some((EXTERNAL_ARROW, 14.0, 12.0)),
+        };
+        return crate::ui::material::button(spec, on_press);
+    }
     view()
         .flex_row()
         .items_center()
@@ -205,9 +250,9 @@ pub fn text_link(
                 .text_color(move || token("tint")),
         )
         .child(external.then(|| {
-            svg(nsh_core::element::ImageSrc::svg_markup(
-                r#"<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h7v7M12 2L3 11"/></svg>"#,
-            ))
+            svg(nsh_core::element::ImageSrc::svg_markup(&format!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{EXTERNAL_ARROW}"/></svg>"#
+            )))
             .size(px(12.0))
             .text_color(move || token("tint"))
         }))

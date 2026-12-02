@@ -152,7 +152,7 @@ jobs:
       - name: Install the Android SDK packages
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;35.0.1"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Install the pinned Rust toolchain
         run: |
@@ -195,6 +195,10 @@ jobs:
           apk="GRKit-$version-$version_code.apk"
           mv .nsh/out/android/GRKit.apk "$RUNNER_TEMP/$apk"
           echo "APK=$RUNNER_TEMP/$apk" >> "$GITHUB_ENV"
+          # R8's map turns the names of a crash report back into the source's.
+          mapping="GRKit-$version-$version_code-mapping.txt"
+          mv android/build/outputs/mapping/release/mapping.txt "$RUNNER_TEMP/$mapping"
+          echo "MAPPING=$RUNNER_TEMP/$mapping" >> "$GITHUB_ENV"
           echo "Android $version ($version_code): $apk" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -202,6 +206,13 @@ jobs:
           name: android-apk
           path: ${{ env.APK }}
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-mapping
+          path: ${{ env.MAPPING }}
+          if-no-files-found: error
+          retention-days: 90
 
       # The site links to GRKit-<version>.apk on this release, so a new build
       # of the same version replaces the file at the same address.

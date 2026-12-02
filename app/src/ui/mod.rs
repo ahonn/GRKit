@@ -67,6 +67,7 @@ pub use reorder::{
     RowGestures, ScrollFollow, check_circle, drag_handle, following, list, reorder_list,
 };
 
+mod material;
 mod system;
 pub use system::{
     Choice, Choices, held_view, menu_row, menu_value, system_segmented, system_switch,
