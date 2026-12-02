@@ -4,7 +4,7 @@ These terms apply to GRKit and to grkit.app. When you install or use GRKit, you 
 
 ## Experimental software
 
-GRKit is free, open-source software under the [MIT License](../LICENSE). The effects have their own [licenses](../effects/NOTICE.md). GRKit is experimental. Ricoh does not make, support, or endorse GRKit.
+GRKit is free, open-source software under the [GNU Affero General Public License v3.0](../LICENSE). The effects have their own [licenses](../effects/NOTICE.md). GRKit is experimental. Ricoh does not make, support, or endorse GRKit.
 
 GRKit runs from the SD card. It changes the camera only until the camera turns off, and it does not write the firmware. The installation turns on the SD script setting of the camera. This setting stays on until you turn it off.
 

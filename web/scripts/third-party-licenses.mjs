@@ -116,7 +116,7 @@ const rust = rustCrates();
 const text = [
   'GRKit site: third-party licenses\n',
   'The GRKit site contains the third-party software and fonts below.',
-  'The GRKit code is licensed under the MIT License. See LICENSE in https://github.com/ahonn/grkit.\n',
+  'The GRKit code is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-only). See LICENSE in https://github.com/ahonn/grkit.\n',
   section('JavaScript packages and fonts', javascript),
   section('Rust crates in the WebAssembly module', rust),
   '=== LibRaw in the RAW decoder WebAssembly module ===\n',

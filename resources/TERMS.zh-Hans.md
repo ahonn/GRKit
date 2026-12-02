@@ -4,7 +4,7 @@
 
 ## 实验性软件
 
-GRKit 是免费的开源软件，采用 [MIT 许可证](../LICENSE)。效果另有各自的[许可](../effects/NOTICE.md)。GRKit 是实验性项目。Ricoh 没有开发、支持或认可 GRKit。
+GRKit 是免费的开源软件，采用 [GNU Affero 通用公共许可证 v3.0](../LICENSE)。效果另有各自的[许可](../effects/NOTICE.md)。GRKit 是实验性项目。Ricoh 没有开发、支持或认可 GRKit。
 
 GRKit 从存储卡运行。它对相机的改动只持续到相机关机，它不写入固件。安装会打开相机的 SD 脚本功能。这个功能会一直保持打开，直到你关闭它。
 

@@ -102,7 +102,7 @@ For the web site, see [web/README.md](web/README.md).
 
 ## License of contributions
 
-- A code contribution is licensed under the MIT License.
+- A code contribution is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-only). By submitting it, you also agree that the project owner, Yuexun Jiang, may distribute it under other terms, including through app stores.
 - An effect contribution uses the license that its source requires. A fit of a spektrafilm LUT uses CC BY-SA 4.0. A fit of a Spectral Film LUT uses the MIT License.
 - For a new effect source, add its attribution and license to `effects/NOTICE.md`. Add its license text and its changes to `effects/sources/`.
 - Do not contribute an effect if its source license does not permit redistribution of derived data.

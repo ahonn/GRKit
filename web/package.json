@@ -1,7 +1,7 @@
 {
   "name": "grkit-web",
   "private": true,
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "packageManager": "pnpm@11.24.0",
   "engines": {

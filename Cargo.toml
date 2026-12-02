@@ -7,7 +7,7 @@ version = "1.7.1"
 edition = "2021"
 rust-version = "1.99"
 publish = false
-license = "MIT"
+license = "AGPL-3.0-only"
 repository = "https://github.com/ahonn/grkit"
 
 [workspace.dependencies]

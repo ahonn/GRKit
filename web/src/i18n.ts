@@ -87,7 +87,7 @@ const en = {
     /** The questions before an install, at the end of the home page. A part that starts with `[` links to GitHub. */
     faqTitle: 'Before you install',
     faq: [
-      { q: 'Is GRKit free?', a: ['Yes. GRKit is free and open source on ', '[GitHub', ', under the MIT License. It needs no account.'] },
+      { q: 'Is GRKit free?', a: ['Yes. GRKit is free and open source on ', '[GitHub', ', under the AGPL-3.0 license. It needs no account.'] },
       { q: 'Is it safe for my camera?', a: ['GRKit does not change the firmware. Only the optional fast-boot firmware does, and only if you install it. GRKit comes with no warranty.'] },
       { q: 'Which cameras does it work with?', a: ['GR III, GR IIIx, and GR IV, on the firmware versions that the install page lists. Earlier GR models are not supported.'] },
       { q: 'What do I need?', a: ['An SD card and a card reader. On a computer, Chrome or Edge writes GRKit straight to the card. In other browsers, download GRKit.zip and copy it to the card.'] },
@@ -903,7 +903,7 @@ const zhHans: Strings = {
     ],
     faqTitle: '安装前须知',
     faq: [
-      { q: '要付费吗？', a: ['不用。GRKit 免费开源，源代码在 ', '[GitHub', ' 上，采用 MIT 许可，也不需要注册账号。'] },
+      { q: '要付费吗？', a: ['不用。GRKit 免费开源，源代码在 ', '[GitHub', ' 上，采用 AGPL-3.0 许可，也不需要注册账号。'] },
       { q: '会不会弄坏相机？', a: ['GRKit 不修改固件。只有可选的快速启动固件会修改，而且只在你安装它之后。GRKit 不提供任何担保。'] },
       { q: '支持哪些相机？', a: ['GR III、GR IIIx 和 GR IV，固件版本见安装页。更早的 GR 机型不支持。'] },
       { q: '需要准备什么？', a: ['一张 SD 卡和一个读卡器。在电脑上用 Chrome 或 Edge，可以直接把 GRKit 写入存储卡；其他浏览器可以下载 GRKit.zip，再复制到卡里。'] },
@@ -1598,7 +1598,7 @@ const zhHant: Strings = {
     ],
     faqTitle: '安裝前須知',
     faq: [
-      { q: '要付費嗎？', a: ['不用。GRKit 免費開源，原始碼在 ', '[GitHub', ' 上，採用 MIT 授權，也不需要註冊帳號。'] },
+      { q: '要付費嗎？', a: ['不用。GRKit 免費開源，原始碼在 ', '[GitHub', ' 上，採用 AGPL-3.0 授權，也不需要註冊帳號。'] },
       { q: '會不會弄壞相機？', a: ['GRKit 不修改韌體。只有選用的快速啟動韌體會修改，而且只在你安裝它之後。GRKit 不提供任何擔保。'] },
       { q: '支援哪些相機？', a: ['GR III、GR IIIx 和 GR IV，韌體版本請見安裝頁。更早的 GR 機型不支援。'] },
       { q: '需要準備什麼？', a: ['一張 SD 卡和一個讀卡機。在電腦上用 Chrome 或 Edge，可以直接把 GRKit 寫入記憶卡；其他瀏覽器可以下載 GRKit.zip，再複製到卡裡。'] },
@@ -2293,7 +2293,7 @@ const ja: Strings = {
     ],
     faqTitle: 'インストールの前に',
     faq: [
-      { q: '無料ですか？', a: ['はい。GRKit は MIT ライセンスのオープンソースで、無料です。ソースコードは ', '[GitHub', ' で公開しています。アカウントも要りません。'] },
+      { q: '無料ですか？', a: ['はい。GRKit は AGPL-3.0 ライセンスのオープンソースで、無料です。ソースコードは ', '[GitHub', ' で公開しています。アカウントも要りません。'] },
       { q: 'カメラが壊れる心配はありませんか？', a: ['GRKit はファームウェアを変更しません。変更するのは、任意の高速起動ファームウェアを自分で入れた場合だけです。GRKit はリコーの公式ツールではなく、動作の保証もありません。ご自身の判断でお使いください。'] },
       { q: 'どのカメラに対応していますか？', a: ['GR III、GR IIIx、GR IV に対応しています。対応ファームウェアはインストールページで確認できます。それより前の GR には対応していません。'] },
       { q: '何が必要ですか？', a: ['SD カードとカードリーダーです。パソコンの Chrome か Edge なら、GRKit をカードに直接書き込めます。ほかのブラウザーでは GRKit.zip をダウンロードしてカードにコピーします。'] },
@@ -2994,7 +2994,7 @@ const ko: Strings = {
     ],
     faqTitle: '설치 전에',
     faq: [
-      { q: '무료인가요?', a: ['네. GRKit은 MIT 라이선스의 오픈 소스로 무료이며, 소스 코드는 ', '[GitHub', '에 공개되어 있습니다. 계정도 필요 없습니다.'] },
+      { q: '무료인가요?', a: ['네. GRKit은 AGPL-3.0 라이선스의 오픈 소스로 무료이며, 소스 코드는 ', '[GitHub', '에 공개되어 있습니다. 계정도 필요 없습니다.'] },
       { q: '카메라가 고장 나지는 않나요?', a: ['GRKit은 펌웨어를 바꾸지 않습니다. 선택 사항인 빠른 시작 펌웨어를 직접 설치할 때만 펌웨어가 바뀝니다. GRKit은 어떠한 보증도 제공하지 않습니다.'] },
       { q: '어떤 카메라를 지원하나요?', a: ['GR III, GR IIIx, GR IV를 지원합니다. 지원 펌웨어 버전은 설치 페이지에서 확인하세요. 이전 GR 모델은 지원하지 않습니다.'] },
       { q: '무엇이 필요한가요?', a: ['SD 카드와 카드 리더기가 필요합니다. 컴퓨터의 Chrome이나 Edge에서는 GRKit을 카드에 바로 기록할 수 있습니다. 다른 브라우저에서는 GRKit.zip을 다운로드해 카드에 복사하세요.'] },
@@ -3719,7 +3719,7 @@ const es: Strings = {
     /** The questions before an install, at the end of the home page. A part that starts with `[` links to GitHub. */
     faqTitle: 'Antes de instalar',
     faq: [
-      { q: '¿GRKit es gratuito?', a: ['Sí. GRKit es gratuito y de código abierto en ', '[GitHub', ', bajo la licencia MIT. No necesita cuenta.'] },
+      { q: '¿GRKit es gratuito?', a: ['Sí. GRKit es gratuito y de código abierto en ', '[GitHub', ', bajo la licencia AGPL-3.0. No necesita cuenta.'] },
       { q: '¿Es seguro para mi cámara?', a: ['GRKit no modifica el firmware. Solo lo hace el firmware de arranque rápido opcional, y solo si lo instalas. GRKit no tiene garantía.'] },
       { q: '¿Con qué cámaras funciona?', a: ['GR III, GR IIIx y GR IV, en las versiones de firmware que indica la página de instalación. Los modelos GR anteriores no son compatibles.'] },
       { q: '¿Qué necesito?', a: ['Una tarjeta SD y un lector de tarjetas. En un ordenador, Chrome o Edge escriben GRKit directamente en la tarjeta. En otros navegadores, descarga GRKit.zip y cópialo en la tarjeta.'] },

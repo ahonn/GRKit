@@ -74,7 +74,7 @@ fn packages_carry_the_license_notice() {
     for notice in [
         "CC BY-SA 4.0",
         "https://creativecommons.org/licenses/by-sa/4.0/",
-        "Copyright (c) 2026 ahonn",
+        "Copyright (C) 2026 Yuexun Jiang",
         "Copyright (c) 2026 Jan Lohse",
         "Changes to third-party LUTs",
     ] {

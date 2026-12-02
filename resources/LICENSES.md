@@ -4,9 +4,9 @@ This file gives the licenses of the files in this package.
 
 ## GRKit
 
-The files in `SD_ROOT/` are GRKit software, except the effect files. GRKit is licensed under the MIT License. The license text is in "GRKit license" below.
+The files in `SD_ROOT/` are GRKit software, except the effect files. GRKit is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-only). The license text is in "GRKit license" below. GRKit 1.7.1 and earlier were released under the MIT License, and code contributed under it keeps that license. Its text is in "GRKit MIT license" below.
 
-Each `CORE.BIN` file (`CORE1.BIN` and on, in a package for several firmware builds) also contains some bytes of the official RICOH firmware. GRKit uses them to identify the firmware before it changes the camera memory. These bytes are not GRKit software, and the MIT License does not apply to them.
+Each `CORE.BIN` file (`CORE1.BIN` and on, in a package for several firmware builds) also contains some bytes of the official RICOH firmware. GRKit uses them to identify the firmware before it changes the camera memory. These bytes are not GRKit software, and the GRKit licenses do not apply to them.
 
 The text in the menu icons and in the live view uses the [Roboto Condensed](https://github.com/googlefonts/roboto-classic) typeface, which is licensed under the SIL Open Font License 1.1. GRKit uses its Light, Bold, and Black weights, with only the ASCII characters.
 

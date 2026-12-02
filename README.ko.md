@@ -3,7 +3,7 @@
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | 한국어 | [Español](README.es.md)
 
 [![Tests](https://github.com/ahonn/grkit/actions/workflows/tests.yml/badge.svg)](https://github.com/ahonn/grkit/actions/workflows/tests.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
 GRKit은 RICOH GR III, GR IIIx, GR IV에 필름 느낌의 색감, XPan 같은 화면 비율, 날짜 각인, 글로우, 입자감을 더해 주는 도구입니다. SD 카드에서 실행되며 펌웨어는 건드리지 않습니다. 카드를 빼면 카메라는 원래 상태로 돌아갑니다.
 
@@ -91,10 +91,10 @@ grkit verify dist/GRKit.zip
 
 ## 라이선스
 
-코드는 [MIT 라이선스](LICENSE)입니다. 각 패키지에는 포함된 파일의 라이선스를 정리한 `LICENSES.md`가 들어 있습니다.
+코드는 [GNU Affero General Public License v3.0](LICENSE)(AGPL-3.0-only)입니다. 수정한 버전을 배포하거나 네트워크로 다른 사람에게 제공하려면 같은 라이선스로 소스 코드를 공개해야 합니다. GRKit 1.7.1 이하 버전은 [MIT 라이선스](LICENSE-MIT)로 배포되었습니다. 각 패키지에는 포함된 파일의 라이선스를 정리한 `LICENSES.md`가 들어 있습니다.
 
 - 효과의 라이선스는 CC BY-SA 4.0 또는 MIT입니다. 자세한 내용은 [effects/NOTICE.md](effects/NOTICE.md)를 참고하세요.
 - 메뉴와 촬영 화면의 글자에는 [Roboto Condensed](https://github.com/googlefonts/roboto-classic)를 [SIL Open Font License 1.1](crates/grkit-core/assets/RobotoCondensed-LICENSE.txt)에 따라 사용합니다.
 - 효과의 피팅 방법은 [gr3-film-mods](https://github.com/idontknownihil/gr3-film-mods)에서 [MIT 라이선스](crates/grkit-core/GR3_FILM_MODS_LICENSE.txt)에 따라 가져왔습니다.
 
-RICOH와 GR은 Ricoh Company, Ltd.의 상표입니다. 필름 이름은 각 소유자의 상표입니다. GRKit은 독립 프로젝트이며 리코나 필름 제조사와 관련이 없습니다.
+RICOH와 GR은 Ricoh Company, Ltd.의 상표입니다. 필름 이름은 각 소유자의 상표입니다. GRKit은 독립 프로젝트이며 리코나 필름 제조사와 관련이 없습니다. GRKit 이름, 로고, 앱 아이콘은 AGPL 라이선스 대상이 아닙니다. 직접 만든 버전이나 앱에 사용하지 마세요.

@@ -3,7 +3,7 @@
 English | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md)
 
 [![Tests](https://github.com/ahonn/grkit/actions/workflows/tests.yml/badge.svg)](https://github.com/ahonn/grkit/actions/workflows/tests.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
 GRKit adds film looks, XPan and other crops, date stamps, glow, and grain to RICOH GR III, GR IIIx, and GR IV. It runs from the SD card and never writes to the firmware. Take the card out and the camera is back to stock.
 
@@ -91,10 +91,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Device reports are welcome whether GRKit
 
 ## License
 
-The code is under the [MIT License](LICENSE). Each package includes `LICENSES.md` with the licenses of its files.
+The code is under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). If you distribute a modified version, or offer it to others over a network, you must publish its source under the same license. GRKit 1.7.1 and earlier were released under the [MIT License](LICENSE-MIT). Each package includes `LICENSES.md` with the licenses of its files.
 
 - The effects are under CC BY-SA 4.0 or MIT. See [effects/NOTICE.md](effects/NOTICE.md).
 - The menu and live view text uses [Roboto Condensed](https://github.com/googlefonts/roboto-classic) under the [SIL Open Font License 1.1](crates/grkit-core/assets/RobotoCondensed-LICENSE.txt).
 - The effect fitting is ported from [gr3-film-mods](https://github.com/idontknownihil/gr3-film-mods) under the [MIT License](crates/grkit-core/GR3_FILM_MODS_LICENSE.txt).
 
-RICOH and GR are trademarks of Ricoh Company, Ltd. Film names are trademarks of their respective owners. GRKit is an independent project and is not affiliated with Ricoh or any film manufacturer.
+RICOH and GR are trademarks of Ricoh Company, Ltd. Film names are trademarks of their respective owners. GRKit is an independent project and is not affiliated with Ricoh or any film manufacturer. The GRKit name, logo, and app icon are not licensed under the AGPL. Do not use them for your own version or app.

@@ -777,6 +777,8 @@ pub const LICENSES: &str = concat!(
     include_str!("../../../../effects/sources/CHANGELOG.txt"),
     "```\n\n## GRKit license\n\n```text\n",
     include_str!("../../../../LICENSE"),
+    "```\n\n## GRKit MIT license\n\n```text\n",
+    include_str!("../../../../LICENSE-MIT"),
     "```\n\n## Spectral Film LUT license\n\n```text\n",
     include_str!("../../../../effects/sources/SPECTRAL_FILM_LUT_LICENSE.txt"),
     "```\n\n## t3mujinpack license\n\n```text\n",

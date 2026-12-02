@@ -3,7 +3,7 @@
 [English](README.md) | 简体中文 | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md)
 
 [![Tests](https://github.com/ahonn/grkit/actions/workflows/tests.yml/badge.svg)](https://github.com/ahonn/grkit/actions/workflows/tests.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
 GRKit 给理光 GR III、GR IIIx 和 GR IV 加上胶片滤镜、XPan 等画幅、日期水印、光晕和颗粒，从存储卡运行，无需刷机。拔掉存储卡，相机就恢复原样。
 
@@ -91,10 +91,10 @@ grkit verify dist/GRKit.zip
 
 ## 许可
 
-代码采用 [MIT 许可证](LICENSE)。每个安装包都带有 `LICENSES.md`，列出包内文件的许可。
+代码采用 [GNU Affero 通用公共许可证 v3.0](LICENSE)（AGPL-3.0-only）。分发修改版，或通过网络向他人提供修改版时，必须以同一许可证公开源代码。GRKit 1.7.1 及更早版本采用 [MIT 许可证](LICENSE-MIT)。每个安装包都带有 `LICENSES.md`，列出包内文件的许可。
 
 - 效果采用 CC BY-SA 4.0 或 MIT 许可，详见 [effects/NOTICE.md](effects/NOTICE.md)。
 - 菜单和取景画面的文字使用 [Roboto Condensed](https://github.com/googlefonts/roboto-classic) 字体，采用 [SIL Open Font License 1.1](crates/grkit-core/assets/RobotoCondensed-LICENSE.txt)。
 - 效果拟合方法移植自 [gr3-film-mods](https://github.com/idontknownihil/gr3-film-mods)，采用 [MIT 许可证](crates/grkit-core/GR3_FILM_MODS_LICENSE.txt)。
 
-RICOH 和 GR 是 Ricoh Company, Ltd. 的商标，胶片名称是各自所有者的商标。GRKit 是独立项目，与理光及任何胶片厂商均无关联。
+RICOH 和 GR 是 Ricoh Company, Ltd. 的商标，胶片名称是各自所有者的商标。GRKit 是独立项目，与理光及任何胶片厂商均无关联。GRKit 的名称、标志和 App 图标不在 AGPL 许可范围内，请勿用于你自己的版本或 App。
