@@ -1,6 +1,6 @@
 // Builds the images of the landing page in public/landing/, and the pictures of the recipe
 // presets in public/recipes/, from the source photos, which stay outside the repository:
-//   node scripts/build-landing.mjs PHOTOS EFFECTS [GRAIN [RECIPES]]
+//   node scripts/build-landing.mjs PHOTOS EFFECTS [GRAIN [RECIPES [PARTIAL]]]
 // PHOTOS holds the JPEGs of SOURCES under their `file` names. EFFECTS is the site effects folder
 // of the preview target (catalog.json and preview/). The film looks use the preview tables, as
 // the effects section does. Date Imprint and Glow run the module code on the full-size photo,
@@ -11,7 +11,9 @@
 // cannot show the lights that Glow needs. RECIPES holds pictures that GR III firmware 2.10
 // developed from GR III DNGs, or a GR IIIx DNG on GR IIIx firmware 1.70, or recorded from a RAW
 // photo of another camera as the scene of the emulator, without a recipe and with each preset
-// (RECIPE_FILES).
+// (RECIPE_FILES). Partial Color also comes from the camera's hue stage: PARTIAL holds pictures that
+// GR III firmware 2.21 recorded of the Havana photo, with Film Look Tri-X 400 and each kept color
+// (PARTIAL_FILES).
 // Each JPEG gets its AVIF copies (scripts/avif.mjs), so avifenc must be on PATH or in AVIFENC.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -45,6 +47,8 @@ const SOURCES = {
     sha256: '5da52ffc6910829caea7497cceaaf4dba90a9eabf588e8b25c52b736ccb722be',
   },
 };
+/** The recorded Partial Color pictures in PARTIAL, Off then each kept color, 6000 x 4000. */
+const PARTIAL_FILES = ['partial-0-off.jpg', 'partial-1-red.jpg', 'partial-2-yellow.jpg'];
 /** The recorded Grain pictures in GRAIN, Weak to Extra Strong, 6000 x 4000. */
 const GRAIN_FILES = ['grain-1-weak.jpg', 'grain-2-medium.jpg', 'grain-3-strong.jpg', 'grain-4-extra.jpg'];
 /**
@@ -78,8 +82,8 @@ const RECIPE_FILES = [
   ['lanzarote.jpg', 1500, 800],
 ];
 
-const [photos, effects, grain, recipes] = process.argv.slice(2);
-if (!photos || !effects) throw new Error('Usage: node scripts/build-landing.mjs PHOTOS EFFECTS [GRAIN [RECIPES]]');
+const [photos, effects, grain, recipes, partial] = process.argv.slice(2);
+if (!photos || !effects) throw new Error('Usage: node scripts/build-landing.mjs PHOTOS EFFECTS [GRAIN [RECIPES [PARTIAL]]]');
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 function photo(key) {
   const { file, sha256: expected } = SOURCES[key];
@@ -214,6 +218,17 @@ try {
       save(`grain-${index + 1}.jpg`, crop(picture, 1950, 450, 720, 540, 1), { resize: false, quality: 70 });
     });
     console.log('Grain: done.');
+  }
+
+  // Partial Color: the whole recorded picture at a fifth of its size, as the film looks show the
+  // photo.
+  if (partial) {
+    PARTIAL_FILES.forEach((file) => {
+      const picture = jpeg.decode(readFileSync(join(partial, file)), { useTArray: true, formatAsRGBA: false, maxMemoryUsageInMB: 1024 });
+      if (picture.width !== 6000 || picture.height !== 4000) throw new Error(`${file} is not a 6000 x 4000 picture`);
+      save(file.replace(/-\d-/, '-'), crop(picture, 0, 0, 6000, 4000, 5));
+    });
+    console.log('Partial Color: done.');
   }
 } finally {
   rmSync(work, { recursive: true, force: true });

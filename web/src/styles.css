@@ -768,11 +768,6 @@ label.download[aria-disabled='true'] {
   background: rgba(255, 255, 255, 0.85);
 }
 
-.landing-lut .landing-lut-before-tag {
-  right: auto;
-  left: 10px;
-}
-
 .landing-crop {
   position: absolute;
   top: 50%;
@@ -806,6 +801,29 @@ label.download[aria-disabled='true'] {
   /* Six cards: two to a row, one on a phone. */
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: 40px 32px;
+}
+
+/* LUT import, a strip under the cards: a small picture and the text beside it, or the text under
+   the picture on a phone. */
+.landing-lut-row {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+
+.landing-detail.landing-lut-row figcaption {
+  margin-top: 0;
+}
+
+@media (max-width: 640px) {
+  .landing-lut-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
 }
 
 .landing-detail figcaption {

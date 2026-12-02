@@ -54,6 +54,16 @@ export const DOC_SCREENS = {
       es: 'El modo ADJ muestra la lista de looks de película, con uno resaltado.',
     },
   },
+  'partial-color': {
+    alt: {
+      en: 'The Fn page of Tri-X 400 with Partial Color set to Y. The live view keeps the yellow car in color.',
+      'zh-Hans': 'Tri-X 400 的 Fn 页面，局部色彩设为 Y。实时显示中只有黄色汽车保留颜色。',
+      'zh-Hant': 'Tri-X 400 的 Fn 頁面，局部色彩設為 Y。即時顯示中只有黃色汽車保留顏色。',
+      ja: 'Tri-X 400 の Fn ページで、パートカラーが Y になっています。ライブビューでは黄色い車だけに色が残っています。',
+      ko: 'Tri-X 400의 Fn 페이지에서 파트 컬러가 Y로 설정되어 있습니다. 라이브 뷰에서 노란 자동차에만 색이 남아 있습니다.',
+      es: 'La página Fn de Tri-X 400 con Conservar color en Y. La vista en directo conserva el color del coche amarillo.',
+    },
+  },
   framing: {
     alt: {
       en: 'Framing in ADJ. mode with XPan highlighted. The live view shows the XPan frame.',

@@ -14,6 +14,7 @@ export const DOC_PAGES = [
   { slug: 'fast-start', group: 'cameras' },
   { slug: 'firmware-dump', group: 'cameras' },
   { slug: 'film-look', group: 'features' },
+  { slug: 'partial-color', group: 'features' },
   { slug: 'composition', group: 'features' },
   { slug: 'effects', group: 'features' },
   { slug: 'recipes', group: 'features' },

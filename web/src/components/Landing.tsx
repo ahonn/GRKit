@@ -74,9 +74,11 @@ export function Landing({ strings, language, canWrite }: Props) {
             <BorderDetail strings={strings} />
             <GlowDetail strings={strings} />
             <GrainDetail strings={strings} />
+            <PartialColorDetail strings={strings} />
             <DateDetail strings={strings} />
-            <LutDetail strings={strings} language={language} />
           </div>
+          {/* LUT import is not an effect of the photo, so it is a row under the cards. */}
+          <LutDetail strings={strings} language={language} />
         </div>
       </section>
 
@@ -533,6 +535,37 @@ function GrainDetail({ strings }: { strings: Strings }) {
   );
 }
 
+/** The kept colors of the Partial Color card, after Off, as the names of its pictures. */
+const PARTIAL_COLORS = ['off', 'red', 'yellow'] as const;
+
+/** Partial Color: the Havana photo that the camera recorded with Tri-X 400 and each kept color. */
+function PartialColorDetail({ strings }: { strings: Strings }) {
+  const t = strings.landing;
+  const [title, text] = t.partial;
+  // Yellow keeps the car in front.
+  const [color, setColor] = useState(2);
+  return (
+    <figure className="landing-detail">
+      <div className="landing-zoom">
+        <Picture
+          picture={landingPicture(`partial-${PARTIAL_COLORS[color]}.jpg`, 1200)}
+          sizes={LANDING_SIZES}
+          alt={`${title} — ${t.partialColors[color]}`}
+          width="720"
+          height="480"
+          loading="lazy"
+        />
+      </div>
+      <figcaption>
+        <h3>{title}</h3>
+        <p>{text}</p>
+        <Choices labels={t.partialColors} value={color} onChange={setColor} label={title} />
+        <p className="note"><Credit photo="havana" /></p>
+      </figcaption>
+    </figure>
+  );
+}
+
 function Choices({
   labels,
   value,
@@ -563,12 +596,13 @@ function Choices({
 
 /**
  * LUT import: the sample photo in Standard on the left and with a film look on the right, as an
- * imported LUT changes it, and a link to the import on the install page.
+ * imported LUT changes it, and a link to the import on the install page. A row under the cards:
+ * the picture in the place of a card, the text beside it.
  */
 function LutDetail({ strings, language }: { strings: Strings; language: Language }) {
   const [title, text, link] = strings.landing.lut;
   return (
-    <figure className="landing-detail">
+    <figure className="landing-detail landing-lut-row">
       <div className="landing-zoom landing-lut">
         <Picture
           picture={landingPicture('looks/standard.jpg', 1200)}
@@ -587,7 +621,6 @@ function LutDetail({ strings, language }: { strings: Strings; language: Language
           height="480"
           loading="lazy"
         />
-        <span className="tag landing-lut-before-tag">{strings.original}</span>
         <span className="tag">LUT</span>
       </div>
       <figcaption>
