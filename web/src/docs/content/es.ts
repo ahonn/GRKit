@@ -168,7 +168,7 @@ export const es: DocsContent = {
     app: {
       title: 'App de GRKit',
       lead: 'Gestiona GRKit en tu GR desde el móvil, por el Wi-Fi de la cámara.',
-      keywords: 'móvil teléfono iphone android ios testflight apk bluetooth wi-fi wifi inalámbrico emparejamiento emparejar conectar añadir cámara app',
+      keywords: 'móvil teléfono iphone android ios apk bluetooth wi-fi wifi inalámbrico emparejamiento emparejar conectar añadir cámara app',
       blocks: [
         { kind: 'h2', id: 'connect', text: 'Conectar' },
         { kind: 'steps', items: [

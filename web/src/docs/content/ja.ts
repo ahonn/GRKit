@@ -168,7 +168,7 @@ export const ja: DocsContent = {
     app: {
       title: 'GRKit アプリ',
       lead: 'スマートフォンから、カメラの Wi-Fi で GR の GRKit を管理します。',
-      keywords: 'スマートフォン スマホ iphone android ios testflight apk bluetooth wi-fi 無線 ペアリング 接続 カメラを追加 アプリ',
+      keywords: 'スマートフォン スマホ iphone android ios apk bluetooth wi-fi 無線 ペアリング 接続 カメラを追加 アプリ',
       blocks: [
         { kind: 'h2', id: 'connect', text: '接続' },
         { kind: 'steps', items: [

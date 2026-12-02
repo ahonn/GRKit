@@ -168,7 +168,7 @@ export const zhHans: DocsContent = {
     app: {
       title: 'GRKit App',
       lead: '用手机通过相机的 Wi-Fi 管理 GR 上的 GRKit。',
-      keywords: '手机 iphone android ios testflight apk 蓝牙 wi-fi 无线 配对 连接 添加相机 app',
+      keywords: '手机 iphone android ios apk 蓝牙 wi-fi 无线 配对 连接 添加相机 app',
       blocks: [
         { kind: 'h2', id: 'connect', text: '连接' },
         { kind: 'steps', items: [

@@ -1871,6 +1871,7 @@ td input[type='checkbox'] {
   width: 48px;
   height: 48px;
   border-radius: 11px;
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 .package-app strong {
@@ -4499,6 +4500,8 @@ button.row-body {
   width: 112px;
   height: 112px;
   border-radius: 24px;
+  /* The icon is white, so a hairline shows its edge on the white page. */
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 .app-copy {
@@ -4546,9 +4549,22 @@ button.row-body {
   color: var(--muted);
 }
 
-.app-download .download {
-  min-height: 56px;
-  font-size: 18px;
+/* Apple's App Store badge, a little lower than the download buttons. */
+.app-store-badge {
+  display: inline-block;
+  border-radius: 8px;
+}
+
+.app-store-badge img {
+  display: block;
+  width: auto;
+  height: 48px;
+}
+
+@media (hover: hover) {
+  .app-store-badge:hover {
+    opacity: 0.85;
+  }
 }
 
 /* The APK and the store button of Android, side by side while they fit. */
@@ -4558,27 +4574,65 @@ button.row-body {
   gap: 8px;
 }
 
-/* Google Play is not open yet: grey, as a disabled button. */
-.app-buttons .download:disabled {
-  color: var(--muted);
-}
-
+/* The APK download, a black badge like those of the stores: the Android robot, the app version,
+   and APK. */
 .app-apk {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  height: 48px;
+  padding: 0 14px 0 10px;
+  border: 1px solid #a6a6a6;
+  border-radius: 8px;
+  background: #000;
+  color: #fff;
   text-decoration: none;
 }
 
-.app-apk:hover {
-  color: var(--ink);
+.app-apk-logo {
+  width: 28px;
+  height: 28px;
+  fill: #3ddc84;
 }
 
-.app-version {
+.app-apk-text {
+  display: flex;
+  flex-direction: column;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.app-apk-text small {
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 400;
+}
+
+/* Google Play is not open yet: its badge is grey, with a note. */
+.app-google-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-google-play img {
+  display: block;
+  width: auto;
+  height: 48px;
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+.app-soon {
+  font-size: 13px;
   color: var(--muted);
+}
+
+@media (hover: hover) {
+  .app-apk:hover {
+    opacity: 0.85;
+  }
 }
 
 .app-features {
@@ -4654,11 +4708,8 @@ button.row-body {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .app-download > .download,
-  .app-buttons,
-  .app-buttons .download {
+  .app-buttons {
     align-self: stretch;
-    flex: 1 1 100%;
   }
 
   .app-feature h3 {

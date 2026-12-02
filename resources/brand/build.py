@@ -147,6 +147,8 @@ FILES = [
     ("app/android/monochrome.svg", square(ANDROID_MARK, ANDROID, BLACK, BLACK), ANDROID),
     # Google Play masks the listing icon itself.
     ("app/android/play-store.svg", square(Mark(NAME, 512, 0.25, 0.74, 0.05, 0.07), 512, WHITE, RED, bg=INK), 512),
+    # The site shows the icon as the App Store does by default: the iOS Light icon, on white.
+    ("app/web-icon.svg", square(Mark(NAME, 512, 0.25, 0.74, 0.05, 0.07), 512, INK, RED, bg=WHITE), None),
 ]
 
 resvg = shutil.which("resvg")
@@ -165,8 +167,8 @@ for rel, text, size in FILES:
 # Browsers show the favicon at 16 to 32 px, so the site uses the small logo.
 shutil.copyfile(os.path.join(OUT, "logo/mark-small.svg"), "web/public/favicon.svg")
 shutil.copyfile(os.path.join(OUT, "logo/wordmark.svg"), "web/public/wordmark.svg")
-# The app page of the site shows the store icon of the app.
-shutil.copyfile(os.path.join(OUT, "app/android/play-store.svg"), "web/public/app-icon.svg")
+# The app page of the site shows the icon of the app.
+shutil.copyfile(os.path.join(OUT, "app/web-icon.svg"), "web/public/app-icon.svg")
 
 
 def srgb(hex_color):

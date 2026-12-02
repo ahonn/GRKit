@@ -168,7 +168,7 @@ export const zhHant: DocsContent = {
     app: {
       title: 'GRKit App',
       lead: '用手機透過相機的 Wi-Fi 管理 GR 上的 GRKit。',
-      keywords: '手機 iphone android ios testflight apk 藍牙 bluetooth wi-fi 無線 配對 連線 新增相機 app',
+      keywords: '手機 iphone android ios apk 藍牙 bluetooth wi-fi 無線 配對 連線 新增相機 app',
       blocks: [
         { kind: 'h2', id: 'connect', text: '連線' },
         { kind: 'steps', items: [

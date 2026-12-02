@@ -168,7 +168,7 @@ export const ko: DocsContent = {
     app: {
       title: 'GRKit 앱',
       lead: '휴대폰에서 카메라의 Wi-Fi로 GR의 GRKit을 관리합니다.',
-      keywords: '휴대폰 iphone android ios testflight apk 블루투스 bluetooth wi-fi 무선 페어링 연결 카메라 추가 앱',
+      keywords: '휴대폰 iphone android ios apk 블루투스 bluetooth wi-fi 무선 페어링 연결 카메라 추가 앱',
       blocks: [
         { kind: 'h2', id: 'connect', text: '연결' },
         { kind: 'steps', items: [

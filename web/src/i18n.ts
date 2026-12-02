@@ -371,10 +371,10 @@ const en = {
   appPage: {
     /** The document title. */
     title: 'GRKit app for iPhone and Android',
-    description: 'Manage GRKit on your RICOH GR from your phone. Beta sign-up on iPhone, APK on Android.',
+    description: 'Manage GRKit on your RICOH GR from your phone. App Store on iPhone, APK on Android.',
     tagline: 'Manage GRKit on your RICOH GR',
-    ios: 'Sign up for the iOS beta',
-    iosNote: 'We send a TestFlight invite to your email.',
+    ios: 'Download on the App Store',
+    iosNote: 'iOS 17 or later.',
     android: 'Download APK',
     androidNote: 'Android 10 or later. Allow the install when your phone asks.',
     /** The Google Play button, which is not a link until the app is in the store. */
@@ -1151,10 +1151,10 @@ const zhHans: Strings = {
   appLink: 'App',
   appPage: {
     title: 'GRKit App：iPhone 与 Android',
-    description: '用手机在 RICOH GR 上管理 GRKit。iPhone 报名测试版，Android 下载 APK。',
+    description: '用手机在 RICOH GR 上管理 GRKit。iPhone 在 App Store 下载，Android 下载 APK。',
     tagline: '在 RICOH GR 上管理 GRKit',
-    ios: '报名 iOS 测试版',
-    iosNote: '我们会把 TestFlight 邀请发到你的邮箱。',
+    ios: '在 App Store 下载',
+    iosNote: '需要 iOS 17 或更高版本。',
     android: '下载 APK',
     androidNote: '需要 Android 10 或更高版本。手机询问时允许安装。',
     googlePlaySoon: '即将上架',
@@ -1839,10 +1839,10 @@ const zhHant: Strings = {
   appLink: 'App',
   appPage: {
     title: 'GRKit App：iPhone 與 Android',
-    description: '用手機在 RICOH GR 上管理 GRKit。iPhone 報名測試版，Android 下載 APK。',
+    description: '用手機在 RICOH GR 上管理 GRKit。iPhone 在 App Store 下載，Android 下載 APK。',
     tagline: '在 RICOH GR 上管理 GRKit',
-    ios: '報名 iOS 測試版',
-    iosNote: '我們會把 TestFlight 邀請寄到你的電子郵件。',
+    ios: '在 App Store 下載',
+    iosNote: '需要 iOS 17 或更新版本。',
     android: '下載 APK',
     androidNote: '需要 Android 10 或更新版本。手機詢問時允許安裝。',
     googlePlaySoon: '即將上架',
@@ -2532,10 +2532,10 @@ const ja: Strings = {
   appLink: 'アプリ',
   appPage: {
     title: 'GRKit アプリ（iPhone・Android）',
-    description: 'スマートフォンから RICOH GR の GRKit を管理。iPhone はベータ版に登録、Android は APK です。',
+    description: 'スマートフォンから RICOH GR の GRKit を管理。iPhone は App Store、Android は APK です。',
     tagline: 'RICOH GR の GRKit を管理',
-    ios: 'iOS ベータに登録',
-    iosNote: 'TestFlight の招待をメールでお送りします。',
+    ios: 'App Store でダウンロード',
+    iosNote: 'iOS 17 以降が必要です。',
     android: 'APK をダウンロード',
     androidNote: 'Android 10 以降が必要です。確認が表示されたらインストールを許可してください。',
     googlePlaySoon: '近日公開',
@@ -3223,10 +3223,10 @@ const ko: Strings = {
   appLink: '앱',
   appPage: {
     title: 'GRKit 앱 (iPhone, Android)',
-    description: '휴대폰으로 RICOH GR의 GRKit을 관리합니다. iPhone은 베타 신청, Android는 APK입니다.',
+    description: '휴대폰으로 RICOH GR의 GRKit을 관리합니다. iPhone은 App Store, Android는 APK입니다.',
     tagline: 'RICOH GR의 GRKit 관리',
-    ios: 'iOS 베타 신청',
-    iosNote: 'TestFlight 초대를 이메일로 보내 드립니다.',
+    ios: 'App Store에서 다운로드',
+    iosNote: 'iOS 17 이상이 필요합니다.',
     android: 'APK 다운로드',
     androidNote: 'Android 10 이상이 필요합니다. 휴대폰에서 요청하면 설치를 허용하세요.',
     googlePlaySoon: '출시 예정',
@@ -3967,10 +3967,10 @@ const es: Strings = {
   appPage: {
     /** The document title. */
     title: 'App de GRKit para iPhone y Android',
-    description: 'Gestiona GRKit en tu RICOH GR desde el móvil. Beta para iPhone con registro, APK para Android.',
+    description: 'Gestiona GRKit en tu RICOH GR desde el móvil. App Store para iPhone, APK para Android.',
     tagline: 'Gestiona GRKit en tu RICOH GR',
-    ios: 'Regístrate en la beta de iOS',
-    iosNote: 'Te enviamos una invitación de TestFlight por correo.',
+    ios: 'Descargar en el App Store',
+    iosNote: 'iOS 17 o posterior.',
     android: 'Descargar APK',
     androidNote: 'Android 10 o posterior. Permite la instalación cuando el móvil lo pida.',
     /** The Google Play button, which is not a link until the app is in the store. */
