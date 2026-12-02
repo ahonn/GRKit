@@ -3,6 +3,7 @@
 //! (`super`).
 
 use super::summary::CachedSummary;
+use crate::directory;
 use anyhow::{Context, Result};
 use grkit_core::{
     card::{
@@ -110,16 +111,14 @@ impl Card {
     /// and of its folders, one level down.
     pub(super) fn walk_package(
         &self,
-        mut visit: impl FnMut(String, &fs::DirEntry) -> Result<()>,
+        mut visit: impl FnMut(String, &directory::Entry) -> Result<()>,
     ) -> Result<()> {
         let folder = self.path(PACKAGE_FOLDER);
-        for entry in fs::read_dir(&folder).with_context(|| format!("Read {PACKAGE_FOLDER}"))? {
-            let entry = entry?;
+        for entry in directory::read(&folder).with_context(|| format!("Read {PACKAGE_FOLDER}"))? {
             let name = entry.file_name().to_string_lossy().into_owned();
-            if entry.file_type()?.is_dir() {
-                for inner in fs::read_dir(entry.path())? {
-                    let inner = inner?;
-                    if inner.file_type()?.is_file() {
+            if entry.is_dir() {
+                for inner in directory::read(&entry.path())? {
+                    if inner.is_file() {
                         let inner_name = inner.file_name().to_string_lossy().into_owned();
                         visit(format!("{PACKAGE_FOLDER}/{name}/{inner_name}"), &inner)?;
                     }
@@ -181,11 +180,10 @@ impl Card {
         if !path.exists() {
             return Ok(());
         }
-        for entry in fs::read_dir(&path)? {
-            let entry = entry?;
+        for entry in directory::read(&path)? {
             let name = entry.file_name().to_string_lossy().into_owned();
             let card_path = format!("{folder}/{name}");
-            if entry.file_type()?.is_dir() {
+            if entry.is_dir() {
                 self.clear(&card_path, keep)?;
             } else if !keep.is_some_and(|keep| keep.eq_ignore_ascii_case(&card_path)) {
                 fs::remove_file(entry.path()).with_context(|| format!("Delete {card_path}"))?;
@@ -206,9 +204,11 @@ impl Card {
     }
 
     /// Reads the package folder. Missing or an I/O error means the card is
-    /// not ready yet; the client can retry.
+    /// not ready yet; the client can retry. The listing reads to the end:
+    /// the camera keeps the position of one that stops early
+    /// (`crate::directory`).
     pub fn ensure_readable(&self) -> Result<()> {
-        fs::read_dir(self.path(PACKAGE_FOLDER))
+        directory::read(&self.path(PACKAGE_FOLDER))
             .map(|_| ())
             .context(CardNotReady)
     }
@@ -218,13 +218,11 @@ impl Card {
     /// folder lists. The service never looks up the journal by its name
     /// (`super`). An error means the package folder cannot be read.
     pub(super) fn journal_files(&self) -> Result<Vec<&'static str>> {
-        let names: Vec<String> = fs::read_dir(self.path(PACKAGE_FOLDER))
+        let names: Vec<String> = directory::read(&self.path(PACKAGE_FOLDER))
             .context(CardNotReady)?
-            .map(|entry| {
-                entry.map(|entry| entry.file_name().to_string_lossy().to_ascii_uppercase())
-            })
-            .collect::<std::io::Result<_>>()
-            .context(CardNotReady)?;
+            .iter()
+            .map(|entry| entry.file_name().to_string_lossy().to_ascii_uppercase())
+            .collect();
         Ok([JOURNAL_FILE, REQUEST_FILE, DRAFT_FILE, VERSION_FILE]
             .into_iter()
             .filter(|path| names.iter().any(|name| path.ends_with(&format!("/{name}"))))

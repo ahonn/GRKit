@@ -1,3 +1,6 @@
+// The tests read the host file system, not the camera card.
+#![allow(clippy::disallowed_methods)]
+
 use super::{
     card::JournalState,
     stage::{fail_unstaged, version_file},

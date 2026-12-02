@@ -290,7 +290,7 @@ fn installer_name(name: &str) -> bool {
 mod platform {
     use super::*;
     use std::{
-        fs::{self, File, OpenOptions},
+        fs::{File, OpenOptions},
         io::{Read, Write},
         os::{
             fd::{AsRawFd, FromRawFd},
@@ -435,12 +435,11 @@ mod platform {
         let lock = lock()?;
         let directory = root.join(grkit_core::card::PACKAGE_FOLDER);
         let mut candidates = Vec::new();
-        for (count, entry) in fs::read_dir(directory)?.enumerate() {
+        for (count, entry) in crate::directory::read(&directory)?.into_iter().enumerate() {
             ensure!(
                 count < MAX_ENTRIES,
                 "Package discovery entry limit exceeded"
             );
-            let entry = entry?;
             let name = entry
                 .file_name()
                 .into_string()
@@ -448,10 +447,7 @@ mod platform {
             if !installer_name(&name) {
                 continue;
             }
-            ensure!(
-                entry.file_type()?.is_file(),
-                "Control installer is not a regular file"
-            );
+            ensure!(entry.is_file(), "Control installer is not a regular file");
             ensure!(
                 candidates.len() < MAX_INSTALLERS,
                 "Control installer count limit exceeded"

@@ -57,7 +57,7 @@ pub struct Listing {
 #[derive(Debug)]
 pub struct Entry {
     pub name: String,
-    entry: fs::DirEntry,
+    entry: crate::directory::Entry,
 }
 
 /// The length and the time of the last change of a file. Nothing else writes
@@ -84,10 +84,7 @@ impl Entry {
     /// Read and decode the file. Err is the code of the diagnostic.
     pub fn read(&self) -> std::result::Result<LookFile, &'static str> {
         let read = || -> Result<Vec<u8>> {
-            ensure!(
-                self.entry.file_type()?.is_file(),
-                "Expected a regular GRF file"
-            );
+            ensure!(self.entry.is_file(), "Expected a regular GRF file");
             read_open(fs::File::open(self.entry.path())?)
         };
         let bytes = read().map_err(|_| "unreadable_grf")?;
@@ -163,32 +160,19 @@ pub fn list_stored(root: &Path) -> Result<Listing> {
     }
 }
 
-/// The GRF files of `directory`, by name. The `._` companions that macOS
-/// writes next to each file that it copies are no effect files
-/// (runtime/catalog.h): they count against a limit of their own, one for each
-/// file.
+/// The GRF files of `directory`, by name. The listing leaves out the `._`
+/// companions that macOS writes next to each file that it copies
+/// (`crate::directory`).
 fn list(directory: &Path, limit: usize) -> Result<Listing> {
     ensure!(
         fs::symlink_metadata(directory)?.file_type().is_dir(),
         "The Looks library is not a directory"
     );
-    let mut entries = Vec::new();
-    let mut companions = 0;
-    for entry in fs::read_dir(directory).context("Read the Looks library")? {
-        let entry = entry.context("Read a Looks directory entry")?;
-        let companion = entry.file_name().as_encoded_bytes().starts_with(b"._");
-        let count = if companion {
-            companions += 1;
-            companions
-        } else {
-            entries.push(entry);
-            entries.len()
-        };
-        ensure!(
-            count <= limit,
-            "The Looks library exceeds the inspection limit"
-        );
-    }
+    let mut entries = crate::directory::read(directory).context("Read the Looks library")?;
+    ensure!(
+        entries.len() <= limit,
+        "The Looks library exceeds the inspection limit"
+    );
     entries.sort_by_key(|entry| entry.file_name());
     let mut listing = Listing::default();
     for entry in entries {

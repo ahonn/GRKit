@@ -21,6 +21,7 @@ pub mod changes;
 pub(crate) mod codec;
 pub mod connection;
 pub mod control;
+pub(crate) mod directory;
 pub mod identity;
 pub mod looks;
 pub mod protocol;

@@ -1,0 +1,6 @@
+# The camera's exFAT driver fails a listing at a name longer than 12
+# characters, such as a macOS `._` file. Folders of the card are listed with
+# `crate::directory::read`, which skips that entry.
+disallowed-methods = [
+    { path = "std::fs::read_dir", reason = "list card folders with crate::directory::read" },
+]

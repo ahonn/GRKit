@@ -238,8 +238,8 @@ fn write_picture(root: &Path, body: &[u8]) -> Result<Reply> {
 fn remove_picture(root: &Path) -> Result<Reply> {
     let path = picture_path(root);
     let directory = path.parent().expect("the data folder");
-    let entries = fs::read_dir(directory).map_err(|_| card_unreadable())?;
-    for entry in entries.flatten() {
+    let entries = crate::directory::read(directory).map_err(|_| card_unreadable())?;
+    for entry in entries {
         let _ = fs::metadata(entry.path());
     }
     match fs::remove_file(&path) {
