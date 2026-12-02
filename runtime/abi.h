@@ -7,7 +7,7 @@
 /* The private header: the start of the registry array. ARM code addresses it
    through the literal GRKIT_HEADER_REFERENCE, which the installer relocates. */
 #define GRKIT_HEADER_REFERENCE 0x58012340
-#define GRKIT_HOST_HEADER_SIZE 8604
+#define GRKIT_HOST_HEADER_SIZE 8624
 /* The most module pages, layers, and plane filters that the header holds. */
 #define GRKIT_MODULE_PAGES_MAX 16
 #define GRKIT_MODULE_PAGE_WORDS 4
@@ -677,27 +677,37 @@
    which the record gets back when the development ends. */
 #define GRKIT_HOST_DEVELOP_KEPT 8576
 #define GRKIT_HOST_DEVELOP_KEPT_WORDS 2
+/* Fn Highlight below 0 for an effect (runtime/processing.h: .Lsoft_curves):
+   the packet of the last live-view build of a record and its softening level
+   (`soft_highlights::level`), then the packet and level of the last other
+   build of a record. */
+#define GRKIT_HOST_SOFT_BUILDS 8584
+#define GRKIT_HOST_SOFT_BUILDS_WORDS 4
+/* A count of the changes to the curves of a record or of a development after
+   INSTALL. A softened curve set (`SOFT_CURVES`) keeps it, so that a change
+   makes the set again. */
+#define GRKIT_HOST_CURVE_CHANGES 8600
 /* An update over Wi-Fi (grkit_core::runtime::update): UPDATE_WAITING while its
    journal waits for the confirmation on the camera, which the resident loader
    sets; UPDATE_CONFIRMED after the confirmation in GRKit Settings
    (runtime/menu_settings.h); UPDATE_READY after the resident loader made the
    journal run at the next power-on; else 0. */
-#define GRKIT_HOST_UPDATE 8584
+#define GRKIT_HOST_UPDATE 8604
 /* The version of that update, from `card::VERSION_FILE`: major << 16, minor <<
    8, and patch, or 0 when the package does not name it. */
-#define GRKIT_HOST_UPDATE_VERSION 8588
+#define GRKIT_HOST_UPDATE_VERSION 8608
 /* The text of the load cue (GRKIT_HOST_LOAD_CUE): 0 for GRKit Loaded,
    CUE_UPDATE_READY while an update over Wi-Fi waits, or CUE_UPDATE_RESTART
    after its confirmation in ADJ. The cue sets it back to 0 when it ends
    (runtime/viewfinder.h). */
-#define GRKIT_HOST_CUE_LABEL 8592
+#define GRKIT_HOST_CUE_LABEL 8612
 /* 1 while the Wi-Fi access point of the camera is on, else 0. The App task
    copies it at each timer dispatch (runtime/menu.c); the resident loader
    starts the Wi-Fi service while it is 1 and stops it at 0. */
-#define GRKIT_HOST_WLAN 8596
+#define GRKIT_HOST_WLAN 8616
 /* Address of the text area, an array of its own: the menu text, then the
    live-view labels (`TEXT_AREA_SIZE`). INSTALL writes it. */
-#define GRKIT_HOST_TEXT_AREA 8600
+#define GRKIT_HOST_TEXT_AREA 8620
 /* Consumer request ticket, 1..2147483647. Zero means no request. */
 #define GRKIT_PERSIST_REQUEST 0
 /* Producer publishes this ticket after all payload stores are visible. */
@@ -1251,7 +1261,7 @@
 #define GRKIT_PROFILE_FILTER 1
 #define GRKIT_PROFILE_CALL 2
 /* The tail array: the picture scratch, the profile table, and the curves. */
-#define GRKIT_TAIL_SIZE 148092
+#define GRKIT_TAIL_SIZE 151196
 /* The text area array: the menu text, then the live-view labels. */
 #define GRKIT_TEXT_AREA_SIZE 121344
 /* The own red and blue curves of the native looks with Toning: for each of
@@ -1263,6 +1273,14 @@
    (GRKIT_HOST_DEVELOP_TONED), 256 u16 samples each. */
 #define GRKIT_DEVELOP_CURVES 146556
 #define GRKIT_DEVELOP_CURVES_SIZE 1536
+/* The softened curves of Fn Highlight below 0 (GRKIT_HOST_SOFT_BUILDS): for
+   the live view, then for the other builds, GRKIT_SOFT_TAG bytes (the curves
+   that the entry softened, the level, and GRKIT_HOST_CURVE_CHANGES), then the
+   red, green, and blue curves, 256 u16 samples each. */
+#define GRKIT_SOFT_CURVES 148092
+#define GRKIT_SOFT_TAG 16
+#define GRKIT_SOFT_ENTRY_SIZE 1552
+#define GRKIT_SOFT_ENTRIES 2
 #define GRKIT_TEXT_SUMMARY 12288
 /* The parameter page title of a GRKit session, after the summaries: the page,
    its vtable, the descriptor of the effect name, and the descriptor of the

@@ -143,6 +143,8 @@ fn scale_labels_are_white_in_a_black_edge() {
 #[test]
 fn user_definition_preserves_edited_name_and_creative_curve() {
     let mut definition = read_json(root().join("portra-400-endura-v1/effect.json"));
+    // `highlights` extends the curves; a definition without it keeps them as written.
+    definition.as_object_mut().unwrap().remove("highlights");
     definition["name"] = json!("My Portrait");
     definition["curves"][0][100] = json!(0);
     let (compiled, _) =
@@ -1151,4 +1153,33 @@ fn the_body_hash_ignores_only_the_name_and_the_icon() {
     recolored.matrix[0] += 1;
     let recolored = recolored.encode(&[0; effects::ICON_SIZE]).unwrap();
     assert_ne!(effects::body_hash(&recolored).unwrap(), hash);
+}
+
+/// Fn Highlight -1 to -4 (`soft_highlights`) keeps the curves of each built-in effect rising
+/// where they rise.
+#[test]
+fn soft_highlights_keep_builtin_curves_rising() {
+    use grkit_core::soft_highlights::{soften, LEVELS};
+    let mut falls = Vec::new();
+    for entry in fs::read_dir(root()).unwrap() {
+        let path = entry.unwrap().path().join("effect.json");
+        if !path.is_file() {
+            continue;
+        }
+        let bytes = effects::compile_definition(&read_json(path)).unwrap();
+        let (effect, _) = effects::decode(&bytes).unwrap();
+        for level in 1..=LEVELS {
+            for (own, soft) in effect.curves.iter().zip(soften(&effect.curves, level)) {
+                let fall = (1..256)
+                    .filter(|&i| own[i] >= own[i - 1])
+                    .map(|i| i32::from(soft[i - 1]) - i32::from(soft[i]))
+                    .max()
+                    .unwrap_or(0);
+                if fall > 0 {
+                    falls.push((effect.id.clone(), level, fall));
+                }
+            }
+        }
+    }
+    assert!(falls.is_empty(), "{falls:?}");
 }

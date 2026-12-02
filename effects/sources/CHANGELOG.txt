@@ -6,6 +6,15 @@ sectors, three tone curves, and an optional 3 x 3 post-curve matrix. `grkit effe
 them to the LUT output on a gray ramp, a color chart, and natural colors, and keeps colors
 brightening with exposure as the LUT does.
 
+A print or scan of a color negative reaches its paper white about 1.5 to 2 EV above mid gray,
+while the camera records about 2 EV more. The color negative effects (Gold 200, Fujicolor C200,
+UltraMax 400, Ektar 100, Portra 400, Portra 800 pushed two stops, Pro 400H, Superia X-TRA 400,
+Vision3 250D, Vision3 500T, Eterna 500T, Aerocolor IV, Fuji 160C, Portra 160 VC, and Vista 200)
+therefore have `highlights` in their definitions: the compiler keeps the fitted curves up to
+point 203 (mid gray + 2 EV in the Standard base gamma) and lets the mean of the three curves rise
+on to code 15728 at the last point, each curve by the same amount. Above that point these effects
+differ from their LUTs.
+
 spektrafilm LUTs (Andrea Volpato, https://github.com/andreavolpato/spektrafilm, spektrafilm 0.3.4,
 git 3bb2c2d2801ff68b92019cf1dbcbb133d60832bc, CC BY-SA 4.0):
 - Built with spektrafilm-lut: input Panasonic V-Log / V-Gamut, output sRGB, 33^3, default settings.

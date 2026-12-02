@@ -116,12 +116,16 @@ module_gamma_curves:
     .word 0xeb000000 | (((.Lowned_record - . - 8) >> 2) & 0x00ffffff)
     bne curves_stock
     add r5, r0, #GRKIT_RECORD_CURVES
+    // Fn Highlight below 0 softens them. The key of the composition takes the
+    // curves, so the record curves and softened ones never share it.
+    ldr r0, [fp, #-0x54]
+    .word 0xeb000000 | (((.Lsoft_curves - . - 8) >> 2) & 0x00ffffff)
     str r5, [r1]
-    add r5, r5, #GRKIT_RECORD_CURVE_SIZE
-    str r5, [r2]
-    add r5, r5, #GRKIT_RECORD_CURVE_SIZE
-    str r5, [r3]
-    mov r1, r0
+    add r12, r5, #GRKIT_RECORD_CURVE_SIZE
+    str r12, [r2]
+    add r12, r12, #GRKIT_RECORD_CURVE_SIZE
+    str r12, [r3]
+    mov r1, r5
     ldr r0, [fp, #-0x50]
     ldr r2, [fp, #-0x54]
     .word 0xeb000000 | (((.Lgamma_cached - . - 8) >> 2) & 0x00ffffff)

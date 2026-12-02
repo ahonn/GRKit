@@ -727,6 +727,15 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// develop_keep), else 0, then the kept color of that record for shooting,
     /// which the record gets back when the development ends.
     HOST_DEVELOP_KEPT: 8;
+    /// Fn Highlight below 0 for an effect (runtime/processing.h: .Lsoft_curves):
+    /// the packet of the last live-view build of a record and its softening
+    /// level (`soft_highlights::level`), then the packet and level of the last
+    /// other build of a record.
+    HOST_SOFT_BUILDS: 16;
+    /// A count of the changes to the curves of a record or of a development
+    /// after INSTALL. A softened curve set (`SOFT_CURVES`) keeps it, so that a
+    /// change makes the set again.
+    HOST_CURVE_CHANGES: 4;
     /// An update over Wi-Fi (grkit_core::runtime::update): UPDATE_WAITING
     /// while its journal waits for the confirmation on the camera, which the
     /// resident loader sets; UPDATE_CONFIRMED after the confirmation in GRKit
@@ -1068,9 +1077,19 @@ pub const TONE_SLOT_SIZE: usize = 2 * 512;
 /// each, as the record holds them.
 pub const DEVELOP_CURVES: usize = TONE_CURVES + TONE_SLOTS * TONE_SLOT_SIZE;
 pub const DEVELOP_CURVES_SIZE: usize = 3 * 512;
+/// The softened curves of Fn Highlight below 0 (`soft_highlights`), one entry
+/// for the live view and one for the other builds (`HOST_SOFT_BUILDS`). An
+/// entry holds the curves that it softened, the level, and
+/// `HOST_CURVE_CHANGES` (`SOFT_TAG` bytes), then the red, green, and blue
+/// curves, 256 u16 samples each.
+pub const SOFT_CURVES: usize = DEVELOP_CURVES + DEVELOP_CURVES_SIZE;
+pub const SOFT_TAG: usize = 16;
+pub const SOFT_ENTRY_SIZE: usize = SOFT_TAG + 3 * 512;
+pub const SOFT_ENTRIES: usize = 2;
 /// The tail, a script array of its own (`HOST_TAIL`): the picture scratch,
-/// the profile table, the Toning curves, then the curves of a development.
-pub const TAIL_SIZE: usize = DEVELOP_CURVES + DEVELOP_CURVES_SIZE;
+/// the profile table, the Toning curves, the curves of a development, then
+/// the softened curves.
+pub const TAIL_SIZE: usize = SOFT_CURVES + SOFT_ENTRIES * SOFT_ENTRY_SIZE;
 // The summaries of every record in every menu language end before the
 // value of a group page.
 const _: () = assert!(
@@ -2124,6 +2143,18 @@ pub fn header() -> String {
         "#define GRKIT_DEVELOP_CURVES_SIZE {DEVELOP_CURVES_SIZE}"
     )
     .unwrap();
+    define(
+        &mut out,
+        "The softened curves of Fn Highlight below 0 (GRKIT_HOST_SOFT_BUILDS): \
+         for the live view, then for the other builds, GRKIT_SOFT_TAG bytes (the \
+         curves that the entry softened, the level, and GRKIT_HOST_CURVE_CHANGES), \
+         then the red, green, and blue curves, 256 u16 samples each.",
+        "SOFT_CURVES",
+        SOFT_CURVES,
+    );
+    writeln!(out, "#define GRKIT_SOFT_TAG {SOFT_TAG}").unwrap();
+    writeln!(out, "#define GRKIT_SOFT_ENTRY_SIZE {SOFT_ENTRY_SIZE}").unwrap();
+    writeln!(out, "#define GRKIT_SOFT_ENTRIES {SOFT_ENTRIES}").unwrap();
     writeln!(
         out,
         "#define GRKIT_TEXT_SUMMARY {}",

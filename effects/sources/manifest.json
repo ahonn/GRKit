@@ -52,7 +52,7 @@
       "upstream": "https://github.com/t3mujin/t3mujinpack/blob/0b421f3e25209ed78253d1724a29cc6255c5e7fe/LICENSE.txt"
     },
     "CHANGELOG.txt": {
-      "sha256": "613254287e03ec7792d4f0ebce384f4a1072dbfcf9827cebd067c6c0f6a39e2b",
+      "sha256": "8741f4335c2ee044308db7d8d65cf2e2446fac02e46e2d27a7017ae289ff8875",
       "license": "upstream-changes"
     },
     "bake_spektrafilm.py": {

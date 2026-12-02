@@ -134,8 +134,11 @@ module_gamma_curves:
     add r5, r5, lr
 curves_own:
 #endif
+    // Fn Highlight below 0 softens them.
+    mov r0, r4
+    .word 0xeb000000 | (((.Lsoft_curves - . - 8) >> 2) & 0x00ffffff)
     // The key of the composition takes the curves, so the curves of a
-    // development and those of the record never share it.
+    // development, those of the record, and softened ones never share it.
     str r5, [r1]
     add r12, r5, #GRKIT_RECORD_CURVE_SIZE
     str r12, [r2]

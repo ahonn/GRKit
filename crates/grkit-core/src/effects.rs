@@ -726,8 +726,12 @@ pub fn compile_definition(definition: &Value) -> Result<Vec<u8>> {
     } else {
         "curves"
     });
+    // `highlights` (crate::shoulder) changes the curves of a definition before the encoding,
+    // so a compiled effect has no such field.
+    let mut optional = EXTENSION_KEYS.to_vec();
+    optional.push("highlights");
     ensure!(
-        has_keys_with(definition, &required, &EXTENSION_KEYS) && definition["schema"] == SCHEMA,
+        has_keys_with(definition, &required, &optional) && definition["schema"] == SCHEMA,
         "Expected a grkit-effect-v1 definition"
     );
     ensure!(
@@ -754,5 +758,9 @@ pub fn compile_definition(definition: &Value) -> Result<Vec<u8>> {
         .get("selective_color")
         .map(Selective::from_definition)
         .transpose()?;
-    Effect::read(definition, &curves, selective)?.encode(&pixels)
+    let mut effect = Effect::read(definition, &curves, selective)?;
+    if let Some(highlights) = definition.get("highlights") {
+        effect.curves = crate::shoulder::Shoulder::from_json(highlights)?.extend(&effect.curves);
+    }
+    effect.encode(&pixels)
 }

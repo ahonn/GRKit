@@ -609,6 +609,7 @@ static void apply_state(u32 base, u32 table)
         at(record + GRKIT_RECORD_TONING)[0] = (u8)value;
         toning_curves(record + GRKIT_RECORD_CURVES,
             word(base + GRKIT_HOST_TAIL) + GRKIT_TONE_CURVES + (slot - 1) * GRKIT_TONE_SLOT_SIZE, toning_value(value));
+        store(base + GRKIT_HOST_CURVE_CHANGES, word(base + GRKIT_HOST_CURVE_CHANGES) + 1);
     }
     /* The kept color of each monochrome effect, which the same key keeps, in
        the look of Keep Color Base, which the settings table now holds. */
@@ -756,6 +757,9 @@ static void write_header(const struct arrays *a)
        last start, whose keys a new shot could match. */
     zero(at(tail + GRKIT_SHOT_RING), GRKIT_SHOT_ENTRY + GRKIT_SHOT_ENTRIES * GRKIT_SHOT_STRIDE);
     zero(at(tail + GRKIT_CANVAS_TABLE), GRKIT_CANVAS_ENTRIES * GRKIT_CANVAS_ENTRY_SIZE);
+    /* No softened curves yet (runtime/processing.h: .Lsoft_curves): noise could
+       match the tag of an entry. */
+    for (u32 i = 0; i < GRKIT_SOFT_ENTRIES; ++i) zero(at(tail + GRKIT_SOFT_CURVES + i * GRKIT_SOFT_ENTRY_SIZE), GRKIT_SOFT_TAG);
     for (u32 i = 0; i < icon_chunks; ++i) {
         zero(at(a->icon_bases[i]), chunk_count(i) * ICON_STRIDE);
         store(base + GRKIT_HOST_ICON_CHUNKS + i * 4, a->icon_bases[i]);

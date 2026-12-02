@@ -362,7 +362,7 @@ rest = offset % 4352
 if rest <> 0 goto legacy_values
 index = offset / 4352
 if index >= pcount goto legacy_values
-value0 = registry[2151 + index * 1088 + 446] and 65535
+value0 = registry[2156 + index * 1088 + 446] and 65535
 :legacy_values
 value1 = registry[53]
 value2 = registry[12]
@@ -376,10 +376,10 @@ value9 = registry[290]
 value10 = registry[291]
 return
 :legacy_parameters
-pcode = registry[2151 + pindex * 1088 + 446] and 32767
-pw0 = registry[2151 + pindex * 1088 + 459]
-pw1 = registry[2151 + pindex * 1088 + 460]
-pw2 = registry[2151 + pindex * 1088 + 461]
+pcode = registry[2156 + pindex * 1088 + 446] and 32767
+pw0 = registry[2156 + pindex * 1088 + 459]
+pw1 = registry[2156 + pindex * 1088 + 460]
+pw2 = registry[2156 + pindex * 1088 + 461]
 pvalue = 0
 pdigit = (pw2 >> 0) and 255
 if pdigit > 8 pdigit = 0
@@ -408,10 +408,10 @@ pvalue = pvalue * 9 + pdigit
 pdigit = (pw0 >> 0) and 255
 if pdigit > 8 pdigit = 0
 pvalue = pvalue * 9 + pdigit
-ptone = (registry[2151 + pindex * 1088 + 463] >> 16) and 255
+ptone = (registry[2156 + pindex * 1088 + 463] >> 16) and 255
 return
 :serve
-wlan = registry[2149]
+wlan = registry[2154]
 running = modulecode[cword + 25]
 if running <> 0 running = 1
 if running = wlan goto serve_settled
@@ -429,10 +429,10 @@ return
 servepolls = 0
 return
 :update_poll
-updstate = registry[2146]
+updstate = registry[2151]
 if updstate = 2 goto update_confirmed
 if updlooked = 0 goto update_count
-updwlan = registry[2149] + updstate
+updwlan = registry[2154] + updstate
 if updwlan = 0 return
 :update_count
 updatepolls = updatepolls + 1
@@ -446,13 +446,13 @@ if updstate <> 3 return
 filesearch 'C:\SCRIPT\GRKIT\COMMIT.TTL'
 if result <> 0 return
 :update_none
-registry[2146] = 0
+registry[2151] = 0
 return
 :update_waits
 if updstate = 1 return
 call update_version
-registry[2146] = 1
-registry[2148] = 1
+registry[2151] = 1
+registry[2153] = 1
 registry[49] = 1
 return
 :update_confirmed
@@ -462,7 +462,7 @@ filerename 'C:\SCRIPT\GRKIT\COMMIT.REQ' 'C:\SCRIPT\GRKIT\COMMIT.TTL'
 :update_renamed
 filesearch 'C:\SCRIPT\GRKIT\COMMIT.TTL'
 if result = 0 goto update_none
-registry[2146] = 3
+registry[2151] = 3
 return
 :update_version
 updversion = 0
@@ -484,7 +484,7 @@ next
 :update_version_close
 fileclose updfh
 :update_version_end
-registry[2147] = updversion
+registry[2152] = updversion
 return
 :profile_watch
 ppolls = 0

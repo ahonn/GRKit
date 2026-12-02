@@ -831,6 +831,7 @@ static void toning_apply(volatile u32 *h,u32 record,u32 stored) {
     u32 slot=h[GRKIT_HOST_TAIL/4]+GRKIT_TONE_CURVES+(BYTE(record,GRKIT_RECORD_TONE_SLOT)-1U)*GRKIT_TONE_SLOT_SIZE;
     BYTE(record,GRKIT_RECORD_TONING)=(u8)stored;
     toning_curves(record+GRKIT_RECORD_CURVES,slot,toning_value(stored));
+    ++h[GRKIT_HOST_CURVE_CHANGES/4];
     h[GRKIT_HOST_GAMMA_KEY/4]=0;
 }
 /* Keep Color (runtime/keep_color.h) is the adjustment after Toning. A
@@ -2227,6 +2228,7 @@ static void develop_toning_curves(volatile u32 *h) {
             slot=h[GRKIT_HOST_TAIL/4]+GRKIT_TONE_CURVES+(BYTE(record,GRKIT_RECORD_TONE_SLOT)-1U)*GRKIT_TONE_SLOT_SIZE;
             for(i=0;i<GRKIT_DEVELOP_CURVES_SIZE;i+=4) WORD(curves,i)=WORD(record+GRKIT_RECORD_CURVES,i);
             toning_curves(curves,slot,level);
+            ++h[GRKIT_HOST_CURVE_CHANGES/4];
             h[GRKIT_HOST_DEVELOP_TONED/4]=record;
         }
     }

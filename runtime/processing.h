@@ -94,6 +94,119 @@ gamma_hash:
     cmpeq r2, r4
     pop {r0-r11, pc}
 
+// Fn Highlight below 0 for a record (grkit_core::soft_highlights): r0 = the
+// packet of the gamma stage, r5 = the curves of the record or of a
+// development. When the last build of this packet keeps a level above 0
+// (GRKIT_HOST_SOFT_BUILDS), r5 becomes the curves of its entry in the tail
+// (GRKIT_SOFT_CURVES): above mid gray, the mean of the curves blends toward
+// the base code itself, and each curve moves by the same amount, so the tint
+// of the effect stays. The entry is made again when its curves, level, or
+// GRKIT_HOST_CURVE_CHANGES differ; then the gamma key is cleared, so the
+// stage composes the new curves. The steps are those of soft_highlights.
+// Preserves the other registers.
+.if GRKIT_SOFT_TAG != 16 || GRKIT_RECORD_CURVE_SIZE != 512
+.error "An entry is a 16-byte tag, then three curves as the record holds them"
+.endif
+.Lsoft_curves:
+    push {r0-r4, r6-r12, lr}
+    ldr r1, =GRKIT_HEADER_REFERENCE
+    ldr r2, =GRKIT_HOST_SOFT_BUILDS
+    add r2, r1, r2
+    mov r7, #0
+    ldr r3, [r2]
+    cmp r3, r0
+    beq 1f
+    ldr r3, [r2, #8]!
+    cmp r3, r0
+    bne soft_done
+    mov r7, #1
+1:
+    ldr r6, [r2, #4]
+    cmp r6, #0
+    beq soft_done
+    cmp r6, #4
+    movhi r6, #4
+    ldr r3, [r1, #GRKIT_HOST_TAIL]
+    ldr r8, =GRKIT_SOFT_CURVES
+    add r3, r3, r8
+    ldr r8, =GRKIT_SOFT_ENTRY_SIZE
+    mla r3, r7, r8, r3
+    ldr r9, =GRKIT_HOST_CURVE_CHANGES
+    ldr r9, [r1, r9]
+    ldm r3, {r8, r10, r11}
+    cmp r8, r5
+    cmpeq r10, r6
+    cmpeq r11, r9
+    beq soft_use
+    // No reader takes a half-made entry: its curves tag stays 0 until the end.
+    mov r8, #0
+    str r8, [r3]
+    str r6, [r3, #4]
+    str r9, [r3, #8]
+    mov r4, r5
+    add r10, r3, #GRKIT_SOFT_TAG
+    ldr r1, =30616
+    ldr r9, =16383
+    mov r11, #0
+soft_point:
+    // Above point 118 (mid gray), the weight x = (i - 118) * 30616 >> 10
+    // (4096 at point 255), w = smoothstep(x) x level in r12; else 0.
+    subs r0, r11, #118
+    movle r12, #0
+    ble 1f
+    mul r0, r0, r1
+    asr r0, r0, #10
+    cmp r0, #4096
+    movgt r0, #4096
+    mul r12, r0, r0
+    asr r12, r12, #12
+    rsb r0, r0, #6144
+    lsl r0, r0, #1
+    mul r12, r12, r0
+    asr r12, r12, #12
+    mul r12, r12, r6
+1:
+    // The shift of the three curves at point i: a third of 192 i minus the
+    // sum of their codes ((d * 21846) >> 16), times w, + 0x2000 >> 14.
+    add r7, r4, r11, lsl #1
+    mov r8, #512
+    ldrh r0, [r7], r8
+    ldrh r2, [r7], r8
+    add r0, r0, r2
+    ldrh r2, [r7]
+    add r0, r0, r2
+    add r2, r11, r11, lsl #1
+    rsb r0, r0, r2, lsl #6
+    ldr r2, =21846
+    mul r0, r0, r2
+    asr r0, r0, #16
+    mul r0, r0, r12
+    add r0, r0, #0x2000
+    asr r0, r0, #14
+    // Each curve moves by the shift, within 0..16383.
+    add r7, r4, r11, lsl #1
+    add lr, r10, r11, lsl #1
+    .rept 3
+    ldrh r2, [r7], r8
+    adds r2, r2, r0
+    movmi r2, #0
+    cmp r2, r9
+    movgt r2, r9
+    strh r2, [lr], r8
+    .endr
+    add r11, r11, #1
+    cmp r11, #256
+    bne soft_point
+    dmb ish
+    str r5, [r3]
+    ldr r1, =GRKIT_HEADER_REFERENCE
+    mov r0, #0
+    str r0, [r1, #GRKIT_HOST_GAMMA_KEY]
+soft_use:
+    add r5, r3, #GRKIT_SOFT_TAG
+soft_done:
+    pop {r0-r4, r6-r12, pc}
+
 // Forget the key: a native custom curve replaces the composition.
 .Lgamma_forget:
     push {r0, r1}
@@ -320,6 +433,22 @@ develop_done:
     movne r2, #4
     strhne r2, [r1, #-0x20]
 #endif
+    // Fn Highlight below 0 also softens the curves of the record
+    // (.Lsoft_curves). Keep the packet of this build and its level, 4 minus
+    // the native value of the highlight halfword (+0x1e8), at least 0: the
+    // live view (context kind 1) in the first pair, the other builds in the
+    // second.
+    ldrh r2, [r1, #-0x18]
+    rsbs r2, r2, #4
+    movlt r2, #0
+    ldr r12, =GRKIT_HEADER_REFERENCE
+    ldr r3, =GRKIT_HOST_SOFT_BUILDS
+    add r12, r12, r3
+    ldrb r3, [PROCESSING_CONTEXT, #0x2ac]
+    cmp r3, #1
+    addne r12, r12, #8
+    str r4, [r12]
+    str r2, [r12, #4]
     // The grain stage of recorded pictures reads Shading, Clarity, grain, and
     // HDR Tone from the shot settings r7, which the native build writes for
     // the Image Control type. Write them as its Standard branch does: the
