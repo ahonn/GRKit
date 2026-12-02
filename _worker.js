@@ -40,6 +40,10 @@ var DOCS_SITE_PAGES = ["docs", ...[
 		group: "features"
 	},
 	{
+		slug: "partial-color",
+		group: "features"
+	},
+	{
 		slug: "composition",
 		group: "features"
 	},
@@ -72,7 +76,8 @@ var LANGUAGE_PATHS = {
 	"zh-Hans": "/zh-hans/",
 	"zh-Hant": "/zh-hant/",
 	ja: "/ja/",
-	ko: "/ko/"
+	ko: "/ko/",
+	es: "/es/"
 };
 /** The cookie that keeps the language that the visitor chose. The edge worker reads it. */
 var LANGUAGE_COOKIE = "grkit_language";
@@ -101,6 +106,7 @@ function matchLanguage(tags, country) {
 		}
 		if (lower === "ja" || lower.startsWith("ja-")) return "ja";
 		if (lower === "ko" || lower.startsWith("ko-")) return "ko";
+		if (lower === "es" || lower.startsWith("es-")) return "es";
 		if (lower === "en" || lower.startsWith("en-")) return "en";
 	}
 	return "en";

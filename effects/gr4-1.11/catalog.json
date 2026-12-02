@@ -275,7 +275,7 @@
       "name": "Aerocolor IV",
       "origin": "cube-fit",
       "preview": "preview/aerocolor-iv-v1.lut",
-      "sha256": "5033f4388075857a81ffa2dd41ff0fc57fce3e8595502a3a58f402b3a15a9c35"
+      "sha256": "03975eec965b1d43b3ef076eb081c9025580b00f1cee51573bad212ddaa5d32d"
     },
     {
       "cover": {
@@ -313,7 +313,7 @@
       "name": "Fujicolor C200",
       "origin": "cube-fit",
       "preview": "preview/c200-premier-v1.lut",
-      "sha256": "58fa8c6a05d4ccc932b11cba54c329b2f756b33ce8783d58f9805c763bffbbed"
+      "sha256": "f232024b36d2a2fe77c226ada0fa5edf9ade10f2c3f578ddaa78e96fd1e5e30d"
     },
     {
       "cover": {
@@ -388,7 +388,7 @@
       "name": "Ektar 100",
       "origin": "cube-fit",
       "preview": "preview/ektar-100-edge-v1.lut",
-      "sha256": "24d8f7949314270485a0cc8954de5d32d4397f4e32c22552bf55cc0eba8a9baa"
+      "sha256": "817a570fe4eb7f31e1424df8acf59ddf5b27c9242cef65f117b4897c87cbbea2"
     },
     {
       "cover": {
@@ -406,7 +406,7 @@
       "name": "Eterna 500T",
       "origin": "cube-fit",
       "preview": "preview/eterna-500t-3523xd-v1.lut",
-      "sha256": "2dfb4068a828e5b205ff8784ead8aaf37164328e10ad310bff7e8ca37ae83bdc"
+      "sha256": "e994bb7f0af0f549c6678c7a1a2c1dc5455cbe1517fd422cfe420e85c098c771"
     },
     {
       "cover": {
@@ -425,7 +425,7 @@
       "name": "Fuji 160C",
       "origin": "cube-fit",
       "preview": "preview/fuji-160c-v1.lut",
-      "sha256": "c0d527e0631d4e582e56c0750b1fd6f2b72a0ebc9946bca7eb251a3822818198"
+      "sha256": "dccccc7c5fcbeba8706d64e2c5cceecd730c9c3e77fabbbaa21d0fc66e9dd142"
     },
     {
       "cover": {
@@ -444,7 +444,7 @@
       "name": "Gold 200",
       "origin": "cube-fit",
       "preview": "preview/gold-200-premier-v1.lut",
-      "sha256": "da10a3bc1e870c85af3f292efb547761b46aceb102a50be415bbfaea53c42e73"
+      "sha256": "2198639aa328e43b76d4eb3f1c4e489845a0f7fda32b8900888357beca3b1e13"
     },
     {
       "cover": {
@@ -537,7 +537,7 @@
       "name": "Portra 160 VC",
       "origin": "cube-fit",
       "preview": "preview/portra-160-vc-v1.lut",
-      "sha256": "3b5b4cee27e29a7abf7de89febaca76cba87c2ec514a10eb7fd42c3778c43a45"
+      "sha256": "5459d55d2d9635e2e7183080bbe105f475c09c9be49f13fff5a68956cecfa19a"
     },
     {
       "cover": {
@@ -556,7 +556,7 @@
       "name": "Portra 400",
       "origin": "cube-fit",
       "preview": "preview/portra-400-endura-v1.lut",
-      "sha256": "74b4b7c50569cd7af94ac8df3e688e0d93a721e0110dc501eeec4a2b180fa2b6"
+      "sha256": "a0dce0123e90ce5eef8692e16ea3c40798dd8ac0e678f4a93a7942854ccec03a"
     },
     {
       "cover": {
@@ -575,7 +575,7 @@
       "name": "Portra 800 +2",
       "origin": "cube-fit",
       "preview": "preview/portra-800-push2-v1.lut",
-      "sha256": "4eb0d849c930c230ab8035ebec0be135c9b8901d8900fa45aecd81a2a61b27de"
+      "sha256": "885ac512ab9e30eae941a41feaaf37a8a7b4c77b87f3bf14a1a901a0c87bb030"
     },
     {
       "cover": {
@@ -613,7 +613,7 @@
       "name": "Pro 400H",
       "origin": "cube-fit",
       "preview": "preview/pro-400h-crystal-v1.lut",
-      "sha256": "4a60ed95811147ff31cb9918ef4feefd714675e3795fec58cccd740f0e6f2013"
+      "sha256": "522191cf128e24db4137b50748d9f426c8a64fa3e6f26fbcfa303e7f89935fe3"
     },
     {
       "cover": {
@@ -708,7 +708,7 @@
       "name": "UltraMax 400",
       "origin": "cube-fit",
       "preview": "preview/ultramax-400-ultra-v1.lut",
-      "sha256": "65c54e1e3b1141c83414cfdc8c70abd8e17e293f7eb56079a1e2954c87822d4b"
+      "sha256": "707ef57fd832a773a2e859d022f3bd32359e22cbaf9418aea55320eb3c02b91e"
     },
     {
       "cover": {
@@ -745,7 +745,7 @@
       "name": "Vision3 250D",
       "origin": "cube-fit",
       "preview": "preview/vision3-250d-2383-v1.lut",
-      "sha256": "e78b632f3583b671433ef22e847690f6e88f4ec03c0df5ea6230f6ee55c0f23f"
+      "sha256": "5d179ee3739e6f2f06ca8c49a941a7e2594302942c95674bb49ae858dce3d88a"
     },
     {
       "cover": {
@@ -763,7 +763,7 @@
       "name": "Vision3 500T",
       "origin": "cube-fit",
       "preview": "preview/vision3-500t-supra-v1.lut",
-      "sha256": "4cac963653cc4105dbf628ea4354274b67211c5450813511151687bf701b755e"
+      "sha256": "0db94f7f5ca58e5dbd850012a8c10468291fadbb691384337768882ab4030496"
     },
     {
       "cover": {
@@ -782,7 +782,7 @@
       "name": "Vista 200",
       "origin": "cube-fit",
       "preview": "preview/vista-200-v1.lut",
-      "sha256": "5fe6dac1c6dd946caa18c0a38edb20d6f306e25c273138cac46732191718eed7"
+      "sha256": "0746c5ad9c4af84d2eb4d12701573b29cdb8fe7f96554f304480a63cad6552d8"
     },
     {
       "cover": {
@@ -819,7 +819,7 @@
       "name": "Superia 400",
       "origin": "cube-fit",
       "preview": "preview/xtra-400-crystal-v1.lut",
-      "sha256": "d8ca4b2b9184d36786c3a181871aa419b24a6ca95d5078766ce2a128d402662d"
+      "sha256": "63bf873b051c6740a27a5e82b87185092c9cd242553157114965e3e92ce56ca3"
     }
   ],
   "preview": {
