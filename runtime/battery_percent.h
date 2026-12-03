@@ -1,8 +1,8 @@
 #ifndef GRKIT_BATTERY_PERCENT_H
 #define GRKIT_BATTERY_PERCENT_H
 /* Battery Percentage, a row of Display Settings: the battery icon shows the
-   charge as a number in steps of 2 %. The native bars stay full for most of
-   the charge.
+   charge as a number in steps of 2 %, over a fill of the same share of its
+   inside. The native bars stay full for most of the charge.
 
    The sub-CPU report holds the source, the voltage, the native level, and the
    charge in its first word. The core reads that word and calls nothing. A low
@@ -23,8 +23,10 @@
 _Static_assert(BATTERY_ICON_WIDTH*BATTERY_ICON_HEIGHT*4U+BATTERY_ICON_PIXELS<=2U*GRKIT_ICON_STRIDE,
                "A battery icon fits two icon slots");
 _Static_assert(GRKIT_ICON_SLOTS_BATTERY==4U,"Two pictures of two slots");
-/* The number is in the bold digits of the label table, white with a black
-   outline, centered on the body of the battery. */
+/* The number is in the bold digits of the label table, centered on the body
+   of the battery. A digit of the table is white with a black outline. The
+   icon uses its white as the cover of a black digit, so the digit shows black,
+   without an outline, over the inside. */
 #define BATTERY_DIGIT_TOP 11U
 #define BATTERY_DIGIT_OUTLINES 2U
 #define BATTERY_DIGIT_MARGIN 4U
@@ -42,10 +44,15 @@ _Static_assert(BATTERY_DIGIT_TOP+GRKIT_BATTERY_DIGIT_HEIGHT<=BATTERY_ICON_HEIGHT
 /* The least value that shows: the lowest step. A lower charge keeps the
    native icon. */
 #define BATTERY_PERCENT_MIN BATTERY_PERCENT_STEP
-/* A shown value up to this one has a yellow inside, #D6B020. */
+/* The inside of the battery: gray, with the share of the charge in white from
+   the end away from the cap. A shown value up to BATTERY_PERCENT_LOW fills it
+   all in yellow (#D6B020), as a warning. */
 #define BATTERY_PERCENT_LOW 20U
-#define BATTERY_FILL (0xff000000U|GRKIT_TILE_FILL*0x010101U)
+#define BATTERY_FILL 0xff6a6a6aU
+#define BATTERY_CHARGE 0xfffefefeU
 #define BATTERY_FILL_LOW 0xff20b0d6U
+#define BATTERY_INSIDE_LEFT 11U
+#define BATTERY_INSIDE_COLUMNS 43U
 /* The load of the camera moves the reported charge by several points within
    seconds, so the icon follows its average. The shown value falls one step at
    a time, and rises only when the average is this far above it. */
@@ -123,8 +130,12 @@ static u32 battery_next(u32 state,u32 points,u32 now) {
     else if(points>=shown+BATTERY_PERCENT_RISE && since>=BATTERY_RISE_WAIT) value=target;
     return value==shown ? state : front|value|now<<BATTERY_CHANGE_SHIFT;
 }
-/* The outline of the battery, as the camera draws it, around `fill`. */
-static u32 battery_frame(u32 x,u32 y,u32 fill) {
+/* The columns of the inside that `value`, 0 to 100, fills: value x 43 / 100,
+   rounded, without the division. */
+static u32 battery_columns(u32 value) { return (value*BATTERY_INSIDE_COLUMNS*656U+32768U)>>16; }
+/* The outline of the battery, as the camera draws it, around an inside
+   with `fill` in its last `columns` columns: the cap is on the left. */
+static u32 battery_frame(u32 x,u32 y,u32 fill,u32 columns) {
     const u32 clear=0x00ffffffU, edge=0xfe000000U, ink=0xfffefefeU;
     if(x>=4U && x<=10U && y>=13U && y<=26U) {
         u32 row=y<20U ? y-13U : 26U-y;
@@ -138,7 +149,14 @@ static u32 battery_frame(u32 x,u32 y,u32 fill) {
     if((x==8U || x==56U) && (y==8U || y==31U)) return clear;
     if(x==8U || x==56U || y==8U || y==31U) return edge;
     if((x==9U || x==55U) && (y==9U || y==30U)) return edge;
-    return x<=10U || x>=54U || y<=10U || y>=29U ? ink : fill;
+    if(x<BATTERY_INSIDE_LEFT || x>=BATTERY_INSIDE_LEFT+BATTERY_INSIDE_COLUMNS || y<=10U || y>=29U) return ink;
+    return x>=BATTERY_INSIDE_LEFT+BATTERY_INSIDE_COLUMNS-columns ? fill : BATTERY_FILL;
+}
+/* The pixel `under` with a black digit over it, where `cover`, 0 to 255, is
+   the white of the digit in the table: each color takes (256 - cover) / 256. */
+static u32 battery_ink(u32 under,u32 cover) {
+    u32 keep=256U-cover;
+    return 0xff000000U|((under&0xffU)*keep>>8)|((under>>8&0xffU)*keep>>8)<<8|((under>>16&0xffU)*keep>>8)<<16;
 }
 /* Paint digit `d` over the picture. Returns its advance: the outlines of two digits share a column. */
 static u32 battery_digit(const volatile u8 *table,volatile u32 *to,u32 left,u32 d) {
@@ -149,8 +167,10 @@ static u32 battery_digit(const volatile u8 *table,volatile u32 *to,u32 left,u32 
         spans=*at++;
         while(spans--) {
             first=card_field(at,0,2); length=card_field(at,2,2); at+=4;
-            for(i=0;i<length;++i)
-                to[(BATTERY_DIGIT_TOP+y)*BATTERY_ICON_WIDTH+left+first+i]=0xff000000U|at[i]*0x010101U;
+            for(i=0;i<length;++i) {
+                volatile u32 *pixel=to+(BATTERY_DIGIT_TOP+y)*BATTERY_ICON_WIDTH+left+first+i;
+                *pixel=battery_ink(*pixel,at[i]);
+            }
             at+=length;
         }
     }
@@ -164,13 +184,15 @@ static u32 battery_digits(u32 value,u32 digits[3]) {
     digits[n++]=value-tens*10U;
     return n;
 }
-/* Write the picture of `value`, BATTERY_PERCENT_MIN to 100: the number over the battery. */
+/* Write the picture of `value`, BATTERY_PERCENT_MIN to 100: the number over the
+   battery and its fill. */
 static void battery_write(volatile u32 *h,volatile u32 *to,u32 value) {
     const volatile u8 *table=(const volatile u8 *)GRKIT_LABELS(h);
     u32 digits[3], n=battery_digits(value,digits), width=BATTERY_DIGIT_OUTLINES, x, y, i;
-    u32 fill=value<=BATTERY_PERCENT_LOW ? BATTERY_FILL_LOW : BATTERY_FILL;
+    u32 low=value<=BATTERY_PERCENT_LOW, fill=low ? BATTERY_FILL_LOW : BATTERY_CHARGE;
+    u32 columns=low ? BATTERY_INSIDE_COLUMNS : battery_columns(value);
     for(y=0;y<BATTERY_ICON_HEIGHT;++y)
-        for(x=0;x<BATTERY_ICON_WIDTH;++x) to[y*BATTERY_ICON_WIDTH+x]=battery_frame(x,y,fill);
+        for(x=0;x<BATTERY_ICON_WIDTH;++x) to[y*BATTERY_ICON_WIDTH+x]=battery_frame(x,y,fill,columns);
     for(i=0;i<n;++i) width+=card_field(table,(GRKIT_BATTERY_DIGIT_FIRST+digits[i])*8U,2)-BATTERY_DIGIT_OUTLINES;
     if(width>BATTERY_ICON_WIDTH-BATTERY_DIGIT_MARGIN) return;
     x=BATTERY_BODY_CENTER-width/2U;

@@ -6397,8 +6397,15 @@ static void battery_percent_reads_the_power_report(void)
     /* A shown value falls below 10, and the lowest step shows at once. */
     assert((battery_next(10 | 100U << BATTERY_CHANGE_SHIFT, 2, 100 + BATTERY_FALL_WAIT) & BATTERY_SHOWN_MASK) == 8);
     assert(battery_next(BATTERY_FRONT, BATTERY_PERCENT_MIN, 5) == (BATTERY_FRONT | 2 | 5U << BATTERY_CHANGE_SHIFT));
-    assert(battery_frame(0, 0, BATTERY_FILL) >> 24 == 0 && battery_frame(9, 10, BATTERY_FILL) == 0xfffefefeU &&
-           battery_frame(30, 20, BATTERY_FILL_LOW) == BATTERY_FILL_LOW && battery_frame(7, 20, BATTERY_FILL_LOW) == BATTERY_FILL && battery_frame(4, 20, BATTERY_FILL) == 0xfe000000U);
+    assert(battery_frame(0, 0, BATTERY_CHARGE, 43) >> 24 == 0 && battery_frame(9, 10, BATTERY_CHARGE, 43) == 0xfffefefeU &&
+           battery_frame(7, 20, BATTERY_FILL_LOW, 43) == BATTERY_FILL && battery_frame(4, 20, BATTERY_CHARGE, 43) == 0xfe000000U);
+    /* The fill takes the share of the charge from the right end of the inside, away from the cap. */
+    assert(battery_columns(2) == 1 && battery_columns(50) == 22 && battery_columns(100) == BATTERY_INSIDE_COLUMNS);
+    assert(battery_frame(53, 20, BATTERY_CHARGE, 1) == BATTERY_CHARGE && battery_frame(52, 20, BATTERY_CHARGE, 1) == BATTERY_FILL &&
+           battery_frame(11, 20, BATTERY_CHARGE, 43) == BATTERY_CHARGE && battery_frame(54, 20, BATTERY_CHARGE, 43) == 0xfffefefeU);
+    /* A digit is black where the table is white, and its outline keeps the pixel under it. */
+    assert(battery_ink(BATTERY_CHARGE, 255) == 0xff000000U && battery_ink(BATTERY_FILL_LOW, 0) == BATTERY_FILL_LOW &&
+           battery_ink(BATTERY_FILL, 128) == 0xff353535U);
 }
 static void playback_put(unsigned at, unsigned value, unsigned bytes)
 {
