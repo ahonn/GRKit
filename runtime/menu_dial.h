@@ -10,9 +10,10 @@
      Off, or the name of its snapshot.
    - OK on a row shows its values in place of the list, with the row as the
      title, and the mark and the cursor on its value. P, Av, Tv, M, and Sn:
-     On and Off. A user mode: Save Current Settings, On, Off, then the name
-     of its snapshot while it has one whose native slot holds what the core
-     saved. OK on a value sets it and returns to the list, with the cursor
+     On and Off. A user mode: On, Off, the name of its snapshot while it has
+     one whose native slot holds what the core saved, then Save Current
+     Settings, last, so that it does not read as a question that On and Off
+     answer. OK on a value sets it and returns to the list, with the cursor
      on the row. MENU returns to the list and changes nothing.
    - Save Current Settings overwrites the native slot of the user mode, so
      it asks first with the confirm box of the core, Execute or Cancel, the
@@ -50,12 +51,11 @@
    first row. */
 #define DIAL_PAGE_SHOWN 0x10000U
 /* The values of a position that shares its settings: On, then Off. Those of
-   a user mode: Save Current Settings, On, Off, then its snapshot. The list
-   has no mark: no value is DIAL_NO_MARK. */
-#define DIAL_VALUE_SAVE 0U
-#define DIAL_VALUE_ON 1U
-#define DIAL_VALUE_OFF 2U
-#define DIAL_VALUE_SNAPSHOT 3U
+   a user mode: On, Off, its snapshot, then Save Current Settings
+   (dial_save_value). The list has no mark: no value is DIAL_NO_MARK. */
+#define DIAL_VALUE_ON 0U
+#define DIAL_VALUE_OFF 1U
+#define DIAL_VALUE_SNAPSHOT 2U
 #define DIAL_NO_MARK 0xffffffffU
 _Static_assert(DIAL_ROWS<RECIPE_ROWS_MAX,"The page has a text buffer for each row");
 /* The names of the positions, as the dial shows them and the same in each
@@ -87,9 +87,12 @@ static u32 dial_row_value(volatile u32 *h,u32 row) {
     if(value==GRKIT_DIAL_VALUE_SNAPSHOT && dial_slot_intact(h,u)) return DIAL_VALUE_SNAPSHOT;
     return value==GRKIT_DIAL_VALUE_OFF ? DIAL_VALUE_OFF : DIAL_VALUE_ON;
 }
+/* The value Save Current Settings of user mode u (1 to 3): after the
+   snapshot while the user mode shows it, else after Off. */
+static u32 dial_save_value(volatile u32 *h,u32 u) { return DIAL_VALUE_SNAPSHOT+dial_slot_intact(h,u); }
 static u32 dial_row_count(volatile u32 *h,u32 row) {
     u32 u=dial_row_user(row);
-    return u ? DIAL_VALUE_SNAPSHOT+dial_slot_intact(h,u) : 2U;
+    return u ? dial_save_value(h,u)+1U : 2U;
 }
 /* Append the name of the slot of user mode u. */
 static u32 dial_append_slot(volatile u16 *to,u32 at,u32 u) {
@@ -102,7 +105,7 @@ static u32 dial_append_slot(volatile u16 *to,u32 at,u32 u) {
 static u32 dial_append_value(volatile u32 *h,u32 row,volatile u16 *to,u32 at,u32 value) {
     u32 u=dial_row_user(row);
     if(!u) return recipe_append(to,at,text(h,value ? TEXT_OFF : TEXT_ON));
-    if(value==DIAL_VALUE_SAVE) return recipe_append(to,at,text(h,DIAL_TEXT_SAVE));
+    if(value==dial_save_value(h,u)) return recipe_append(to,at,text(h,DIAL_TEXT_SAVE));
     if(value==DIAL_VALUE_SNAPSHOT) return dial_append_slot(to,at,u);
     return recipe_append(to,at,text(h,value==DIAL_VALUE_OFF ? TEXT_OFF : TEXT_ON));
 }
@@ -211,7 +214,7 @@ static u32 dial_row_select(volatile u32 *h,u32 controller,u32 value) {
         settings_value_again(h,0);
         return 1;
     }
-    if(u && value==DIAL_VALUE_SAVE) {
+    if(u && value==dial_save_value(h,u)) {
         dial_word(h,DIAL_PAGE)[0]=controller;
         to=recipe_text_at(h,RECIPE_BOX_AT);
         at=dial_append_users(to,recipe_append(to,0,text(h,DIAL_TEXT_OVERWRITE)),u);
