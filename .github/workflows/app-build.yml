@@ -8,10 +8,10 @@ run-name: App Build (${{ inputs.platform }})
 # - iOS: Xcode Cloud archives main and uploads the build. This workflow starts
 #   that build, waits for it, and sends it to the external TestFlight group.
 # - Android: this workflow builds an APK signed with the upload key, keeps it
-#   as a workflow artifact, and puts it on the GitHub release app-v<version>.
-#   The site's /app/GRKit.apk sends to the APK of the newest such release
-#   (web/src/edge.ts). That release is a prerelease, so the camera
-#   release stays the latest release of the repository.
+#   as a workflow artifact, and puts it on the GitHub release app-v<version>,
+#   and as GRKit.apk on the release app-latest. The site's /app/GRKit.apk
+#   sends to app-latest (web/src/edge.ts). Both releases are prereleases, so
+#   the camera release stays the latest release of the repository.
 on:
   workflow_dispatch:
     inputs:
@@ -216,9 +216,10 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      # The site sends to GRKit-<version>.apk on the newest app release, so a
-      # new build of the same version replaces the file at the same address.
-      - name: Put the APK on the app release
+      # A new build of the same version replaces the files at the same
+      # addresses. app-latest keeps only the APK of the last build, which the
+      # site links to.
+      - name: Put the APK on the app releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -235,3 +236,13 @@ jobs:
           fi
           gh release upload "$tag" "$RUNNER_TEMP/$file" "$RUNNER_TEMP/$file.sha256" --clobber
           echo "Android APK: https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$file" >> "$GITHUB_STEP_SUMMARY"
+
+          mkdir "$RUNNER_TEMP/latest"
+          cp "$APK" "$RUNNER_TEMP/latest/GRKit.apk"
+          (cd "$RUNNER_TEMP/latest" && shasum -a 256 GRKit.apk > GRKit.apk.sha256)
+          if ! gh release view app-latest > /dev/null 2>&1; then
+            gh release create app-latest --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "GRKit app for Android, newest" \
+              --notes "The newest APK of the GRKit phone app. The release of each version is app-v<version>."
+          fi
+          gh release upload app-latest "$RUNNER_TEMP/latest/GRKit.apk" "$RUNNER_TEMP/latest/GRKit.apk.sha256" --clobber

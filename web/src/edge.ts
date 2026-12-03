@@ -3,62 +3,16 @@
 import { LANGUAGE_PATHS, visitorLanguage } from './languagePage';
 import { APK_PATH, REPOSITORY } from './links';
 
-/** The releases of the repository, newest first. App Build publishes each app version as `app-v<version>`. */
-const RELEASES_API = 'https://api.github.com/repos/ahonn/grkit/releases?per_page=100';
-/** How long Cloudflare keeps the release list, and a browser the redirect to the APK, in seconds. */
-const APK_CACHE_SECONDS = 300;
-
-interface Release {
-  tag_name: string;
-  draft: boolean;
-  assets: readonly { name: string; browser_download_url: string }[];
-}
-
 /**
- * The download URL of the APK of the newest app release that has its APK, or null. App Build
- * creates the release before it uploads the APK, so a release without it is skipped.
+ * The newest APK. App Build puts each APK on the prerelease `app-latest` under this name too, so
+ * the address does not change with the version, and the worker needs no GitHub API.
  */
-export function newestApk(releases: readonly Release[]): string | null {
-  let newest: { version: number[]; url: string } | null = null;
-  for (const release of releases) {
-    const version = /^app-v(\d+)\.(\d+)\.(\d+)$/.exec(release.tag_name)?.slice(1);
-    if (release.draft || !version) continue;
-    const asset = release.assets.find((file) => file.name === `GRKit-${version.join('.')}.apk`);
-    const numbers = version.map(Number);
-    if (asset && (!newest || compareVersions(numbers, newest.version) > 0)) {
-      newest = { version: numbers, url: asset.browser_download_url };
-    }
-  }
-  return newest?.url ?? null;
-}
+const NEWEST_APK = `${REPOSITORY}/releases/download/app-latest/GRKit.apk`;
 
-function compareVersions(a: readonly number[], b: readonly number[]): number {
-  for (let i = 0; i < a.length; ++i) if (a[i] !== b[i]) return a[i]! - b[i]!;
-  return 0;
-}
-
-/**
- * A redirect to the newest APK. Cloudflare keeps a good answer of the GitHub API for
- * APK_CACHE_SECONDS, so the worker stays far below its rate limit. Without an answer, the
- * visitor gets the releases page.
- */
-async function apkRedirect(): Promise<Response> {
-  let url: string | null = null;
-  try {
-    const response = await fetch(RELEASES_API, {
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'grkit.app' },
-      cf: { cacheTtlByStatus: { '200-299': APK_CACHE_SECONDS, '300-599': 0 } },
-    } as RequestInit);
-    if (response.ok) url = newestApk((await response.json()) as Release[]);
-  } catch {
-    url = null;
-  }
+function apkRedirect(): Response {
   return new Response(null, {
     status: 302,
-    headers: {
-      Location: url ?? `${REPOSITORY}/releases`,
-      'Cache-Control': url ? `public, max-age=${APK_CACHE_SECONDS}` : 'no-store',
-    },
+    headers: { Location: NEWEST_APK, 'Cache-Control': 'public, max-age=3600' },
   });
 }
 

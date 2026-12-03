@@ -1,6 +1,6 @@
 # GRKit site
 
-The site lets a user select a camera, the modules, and the effects, preview the effects, and download `GRKit.zip` or write it to an SD card. The browser builds the package with `grkit-wasm`. The only server code is the Cloudflare Pages worker. It sends a visitor of the root page to the page of their language, and `/app/GRKit.apk` to the APK of the newest app release.
+The site lets a user select a camera, the modules, and the effects, preview the effects, and download `GRKit.zip` or write it to an SD card. The browser builds the package with `grkit-wasm`. The only server code is the Cloudflare Pages worker. It sends a visitor of the root page to the page of their language, and `/app/GRKit.apk` to the newest APK, on the GitHub release `app-latest`.
 
 The site serves these files:
 

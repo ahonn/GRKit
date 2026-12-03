@@ -148,29 +148,11 @@ describe('edge worker', () => {
     expect(response.headers.get('Vary')).toBe('Accept-Language, Cookie');
   });
 
-  it('sends the APK path to the APK of the newest app release', async () => {
-    const release = (tag: string, assets: string[], draft = false) => ({
-      tag_name: tag,
-      draft,
-      assets: assets.map((name) => ({ name, browser_download_url: `https://github.com/${tag}/${name}` })),
-    });
-    const releases = [
-      release('app-v1.1.0', ['GRKit-1.1.0.apk'], true),
-      release('app-v1.0.10', []),
-      release('v1.7.1', ['GRKit-1.7.1-gr3.zip']),
-      release('app-v1.0.9', ['GRKit-1.0.9.apk']),
-      release('app-v1.0.2', ['GRKit-1.0.2.apk']),
-    ];
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json(releases)));
+  it('sends the APK path to the newest APK', async () => {
     const response = await edge.fetch(request('/app/GRKit.apk', {}), { ASSETS: assets });
     expect(response.status).toBe(302);
-    expect(response.headers.get('Location')).toBe('https://github.com/app-v1.0.9/GRKit-1.0.9.apk');
+    expect(response.headers.get('Location')).toBe('https://github.com/ahonn/grkit/releases/download/app-latest/GRKit.apk');
     expect(assets.fetch).not.toHaveBeenCalled();
-
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 403 })));
-    const fallback = await edge.fetch(request('/app/GRKit.apk', {}), { ASSETS: assets });
-    expect(fallback.headers.get('Location')).toBe('https://github.com/ahonn/grkit/releases');
-    expect(fallback.headers.get('Cache-Control')).toBe('no-store');
   });
 
   it('leaves a language page as it is', async () => {
