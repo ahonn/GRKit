@@ -1,25 +1,25 @@
 {
   "code_memory": {
-    "available": 15882496,
+    "available": 15881984,
     "base": 1410031616,
-    "end": 1410180864,
+    "end": 1410181376,
     "limit": 1426063360,
-    "used": 149248
+    "used": 149760
   },
   "components": {
     "framing": {
-      "address": 1410138880,
-      "end": 1410180666,
-      "limit": 15924480,
-      "sha256": "2aa27fe6af8571a8a19f006613b4408787edb771d1cae4b8390e942bafb40702",
+      "address": 1410139392,
+      "end": 1410181178,
+      "limit": 15923968,
+      "sha256": "baeffb17c1ddb0b8ed87cdea7ed03e3f520a0a06ebb531713a53d03d64a94059",
       "size": 41786
     },
     "menu": {
       "address": 1410033920,
-      "end": 1410138724,
+      "end": 1410139156,
       "limit": 16029440,
-      "sha256": "ad5d0ee56866d0941e02790508ec0dea39645bde2924bd4ed0be4cb885a7cdb0",
-      "size": 104804
+      "sha256": "dd8e041b1d8a8d859aaf0c60fcf76699fbc89abbbfab383b245c6b9eee970956",
+      "size": 105236
     },
     "processing": {
       "address": 1410031872,
@@ -33,47 +33,47 @@
   "files": [
     {
       "path": "SCRIPT/GRKIT/CORE.BIN",
-      "sha256": "bf63e140112ddc48148cd226160e5c7139450e3a6b805c86404f80ae8212d22d",
-      "size": 791924
+      "sha256": "22aeecfd074d7b058388abdcffe8357908bcdedc3c96e27eadaba2c5aa5179db",
+      "size": 792528
     },
     {
       "path": "SCRIPT/GRKIT/F588210.BIN",
-      "sha256": "bfb89d1b3d151d6f72e4a10917e26517bfd5e7a331fd0245eb689f7ad06b811d",
-      "size": 717348
+      "sha256": "dce80f19b9ad0f9dce0df09873c26557408a63bb506d2333ab3a04e6cc016bdd",
+      "size": 718252
     },
     {
       "path": "SCRIPT/GRKIT/F588220.BIN",
-      "sha256": "a938074a69f1a4613282dddf258e3650256ba9877707357d2005b73a7ae4fbe6",
-      "size": 717348
+      "sha256": "5e2c807a49788863cd4b45721647fdf30e58d52331655d1a3af215050248fcca",
+      "size": 718252
     },
     {
       "path": "SCRIPT/GRKIT/F609160.BIN",
-      "sha256": "daa328f25e5229a44f7d825adc1a82b5e7032a201a53850bf938e992ac39de36",
-      "size": 717348
+      "sha256": "32c260d62d805b42e7bcfc05b3e74c1200f588befb4090200b8773014eba557e",
+      "size": 718252
     },
     {
       "path": "SCRIPT/GRKIT/F609170.BIN",
-      "sha256": "03b60231d231381f198345846312204051e3bbe6c693618409871c3e85f283f8",
-      "size": 717348
+      "sha256": "af0f452a2b5ae92c23966d6f5ed4d9ec4c14398abac3b62a0cfae3bfe5651dec",
+      "size": 718252
     },
     {
       "path": "SCRIPT/GRKIT/I588210.BIN",
-      "sha256": "6cc6b4237f63426aa31efda7a8e6d3c0b43dddfbe946c073fd10c319592e6dae",
+      "sha256": "b4ea7479bbfe91bab605a7209dbe72b7c0893606baf043519ed4869ff2dc5c45",
       "size": 1024
     },
     {
       "path": "SCRIPT/GRKIT/I588220.BIN",
-      "sha256": "77056adacc309828828c2e87ff717f3934e4f405d0e25d70f3b8db3baf1fe9f3",
+      "sha256": "6df59772f341de39db6fef70806786c218357297a56d9a10fc15a158c147e8b7",
       "size": 1024
     },
     {
       "path": "SCRIPT/GRKIT/I609160.BIN",
-      "sha256": "71242c9363c28fb0fa7b6b416ffad3db674805d0507b5857cc914068514a834c",
+      "sha256": "4f3706157edfc445e3a518e64e665fdf51dc6e20d2856cee5c795a19c16096ed",
       "size": 1024
     },
     {
       "path": "SCRIPT/GRKIT/I609170.BIN",
-      "sha256": "3747bbcfed9ed81180ba84c3054a018388947493ae02e5c7466c346139f60b7f",
+      "sha256": "b66b9cc7f798c12e419ae5570382f7ecf08caad00a6296b9d2b04b2e619774cf",
       "size": 1024
     },
     {
@@ -98,8 +98,8 @@
     },
     {
       "path": "SCRIPT/GRKIT/SERVE.BIN",
-      "sha256": "b3793706e1a2760d2c7ddf7e7c7217f70552918ac4fba26b1ffdaf9e56b632c4",
-      "size": 1835120
+      "sha256": "98e74fe60a29432c1a26f4cc755aecb81d51b5723dff304e222c0dfedfc23c17",
+      "size": 1825196
     },
     {
       "path": "SCRIPT/STARTUP.TTL",
@@ -108,7 +108,7 @@
     }
   ],
   "firmware_sha256": "d6a3c9c288d784080e7b283222ecdd8752adfeed6faa36dab44f73115354bfd4",
-  "generated_header_sha256": "c1d108bb0c94afd227014003a4476730c464eb99504819f53960f70fd1abe042",
+  "generated_header_sha256": "b8711c6eb3ce4ae575175042245ed2727444550419ba1b2ff9515d7fa5bfed9f",
   "points": {
     "capture.aspect": 42,
     "capture.crop": 11,
@@ -127,20 +127,20 @@
   "source_dirty": null,
   "source_revision": null,
   "source_sha256": {
-    "Cargo.lock": "203bf86baba3c987d91240369330a4aa599052526d2eb14ac0b0201153214a1c",
-    "Cargo.toml": "6bb837f464f56743d8fa40521115b4968b591532ab9eacd277aa4692e389ae53",
+    "Cargo.lock": "a3e8541a48f65ef7a85e865d7e3387f6e9dcd964026391b328d783eb80873860",
+    "Cargo.toml": "d220163779f870737917e989a722a676302932189a55818f145e00a826fce125",
     "crates/grkit-build/Cargo.toml": "9a8c29261f78944ee9e1eed9ee46b8b39110ebce1881b09348308ae7da75b0c9",
-    "crates/grkit-build/src/arm.rs": "24f56cbef63723482b65d7a57466965c36a87dad2c6da417ad1fcd7d48832228",
+    "crates/grkit-build/src/arm.rs": "26f455d1bdc7438219f6289a8c08a278eafc15e308dba56b3c95389a367be76d",
     "crates/grkit-build/src/arm/decode.rs": "02fb202954eeda15b9f84dbfc8056717ac39684881180167d989051d970177e9",
-    "crates/grkit-build/src/components.rs": "af6376a183fc713720d3e2ac47b4f5adb59d1e3376a8110362f8f04481850512",
+    "crates/grkit-build/src/components.rs": "a4a39b86d8032c0765398e217777d7ef57191336130ec302a2c0a7ccc1098a7a",
     "crates/grkit-build/src/dump.rs": "de7e020fe1bb7685e69d49012afa47bb7164582d0fb8f773dabc4f20bb360b0d",
     "crates/grkit-build/src/fastboot.rs": "3c7fd2f08a5b8762fa2e692165719da77314f982a436d910b72017a4da3b9db6",
     "crates/grkit-build/src/firmware.rs": "300f9cd4b91f4f0a4f976b48655fe83d41a3eb2d7b6119a7885d3f5afebada44",
     "crates/grkit-build/src/lib.rs": "5e1f31fd85fd9d7eabf48f3cbb81a0c03652e96f06ddcda43e066ebc704d109a",
     "crates/grkit-build/src/loader.rs": "dd1a23029beda710217a99c875b877e8d983e4ad00265338a743f88f0a776e2e",
-    "crates/grkit-build/src/module.rs": "68c0657a0ade70bad5c21a48bce7d17cf46f58131d6538f9ec96fced7ccc0c04",
-    "crates/grkit-build/src/port.rs": "42e3e9dcf37fe7415ae76baf63c6a9662ef074dc9ed91195f2b57327ecf6d1bb",
-    "crates/grkit-build/src/relocation.rs": "cc3451004b6c1afe645df571ccf5550f85c2091ef0bd3f79425c4b93bffb07e2",
+    "crates/grkit-build/src/module.rs": "b5cd7ad3986b80469484b8c236ef6ba714688a61cc34e19eb7594bdc1e383e43",
+    "crates/grkit-build/src/port.rs": "e370e6f10f477ca0f6228428e0720e1922dbbc1b16f888c67dcd42f33ca931cc",
+    "crates/grkit-build/src/relocation.rs": "53f41f9bd7e85112b982bb79bc40c9bbb5650cfe782816b8c2b5c1c010293616",
     "crates/grkit-build/src/target.rs": "2c665f48711244f0d02a1b77b95c559c1bc8f463f2db818ffe11e9e45dd34aae",
     "crates/grkit-build/src/target/common.rs": "26710d7e6948daad78424d881b7e1d2dcaf57a43622572b8ac573512b0775ae1",
     "crates/grkit-build/src/target/gr3.rs": "5903c250d81aafc9f1871b35523acd86d71c91c1a2650c92bb6264ebe8d9002e",
@@ -154,7 +154,7 @@
     "crates/grkit-build/src/toolchain.rs": "44d151b9a190855d99e3e27b8e6d608066559897cdb5e3ac528e16c899a380ba",
     "crates/grkit-build/src/userdata.rs": "bdfa43316e73a8c8f009e1b509ccbebc17c5d4b0475c7e209bde56a91aab3356",
     "crates/grkit-build/src/userdata/header.rs": "2bb1f856d823763d4ed09c14c0599b6f315934ad61591fc02b0c271b4df0d67d",
-    "crates/grkit-build/src/userdata/patterns.rs": "b59042b19ae8e439fb3c2ddef9550abbd0ae6b841f16f98d7ee1a5fbdeaf3d5a",
+    "crates/grkit-build/src/userdata/patterns.rs": "b241a058254e2c77c2297819112aeff17d3441b478a06920c0a53b73f5398e7d",
     "crates/grkit-core/Cargo.toml": "7c63ee6263c48e2c60f5baa70f42c14bc95beb3570b3b33d47eabd05edc4cbd2",
     "crates/grkit-core/assets/IBMPlexSansCondensed-LICENSE.txt": "251faa58c24c53a1855818116292bf449d591937cf5143fafc23e0be5e26ddc6",
     "crates/grkit-core/assets/RobotoCondensed-Black.ttf": "6bc1ac7035f97f2b3c79c298c9e2efb242cc27b931c501892d36152c1957388a",
@@ -162,7 +162,7 @@
     "crates/grkit-core/assets/RobotoCondensed-LICENSE.txt": "0e4cc6ece88573545be2ed25835363662a6182ba4a4c1b5c8feda52add30e8a6",
     "crates/grkit-core/assets/RobotoCondensed-Light.ttf": "e00475060f292e7a7254bd9a882cb744d97574b533d3da0fff203faf3d1f55a2",
     "crates/grkit-core/src/abi/control.rs": "6c5b731ea8e94a49594b84c615a056b8ec31892f8b910b89faf32f10b7afb936",
-    "crates/grkit-core/src/abi/mod.rs": "e589dbeff07248f0b7be5e515a177ef9f86f29ac6cf9176e701f7c165448224f",
+    "crates/grkit-core/src/abi/mod.rs": "80183ea75209183ba55f22da87c362a02e4496eabc1b3f0c0c489607ab633990",
     "crates/grkit-core/src/artwork.rs": "99831966e0f7812c7dd96467f19c1029897448d5b372e1ce9886bc14dea1dae6",
     "crates/grkit-core/src/aspect/geometry.rs": "9b3162fd0a29870205207708fd160bfb970347056e7c07ba548af9770e6bb1df",
     "crates/grkit-core/src/aspect/header.rs": "d3dca82cc9099478be62b4101b9f903a0424ed98beccd23d0236c6fcd1a531d0",
@@ -185,14 +185,14 @@
     "crates/grkit-core/src/fit/import.rs": "a093b92658e09022c4f144c1764d307fa43a06e7860ac72adeef2d2f8a026aae",
     "crates/grkit-core/src/fit/mod.rs": "f40e2e649af8906d56f501c6fe2411978c72c8e368694e1d143d198bea76f7c0",
     "crates/grkit-core/src/fit/model.rs": "b27375b36fa81d225aa0a414a34e31811f774f24f38f437eb077ff58473d2101",
-    "crates/grkit-core/src/fit/sectors.rs": "9e59aec5c696cbcf8c521fd2b71ac7b6e5ab7336e5035412822dbcfcb5642a0b",
+    "crates/grkit-core/src/fit/sectors.rs": "f2b088d6d30ea4da4a0a62e93f49663032a20f0ccb8706ba7bfb26027feca88a",
     "crates/grkit-core/src/fit/solve.rs": "6bcadffc3f143d50b70ba4cd4802523a8afc28800c7b1a247140a581d8093e55",
     "crates/grkit-core/src/goodbye.rs": "b884ef66d63430abd69aedee60d23813b2d6ca0e10fe01e98a92666e19ea3e95",
-    "crates/grkit-core/src/gr2_looks.rs": "9461acbb0974aaee4b944437258a94ed42756b5910d30b795566521b82cad22c",
-    "crates/grkit-core/src/gr4_looks.rs": "7d362fedf8698a40f45471895be82aa09eec4bd6e45c76094090faec3ed80bc5",
-    "crates/grkit-core/src/grm.rs": "873513e7f0c755bd084afb545a03ad2b8cd1bbfb645225f35abd8760fcb0ed24",
+    "crates/grkit-core/src/gr2_looks.rs": "c317b42bce395818f68fda8156a44335c9552d160924a2931aba3e151161b6c7",
+    "crates/grkit-core/src/gr4_looks.rs": "b344e6a8fe520e5ca2f0265044e4b101b90fab773aa6aaa50dc73d7be4e72f4f",
+    "crates/grkit-core/src/grm.rs": "a3bd7615be8754bf753f1a2a06131d5fce5b64e1869ab4748ee024448ff00273",
     "crates/grkit-core/src/guide.rs": "019b1ce0e8cb256afea4c3676606e7b89916cdde3f9ceb6bd10feb2ed47f62c0",
-    "crates/grkit-core/src/hue.rs": "543ef71f998e76a4a1d51e5a84a3ba72aa9c42fdc5bf36e3ad36638bc7f199fa",
+    "crates/grkit-core/src/hue.rs": "a017fc75827af53500f842ec669d60c6d59010150cc09d633e817f14c297b245",
     "crates/grkit-core/src/imports.rs": "5ea61b7bc399034e59f6515f39257228ce69a95b253375dc901fae51b4c44453",
     "crates/grkit-core/src/jpeg.rs": "e0326540486aa85d0a6c576cab9df9f4a0ad123115170e96be2a475ee5b64931",
     "crates/grkit-core/src/keep_color.rs": "c4adb1b7d0b9731a8211a965255d601412220c4445537404dd64ec83a34e6235",
@@ -200,33 +200,33 @@
     "crates/grkit-core/src/language.rs": "a047d656afc95e181a499e49f52c6a5b023ccde71c19a5018c06027d12c00d6d",
     "crates/grkit-core/src/lib.rs": "653ff83d077067feeeb028cac795c0b7180846fdfae78b60cc9be349e272d6b2",
     "crates/grkit-core/src/lut_image.rs": "4a66bdbd1a085534bbfbe3c814f06721871e5bb24d67690aee89f27fccc3d6b8",
-    "crates/grkit-core/src/menu_text.rs": "def897690ad7da547b0de800f36bc4b62439ff2001406f825188c0fbd9ac699b",
+    "crates/grkit-core/src/menu_text.rs": "a869560e7ca3958d75495db81fc5b4287ed26211a0429fb81fc80551d68e9096",
     "crates/grkit-core/src/modules.rs": "11f98875e47d4987b4efe2a3f6a9f1c2fd97926f386be93be853fbef1b264a69",
     "crates/grkit-core/src/native.rs": "a23acef1c26d9d083dd3d664be4708457683af4b7a3778a672d888d90866e822",
     "crates/grkit-core/src/native/header.rs": "1cf886ea612a77ce2aa42c98c46d1228b22ae0a82c542cbf8ff258487d44b819",
     "crates/grkit-core/src/native/tables.rs": "afe51ae62ca0b69931edff0e2fa9172685d1eafc330ae59017a9e23aeec234dc",
     "crates/grkit-core/src/native/types.rs": "4de8fc091a52506b76063e93dbc247d579c8928fec5c58fac0e26201fb0b3fb3",
-    "crates/grkit-core/src/native_look.rs": "f4d4f666270f78ba3e559e5427d23bb2be12f2e057ea16b6edd135a457c8a06f",
+    "crates/grkit-core/src/native_look.rs": "e40f6a0cafaa3ea0e87c456fccdb46527391a568a7c9fef99e0ad852e4c17925",
     "crates/grkit-core/src/native_tone.rs": "719858c8ad497378bfbdcac6ea978c35332db197e23b3fdf602848a9983239f0",
     "crates/grkit-core/src/packaging/archive.rs": "0590fd8e1ece62e5160ec9fdac218720d5e482ecb88f1ed5ab094213a1dbcfc1",
     "crates/grkit-core/src/packaging/check.rs": "00c84b81a223986122886ee6d4aada66c81e293f3dc21f5d4e9ad624bfc71078",
     "crates/grkit-core/src/packaging/list.rs": "a24df4c1e5590471d761530fb99561fb59715066d2b07da0b70876309debb0f4",
-    "crates/grkit-core/src/packaging/mod.rs": "be647f11c24037809acc568ebcbc777b9bbff2516fa0dfd82187290bcecd73de",
+    "crates/grkit-core/src/packaging/mod.rs": "b3b799fd711f8910915a16941aae97321a1e85638108298d15197e90d8077752",
     "crates/grkit-core/src/photo_xmp.rs": "73b60d0dae80b2351ab23f75e1ac8799a56ccfb6fc4f1ffdb6ae2618a521ddf4",
     "crates/grkit-core/src/png.rs": "4472f768b82a53ab180e46498819a5daeb9d9ef39727e7595a0a511afeca552e",
     "crates/grkit-core/src/recipes.rs": "4344af2d60438f98b287d1f8026ea682c3506db1b5162b96e51850811f538bd0",
     "crates/grkit-core/src/recipes/file.rs": "a753ba5f9451ae9cf03b8b795a472b2af35687cc74290e401d8d469d5fcdd002",
     "crates/grkit-core/src/recipes/from_preset.rs": "6ce693ac083ff79a9aa0c7f83ff9228513a691c2448eac086150a427b875b255",
-    "crates/grkit-core/src/recipes/layout.rs": "341a056eedbaec03e458aae08a477f28498d086bb2033bf88417d978a7a1d00e",
-    "crates/grkit-core/src/recipes/library.rs": "0ebb28853c27d3ab5d6ae317f4d150eab145628fd3117bae03abf50d4db5dd7e",
-    "crates/grkit-core/src/recipes/model.rs": "b0ebd3225be6a0d6aa199237f80d8401d5627e312aba7ce1bc0048c99ac9d256",
+    "crates/grkit-core/src/recipes/layout.rs": "a7cc959c75283b3f7ebba19a68389dd428cf749f65167c59cd90171ad9ff2f73",
+    "crates/grkit-core/src/recipes/library.rs": "87f1aaa2ee0a0f75e9fcddbe67c09e7648290dfd243cbbf9d703dd97108038e4",
+    "crates/grkit-core/src/recipes/model.rs": "d3bda8fcc34237d73c165a0402ee2e32f2412a978f0aec53d6a1cfea208df215",
     "crates/grkit-core/src/recipes/presets.rs": "02f411bde41a65fd3f38d4848d3b31f8d3f113daeebd515848744d70ea9950d1",
     "crates/grkit-core/src/recipes/site.rs": "d805246f76a6ad8bb3a146e8bd9325ecee32fc74494abd13ec0c329be0bcb010",
-    "crates/grkit-core/src/recipes/tests.rs": "068e75a296bd9bbf6a59cb8810c4d8e7751b47756f52fdfd13302a3eb8b313fb",
+    "crates/grkit-core/src/recipes/tests.rs": "3b72e80545cf72b407c551bbd49e29b48e0d93601800ffb86cd0ccdef7ef29dc",
     "crates/grkit-core/src/recipes/words.rs": "a9124e941825e5a6aabba5a7aa25e39e7e869abe153942ced169468cd529ea5e",
     "crates/grkit-core/src/release.rs": "6f39d14a23984856dc5b4c622956cd8c6a91b93487ff9caa53352ae07a2c4acb",
     "crates/grkit-core/src/release_index.rs": "20a2a68866ddf21a8f104432569d2c87fc68fcfc256aa5adedfb74fa7ff7e84b",
-    "crates/grkit-core/src/runtime/fastboot.rs": "9d00c6ca55413bea48e30c17da8d1b99f7885324e0a944df07f92b198e8d1811",
+    "crates/grkit-core/src/runtime/fastboot.rs": "efaaa3c05e48f44cb1b02b256cccda078c2a9f44f35f6b65fa8713cece874926",
     "crates/grkit-core/src/runtime/files.rs": "5ae644b0fd1579a8483f364ea79c7b12e6362fd8f55cc187e9e1a50eca7e64ee",
     "crates/grkit-core/src/runtime/loader.rs": "151a95ab5834218396f9023f4440e174476f667319399c587f9a955c4a173619",
     "crates/grkit-core/src/runtime/mod.rs": "d2bd91c123509aa292039951bc7a44683fe3c50761af2568191ab8c4cd39ca76",
@@ -247,17 +247,17 @@
     "crates/grkit-core/src/xmp/tone_data.rs": "27c7e01860d587400c558441c9451e44aefdd4a31a42692a04c62d2d3f98fa58",
     "crates/grkit-core/src/xmp/transform.rs": "686156ab0eb213e03bcc620c3d4ea78e8406574f154a401f9363f3c908d58280",
     "crates/grkit-core/src/xmp/xml.rs": "c7882822b9fab062a6bd0d4c141f6b47fc2d67788ba68f0b2682f957e1f682a4",
-    "runtime/abi.h": "3779e072d014244cdd5a119dc1cf26e88dace5172cc891a6ed63a44050dff742",
+    "runtime/abi.h": "87f53e4759a81d563c46314ad96babffb1c0b85e145d4ea6d259ef070750117d",
     "runtime/about.h": "561912619729cdb46f4e35f24de9cacb66adc31da31387e2a0e65271b3937861",
     "runtime/aspect.h": "08c9ae432a43f48a781cd2a71fc85276664e7c5fbece5784f127fd998e0e505a",
-    "runtime/battery_percent.h": "ee720c658484bff5b9622e84754e87530aca3bb7f98ff8d0eddc0b56701c9bb1",
+    "runtime/battery_percent.h": "b277cfb50e1ec28a9f7cad4f75ea40ee1b2a338ca5710813e7123c84a8d4cb1e",
     "runtime/canvas.h": "8eb4d2ede9a88a0e77d8ec0eabf469a773c1fad10ffff319f0e3d674b949cd66",
     "runtime/canvas_shot.h": "ebc7e5c27aac078d181b587046f26988fa2293e62d375e859a7e76644107bf86",
     "runtime/catalog.h": "2acd0ddb0dad82d28e8a364e39744c170f4050ea09e1236f683c8f957c5db5e3",
     "runtime/control.h": "518f48e696ec6eeddc1a097b8b013937d09df4b32a0530bf931d5185085cbeb8",
     "runtime/control_looks.h": "9a8c72fbf95db99109b3cbdd9e416915f55ddddb469bf794a799402c25a58806",
     "runtime/control_mailbox.h": "781297fc77af1de102a81fddeb6845a4118be4c755abe23bb8a90c1bdb50502c",
-    "runtime/control_modules.h": "6245fd83dc7fd3cef79717434ca10ea190714edfa6994912c99b58d46d326299",
+    "runtime/control_modules.h": "a40c6d4d1629dce921246c5f1eb2f724170e0f373a5f8333bd76a2cc1b24b99e",
     "runtime/control_recipes.h": "957e3efb856eac7e256b3f7349f138926b27536e74c440fb8fccff1a1beedaa6",
     "runtime/core.h": "b575e5b444ed508915359980a5df67ee9a81086e3c2852b95e7b959937eed1ae",
     "runtime/crop.S": "a0818469877ac56338ec77959194cff40a425c757f708cd85d86ab48eda57dd8",
@@ -294,7 +294,7 @@
     "runtime/grain_noise.h": "9da0eda8dcb62280e8752a60e5dd35721ee36b5f35e9eb204db4380d7f42e002",
     "runtime/grf.c": "d6f99dd2b962c9b10debd6e6c2b51c928bd066a12de4080af992f7a43b0d2938",
     "runtime/grf.h": "fe7134c8ee2d00805e041aed8452b1df90a1444fac0e7a4078d63e5562567021",
-    "runtime/grm_format.h": "c81659750cb0a63040f68a0700d5b30a11c2af57d97182fd9b253918e54d96fd",
+    "runtime/grm_format.h": "20ec70c9365934729272443fcca2333066458bda0dd0b7bf8cbee67f2b18534d",
     "runtime/install_effects.h": "464d8d7fbeb1021aba74dd7915da493a31f95453df8a1b20cfaf0b5077a50f9b",
     "runtime/install_io.h": "a3b2742d1ea231846862c7a67bead4b2bf9d5d0482cb3cf1883881a07b49f526",
     "runtime/install_library.h": "5ad106454bc62fe7b4c9223fbdf6e1ae8a626d2ff323da4f5dfac4627df33557",
@@ -310,7 +310,7 @@
     "runtime/menu.S": "383676799703acc583d4eeef8f931d5d2c0da5593b87bf2990c1e7e74ce0d115",
     "runtime/menu.c": "220231c65d0777287fcec7b3c6a591086f074a69f5e7908bf7e9d704ab3d88c3",
     "runtime/menu_about.h": "ec3f2c64db3bde0dfdedcab7279d5bcfe5bb98792df2a9ae56b5d6fbf85c68ec",
-    "runtime/menu_dial.h": "38c5fbeb545044f13d1902803c0a6192c6c89c93cb7af46840354a2ecb0210a9",
+    "runtime/menu_dial.h": "7d87107f00c7a3e3f65355092a19469eb4a51a0ca2b4028c69643268a66d7c93",
     "runtime/menu_listed.h": "e7a8b16221860f3b068e043e75bf21d3ba296faa804c76a253a5302e0ca117b2",
     "runtime/menu_recipes.h": "96b7ba42068b855ca2443a60ae6c250ebbf096b4d87e95689e4cd1c4e8b2d9c2",
     "runtime/menu_section.h": "8540975eb02690350795a8c14255c9bbb61c1f3103e65b6050ec04d8399ad5aa",
@@ -318,8 +318,8 @@
     "runtime/menu_update.h": "d71abb52735e5100a6dc4d3d2ef2bba849b4e95c13cb839f790d6a2f66580519",
     "runtime/mode_dial.h": "7b7b49adee5549c678d50d6cdbb66527eb7cdc32ba2eae37d8b805d53fe1c1db",
     "runtime/module_icons.h": "a57b52adb2c730e0022bb895e95a86e81ae5e6a8254c35404792f36b4e791ddf",
-    "runtime/module_link.h": "b63460b80b07afd4bb81d7db9251ca5d9c394e3b29e6828161994b163744977c",
-    "runtime/modules.h": "bad83cc754732a35dcb0303922756c086dfa330c491ce368a6828e10693461f3",
+    "runtime/module_link.h": "0ab1ffbb3ced934d626044d4754214fc598dd116f32a815ff3f7de357a16fb03",
+    "runtime/modules.h": "715ccf8d9df05024c1237956c0312ec7ee0efdb4f3d8fad31426172a6f8d3d27",
     "runtime/native.h": "720848c677e86210cfa9a65ee39b1534d668851ece4b5cfd6c0be40dcdf9ee49",
     "runtime/native_look.h": "4cbc31b02899e5faa8aace56371485fd22ab82becbc8adee2ed1c6846e543dca",
     "runtime/persist.h": "78bb087e43650733dc78603cc349e37e3715b4a7f16b4c8ec601a57f9b5357bb",
@@ -336,14 +336,14 @@
     "runtime/recipe_abbreviation.h": "042324bb110191579b8cd5735a44d7bb0c68af55f0e80cc4c8c3fe1d994fcb93",
     "runtime/recipe_card.h": "d3fbd84d9ff958b547c9413cfb76f147fa93ce6402da9c6c3df1d84c24fa4f3c",
     "runtime/recipe_detail_names.h": "06659425baba5ae27b3b8b5d1918c1c0b958da95b98103f8b872c4b5413f83c4",
-    "runtime/recipe_details.h": "d8cf2f7897643ab8431b34dcdf1178e2f7deaa2d36f99d7f3f455ba91f120e87",
+    "runtime/recipe_details.h": "5b0278b99622d927bb0cafbac60de1c31bd5d998abc05f93e3118f40c128aa4a",
     "runtime/recipe_id.h": "52d1eeb23a4fa2e3f7e76ee59528b43d4e7421b932545c8c648aca6e41605bde",
     "runtime/recipe_page.h": "c341502fa4f5f98b41e3de8c528eca37618dc6b3923cadc94990d3588d4cb132",
     "runtime/recipe_preview.h": "6dfc092d11cc114797714abfe6169422608fcbcaffd2fd49663fcacd06790625",
     "runtime/recipe_undo.h": "c4e8527df06b10ca5d6b2c2c66eebbb6ca5f2aafe6eaa596836a11b74a6db632",
-    "runtime/recipes.h": "0ff7123fd7883b5c5ce0d8fc29ce0a92948b14275b9735638791e67fd386e313",
+    "runtime/recipes.h": "b4f07b248f0a10df718469032e06d299a709f5123ab1c6a56f007d804fec8191",
     "runtime/relocation.h": "8619bd634d1bed00e34cc15bb156babb540c3a4b04ad842bedfa6b00b03ef187",
-    "runtime/sdk/grkit.h": "add6a13007215f9701791d88c7ae86d233b92a19fe0c4c2606c4caf80c0182f9",
+    "runtime/sdk/grkit.h": "38c3243b944d5fd65d3143b500035ce9ec74ba5ec11b9598b5eca8f68dcdf12e",
     "runtime/sdk/grkit_test.c": "ea0e20560a2e5856e6435c9a1428c8a2d47d02a7758dcfd13581d4a1d1ca4dbd",
     "runtime/sdk/grkit_test.h": "bc9f1d97fecbfa2234d802a329d278688b995293cd6ea90dcb8bc8f39871148c",
     "runtime/selective.h": "a7219cf1dae125adf4fa9353f738254421c72de62d4629b2486fe3f03bb467fe",
@@ -382,5 +382,5 @@
     "clang": "Ubuntu clang version 21.1.8 (++20251221032922+2078da43e25a-1~exp1~20251221153059.70)",
     "lld": "Ubuntu LLD 21.1.8 (compatible with GNU linkers)"
   },
-  "version": "1.7.1"
+  "version": "1.7.2"
 }
