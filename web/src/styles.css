@@ -4574,8 +4574,7 @@ button.row-body {
   gap: 8px;
 }
 
-/* The APK download, a black badge like those of the stores: the Android robot, the app version,
-   and the action. */
+/* The APK download, a black badge like those of the stores: the Android robot and the action. */
 .app-apk {
   display: inline-flex;
   align-items: center;
@@ -4601,12 +4600,6 @@ button.row-body {
   font-size: 17px;
   font-weight: 600;
   line-height: 1.1;
-}
-
-.app-apk-text small {
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 400;
 }
 
 /* Google Play is not open yet: its badge is grey, with a note. */

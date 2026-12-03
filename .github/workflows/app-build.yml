@@ -1,14 +1,16 @@
 name: App Build
 run-name: App Build (${{ inputs.platform }})
 
-# Builds the phone app at the version in app/nsh.json. Start it by hand after
-# the release pull request that sets the app version is merged.
+# Builds the phone app at the version in app/nsh.json. Release starts it when
+# a merged release pull request changes the app version. Start it by hand to
+# build again.
 #
 # - iOS: Xcode Cloud archives main and uploads the build. This workflow starts
 #   that build, waits for it, and sends it to the external TestFlight group.
 # - Android: this workflow builds an APK signed with the upload key, keeps it
-#   as a workflow artifact, and puts it on the GitHub release app-v<version>,
-#   where the site links to it. That release is a prerelease, so the camera
+#   as a workflow artifact, and puts it on the GitHub release app-v<version>.
+#   The site's /app/GRKit.apk sends to the APK of the newest such release
+#   (web/src/edge.ts). That release is a prerelease, so the camera
 #   release stays the latest release of the repository.
 on:
   workflow_dispatch:
@@ -214,8 +216,8 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      # The site links to GRKit-<version>.apk on this release, so a new build
-      # of the same version replaces the file at the same address.
+      # The site sends to GRKit-<version>.apk on the newest app release, so a
+      # new build of the same version replaces the file at the same address.
       - name: Put the APK on the app release
         env:
           GH_TOKEN: ${{ github.token }}

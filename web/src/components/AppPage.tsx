@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { loadFonts } from '../fonts';
 import { APP_FEATURES, applyLanguage, appScreenLanguage, STRINGS, type Language } from '../i18n';
 import { installPath, pagePath } from '../languagePage';
-import { APK_URL, APP_STORE_URL } from '../links';
+import { APK_PATH, APP_STORE_URL } from '../links';
 import { Footer, Masthead } from './SiteChrome';
 
 /**
@@ -66,12 +66,11 @@ export function AppPage({ initialLanguage }: { initialLanguage: Language }) {
               <div className="app-download">
                 <p className="app-platform">Android</p>
                 <div className="app-buttons">
-                  <a className="app-apk" href={APK_URL}>
+                  <a className="app-apk" href={APK_PATH}>
                     <svg className="app-apk-logo" viewBox="0 0 24 24" aria-hidden="true">
                       <path d={ANDROID_HEAD} />
                     </svg>
                     <span className="app-apk-text">
-                      <small>{__GRKIT_APP_VERSION__}</small>
                       {page.android}
                     </span>
                   </a>

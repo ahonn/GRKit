@@ -17,16 +17,6 @@ function workspaceVersion(): string {
   return version;
 }
 
-/**
- * The version of the GRKit phone app from app/nsh.json. The Android APK of the app page is a
- * file of the GitHub release of this version.
- */
-function appVersion(): string {
-  const manifest = JSON.parse(readFileSync(resolve(import.meta.dirname, '../app/nsh.json'), 'utf8')) as { version?: unknown };
-  if (typeof manifest.version !== 'string' || manifest.version === '') throw new Error('app/nsh.json has no version');
-  return manifest.version;
-}
-
 /** The paths that CI writes into the site next to the web build. */
 const DATA_PATH = /^\/(runtime|effects|guides|modules|release)\//;
 
@@ -142,7 +132,6 @@ export default defineConfig({
   ],
   define: {
     __GRKIT_VERSION__: JSON.stringify(workspaceVersion()),
-    __GRKIT_APP_VERSION__: JSON.stringify(appVersion()),
   },
   // The landing page shows the camera screens of the README from resources/images.
   // `.ts.net` allows Tailscale Serve/Funnel hosts through to Vite.

@@ -6,8 +6,11 @@ export const REPOSITORY = 'https://github.com/ahonn/grkit';
 /** The GRKit phone app on the App Store. The store picks the storefront of the visitor. */
 export const APP_STORE_URL = 'https://apps.apple.com/app/id6839017720';
 
-/** The Android APK of the phone app version of this build, on the app release that App Build writes. */
-export const APK_URL = `${REPOSITORY}/releases/download/app-v${__GRKIT_APP_VERSION__}/GRKit-${__GRKIT_APP_VERSION__}.apk`;
+/**
+ * The Android APK of the phone app. The edge worker (`src/edge.ts`) sends this path to the APK of the
+ * newest app release that App Build published, so the site names no app version.
+ */
+export const APK_PATH = '/app/GRKit.apk';
 
 /** A guide in `resources/` in the page language, or in English. */
 export function guideUrl(name: 'RECOVERY' | 'DUMP' | 'TERMS', language: Language): string {

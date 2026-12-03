@@ -23,6 +23,7 @@ import type { Page } from './languagePage';
 
 export { LANGUAGES, STRINGS } from './i18n';
 export { LANGUAGE_PATHS } from './languagePage';
+export { APK_PATH } from './links';
 export { DOCS_SITE_PAGES };
 
 const DOCS: Record<Language, DocsContent> = { en, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ja, ko, es };

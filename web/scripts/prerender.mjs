@@ -66,7 +66,7 @@ async function renderer() {
   return import(pathToFileURL(join(server, 'prerender.js')).href);
 }
 
-async function edgeWorker(headers) {
+async function edgeWorker(headers, apkPath) {
   await build({
     root: web,
     configFile: false,
@@ -81,13 +81,13 @@ async function edgeWorker(headers) {
       lib: { entry: 'src/edge.ts', formats: ['es'], fileName: () => '_worker.js' },
     },
   });
-  // Only the root page runs the worker. Pages serves the other files directly.
-  writeFileSync(join(dist, '_routes.json'), `${JSON.stringify({ version: 1, include: ['/'], exclude: [] }, null, 2)}\n`);
+  // Only the root page and the APK path run the worker. Pages serves the other files directly.
+  writeFileSync(join(dist, '_routes.json'), `${JSON.stringify({ version: 1, include: ['/', apkPath], exclude: [] }, null, 2)}\n`);
 }
 
 const template = readFileSync(join(dist, 'index.html'), 'utf8');
 const manifest = JSON.parse(readFileSync(join(dist, '.vite', 'manifest.json'), 'utf8'));
-const { render, DOCS_SITE_PAGES, LANGUAGES, LANGUAGE_PATHS, STRINGS, VERSION, pageText } = await renderer();
+const { render, APK_PATH, DOCS_SITE_PAGES, LANGUAGES, LANGUAGE_PATHS, STRINGS, VERSION, pageText } = await renderer();
 const codes = LANGUAGES.map((language) => language.code);
 const pageUrl = (code, page = 'home') => `${SITE}${pageText(code, page).path}`;
 
@@ -264,5 +264,5 @@ writeFileSync(
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n</urlset>\n`,
 );
 
-await edgeWorker(siteHeaders(join(dist, '_headers')));
+await edgeWorker(siteHeaders(join(dist, '_headers')), APK_PATH);
 rmSync(server, { recursive: true, force: true });
