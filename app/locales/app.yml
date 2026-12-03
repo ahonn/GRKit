@@ -3048,6 +3048,12 @@ recipes.glow.3:
   zh-Hant: "強"
   ja: "強"
   ko: "강"
+recipes.glow.4:
+  en: "Extra Weak"
+  zh-Hans: "特弱"
+  zh-Hant: "特弱"
+  ja: "特弱"
+  ko: "매우 약"
 recipes.color.0:
   en: "Red"
   zh-Hans: "红色"

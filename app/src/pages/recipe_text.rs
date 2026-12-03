@@ -12,9 +12,9 @@ pub fn grain_level(level: u8) -> String {
     tr(&format!("recipes.grain.{}", level.min(4)), &[])
 }
 
-/// A level of Bloom, Halation, or native grain: 0 Off to 3 Strong.
+/// A level of Bloom or Halation: 0 Off to 3 Strong, or 4 Extra Weak.
 pub fn glow_level(level: u8) -> String {
-    tr(&format!("recipes.glow.{}", level.min(3)), &[])
+    tr(&format!("recipes.glow.{}", level.min(4)), &[])
 }
 
 /// A stored value with 0 in the middle of `values`, signed.
@@ -153,11 +153,11 @@ fn groups_in(recipe: &Recipe, look: Setting, t: &dyn Fn(&str) -> String) -> Vec<
         Some(g) => {
             style.push(Setting::new(
                 t("recipes.bloom"),
-                t(&format!("recipes.glow.{}", g.bloom.min(3))),
+                t(&format!("recipes.glow.{}", g.bloom.min(4))),
                 level(g.bloom),
                 glow,
             ));
-            let mut halation = t(&format!("recipes.glow.{}", g.halation.min(3)));
+            let mut halation = t(&format!("recipes.glow.{}", g.halation.min(4)));
             if let (Some(color), true) = (g.halation_color, g.halation > 0) {
                 halation = format!(
                     "{halation} · {}",
@@ -318,20 +318,24 @@ fn exposure(e: &Exposure, t: &dyn Fn(&str) -> String, keep: &str) -> Vec<Setting
 mod tests {
     use super::*;
 
-    /// The CineStill 800T preset: Grain, Halation, white balance and two
-    /// corrections set, Bloom and two corrections off, G/M at 0, and the
-    /// border and exposure left to the camera.
+    /// The CineStill 800T preset with Bloom Extra Weak: Grain, Bloom,
+    /// Halation, white balance and two corrections set, two corrections off,
+    /// G/M at 0, and the border and exposure left to the camera.
     #[test]
     fn each_setting_says_what_it_does_to_the_camera() {
         let presets = crate::domain::recipes::PresetItem::for_family(
             &grkit_core::release_index::IndexPreset::all(&Default::default()),
             grkit_core::recipes::Family::Gr3,
         );
-        let recipe = presets
+        let mut recipe = presets
             .into_iter()
             .find(|p| p.id == "cinestill-800t")
             .expect("bundled preset")
             .recipe;
+        // Bloom Extra Weak is value 4, after Strong.
+        if let Some(glow) = recipe.glow.as_mut() {
+            glow.bloom = 4;
+        }
         let look = Setting::new("look".into(), "Vision3".into(), State::Set, Icon::Look);
         let settings: Vec<Setting> = groups_in(&recipe, look, &|key| key.to_owned())
             .into_iter()
@@ -346,7 +350,9 @@ mod tests {
         };
         assert_eq!(state("recipes.grain".into()), State::Set);
         assert_eq!(state("recipes.halation".into()), State::Set);
-        assert_eq!(state("recipes.bloom".into()), State::Off);
+        assert_eq!(state("recipes.bloom".into()), State::Set);
+        let bloom = settings.iter().find(|s| s.name == "recipes.bloom");
+        assert_eq!(bloom.map(|s| s.value.as_str()), Some("recipes.glow.4"));
         assert_eq!(state("recipes.border".into()), State::Keep);
         assert_eq!(state("G/M".into()), State::Zero);
         assert_eq!(state("recipes.correction.1".into()), State::Off);
