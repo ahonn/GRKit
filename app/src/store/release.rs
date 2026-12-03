@@ -135,9 +135,9 @@ impl AppState {
         };
         self.release.checking.set(true);
         self.release.problem.set(None);
-        let release = self
-            .api()
-            .latest_release(status.camera.model, status.camera.firmware.as_deref());
+        let release =
+            self.api()
+                .latest_release(status.camera.model, status.camera.firmware.as_deref(), true);
         self.run(async move {
             let release = self.within_session(release).await;
             let current = release.is_some();
@@ -184,6 +184,12 @@ impl AppState {
             }
         });
         self.refresh_journal();
+    }
+
+    /// The notes from a check without the camera: the index is the same,
+    /// so Update History reads them too.
+    pub(super) fn keep_release_notes(self, notes: Vec<VersionNotes>) {
+        self.release.notes.set(notes);
     }
 
     /// A session with another camera: the release check of the camera

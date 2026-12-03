@@ -61,8 +61,8 @@ cargo run -- --demo-screen C4
 
 | Ids | Screens |
 |-----|---------|
-| A1–A15 | Connect, camera tab, Settings, saved cameras |
-| B1–B5, C4, U1–U19 | Updates and the update sheet |
+| A1–A21 | Connect, camera tab, Settings, saved cameras |
+| B1–B5, C4, U1–U21 | Updates and the update sheet |
 | H1–H3 | Camera tab while it reads the camera |
 | L1–L7, L9–L15, L17–L33 | Film Looks |
 | R1–R14 | Recipes |

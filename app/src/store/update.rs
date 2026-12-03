@@ -852,6 +852,10 @@ impl AppState {
     /// or while the app was away.
     pub(super) fn note_installed_version(self, camera_id: &PeripheralId, installed: &str) {
         let records = self.records();
+        // The release check without the camera asks which firmware it runs.
+        if let Some(firmware) = self.status.get().and_then(|s| s.camera.firmware) {
+            records.save_seen_firmware(camera_id, &firmware);
+        }
         if records.intent().is_some() {
             return;
         }

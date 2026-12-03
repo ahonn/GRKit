@@ -2296,6 +2296,42 @@ cam.update_available:
   zh-Hant: "可更新至 %{name}"
   ja: "%{name} が利用可能"
   ko: "%{name} 사용 가능"
+cam.update_downloaded:
+  en: "%{name} Downloaded · Connect to Install"
+  zh-Hans: "%{name} 已下载，连接后安装"
+  zh-Hant: "%{name} 已下載，連線後安裝"
+  ja: "%{name} ダウンロード済み・接続してインストール"
+  ko: "%{name} 다운로드됨 · 연결 후 설치"
+cam.saved_up_to_date:
+  en: "%{name} · Up to Date"
+  zh-Hans: "%{name} · 已是最新"
+  zh-Hant: "%{name} · 已是最新"
+  ja: "%{name} · 最新"
+  ko: "%{name} · 최신"
+cam.saved_check_failed:
+  en: "%{name} · Couldn’t Check"
+  zh-Hans: "%{name} · 无法检查更新"
+  zh-Hant: "%{name} · 無法檢查更新"
+  ja: "%{name} · 確認できません"
+  ko: "%{name} · 확인할 수 없음"
+cam.saved_check_on_connect:
+  en: "%{name} · Connect to Check"
+  zh-Hans: "%{name} · 连接后检查更新"
+  zh-Hant: "%{name} · 連線後檢查更新"
+  ja: "%{name} · 接続して確認"
+  ko: "%{name} · 연결 후 확인"
+software.saved_connect_note:
+  en: "Connect the camera once, and the app can check for updates without it."
+  zh-Hans: "连接一次相机后，App 就能在未连接时检查更新。"
+  zh-Hant: "連線一次相機後，App 就能在未連線時檢查更新。"
+  ja: "一度カメラに接続すると、接続していなくてもアップデートを確認できます。"
+  ko: "카메라를 한 번 연결하면 연결하지 않아도 업데이트를 확인할 수 있습니다."
+cam.update_downloading:
+  en: "Downloading %{name}…"
+  zh-Hans: "正在下载 %{name}…"
+  zh-Hant: "正在下載 %{name}…"
+  ja: "%{name} をダウンロード中…"
+  ko: "%{name} 다운로드 중…"
 cam.update_waiting:
   en: "%{name} Waiting to Confirm"
   zh-Hans: "%{name} 待确认"
@@ -2356,6 +2392,30 @@ software.latest_sub:
   zh-Hant: "已是最新 · %{model}"
   ja: "最新 · %{model}"
   ko: "최신 · %{model}"
+software.saved_ready:
+  en: "%{model} · Downloaded"
+  zh-Hans: "%{model} · 已下载"
+  zh-Hant: "%{model} · 已下載"
+  ja: "%{model} · ダウンロード済み"
+  ko: "%{model} · 다운로드됨"
+software.saved_downloading:
+  en: "%{model} · Downloading"
+  zh-Hans: "%{model} · 正在下载"
+  zh-Hant: "%{model} · 正在下載"
+  ja: "%{model} · ダウンロード中"
+  ko: "%{model} · 다운로드 중"
+software.on_camera:
+  en: "On the Camera"
+  zh-Hans: "相机上的版本"
+  zh-Hant: "相機上的版本"
+  ja: "カメラのバージョン"
+  ko: "카메라의 버전"
+software.last_seen_note:
+  en: "As of the last connection."
+  zh-Hans: "上次连接时读取。"
+  zh-Hant: "上次連線時讀取。"
+  ja: "前回の接続時の情報です。"
+  ko: "마지막 연결 때의 정보입니다."
 software.whats_new:
   en: "What’s New"
   zh-Hans: "新功能"

@@ -366,6 +366,15 @@ pub async fn end_session(peripheral_id: &str, power_off: bool) -> bool {
     .is_ok()
 }
 
+/// Whether the default network reaches the Internet over unmetered Wi-Fi.
+pub async fn internet_on_wifi() -> bool {
+    with_env(|env, class| {
+        env.call_static_method(class, "internetOnWifi", "()Z", &[])?
+            .z()
+    })
+    .unwrap_or(false)
+}
+
 pub fn load_saved() -> Option<String> {
     with_env(|env, class| {
         let value = env

@@ -5,6 +5,7 @@ pub mod ble;
 pub mod link;
 mod local_network;
 pub mod name_prompt;
+pub mod network_path;
 pub mod share;
 pub mod wifi;
 

@@ -3,7 +3,12 @@
 //! update on a timer: a download, a send, a confirmation on the camera,
 //! and an install at the next start.
 
-use std::{cell::RefCell, collections::BTreeMap, rc::Rc, time::Duration};
+use std::{
+    cell::{Cell, RefCell},
+    collections::BTreeMap,
+    rc::Rc,
+    time::Duration,
+};
 
 use grkit_core::release_index::{IndexPreset, VersionNotes};
 use nsh_core::prelude::timer;
@@ -123,6 +128,9 @@ struct State {
     picture: Option<Vec<u8>>,
     /// The share links that the demo made, by code: their payload text.
     shares: BTreeMap<String, String>,
+    /// The phone holds the release files: a download ahead of a connect
+    /// finished.
+    prefetched: Rc<Cell<bool>>,
 }
 
 impl State {
@@ -194,6 +202,7 @@ impl FakeCamera {
             settings: demo_settings(),
             picture: None,
             shares: BTreeMap::new(),
+            prefetched: Rc::new(Cell::new(false)),
         })))
     }
 
@@ -275,6 +284,7 @@ impl FakeCamera {
 /// it keeps.
 struct FakeRelease {
     version: String,
+    prefetched: Rc<Cell<bool>>,
 }
 
 impl ReleasePackage for FakeRelease {
@@ -297,6 +307,22 @@ impl ReleasePackage for FakeRelease {
             }
             serde_json::to_vec(&staged).map_err(|error| DownloadError::Package(error.to_string()))
         })
+    }
+
+    fn prefetch(&self, progress: Box<dyn Fn(f32)>) -> Fut<Result<(), String>> {
+        let prefetched = self.prefetched.clone();
+        Box::pin(async move {
+            for step in 1..=DOWNLOAD_STEPS {
+                timer(DOWNLOAD_STEP).await;
+                progress(step as f32 / DOWNLOAD_STEPS as f32);
+            }
+            prefetched.set(true);
+            Ok(())
+        })
+    }
+
+    fn cached(&self) -> bool {
+        self.prefetched.get()
     }
 }
 
@@ -496,8 +522,10 @@ impl CameraApi for FakeCamera {
         &self,
         _model: CameraModel,
         _firmware: Option<&str>,
+        _online: bool,
     ) -> Fut<Result<ReleaseOffer, ReleaseProblem>> {
         let config = self.0.borrow().config.clone();
+        let prefetched = self.0.borrow().prefetched.clone();
         ready(Ok(ReleaseOffer {
             version: config.available.clone(),
             notes: demo_notes(),
@@ -507,6 +535,7 @@ impl CameraApi for FakeCamera {
             modules: Vec::new(),
             package: Rc::new(FakeRelease {
                 version: config.available,
+                prefetched,
             }),
         }))
     }

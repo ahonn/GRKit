@@ -829,6 +829,25 @@ public final class CameraBridge {
     }
 
     /**
+     * Whether the phone's default network reaches the Internet over Wi-Fi
+     * that is not metered. The camera network never counts: the app
+     * requests it beside the default network, and it has no Internet.
+     */
+    public static boolean internetOnWifi() {
+        Activity host = activity;
+        if (host == null) return false;
+        ConnectivityManager manager = host.getSystemService(ConnectivityManager.class);
+        if (manager == null) return false;
+        Network network = manager.getActiveNetwork();
+        if (network == null) return false;
+        NetworkCapabilities capabilities = manager.getNetworkCapabilities(network);
+        return capabilities != null
+                && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
+    }
+
+    /**
      * The address camera traffic leaves from: the camera network's own
      * link properties while the app holds it, else the active network's.
      * Only a Wi-Fi network counts; the interface list cannot tell which

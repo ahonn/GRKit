@@ -94,6 +94,11 @@ pub trait ReleasePackage {
         before: &PackageResponse,
         progress: Box<dyn Fn(f32)>,
     ) -> Fut<Result<Vec<u8>, DownloadError>>;
+    /// Download the files that any package of this release can need, ahead
+    /// of a connect. `progress` hears 0..=1.
+    fn prefetch(&self, progress: Box<dyn Fn(f32)>) -> Fut<Result<(), String>>;
+    /// Whether the phone holds every file that [`Self::prefetch`] downloads.
+    fn cached(&self) -> bool;
 }
 
 /// The camera and the release site, as the store uses them. Each method
@@ -184,10 +189,12 @@ pub trait CameraApi {
 
     // Software.
 
+    /// `online` false reads only the release that an earlier check kept.
     fn latest_release(
         &self,
         model: CameraModel,
         firmware: Option<&str>,
+        online: bool,
     ) -> Fut<Result<ReleaseOffer, ReleaseProblem>>;
     /// The camera's update journal and package.
     fn update_snapshot(&self) -> Fut<Result<UpdateSnapshot, UpdateError>>;

@@ -346,4 +346,36 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.push(Route::ReleaseHistory);
         },
     },
+    // U20 — Updates without a connect: the downloaded GRKit for the saved
+    // camera, and Connect.
+    DemoScreen {
+        id: "U20",
+        key_text: "RICOH GR III · Downloaded",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.saved();
+            app.seed_saved_release(crate::store::SavedCheck::Available(
+                crate::store::SavedDownload::Ready,
+            ));
+            app.set_tab(Tab::Camera);
+            app.set_sheet(None);
+            app.push(Route::SoftwareUpdate);
+        },
+    },
+    // U21 — Updates without a connect: the saved camera's GRKit is the
+    // newest; Check for Updates and its notes.
+    DemoScreen {
+        id: "U21",
+        key_text: "What’s New in This Version",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.saved();
+            app.seed_saved_release(crate::store::SavedCheck::UpToDate);
+            app.set_tab(Tab::Camera);
+            app.set_sheet(None);
+            app.push(Route::SoftwareUpdate);
+        },
+    },
 ];

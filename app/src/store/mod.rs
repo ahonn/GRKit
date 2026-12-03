@@ -21,6 +21,7 @@ mod recipes;
 mod release;
 mod rename;
 mod resource;
+mod saved_release;
 mod session;
 mod share;
 mod update;
@@ -32,6 +33,7 @@ pub use modules::{ModulePart, ModulesBlock, ModulesStore};
 pub use phone::{Part, SaveTarget};
 pub use recipes::{RecipeAction, RecipeKey, RecipesStore, native_type_name};
 pub use release::ReleaseState;
+pub use saved_release::{SavedCheck, SavedDownload, SavedRelease};
 pub use session::Surface;
 #[cfg(demo)]
 pub(crate) use session::off_thread;
@@ -183,6 +185,8 @@ pub struct AppState {
     pub(crate) status: Signal<Option<CameraStatus>>,
     pub(crate) package: Signal<Option<PackageInfo>>,
     release: release::ReleaseStore,
+    /// The release for the saved camera while none is connected.
+    saved_update: saved_release::SavedReleaseStore,
     update: update::UpdateStore,
     /// Moves on at each start and end of a camera session (`session`).
     session_epoch: Stored<u64>,
@@ -226,6 +230,7 @@ impl AppState {
             queues: stored(alerts::Queues::new()),
             hud: signal(None),
             release: release::ReleaseStore::new(),
+            saved_update: saved_release::SavedReleaseStore::new(),
             update: update::UpdateStore::new(),
             session_epoch: stored(0),
             loss_told: stored(false),
@@ -257,6 +262,7 @@ impl AppState {
         app.watch_link();
         app.watch_changes();
         app.start_ble_scan();
+        app.watch_saved_release();
         spawn(async move {
             next_frame().await;
             if fixed_camera {

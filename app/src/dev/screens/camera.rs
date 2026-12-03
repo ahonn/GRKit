@@ -239,6 +239,49 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.set_sheet(None);
         },
     },
+    // A19 — the saved camera has a newer GRKit, downloaded before the connect.
+    DemoScreen {
+        id: "A19",
+        key_text: "GRKit 1.7.0 Downloaded · Connect to Install",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.saved();
+            app.seed_saved_release(crate::store::SavedCheck::Available(
+                crate::store::SavedDownload::Ready,
+            ));
+            app.set_tab(Tab::Camera);
+            app.set_sheet(None);
+        },
+    },
+    // A20 — the phone downloads the newer GRKit for the saved camera.
+    DemoScreen {
+        id: "A20",
+        key_text: "Downloading GRKit 1.7.0…",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.saved();
+            app.seed_saved_release(crate::store::SavedCheck::Available(
+                crate::store::SavedDownload::Downloading(0.4),
+            ));
+            app.set_tab(Tab::Camera);
+            app.set_sheet(None);
+        },
+    },
+    // A21 — the saved camera's GRKit is the newest.
+    DemoScreen {
+        id: "A21",
+        key_text: "GRKit 1.7.0 · Up to Date",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.saved();
+            app.seed_saved_release(crate::store::SavedCheck::UpToDate);
+            app.set_tab(Tab::Camera);
+            app.set_sheet(None);
+        },
+    },
     // H1 — Camera tab, connected, nothing read yet.
     DemoScreen {
         id: "H1",

@@ -249,6 +249,24 @@ pub async fn open_app_settings() {
     imp::open_app_settings().await;
 }
 
+/// Whether the phone reaches the Internet over Wi-Fi that is not metered:
+/// a download that no one asked for waits for it. The desktop has no other
+/// network to spare.
+pub(crate) async fn internet_on_wifi() -> bool {
+    #[cfg(target_os = "ios")]
+    {
+        ios::network_path::internet_on_wifi().await
+    }
+    #[cfg(target_os = "android")]
+    {
+        android::internet_on_wifi().await
+    }
+    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    {
+        true
+    }
+}
+
 /// Bound a platform operation even when its native completion never arrives.
 pub(crate) async fn with_timeout<T>(
     future: impl std::future::Future<Output = T>,

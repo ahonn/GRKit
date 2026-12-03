@@ -33,6 +33,8 @@ use crate::domain::{
 const SAVED_CAMERAS: &str = "saved_cameras.json";
 const INTENT: &str = "pending_update.json";
 const SEEN_VERSIONS: &str = "seen_versions.json";
+const SEEN_FIRMWARE: &str = "seen_firmware.json";
+const RELEASE_CHECKS: &str = "release_checks.json";
 const WARMUP: &str = "connect-warmup.json";
 const MODULE_DRAFTS: &str = "module-drafts-v1";
 const MODULE_CACHE: &str = "module-cache-v1";
@@ -258,6 +260,55 @@ impl PhoneRecords {
         }
     }
 
+    /// The firmware that this phone last saw on `camera`.
+    pub fn seen_firmware(&self, camera: &str) -> Option<String> {
+        self.store
+            .read_json::<BTreeMap<String, String>>(SEEN_FIRMWARE)
+            .unwrap_or_default()
+            .remove(camera)
+    }
+
+    pub fn save_seen_firmware(&self, camera: &str, firmware: &str) {
+        self.update_map(SEEN_FIRMWARE, |map: &mut BTreeMap<String, String>| {
+            map.insert(camera.to_owned(), firmware.to_owned()) != Some(firmware.to_owned())
+        });
+    }
+
+    /// When the release site last answered a check for `camera` made
+    /// without it, in milliseconds since 1970.
+    pub fn release_checked_ms(&self, camera: &str) -> Option<u64> {
+        self.store
+            .read_json::<BTreeMap<String, u64>>(RELEASE_CHECKS)
+            .unwrap_or_default()
+            .remove(camera)
+    }
+
+    pub fn save_release_checked(&self, camera: &str) {
+        let now = now_ms();
+        self.update_map(RELEASE_CHECKS, |map: &mut BTreeMap<String, u64>| {
+            map.insert(camera.to_owned(), now);
+            true
+        });
+    }
+
+    /// Change the JSON map in `name`; `change` says whether it changed it.
+    fn update_map<V: Serialize + DeserializeOwned>(
+        &self,
+        name: &str,
+        change: impl FnOnce(&mut BTreeMap<String, V>) -> bool,
+    ) {
+        let mut map = self.store.read_json(name).unwrap_or_default();
+        if !change(&mut map) {
+            return;
+        }
+        let saved = serde_json::to_vec(&map)
+            .map_err(io::Error::other)
+            .and_then(|bytes| self.store.write(name, &bytes));
+        if let Err(error) = saved {
+            log::warn!("Could not save {name}: {error}");
+        }
+    }
+
     // Modules.
 
     fn draft_name(camera: &str) -> String {
@@ -364,8 +415,8 @@ impl PhoneRecords {
 
     // Forgetting a camera.
 
-    /// Forget `camera`: its saved entry, its snapshot, the version this
-    /// phone saw on it, its module changes and module cache, and its learned
+    /// Forget `camera`: its saved entry, its snapshot, the version and
+    /// firmware this phone saw on it, its last release check, its module changes and module cache, and its learned
     /// warm-up. An update this phone sent to it stays: the camera may be
     /// mid-update, and its recovery record must not go silently. Returns the
     /// saved cameras that are left.
@@ -379,6 +430,11 @@ impl PhoneRecords {
         let mut versions = self.seen_versions();
         if versions.remove(camera.as_str()).is_some() {
             self.write_seen_versions(&versions);
+        }
+        for name in [SEEN_FIRMWARE, RELEASE_CHECKS] {
+            self.update_map(name, |map: &mut BTreeMap<String, serde_json::Value>| {
+                map.remove(camera.as_str()).is_some()
+            });
         }
         self.store.remove(&Self::draft_name(camera));
         if let Some(root) = &self.root {
@@ -428,6 +484,10 @@ mod tests {
             )])
             .unwrap();
         records.save_seen_version(camera, "1.7.0");
+        records.save_seen_firmware(camera, "2.21");
+        records.save_release_checked(camera);
+        assert_eq!(records.seen_firmware(camera).as_deref(), Some("2.21"));
+        assert!(records.release_checked_ms(camera).is_some());
         records.save_module_draft(
             camera,
             &ModuleDraft {
@@ -452,6 +512,8 @@ mod tests {
         assert_eq!(records.forget(camera).unwrap(), Vec::new());
         assert!(records.saved_cameras().is_empty());
         assert_eq!(records.seen_version(camera), None);
+        assert_eq!(records.seen_firmware(camera), None);
+        assert_eq!(records.release_checked_ms(camera), None);
         assert!(records.module_draft(camera).is_empty());
         assert_eq!(records.module_cache(camera, "en").unwrap().icon("A"), None);
         assert_eq!(records.intent(), Some(intent));

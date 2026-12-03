@@ -253,12 +253,20 @@ async fn indexed_file(base: &str, index: &Index, path: &str) -> Result<Vec<u8>, 
 /// go to the log.
 /// A camera that did not name its firmware is treated as one older than
 /// every supported firmware.
-pub async fn latest(model: CameraModel, firmware: Option<&str>) -> Result<Release, ReleaseProblem> {
+/// `online` false reads only the index that an earlier check kept, and asks
+/// the site nothing.
+pub async fn latest(
+    model: CameraModel,
+    firmware: Option<&str>,
+    online: bool,
+) -> Result<Release, ReleaseProblem> {
     let camera = camera_for(model);
-    let release = latest_for(camera).await.map_err(|(problem, detail)| {
-        log::warn!("Release check failed: {detail}");
-        problem
-    })?;
+    let release = latest_for(camera, online)
+        .await
+        .map_err(|(problem, detail)| {
+            log::warn!("Release check failed: {detail}");
+            problem
+        })?;
     // The signed release names its firmware, so a new one needs no new app.
     let supported: Vec<&str> = release
         .statement
@@ -283,7 +291,7 @@ fn newer_app(detail: String) -> Problem {
     (ReleaseProblem::AppTooOld, detail)
 }
 
-async fn latest_for(camera: &'static camera::Camera) -> Result<Release, Problem> {
+async fn latest_for(camera: &'static camera::Camera, online: bool) -> Result<Release, Problem> {
     let base = super::site::base();
     let keys = trusted_keys(&base).map_err(network)?;
     let cache = cache_dir();
@@ -294,14 +302,18 @@ async fn latest_for(camera: &'static camera::Camera) -> Result<Release, Problem>
     );
     // A stale authenticated release is usable offline; checking for a newer
     // release must not stall every attempt on the camera's isolated network.
-    let online = crate::platform::with_timeout(
-        get(&base, "release/index.json", INDEX_LIMIT),
-        Duration::from_secs(8),
-    )
-    .await
-    .unwrap_or_else(|| Err("Release index request timed out".into()));
-    let offline = online.is_err();
-    let index_bytes = match online {
+    let fetched = if online {
+        crate::platform::with_timeout(
+            get(&base, "release/index.json", INDEX_LIMIT),
+            Duration::from_secs(8),
+        )
+        .await
+        .unwrap_or_else(|| Err("Release index request timed out".into()))
+    } else {
+        Err("Release index not requested".into())
+    };
+    let offline = fetched.is_err();
+    let index_bytes = match fetched {
         Ok(bytes) => bytes,
         Err(error) => {
             let cached = cache
@@ -434,6 +446,61 @@ fn selected_modules(
             Ok(path)
         })
         .collect()
+}
+
+/// The files that any update of this release can need: the runtime and
+/// every module that it signs. A download ahead of a connect takes them all,
+/// as the phone does not know yet which modules the camera keeps.
+fn prefetch_paths(release: &Release) -> Vec<String> {
+    let runtime = release
+        .statement
+        .runtime
+        .keys()
+        .map(|path| package_path(release.camera.id, path));
+    let modules = release
+        .statement
+        .modules
+        .keys()
+        .map(|name| format!("modules/{name}"));
+    runtime
+        .chain(modules)
+        .filter(|path| release.index.files.contains_key(path))
+        .collect()
+}
+
+/// Whether the cache holds every file of [`prefetch_paths`], each checked
+/// again against its digest.
+pub fn cached(release: &Release) -> bool {
+    let Some(dir) = cache_dir() else {
+        return false;
+    };
+    prefetch_paths(release).iter().all(|path| {
+        release
+            .index
+            .files
+            .get(path)
+            .is_some_and(|info| cached_file(&dir, info).is_some())
+    })
+}
+
+/// Download the files of [`prefetch_paths`] into the cache, so that a later
+/// [`download`] assembles the update without the site. Progress reports
+/// completed file bytes.
+pub async fn prefetch(release: &Release, on_progress: impl Fn(f32)) -> Result<(), String> {
+    let paths = prefetch_paths(release);
+    let total: u64 = paths
+        .iter()
+        .filter_map(|path| release.index.files.get(path))
+        .map(|info| info.size)
+        .sum();
+    on_progress(0.0);
+    let mut received = 0u64;
+    for path in &paths {
+        let bytes = indexed_file(&release.base, &release.index, path).await?;
+        received += bytes.len() as u64;
+        on_progress(received as f32 / total.max(1) as f32);
+    }
+    Ok(())
 }
 
 /// Download, hash-check and assemble a signed update that keeps the camera's

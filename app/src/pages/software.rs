@@ -7,7 +7,10 @@ use crate::ui::ty::text;
 
 use crate::domain::release_notes::{FOLDED_ITEMS, fold, history, items_of};
 use crate::domain::{ReleaseProblem, UpdateKind};
-use crate::store::{AppState, RELEASES_URL, ReleaseState, Route, app_store_url};
+use crate::store::{
+    AppState, RELEASES_URL, ReleaseState, Route, SavedCheck, SavedDownload, SavedRelease,
+    app_store_url,
+};
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::{
@@ -24,7 +27,10 @@ pub fn software_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl Int
     crate::ui::app_page()
         .page_title(move || tr("software.title", &[]), false)
         .on_dismiss(on_dismiss)
-        .child(dynamic(move || software_content(app, expanded)))
+        .child(dynamic(move || match app.saved_release() {
+            Some(release) => saved_content(app, release, expanded).into_element(),
+            None => software_content(app, expanded).into_element(),
+        }))
 }
 
 /// GRKit with the version of an update, when it is known.
@@ -249,6 +255,152 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                     .child(list_section(info))
                     .child(card.link),
             ),
+    )
+}
+
+/// Updates while no camera is connected: the GRKit on the saved camera and
+/// the newest one for it, its notes, and what the camera had at its last
+/// connect. Check for Updates asks the site again; Connect sends an update
+/// from there.
+fn saved_content(app: AppState, release: SavedRelease, expanded: Signal<bool>) -> impl IntoElement {
+    let model = format!("RICOH {}", release.model.display_name());
+    let checking = app.saved_checking();
+    let connect = move || {
+        button(
+            tr("nearby.connect", &[]),
+            ButtonKind::Primary,
+            ButtonSize::Medium,
+            move || app.connect_saved(),
+        )
+        .enabled(!app.camera_restarting())
+        .into_element()
+    };
+    let check_button = |retry: bool| {
+        button(
+            tr(
+                if retry {
+                    "error.try_again"
+                } else {
+                    "software.check"
+                },
+                &[],
+            ),
+            ButtonKind::Tinted,
+            ButtonSize::Large,
+            move || app.check_saved_release(),
+        )
+        .loading(checking)
+        .into_element()
+    };
+    let failed_line = tr("software.check_failed", &[]);
+    let card = |version: &str, subtitle: String| VersionCard {
+        version: version.to_owned(),
+        subtitle,
+        ..VersionCard::default()
+    };
+    let installed = release.installed.as_str();
+    let latest = release.latest.clone().unwrap_or_default();
+    let card = match release.check {
+        // The first check: a bar holds the line's place (`update_card`).
+        SavedCheck::Checking => card(installed, String::new()),
+        SavedCheck::NeedsConnect => VersionCard {
+            pill: Some(connect()),
+            caption: Some(tr("software.saved_connect_note", &[])),
+            ..card(installed, model.clone())
+        },
+        SavedCheck::Failed => VersionCard {
+            check: Some(check_button(true)),
+            ..card(installed, failed_line.clone())
+        },
+        SavedCheck::UpToDate => VersionCard {
+            check: Some(check_button(release.stale)),
+            ..card(
+                installed,
+                if checking {
+                    model.clone()
+                } else if release.stale {
+                    failed_line.clone()
+                } else {
+                    tr("software.latest_sub", &[("model", &model)])
+                },
+            )
+        },
+        SavedCheck::Available(download) => {
+            let (subtitle, spinner) = match download {
+                SavedDownload::Ready => (tr("software.saved_ready", &[("model", &model)]), false),
+                SavedDownload::Downloading(_) => {
+                    (tr("software.saved_downloading", &[("model", &model)]), true)
+                }
+                SavedDownload::Waiting => (model.clone(), checking),
+            };
+            VersionCard {
+                spinner,
+                pill: Some(connect()),
+                caption: release.stale.then(|| failed_line.clone()),
+                link: release.stale.then(|| {
+                    text_link(
+                        tr("error.try_again", &[]),
+                        false,
+                        Box::new(move || app.check_saved_release()),
+                    )
+                }),
+                ..card(&latest, subtitle)
+            }
+        }
+    };
+    // The notes of the version on offer, or of the one installed.
+    let (items, notes_title) = match release.check {
+        SavedCheck::Available(_) => (
+            items_of(&release.notes, &latest),
+            tr("software.whats_new", &[]),
+        ),
+        SavedCheck::UpToDate => (
+            items_of(&release.notes, installed),
+            tr("software.whats_new_here", &[]),
+        ),
+        _ => (Vec::new(), String::new()),
+    };
+    let mut info = vec![
+        list_row(tr("software.on_camera", &[])).value(update_name(Some(release.installed.clone()))),
+        list_row(tr("connected.firmware", &[]))
+            .value(super::firmware_text(release.firmware.as_deref())),
+    ];
+    if !history(&release.notes).is_empty() {
+        info.push(
+            list_row(tr("software.history", &[])).page(move || app.push(Route::ReleaseHistory)),
+        );
+    }
+    let info = list_section(info).footer(tr("software.last_seen_note", &[]));
+    let reading = matches!(release.check, SavedCheck::Checking);
+    view().flex_1().bg(move || token("list-background")).child(
+        crate::pages::page_scroll().flex_1().child(
+            view()
+                .gap(px(24.0))
+                .px_4()
+                .pt_4()
+                .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                .child(
+                    view()
+                        .gap_2()
+                        .child(update_card(
+                            card.version,
+                            card.subtitle,
+                            card.spinner,
+                            reading,
+                            card.pill,
+                        ))
+                        .child(card.caption.map(list_note))
+                        .child(card.check),
+                )
+                .child((!items.is_empty()).then(|| {
+                    view()
+                        .gap_2()
+                        .child(list_note(notes_title).role(AccessibilityRole::Header))
+                        .child(dynamic(move || notes_card(items.clone(), expanded)))
+                }))
+                .child(info)
+                .child(card.link),
+        ),
     )
 }
 

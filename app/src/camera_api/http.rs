@@ -32,6 +32,15 @@ impl ReleasePackage for SiteRelease {
         let before = before.clone();
         Box::pin(async move { release::download(&release, &before, progress).await })
     }
+
+    fn prefetch(&self, progress: Box<dyn Fn(f32)>) -> Fut<Result<(), String>> {
+        let release = self.0.clone();
+        Box::pin(async move { release::prefetch(&release, progress).await })
+    }
+
+    fn cached(&self) -> bool {
+        release::cached(&self.0)
+    }
 }
 
 impl CameraApi for HttpCamera {
@@ -176,10 +185,11 @@ impl CameraApi for HttpCamera {
         &self,
         model: CameraModel,
         firmware: Option<&str>,
+        online: bool,
     ) -> Fut<Result<ReleaseOffer, ReleaseProblem>> {
         let firmware = firmware.map(str::to_owned);
         Box::pin(async move {
-            let release = release::latest(model, firmware.as_deref()).await?;
+            let release = release::latest(model, firmware.as_deref(), online).await?;
             Ok(ReleaseOffer {
                 version: release.version.clone(),
                 notes: release.notes.clone(),

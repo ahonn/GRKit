@@ -12,7 +12,9 @@ use crate::ui::ty::text;
 
 use crate::domain::{CameraModel, ReleaseProblem, RememberedCamera};
 use crate::pages::software::update_name;
-use crate::store::{AppState, ReleaseLine, Route, Tab, UpdateSummary};
+use crate::store::{
+    AppState, ReleaseLine, Route, SavedCheck, SavedDownload, SavedRelease, Tab, UpdateSummary,
+};
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::{
@@ -287,16 +289,56 @@ fn saved_home(app: AppState, camera: RememberedCamera) -> impl IntoElement {
         format!("RICOH {}", camera.model.display_name()),
         Some(presence_line(app, camera).into_element()),
         dynamic(move || {
-            button(
-                tr("nearby.connect", &[]),
-                ButtonKind::Primary,
-                ButtonSize::Large,
-                move || app.connect_saved(),
-            )
-            .enabled(!app.camera_restarting())
-            .into_element()
+            view()
+                .gap(px(16.0))
+                .child(
+                    app.saved_release()
+                        .map(|release| saved_update_row(app, release)),
+                )
+                .child(
+                    button(
+                        tr("nearby.connect", &[]),
+                        ButtonKind::Primary,
+                        ButtonSize::Large,
+                        move || app.connect_saved(),
+                    )
+                    .enabled(!app.camera_restarting()),
+                )
+                .into_element()
         }),
     )
+}
+
+/// The Updates row of the saved camera: a newer GRKit, and whether the
+/// phone holds it. It opens Updates without a connect.
+fn saved_update_row(app: AppState, release: SavedRelease) -> impl IntoElement {
+    let installed = update_name(Some(release.installed));
+    let row = list_row(tr("software.title", &[]))
+        .leading(software_tile())
+        .page(move || app.open_software_update());
+    let row = match release.check {
+        SavedCheck::Checking => row.subtitle(installed),
+        SavedCheck::NeedsConnect => {
+            row.subtitle(tr("cam.saved_check_on_connect", &[("name", &installed)]))
+        }
+        SavedCheck::Failed => row.subtitle(tr("cam.saved_check_failed", &[("name", &installed)])),
+        SavedCheck::UpToDate => row.subtitle(tr("cam.saved_up_to_date", &[("name", &installed)])),
+        SavedCheck::Available(download) => {
+            let name = update_name(release.latest);
+            match download {
+                SavedDownload::Ready => row
+                    .subtitle(tr("cam.update_downloaded", &[("name", &name)]))
+                    .tint_subtitle(),
+                SavedDownload::Downloading(_) => {
+                    row.subtitle(tr("cam.update_downloading", &[("name", &name)]))
+                }
+                SavedDownload::Waiting => row
+                    .subtitle(tr("cam.update_available", &[("name", &name)]))
+                    .tint_subtitle(),
+            }
+        }
+    };
+    list_section(vec![row])
 }
 
 /// One saved camera: tap to connect, press and hold for its menu. While
