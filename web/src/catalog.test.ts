@@ -16,21 +16,26 @@ afterEach(() => {
 });
 
 describe('loadCatalog', () => {
-  it('requests the catalog again after a failure', async () => {
+  it('keeps a failed request for use() until a retry, and an action requests it again', async () => {
     const fetch = vi
       .fn()
       .mockRejectedValueOnce(new TypeError('offline'))
+      .mockRejectedValueOnce(new TypeError('offline'))
       .mockImplementation(async () => Response.json(catalog));
     vi.stubGlobal('fetch', fetch);
-    const { loadCatalog } = await import('./catalog');
+    const { catalogResource, loadCatalog, retryCatalogs } = await import('./catalog');
 
-    const failed = loadCatalog('gr3-2.10');
+    const failed = catalogResource('gr3-2.10');
     await expect(failed).rejects.toThrow('offline');
-    const loaded = loadCatalog('gr3-2.10');
-    expect(loaded).not.toBe(failed);
+    // A render gets the same rejected promise, so its error boundary shows the failure.
+    expect(catalogResource('gr3-2.10')).toBe(failed);
+    // An action requests the catalog again.
+    await expect(loadCatalog('gr3-2.10')).rejects.toThrow('offline');
+    retryCatalogs();
+    const loaded = catalogResource('gr3-2.10');
     await expect(loaded).resolves.toMatchObject({ target: 'gr3-2.10', lutSize: 2 });
     // A successful request stays cached.
     expect(loadCatalog('gr3-2.10')).toBe(loaded);
-    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledTimes(3);
   });
 });

@@ -13,8 +13,8 @@ import { Handle, HandleRoot, Item, Provider, Root } from 'react-compare-slider/c
 import { useReactCompareSlider } from 'react-compare-slider/hooks';
 import { PREVIEW_TARGET } from '../cameras';
 import {
+  catalogResource,
   effectUrl,
-  loadCatalog,
   MAX_EFFECTS,
   previewTable,
   type CardEffect,
@@ -325,7 +325,7 @@ export function EffectsSection({
   recipes,
   onAddRecipe,
 }: Props) {
-  const catalog = use(loadCatalog(PREVIEW_TARGET));
+  const catalog = use(catalogResource(PREVIEW_TARGET));
   // The site looks as the shelf names them: with the custom name of each that has one.
   const siteEffects = withCustomNames(catalog.effects, customizations);
   const effects: readonly Effect[] = [...siteEffects, ...imported];

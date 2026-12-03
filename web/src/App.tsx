@@ -58,7 +58,9 @@ import {
   type Camera,
 } from './cameras';
 import {
+  catalogResource,
   loadCatalog,
+  retryCatalogs,
   MAX_EFFECTS,
   type Catalog,
   type CardEffect,
@@ -1146,7 +1148,10 @@ export function InstallPage({
                   <button
                     type="button"
                     className="button small"
-                    onClick={() => setCatalogAttempt((attempt) => attempt + 1)}
+                    onClick={() => {
+                      retryCatalogs();
+                      setCatalogAttempt((attempt) => attempt + 1);
+                    }}
                   >
                     {t.retryLoad}
                   </button>
@@ -1527,7 +1532,7 @@ interface ChangesSectionProps {
 
 /** The checked effect IDs of `selection`. Before the first change, it needs the catalog. */
 function useChecked(selection: Selection, others: readonly { id: string }[]) {
-  const catalog = use(loadCatalog(PREVIEW_TARGET));
+  const catalog = use(catalogResource(PREVIEW_TARGET));
   return {
     catalog,
     checked: resolveSelection(
@@ -1627,7 +1632,7 @@ function RecipesWithEffects({
   filmLook: boolean;
   onSelectionChange: (selection: Set<string>) => void;
 }) {
-  const catalog = use(loadCatalog(PREVIEW_TARGET));
+  const catalog = use(catalogResource(PREVIEW_TARGET));
   const all = [...catalog.effects, ...others];
   const checked = resolveSelection(
     selection,
@@ -1651,7 +1656,7 @@ function RecipesWithEffects({
 
 /** The number of checked effects. Before the first change, it needs the catalog. */
 function CheckedCount({ selection, others }: { selection: Selection; others: readonly string[] }) {
-  const catalog = use(loadCatalog(PREVIEW_TARGET));
+  const catalog = use(catalogResource(PREVIEW_TARGET));
   return resolveSelection(
     selection,
     catalog.effects.map((effect) => effect.id),

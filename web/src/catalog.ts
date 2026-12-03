@@ -207,23 +207,38 @@ async function fetchCatalog(target: string): Promise<Catalog> {
   };
 }
 
-const catalogs = new Map<string, Promise<Catalog>>();
-
 /**
- * One cached request for each target, so `use()` receives the same promise on each render.
- * A failed request leaves the cache, so the next call requests the catalog again.
+ * One request for each target. A failed request stays, so `use()` gets the same rejected promise
+ * on each render and its error boundary shows the failure. A request that left the cache when it
+ * failed would start a new one on each render, without end.
  */
-export function loadCatalog(target: string): Promise<Catalog> {
-  const cached = catalogs.get(target);
-  if (cached) {
-    return cached;
-  }
+const catalogs = new Map<string, Promise<Catalog>>();
+const failed = new WeakSet<Promise<Catalog>>();
+
+function requestCatalog(target: string): Promise<Catalog> {
   const catalog = fetchCatalog(target);
   catalogs.set(target, catalog);
-  catalog.catch(() => {
-    if (catalogs.get(target) === catalog) {
-      catalogs.delete(target);
-    }
-  });
+  catalog.catch(() => failed.add(catalog));
   return catalog;
+}
+
+/**
+ * The catalog of `target` for `use()`: the same promise on each render, also after a failure.
+ * `retryCatalogs` requests a failed catalog again.
+ */
+export function catalogResource(target: string): Promise<Catalog> {
+  return catalogs.get(target) ?? requestCatalog(target);
+}
+
+/** The catalog of `target` for an action, which requests it again after a failed request. */
+export function loadCatalog(target: string): Promise<Catalog> {
+  const cached = catalogs.get(target);
+  return cached && !failed.has(cached) ? cached : requestCatalog(target);
+}
+
+/** Lets the next `catalogResource` request each failed catalog again. */
+export function retryCatalogs() {
+  for (const [target, catalog] of catalogs) {
+    if (failed.has(catalog)) catalogs.delete(target);
+  }
 }

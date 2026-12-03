@@ -1,6 +1,6 @@
 import { Suspense, use, useState, useSyncExternalStore } from 'react';
 import { trackShare } from '../analytics';
-import { effectUrl, loadCatalog, type CatalogEffect, type Cover } from '../catalog';
+import { catalogResource, effectUrl, loadCatalog, type CatalogEffect, type Cover } from '../catalog';
 import { loadFonts } from '../fonts';
 import { PRESETS } from '../generated/recipes';
 import { PREVIEW_TARGET } from '../generated/site';
@@ -195,7 +195,7 @@ function SharedFilmLook({ look, strings: t }: { look: SharedLook; strings: Strin
 
 /** The sample photo of the site through the shared Look, as the installer previews a film look. */
 function SharedPreview({ look, strings: t }: { look: SharedLook; strings: Strings }) {
-  const catalog = use(loadCatalog(PREVIEW_TARGET));
+  const catalog = use(catalogResource(PREVIEW_TARGET));
   const effect = use(sharedEffect(look.grf, look.cover));
   return (
     <PreviewFrame
