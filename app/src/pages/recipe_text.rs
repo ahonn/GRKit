@@ -161,7 +161,7 @@ fn groups_in(recipe: &Recipe, look: Setting, t: &dyn Fn(&str) -> String) -> Vec<
             if let (Some(color), true) = (g.halation_color, g.halation > 0) {
                 halation = format!(
                     "{halation} · {}",
-                    t(&format!("recipes.color.{}", color.min(3)))
+                    t(&format!("recipes.color.{}", color.min(4)))
                 );
             }
             style.push(Setting::new(

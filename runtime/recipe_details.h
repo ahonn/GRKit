@@ -47,7 +47,7 @@ static const u16 detail_type_icons[NATIVE_TYPES]={NATIVE_TYPE_ICONS};
 
 /* Glow (modules/glow/text/en.toml): Bloom and Halation. */
 static const char *const detail_strengths[5]={"Off","Weak","Medium","Strong","Extra Weak"};
-static const char *const detail_halation_colors[4]={"Red","Orange","Gold","White"};
+static const char *const detail_halation_colors[5]={"Red","Orange","Gold","White","Scarlet"};
 static const char *const detail_borders[4]={"Off","Thin","Wide","Instant"};
 static const char *const detail_border_colors[2]={"White","Black"};
 /* Grain (modules/grain/text/en.toml): its levels and its sizes. */
@@ -65,7 +65,7 @@ static const u32 detail_iso_values[]={NATIVE_ISO_VALUES};
 _Static_assert(sizeof(detail_iso_values)/sizeof(detail_iso_values[0])>=NATIVE_GR3_ISO_STEPS &&
                sizeof(detail_iso_values)/sizeof(detail_iso_values[0])>=NATIVE_GR4_ISO_STEPS,
                "an ISO for each third stop of the Auto ISO limit");
-_Static_assert(GRKIT_RECIPE_SETTINGS==8U,"the details name each module setting of a recipe");
+_Static_assert(GRKIT_RECIPE_SETTINGS==10U,"the details name each module setting of a recipe");
 _Static_assert(DETAIL_SHORT_UNITS<=DETAIL_VALUE_UNITS,"a short value fits the value");
 
 /* An item while it is written. */
@@ -240,10 +240,11 @@ static void detail_module(DetailList *list,u32 name,u32 setting,u32 value,const 
     if(more) { detail_add(&item,", "); detail_add(&item,more); }
     detail_put(list,&item);
 }
-/* Grain with its size and its Film-like style (module setting 5), Bloom,
-   Halation, and Border, as the recipe holds them. */
+/* Grain with its size, its Film-like style (module setting 5) and its Slide
+   tone (8), Bloom, Halation with its color, and Border, as the recipe holds
+   them. */
 static void detail_modules(DetailList *list,const u32 *w) {
-    u32 level, v;
+    u32 level, v, color=recipe_setting_held(w,2) ? recipe_setting_number(w,2) : 5U;
     char size[16];
     if(w[0]&RECIPE_GRAIN) {
         level=RECIPE_GRAIN_LEVEL(w[0]);
@@ -254,15 +255,18 @@ static void detail_modules(DetailList *list,const u32 *w) {
             while(*n) size[k++]=*n++;
             size[k]=0;
             detail_module(list,DETAIL_NAME_GRAIN,DETAIL_GRAIN,level,detail_grains[level],size);
-            if(recipe_setting_held(w,5) && recipe_setting_value(w,5)==1U)
+            if(recipe_setting_held(w,5) && recipe_setting_value(w,5)==1U) {
                 detail_module(list,DETAIL_NAME_GRAIN_STYLE,6U,1U,"Film-like",0);
+                if(recipe_setting_held(w,8) && recipe_setting_value(w,8)==1U)
+                    detail_module(list,DETAIL_NAME_GRAIN_TONE,9U,1U,"Slide",0);
+            }
         }
     }
     if(recipe_setting_held(w,0) && (v=recipe_setting_number(w,0)) && v<5U)
         detail_module(list,DETAIL_NAME_BLOOM,1U,v,detail_strengths[v],0);
     if(recipe_setting_held(w,1) && (v=recipe_setting_number(w,1)) && v<5U)
         detail_module(list,DETAIL_NAME_HALATION,2U,v,detail_strengths[v],
-                      recipe_setting_held(w,2) && recipe_setting_value(w,2)<4U ? detail_halation_colors[recipe_setting_value(w,2)] : 0);
+                      color<5U ? detail_halation_colors[color] : 0);
     if(recipe_setting_held(w,3) && (v=recipe_setting_value(w,3)) && v<4U)
         detail_module(list,DETAIL_NAME_BORDER,4U,v,detail_borders[v],
                       recipe_setting_held(w,4) && recipe_setting_value(w,4)<2U ? detail_border_colors[recipe_setting_value(w,4)] : 0);

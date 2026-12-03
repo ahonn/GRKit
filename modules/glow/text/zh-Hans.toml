@@ -16,7 +16,7 @@ values = ["关闭", "弱", "中", "强", "特弱"]
 
 [settings.HALATION_COLOR]
 label = "颜色"
-values = ["红色", "橙色", "金色", "白色"]
+values = ["红色", "橙色", "金色", "白色", "猩红色"]
 
 [settings.BLOOM_ICON]
 label = "图标显示"

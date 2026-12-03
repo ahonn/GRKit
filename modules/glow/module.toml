@@ -45,11 +45,11 @@ order = [0, 4, 1, 2, 3]
 saved = true
 public = true
 
-# 0 Red, 1 Orange, 2 Gold, 3 White. Monochrome pictures take Orange, and
-# GR IV Monochrome does not show the row.
+# 0 Red, 1 Orange, 2 Gold, 3 White, 4 Scarlet (a weak anti-halation layer).
+# Monochrome pictures take Orange, and GR IV Monochrome does not show the row.
 [[settings]]
 key = "HALATION_COLOR"
-values = 4
+values = 5
 default = 1
 saved = true
 public = true

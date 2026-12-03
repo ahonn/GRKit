@@ -43,11 +43,21 @@ values = 2
 saved = true
 public = true
 
+# The tone of the Film-like grain: 0 Print, a color negative printed on
+# paper; 1 Slide, a slide film scanned directly, with more grain in the
+# light tones (grain.c). The System style does not use it.
+[[settings]]
+key = "TONE"
+values = 2
+default = 0
+saved = true
+public = true
+
 [page]
 setting = "CORE.GRAIN"
 off_icon = { tile = 9 }
-# The level, the size, the style, then the icon.
-settings = ["CORE.GRAIN", "CORE.GRAIN_SIZE", "STYLE", "ICON"]
+# The level, the size, the style, the tone, then the icon.
+settings = ["CORE.GRAIN", "CORE.GRAIN_SIZE", "STYLE", "TONE", "ICON"]
 
 # The Film-like grain. The core calls it while CORE.GRAIN is not Off, and
 # it draws nothing in the System style. It runs before the date (mark).

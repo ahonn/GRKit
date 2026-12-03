@@ -3138,6 +3138,12 @@ recipes.color.3:
   zh-Hant: "白色"
   ja: "ホワイト"
   ko: "흰색"
+recipes.color.4:
+  en: "Scarlet"
+  zh-Hans: "猩红色"
+  zh-Hant: "猩紅色"
+  ja: "スカーレット"
+  ko: "주홍"
 recipes.border.0:
   en: "Off"
   zh-Hans: "关闭"

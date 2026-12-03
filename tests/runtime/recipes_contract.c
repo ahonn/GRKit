@@ -146,9 +146,10 @@ static void load_glow(u32 with_color)
     /* An unrelated setting with more values comes first. */
     module_table[SETTINGS_ENTRY(0)] = 12345U;
     module_table[SETTINGS_ENTRY(0) + 2] = 9U;
+    /* Bloom and Halation have 4 values, the color 5 (Scarlet last). */
     for (u32 i = 0; i + 1U < module_table[0]; ++i) {
         module_table[SETTINGS_ENTRY(i + 1U)] = module_ids[i];
-        module_table[SETTINGS_ENTRY(i + 1U) + 2] = 4U;
+        module_table[SETTINGS_ENTRY(i + 1U) + 2] = i == 2U ? 5U : 4U;
     }
 }
 /* Glow's setting i (0 Bloom, 1 Halation, 2 color). */
@@ -225,6 +226,8 @@ static void keep_color_set(volatile u32 *h, u32 record, u32 stored)
 #define GRAIN_STYLE 5U
 #define BLOOM_MORE 6U
 #define HALATION_MORE 7U
+#define GRAIN_TONE 8U
+#define HALATION_COLOR_MORE 9U
 /* Whether recipe `slot` holds setting i of GRKIT_RECIPE_SETTINGS, and its
    value. */
 static u32 slot_words[GRKIT_RECIPE_WORDS];
@@ -1265,6 +1268,36 @@ static void native_type_without_film_look(void)
     assert(!strcmp(native_calls[0], "StillImageControlNo0=PositiveFilm"));
 }
 
+/* Scarlet, value 4 of the Halation color: a save holds Orange in the bits
+   of the color, which an earlier build applies, and the later setting; apply
+   and the match read Scarlet back. A color that fits holds no later setting,
+   so the words of a recipe without Scarlet stay as before. */
+static void halation_scarlet_is_orange_with_a_later_setting(void)
+{
+    reset();
+    load_glow(1);
+    select_effect(1); set_grain(0, 0); set_glow(0, 2, 4);
+    assert(recipe_save(header) == 0);
+    assert(HELD(0, HALATION_COLOR) && VALUE(0, HALATION_COLOR) == 1);
+    assert(HELD(0, HALATION_COLOR_MORE) && VALUE(0, HALATION_COLOR_MORE) == 0);
+    assert(recipe_matches(header, 0));
+    /* Orange is another color: no match, and apply sets Scarlet again. */
+    set_glow(0, 2, 1);
+    assert(!recipe_matches(header, 0));
+    assert(recipe_apply(header, 0) == RECIPE_READY && glow_value(2) == 4);
+    assert(recipe_matches(header, 0));
+    /* Without the later setting, as an earlier build reads it, the color is
+       Orange. */
+    recipe_at(header, 0)[recipe_setting_words[HALATION_COLOR_MORE]] &= ~(1U << recipe_setting_shifts[HALATION_COLOR_MORE]);
+    assert(recipe_apply(header, 0) == RECIPE_READY && glow_value(2) == 1);
+
+    reset();
+    load_glow(1);
+    select_effect(1); set_grain(0, 0); set_glow(0, 2, 2);
+    assert(recipe_save(header) == 0);
+    assert(HELD(0, HALATION_COLOR) && VALUE(0, HALATION_COLOR) == 2 && !HELD(0, HALATION_COLOR_MORE));
+}
+
 /* GR IV Monochrome hides the rows of the Halation color: a save does not
    hold it, and apply leaves it as it is. */
 static void monochrome_holds_no_color_setting(void)
@@ -1565,6 +1598,7 @@ static void details_name_what_the_recipe_holds(void)
     recipe_setting_hold(w, BORDER, 1);
     recipe_setting_hold(w, BORDER_COLOR, 1);
     recipe_setting_hold(w, GRAIN_STYLE, 1);
+    recipe_setting_hold(w, GRAIN_TONE, 1);
     char effect[16];
     snprintf(effect, sizeof effect, "%x", GRKIT_ICON_EFFECT(1));
     const char *const items[][4] = {
@@ -1573,6 +1607,7 @@ static void details_name_what_the_recipe_holds(void)
         {"Contrast", "0", "0", 0},
         {"Grain", "Medium, size Large", "", 0},
         {"Grain Style", "Film-like", "", 0},
+        {"Grain Tone", "Slide", "", 0},
         {"Bloom", "Weak", "", 0},
         {"Halation", "Medium, Red", "", 0},
         {"Border", "Thin, Black", "", 0},
@@ -1586,10 +1621,10 @@ static void details_name_what_the_recipe_holds(void)
         {"Metering", "Spot", "", 0},
         {"ND Filter", "On", "", 0}};
     const u32 icons[] = {0, parameter_icons[NATIVE_PARAMETER_SATURATION], parameter_icons[NATIVE_PARAMETER_CONTRAST],
-                         0, 0, 0, 0, 0, mode_icons[MODE_DAYLIGHT], correction_icons[0], correction_icons[3 + 4],
+                         0, 0, 0, 0, 0, 0, mode_icons[MODE_DAYLIGHT], correction_icons[0], correction_icons[3 + 4],
                          correction_icons[8 + 0], correction_icons[10 + 1], NATIVE_DETAIL_COMPENSATION_ICON,
                          NATIVE_DETAIL_ISO_ICON, metering_icons[2], nd_icons[1]};
-    static const u32 groups[] = {0, 1, 1, 2, 2, 2, 2, 2, 3, 4, 4, 4, 4, 5, 5, 5, 5};
+    static const u32 groups[] = {0, 1, 1, 2, 2, 2, 2, 2, 2, 3, 4, 4, 4, 4, 5, 5, 5, 5};
     u32 n = details_of(w);
     assert(n == sizeof items / sizeof items[0]);
     for (u32 i = 0; i < n; ++i) {
@@ -1601,8 +1636,17 @@ static void details_name_what_the_recipe_holds(void)
        value. */
     assert(DETAIL_SETTING(detail_item(detail_block, 3)[DETAIL_ITEM_META / 4]) == DETAIL_GRAIN &&
            DETAIL_SETTING_VALUE(detail_item(detail_block, 3)[DETAIL_ITEM_META / 4]) == 2);
-    assert(DETAIL_SETTING(detail_item(detail_block, 6)[DETAIL_ITEM_META / 4]) == HALATION + 1 &&
-           DETAIL_SETTING_VALUE(detail_item(detail_block, 6)[DETAIL_ITEM_META / 4]) == 2);
+    assert(DETAIL_SETTING(detail_item(detail_block, 7)[DETAIL_ITEM_META / 4]) == HALATION + 1 &&
+           DETAIL_SETTING_VALUE(detail_item(detail_block, 7)[DETAIL_ITEM_META / 4]) == 2);
+    /* Scarlet: Orange in the bits of the color and the later setting. */
+    recipe_setting_drop(w, HALATION_COLOR);
+    recipe_setting_hold_number(w, HALATION_COLOR, 4);
+    details_of(w);
+    assert(!strcmp(detail_lines[7], line("Halation", "Medium, Scarlet", "", 0)));
+    recipe_setting_drop(w, HALATION_COLOR);
+    recipe_setting_drop(w, HALATION_COLOR_MORE);
+    recipe_setting_hold(w, HALATION_COLOR, 0);
+    recipe_details(header, w, detail_block);
 
     /* The name of an effect keeps its own characters. */
     HALF(record_at(1), GRKIT_RECORD_NAME + 2) = 0x4e2d;
@@ -2216,6 +2260,7 @@ int main(void)
     corrections_save_apply_and_unset();
     native_grain_saves_and_applies();
     grain_needs_the_grain_module();
+    halation_scarlet_is_orange_with_a_later_setting();
     hidden_recipes_leave_adj();
     undo_steps_are_not_saved();
     glow_saves_applies_and_undoes();

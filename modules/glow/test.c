@@ -260,21 +260,24 @@ static Rim halation_rim(PictureSet *set, u32 color, u8 l, u8 cb, u8 cr)
     return rim;
 }
 
-/* Red, Orange, Gold, and White differ in the green of the rim: Red has
-   almost none, Gold about two thirds of red, and White as much as red and
-   blue. Each keeps about the luma of Orange. A monochrome picture, and a
-   value outside the setting, take Orange. */
+/* Red, Orange, Gold, White, and Scarlet differ in the green of the rim: Red
+   has almost none, Gold about two thirds of red, White as much as red and
+   blue, and Scarlet less than Orange and more than Red. Each keeps about the
+   luma of Orange. A monochrome picture, and a value outside the setting,
+   take Orange. */
 static void test_halation_colors(PictureSet *set)
 {
     for (u32 strength = 0; strength < 3; ++strength) {
         set_strength(strength);
-        Rim rim[4];
-        for (u32 color = 0; color < 4; ++color) rim[color] = halation_rim(set, color, 255, 128, 128);
+        Rim rim[5];
+        for (u32 color = 0; color < 5; ++color) rim[color] = halation_rim(set, color, 255, 128, 128);
         assert(rim[0].red > 8 * rim[0].green);
         assert(rim[1].red > 3 * rim[1].green && rim[1].red < 6 * rim[1].green);
         assert(2 * rim[2].green > rim[2].red && 5 * rim[2].green < 4 * rim[2].red);
         assert(rim[3].red == rim[3].green && rim[3].green == rim[3].blue);
-        for (u32 color = 0; color < 4; ++color) {
+        assert((unsigned long long)rim[4].red * rim[1].green > (unsigned long long)rim[1].red * rim[4].green);
+        assert((unsigned long long)rim[4].red * rim[0].green < (unsigned long long)rim[0].red * rim[4].green);
+        for (u32 color = 0; color < 5; ++color) {
             assert(4 * rim[color].energy > 3 * rim[1].energy);
             assert(4 * rim[color].energy < 5 * rim[1].energy);
         }
@@ -300,9 +303,9 @@ static void test_halation_colors(PictureSet *set)
         fill(40, 128, 128); square();
         apply_look(target, 2);
         memcpy(orange, (const void *)grkit_test_bytes(GRKIT_TEST_PLANES), sizeof(orange));
-        const u32 colors[] = {0, 2, 3, 4, ~0U};
-        for (u32 k = 0; k < 5; ++k) {
-            if (!pass && k < 3) continue;
+        const u32 colors[] = {0, 2, 3, 4, 5, ~0U};
+        for (u32 k = 0; k < 6; ++k) {
+            if (!pass && k < 4) continue;
             setting_set(SETTING_HALATION_COLOR, colors[k]);
             fill(40, 128, 128); square();
             apply_look(target, 2);
@@ -1281,7 +1284,7 @@ static void test_settings(PictureSet *set)
     assert(grkit_module.setting_count == 5);
     assert_setting_default("BLOOM", 5, 0);
     assert_setting_default("HALATION", 5, 0);
-    assert_setting_default("HALATION_COLOR", 4, 1);
+    assert_setting_default("HALATION_COLOR", 5, 1);
     /* The viewfinder icons show by default. */
     assert_setting_default("BLOOM_ICON", 2, 0);
     assert_setting_default("HALATION_ICON", 2, 0);

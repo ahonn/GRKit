@@ -104,7 +104,12 @@ function details(recipe: Recipe, r: RecipeStrings, language: Language, effects: 
       rows.push([r.grainEffect, `${strength}${size}`]);
     }
   }
-  if (recipe.grain) rows.push([r.grain, r.grainLevels[recipe.grain.level] ?? '']);
+  if (recipe.grain) {
+    // The tone shows only where the Film-like grain draws it.
+    const filmLike = recipe.grain.level > 0 && recipe.grainStyle === 1 && recipe.grainTone != null;
+    const tone = filmLike ? ` · ${r.grainTones[recipe.grainTone ?? 0] ?? ''}` : '';
+    rows.push([r.grain, `${r.grainLevels[recipe.grain.level] ?? ''}${tone}`]);
+  }
   const glow = recipe.glow;
   if (glow?.bloom) rows.push([r.bloom, r.glowLevels[glow.bloom] ?? '']);
   if (glow?.halation) {

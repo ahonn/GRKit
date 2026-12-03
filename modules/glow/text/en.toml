@@ -16,7 +16,7 @@ values = ["Off", "Weak", "Medium", "Strong", "Extra Weak"]
 
 [settings.HALATION_COLOR]
 label = "Color"
-values = ["Red", "Orange", "Gold", "White"]
+values = ["Red", "Orange", "Gold", "White", "Scarlet"]
 
 [settings.BLOOM_ICON]
 label = "Show Icon"

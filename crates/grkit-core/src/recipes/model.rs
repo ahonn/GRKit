@@ -191,10 +191,11 @@ impl Setting {
 
 /// The settings of modules that a recipe holds, in the order of their bits
 /// (`layout::SETTING_PLACES`): Glow (`modules/glow`), Border
-/// (`modules/border`), the style of Grain (`modules/grain`), and Extra Weak
-/// of Bloom and of Halation. A new setting comes last, so the bits of the
-/// others stay.
-pub const SETTINGS: [Setting; 8] = [
+/// (`modules/border`), the style of Grain (`modules/grain`), Extra Weak of
+/// Bloom and of Halation, the tone of Grain, and Scarlet of the Halation
+/// color. A new setting comes last, so the bits of the others stay
+/// (`layout::SETTING_PLACES`).
+pub const SETTINGS: [Setting; 10] = [
     Setting {
         module: "GLOW",
         key: "BLOOM",
@@ -280,6 +281,30 @@ pub const SETTINGS: [Setting; 8] = [
         with_previous: false,
         more_of: Some(More { of: 1, fallback: 1 }),
     },
+    // 0 Print, 1 Slide. A recipe without it keeps the tone of the camera.
+    Setting {
+        module: "GRAIN",
+        key: "TONE",
+        values: 2,
+        bits: 1,
+        color_only: false,
+        look: true,
+        with_previous: false,
+        more_of: None,
+    },
+    // Scarlet, value 4 of the Halation color: the color holds Orange, which
+    // an earlier build applies, and this setting makes it Scarlet. Its bit
+    // leaves room for one more color.
+    Setting {
+        module: "GLOW",
+        key: "HALATION_COLOR",
+        values: 1,
+        bits: 1,
+        color_only: true,
+        look: false,
+        with_previous: false,
+        more_of: Some(More { of: 2, fallback: 1 }),
+    },
 ];
 
 /// The setting that holds the values of setting `index` past its bits.
@@ -320,8 +345,8 @@ pub fn setting_modules() -> Vec<&'static str> {
 
 /// The Glow of a recipe: Bloom and Halation, each 0 Off, 1 Weak, 2 Medium,
 /// 3 Strong, or 4 Extra Weak, and the color of Halation, 0 Red, 1 Orange,
-/// 2 Gold, 3 White. A recipe without a color keeps the color of the camera.
-/// GR IV Monochrome has no color.
+/// 2 Gold, 3 White, 4 Scarlet. A recipe without a color keeps the color of
+/// the camera. GR IV Monochrome has no color.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Glow {
@@ -363,6 +388,8 @@ impl Recipe {
             self.grain_style,
             None,
             None,
+            self.grain_tone,
+            None,
         ];
         for (index, setting) in SETTINGS.iter().enumerate() {
             let Some(more) = setting.more_of else {
@@ -377,8 +404,8 @@ impl Recipe {
         values
     }
 
-    /// Set Glow, Border, and the Grain style from the value of each of
-    /// `SETTINGS`. Bloom and Halation are held together, and the Halation
+    /// Set Glow, Border, and the Grain style and tone from the value of each
+    /// of `SETTINGS`. Bloom and Halation are held together, and the Halation
     /// color only with them; a border color only with a style.
     pub(super) fn set_setting_values(
         &mut self,
@@ -411,6 +438,7 @@ impl Recipe {
             _ => bail!("A recipe holds a border color only with a border"),
         };
         self.grain_style = values[5];
+        self.grain_tone = values[8];
         Ok(())
     }
 }
@@ -473,6 +501,11 @@ pub struct Recipe {
     /// a recipe without it has no key, as before the style.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grain_style: Option<u8>,
+    /// The tone of the Film-like grain (`GRAIN.TONE`): 0 Print, 1 Slide, or
+    /// `None` to keep the camera's. The JSON of a recipe without it has no
+    /// key, as before the tone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grain_tone: Option<u8>,
     #[serde(default)]
     pub glow: Option<Glow>,
     #[serde(default)]
@@ -503,6 +536,24 @@ pub struct Recipe {
     /// package library holds no IDs.
     #[serde(default)]
     pub id: u32,
+    /// The settings of a later build that this build does not know, or
+    /// `None`. The JSON of a recipe without them has no key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub later_settings: Option<LaterSettings>,
+}
+
+/// The bits of SETTINGS_WORD past the settings of this build, which a later
+/// build holds. The words of the recipe keep them, so that the later build
+/// reads its settings again, while the settings that this build knows stay
+/// as they were (`with`). After a change of those, the later settings could
+/// change their meaning (`More`), so the words drop them, and the later
+/// build reads what this build reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LaterSettings {
+    /// The bits, at their place in SETTINGS_WORD.
+    pub bits: u32,
+    /// The bits of the settings that this build knows, when it read them.
+    pub with: u64,
 }
 
 fn on() -> bool {

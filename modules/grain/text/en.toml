@@ -12,6 +12,10 @@ values = ["Auto", "Small", "Medium", "Large"]
 label = "Style"
 values = ["System", "Film-like"]
 
+[settings.TONE]
+label = "Tone"
+values = ["Print", "Slide"]
+
 [settings.ICON]
 label = "Show Icon"
 values = ["On", "Off"]
