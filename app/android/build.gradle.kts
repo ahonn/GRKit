@@ -26,7 +26,7 @@ android {
     defaultConfig {
         applicationId = "studio.techflow.grkit"
         minSdk = 29
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (providers.gradleProperty("versionCode").orNull ?: nsh["build"].toString()).toInt()
         versionName = nsh["version"].toString()
         // The ABI of the runtime: the libraries that come with Compose bring all of theirs.

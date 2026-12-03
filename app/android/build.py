@@ -167,6 +167,7 @@ def main():
     parser.add_argument("--release", action="store_true", help="Disable development overrides; requires release signing environment")
     parser.add_argument("--runtime-apk", type=Path, help="Reuse a freshly built NSH APK instead of rebuilding Rust")
     parser.add_argument("--install", action="store_true")
+    parser.add_argument("--bundle", action="store_true", help="Also build the Android App Bundle (GRKit.aab) that Google Play takes")
     parser.add_argument("--version-code", type=int, help="Version code of the APK (default: nsh.json build); must grow with every release")
     args = parser.parse_args()
     if args.release and "GRKIT_RELEASE_PUBLIC_KEY" in os.environ:
@@ -187,6 +188,8 @@ def main():
 
     variant = "release" if args.release else "debug"
     gradle = [ANDROID / "gradlew", "--project-dir", ANDROID, f"assemble{variant.capitalize()}", f"-PgrkitAbi={args.abi}"]
+    if args.bundle:
+        gradle.append(f"bundle{variant.capitalize()}")
     if args.version_code:
         gradle.append(f"-PversionCode={args.version_code}")
     if args.release:
@@ -198,6 +201,10 @@ def main():
 
     final = out / "GRKit.apk"
     shutil.copyfile(ANDROID / f"build/outputs/apk/{variant}/grkit-android-{variant}.apk", final)
+    if args.bundle:
+        bundle = out / "GRKit.aab"
+        shutil.copyfile(ANDROID / f"build/outputs/bundle/{variant}/grkit-android-{variant}.aab", bundle)
+        print(bundle)
     if args.install:
         adb = sdk / "platform-tools/adb"
         run(adb, "install", "--no-incremental", "-r", final)
