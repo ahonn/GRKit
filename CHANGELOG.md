@@ -1,3 +1,12 @@
+## 1.7.2 (2026-12-03)
+
+### Fixes
+
+- The battery icon of Battery Percentage fills its inside in white by the charge and shows black digits, so a full battery no longer looks empty.
+- Bloom and Halation of Glow have Extra Weak, about half of Weak, listed before Weak.
+- The values of a user mode on the Mode Dial page list Save Current Settings last, after On, Off, and the snapshot, so it no longer reads as a question.
+- The phone app connects to and updates GRKit on an exFAT card that a Mac wrote, instead of asking to install GRKit 1.7.0 or later.
+
 ## 1.7.1 (2026-12-02)
 
 ### Fixes
