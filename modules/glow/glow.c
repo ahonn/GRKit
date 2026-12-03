@@ -249,9 +249,10 @@ static inline u32 encode_glow(u32 v) { return v < 1024 ? encode_low[v] : encode_
 /* A look. The glow adds in linear light.
    - fine: the part of the light of each channel R, G, B that spreads in
      the fine layer (of 256), at Medium strength.
-   - strength: the scale of `fine` (Q8) at Weak, Medium, and Strong. The
-     glow saturates toward its top, so Strong takes more than twice Medium
-     to look as far from it as Weak. Strong also lifts the surround weight
+   - strength: the scale of `fine` (Q8) at Weak, Medium, Strong, and Extra
+     Weak, in the order of the values. The glow saturates toward its top,
+     so Strong takes more than twice Medium to look as far from it as Weak.
+     Extra Weak is half of Weak. Strong also lifts the surround weight
      in low-EV scenes (surround_weight) and guards dark receivers next to
      a large light area (veil_guard).
    - cell: the side of a coarse cell in screennail pixels. The surround,
@@ -320,7 +321,7 @@ static inline u32 encode_glow(u32 v) { return v < 1024 ? encode_low[v] : encode_
    Both chroma components share the mean headroom of their pixel pair. */
 typedef struct {
     u32 fine[3];
-    u16 strength[3];
+    u16 strength[4];
     u32 cell;
     u32 boost;
     u32 floor;
@@ -361,7 +362,7 @@ typedef struct {
    - White: no color (neutral), as black-and-white film gives.
    A monochrome picture has only luma, so it takes Orange in every color. */
 #define HALATION_LOOK(r, g, b, red_mix, no_color) { \
-    .fine = {r, g, b}, .strength = {128, 256, 576}, .cell = 13, \
+    .fine = {r, g, b}, .strength = {128, 256, 576, 64}, .cell = 13, \
     .boost = 4, .floor = 210, .clip = 224, .knee = 24, .red = red_mix, .neutral = no_color, \
     .point = 4, .area = 240, .chroma = 64, .gate = 160, .vivid = 256, .protect = 1, }
 #define HALATION_ORANGE 1U
@@ -379,7 +380,7 @@ static const Look halation_looks[] = {
    the color of its fall-off (rim), and a little more color (vivid), so
    that a colored light does not glow pale or grey. */
 static const Look bloom = {
-    .fine = {400, 400, 400}, .strength = {144, 256, 576}, .cell = 14,
+    .fine = {400, 400, 400}, .strength = {144, 256, 576, 72}, .cell = 14,
     .boost = 8, .floor = 200, .clip = 224, .knee = 40,
     .point = 8, .area = 224, .vivid = 320, .rim = 1,
 };
@@ -2045,9 +2046,9 @@ static u32 stream_cells(Fine *f, const PictureSet *set, u8 *at, u32 room)
     return (m.w * m.h * cells_bytes(look, f->lift_ev) + 3) & ~3U;
 }
 
-/* The strength of a Glow setting: 1 Weak, 2 Medium, 3 Strong, or 0 for Off
-   and a value outside the setting. */
-static u32 strength_of(u32 value) { return value <= 3 ? value : 0; }
+/* The strength of a Glow setting: 1 Weak, 2 Medium, 3 Strong, 4 Extra Weak,
+   or 0 for Off and a value outside the setting. */
+static u32 strength_of(u32 value) { return value <= 4 ? value : 0; }
 
 /* The Halation look of the color setting. A monochrome picture, and a value
    outside the setting, take Orange. */

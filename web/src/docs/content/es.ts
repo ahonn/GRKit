@@ -361,7 +361,7 @@ export const es: DocsContent = {
       blocks: [
         { kind: 'table', head: ['Efecto', 'Opciones', 'Más ajustes'], rows: [
           ['Impresión de fecha', 'Formatos de fecha', 'Fuente de fecha: Clásica, GR1s, GR II. Posición de fecha.'],
-          ['Glow', 'Bloom, Halation', 'Intensidad. Color de Halation: Rojo, Naranja, Dorado, Blanco.'],
+          ['Glow', 'Bloom, Halation', 'Intensidad: Muy baja, Baja, Media, Alta. Color de Halation: Rojo, Naranja, Dorado, Blanco.'],
           ['Grano', 'Baja, Media, Alta, Muy alta', 'Tamaño: Auto, Pequeño, Medio, Grande.'],
           ['Borde', 'Fino, Ancho, Instantáneo', 'Color: Blanco o Negro.'],
         ] },

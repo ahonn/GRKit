@@ -1166,8 +1166,12 @@ fn recipe_settings(out: &mut String) {
              in the settings table. Its bits are at _SHIFTS in word _WORDS: one bit holds \
              it, then its value, at most _MASKS. Bit i of _COLOR_ONLY: GR IV Monochrome \
              does not hold it. Of _LOOK: it is part of the whole look. Of _WITH_PREVIOUS: \
-             a save holds it only while setting i - 1 is not 0. _MODULES gives the module \
-             of each, by its position in GRKIT_RECIPE_MODULES: {}.",
+             a save holds it only while setting i - 1 is not 0. Of _MORE_OF: it holds \
+             the values of an earlier setting past the bits of that one and is no setting \
+             of its own. _MORE gives the setting that holds the values of each past its \
+             bits, else 0: there value v is value _MASKS + 1 + v, and the bits of the \
+             setting hold _FALLBACKS, which an earlier build applies. _MODULES gives the \
+             module of each, by its position in GRKIT_RECIPE_MODULES: {}.",
             SETTINGS
                 .iter()
                 .map(|s| s.name())
@@ -1244,6 +1248,36 @@ fn recipe_settings(out: &mut String) {
         out,
         "#define GRKIT_RECIPE_SETTING_WITH_PREVIOUS {}U",
         mask(|s| s.with_previous)
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "#define GRKIT_RECIPE_SETTING_MORE_OF {}U",
+        mask(|s| s.more_of.is_some())
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "#define GRKIT_RECIPE_SETTING_MORE {}",
+        list(
+            (0..SETTINGS.len())
+                .map(|i| crate::recipes::more_values(i).map_or(0, |more| more as u32))
+                .collect()
+        )
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "#define GRKIT_RECIPE_SETTING_FALLBACKS {}",
+        list(
+            (0..SETTINGS.len())
+                .map(|i| {
+                    crate::recipes::more_values(i)
+                        .and_then(|more| SETTINGS[more].more_of)
+                        .map_or(0, |more| u32::from(more.fallback))
+                })
+                .collect()
+        )
     )
     .unwrap();
     writeln!(

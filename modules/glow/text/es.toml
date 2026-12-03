@@ -8,11 +8,11 @@ title = "Halation"
 
 [settings.BLOOM]
 label = "Intensidad"
-values = ["Off", "Baja", "Media", "Alta"]
+values = ["Off", "Baja", "Media", "Alta", "Muy baja"]
 
 [settings.HALATION]
 label = "Intensidad"
-values = ["Off", "Baja", "Media", "Alta"]
+values = ["Off", "Baja", "Media", "Alta", "Muy baja"]
 
 [settings.HALATION_COLOR]
 label = "Color"

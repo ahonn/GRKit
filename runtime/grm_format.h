@@ -18,7 +18,7 @@
 #define GRM_MAX_SEGMENT 0x10000U
 /* The ABI of the core (runtime/sdk/grkit.h). */
 #define GRM_ABI_MAJOR 2U
-#define GRM_ABI_MINOR 8U
+#define GRM_ABI_MINOR 9U
 #define GRM_POINT_OVERLAY_LAYER 1U
 #define GRM_POINT_MENU_PAGE 2U
 #define GRM_POINT_PICTURE_PLANE 3U
@@ -141,6 +141,9 @@
 #define GRM_PAGE_FN 56U
 #define GRM_PAGE_FN_VALUE_AT 48U
 #define GRM_PAGE_FN_SETTING_AT 52U
+/* A page with the order of its values (ABI 2.9). */
+#define GRM_PAGE_ORDER 60U
+#define GRM_PAGE_ORDER_AT 56U
 #define GRM_PAGE_KIND_AT 4U
 #define GRM_PAGE_SETTING_AT 8U
 #define GRM_PAGE_FLAGS_AT 12U

@@ -839,6 +839,68 @@ values = ["Off", "Weak", "Medium", "Strong"]
     Ok(())
 }
 
+/// `order` lists the values of the first row of a page in another order
+/// (`GrkitPage.order`): each value once, and only on the first row.
+#[test]
+fn setting_order_lists_the_first_row_in_its_order() -> Result<()> {
+    let directory = tempfile::tempdir()?;
+    let folder = template_folder(directory.path(), "ORDER")?;
+    let manifest = r#"id = "ORDER"
+version = 1
+tiles = ["tiles/0-module.png"]
+[[settings]]
+key = "FIRST"
+values = 4
+order = [0, 3, 1, 2]
+[[settings]]
+key = "SECOND"
+values = 4
+[page]
+kind = "settings"
+settings = ["FIRST", "SECOND"]
+"#;
+    fs::write(folder.join("module.toml"), manifest)?;
+    for language in grkit_core::language::Language::ALL {
+        fs::write(
+            folder.join(format!("text/{}.toml", language.code())),
+            r#"title = "Order"
+[settings.FIRST]
+label = "First"
+values = ["Off", "Weak", "Strong", "Extra Weak"]
+[settings.SECOND]
+label = "Second"
+values = ["Off", "Weak", "Medium", "Strong"]
+"#,
+        )?;
+    }
+    let (_, code, _) = module::generate(&folder)?;
+    assert!(code.contains("static const u8 page_order[] = {0, 3, 1, 2};"));
+    assert!(code
+        .contains(".rows = 4, .setting_rows = 2, .settings = page_settings, .order = page_order}"));
+    for (invalid, error) in [
+        ("order = [0, 3, 1, 1]", "each of its values once"),
+        ("order = [0, 3, 1]", "each of its values once"),
+        ("order = [0, 4, 1, 2]", "each of its values once"),
+    ] {
+        fs::write(
+            folder.join("module.toml"),
+            manifest.replace("order = [0, 3, 1, 2]", invalid),
+        )?;
+        let message = module::generate(&folder).unwrap_err().to_string();
+        assert!(message.contains(error), "{message}");
+    }
+    fs::write(
+        folder.join("module.toml"),
+        manifest.replace(
+            "settings = [\"FIRST\", \"SECOND\"]",
+            "settings = [\"SECOND\", \"FIRST\"]",
+        ),
+    )?;
+    let message = module::generate(&folder).unwrap_err().to_string();
+    assert!(message.contains("only be the first row"), "{message}");
+    Ok(())
+}
+
 /// A settings row after the first can have more values than a native value
 /// page holds (runtime/menu_settings.h: settings_long), up to
 /// NATIVE_SETTING_VALUES.
@@ -1452,11 +1514,18 @@ fn recipe_settings_are_those_of_their_modules() -> Result<()> {
             continue;
         }
         let manifest: module::Manifest = toml::from_str(&fs::read_to_string(&path)?)?;
-        for setting in SETTINGS
+        for (index, setting) in SETTINGS
             .iter()
-            .filter(|setting| setting.module == manifest.id)
+            .enumerate()
+            .filter(|(_, setting)| setting.module == manifest.id)
         {
             let name = setting.name();
+            // It holds more values of another, which counts them.
+            if let Some(more) = setting.more_of {
+                assert_eq!(SETTINGS[more.of].name(), name);
+                found += 1;
+                continue;
+            }
             if let Some(capability) = CAPABILITIES.iter().find(|c| c.name() == setting.key) {
                 assert!(manifest.uses.contains(&name), "{} uses {name}", manifest.id);
                 assert_eq!(u32::from(setting.values), capability.values, "{name}");
@@ -1467,7 +1536,7 @@ fn recipe_settings_are_those_of_their_modules() -> Result<()> {
                     .iter()
                     .find(|own| own.key == setting.key)
                     .unwrap_or_else(|| panic!("{} has no setting {name}", manifest.id));
-                assert_eq!(u32::from(setting.values), own.values, "{name}");
+                assert_eq!(grkit_core::recipes::all_values(index), own.values, "{name}");
                 assert_eq!(setting.color_only, own.color_only, "{name}");
             }
             found += 1;

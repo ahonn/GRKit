@@ -3737,6 +3737,32 @@ static void group_icons_follow_child_values(void)
     assert(group_icon(h,0)==GRKIT_ICON_MODULE_TILE(7));
 }
 
+/* ABI 2.9: a page with an order lists the values of its setting in that
+   order in ADJ and in MENU, and each value keeps its number. The first
+   child gets three values, 0 to 2, listed 0, 2, 1. */
+static void page_order_lists_values_in_its_order(void)
+{
+    install_group_pages();
+    volatile u32 *h=test_header;
+    u32 child=TEST_PAGE+5*TEST_PAGE_SIZE, rows=child+0x200, order=child+0x3f0;
+    PAGE_WORD(rows,ROW_VALUES)=PAGE_WORD(rows+ROW_SIZE,ROW_VALUES);
+    settings_memory[SETTINGS_ENTRY(0)+2]=3;
+    settings_memory[SETTINGS_ENTRY(0)+1]=2;
+    PAGE_WORD(child,0)=PAGE_ORDER; PAGE_WORD(child,PAGE_ORDER_AT)=order+1; PAGE_WORD(order,0)=0x01020000U;
+    h[GRKIT_HOST_MENU_LEVEL/4]=MENU_MODULE;
+    assert(menu_page(h,5)==&child_module && child_module.rows(h)==3);
+    assert(same(child_module.label(h,0),"Weak") && same(child_module.label(h,1),"Strong") &&
+           same(child_module.label(h,2),"Medium"));
+    assert(child_module.committed(h)==1 && child_module.checked(h,1));
+    child_module.apply(h,2);
+    assert(settings_memory[SETTINGS_ENTRY(0)+1]==1 && child_module.committed(h)==2);
+    /* The first row of the native settings page of MENU. */
+    assert(choice_settings[0].values(h)==3 && same(choice_settings[0].value_text(h,1),"Strong") &&
+           choice_settings[0].get(h)==2);
+    choice_settings[0].set(h,1);
+    assert(settings_memory[SETTINGS_ENTRY(0)+1]==2);
+}
+
 /* A choice page without an Off row shows its Off icon on row 0, as Grain
    shows its struck symbol. An Off row keeps the core Off icon, and the
    root keeps tile 0 while the setting is Off. */
@@ -7332,6 +7358,7 @@ int main(void)
     settings_entry_enable_preserves_each_value();
     a_settings_section_row_has_no_choice_value();
     group_icons_follow_child_values();
+    page_order_lists_values_in_its_order();
     choice_off_row_shows_the_page_off_icon();
     group_ok_opens_each_child_and_returns_to_its_row();
     group_pages_open_children_and_return_without_committing();

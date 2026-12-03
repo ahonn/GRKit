@@ -442,9 +442,15 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
                 fn_value = grm_word(page + GRM_PAGE_FN_VALUE_AT);
                 fn_setting = grm_word(page + GRM_PAGE_FN_SETTING_AT);
             }
+            /* ABI 2.9: the order of the values of the page setting. */
+            u32 order = 0;
+            if (grm_word(page) >= GRM_PAGE_ORDER) {
+                if (!grm_code_at(m, code, base, impl, GRM_PAGE_ORDER)) return GRM_BAD_DESCRIPTOR;
+                order = grm_word(page + GRM_PAGE_ORDER_AT);
+            }
             if (kind == GRM_PAGE_GROUP) {
                 u32 rows = grm_word(page + GRM_PAGE_ROWS_AT);
-                if (fn_value) return GRM_BAD_DESCRIPTOR;
+                if (fn_value || order) return GRM_BAD_DESCRIPTOR;
                 if (grm_word(page) < GRM_GROUP_PAGE || !grm_code_at(m, code, base, impl, GRM_GROUP_PAGE) ||
                     grm_word(page + GRM_PAGE_SETTING_AT) != GRM_NO_SETTING || grm_word(page + GRM_PAGE_FLAGS_AT) ||
                     grm_word(page + GRM_PAGE_SETTING_ROWS_AT) || !rows || rows > GRM_PAGE_CHILDREN || rows + 1 > tile_count ||
@@ -470,7 +476,7 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
             /* The core gives the rows of a page of a used capability: the
                page has only its title. The installer checks the setting. */
             if (flags & GRM_CHOICE_CORE_ROWS) {
-                if (!(setting & GRM_USED) || rows || grm_word(page + GRM_PAGE_SETTING_ROWS_AT) ||
+                if (!(setting & GRM_USED) || rows || order || grm_word(page + GRM_PAGE_SETTING_ROWS_AT) ||
                     !grm_texts(m, code, base, grm_word(page + GRM_PAGE_TITLE_AT), languages)) return GRM_BAD_DESCRIPTOR;
                 if (*page_count >= max) return GRM_NO_ROOM;
                 struct grm_page *p = pages + (*page_count)++;
@@ -480,6 +486,16 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
             /* One row and one tile for each value. The installer checks the
                values of a used setting. */
             if (!(setting & GRM_USED) && rows != settings[setting].values) return GRM_BAD_DESCRIPTOR;
+            /* An order lists each value of a setting of the module once. */
+            if (order) {
+                const u8 *values = grm_code_at(m, code, base, order, rows);
+                if ((setting & GRM_USED) || !values) return GRM_BAD_DESCRIPTOR;
+                for (u32 i = 0; i < rows; ++i) {
+                    if (values[i] >= rows) return GRM_BAD_DESCRIPTOR;
+                    for (u32 j = 0; j < i; ++j)
+                        if (values[j] == values[i]) return GRM_BAD_DESCRIPTOR;
+                }
+            }
             if (!rows || rows > GRM_PAGE_ROWS || (direct ? !tile_count : rows > tile_count) ||
                 !grm_texts(m, code, base, grm_word(page + GRM_PAGE_TITLE_AT), languages) ||
                 (!direct && (!grm_texts(m, code, base, grm_word(page + GRM_PAGE_SUMMARIES_AT), rows * languages) ||

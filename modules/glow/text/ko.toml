@@ -8,11 +8,11 @@ title = "헐레이션"
 
 [settings.BLOOM]
 label = "강도"
-values = ["꺼짐", "약", "중", "강"]
+values = ["꺼짐", "약", "중", "강", "매우 약"]
 
 [settings.HALATION]
 label = "강도"
-values = ["꺼짐", "약", "중", "강"]
+values = ["꺼짐", "약", "중", "강", "매우 약"]
 
 [settings.HALATION_COLOR]
 label = "색상"

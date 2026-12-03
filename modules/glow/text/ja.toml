@@ -8,11 +8,11 @@ title = "ハレーション"
 
 [settings.BLOOM]
 label = "強度"
-values = ["オフ", "弱", "中", "強"]
+values = ["オフ", "弱", "中", "強", "特弱"]
 
 [settings.HALATION]
 label = "強度"
-values = ["オフ", "弱", "中", "強"]
+values = ["オフ", "弱", "中", "強", "特弱"]
 
 [settings.HALATION_COLOR]
 label = "色"

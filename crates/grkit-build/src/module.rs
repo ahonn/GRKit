@@ -279,6 +279,11 @@ pub struct SettingSpec {
     /// GR IV Monochrome leaves them out (`GRKIT_SETTING_COLOR_ONLY`).
     #[serde(default)]
     pub color_only: bool,
+    /// The order in which ADJ and MENU list the values, each value once, as
+    /// `[0, 4, 1, 2, 3]`: a value added last can show between the others
+    /// and keep its number. Only the first row of a page shows it
+    /// (`GrkitPage.order`, ABI 2.9).
+    pub order: Option<Vec<u32>>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
@@ -686,6 +691,16 @@ fn validate(m: &Manifest) -> Result<()> {
             "Setting {} is twice in module.toml",
             setting.key
         );
+        if let Some(order) = &setting.order {
+            let mut sorted = order.clone();
+            sorted.sort_unstable();
+            ensure!(
+                setting.values as usize <= PAGE_ROWS
+                    && sorted.iter().copied().eq(0..setting.values),
+                "The order of setting {} lists each of its values once",
+                setting.key
+            );
+        }
     }
     // A page needs its first row on every camera.
     let color_only = |name: &str| m.settings.iter().any(|s| s.key == name && s.color_only);
@@ -703,6 +718,20 @@ fn validate(m: &Manifest) -> Result<()> {
             ensure!(
                 !color_only(name),
                 "Setting {name} is color_only, so it cannot be the first row of a page"
+            );
+        }
+        // The other rows list the values in their own order.
+        let later = page.settings.iter().skip(1).chain(
+            page.children
+                .iter()
+                .flat_map(|child| child.settings.iter().skip(1)),
+        );
+        for name in later {
+            ensure!(
+                !m.settings
+                    .iter()
+                    .any(|s| &s.key == name && s.order.is_some()),
+                "Setting {name} has an order, so it can only be the first row of a page"
             );
         }
     }
@@ -858,7 +887,8 @@ fn settings_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String
     }
     text_table(c, "page_title", per_language("title".to_owned()))?;
     let settings = setting_row_tables(&rows, c)?;
-    writeln!(c, "static const GrkitPage page = {{.size = sizeof(GrkitPage), .kind = GRKIT_PAGE_SETTINGS, .setting = {setting}, .title = page_title, .rows = {values}{settings}}};")?;
+    let order = page_order(m, first, "page_order", c)?;
+    writeln!(c, "static const GrkitPage page = {{.size = sizeof(GrkitPage), .kind = GRKIT_PAGE_SETTINGS, .setting = {setting}, .title = page_title, .rows = {values}{settings}{order}}};")?;
     Ok(())
 }
 
@@ -974,7 +1004,13 @@ fn group_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String) -
         } else {
             String::new()
         };
-        writeln!(c, "static const GrkitPage page_child_{i} = {{.size = sizeof(GrkitPage), .kind = GRKIT_PAGE_SETTINGS, .setting = {setting}, .flags = GRKIT_PAGE_MENU_ONLY, .title = child_{i}_page_title, .rows = {values}{settings}{icon}}};")?;
+        let order = page_order(
+            m,
+            &page.children[i].settings[0],
+            &format!("child_{i}_order"),
+            c,
+        )?;
+        writeln!(c, "static const GrkitPage page_child_{i} = {{.size = sizeof(GrkitPage), .kind = GRKIT_PAGE_SETTINGS, .setting = {setting}, .flags = GRKIT_PAGE_MENU_ONLY, .title = child_{i}_page_title, .rows = {values}{settings}{icon}{order}}};")?;
     }
     writeln!(
         c,
@@ -1048,11 +1084,32 @@ fn choice_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String) 
         _ => "0",
     };
     let off_icon = off_icon(m, page, c)?;
+    let order = page_order(m, &page.setting, "page_order", c)?;
     writeln!(
         c,
-        "static const GrkitPage page = {{.size = sizeof(GrkitPage), .kind = GRKIT_PAGE_CHOICE, .setting = {setting}, .flags = {flags}, .title = page_title, .summaries = page_summaries, .labels = page_labels, .rows = {values}{settings}{off_icon}{fn_cycle}}};"
+        "static const GrkitPage page = {{.size = sizeof(GrkitPage), .kind = GRKIT_PAGE_CHOICE, .setting = {setting}, .flags = {flags}, .title = page_title, .summaries = page_summaries, .labels = page_labels, .rows = {values}{settings}{off_icon}{fn_cycle}{order}}};"
     )?;
     Ok(())
+}
+
+/// The order of the values of page setting `name` (`GrkitPage.order`), and
+/// the field that names it. Only a setting of the module has one.
+fn page_order(m: &Manifest, name: &str, table: &str, c: &mut String) -> Result<String> {
+    let Some(order) = m
+        .settings
+        .iter()
+        .find(|setting| setting.key == name)
+        .and_then(|setting| setting.order.as_ref())
+    else {
+        return Ok(String::new());
+    };
+    let values = order
+        .iter()
+        .map(u32::to_string)
+        .collect::<Vec<_>>()
+        .join(", ");
+    writeln!(c, "static const u8 {table}[] = {{{values}}};")?;
+    Ok(format!(", .order = {table}"))
 }
 
 /// The Fn fields of a choice page with `values` rows: the value of the row

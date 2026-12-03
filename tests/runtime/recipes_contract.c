@@ -223,6 +223,8 @@ static void keep_color_set(volatile u32 *h, u32 record, u32 stored)
 #define BORDER 3U
 #define BORDER_COLOR 4U
 #define GRAIN_STYLE 5U
+#define BLOOM_MORE 6U
+#define HALATION_MORE 7U
 /* Whether recipe `slot` holds setting i of GRKIT_RECIPE_SETTINGS, and its
    value. */
 static u32 slot_words[GRKIT_RECIPE_WORDS];
@@ -1485,6 +1487,37 @@ static u32 details_of(const u32 *w)
     }
     return n;
 }
+/* Extra Weak, value 4 of Bloom and of Halation: a save holds Weak in their
+   bits, which an earlier build applies, and the later bit of each; apply
+   and the match read value 4 back, and the details name it. */
+static void glow_extra_weak_is_weak_with_a_later_bit(void)
+{
+    reset();
+    load_glow(1);
+    module_table[SETTINGS_ENTRY(1) + 2] = module_table[SETTINGS_ENTRY(2) + 2] = 5U;
+    select_effect(1); set_grain(0, 0); set_glow(4, 2, 0);
+    assert(recipe_save(header) == 0);
+    assert(HELD(0, BLOOM) && VALUE(0, BLOOM) == 1 && HELD(0, BLOOM_MORE) && VALUE(0, BLOOM_MORE) == 0);
+    assert(HELD(0, HALATION) && VALUE(0, HALATION) == 2 && !HELD(0, HALATION_MORE));
+    assert(recipe_matches(header, 0));
+    /* Weak is another Glow: no match, and apply sets Extra Weak again. */
+    set_glow(1, 4, 0);
+    assert(!recipe_matches(header, 0));
+    assert(recipe_apply(header, 0) == RECIPE_READY);
+    assert(glow_value(0) == 4 && glow_value(1) == 2);
+    assert(recipe_matches(header, 0));
+    /* Without the later bit, as an earlier build reads it, the recipe is
+       Weak. */
+    recipe_at(header, 0)[recipe_setting_words[BLOOM_MORE]] &= ~(1U << recipe_setting_shifts[BLOOM_MORE]);
+    assert(recipe_apply(header, 0) == RECIPE_READY && glow_value(0) == 1);
+    u32 w[GRKIT_RECIPE_WORDS] = {RECIPE_USED};
+    recipe_setting_hold_number(w, BLOOM, 4);
+    recipe_setting_hold_number(w, HALATION, 4);
+    assert(recipe_setting_number(w, BLOOM) == 4 && recipe_setting_value(w, HALATION) == 1);
+    assert(details_of(w) == 2);
+    assert(!strncmp(detail_lines[0], "Bloom|Extra Weak|", 17) && !strncmp(detail_lines[1], "Halation|Extra Weak|", 20));
+}
+
 static void set_name(u32 i, const char *name)
 {
     u32 n = 0;
@@ -2186,6 +2219,7 @@ int main(void)
     hidden_recipes_leave_adj();
     undo_steps_are_not_saved();
     glow_saves_applies_and_undoes();
+    glow_extra_weak_is_weak_with_a_later_bit();
     border_saves_applies_and_does_not_match();
     off_resets_the_look();
     exposure_saves_applies_and_fits_the_camera();

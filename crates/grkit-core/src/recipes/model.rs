@@ -163,6 +163,19 @@ pub struct Setting {
     /// A save holds it only while the setting before it is not 0, as the
     /// color of a border that is on.
     pub with_previous: bool,
+    /// It holds the values of an earlier setting past the bits of that one,
+    /// and is no setting of its own (`More`).
+    pub more_of: Option<More>,
+}
+
+/// The values of setting `of` past its bits: a later setting holds them.
+/// Its value v is value `values + v` of `of`, whose bits then hold
+/// `fallback`, which a build without the later setting applies. So a value
+/// added to a full setting reads as a near one on an earlier build.
+#[derive(Clone, Copy, Debug)]
+pub struct More {
+    pub of: usize,
+    pub fallback: u8,
 }
 
 impl Setting {
@@ -178,9 +191,10 @@ impl Setting {
 
 /// The settings of modules that a recipe holds, in the order of their bits
 /// (`layout::SETTING_PLACES`): Glow (`modules/glow`), Border
-/// (`modules/border`), and the style of Grain (`modules/grain`). A new
-/// setting comes last, so the bits of the others stay.
-pub const SETTINGS: [Setting; 6] = [
+/// (`modules/border`), the style of Grain (`modules/grain`), and Extra Weak
+/// of Bloom and of Halation. A new setting comes last, so the bits of the
+/// others stay.
+pub const SETTINGS: [Setting; 8] = [
     Setting {
         module: "GLOW",
         key: "BLOOM",
@@ -189,6 +203,7 @@ pub const SETTINGS: [Setting; 6] = [
         color_only: false,
         look: true,
         with_previous: false,
+        more_of: None,
     },
     Setting {
         module: "GLOW",
@@ -198,6 +213,7 @@ pub const SETTINGS: [Setting; 6] = [
         color_only: false,
         look: true,
         with_previous: false,
+        more_of: None,
     },
     Setting {
         module: "GLOW",
@@ -207,6 +223,7 @@ pub const SETTINGS: [Setting; 6] = [
         color_only: true,
         look: true,
         with_previous: false,
+        more_of: None,
     },
     // Three bits leave room for more styles.
     Setting {
@@ -217,6 +234,7 @@ pub const SETTINGS: [Setting; 6] = [
         color_only: false,
         look: false,
         with_previous: false,
+        more_of: None,
     },
     Setting {
         module: "BORDER",
@@ -226,6 +244,7 @@ pub const SETTINGS: [Setting; 6] = [
         color_only: false,
         look: false,
         with_previous: true,
+        more_of: None,
     },
     // 0 System, the grain of the camera; 1 Film-like. A recipe from before
     // the style holds 0, as a save without the module does.
@@ -237,8 +256,54 @@ pub const SETTINGS: [Setting; 6] = [
         color_only: false,
         look: true,
         with_previous: false,
+        more_of: None,
+    },
+    // Extra Weak, value 4 of Bloom and of Halation: Bloom or Halation holds
+    // Weak, which an earlier build applies, and this bit makes it Extra Weak.
+    Setting {
+        module: "GLOW",
+        key: "BLOOM",
+        values: 1,
+        bits: 0,
+        color_only: false,
+        look: false,
+        with_previous: false,
+        more_of: Some(More { of: 0, fallback: 1 }),
+    },
+    Setting {
+        module: "GLOW",
+        key: "HALATION",
+        values: 1,
+        bits: 0,
+        color_only: false,
+        look: false,
+        with_previous: false,
+        more_of: Some(More { of: 1, fallback: 1 }),
     },
 ];
+
+/// The setting that holds the values of setting `index` past its bits.
+pub const fn more_values(index: usize) -> Option<usize> {
+    let mut i = 0;
+    while i < SETTINGS.len() {
+        if let Some(more) = SETTINGS[i].more_of {
+            if more.of == index {
+                return Some(i);
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+/// The number of values of setting `index` with those that a later setting
+/// holds for it.
+pub const fn all_values(index: usize) -> u32 {
+    match more_values(index) {
+        Some(more) => SETTINGS[index].values as u32 + SETTINGS[more].values as u32,
+        None => SETTINGS[index].values as u32,
+    }
+}
 
 /// The modules of `SETTINGS`, in the order of their first setting. A recipe
 /// that needs a module that is not loaded names it by its position here
@@ -253,9 +318,10 @@ pub fn setting_modules() -> Vec<&'static str> {
     modules
 }
 
-/// The Glow of a recipe: Bloom and Halation, each 0 Off to 3 Strong, and the
-/// color of Halation, 0 Red, 1 Orange, 2 Gold, 3 White. A recipe without a
-/// color keeps the color of the camera. GR IV Monochrome has no color.
+/// The Glow of a recipe: Bloom and Halation, each 0 Off, 1 Weak, 2 Medium,
+/// 3 Strong, or 4 Extra Weak, and the color of Halation, 0 Red, 1 Orange,
+/// 2 Gold, 3 White. A recipe without a color keeps the color of the camera.
+/// GR IV Monochrome has no color.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Glow {
@@ -278,7 +344,9 @@ pub struct Border {
 }
 
 impl Recipe {
-    /// The value of each of `SETTINGS`, `None` for each that is not held.
+    /// The value of each of `SETTINGS`, `None` for each that is not held. A
+    /// value past the bits of its setting is the fallback there, and the
+    /// rest in the setting that holds more values (`More`).
     pub(super) fn setting_values(&self) -> [Option<u8>; SETTINGS.len()] {
         let glow = self.glow.map_or([None; 3], |glow| {
             [Some(glow.bloom), Some(glow.halation), glow.halation_color]
@@ -286,14 +354,27 @@ impl Recipe {
         let border = self
             .border
             .map_or([None; 2], |border| [Some(border.style), border.color]);
-        [
+        let mut values = [
             glow[0],
             glow[1],
             glow[2],
             border[0],
             border[1],
             self.grain_style,
-        ]
+            None,
+            None,
+        ];
+        for (index, setting) in SETTINGS.iter().enumerate() {
+            let Some(more) = setting.more_of else {
+                continue;
+            };
+            let first = SETTINGS[more.of].values;
+            if let Some(value) = values[more.of].filter(|&value| value >= first) {
+                values[more.of] = Some(more.fallback);
+                values[index] = Some(value - first);
+            }
+        }
+        values
     }
 
     /// Set Glow, Border, and the Grain style from the value of each of
@@ -301,8 +382,20 @@ impl Recipe {
     /// color only with them; a border color only with a style.
     pub(super) fn set_setting_values(
         &mut self,
-        values: [Option<u8>; SETTINGS.len()],
+        mut values: [Option<u8>; SETTINGS.len()],
     ) -> Result<()> {
+        for (index, setting) in SETTINGS.iter().enumerate() {
+            let (Some(more), Some(value)) = (setting.more_of, values[index]) else {
+                continue;
+            };
+            ensure!(
+                values[more.of] == Some(more.fallback),
+                "A recipe holds more values of {} only with {}",
+                SETTINGS[more.of].name(),
+                more.fallback
+            );
+            values[more.of] = Some(SETTINGS[more.of].values + value);
+        }
         self.glow = match [values[0], values[1], values[2]] {
             [None, None, None] => None,
             [Some(bloom), Some(halation), halation_color] => Some(Glow {

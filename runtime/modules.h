@@ -107,18 +107,29 @@ static u32 choice_orders(volatile u32 *h) {
     u32 handle=CHOICE_ENTRY(h)[1];
     return choice_options(h) && handle!=GRKIT_CORE_CROP && handle!=GRKIT_CORE_BORDER;
 }
+/* Value i of the setting of the open page in the order of its values: the
+   order of the page (GrkitPage.order, ABI 2.9), a byte for each value, or
+   the order of the setting (runtime/settings.h: setting_rows). Only a page
+   of a setting of its module has an order (runtime/module_link.h). */
+#define PAGE_ORDER GRM_PAGE_ORDER
+#define PAGE_ORDER_AT GRM_PAGE_ORDER_AT
+static u32 choice_order_value(volatile u32 *h,u32 i) {
+    u32 page=CHOICE_ENTRY(h)[0], order=PAGE_WORD(page,0)>=PAGE_ORDER ? PAGE_WORD(page,PAGE_ORDER_AT) : 0, at=order+i;
+    if(!order) return setting_row_value(h,CHOICE_ENTRY(h)[1],i);
+    return PAGE_WORD(at&~3U,0)>>8U*(at&3U)&0xffU;
+}
 /* The values of the setting of the open page that the camera offers, in
-   the order of ADJ, and their number: the order of the setting
-   (runtime/settings.h: setting_rows), or on a page with an order, its first
-   row, then the values of CORE.ORDER of its module, then the other values
-   in the order of the setting (runtime/manage.h). */
+   the order of ADJ, and their number: the order of its values
+   (choice_order_value), or on a page with an order of ADJ, its first row,
+   then the values of CORE.ORDER of its module, then the other values in the
+   order of its values (runtime/manage.h). */
 #define CHOICE_SEQUENCE GRM_PAGE_ROWS
 static u32 choice_sequence(volatile u32 *h,u8 *values) {
     u32 handle=CHOICE_ENTRY(h)[1], n=setting_rows(h,handle), listed=MANAGE_MODULES, seen=0, k=0, i, v;
     if(n>CHOICE_SEQUENCE) n=CHOICE_SEQUENCE;
     if(n && choice_orders(h)) listed=page_listed(h,h[GRKIT_HOST_MODULE_CHOICE/4]);
     if(listed<MANAGE_MODULES) {
-        v=setting_row_value(h,handle,0);
+        v=choice_order_value(h,0);
         values[k++]=(u8)v;
         if(v<32) seen|=1U<<v;
         for(i=0;i<MANAGE_ORDER_VALUES && k<n;++i) {
@@ -129,7 +140,7 @@ static u32 choice_sequence(volatile u32 *h,u8 *values) {
         }
     }
     for(i=0;i<n && k<n;++i) {
-        v=setting_row_value(h,handle,i);
+        v=choice_order_value(h,i);
         if(v<32 && seen>>v&1) continue;
         values[k++]=(u8)v;
     }

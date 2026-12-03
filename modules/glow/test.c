@@ -17,7 +17,8 @@ static void apply_look(PictureSet *set, u32 look)
     glow_apply(set, look >= 1 && look <= 3);
 }
 
-/* Compact optical case notation: 0 Off, 1 Weak, 2 Medium, 3 Strong. */
+/* Compact optical case notation: 0 Off, 1 Weak, 2 Medium, 3 Strong,
+   4 Extra Weak. */
 static void set_pair(u32 bloom, u32 halation)
 {
     setting_set(SETTING_BLOOM, bloom);
@@ -668,6 +669,20 @@ static void test_dark_scene(PictureSet *set)
     assert(band_energy(set, 120) == 0);
 }
 
+/* Extra Weak (value 4) glows at half the strength of Weak in each effect:
+   its halo has 30 % to 70 % of the energy of that of Weak. */
+static void test_extra_weak(PictureSet *set)
+{
+    for (u32 look = 1; look <= 2; ++look) {
+        set_strength(0);
+        u32 weak = square_energy(set, look, 255);
+        set_strength(3);
+        u32 extra = square_energy(set, look, 255);
+        assert(extra > 0 && extra * 10 >= weak * 3 && extra * 10 <= weak * 7);
+    }
+    set_strength(1);
+}
+
 /* A stored strength out of range glows as Medium. */
 static void test_strength_range(PictureSet *set)
 {
@@ -973,15 +988,19 @@ static void test_halation_half_core(void)
     }
 }
 
-/* Each public setting controls only its own stream. All sixteen settings
-   have distinct outputs on a white light, and either strength increases
-   its halo without needing to change the other setting. */
+/* Each public setting controls only its own stream. All twenty-five
+   settings have distinct outputs on a white light, and either strength
+   increases its halo, in the order Off, Extra Weak, Weak, Medium, Strong,
+   without needing to change the other setting. hashes and energy are by
+   value. */
 static void test_combined_strengths(PictureSet *set)
 {
-    u32 hashes[4][4], energy[4][4];
+    static const u32 by_strength[5] = {0, 4, 1, 2, 3};
+    u32 hashes[5][5], energy[5][5];
     grkit_test_shot.known = 0;
-    for (u32 b = 0; b <= 3; ++b)
-        for (u32 h = 0; h <= 3; ++h) {
+    for (u32 bs = 0; bs <= 4; ++bs)
+        for (u32 hs = 0; hs <= 4; ++hs) {
+            u32 b = by_strength[bs], h = by_strength[hs];
             fill(40, 128, 128);
             square();
             set_pair(b, h);
@@ -989,11 +1008,11 @@ static void test_combined_strengths(PictureSet *set)
             hashes[b][h] = plane_sum(&set->planes[0]);
             energy[b][h] = halo_energy(304, 224, 32, 40);
             assert(setting_get(SETTING_BLOOM) == b && setting_get(SETTING_HALATION) == h);
-            if (b) assert(energy[b][h] > energy[b - 1][h]);
-            if (h) assert(energy[b][h] > energy[b][h - 1]);
-            for (u32 i = 0; i <= b; ++i)
-                for (u32 j = 0; j <= 3 && (i < b || j < h); ++j)
-                    assert(hashes[b][h] != hashes[i][j]);
+            if (bs) assert(energy[b][h] > energy[by_strength[bs - 1]][h]);
+            if (hs) assert(energy[b][h] > energy[b][by_strength[hs - 1]]);
+            for (u32 i = 0; i <= bs; ++i)
+                for (u32 j = 0; j <= 4 && (i < bs || j < hs); ++j)
+                    assert(hashes[b][h] != hashes[by_strength[i]][by_strength[j]]);
         }
     assert(energy[0][0] == 0);
     /* A filter value of 0 never edits a pixel. */
@@ -1003,7 +1022,7 @@ static void test_combined_strengths(PictureSet *set)
     glow_apply(set, 0);
     assert(plane_sum(&set->planes[0]) == unfiltered);
     /* A value outside a setting disables only that stream. */
-    const u32 invalid[] = {4, ~0U};
+    const u32 invalid[] = {5, ~0U};
     for (u32 i = 0; i < sizeof invalid / sizeof invalid[0]; ++i)
         for (u32 stream = 0; stream < 2; ++stream) {
             set_pair(3, 3);
@@ -1012,7 +1031,7 @@ static void test_combined_strengths(PictureSet *set)
             glow_apply(set, 1);
             assert(plane_sum(&set->planes[0]) == (stream ? hashes[3][0] : hashes[0][3]));
         }
-    setting_set(SETTING_BLOOM, 4);
+    setting_set(SETTING_BLOOM, 5);
     setting_set(SETTING_HALATION, ~0U);
     fill(40, 120, 140); square();
     u32 before = plane_sum(&set->planes[0]);
@@ -1255,13 +1274,13 @@ static void test_filter_gate(PictureSet *set)
         }
 }
 
-/* Each effect has one setting: 0 Off, then Weak, Medium, and Strong. Turning
-   one effect off leaves the look of the other unchanged. */
+/* Each effect has one setting: 0 Off, then Weak, Medium, Strong, and Extra
+   Weak. Turning one effect off leaves the look of the other unchanged. */
 static void test_settings(PictureSet *set)
 {
     assert(grkit_module.setting_count == 5);
-    assert_setting_default("BLOOM", 4, 0);
-    assert_setting_default("HALATION", 4, 0);
+    assert_setting_default("BLOOM", 5, 0);
+    assert_setting_default("HALATION", 5, 0);
     assert_setting_default("HALATION_COLOR", 4, 1);
     /* The viewfinder icons show by default. */
     assert_setting_default("BLOOM_ICON", 2, 0);
@@ -1271,8 +1290,8 @@ static void test_settings(PictureSet *set)
     u32 off = plane_sum(&set->planes[0]);
     glow_apply(set, 1);
     assert(plane_sum(&set->planes[0]) == off);
-    for (u32 b = 1; b <= 3; ++b)
-        for (u32 h = 1; h <= 3; ++h) {
+    for (u32 b = 1; b <= 4; ++b)
+        for (u32 h = 1; h <= 4; ++h) {
             set_pair(b, h);
             fill(40, 128, 128); square();
             glow_apply(set, 1);
@@ -1322,6 +1341,7 @@ int main(void)
     test_halation_no_rim(&set);
     test_dark_scene(&set);
     test_strength_range(&set);
+    test_extra_weak(&set);
     test_camera_planes();
     test_wide_plane_alignment();
     test_combined_strengths(&set);

@@ -45,7 +45,8 @@ static const u16 detail_metering_icons[]={NATIVE_DETAIL_METERING_ICONS};
 static const u16 detail_nd_icons[]={NATIVE_DETAIL_ND_ICONS};
 static const u16 detail_type_icons[NATIVE_TYPES]={NATIVE_TYPE_ICONS};
 
-static const char *const detail_strengths[4]={"Off","Weak","Medium","Strong"};
+/* Glow (modules/glow/text/en.toml): Bloom and Halation. */
+static const char *const detail_strengths[5]={"Off","Weak","Medium","Strong","Extra Weak"};
 static const char *const detail_halation_colors[4]={"Red","Orange","Gold","White"};
 static const char *const detail_borders[4]={"Off","Thin","Wide","Instant"};
 static const char *const detail_border_colors[2]={"White","Black"};
@@ -64,7 +65,7 @@ static const u32 detail_iso_values[]={NATIVE_ISO_VALUES};
 _Static_assert(sizeof(detail_iso_values)/sizeof(detail_iso_values[0])>=NATIVE_GR3_ISO_STEPS &&
                sizeof(detail_iso_values)/sizeof(detail_iso_values[0])>=NATIVE_GR4_ISO_STEPS,
                "an ISO for each third stop of the Auto ISO limit");
-_Static_assert(GRKIT_RECIPE_SETTINGS==6U,"the details name each module setting of a recipe");
+_Static_assert(GRKIT_RECIPE_SETTINGS==8U,"the details name each module setting of a recipe");
 _Static_assert(DETAIL_SHORT_UNITS<=DETAIL_VALUE_UNITS,"a short value fits the value");
 
 /* An item while it is written. */
@@ -257,9 +258,9 @@ static void detail_modules(DetailList *list,const u32 *w) {
                 detail_module(list,DETAIL_NAME_GRAIN_STYLE,6U,1U,"Film-like",0);
         }
     }
-    if(recipe_setting_held(w,0) && (v=recipe_setting_value(w,0)) && v<4U)
+    if(recipe_setting_held(w,0) && (v=recipe_setting_number(w,0)) && v<5U)
         detail_module(list,DETAIL_NAME_BLOOM,1U,v,detail_strengths[v],0);
-    if(recipe_setting_held(w,1) && (v=recipe_setting_value(w,1)) && v<4U)
+    if(recipe_setting_held(w,1) && (v=recipe_setting_number(w,1)) && v<5U)
         detail_module(list,DETAIL_NAME_HALATION,2U,v,detail_strengths[v],
                       recipe_setting_held(w,2) && recipe_setting_value(w,2)<4U ? detail_halation_colors[recipe_setting_value(w,2)] : 0);
     if(recipe_setting_held(w,3) && (v=recipe_setting_value(w,3)) && v<4U)

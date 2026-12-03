@@ -8,11 +8,11 @@ title = "底片光暈"
 
 [settings.BLOOM]
 label = "強度"
-values = ["關閉", "弱", "中", "強"]
+values = ["關閉", "弱", "中", "強", "特弱"]
 
 [settings.HALATION]
 label = "強度"
-values = ["關閉", "弱", "中", "強"]
+values = ["關閉", "弱", "中", "強", "特弱"]
 
 [settings.HALATION_COLOR]
 label = "顏色"

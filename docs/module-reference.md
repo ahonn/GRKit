@@ -60,6 +60,7 @@ A setting reference is a key of `settings`, or a name of `uses` without its `?`.
 | `saved` | boolean | `false` | The state file keeps the value, including 0. |
 | `public` | boolean | `false` | Other modules can use the setting. |
 | `color_only` | boolean | `false` | The rows of the setting show only on a camera with a color sensor. On GR IV Monochrome, the installer leaves them out of each page, and the setting keeps its value. It cannot be the first row of a page or of a group child. Needs ABI 2.4. |
+| `order` | array of integers | none | The order in which ADJ and MENU list the values, each value once, such as `[0, 4, 1, 2, 3]`. A value added last can then show between the others and keep its number, so saved values, recipes, and photos stay valid. Only the first row of a page or of a group child shows the order; the setting cannot be a later row. Needs ABI 2.9. |
 
 ### page
 
@@ -439,7 +440,7 @@ The UI services work only in an event handler, a timer callback, or a UI callbac
 
 ## ABI and compatibility
 
-**ABI version.** `GRKIT_ABI` is 2.8: the major version in the high 16 bits, the minor version in the low 16 bits. The build writes it into the file header and into the descriptor. The installer loads a module whose major version equals that of the core and whose minor version is not larger. A minor version adds capabilities without changing existing contracts. A major version can change an existing layout.
+**ABI version.** `GRKIT_ABI` is 2.9: the major version in the high 16 bits, the minor version in the low 16 bits. The build writes it into the file header and into the descriptor. The installer loads a module whose major version equals that of the core and whose minor version is not larger. A minor version adds capabilities without changing existing contracts. A major version can change an existing layout.
 
 In 2.0, each text list also has a Korean text. The installer rejects a module with ABI 1.0 (status 51). Build such a module again with a `text/ko.toml`.
 
@@ -469,6 +470,8 @@ ABI 2.6 adds the capabilities `CORE.CROP`, `CORE.CROP_MODE`, `CORE.BORDER`, and 
 ABI 2.7 gives `CORE.ASPECT` the value 8, 3:4, and lets a settings row have up to 64 values (`GRKIT_SETTING_ROW_VALUES`); a row with more than 8 lists them on a long value page. A page of `CORE.ASPECT` can have fewer rows than its values: the rows are the values from 0, and a later value has no row. `LABEL_RATIO` names the label of a later capture area, such as 3:4, through the core (`LABEL_RATIO_AREA`). The labels keep their numbers. The installer of an earlier core rejects an ABI 2.7 module.
 
 ABI 2.8 adds Spanish, the sixth menu language (`GRKIT_LANGUAGES` 6), and appends `languages` to `GrkitModule`, increasing its descriptor to 48 bytes: the number of languages of each text list of the module. The build writes `GRKIT_LANGUAGES`. A descriptor of an earlier ABI has 5 languages, and the core shows the English text of such a module on a camera set to Spanish, also in its UI boxes. The installer rejects another number than 5 to `GRKIT_LANGUAGES`.
+
+ABI 2.9 appends `order` to `GrkitPage`, increasing its descriptor to 60 bytes: the order of the values of the page setting, a byte for each value, or 0 for the order of the values. Only a choice or settings page of a setting of the module has it. The installer rejects an order that does not list each value once. The installer of an earlier core rejects an ABI 2.9 module.
 
 **File format.** A module file is GRM version 1 (`grkit_core::grm`): a header, the code, the data, the relocations, the imports, and the tiles. The build compiles each source as Thumb code for ARMv7-A with `-Os`. The installer only moves absolute 32-bit words and fills the imports by name hash. The build rejects other relocation types and each undefined symbol that is not a service or `grkit_self`.
 

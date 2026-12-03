@@ -361,7 +361,7 @@ export const en: DocsContent = {
       blocks: [
         { kind: 'table', head: ['Effect', 'Choices', 'More settings'], rows: [
           ['Date Imprint', 'Date formats', 'Date Font: Classic, GR1s, GR II. Date Position.'],
-          ['Glow', 'Bloom, Halation', 'Strength. Halation Color: Red, Orange, Gold, White.'],
+          ['Glow', 'Bloom, Halation', 'Strength: Extra Weak, Weak, Medium, Strong. Halation Color: Red, Orange, Gold, White.'],
           ['Grain', 'Weak, Medium, Strong, Extra Strong', 'Size: Auto, Small, Medium, Large.'],
           ['Border', 'Thin, Wide, Instant', 'Color: White or Black.'],
         ] },

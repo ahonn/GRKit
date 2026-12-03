@@ -718,14 +718,21 @@ fn border_tile(bands: [usize; 4]) -> Vec<u8> {
 
 fn main() -> Result<()> {
     let modules = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../modules");
+    // Four steps, as Grain has: Extra Weak, Weak, Medium, and Strong.
     for (bloom, files) in [
         (
             true,
-            ["1-bloom-weak.png", "1-bloom.png", "3-bloom-strong.png"],
+            [
+                "bloom-extra-weak.png",
+                "1-bloom-weak.png",
+                "1-bloom.png",
+                "3-bloom-strong.png",
+            ],
         ),
         (
             false,
             [
+                "halation-extra-weak.png",
                 "4-halation-weak.png",
                 "2-halation.png",
                 "6-halation-strong.png",
@@ -749,7 +756,7 @@ fn main() -> Result<()> {
                     .unwrap();
                 ensure!(peak >= 176, "Dim contour in {file}: {peak}, angle {angle}");
             }
-            list_steps(&mut pixels, level + 1, 3);
+            list_steps(&mut pixels, level + 1, 4);
             save(&modules.join("glow/tiles").join(file), &pixels).context(file)?;
         }
     }
@@ -862,10 +869,13 @@ fn main() -> Result<()> {
         ("vf-bloom", &[10.5, 6.0][..], BLOOM_LIGHT),
         ("vf-halation", &[10.5][..], HALATION_LIGHT),
     ] {
-        for (level, strength) in ["weak", "medium", "strong"].into_iter().enumerate() {
+        for (level, strength) in ["extra-weak", "weak", "medium", "strong"]
+            .into_iter()
+            .enumerate()
+        {
             let mut m = marks();
             mark_rings(&mut m, radii, light);
-            mark_steps(&mut m, level + 1, 3);
+            mark_steps(&mut m, level + 1, 4);
             save(
                 &modules
                     .join("glow/tiles")

@@ -298,11 +298,44 @@ fn glow_holds_bloom_and_halation_together() {
         "Monochrome has no Halation color"
     );
     recipes[0].glow = Some(Glow {
-        bloom: 4,
+        bloom: 5,
         halation: 0,
         halation_color: None,
     });
-    assert!(recipes[0].check().is_err());
+    assert!(recipes[0].check().is_err(), "Extra Weak is the last value");
+}
+
+/// Extra Weak, value 4 of Bloom and of Halation, is Weak in their bits, which
+/// an earlier build applies, and a bit of its own in SETTINGS_WORD.
+#[test]
+fn extra_weak_is_weak_with_a_later_bit() {
+    let mut recipe = sample()[0].clone();
+    recipe.glow = Some(Glow {
+        bloom: 4,
+        halation: 4,
+        halation_color: Some(2),
+    });
+    recipe.check().unwrap();
+    let words = recipe.words().unwrap();
+    // Bloom 1, Halation 1, color 2, as Weak.
+    assert_eq!(words[MODULE_WORD] & 0x1ff, 0b101_011_011);
+    assert_eq!(SETTING_PLACES[6], (SETTINGS_WORD, 8));
+    assert_eq!(SETTING_PLACES[7], (SETTINGS_WORD, 9));
+    assert_eq!(words[SETTINGS_WORD] >> 8, 0b11);
+    let read = Recipe::from_words(recipe.name.clone(), recipe.family, words).unwrap();
+    assert_eq!(read.glow, recipe.glow);
+    // Without the later bit, an earlier build reads Weak.
+    let mut earlier = words;
+    earlier[SETTINGS_WORD] &= !(0b11 << 8);
+    let weak = Recipe::from_words(recipe.name.clone(), recipe.family, earlier).unwrap();
+    assert_eq!(
+        weak.glow.map(|glow| (glow.bloom, glow.halation)),
+        Some((1, 1))
+    );
+    // The later bit holds only with Weak.
+    let mut medium = words;
+    medium[MODULE_WORD] = medium[MODULE_WORD] & !0b110 | 0b100;
+    assert!(Recipe::from_words(recipe.name, recipe.family, medium).is_err());
 }
 
 #[test]

@@ -3,37 +3,45 @@ id = "GLOW"
 version = 1
 order = 45
 sources = ["glow.c", "glow_kernels.c"]
-# The module icon, the Off, Weak, Medium, and Strong icons of each effect
-# in ADJ (tiles 1 to 8), then the Weak, Medium, and Strong icons of each
-# effect in the viewfinder (tiles 9 to 14).
+# The module icon, the icons of each value of each effect in ADJ (Off,
+# Weak, Medium, Strong, and Extra Weak: tiles 1 to 10), then the icons of
+# each value but Off of each effect in the viewfinder (tiles 11 to 18).
 tiles = [
     "tiles/0-module.png",
     "tiles/off-bloom.png",
     "tiles/1-bloom-weak.png",
     "tiles/1-bloom.png",
     "tiles/3-bloom-strong.png",
+    "tiles/bloom-extra-weak.png",
     "tiles/off-halation.png",
     "tiles/4-halation-weak.png",
     "tiles/2-halation.png",
     "tiles/6-halation-strong.png",
+    "tiles/halation-extra-weak.png",
     "tiles/vf-bloom-weak.png",
     "tiles/vf-bloom-medium.png",
     "tiles/vf-bloom-strong.png",
+    "tiles/vf-bloom-extra-weak.png",
     "tiles/vf-halation-weak.png",
     "tiles/vf-halation-medium.png",
     "tiles/vf-halation-strong.png",
+    "tiles/vf-halation-extra-weak.png",
 ]
 
-# 0 Off, 1 Weak, 2 Medium, 3 Strong.
+# 0 Off, 1 Weak, 2 Medium, 3 Strong, 4 Extra Weak. Extra Weak came last,
+# so the values of saved settings, recipes, and photos stay; ADJ and MENU
+# list it before Weak.
 [[settings]]
 key = "BLOOM"
-values = 4
+values = 5
+order = [0, 4, 1, 2, 3]
 saved = true
 public = true
 
 [[settings]]
 key = "HALATION"
-values = 4
+values = 5
+order = [0, 4, 1, 2, 3]
 saved = true
 public = true
 
@@ -71,20 +79,20 @@ icon = { setting = "BLOOM", first_tile = 1 }
 [[page.children]]
 key = "HALATION"
 settings = ["HALATION", "HALATION_COLOR", "HALATION_ICON"]
-icon = { setting = "HALATION", first_tile = 5 }
+icon = { setting = "HALATION", first_tile = 6 }
 
 # Value n shows tile first_tile + n; value 0 does not show.
 [[indicators]]
 id = "bloom"
 placement = "status_row"
 enabled = { all = [{ setting = "BLOOM", not_equals = 0 }, { setting = "BLOOM_ICON", equals = 0 }] }
-icon = { setting = "BLOOM", first_tile = 8 }
+icon = { setting = "BLOOM", first_tile = 10 }
 
 [[indicators]]
 id = "halation"
 placement = "status_row"
 enabled = { all = [{ setting = "HALATION", not_equals = 0 }, { setting = "HALATION_ICON", equals = 0 }] }
-icon = { setting = "HALATION", first_tile = 11 }
+icon = { setting = "HALATION", first_tile = 14 }
 
 [[filters]]
 apply = "glow_apply"

@@ -8,11 +8,11 @@ title = "胶片光晕"
 
 [settings.BLOOM]
 label = "强度"
-values = ["关闭", "弱", "中", "强"]
+values = ["关闭", "弱", "中", "强", "特弱"]
 
 [settings.HALATION]
 label = "强度"
-values = ["关闭", "弱", "中", "强"]
+values = ["关闭", "弱", "中", "强", "特弱"]
 
 [settings.HALATION_COLOR]
 label = "颜色"

@@ -159,6 +159,20 @@ pub const SETTING_MASKS: [u32; SETTINGS.len()] = {
             !SETTINGS[i].with_previous || i > 0,
             "a setting follows the one that it needs"
         );
+        // The C core counts the values of a setting from its mask
+        // (GRKIT_RECIPE_SETTING_MORE): a setting with more values fills its
+        // bits, and the setting that holds them comes later and holds no
+        // more itself.
+        if let Some(more) = SETTINGS[i].more_of {
+            assert!(
+                more.of < i
+                    && SETTINGS[more.of].more_of.is_none()
+                    && SETTINGS[more.of].values as u32 == 1 << SETTINGS[more.of].bits
+                    && (more.fallback as u32) < SETTINGS[more.of].values as u32
+                    && super::more_values(more.of).unwrap() == i,
+                "a setting holds the values of one earlier full setting"
+            );
+        }
         i += 1;
     }
     masks
