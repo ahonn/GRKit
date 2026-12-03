@@ -1,0 +1,1410 @@
+:resident
+stateok = 1
+foldersearch 'C:\GRKIT'
+if result = 0 foldercreate 'C:\GRKIT'
+foldersearch 'C:\GRKIT'
+if result = 0 stateok = 0
+hasserve = 0
+servepolls = 0
+respon = 0
+cword = registry[1651]
+if cword < 1 goto resident_serve
+if cword > modulewords - 1072 goto resident_serve
+filesearch 'C:\SCRIPT\GRKIT\SERVE.BIN'
+if result <> 0 hasserve = 1
+:resident_serve
+updatepolls = 0
+updlooked = 0
+filesearch 'C:\SCRIPT\GRKIT\COMMIT.VER'
+if result = 0 goto resident_updated
+filesearch 'C:\SCRIPT\GRKIT\COMMIT.REQ'
+if result <> 0 goto resident_updated
+filedelete 'C:\SCRIPT\GRKIT\COMMIT.VER'
+:resident_updated
+legacy = 0
+export = registry[1650]
+if modulewords <> 0 goto resident_export
+if export <> 0 goto resident_export
+legacy = 1
+:resident_export
+changes = 1
+if legacy <> 0 changes = registry[66]
+saved = changes
+last = changes
+rchanges = registry[997]
+rsaved = 0
+rchangeslast = rchanges
+dchanges = registry[1029]
+dsaved = 0
+dchangeslast = dchanges
+filesearch 'C:\GRKIT\STATE.TXT'
+if result = 0 saved = changes - 1
+hint = 0
+quiet = 0 - 1
+idle = 0
+profile = registry[68]
+if profile <> 0 goto profile_watch
+:watch
+mpause 2000
+if hasserve <> 0 call serve
+call update_poll
+hint = registry[66] + registry[997] + registry[1029]
+if hint <> quiet idle = 30
+idle = idle + 1
+if idle <= 30 goto watch
+idle = 0
+quiet = hint - 1
+call capture
+if captured = 0 goto watch_state_saved
+if changes <> last goto watch_state_release
+if changes = saved goto watch_state_release
+stamp = changes
+call save_state
+:watch_state_release
+last = changes
+if legacy <> 0 goto watch_state_saved
+call release_capture
+:watch_state_saved
+rchanges = registry[997]
+if rchanges <> rchangeslast goto watch_recipes_saved
+if rchanges = rsaved goto watch_recipes_saved
+rstamp = rchanges
+call save_recipes
+:watch_recipes_saved
+rchangeslast = rchanges
+dchanges = registry[1029]
+if dchanges <> dchangeslast goto watch_usermode_saved
+if dchanges = dsaved goto watch_usermode_saved
+dstamp = dchanges
+call save_usermode
+:watch_usermode_saved
+dchangeslast = dchanges
+if captured = 0 goto watch
+if changes <> saved goto watch
+if rchanges <> rsaved goto watch
+if dchanges <> dsaved goto watch
+quiet = hint
+goto watch
+:save_state
+if stateok = 0 goto save_state_end
+call snapshot
+filedelete 'C:\GRKIT\STATE.TMP'
+filecreate sfh 'C:\GRKIT\STATE.TMP'
+if sfh < 0 goto save_state_end
+if value0 = 0 goto save_key0
+filewriteln sfh '861965461'
+int2str line value0
+filewriteln sfh line
+:save_key0
+if value1 = 0 goto save_key1
+filewriteln sfh '484706023'
+int2str line value1
+filewriteln sfh line
+:save_key1
+if value2 = 0 goto save_key2
+filewriteln sfh '790270076'
+int2str line value2
+filewriteln sfh line
+:save_key2
+if value3 = 0 goto save_key3
+filewriteln sfh '977751003'
+int2str line value3
+filewriteln sfh line
+:save_key3
+if value4 = 0 goto save_key4
+filewriteln sfh '826089556'
+int2str line value4
+filewriteln sfh line
+:save_key4
+if value5 = 0 goto save_key5
+filewriteln sfh '458876999'
+int2str line value5
+filewriteln sfh line
+:save_key5
+if value6 = 0 goto save_key6
+filewriteln sfh '697053196'
+int2str line value6
+filewriteln sfh line
+:save_key6
+if value7 = 0 goto save_key7
+filewriteln sfh '660632122'
+int2str line value7
+filewriteln sfh line
+:save_key7
+if value8 = 0 goto save_key8
+filewriteln sfh '618415657'
+int2str line value8
+filewriteln sfh line
+:save_key8
+if value9 = 0 goto save_key9
+filewriteln sfh '862826181'
+int2str line value9
+filewriteln sfh line
+:save_key9
+if value10 = 0 goto save_key10
+filewriteln sfh '360900158'
+int2str line value10
+filewriteln sfh line
+:save_key10
+pindex = 0
+:save_parameters
+if pindex >= pcount goto save_parameters_end
+if legacy <> 0 goto save_legacy_parameters
+pcode = modulecode[pbase + 16 + pindex * 3]
+pvalue = modulecode[pbase + 17 + pindex * 3]
+ptone = modulecode[pbase + 18 + pindex * 3]
+goto save_parameter_values
+:save_legacy_parameters
+call legacy_parameters
+:save_parameter_values
+pkey = pcode
+if pvalue = 0 goto save_toning
+pkey = pkey + 990000000
+int2str line pkey
+filewriteln sfh line
+int2str line pvalue
+filewriteln sfh line
+:save_toning
+if ptone < 1 goto save_parameters_next
+if ptone > 8 goto save_parameters_next
+pkey = pcode
+pkey = pkey + 990032768
+int2str line pkey
+filewriteln sfh line
+int2str line ptone
+filewriteln sfh line
+:save_parameters_next
+pindex = pindex + 1
+goto save_parameters
+:save_parameters_end
+mindex = 0
+:save_modules
+if mindex >= mcount goto save_modules_end
+mid = modulecode[pbase + 167 + mindex * 2]
+mvalue = modulecode[pbase + 168 + mindex * 2]
+if mid <= 0 goto save_modules_next
+if mvalue < 0 goto save_modules_next
+int2str line mid
+filewriteln sfh line
+int2str line mvalue
+filewriteln sfh line
+:save_modules_next
+mindex = mindex + 1
+goto save_modules
+:save_modules_end
+fileclose sfh
+filesearch 'C:\GRKIT\STATE.TMP'
+if result = 0 goto save_state_end
+filedelete 'C:\GRKIT\STATE.TXT'
+filesearch 'C:\GRKIT\STATE.TXT'
+if result != 0 goto save_state_end
+filerename 'C:\GRKIT\STATE.TMP' 'C:\GRKIT\STATE.TXT'
+filesearch 'C:\GRKIT\STATE.TXT'
+if result = 0 goto save_state_end
+saved = stamp
+:save_state_end
+return
+:save_recipes
+if stateok = 0 goto save_recipes_end
+:save_recipes_start
+filedelete 'C:\GRKIT\RECIPES.TMP'
+filecreate sfh 'C:\GRKIT\RECIPES.TMP'
+if sfh < 0 goto save_recipes_end
+rindex = 0
+:recipe_word
+if rindex >= 705 goto recipe_word_end
+rvalue = registry[292 + rindex]
+if rvalue <= 0 goto recipe_word_next
+if rvalue > 536870911 goto recipe_word_next
+rkey = rindex % 6
+rkey = rkey * 100
+rslot = rindex / 6
+rkey = rkey + 991000000
+rkey = rkey + rslot
+if rindex < 384 goto recipe_key
+rkey = rindex - 640
+rkey = rkey + 991009000
+if rindex >= 640 goto recipe_key
+rslot = rindex - 384
+rkey = rslot % 4
+rkey = rkey * 100
+rslot = rslot / 4
+rkey = rkey + 991005000
+rkey = rkey + rslot
+:recipe_key
+int2str line rkey
+filewriteln sfh line
+int2str line rvalue
+filewriteln sfh line
+:recipe_word_next
+rindex = rindex + 1
+goto recipe_word
+:recipe_word_end
+fileclose sfh
+filesearch 'C:\GRKIT\RECIPES.TMP'
+if result = 0 goto save_recipes_end
+filedelete 'C:\GRKIT\RECIPES.TXT'
+filesearch 'C:\GRKIT\RECIPES.TXT'
+if result != 0 goto save_recipes_end
+filerename 'C:\GRKIT\RECIPES.TMP' 'C:\GRKIT\RECIPES.TXT'
+filesearch 'C:\GRKIT\RECIPES.TXT'
+if result = 0 goto save_recipes_end
+rsaved = rstamp
+:save_recipes_end
+return
+:save_usermode
+if stateok = 0 goto save_usermode_end
+:save_usermode_start
+filedelete 'C:\GRKIT\USERMODE.TMP'
+filecreate sfh 'C:\GRKIT\USERMODE.TMP'
+if sfh < 0 goto save_usermode_end
+rindex = 0
+:set_word
+if rindex >= 620 goto set_word_end
+rvalue = registry[1030 + rindex]
+if rvalue <= 0 goto set_word_next
+if rvalue > 999999999 goto set_word_next
+rkey = rindex / 201
+rkey = rkey * 1000
+rkey = rkey + 992000000
+rslot = rindex % 201
+rkey = rkey + rslot
+int2str line rkey
+filewriteln sfh line
+int2str line rvalue
+filewriteln sfh line
+:set_word_next
+rindex = rindex + 1
+goto set_word
+:set_word_end
+fileclose sfh
+filesearch 'C:\GRKIT\USERMODE.TMP'
+if result = 0 goto save_usermode_end
+filedelete 'C:\GRKIT\USERMODE.TXT'
+filesearch 'C:\GRKIT\USERMODE.TXT'
+if result != 0 goto save_usermode_end
+filerename 'C:\GRKIT\USERMODE.TMP' 'C:\GRKIT\USERMODE.TXT'
+filesearch 'C:\GRKIT\USERMODE.TXT'
+if result = 0 goto save_usermode_end
+dsaved = dstamp
+:save_usermode_end
+return
+:snapshot
+if legacy <> 0 goto legacy_snapshot
+value0 = modulecode[pbase + 4]
+value1 = modulecode[pbase + 5]
+value2 = modulecode[pbase + 6]
+value3 = modulecode[pbase + 7]
+value4 = modulecode[pbase + 8]
+value5 = modulecode[pbase + 9]
+value6 = modulecode[pbase + 10]
+value7 = modulecode[pbase + 11]
+value8 = modulecode[pbase + 12]
+value9 = modulecode[pbase + 13]
+value10 = modulecode[pbase + 14]
+return
+:capture
+captured = 0
+if legacy <> 0 goto legacy_capture
+if modulewords < 487 return
+pbase = registry[1650]
+if pbase < 2 return
+pmax = modulewords - 487
+if pbase > pmax return
+ticket = modulecode[pbase + 0]
+released = modulecode[pbase + 2]
+if ticket <> released goto capture_wait
+if ticket = 2147483647 ticket = 0
+ticket = ticket + 1
+modulecode[pbase + 0] = ticket
+:capture_wait
+attempts = 0
+:capture_poll
+ready = modulecode[pbase + 1]
+if ready = ticket goto capture_ready
+if attempts >= 5 return
+mpause 50
+attempts = attempts + 1
+goto capture_poll
+:capture_ready
+mpause 1
+pcount = modulecode[pbase + 15]
+if pcount < 0 goto capture_invalid
+if pcount > 50 goto capture_invalid
+mcount = modulecode[pbase + 166]
+if mcount < 0 goto capture_invalid
+if mcount > 160 goto capture_invalid
+changes = modulecode[pbase + 3]
+if changes <= 0 goto capture_invalid
+captured = 1
+return
+:capture_invalid
+call release_capture
+return
+:release_capture
+mpause 1
+modulecode[pbase + 2] = ticket
+return
+:legacy_capture
+changes = registry[66]
+pcount = registry[0]
+if pcount < 0 pcount = 0
+if pcount > 50 pcount = 0
+mcount = 0
+captured = 1
+return
+:legacy_snapshot
+value0 = 0
+if pcount < 1 goto legacy_values
+offset = registry[2] - registry[1]
+if offset < 0 goto legacy_values
+rest = offset % 4352
+if rest <> 0 goto legacy_values
+index = offset / 4352
+if index >= pcount goto legacy_values
+value0 = registry[2156 + index * 1088 + 446] and 65535
+:legacy_values
+value1 = registry[53]
+value2 = registry[12]
+value3 = registry[61]
+value4 = registry[262]
+value5 = registry[65]
+value6 = registry[48]
+value7 = registry[279]
+value8 = registry[280]
+value9 = registry[290]
+value10 = registry[291]
+return
+:legacy_parameters
+pcode = registry[2156 + pindex * 1088 + 446] and 32767
+pw0 = registry[2156 + pindex * 1088 + 459]
+pw1 = registry[2156 + pindex * 1088 + 460]
+pw2 = registry[2156 + pindex * 1088 + 461]
+pvalue = 0
+pdigit = (pw2 >> 0) and 255
+if pdigit > 8 pdigit = 0
+pvalue = pvalue * 9 + pdigit
+pdigit = (pw1 >> 24) and 255
+if pdigit > 8 pdigit = 0
+pvalue = pvalue * 9 + pdigit
+pdigit = (pw1 >> 16) and 255
+if pdigit > 8 pdigit = 0
+pvalue = pvalue * 9 + pdigit
+pdigit = (pw1 >> 8) and 255
+if pdigit > 8 pdigit = 0
+pvalue = pvalue * 9 + pdigit
+pdigit = (pw1 >> 0) and 255
+if pdigit > 8 pdigit = 0
+pvalue = pvalue * 9 + pdigit
+pdigit = (pw0 >> 24) and 255
+if pdigit > 8 pdigit = 0
+pvalue = pvalue * 9 + pdigit
+pdigit = (pw0 >> 16) and 255
+if pdigit > 8 pdigit = 0
+pvalue = pvalue * 9 + pdigit
+pdigit = (pw0 >> 8) and 255
+if pdigit > 8 pdigit = 0
+pvalue = pvalue * 9 + pdigit
+pdigit = (pw0 >> 0) and 255
+if pdigit > 8 pdigit = 0
+pvalue = pvalue * 9 + pdigit
+ptone = (registry[2156 + pindex * 1088 + 463] >> 16) and 255
+return
+:serve
+wlan = registry[2154]
+running = modulecode[cword + 25]
+if running <> 0 running = 1
+if running = wlan goto serve_settled
+if servepolls >= 30 return
+servepolls = servepolls + 1
+if respon = 0 sendln 'lcmd_resp on'
+respon = 1
+if wlan = 0 goto serve_stop
+sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/SCAN.SH serve'
+return
+:serve_stop
+sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/SCAN.SH stop'
+return
+:serve_settled
+servepolls = 0
+return
+:update_poll
+updstate = registry[2151]
+if updstate = 2 goto update_confirmed
+if updlooked = 0 goto update_count
+updwlan = registry[2154] + updstate
+if updwlan = 0 return
+:update_count
+updatepolls = updatepolls + 1
+if updatepolls < 5 return
+updatepolls = 0
+updlooked = 1
+filesearch 'C:\SCRIPT\GRKIT\COMMIT.REQ'
+if result <> 0 goto update_waits
+if updstate = 1 goto update_none
+if updstate <> 3 return
+filesearch 'C:\SCRIPT\GRKIT\COMMIT.TTL'
+if result <> 0 return
+:update_none
+registry[2151] = 0
+return
+:update_waits
+if updstate = 1 return
+call update_version
+registry[2151] = 1
+registry[2153] = 1
+registry[49] = 1
+return
+:update_confirmed
+filesearch 'C:\SCRIPT\GRKIT\COMMIT.REQ'
+if result = 0 goto update_renamed
+filerename 'C:\SCRIPT\GRKIT\COMMIT.REQ' 'C:\SCRIPT\GRKIT\COMMIT.TTL'
+:update_renamed
+filesearch 'C:\SCRIPT\GRKIT\COMMIT.TTL'
+if result = 0 goto update_none
+registry[2151] = 3
+return
+:update_version
+updversion = 0
+updpair = 0
+fileopen updfh 'C:\SCRIPT\GRKIT\COMMIT.VER' 0
+if updfh < 0 goto update_version_end
+for updindex 1 6
+fileread updfh 1 octet
+if result != 0 goto update_version_close
+str2code upddigit octet
+upddigit = upddigit - 48
+if upddigit < 0 upddigit = 0
+if upddigit > 9 upddigit = 0
+updpair = updpair * 10 + upddigit
+updodd = updindex and 1
+if updodd = 0 updversion = updversion * 256 + updpair
+if updodd = 0 updpair = 0
+next
+:update_version_close
+fileclose updfh
+:update_version_end
+registry[2152] = updversion
+return
+:profile_watch
+ppolls = 0
+pperiod = 0
+pframes = registry[7]
+pname0 = ''
+pc = (tailarea[35492] >> 0) and 255
+if pc = 0 goto profile_name0_end
+code2str ps pc
+strconcat pname0 ps
+pc = (tailarea[35492] >> 8) and 255
+if pc = 0 goto profile_name0_end
+code2str ps pc
+strconcat pname0 ps
+pc = (tailarea[35492] >> 16) and 255
+if pc = 0 goto profile_name0_end
+code2str ps pc
+strconcat pname0 ps
+pc = (tailarea[35492] >> 24) and 255
+if pc = 0 goto profile_name0_end
+code2str ps pc
+strconcat pname0 ps
+pc = (tailarea[35493] >> 0) and 255
+if pc = 0 goto profile_name0_end
+code2str ps pc
+strconcat pname0 ps
+pc = (tailarea[35493] >> 8) and 255
+if pc = 0 goto profile_name0_end
+code2str ps pc
+strconcat pname0 ps
+pc = (tailarea[35493] >> 16) and 255
+if pc = 0 goto profile_name0_end
+code2str ps pc
+strconcat pname0 ps
+pc = (tailarea[35493] >> 24) and 255
+if pc = 0 goto profile_name0_end
+code2str ps pc
+strconcat pname0 ps
+:profile_name0_end
+pname1 = ''
+pc = (tailarea[35496] >> 0) and 255
+if pc = 0 goto profile_name1_end
+code2str ps pc
+strconcat pname1 ps
+pc = (tailarea[35496] >> 8) and 255
+if pc = 0 goto profile_name1_end
+code2str ps pc
+strconcat pname1 ps
+pc = (tailarea[35496] >> 16) and 255
+if pc = 0 goto profile_name1_end
+code2str ps pc
+strconcat pname1 ps
+pc = (tailarea[35496] >> 24) and 255
+if pc = 0 goto profile_name1_end
+code2str ps pc
+strconcat pname1 ps
+pc = (tailarea[35497] >> 0) and 255
+if pc = 0 goto profile_name1_end
+code2str ps pc
+strconcat pname1 ps
+pc = (tailarea[35497] >> 8) and 255
+if pc = 0 goto profile_name1_end
+code2str ps pc
+strconcat pname1 ps
+pc = (tailarea[35497] >> 16) and 255
+if pc = 0 goto profile_name1_end
+code2str ps pc
+strconcat pname1 ps
+pc = (tailarea[35497] >> 24) and 255
+if pc = 0 goto profile_name1_end
+code2str ps pc
+strconcat pname1 ps
+:profile_name1_end
+pname2 = ''
+pc = (tailarea[35500] >> 0) and 255
+if pc = 0 goto profile_name2_end
+code2str ps pc
+strconcat pname2 ps
+pc = (tailarea[35500] >> 8) and 255
+if pc = 0 goto profile_name2_end
+code2str ps pc
+strconcat pname2 ps
+pc = (tailarea[35500] >> 16) and 255
+if pc = 0 goto profile_name2_end
+code2str ps pc
+strconcat pname2 ps
+pc = (tailarea[35500] >> 24) and 255
+if pc = 0 goto profile_name2_end
+code2str ps pc
+strconcat pname2 ps
+pc = (tailarea[35501] >> 0) and 255
+if pc = 0 goto profile_name2_end
+code2str ps pc
+strconcat pname2 ps
+pc = (tailarea[35501] >> 8) and 255
+if pc = 0 goto profile_name2_end
+code2str ps pc
+strconcat pname2 ps
+pc = (tailarea[35501] >> 16) and 255
+if pc = 0 goto profile_name2_end
+code2str ps pc
+strconcat pname2 ps
+pc = (tailarea[35501] >> 24) and 255
+if pc = 0 goto profile_name2_end
+code2str ps pc
+strconcat pname2 ps
+:profile_name2_end
+pname3 = ''
+pc = (tailarea[35504] >> 0) and 255
+if pc = 0 goto profile_name3_end
+code2str ps pc
+strconcat pname3 ps
+pc = (tailarea[35504] >> 8) and 255
+if pc = 0 goto profile_name3_end
+code2str ps pc
+strconcat pname3 ps
+pc = (tailarea[35504] >> 16) and 255
+if pc = 0 goto profile_name3_end
+code2str ps pc
+strconcat pname3 ps
+pc = (tailarea[35504] >> 24) and 255
+if pc = 0 goto profile_name3_end
+code2str ps pc
+strconcat pname3 ps
+pc = (tailarea[35505] >> 0) and 255
+if pc = 0 goto profile_name3_end
+code2str ps pc
+strconcat pname3 ps
+pc = (tailarea[35505] >> 8) and 255
+if pc = 0 goto profile_name3_end
+code2str ps pc
+strconcat pname3 ps
+pc = (tailarea[35505] >> 16) and 255
+if pc = 0 goto profile_name3_end
+code2str ps pc
+strconcat pname3 ps
+pc = (tailarea[35505] >> 24) and 255
+if pc = 0 goto profile_name3_end
+code2str ps pc
+strconcat pname3 ps
+:profile_name3_end
+pname4 = ''
+pc = (tailarea[35508] >> 0) and 255
+if pc = 0 goto profile_name4_end
+code2str ps pc
+strconcat pname4 ps
+pc = (tailarea[35508] >> 8) and 255
+if pc = 0 goto profile_name4_end
+code2str ps pc
+strconcat pname4 ps
+pc = (tailarea[35508] >> 16) and 255
+if pc = 0 goto profile_name4_end
+code2str ps pc
+strconcat pname4 ps
+pc = (tailarea[35508] >> 24) and 255
+if pc = 0 goto profile_name4_end
+code2str ps pc
+strconcat pname4 ps
+pc = (tailarea[35509] >> 0) and 255
+if pc = 0 goto profile_name4_end
+code2str ps pc
+strconcat pname4 ps
+pc = (tailarea[35509] >> 8) and 255
+if pc = 0 goto profile_name4_end
+code2str ps pc
+strconcat pname4 ps
+pc = (tailarea[35509] >> 16) and 255
+if pc = 0 goto profile_name4_end
+code2str ps pc
+strconcat pname4 ps
+pc = (tailarea[35509] >> 24) and 255
+if pc = 0 goto profile_name4_end
+code2str ps pc
+strconcat pname4 ps
+:profile_name4_end
+pname5 = ''
+pc = (tailarea[35512] >> 0) and 255
+if pc = 0 goto profile_name5_end
+code2str ps pc
+strconcat pname5 ps
+pc = (tailarea[35512] >> 8) and 255
+if pc = 0 goto profile_name5_end
+code2str ps pc
+strconcat pname5 ps
+pc = (tailarea[35512] >> 16) and 255
+if pc = 0 goto profile_name5_end
+code2str ps pc
+strconcat pname5 ps
+pc = (tailarea[35512] >> 24) and 255
+if pc = 0 goto profile_name5_end
+code2str ps pc
+strconcat pname5 ps
+pc = (tailarea[35513] >> 0) and 255
+if pc = 0 goto profile_name5_end
+code2str ps pc
+strconcat pname5 ps
+pc = (tailarea[35513] >> 8) and 255
+if pc = 0 goto profile_name5_end
+code2str ps pc
+strconcat pname5 ps
+pc = (tailarea[35513] >> 16) and 255
+if pc = 0 goto profile_name5_end
+code2str ps pc
+strconcat pname5 ps
+pc = (tailarea[35513] >> 24) and 255
+if pc = 0 goto profile_name5_end
+code2str ps pc
+strconcat pname5 ps
+:profile_name5_end
+pname6 = ''
+pc = (tailarea[35516] >> 0) and 255
+if pc = 0 goto profile_name6_end
+code2str ps pc
+strconcat pname6 ps
+pc = (tailarea[35516] >> 8) and 255
+if pc = 0 goto profile_name6_end
+code2str ps pc
+strconcat pname6 ps
+pc = (tailarea[35516] >> 16) and 255
+if pc = 0 goto profile_name6_end
+code2str ps pc
+strconcat pname6 ps
+pc = (tailarea[35516] >> 24) and 255
+if pc = 0 goto profile_name6_end
+code2str ps pc
+strconcat pname6 ps
+pc = (tailarea[35517] >> 0) and 255
+if pc = 0 goto profile_name6_end
+code2str ps pc
+strconcat pname6 ps
+pc = (tailarea[35517] >> 8) and 255
+if pc = 0 goto profile_name6_end
+code2str ps pc
+strconcat pname6 ps
+pc = (tailarea[35517] >> 16) and 255
+if pc = 0 goto profile_name6_end
+code2str ps pc
+strconcat pname6 ps
+pc = (tailarea[35517] >> 24) and 255
+if pc = 0 goto profile_name6_end
+code2str ps pc
+strconcat pname6 ps
+:profile_name6_end
+pname7 = ''
+pc = (tailarea[35520] >> 0) and 255
+if pc = 0 goto profile_name7_end
+code2str ps pc
+strconcat pname7 ps
+pc = (tailarea[35520] >> 8) and 255
+if pc = 0 goto profile_name7_end
+code2str ps pc
+strconcat pname7 ps
+pc = (tailarea[35520] >> 16) and 255
+if pc = 0 goto profile_name7_end
+code2str ps pc
+strconcat pname7 ps
+pc = (tailarea[35520] >> 24) and 255
+if pc = 0 goto profile_name7_end
+code2str ps pc
+strconcat pname7 ps
+pc = (tailarea[35521] >> 0) and 255
+if pc = 0 goto profile_name7_end
+code2str ps pc
+strconcat pname7 ps
+pc = (tailarea[35521] >> 8) and 255
+if pc = 0 goto profile_name7_end
+code2str ps pc
+strconcat pname7 ps
+pc = (tailarea[35521] >> 16) and 255
+if pc = 0 goto profile_name7_end
+code2str ps pc
+strconcat pname7 ps
+pc = (tailarea[35521] >> 24) and 255
+if pc = 0 goto profile_name7_end
+code2str ps pc
+strconcat pname7 ps
+:profile_name7_end
+filesearch 'C:\GRKIT\PROFILE.LOG'
+if result != 0 goto profile_append
+filecreate pfh 'C:\GRKIT\PROFILE.LOG'
+goto profile_opened
+:profile_append
+fileopen pfh 'C:\GRKIT\PROFILE.LOG' 1
+:profile_opened
+if pfh < 0 goto profile_poll
+filewriteln pfh 'GRKit profile: for each period, the live-view frames; for each point, calls, CPU cycles, and the cycles of the largest call'
+fileclose pfh
+:profile_poll
+mpause 2000
+if hasserve <> 0 call serve
+call update_poll
+ppolls = ppolls + 1
+if ppolls >= 5 call profile_write
+call capture
+if captured = 0 goto profile_poll_state_saved
+if changes <> last goto profile_poll_state_release
+if changes = saved goto profile_poll_state_release
+stamp = changes
+call save_state
+:profile_poll_state_release
+last = changes
+if legacy <> 0 goto profile_poll_state_saved
+call release_capture
+:profile_poll_state_saved
+rchanges = registry[997]
+if rchanges <> rchangeslast goto profile_poll_recipes_saved
+if rchanges = rsaved goto profile_poll_recipes_saved
+rstamp = rchanges
+call save_recipes
+:profile_poll_recipes_saved
+rchangeslast = rchanges
+dchanges = registry[1029]
+if dchanges <> dchangeslast goto profile_poll_usermode_saved
+if dchanges = dsaved goto profile_poll_usermode_saved
+dstamp = dchanges
+call save_usermode
+:profile_poll_usermode_saved
+dchangeslast = dchanges
+if captured = 0 goto profile_poll
+if changes <> saved goto profile_poll
+if rchanges <> rsaved goto profile_poll
+if dchanges <> dsaved goto profile_poll
+quiet = hint
+goto profile_poll
+:profile_write
+ppolls = 0
+pperiod = pperiod + 1
+pf = registry[7]
+pframe = pf - pframes
+pframes = pf
+fileopen pfh 'C:\GRKIT\PROFILE.LOG' 1
+if pfh < 0 goto profile_write_end
+filewrite pfh 'period '
+int2str ps pperiod
+filewrite pfh ps
+filewrite pfh ' frames '
+int2str ps pframe
+filewriteln pfh ps
+pc = tailarea[35522]
+if pc = 0 goto profile_slot0
+pcy = tailarea[35523]
+pmx = tailarea[35524]
+tailarea[35522] = 0
+tailarea[35523] = 0
+tailarea[35524] = 0
+filewrite pfh 'frame.bind '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot0
+pc = tailarea[35525]
+if pc = 0 goto profile_slot1
+pcy = tailarea[35526]
+pmx = tailarea[35527]
+tailarea[35525] = 0
+tailarea[35526] = 0
+tailarea[35527] = 0
+filewrite pfh 'frame.prepare '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot1
+pc = tailarea[35528]
+if pc = 0 goto profile_slot2
+pcy = tailarea[35529]
+pmx = tailarea[35530]
+tailarea[35528] = 0
+tailarea[35529] = 0
+tailarea[35530] = 0
+filewrite pfh 'frame.paint '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot2
+pc = tailarea[35531]
+if pc = 0 goto profile_slot3
+pcy = tailarea[35532]
+pmx = tailarea[35533]
+tailarea[35531] = 0
+tailarea[35532] = 0
+tailarea[35533] = 0
+filewrite pfh 'picture.post '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot3
+pc = tailarea[35534]
+if pc = 0 goto profile_slot4
+pcy = tailarea[35535]
+pmx = tailarea[35536]
+tailarea[35534] = 0
+tailarea[35535] = 0
+tailarea[35536] = 0
+filewrite pfh 'picture.encode '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot4
+pc = tailarea[35537]
+if pc = 0 goto profile_slot5
+pcy = tailarea[35538]
+pmx = tailarea[35539]
+tailarea[35537] = 0
+tailarea[35538] = 0
+tailarea[35539] = 0
+filewrite pfh 'menu.icon '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot5
+pc = tailarea[35540]
+if pc = 0 goto profile_slot6
+pcy = tailarea[35541]
+pmx = tailarea[35542]
+tailarea[35540] = 0
+tailarea[35541] = 0
+tailarea[35542] = 0
+filewrite pfh 'picture.grain '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot6
+pc = tailarea[35543]
+if pc = 0 goto profile_slot7
+pcy = tailarea[35544]
+pmx = tailarea[35545]
+tailarea[35543] = 0
+tailarea[35544] = 0
+tailarea[35545] = 0
+filewrite pfh pname0
+filewrite pfh ' paint '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot7
+pc = tailarea[35546]
+if pc = 0 goto profile_slot8
+pcy = tailarea[35547]
+pmx = tailarea[35548]
+tailarea[35546] = 0
+tailarea[35547] = 0
+tailarea[35548] = 0
+filewrite pfh pname0
+filewrite pfh ' filter '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot8
+pc = tailarea[35549]
+if pc = 0 goto profile_slot9
+pcy = tailarea[35550]
+pmx = tailarea[35551]
+tailarea[35549] = 0
+tailarea[35550] = 0
+tailarea[35551] = 0
+filewrite pfh pname0
+filewrite pfh ' call '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot9
+pc = tailarea[35552]
+if pc = 0 goto profile_slot10
+pcy = tailarea[35553]
+pmx = tailarea[35554]
+tailarea[35552] = 0
+tailarea[35553] = 0
+tailarea[35554] = 0
+filewrite pfh pname1
+filewrite pfh ' paint '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot10
+pc = tailarea[35555]
+if pc = 0 goto profile_slot11
+pcy = tailarea[35556]
+pmx = tailarea[35557]
+tailarea[35555] = 0
+tailarea[35556] = 0
+tailarea[35557] = 0
+filewrite pfh pname1
+filewrite pfh ' filter '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot11
+pc = tailarea[35558]
+if pc = 0 goto profile_slot12
+pcy = tailarea[35559]
+pmx = tailarea[35560]
+tailarea[35558] = 0
+tailarea[35559] = 0
+tailarea[35560] = 0
+filewrite pfh pname1
+filewrite pfh ' call '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot12
+pc = tailarea[35561]
+if pc = 0 goto profile_slot13
+pcy = tailarea[35562]
+pmx = tailarea[35563]
+tailarea[35561] = 0
+tailarea[35562] = 0
+tailarea[35563] = 0
+filewrite pfh pname2
+filewrite pfh ' paint '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot13
+pc = tailarea[35564]
+if pc = 0 goto profile_slot14
+pcy = tailarea[35565]
+pmx = tailarea[35566]
+tailarea[35564] = 0
+tailarea[35565] = 0
+tailarea[35566] = 0
+filewrite pfh pname2
+filewrite pfh ' filter '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot14
+pc = tailarea[35567]
+if pc = 0 goto profile_slot15
+pcy = tailarea[35568]
+pmx = tailarea[35569]
+tailarea[35567] = 0
+tailarea[35568] = 0
+tailarea[35569] = 0
+filewrite pfh pname2
+filewrite pfh ' call '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot15
+pc = tailarea[35570]
+if pc = 0 goto profile_slot16
+pcy = tailarea[35571]
+pmx = tailarea[35572]
+tailarea[35570] = 0
+tailarea[35571] = 0
+tailarea[35572] = 0
+filewrite pfh pname3
+filewrite pfh ' paint '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot16
+pc = tailarea[35573]
+if pc = 0 goto profile_slot17
+pcy = tailarea[35574]
+pmx = tailarea[35575]
+tailarea[35573] = 0
+tailarea[35574] = 0
+tailarea[35575] = 0
+filewrite pfh pname3
+filewrite pfh ' filter '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot17
+pc = tailarea[35576]
+if pc = 0 goto profile_slot18
+pcy = tailarea[35577]
+pmx = tailarea[35578]
+tailarea[35576] = 0
+tailarea[35577] = 0
+tailarea[35578] = 0
+filewrite pfh pname3
+filewrite pfh ' call '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot18
+pc = tailarea[35579]
+if pc = 0 goto profile_slot19
+pcy = tailarea[35580]
+pmx = tailarea[35581]
+tailarea[35579] = 0
+tailarea[35580] = 0
+tailarea[35581] = 0
+filewrite pfh pname4
+filewrite pfh ' paint '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot19
+pc = tailarea[35582]
+if pc = 0 goto profile_slot20
+pcy = tailarea[35583]
+pmx = tailarea[35584]
+tailarea[35582] = 0
+tailarea[35583] = 0
+tailarea[35584] = 0
+filewrite pfh pname4
+filewrite pfh ' filter '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot20
+pc = tailarea[35585]
+if pc = 0 goto profile_slot21
+pcy = tailarea[35586]
+pmx = tailarea[35587]
+tailarea[35585] = 0
+tailarea[35586] = 0
+tailarea[35587] = 0
+filewrite pfh pname4
+filewrite pfh ' call '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot21
+pc = tailarea[35588]
+if pc = 0 goto profile_slot22
+pcy = tailarea[35589]
+pmx = tailarea[35590]
+tailarea[35588] = 0
+tailarea[35589] = 0
+tailarea[35590] = 0
+filewrite pfh pname5
+filewrite pfh ' paint '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot22
+pc = tailarea[35591]
+if pc = 0 goto profile_slot23
+pcy = tailarea[35592]
+pmx = tailarea[35593]
+tailarea[35591] = 0
+tailarea[35592] = 0
+tailarea[35593] = 0
+filewrite pfh pname5
+filewrite pfh ' filter '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot23
+pc = tailarea[35594]
+if pc = 0 goto profile_slot24
+pcy = tailarea[35595]
+pmx = tailarea[35596]
+tailarea[35594] = 0
+tailarea[35595] = 0
+tailarea[35596] = 0
+filewrite pfh pname5
+filewrite pfh ' call '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot24
+pc = tailarea[35597]
+if pc = 0 goto profile_slot25
+pcy = tailarea[35598]
+pmx = tailarea[35599]
+tailarea[35597] = 0
+tailarea[35598] = 0
+tailarea[35599] = 0
+filewrite pfh pname6
+filewrite pfh ' paint '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot25
+pc = tailarea[35600]
+if pc = 0 goto profile_slot26
+pcy = tailarea[35601]
+pmx = tailarea[35602]
+tailarea[35600] = 0
+tailarea[35601] = 0
+tailarea[35602] = 0
+filewrite pfh pname6
+filewrite pfh ' filter '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot26
+pc = tailarea[35603]
+if pc = 0 goto profile_slot27
+pcy = tailarea[35604]
+pmx = tailarea[35605]
+tailarea[35603] = 0
+tailarea[35604] = 0
+tailarea[35605] = 0
+filewrite pfh pname6
+filewrite pfh ' call '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot27
+pc = tailarea[35606]
+if pc = 0 goto profile_slot28
+pcy = tailarea[35607]
+pmx = tailarea[35608]
+tailarea[35606] = 0
+tailarea[35607] = 0
+tailarea[35608] = 0
+filewrite pfh pname7
+filewrite pfh ' paint '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot28
+pc = tailarea[35609]
+if pc = 0 goto profile_slot29
+pcy = tailarea[35610]
+pmx = tailarea[35611]
+tailarea[35609] = 0
+tailarea[35610] = 0
+tailarea[35611] = 0
+filewrite pfh pname7
+filewrite pfh ' filter '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot29
+pc = tailarea[35612]
+if pc = 0 goto profile_slot30
+pcy = tailarea[35613]
+pmx = tailarea[35614]
+tailarea[35612] = 0
+tailarea[35613] = 0
+tailarea[35614] = 0
+filewrite pfh pname7
+filewrite pfh ' call '
+int2str ps pc
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pcy
+filewrite pfh ps
+filewrite pfh ' '
+int2str ps pmx
+filewrite pfh ps
+filewriteln pfh ''
+:profile_slot30
+fileclose pfh
+:profile_write_end
+return

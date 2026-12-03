@@ -1,0 +1,1 @@
+var e=`grkit.chunkReload`;function t(){try{if(sessionStorage.getItem(e)===location.pathname)return!1;sessionStorage.setItem(e,location.pathname)}catch{return!1}return location.reload(),!0}export{t};

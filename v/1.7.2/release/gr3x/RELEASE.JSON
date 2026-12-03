@@ -1,0 +1,306 @@
+{
+  "camera": "gr3x",
+  "firmware": [
+    "1.60",
+    "1.70",
+    "1.71"
+  ],
+  "format": 1,
+  "modules": {
+    "BORDER.GRM": "32511b70ec4c624fb2fcb484250df3a2d8112498eb9a140666ae42e67f2fff71",
+    "CROP.GRM": "99e45c2119f1509bd6902e3afcebed9df46df8b339b28c8db1139161a1b37fdc",
+    "DATE.GRM": "be0e068a7ad9a12e0caf627dc936bf9916d75905e76cdc5dd183ffa3c45bd634",
+    "FILMLOOK.GRM": "c0ee2380f9cbffc45295ee8b6432cf3e9d85b30ed66033492090df038d9444ef",
+    "FRAMING.GRM": "a990b92f003422db0b59926abd12ebb818455c5598b63eca29d1d2709bc2552f",
+    "GLOW.GRM": "efd96c75f2f4af36b353d23e59551aacfa96be93f1f16923c5a0b8f79ccf90a2",
+    "GRAIN.GRM": "8b76a48e63f513830165ccbcf3acdcf2a447d43bdcef9da3116db06e959cc1d6",
+    "GUIDES.GRM": "268ff8aae9ed3b894f88bce87277a2857ebe6467a779f822ede4f76046a9c79b",
+    "RECIPES.GRM": "847b17f28cb860723a51e70f39f582b38924d4d39cb999de2c76cf48a3746d8a"
+  },
+  "officialCovers": {
+    "aerocolor-iv-v1": {
+      "band": true,
+      "brand": "Kodak",
+      "name": "AEROCOLOR",
+      "number": "IV",
+      "template": "box"
+    },
+    "astia-100f-v1": {
+      "band": true,
+      "brand": "FUJIFILM",
+      "name": "ASTIA",
+      "number": "100F",
+      "template": "box"
+    },
+    "c200-premier-v1": {
+      "band": true,
+      "brand": "FUJIFILM",
+      "name": "FUJICOLOR",
+      "number": "C200",
+      "template": "box"
+    },
+    "delta-100-v1": {
+      "band": true,
+      "brand": "ILFORD",
+      "name": "DELTA",
+      "number": "100",
+      "template": "box"
+    },
+    "double-x-5222-mono-v1": {
+      "brand": "Kodak",
+      "name": "DOUBLE-X",
+      "number": "5222",
+      "template": "cine"
+    },
+    "ektachrome-e100-v1": {
+      "band": true,
+      "brand": "Kodak",
+      "name": "EKTACHROME",
+      "number": "E100",
+      "template": "box"
+    },
+    "ektar-100-edge-v1": {
+      "band": true,
+      "brand": "Kodak",
+      "name": "EKTAR",
+      "number": "100",
+      "template": "box"
+    },
+    "eterna-500t-3523xd-v1": {
+      "brand": "FUJIFILM",
+      "name": "8573",
+      "number": "500T",
+      "template": "cine"
+    },
+    "fuji-160c-v1": {
+      "band": true,
+      "brand": "FUJIFILM",
+      "name": "FUJI",
+      "number": "160C",
+      "template": "box"
+    },
+    "gold-200-premier-v1": {
+      "band": true,
+      "brand": "Kodak",
+      "name": "GOLD",
+      "number": "200",
+      "template": "box"
+    },
+    "hp5-plus-400-mono-v1": {
+      "band": true,
+      "brand": "ILFORD",
+      "name": "HP5 PLUS",
+      "number": "400",
+      "template": "box"
+    },
+    "instax-v1": {
+      "band": true,
+      "brand": "FUJIFILM",
+      "name": "INSTAX",
+      "template": "box"
+    },
+    "kodachrome-64-v1": {
+      "band": true,
+      "brand": "Kodak",
+      "name": "KODACHROME",
+      "number": "64",
+      "template": "box"
+    },
+    "neopan-acros-100-v1": {
+      "band": true,
+      "brand": "FUJIFILM",
+      "name": "NEOPAN ACROS",
+      "template": "box"
+    },
+    "portra-160-vc-v1": {
+      "band": true,
+      "brand": "Kodak",
+      "name": "PORTRA VC",
+      "number": "160",
+      "template": "box"
+    },
+    "portra-400-endura-v1": {
+      "band": true,
+      "brand": "Kodak",
+      "name": "PORTRA",
+      "number": "400",
+      "template": "box"
+    },
+    "portra-800-push2-v1": {
+      "band": true,
+      "brand": "Kodak",
+      "name": "PORTRA +2",
+      "number": "800",
+      "template": "box"
+    },
+    "precisa-100-v1": {
+      "band": true,
+      "brand": "AGFA",
+      "name": "PRECISA",
+      "number": "100",
+      "template": "box"
+    },
+    "pro-400h-crystal-v1": {
+      "band": true,
+      "brand": "FUJIFILM",
+      "name": "PRO",
+      "number": "400H",
+      "template": "box"
+    },
+    "provia-100f-v1": {
+      "band": true,
+      "brand": "FUJIFILM",
+      "name": "PROVIA",
+      "number": "100F",
+      "template": "box"
+    },
+    "red-filter-mono-v1": {
+      "band": true,
+      "brand": "Kodak",
+      "name": "TRI-X RED",
+      "number": "400",
+      "template": "box"
+    },
+    "t-max-400-v1": {
+      "band": true,
+      "brand": "Kodak",
+      "name": "T-MAX",
+      "number": "400",
+      "template": "box"
+    },
+    "trix-400-mono-v1": {
+      "band": true,
+      "brand": "Kodak",
+      "name": "TRI-X",
+      "number": "400",
+      "template": "box"
+    },
+    "ultramax-400-ultra-v1": {
+      "band": true,
+      "brand": "Kodak",
+      "name": "ULTRAMAX",
+      "number": "400",
+      "template": "box"
+    },
+    "velvia-100-v1": {
+      "band": true,
+      "brand": "FUJIFILM",
+      "name": "VELVIA",
+      "number": "100",
+      "template": "box"
+    },
+    "vision3-250d-2383-v1": {
+      "brand": "Kodak",
+      "name": "5207",
+      "number": "250D",
+      "template": "cine"
+    },
+    "vision3-500t-supra-v1": {
+      "brand": "Kodak",
+      "name": "5219",
+      "number": "500T",
+      "template": "cine"
+    },
+    "vista-200-v1": {
+      "band": true,
+      "brand": "AGFA",
+      "name": "VISTA",
+      "number": "200",
+      "template": "box"
+    },
+    "xp2-super-v1": {
+      "band": true,
+      "brand": "ILFORD",
+      "name": "XP2 SUPER",
+      "template": "box"
+    },
+    "xtra-400-crystal-v1": {
+      "band": true,
+      "brand": "FUJIFILM",
+      "name": "SUPERIA",
+      "number": "400",
+      "template": "box"
+    }
+  },
+  "officialLookBodies": {
+    "aerocolor-iv-v1": "75dc94812b88794b964885ae0ff319b062b387cf2abbefcbced6b6bd06ded4b1",
+    "astia-100f-v1": "2cf4b9101c5a7bfed92ed1ae4d9b7df1822d4986f5e8e182f0d5cae367f66ff4",
+    "c200-premier-v1": "fa53950f60563ebc473afa4a2e878202bb03f37bcc96ba53f5ecaf0dd4d10778",
+    "delta-100-v1": "293e83e2e8df81f80e3fdef5a5fd35910c4dc222f0ca5503e7d45bcfdf5afdd5",
+    "double-x-5222-mono-v1": "f3568d78f55f9682c4e28e0a68cc5f3a889fbfe019365b48a918582f6b66658c",
+    "ektachrome-e100-v1": "9482925cfbd1a89bf4ed31be5de540e772f8cd9965deda6ed0773e8ca594b626",
+    "ektar-100-edge-v1": "cf2c43323fa6ee4348320553ee8d4134f7533a39c48a3107a3c6cb5fdd5a5786",
+    "eterna-500t-3523xd-v1": "835f421e7ffc3fcb7fa71bc66a7f23f304347dd100df85eb8e5b4e8a8ef9e576",
+    "fuji-160c-v1": "315bb0cf4a0bf18321262e596d34065c30f2eb661a677f39659ccb839a9c6d6c",
+    "gold-200-premier-v1": "8ce603f5f719a6b682cfc730f731769139c813d3a48198c8b5f315667d64025d",
+    "hp5-plus-400-mono-v1": "b8fcc96a20a1d6c5579790a10245afb91b0ab6de841a7f48a17b20bc545842ac",
+    "instax-v1": "06026b54ffb66679d6e2e2ee2af2bd79e1cad3a3463d7d91229d7f112bd6befb",
+    "kodachrome-64-v1": "c85c653bdaf4905e26cd5cbe606208c80c30e044b42cb0172a0a0ccda2d674fc",
+    "neopan-acros-100-v1": "182dc71e5d493ece880a48185563c7227883a9b148cacc9304bbffb71b5516de",
+    "portra-160-vc-v1": "12466cd193c98cb229bd3b021b3c0a68dfe4f631b4392a5f701220bd519e19a3",
+    "portra-400-endura-v1": "36bb3d589445c9ad39f3146e81fb24efd2ba6dfbeb8f5c98e2950fa3d6692c90",
+    "portra-800-push2-v1": "a931e408c813815cf5e81e38b28aeb09e01a25d12e14b30e6500a231a8bda995",
+    "precisa-100-v1": "9dbae3cd916c6a4eef58053b4c2cadf814fcfe2b510bfff61beb4bc3ff2da9a3",
+    "pro-400h-crystal-v1": "d03b393464b3586d61a5d08220d59b640c7e959c00f84964a42c69d850df177a",
+    "provia-100f-v1": "d62f4fbc56c1303db9c4d7ef679ed121d39d65f6d25d45e18c3a597add3c88bb",
+    "red-filter-mono-v1": "085bb5717aa67fc87812a46cf85de164dd2125ba3363bc86c1fed30a72fb1316",
+    "t-max-400-v1": "a443cafb263ac4da91a84e0f45fef44fdb94ae028e1d45734895250ac3caed34",
+    "trix-400-mono-v1": "81df21973ce4058daf4010de16b2ed7923e648a9ffede9c3571e9d5c53a441ac",
+    "ultramax-400-ultra-v1": "9772218db9efeb9894e0e13cdad90e6b43b774e8fc8b769226c1c4871aedc2d7",
+    "velvia-100-v1": "540da4d671003158862e6d8e2384391cdc2d274915125883c86a1b8d768e7ec2",
+    "vision3-250d-2383-v1": "6f2e852ef62051144eba826b19c241b7f70b3b75d6e38316f6567578ff0451d8",
+    "vision3-500t-supra-v1": "2e6b4bd96615c373f32f64374d69b76026d1208d13cacc25fe35a70f34751fb5",
+    "vista-200-v1": "81625823fa7aa644a0ee883e30291478c3175f7319599e16baf35247ce6a61e2",
+    "xp2-super-v1": "6553dd442ba4113c23f058794c91227119696c818ec0fc17fa7afb8141ba0b10",
+    "xtra-400-crystal-v1": "6b90e1544c998dd62814e042e59971c5321b8ad3435b7ef6a193733f5ca9d001"
+  },
+  "officialLooks": {
+    "aerocolor-iv-v1": "03975eec965b1d43b3ef076eb081c9025580b00f1cee51573bad212ddaa5d32d",
+    "astia-100f-v1": "ff3069d4856f050bac83e08c2cbe4b5839a6d4ce53681caf5e8d1939a7d38379",
+    "c200-premier-v1": "f232024b36d2a2fe77c226ada0fa5edf9ade10f2c3f578ddaa78e96fd1e5e30d",
+    "delta-100-v1": "c7d663855107c6332f95b6ab150a0e4e2fa1009c144b320dae0321485759cc40",
+    "double-x-5222-mono-v1": "ee0d398eaa69d7f5169f9e9ccfa584d8e58d66351d98632a75472666e5f5297d",
+    "ektachrome-e100-v1": "e66c9ffdcbb7b55571d5354d5626b251d9bf93f59e0e3c7879300fa4d7200cbb",
+    "ektar-100-edge-v1": "817a570fe4eb7f31e1424df8acf59ddf5b27c9242cef65f117b4897c87cbbea2",
+    "eterna-500t-3523xd-v1": "e994bb7f0af0f549c6678c7a1a2c1dc5455cbe1517fd422cfe420e85c098c771",
+    "fuji-160c-v1": "dccccc7c5fcbeba8706d64e2c5cceecd730c9c3e77fabbbaa21d0fc66e9dd142",
+    "gold-200-premier-v1": "2198639aa328e43b76d4eb3f1c4e489845a0f7fda32b8900888357beca3b1e13",
+    "hp5-plus-400-mono-v1": "a1d263fb984f113f2afeb68f95c6135a7d4611119b0048826b161cd90b3cae47",
+    "instax-v1": "a5a64874fc3da2cb000d3f00ecd0bae005003d4f838883c6c5720d519aaf8651",
+    "kodachrome-64-v1": "9c6ad1c3222b692be0aea5a01799c58bd591def10083e7240ae42dede2f080ad",
+    "neopan-acros-100-v1": "27a793e374866b2836802683a965ad9d90ea8c74dccf0e50d735fc6f4ca2aef7",
+    "portra-160-vc-v1": "5459d55d2d9635e2e7183080bbe105f475c09c9be49f13fff5a68956cecfa19a",
+    "portra-400-endura-v1": "a0dce0123e90ce5eef8692e16ea3c40798dd8ac0e678f4a93a7942854ccec03a",
+    "portra-800-push2-v1": "885ac512ab9e30eae941a41feaaf37a8a7b4c77b87f3bf14a1a901a0c87bb030",
+    "precisa-100-v1": "4d2e9f41b6210ef2a5507d07a64eaf9e9e503448b6e10d5bf58f78101d237120",
+    "pro-400h-crystal-v1": "522191cf128e24db4137b50748d9f426c8a64fa3e6f26fbcfa303e7f89935fe3",
+    "provia-100f-v1": "0a1bd7a728597a38ef6c126f3f44c97422ba0051623a251e9e85fd98b82b8ad0",
+    "red-filter-mono-v1": "a0ca8d8f5e4bbe48d0e765d0b55baca6badaa26883414c7d378a37e7b2949c7a",
+    "t-max-400-v1": "c9da87faf70bde22f4a4fe34e907252d130c7a012950a5aaee7640e912529f37",
+    "trix-400-mono-v1": "7a76ac6be5b0faaea41c165e2f0b93cbe5d616e07ab2973c73e8291d3781163b",
+    "ultramax-400-ultra-v1": "707ef57fd832a773a2e859d022f3bd32359e22cbaf9418aea55320eb3c02b91e",
+    "velvia-100-v1": "1483f08f6038fb392a9757a29dd673d1a4a503c5bc94e869ab62803ab914a206",
+    "vision3-250d-2383-v1": "5d179ee3739e6f2f06ca8c49a941a7e2594302942c95674bb49ae858dce3d88a",
+    "vision3-500t-supra-v1": "0db94f7f5ca58e5dbd850012a8c10468291fadbb691384337768882ab4030496",
+    "vista-200-v1": "0746c5ad9c4af84d2eb4d12701573b29cdb8fe7f96554f304480a63cad6552d8",
+    "xp2-super-v1": "bcfbad4e5899b62ed347acd3b1c43c4dd4837916d7cad929bdd8c6c11eff0299",
+    "xtra-400-crystal-v1": "63bf873b051c6740a27a5e82b87185092c9cd242553157114965e3e92ce56ca3"
+  },
+  "runtime": {
+    "SCRIPT/GRKIT/CORE1.BIN": "22aeecfd074d7b058388abdcffe8357908bcdedc3c96e27eadaba2c5aa5179db",
+    "SCRIPT/GRKIT/CORE2.BIN": "64ce9c1221e2160b3c73e07dc314fe9228662d62b80620a09b24c94e6a2dfe1b",
+    "SCRIPT/GRKIT/F609160.BIN": "32c260d62d805b42e7bcfc05b3e74c1200f588befb4090200b8773014eba557e",
+    "SCRIPT/GRKIT/F609170.BIN": "af0f452a2b5ae92c23966d6f5ed4d9ec4c14398abac3b62a0cfae3bfe5651dec",
+    "SCRIPT/GRKIT/F609171.BIN": "33b5bdf69ad3496a0abf1babb5746ada3dbcf57aa9b36c9ac2d729bf55278cff",
+    "SCRIPT/GRKIT/I609160.BIN": "4f3706157edfc445e3a518e64e665fdf51dc6e20d2856cee5c795a19c16096ed",
+    "SCRIPT/GRKIT/I609170.BIN": "b66b9cc7f798c12e419ae5570382f7ecf08caad00a6296b9d2b04b2e619774cf",
+    "SCRIPT/GRKIT/I609171.BIN": "10f45e9f910dc97323330aa32173bc103fcff09e295af0ff3965f420f955d3c7",
+    "SCRIPT/GRKIT/INSTALL.SH": "7076f3a74a62e08dbb3496cee665d8878a305afc6163ad541690d47ad3cffd54",
+    "SCRIPT/GRKIT/LOADER.TTL": "f6733021acf47a16d4640d04ac098613959c6543da095f42e5c059864a86b2db",
+    "SCRIPT/GRKIT/RESIDENT.TTL": "32176cb0a69ffe020fcc32222d2cf69cba8e061548593eb1e8b579341ba1708c",
+    "SCRIPT/GRKIT/SCAN.SH": "191e222b0e6d204301f06ae3df988f181ed92e748a06be9d530fdd72bc301f46",
+    "SCRIPT/GRKIT/SERVE.BIN": "98e74fe60a29432c1a26f4cc755aecb81d51b5723dff304e222c0dfedfc23c17",
+    "SCRIPT/STARTUP.TTL": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568"
+  },
+  "version": "1.7.2"
+}
