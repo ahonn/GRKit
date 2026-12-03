@@ -48,6 +48,7 @@ pub(crate) fn sample() -> Vec<Recipe> {
             hidden: false,
             number: 0,
             id: 0,
+            later_settings: None,
         },
         Recipe {
             name: "Nega 2".into(),
@@ -82,6 +83,7 @@ pub(crate) fn sample() -> Vec<Recipe> {
             hidden: false,
             number: 0,
             id: 0,
+            later_settings: None,
         },
         Recipe {
             name: "Solar".into(),
@@ -112,6 +114,7 @@ pub(crate) fn sample() -> Vec<Recipe> {
             hidden: false,
             number: 0,
             id: 0,
+            later_settings: None,
         },
     ]
 }
@@ -621,6 +624,26 @@ fn a_write_drops_the_keys_of_the_mode_dial() {
 fn a_package_library_holds_no_ids() {
     let decoded = decode(&encode(&named(&[("A", 11), ("B", 22)])).unwrap()).unwrap();
     assert_eq!(decoded, named(&[("A", 0), ("B", 0)]));
+}
+
+/// The settings of a later build stay in the words while the settings of
+/// this build stay as they were, and go with a change of those.
+#[test]
+fn the_words_keep_the_settings_of_a_later_build() {
+    let recipe = sample()[0].clone();
+    let mut words = recipe.words().unwrap();
+    words[SETTINGS_WORD] |= 0b11 << 20;
+    let mut read = Recipe::from_words(recipe.name.clone(), recipe.family, words).unwrap();
+    assert_eq!(read.glow, recipe.glow);
+    read.name = "Renamed".into();
+    read.exposure.nd = None;
+    let mut kept = words;
+    kept[MODULE_WORD] = read.words().unwrap()[MODULE_WORD];
+    assert_eq!(read.words().unwrap(), kept);
+    let json = serde_json::to_string(&read).unwrap();
+    assert_eq!(serde_json::from_str::<Recipe>(&json).unwrap(), read);
+    read.glow.as_mut().unwrap().halation_color = Some(1);
+    assert_eq!(read.words().unwrap()[SETTINGS_WORD] >> 20, 0);
 }
 
 /// Scarlet, value 4 of the Halation color, is Orange in its bits, which an

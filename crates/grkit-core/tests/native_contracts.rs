@@ -1209,6 +1209,7 @@ fn library_recipes() -> Vec<grkit_core::recipes::Recipe> {
             hidden: false,
             number: 0,
             id: 0,
+            later_settings: None,
         },
         Recipe {
             name: "Nega 2".into(),
@@ -1235,6 +1236,7 @@ fn library_recipes() -> Vec<grkit_core::recipes::Recipe> {
             hidden: false,
             number: 0,
             id: 0,
+            later_settings: None,
         },
         Recipe {
             name: "Mono Glow".into(),
@@ -1256,6 +1258,7 @@ fn library_recipes() -> Vec<grkit_core::recipes::Recipe> {
             hidden: false,
             number: 0,
             id: 0,
+            later_settings: None,
         },
     ]
 }

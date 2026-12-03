@@ -53,6 +53,7 @@ pub fn from_preset(hints: &Hints, family: Family, name: &str, effect_id: &str) -
         hidden: false,
         number: 0,
         id: 0,
+        later_settings: None,
     })
 }
 

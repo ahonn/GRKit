@@ -536,6 +536,24 @@ pub struct Recipe {
     /// package library holds no IDs.
     #[serde(default)]
     pub id: u32,
+    /// The settings of a later build that this build does not know, or
+    /// `None`. The JSON of a recipe without them has no key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub later_settings: Option<LaterSettings>,
+}
+
+/// The bits of SETTINGS_WORD past the settings of this build, which a later
+/// build holds. The words of the recipe keep them, so that the later build
+/// reads its settings again, while the settings that this build knows stay
+/// as they were (`with`). After a change of those, the later settings could
+/// change their meaning (`More`), so the words drop them, and the later
+/// build reads what this build reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LaterSettings {
+    /// The bits, at their place in SETTINGS_WORD.
+    pub bits: u32,
+    /// The bits of the settings that this build knows, when it read them.
+    pub with: u64,
 }
 
 fn on() -> bool {

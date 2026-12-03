@@ -139,6 +139,7 @@ impl Native {
             hidden: false,
             number: 0,
             id: 0,
+            later_settings: None,
         }
     }
 }
@@ -212,6 +213,7 @@ impl Spektrafilm {
             hidden: false,
             number: 0,
             id: 0,
+            later_settings: None,
         };
         Preset {
             id: self.id,
@@ -462,6 +464,7 @@ pub fn off_recipe(family: Family) -> Recipe {
         hidden: false,
         number: 0,
         id: 0,
+        later_settings: None,
     }
 }
 
@@ -505,6 +508,7 @@ pub fn presets() -> Vec<Preset> {
         hidden: false,
         number: 0,
         id: 0,
+        later_settings: None,
     };
     // The site lists the presets in this order: the recipe of GRKit, then
     // the community recipes by look: color negative, positive, cinema, and

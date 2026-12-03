@@ -2,7 +2,8 @@
 
 use super::layout::*;
 use super::{
-    Exposure, Family, Grain, Look, Metering, NativeLook, Nd, Recipe, WhiteBalance, SETTINGS,
+    Exposure, Family, Grain, LaterSettings, Look, Metering, NativeLook, Nd, Recipe, WhiteBalance,
+    SETTINGS,
 };
 use crate::abi::RECIPE_WORDS;
 use crate::native;
@@ -10,6 +11,21 @@ use anyhow::{bail, ensure, Context, Result};
 
 /// Each word stays below 2^29, as the state file keeps it.
 pub const WORD_LIMIT: u32 = 1 << VALUE_BITS;
+
+/// The bits of SETTINGS_WORD that hold the settings of this build: those
+/// above are the settings of a later build.
+const KNOWN_SETTINGS: u32 = {
+    let last = SETTINGS.len() - 1;
+    assert!(SETTING_PLACES[last].0 == SETTINGS_WORD);
+    (1 << (SETTING_PLACES[last].1 + 1 + SETTINGS[last].bits)) - 1
+};
+
+/// The bits of the settings that this build knows: those of MODULE_WORD
+/// below the exposure settings, then those of SETTINGS_WORD.
+fn known_settings(w: &[u32; RECIPE_WORDS]) -> u64 {
+    u64::from(w[MODULE_WORD] & ((1 << EV_SHIFT) - 1))
+        | u64::from(w[SETTINGS_WORD] & KNOWN_SETTINGS) << EV_SHIFT
+}
 
 /// The base-9 digits of nine values, the first lowest.
 fn digits(values: &[u8; 9], digit: impl Fn(u8) -> u32) -> u32 {
@@ -149,6 +165,16 @@ impl Recipe {
                 w[word] |= (1 | u32::from(value) << 1) << shift;
             }
         }
+        if let Some(later) = self.later_settings {
+            ensure!(
+                later.bits & KNOWN_SETTINGS == 0 && later.bits < WORD_LIMIT,
+                "The later settings of {} take the bits of a setting",
+                self.name
+            );
+            if later.with == known_settings(&w) {
+                w[SETTINGS_WORD] |= later.bits;
+            }
+        }
         debug_assert!(w.iter().all(|&word| word < WORD_LIMIT));
         Ok(w)
     }
@@ -212,6 +238,10 @@ impl Recipe {
             number: (w[0] >> NUMBER_SHIFT & NUMBER_MAX) as u8,
             // The words hold no ID: the recipe file keeps it apart.
             id: 0,
+            later_settings: (w[SETTINGS_WORD] & !KNOWN_SETTINGS != 0).then(|| LaterSettings {
+                bits: w[SETTINGS_WORD] & !KNOWN_SETTINGS,
+                with: known_settings(&w),
+            }),
         };
         recipe.set_setting_values(setting_values(&w))?;
         recipe.check()?;
