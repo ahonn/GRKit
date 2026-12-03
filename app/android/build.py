@@ -15,6 +15,7 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import tomllib
@@ -105,7 +106,9 @@ def prepare(runtime: Path, sdk: Path, java_bin: Path):
     platforms = [p for p in (sdk / "platforms").glob("android-*") if (p / "android.jar").exists()]
     if not platforms:
         raise SystemExit(f"No Android platform in {sdk / 'platforms'}.")
-    android_jar = max(platforms, key=lambda p: float(p.name.removeprefix("android-"))) / "android.jar"
+    # A name is the API level, with a minor version ("android-36.1") or an
+    # SDK extension ("android-35-ext15") after it.
+    android_jar = max(platforms, key=lambda p: [int(n) for n in re.findall(r"\d+", p.name)]) / "android.jar"
     classes = PREPARED / "nsh-classes"
     classes.mkdir()
     run(java_bin / "javac", "--release", "8", "-nowarn", "-cp", android_jar, "-d", classes,
