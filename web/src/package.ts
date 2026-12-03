@@ -1,7 +1,7 @@
 import type { CardFile } from './card';
 import {
+  dataUrl,
   effectUrl,
-  siteUrl,
   type CatalogEffect,
   type Cover,
   type Effect,
@@ -75,11 +75,11 @@ export function loadWasm(): Promise<Wasm> {
   return wasm;
 }
 
-const buildUrl = (target: string) => siteUrl(`runtime/${target}/build.json`);
-const guideUrl = (camera: string, language: string) => siteUrl(`guides/${camera}/${language}.pdf`);
-const runtimeUrl = (target: string, path: string) => siteUrl(`runtime/${target}/sd/${path}`);
+const buildUrl = (target: string) => dataUrl(`runtime/${target}/build.json`);
+const guideUrl = (camera: string, language: string) => dataUrl(`guides/${camera}/${language}.pdf`);
+const runtimeUrl = (target: string, path: string) => dataUrl(`runtime/${target}/sd/${path}`);
 /** The site file of an official module. The release publishes each one once, for every camera. */
-const moduleUrl = (id: string) => siteUrl(`modules/${id}.GRM`);
+const moduleUrl = (id: string) => dataUrl(`modules/${id}.GRM`);
 
 /**
  * The signed statement of the release for `camera` and its signature, which the release publishes
@@ -88,7 +88,7 @@ const moduleUrl = (id: string) => siteUrl(`modules/${id}.GRM`);
  */
 async function releaseEvidence(camera: string): Promise<[Uint8Array, Uint8Array] | null> {
   const file = async (name: string) => {
-    const response = await fetch(siteUrl(`release/${camera}/${name}`));
+    const response = await fetch(dataUrl(`release/${camera}/${name}`));
     return response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
   };
   const [statement, signature] = await Promise.all([file('RELEASE.JSON'), file('RELEASE.SIG')]);

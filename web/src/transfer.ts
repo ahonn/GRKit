@@ -1,3 +1,6 @@
+import { isReleaseFile } from './catalog';
+import { reloadOnce } from './reload';
+
 /** A request fails when no data arrives for this long, so a stalled connection ends in an error. */
 const STALL_MS = 20_000;
 /** The attempts of one file, and the wait before each attempt after the first. */
@@ -44,6 +47,8 @@ async function attempt(url: string, progress: Progress, notify: () => void): Pro
   try {
     const response = await fetch(url, { cache: 'no-cache', signal: controller.signal });
     if (!response.ok) {
+      // The site no longer keeps the files of the release of this page.
+      if (response.status === 404 && isReleaseFile(url)) reloadOnce();
       throw new TransferError('status', url, response.status);
     }
     const chunks: Uint8Array[] = [];

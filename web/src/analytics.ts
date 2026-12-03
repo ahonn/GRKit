@@ -48,9 +48,12 @@ export function trackDownload(
   track('Download', downloadProps(camera, plan, effectCount, language));
 }
 
-/** The kind of site file of `url`, by its first folder: runtime, effect, module, guide, or packager. */
+/**
+ * The kind of site file of `url`, by its first folder after the release folder `v/<version>/`:
+ * runtime, effect, module, guide, or packager.
+ */
 function fileKind(url: string): string {
-  const path = new URL(url, 'https://grkit.app/').pathname;
+  const path = new URL(url, 'https://grkit.app/').pathname.replace(/^\/v\/[^/]+\//, '/');
   if (path.endsWith('.wasm')) return 'packager';
   const folder = path.split('/').find((part) => part !== '') ?? '';
   return { runtime: 'runtime', effects: 'effect', modules: 'module', guides: 'guide' }[folder] ?? 'other';

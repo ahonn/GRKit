@@ -194,6 +194,7 @@ jobs:
           elif [ -d "$RUNNER_TEMP/release/release" ]; then
             cp -R "$RUNNER_TEMP/release/release" "$RUNNER_TEMP/site/"
           fi
+          sh ../.github/scripts/keep-release-data.sh "$RUNNER_TEMP/site" . "${TAG#v}"
           sh ../.github/scripts/commit-site.sh "$RUNNER_TEMP/site" "deploy web ${GITHUB_SHA::7} with $TAG"
       - name: Wait until the site serves the web page
         run: |

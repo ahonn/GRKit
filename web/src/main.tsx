@@ -1,6 +1,7 @@
 import { StrictMode, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { loadFonts } from './fonts';
+import { reloadOnce } from './reload';
 import { docPageText } from './docs/meta';
 import { loadDocsContent } from './docs/load';
 import type { DocsSitePage } from './docs/pages';
@@ -99,16 +100,8 @@ async function pageElement(language: Language, page: Page): Promise<ReactElement
 // A release replaces the chunks, so a page that the browser opened before it cannot load the old
 // chunk of a page. The page then loads once more, with the new chunks; a reload that fails again
 // leaves the page as it is.
-const RELOADED_KEY = 'grkit.chunkReload';
 addEventListener('vite:preloadError', (event) => {
-  try {
-    if (sessionStorage.getItem(RELOADED_KEY) === location.pathname) return;
-    sessionStorage.setItem(RELOADED_KEY, location.pathname);
-  } catch {
-    return;
-  }
-  event.preventDefault();
-  location.reload();
+  if (reloadOnce()) event.preventDefault();
 });
 
 if (target !== null) {

@@ -39,3 +39,15 @@ describe('loadCatalog', () => {
     expect(fetch).toHaveBeenCalledTimes(3);
   });
 });
+
+describe('dataUrl', () => {
+  it('reads the release data in the folder of the release of the page', async () => {
+    const { dataUrl, isReleaseFile } = await import('./catalog');
+    const url = dataUrl('runtime/gr3-2.10/build.json');
+    expect(new URL(url, 'https://grkit.app/').pathname).toBe(`/v/${__GRKIT_VERSION__}/runtime/gr3-2.10/build.json`);
+    expect(isReleaseFile(url)).toBe(true);
+    expect(isReleaseFile('/assets/grkit_wasm_bg-C0tKvJuR.wasm')).toBe(true);
+    expect(isReleaseFile('/v/0.0.1/runtime/gr3-2.10/build.json')).toBe(false);
+    expect(isReleaseFile('/runtime/gr3-2.10/build.json')).toBe(false);
+  });
+});

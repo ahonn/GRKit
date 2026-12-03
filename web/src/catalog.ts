@@ -1,6 +1,7 @@
 import { CATALOG_SCHEMA } from './generated/site';
 import type { CoverColors, CoverTemplate } from './coverPalette';
 import type { Input } from './import/names';
+import { reloadOnce } from './reload';
 
 export { MAX_EFFECTS } from './generated/site';
 
@@ -169,8 +170,30 @@ export function siteUrl(path: string): string {
   return typeof document === 'undefined' ? root : new URL(root, document.baseURI).href;
 }
 
+/**
+ * The folder of the release data that this page was built with. The site keeps the data of each
+ * recent release in a folder of its own (`.github/scripts/keep-release-data.sh`): the packager of a
+ * release accepts only the runtimes of that release, and a browser can keep a page of an earlier
+ * release open, or show it again from its cache, after a new release.
+ */
+const DATA_FOLDER = `v/${__GRKIT_VERSION__}/`;
+
+/** A file of the release data of this page: a runtime, an effect, a module, a guide, or a signed statement. */
+export function dataUrl(path: string): string {
+  return siteUrl(`${DATA_FOLDER}${path}`);
+}
+
+/**
+ * Whether `url` is a file of the release of this page: its release data or its own build files.
+ * When the site has none of them, a newer release replaced this page.
+ */
+export function isReleaseFile(url: string): boolean {
+  const path = new URL(url, 'https://grkit.app/').pathname;
+  return path.startsWith(`/${DATA_FOLDER}`) || path.startsWith('/assets/');
+}
+
 export function effectUrl(target: string, path: string): string {
-  return siteUrl(`effects/${target}/${path}`);
+  return dataUrl(`effects/${target}/${path}`);
 }
 
 /** The preview table of `effect`: a catalog URL, or the cache key of an imported table. */
@@ -181,6 +204,8 @@ export function previewTable(target: string, effect: Effect): string {
 async function fetchCatalog(target: string): Promise<Catalog> {
   const response = await fetch(effectUrl(target, 'catalog.json'), { cache: 'no-cache' });
   if (!response.ok) {
+    // The site no longer keeps the release data of this page.
+    if (response.status === 404) reloadOnce();
     throw new Error(`Catalog request failed: ${response.status}`);
   }
   const data = await response.json();

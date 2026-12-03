@@ -17,8 +17,11 @@ function workspaceVersion(): string {
   return version;
 }
 
-/** The paths that CI writes into the site next to the web build. */
-const DATA_PATH = /^\/(runtime|effects|guides|modules|release)\//;
+/**
+ * The paths that CI writes into the site next to the web build. The page reads them in the folder
+ * of its release, `v/<version>/`, which the local site data does not have.
+ */
+const DATA_PATH = /^(?:\/v\/[^/]+)?(\/(?:runtime|effects|guides|modules|release)\/.*)$/;
 
 /**
  * Serves runtime and effect files from a local site-data directory during `dev` and `preview`.
@@ -32,8 +35,8 @@ function siteData(directory: string): Plugin {
       return;
     }
     server.middlewares.use((request, response, next) => {
-      const path = decodeURIComponent((request.url ?? '').split('?')[0] ?? '');
-      if (!DATA_PATH.test(path)) {
+      const path = DATA_PATH.exec(decodeURIComponent((request.url ?? '').split('?')[0] ?? ''))?.[1];
+      if (!path) {
         return next();
       }
       const file = resolve(root, `.${path}`);

@@ -7,7 +7,9 @@ name: Deploy
 # The workflow commits the site to the `site` branch. Cloudflare Pages deploys
 # each commit on that branch through its Git integration, so the repository holds
 # no Cloudflare credentials. The workflow then waits until SITE_URL serves the
-# version of the tag.
+# version of the tag. The site keeps the data of the release, and of the newest
+# other releases, in v/<version>/ (keep-release-data.sh), where each page reads
+# the data of its own release.
 on:
   workflow_call:
     inputs:
@@ -85,6 +87,7 @@ jobs:
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$SITE_ARCHIVE" --dir "$RUNNER_TEMP"
           mkdir "$RUNNER_TEMP/site"
           tar -xzf "$RUNNER_TEMP/$SITE_ARCHIVE" -C "$RUNNER_TEMP/site"
+          sh ../source/.github/scripts/keep-release-data.sh "$RUNNER_TEMP/site" . "${TAG#v}"
           sh ../source/.github/scripts/commit-site.sh "$RUNNER_TEMP/site" "deploy $TAG"
       - name: Wait until the site serves the release
         run: |
