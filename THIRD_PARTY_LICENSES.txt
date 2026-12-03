@@ -1,7 +1,7 @@
 GRKit site: third-party licenses
 
 The GRKit site contains the third-party software and fonts below.
-The GRKit code is licensed under the MIT License. See LICENSE in https://github.com/ahonn/grkit.
+The GRKit code is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-only). See LICENSE in https://github.com/ahonn/grkit.
 
 === JavaScript packages and fonts ===
 
