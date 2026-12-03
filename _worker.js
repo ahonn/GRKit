@@ -155,8 +155,65 @@ function visitorLanguage({ cookie, acceptLanguage, country }) {
 }
 //#endregion
 //#region src/edge.ts
+/** The releases of the repository, newest first. App Build publishes each app version as `app-v<version>`. */
+var RELEASES_API = "https://api.github.com/repos/ahonn/grkit/releases?per_page=100";
+/** How long Cloudflare keeps the release list, and a browser the redirect to the APK, in seconds. */
+var APK_CACHE_SECONDS = 300;
+/**
+* The download URL of the APK of the newest app release that has its APK, or null. App Build
+* creates the release before it uploads the APK, so a release without it is skipped.
+*/
+function newestApk(releases) {
+	let newest = null;
+	for (const release of releases) {
+		const version = /^app-v(\d+)\.(\d+)\.(\d+)$/.exec(release.tag_name)?.slice(1);
+		if (release.draft || !version) continue;
+		const asset = release.assets.find((file) => file.name === `GRKit-${version.join(".")}.apk`);
+		const numbers = version.map(Number);
+		if (asset && (!newest || compareVersions(numbers, newest.version) > 0)) newest = {
+			version: numbers,
+			url: asset.browser_download_url
+		};
+	}
+	return newest?.url ?? null;
+}
+function compareVersions(a, b) {
+	for (let i = 0; i < a.length; ++i) if (a[i] !== b[i]) return a[i] - b[i];
+	return 0;
+}
+/**
+* A redirect to the newest APK. Cloudflare keeps a good answer of the GitHub API for
+* APK_CACHE_SECONDS, so the worker stays far below its rate limit. Without an answer, the
+* visitor gets the releases page.
+*/
+async function apkRedirect() {
+	let url = null;
+	try {
+		const response = await fetch(RELEASES_API, {
+			headers: {
+				Accept: "application/vnd.github+json",
+				"User-Agent": "grkit.app"
+			},
+			cf: { cacheTtlByStatus: {
+				"200-299": APK_CACHE_SECONDS,
+				"300-599": 0
+			} }
+		});
+		if (response.ok) url = newestApk(await response.json());
+	} catch {
+		url = null;
+	}
+	return new Response(null, {
+		status: 302,
+		headers: {
+			Location: url ?? `https://github.com/ahonn/grkit/releases`,
+			"Cache-Control": url ? `public, max-age=${APK_CACHE_SECONDS}` : "no-store"
+		}
+	});
+}
 var edge_default = { async fetch(request, env) {
 	const url = new URL(request.url);
+	if (url.pathname === "/app/GRKit.apk" && (request.method === "GET" || request.method === "HEAD")) return apkRedirect();
 	if (url.pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
 		const language = visitorLanguage({
 			cookie: request.headers.get("Cookie"),
@@ -187,4 +244,4 @@ var edge_default = { async fetch(request, env) {
 	return response;
 } };
 //#endregion
-export { edge_default as default };
+export { edge_default as default, newestApk };

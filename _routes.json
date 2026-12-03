@@ -1,7 +1,8 @@
 {
   "version": 1,
   "include": [
-    "/"
+    "/",
+    "/app/GRKit.apk"
   ],
   "exclude": []
 }
