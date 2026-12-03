@@ -36,6 +36,10 @@
   word-break: keep-all;
 }
 
+:root[lang='th'] {
+  --cjk: 'IBM Plex Sans Thai';
+}
+
 * {
   box-sizing: border-box;
 }

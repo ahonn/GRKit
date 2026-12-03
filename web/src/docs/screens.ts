@@ -10,7 +10,8 @@ interface ScreenText {
   alt: Readonly<Record<Language, string>>;
 }
 
-/** The camera screens of the docs: captures of each camera language in `public/docs-screens/`. */
+/** The camera screens of the docs: captures of each camera language in `public/docs-screens/`.
+ * Thai uses the English captures: the camera menu has no Thai, so a Thai camera shows English. */
 export const DOC_SCREENS = {
   modeset: {
     alt: {
@@ -20,6 +21,7 @@ export const DOC_SCREENS = {
       ja: 'Mode Set Command の画面に Script - Enable と Complete が表示されています。',
       ko: 'Mode Set Command 화면에 Script - Enable과 Complete가 표시되어 있습니다.',
       es: 'La pantalla Mode Set Command muestra Script - Enable y Complete.',
+      th: 'หน้าจอ Mode Set Command แสดง Script - Enable และ Complete',
     },
   },
   'adj-grk': {
@@ -31,6 +33,7 @@ export const DOC_SCREENS = {
       ja: '撮影画面の左上に GRKit が表示され、ADJ モードで GRK が選ばれています。',
       ko: '촬영 화면 왼쪽 위에 GRKit이 표시되고 ADJ 모드에서 GRK가 선택되어 있습니다.',
       es: 'La pantalla de disparo muestra GRKit arriba a la izquierda y el modo ADJ está en GRK.',
+      th: 'หน้าจอถ่ายภาพแสดง GRKit ที่มุมซ้ายบนและเปิด ADJ. mode ไว้ที่รายการ GRK',
     },
   },
   'adj-grk-gr4': {
@@ -42,6 +45,7 @@ export const DOC_SCREENS = {
       ja: 'GR IV の撮影画面の左上に GRKit が表示され、ADJ モードで GRK が選ばれています。',
       ko: 'GR IV 촬영 화면 왼쪽 위에 GRKit이 표시되고 ADJ 모드에서 GRK가 선택되어 있습니다.',
       es: 'La pantalla de disparo de la GR IV muestra GRKit arriba a la izquierda y el modo ADJ está en GRK.',
+      th: 'หน้าจอถ่ายภาพของ GR IV แสดง GRKit ที่มุมซ้ายบนและเปิด ADJ. mode ไว้ที่รายการ GRK',
     },
   },
   'film-look': {
@@ -52,6 +56,7 @@ export const DOC_SCREENS = {
       ja: 'ADJ モードにフィルムルックの一覧が表示され、1 つが選ばれています。',
       ko: 'ADJ 모드에 필름 룩 목록이 표시되고 하나가 선택되어 있습니다.',
       es: 'El modo ADJ muestra la lista de looks de película, con uno resaltado.',
+      th: 'ADJ. mode แสดงรายการฟิล์มลุค โดยมีฟิล์มลุคหนึ่งไฮไลต์อยู่',
     },
   },
   'partial-color': {
@@ -62,6 +67,7 @@ export const DOC_SCREENS = {
       ja: 'Tri-X 400 の Fn ページで、パートカラーが Y になっています。ライブビューでは黄色い車だけに色が残っています。',
       ko: 'Tri-X 400의 Fn 페이지에서 파트 컬러가 Y로 설정되어 있습니다. 라이브 뷰에서 노란 자동차에만 색이 남아 있습니다.',
       es: 'La página Fn de Tri-X 400 con Conservar color en Y. La vista en directo conserva el color del coche amarillo.',
+      th: 'หน้า Fn ของ Tri-X 400 แสดงว่า Partial Color ตั้งไว้ที่ Y และรถในภาพสดบนหน้าจอยังเป็นสีเหลือง',
     },
   },
   framing: {
@@ -72,6 +78,7 @@ export const DOC_SCREENS = {
       ja: 'ADJ モードのフレーミングで XPan が選ばれ、ライブビューに XPan の枠が表示されています。',
       ko: 'ADJ 모드의 프레이밍에서 XPan이 선택되고 라이브 뷰에 XPan 프레임이 표시되어 있습니다.',
       es: 'Framing en el modo ADJ con XPan resaltado. Live View muestra el encuadre XPan.',
+      th: 'หน้า Framing ใน ADJ. mode มี XPan ไฮไลต์อยู่ และภาพสดบนหน้าจอแสดงกรอบ XPan',
     },
   },
   crop: {
@@ -83,6 +90,7 @@ export const DOC_SCREENS = {
       ja: 'ADJ モードのクロップで 50mm が選ばれています。',
       ko: 'ADJ 모드의 크롭에서 50mm가 선택되어 있습니다.',
       es: 'Crop en el modo ADJ con 50mm resaltado.',
+      th: 'หน้า Crop ใน ADJ. mode มีตัวเลือก 50mm ไฮไลต์อยู่',
     },
   },
   'crop-gr3x': {
@@ -94,6 +102,7 @@ export const DOC_SCREENS = {
       ja: 'GR IIIx の ADJ モードのクロップで GR IIIx の焦点距離が選ばれています。',
       ko: 'GR IIIx의 ADJ 모드 크롭에서 GR IIIx 초점 거리가 선택되어 있습니다.',
       es: 'Crop en el modo ADJ de la GR IIIx, con una distancia focal de la GR IIIx resaltada.',
+      th: 'หน้า Crop ใน ADJ. mode ของ GR IIIx แสดงตัวเลือกทางยาวโฟกัสที่ไฮไลต์ไว้หนึ่งรายการ',
     },
   },
   recipes: {
@@ -104,6 +113,7 @@ export const DOC_SCREENS = {
       ja: 'ADJ モードのレシピのページに「設定を保存」があります。',
       ko: 'ADJ 모드의 레시피 페이지에 설정 저장이 있습니다.',
       es: 'La página Recipes en el modo ADJ, con Save Settings.',
+      th: 'หน้า Recipes ใน ADJ. mode แสดงตัวเลือก Save Settings',
     },
   },
   'menu-grkit': {
@@ -114,6 +124,7 @@ export const DOC_SCREENS = {
       ja: 'カスタマイズ設定メニューの GRKit セクション。',
       ko: '사용자 설정 메뉴의 GRKit 섹션.',
       es: 'La sección GRKit del menú de ajustes de personalización.',
+      th: 'เมนู Customize Settings แสดงส่วน GRKit',
     },
   },
   'grkit-settings': {
@@ -124,6 +135,7 @@ export const DOC_SCREENS = {
       ja: 'メニューの GRKit 設定のページ。',
       ko: '메뉴의 GRKit 설정 페이지.',
       es: 'La página GRKit Settings del menú.',
+      th: 'เมนูแสดงหน้า GRKit Settings',
     },
   },
   'mode-dial': {
@@ -135,6 +147,7 @@ export const DOC_SCREENS = {
       ja: 'モードダイヤルのページに P、Av、Tv、M、U1〜U3 が表示されています。',
       ko: '모드 다이얼 페이지에 P, Av, Tv, M, U1~U3가 표시되어 있습니다.',
       es: 'La página Mode Dial muestra P, Av, Tv, M y U1 a U3.',
+      th: 'หน้า Mode Dial แสดงรายการ P, Av, Tv, M และ U1 ถึง U3',
     },
   },
   'mode-dial-gr4': {
@@ -146,6 +159,7 @@ export const DOC_SCREENS = {
       ja: 'GR IV のモードダイヤルのページには Sn も表示されています。',
       ko: 'GR IV의 모드 다이얼 페이지에는 Sn도 표시되어 있습니다.',
       es: 'La página Mode Dial de la GR IV muestra también Sn.',
+      th: 'หน้า Mode Dial ของ GR IV มี Sn อยู่ในรายการด้วย',
     },
   },
   'raw-dev': {
@@ -156,6 +170,7 @@ export const DOC_SCREENS = {
       ja: 'RAW 現像の一覧の最後に GRK の行が表示されています。',
       ko: 'RAW 현상 목록 끝에 GRK 행이 표시되어 있습니다.',
       es: 'El revelado RAW muestra la fila GRK al final de la lista.',
+      th: 'หน้า RAW development แสดง GRK เป็นรายการสุดท้าย',
     },
   },
 } as const satisfies Readonly<Record<string, ScreenText>>;
@@ -164,7 +179,7 @@ export type DocScreen = keyof typeof DOC_SCREENS;
 
 /** The address of a camera screen in the camera language of the page. */
 export function screenUrl(screen: DocScreen, language: Language): string {
-  return screen === 'modeset' ? modeset : siteUrl(`docs-screens/${screen}.${language}.jpg`);
+  return screen === 'modeset' ? modeset : siteUrl(`docs-screens/${screen}.${language === 'th' ? 'en' : language}.jpg`);
 }
 
 /** The model of a screen, for its caption. */

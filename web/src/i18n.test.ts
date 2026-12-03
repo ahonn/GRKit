@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MODESET_TOKEN } from './cameras';
-import { APP_FEATURES, appScreenLanguage, LANGUAGES, matchLanguage, STRINGS } from './i18n';
+import { APP_FEATURES, appScreenLanguage, guideLanguage, LANGUAGES, matchLanguage, STRINGS } from './i18n';
 import { RESOURCE_LINKS } from './resources';
 
 describe('matchLanguage', () => {
@@ -25,6 +25,13 @@ describe('matchLanguage', () => {
     expect(matchLanguage(['es-ES'])).toBe('es');
     expect(matchLanguage(['es-419', 'en'])).toBe('es');
     expect(matchLanguage(['fr', 'es-MX', 'en'])).toBe('es');
+  });
+
+  it('maps Thai tags', () => {
+    expect(matchLanguage(['th'])).toBe('th');
+    expect(matchLanguage(['th-TH'])).toBe('th');
+    expect(matchLanguage(['th-TH', 'en-US'])).toBe('th');
+    expect(matchLanguage(['fr', 'th', 'en'])).toBe('th');
   });
 
   it('uses the first supported tag and falls back to English', () => {
@@ -58,6 +65,7 @@ describe('STRINGS', () => {
     expect(shape('ja')).toEqual(shape('en'));
     expect(shape('ko')).toEqual(shape('en'));
     expect(shape('es')).toEqual(shape('en'));
+    expect(shape('th')).toEqual(shape('en'));
     expect(Object.keys(STRINGS.en.lookHints).sort()).toEqual(Object.keys(STRINGS.en.looks).sort());
   });
 
@@ -69,6 +77,13 @@ describe('STRINGS', () => {
     });
     for (const language of Object.keys(STRINGS) as (keyof typeof STRINGS)[]) {
       expect(shape(language)).toEqual(shape('en'));
+    }
+  });
+
+  it('packs the English installation guide on a Thai page', () => {
+    expect(guideLanguage('th')).toBe('en');
+    for (const { code } of LANGUAGES) {
+      if (code !== 'th') expect(guideLanguage(code)).toBe(code);
     }
   });
 

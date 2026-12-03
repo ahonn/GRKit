@@ -1,8 +1,8 @@
 import type { Language } from './i18n';
 
-// The Noto styles declare 100 to 125 Unicode-range faces per weight. Each Chinese, Japanese, or
-// Korean page loads only its own styles, so the English page does not download or parse about
-// 1,000 faces.
+// The Noto styles declare 100 to 125 Unicode-range faces per weight. Each Chinese, Japanese,
+// Korean, or Thai page loads only its own styles, so the English page does not download or parse
+// about 1,000 faces. IBM Plex Sans Thai draws the Thai letters next to IBM Plex Sans.
 const STYLES: Record<Exclude<Language, 'en' | 'es'>, () => Promise<unknown>> = {
   'zh-Hans': () =>
     Promise.all([
@@ -27,6 +27,13 @@ const STYLES: Record<Exclude<Language, 'en' | 'es'>, () => Promise<unknown>> = {
       import('@fontsource/noto-sans-kr/400.css'),
       import('@fontsource/noto-sans-kr/500.css'),
       import('@fontsource/noto-sans-kr/700.css'),
+    ]),
+  th: () =>
+    Promise.all([
+      import('@fontsource/ibm-plex-sans-thai/400.css'),
+      import('@fontsource/ibm-plex-sans-thai/500.css'),
+      import('@fontsource/ibm-plex-sans-thai/600.css'),
+      import('@fontsource/ibm-plex-sans-thai/700.css'),
     ]),
 };
 

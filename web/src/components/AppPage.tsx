@@ -16,6 +16,7 @@ const APP_STORE_BADGE_WIDTH: Record<Language, number> = {
   ko: 130,
   'zh-Hans': 109,
   'zh-Hant': 109,
+  th: 120,
 };
 
 /** The head of the Android robot, for the APK download. */

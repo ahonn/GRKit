@@ -20,6 +20,9 @@ importers:
       '@fontsource/ibm-plex-sans-condensed':
         specifier: 5.3.0
         version: 5.3.0
+      '@fontsource/ibm-plex-sans-thai':
+        specifier: 5.3.0
+        version: 5.3.0
       '@fontsource/noto-sans-jp':
         specifier: 5.3.1
         version: 5.3.1
@@ -80,6 +83,9 @@ packages:
 
   '@fontsource/ibm-plex-sans-condensed@5.3.0':
     resolution: {integrity: sha512-fQyBpwbkguP4azjq7Cw8h/J3C/d8MFAzXOiSoFxyKCUK4x0XKrWEh3tGdTxhDM0HctVRQilQo1zGoyxDHLm5jQ==}
+
+  '@fontsource/ibm-plex-sans-thai@5.3.0':
+    resolution: {integrity: sha512-olXzgcA/CTk0PibqGMJrheml3/z8N9VzNLcHkzv9tCoBqnaMoxYYwZp4PZrDkPuOCUe1gW942e9f5fGOOlr3zg==}
 
   '@fontsource/ibm-plex-sans@5.3.0':
     resolution: {integrity: sha512-CbE4CbbEEZJX860XyUiRpsksXIQR8Rp2XDva2VO53NJox9tVNtusrysd2x5YkUEY3ErQ66W1IiiQL8/wihhw5w==}
@@ -675,6 +681,8 @@ snapshots:
   '@fontsource/ibm-plex-mono@5.3.0': {}
 
   '@fontsource/ibm-plex-sans-condensed@5.3.0': {}
+
+  '@fontsource/ibm-plex-sans-thai@5.3.0': {}
 
   '@fontsource/ibm-plex-sans@5.3.0': {}
 

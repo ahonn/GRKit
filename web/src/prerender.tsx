@@ -11,6 +11,7 @@ import { ResourcesPage } from './components/ResourcesPage';
 import { SharePage } from './components/SharePage';
 import { en } from './docs/content/en';
 import { es } from './docs/content/es';
+import { th } from './docs/content/th';
 import { ja } from './docs/content/ja';
 import { ko } from './docs/content/ko';
 import { zhHans } from './docs/content/zh-Hans';
@@ -26,7 +27,7 @@ export { LANGUAGE_PATHS } from './languagePage';
 export { APK_PATH } from './links';
 export { DOCS_SITE_PAGES };
 
-const DOCS: Record<Language, DocsContent> = { en, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ja, ko, es };
+const DOCS: Record<Language, DocsContent> = { en, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ja, ko, es, th };
 
 const isDocs = (page: Page): page is DocsSitePage => page === 'docs' || page.startsWith('docs/');
 

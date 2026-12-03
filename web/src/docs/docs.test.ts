@@ -5,6 +5,7 @@ import { pagePath, pathPage } from '../languagePage';
 import { en } from './content/en';
 import { ja } from './content/ja';
 import { es } from './content/es';
+import { th } from './content/th';
 import { ko } from './content/ko';
 import { zhHans } from './content/zh-Hans';
 import { zhHant } from './content/zh-Hant';
@@ -14,7 +15,7 @@ import { DOC_SCREENS } from './screens';
 import { searchDocs } from './search';
 import type { DocBlock, DocsContent } from './types';
 
-const CONTENT: Record<(typeof LANGUAGES)[number]['code'], DocsContent> = { en, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ja, ko, es };
+const CONTENT: Record<(typeof LANGUAGES)[number]['code'], DocsContent> = { en, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ja, ko, es, th };
 
 const inlineTexts = (block: DocBlock): readonly string[] => {
   switch (block.kind) {
@@ -84,6 +85,8 @@ describe('docs', () => {
     for (const screen of Object.keys(DOC_SCREENS)) {
       if (screen === 'modeset') continue;
       for (const { code } of LANGUAGES) {
+        // Thai uses the English captures.
+        if (code === 'th') continue;
         expect(existsSync(new URL(`../../public/docs-screens/${screen}.${code}.jpg`, import.meta.url)), `${screen} ${code}`).toBe(true);
       }
     }

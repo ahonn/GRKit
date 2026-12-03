@@ -11,6 +11,7 @@ export const LANGUAGE_PATHS: Readonly<Record<Language, string>> = {
   ja: '/ja/',
   ko: '/ko/',
   es: '/es/',
+  th: '/th/',
 };
 
 /** The cookie that keeps the language that the visitor chose. The edge worker reads it. */
@@ -139,6 +140,7 @@ export function matchLanguage(tags: readonly string[], country?: string | null):
     if (lower === 'ja' || lower.startsWith('ja-')) return 'ja';
     if (lower === 'ko' || lower.startsWith('ko-')) return 'ko';
     if (lower === 'es' || lower.startsWith('es-')) return 'es';
+    if (lower === 'th' || lower.startsWith('th-')) return 'th';
     if (lower === 'en' || lower.startsWith('en-')) return 'en';
   }
   return 'en';

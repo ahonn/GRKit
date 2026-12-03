@@ -16,5 +16,7 @@ export function loadDocsContent(language: Language): Promise<DocsContent> {
       return import('./content/ko').then((module) => module.ko);
     case 'es':
       return import('./content/es').then((module) => module.es);
+    case 'th':
+      return import('./content/th').then((module) => module.th);
   }
 }
