@@ -132,7 +132,8 @@ jobs:
           kept="web/src/generated/recipes.ts web/src/docs/content"
           mkdir "$RUNNER_TEMP/kept"
           if [ -n "$CONTENT_REF" ]; then
-            git fetch --quiet --depth 1 origin "$CONTENT_REF"
+            # "--": a ref is never an option of git.
+            git fetch --quiet --depth 1 origin -- "$CONTENT_REF"
             git archive FETCH_HEAD $kept | tar -x -C "$RUNNER_TEMP/kept"
           else
             for path in $kept; do
