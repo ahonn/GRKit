@@ -26,8 +26,9 @@ _Static_assert(GRKIT_ICON_SLOTS_BATTERY==4U,"Two pictures of two slots");
 /* The number is in the bold digits of the label table, centered on the body
    of the battery. A digit of the table is white with a black outline. The
    icon uses its white as the cover of a black digit, so the digit shows black,
-   without an outline, over the inside. */
-#define BATTERY_DIGIT_TOP 11U
+   and its outline as a ring in the color of the charge: the edge of the
+   charge does not cut through a digit over the empty part. */
+#define BATTERY_DIGIT_TOP 9U
 #define BATTERY_DIGIT_OUTLINES 2U
 #define BATTERY_DIGIT_MARGIN 4U
 #define BATTERY_BODY_CENTER 32U
@@ -158,8 +159,9 @@ static u32 battery_ink(u32 under,u32 cover) {
     u32 keep=256U-cover;
     return 0xff000000U|((under&0xffU)*keep>>8)|((under>>8&0xffU)*keep>>8)<<8|((under>>16&0xffU)*keep>>8)<<16;
 }
-/* Paint digit `d` over the picture. Returns its advance: the outlines of two digits share a column. */
-static u32 battery_digit(const volatile u8 *table,volatile u32 *to,u32 left,u32 d) {
+/* Paint digit `d` over the picture, on `fill` where the inside is empty.
+   Returns its advance: the outlines of two digits share a column. */
+static u32 battery_digit(const volatile u8 *table,volatile u32 *to,u32 left,u32 d,u32 fill) {
     u32 entry=GRKIT_BATTERY_DIGIT_FIRST+d, width=card_field(table,entry*8U,2), rows=card_field(table,entry*8U+2U,2);
     const volatile u8 *at=table+card_field(table,entry*8U+4U,4);
     u32 y, spans, first, length, i;
@@ -169,7 +171,7 @@ static u32 battery_digit(const volatile u8 *table,volatile u32 *to,u32 left,u32 
             first=card_field(at,0,2); length=card_field(at,2,2); at+=4;
             for(i=0;i<length;++i) {
                 volatile u32 *pixel=to+(BATTERY_DIGIT_TOP+y)*BATTERY_ICON_WIDTH+left+first+i;
-                *pixel=battery_ink(*pixel,at[i]);
+                *pixel=battery_ink(*pixel==BATTERY_FILL ? fill : *pixel,at[i]);
             }
             at+=length;
         }
@@ -196,7 +198,7 @@ static void battery_write(volatile u32 *h,volatile u32 *to,u32 value) {
     for(i=0;i<n;++i) width+=card_field(table,(GRKIT_BATTERY_DIGIT_FIRST+digits[i])*8U,2)-BATTERY_DIGIT_OUTLINES;
     if(width>BATTERY_ICON_WIDTH-BATTERY_DIGIT_MARGIN) return;
     x=BATTERY_BODY_CENTER-width/2U;
-    for(i=0;i<n;++i) x+=battery_digit(table,to,x,digits[i]);
+    for(i=0;i<n;++i) x+=battery_digit(table,to,x,digits[i],fill);
 }
 /* The descriptor of a picture, or 0. */
 static u32 battery_icon_address(volatile u32 *h,u32 front) {

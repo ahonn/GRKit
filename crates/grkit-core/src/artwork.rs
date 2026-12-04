@@ -1344,10 +1344,11 @@ fn caption_glyph(character: u8) -> (usize, usize, Vec<u8>) {
 /// The digits of Battery Percentage after the caption glyphs, in the bold text
 /// with the outline of the live-view text (`runtime/battery_percent.h`).
 pub const BATTERY_DIGITS: usize = 10;
-const BATTERY_DIGIT_SIZE: f32 = 21.0;
+/// Its capitals are about 18 pixels high: as high as the inside of the icon.
+const BATTERY_DIGIT_SIZE: f32 = 25.0;
 /// The height of each digit, and the row of its baseline.
-pub const BATTERY_DIGIT_HEIGHT: usize = 18;
-const BATTERY_DIGIT_BASELINE: usize = 16;
+pub const BATTERY_DIGIT_HEIGHT: usize = 20;
+const BATTERY_DIGIT_BASELINE: usize = 19;
 
 fn battery_digit(digit: u8) -> (usize, usize, Vec<u8>) {
     let font = FontRef::try_from_slice(FONT).expect("embedded font is valid");
