@@ -7,9 +7,9 @@
    Each case draws the Film-like grain on the same random planes in both
    builds: a main picture, a screennail, and a thumbnail, with 4:2:2 or 4:2:0
    chroma, a visible area that can start and end on an odd sample or row,
-   each strength and size, color and monochrome. The planes must be equal
-   byte for byte. Standard output names each case that differs, and the exit
-   status is their number. */
+   each strength and size, color and monochrome, and the Print and the Slide
+   tone. The planes must be equal byte for byte. Standard output names each
+   case that differs, and the exit status is their number. */
 #include "grkit.h"
 #include "grkit_module.h"
 
@@ -18,7 +18,9 @@ void scalar_grain_draw(PictureSet *set, u32 level, u32 size);
 
 /* What the core gives the module. */
 const GrkitContext grkit_self = {0};
-u32 setting_get(u32 handle) { return handle == SETTING_STYLE ? 1U : 2U; }
+/* The tone of each case (GRAIN.TONE): 0 Print or 1 Slide. */
+static u32 parity_tone;
+u32 setting_get(u32 handle) { return handle == SETTING_STYLE ? 1U : handle == SETTING_TONE ? parity_tone : 2U; }
 void picture_shot(const PictureSet *set, GrkitShot *shot)
 {
     (void)set;
@@ -141,6 +143,7 @@ int parity_main(void)
     u32 failures = 0;
     for (u32 c = 0; c < CASES; ++c) {
         u32 level = 1 + c % 4U, size = 1 + below(3), half = below(2), mono = below(5) == 0;
+        parity_tone = c & 2U ? 1U : 0U;
         u32 area[4] = {0, 0, 0, 0};
         if (c & 1U)
             for (u32 i = 0; i < 4; ++i) area[i] = below(70);
@@ -152,9 +155,9 @@ int parity_main(void)
         }
         if (!same(memory[0], memory[1], PLANE_BYTES)) {
             char text[96], *o = text;
-            const char *labels[5] = {"differs: case ", " level ", " size ", " half ", " mono "};
-            u32 values[5] = {c, level, size, half, mono};
-            for (u32 i = 0; i < 5; ++i) {
+            const char *labels[6] = {"differs: case ", " level ", " size ", " half ", " mono ", " slide "};
+            u32 values[6] = {c, level, size, half, mono, parity_tone};
+            for (u32 i = 0; i < 6; ++i) {
                 for (const char *l = labels[i]; *l; ++l) *o++ = *l;
                 o = put(o, values[i]);
             }

@@ -1893,6 +1893,12 @@ cam.path_common:
   zh-Hant: "…→「配對」→「執行配對」"
   ja: "…→「ペアリング」→「ペアリング実行」"
   ko: "… → ‘페어링’ → ‘페어링 실행’"
+cam.default_name:
+  en: "RICOH GR Camera"
+  zh-Hans: "RICOH GR 相机"
+  zh-Hant: "RICOH GR 相機"
+  ja: "RICOH GR カメラ"
+  ko: "RICOH GR 카메라"
 cam.path_gr3:
   en: "Bluetooth Setting → Pairing → Execute Pairing"
   zh-Hans: "「蓝牙设定」→「配对」→「执行配对」"
@@ -1935,6 +1941,12 @@ cam.step_pair_gr4:
   zh-Hant: "如相機請求確認配對，請在相機上同意。"
   ja: "カメラにペアリングの確認が表示されたら、承認してください。"
   ko: "카메라에 페어링 확인이 표시되면 승인하세요."
+cam.step_pair_common:
+  en: "The camera may show a pairing code or ask to confirm. Enter the code when iOS asks, or approve it on the camera."
+  zh-Hans: "相机可能会显示配对码，或弹出配对确认。iOS 弹窗出现时输入配对码，或在相机上同意。"
+  zh-Hant: "相機可能會顯示配對碼，或跳出配對確認。iOS 跳出提示時輸入配對碼，或在相機上同意。"
+  ja: "カメラにペアリングコードまたは確認画面が表示されることがあります。iOS の入力画面が出たらコードを入力するか、カメラ側で承認してください。"
+  ko: "카메라에 페어링 코드나 확인 창이 표시될 수 있습니다. iOS 입력 창이 나타나면 코드를 입력하거나, 카메라에서 승인해 주세요."
 cam.step_wifi:
   en: "Join Camera Wi‑Fi"
   zh-Hans: "加入相机 Wi‑Fi"
@@ -1995,6 +2007,12 @@ android.cam.step_pair_gr3:
   zh-Hant: "相機可能會顯示配對碼，Android 跳出提示時輸入即可。"
   ja: "カメラにペアリングコードが表示されることがあります。Android の入力画面が出たら入力してください。"
   ko: "카메라에 페어링 코드가 표시될 수 있습니다. Android 입력 창이 나타나면 입력해 주세요."
+android.cam.step_pair_common:
+  en: "The camera may show a pairing code or ask to confirm. Enter the code when Android asks, or approve it on the camera."
+  zh-Hans: "相机可能会显示配对码，或弹出配对确认。Android 弹窗出现时输入配对码，或在相机上同意。"
+  zh-Hant: "相機可能會顯示配對碼，或跳出配對確認。Android 跳出提示時輸入配對碼，或在相機上同意。"
+  ja: "カメラにペアリングコードまたは確認画面が表示されることがあります。Android の入力画面が出たらコードを入力するか、カメラ側で承認してください。"
+  ko: "카메라에 페어링 코드나 확인 창이 표시될 수 있습니다. Android 입력 창이 나타나면 코드를 입력하거나, 카메라에서 승인해 주세요."
 
 update.title:
   en: "Updating GRKit"
@@ -3138,6 +3156,12 @@ recipes.color.3:
   zh-Hant: "白色"
   ja: "ホワイト"
   ko: "흰색"
+recipes.color.4:
+  en: "Scarlet"
+  zh-Hans: "猩红色"
+  zh-Hant: "猩紅色"
+  ja: "スカーレット"
+  ko: "주홍"
 recipes.border.0:
   en: "Off"
   zh-Hans: "关闭"

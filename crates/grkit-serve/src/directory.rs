@@ -69,12 +69,21 @@ impl Entry {
     }
 }
 
+/// One listing at a time in the service: a request and the discovery of the
+/// mailbox list folders on threads of their own, and with the one listing
+/// position of the camera, two listings at once mix their entries.
+static LISTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// The entries of the folder `folder`, without the ones that the card
 /// cannot name or look up: an empty name, and each name that starts with a
 /// dot.
 pub fn read(folder: &Path) -> io::Result<Vec<Entry>> {
+    let listed = {
+        let _listing = crate::sync::lock(&LISTING);
+        names(folder)?
+    };
     let mut entries = Vec::new();
-    for (name, kind) in names(folder)? {
+    for (name, kind) in listed {
         if name.is_empty() || name.as_encoded_bytes().starts_with(b".") {
             continue;
         }

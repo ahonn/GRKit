@@ -226,8 +226,10 @@ pub(crate) async fn within<T>(
             end.time_out();
             drop(attempt);
             Err(match last.get() {
+                ConnectStep::Bluetooth => LinkError::BleTimeout,
                 ConnectStep::Wifi => LinkError::WifiJoinTimeout,
-                _ => LinkError::BleTimeout,
+                // The phone is on the camera Wi-Fi: the camera did not answer.
+                ConnectStep::Version => LinkError::VerifyFailed,
             })
         }
     }

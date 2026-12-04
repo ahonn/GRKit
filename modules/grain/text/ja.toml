@@ -12,6 +12,10 @@ values = ["オート", "小", "中", "大"]
 label = "スタイル"
 values = ["システム", "フィルム調"]
 
+[settings.TONE]
+label = "トーン"
+values = ["プリント", "スライド"]
+
 [settings.ICON]
 label = "アイコン表示"
 values = ["オン", "オフ"]

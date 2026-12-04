@@ -213,6 +213,8 @@ struct Readiness {
     reachable: bool,
     attempts: u32,
     quick_rejects: u32,
+    /// Probes that waited their whole budget without an answer.
+    timeouts: u32,
     trailing_invalid: u32,
     any_invalid: bool,
     last_card_not_ready: bool,
@@ -263,6 +265,8 @@ async fn poll_readiness<T: ConnectTransport>(
         r.last_card_not_ready = probe == Probe::CardNotReady;
         if elapsed + policy::QUICK_REJECT_MARGIN < budget {
             r.quick_rejects += 1;
+        } else if budget == policy::READINESS_PROBE_TIMEOUT {
+            r.timeouts += 1;
         }
         if consults < policy::READINESS_QUICK_REJECT_EXIT_MAX_CONSULTS
             && r.quick_rejects >= policy::READINESS_QUICK_REJECT_EXIT_REJECTS * (consults + 1)
@@ -461,14 +465,24 @@ pub async fn run_connect<T: ConnectTransport>(
             Join::SoftFailed(error) => error.clone(),
             Join::Joined if route != RouteState::CameraSubnet => LinkError::VerifyNetworkNotReady,
             Join::Joined if readiness.last_card_not_ready => LinkError::CardNotReady,
-            Join::Joined if !readiness.any_invalid && transport.camera_api_answers().await => {
+            // Only a port that refuses every probe has no GRKit service. A
+            // probe that timed out reached a service that is slow or stuck,
+            // which a restart of the camera fixes, not an install.
+            Join::Joined
+                if !readiness.any_invalid
+                    && readiness.timeouts == 0
+                    && transport.camera_api_answers().await =>
+            {
                 LinkError::NeedsGrkit
             }
             Join::Joined => LinkError::VerifyFailed,
         };
         app_info!("connect: not ready: {error:?} (route={route:?})");
-        let recover =
-            error.is_transient_verify() && route != RouteState::KnownOtherWifi && !reassociated;
+        // A service that still starts refuses too: check again before the
+        // camera is said to need GRKit.
+        let recover = (error.is_transient_verify() || error == LinkError::NeedsGrkit)
+            && route != RouteState::KnownOtherWifi
+            && !reassociated;
         if !(recover && silent_recovery(transport).await) {
             // A camera that never answered may be behind a denied permission.
             if error == LinkError::VerifyFailed && local_network_denied(transport).await {
@@ -753,11 +767,18 @@ mod tests {
         s.probes = VecDeque::from([(Probe::Failed, Duration::from_millis(1_500))]);
         assert_eq!(run(&mut s), Err(LinkError::VerifyFailed));
         assert_eq!(s.log, ["ble", "join"]);
-        // The camera API answers but the GRKit service does not.
+        // The camera API answers and the GRKit service times out: a stuck
+        // service, not a missing one.
         let mut s = Script::new();
         s.probes = VecDeque::from([(Probe::Failed, Duration::from_millis(1_500))]);
         s.camera_api = true;
+        assert_eq!(run(&mut s), Err(LinkError::VerifyFailed));
+        // Every probe refused: no service, after the silent pass.
+        let mut s = Script::new();
+        s.probes = VecDeque::from([(Probe::Failed, Duration::from_millis(20))]);
+        s.camera_api = true;
         assert_eq!(run(&mut s), Err(LinkError::NeedsGrkit));
+        assert!(s.now >= policy::READINESS_DEADLINE + 2 * policy::SILENT_VERIFY_DELAY);
     }
 
     #[test]

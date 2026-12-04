@@ -91,7 +91,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Device reports are welcome whether GRKit
 
 ## License
 
-The code is under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). If you distribute a modified version, or offer it to others over a network, you must publish its source under the same license. GRKit 1.7.1 and earlier were released under the [MIT License](LICENSE-MIT). Each package includes `LICENSES.md` with the licenses of its files.
+The code is under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). If you distribute a modified version, or offer it to others over a network, you must publish its source under the same license. Each package includes `LICENSES.md` with the licenses of its files.
 
 - The effects are under CC BY-SA 4.0 or MIT. See [effects/NOTICE.md](effects/NOTICE.md).
 - The menu and live view text uses [Roboto Condensed](https://github.com/googlefonts/roboto-classic) under the [SIL Open Font License 1.1](crates/grkit-core/assets/RobotoCondensed-LICENSE.txt).

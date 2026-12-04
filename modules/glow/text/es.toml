@@ -16,7 +16,7 @@ values = ["Off", "Baja", "Media", "Alta", "Muy baja"]
 
 [settings.HALATION_COLOR]
 label = "Color"
-values = ["Rojo", "Naranja", "Dorado", "Blanco"]
+values = ["Rojo", "Naranja", "Dorado", "Blanco", "Escarlata"]
 
 [settings.BLOOM_ICON]
 label = "Mostrar icono"

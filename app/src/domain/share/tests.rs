@@ -255,3 +255,9 @@ fn a_recipe_payload_decodes_to_what_was_shared() {
     assert!(is_imported("lut-x") && !is_imported("portra-400-endura-v1"));
     assert!(is_firmware_look("gr4-mono-standard") && !is_firmware_look("lut-x"));
 }
+
+#[test]
+fn a_share_that_the_service_cannot_read_is_unavailable() {
+    let body = r#"{"status":422,"code":"invalid_share"}"#;
+    assert_eq!(share_error(422, body), ShareError::Unavailable);
+}

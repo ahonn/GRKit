@@ -123,6 +123,7 @@ impl Native {
             glow: Some(GLOW_OFF),
             // A preset keeps the border of the camera.
             grain_style: None,
+            grain_tone: None,
             border: None,
             white_balance: Some(WhiteBalance {
                 mode,
@@ -138,6 +139,7 @@ impl Native {
             hidden: false,
             number: 0,
             id: 0,
+            later_settings: None,
         }
     }
 }
@@ -178,6 +180,7 @@ pub fn off_recipe(family: Family) -> Recipe {
         }),
         grain: Some(GRAIN_OFF),
         grain_style: None,
+        grain_tone: None,
         glow: Some(Glow {
             halation_color: None,
             ..GLOW_OFF
@@ -193,6 +196,7 @@ pub fn off_recipe(family: Family) -> Recipe {
         hidden: false,
         number: 0,
         id: 0,
+        later_settings: None,
     }
 }
 
@@ -223,6 +227,7 @@ pub fn presets() -> Vec<Preset> {
         }),
         // A preset keeps the border of the camera.
         grain_style: None,
+        grain_tone: None,
         border: None,
         white_balance: Some(WhiteBalance {
             shift_ba: CINESTILL_SHIFT_BA,
@@ -235,6 +240,7 @@ pub fn presets() -> Vec<Preset> {
         hidden: false,
         number: 0,
         id: 0,
+        later_settings: None,
     };
     // The site lists the presets in this order: the recipe of GRKit, then
     // the community recipes by look: color negative, positive, cinema, and

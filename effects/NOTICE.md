@@ -57,7 +57,8 @@ at base-gamma index 7.8.
 Icon text uses the Inter typeface (SIL Open Font License 1.1, see
 `crates/grkit-core/assets/Inter-LICENSE.txt`). Icons show manufacturer and film names as
 text in Inter or in a pixel font. They use no manufacturer logo.
-The project code is licensed under the MIT License (see `LICENSE` at the repository root).
+The project code is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0-only;
+see `LICENSE` at the repository root).
 
 ## Packages
 

@@ -12,6 +12,10 @@ values = ["Auto", "Pequeño", "Medio", "Grande"]
 label = "Estilo"
 values = ["Sistema", "Tipo película"]
 
+[settings.TONE]
+label = "Tono"
+values = ["Copia", "Diapositiva"]
+
 [settings.ICON]
 label = "Mostrar icono"
 values = ["On", "Off"]

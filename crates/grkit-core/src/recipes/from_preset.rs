@@ -44,6 +44,7 @@ pub fn from_preset(hints: &Hints, family: Family, name: &str, effect_id: &str) -
         grain,
         glow: None,
         grain_style: None,
+        grain_tone: None,
         border: None,
         white_balance,
         corrections: [None; 4],
@@ -52,6 +53,7 @@ pub fn from_preset(hints: &Hints, family: Family, name: &str, effect_id: &str) -
         hidden: false,
         number: 0,
         id: 0,
+        later_settings: None,
     })
 }
 

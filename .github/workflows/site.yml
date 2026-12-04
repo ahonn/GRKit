@@ -4,8 +4,10 @@ name: Site
 # runtimes, effects, and guides of the latest published release. The page is
 # built from the source of that release with web/ from main, so its WebAssembly
 # packager writes packages that the released runtimes accept, and the footer
-# shows the released version. If web/ on main needs a packager change that is
-# not released yet, the type check fails and the site stays as it is. The page
+# shows the released version. The presets also come from that release: they
+# name effects and recipe settings that only its runtimes have. If web/ on main
+# needs a packager change that is not released yet, the type check fails and
+# the site stays as it is. The page
 # loads the packager with a dynamic import, so the Vite build alone does not
 # find a missing export. If a camera entry of web/ on main needs a runtime build
 # that the release does not have, web/ names an official module that the
@@ -114,9 +116,14 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --quiet --depth 1 origin "$GITHUB_SHA"
+          # The presets name effects and recipe settings of a release, so the
+          # page keeps those of the release until the next one ships them.
+          presets=web/src/generated/recipes.ts
+          [ ! -f "$presets" ] || cp "$presets" "$RUNNER_TEMP/recipes.ts"
           rm -rf web .github/scripts
           # The app page links the APK of the app version on main, which App Build releases.
           git archive FETCH_HEAD web .github/scripts app/nsh.json | tar -x
+          [ ! -f "$RUNNER_TEMP/recipes.ts" ] || cp "$RUNNER_TEMP/recipes.ts" "$presets"
       # rust-toolchain.toml pins the toolchain. A tag from before that file used 1.92.0.
       - run: |
           if [ -f rust-toolchain.toml ]; then

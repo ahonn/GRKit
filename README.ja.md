@@ -91,7 +91,7 @@ grkit verify dist/GRKit.zip
 
 ## ライセンス
 
-コードは [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0-only）です。改変版を配布する場合や、ネットワーク経由で他の人に提供する場合は、同じライセンスでソースコードを公開する必要があります。GRKit 1.7.1 以前は [MIT ライセンス](LICENSE-MIT)で公開していました。各パッケージには、収録ファイルのライセンスをまとめた `LICENSES.md` が入っています。
+コードは [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0-only）です。改変版を配布する場合や、ネットワーク経由で他の人に提供する場合は、同じライセンスでソースコードを公開する必要があります。各パッケージには、収録ファイルのライセンスをまとめた `LICENSES.md` が入っています。
 
 - エフェクトのライセンスは CC BY-SA 4.0 または MIT です。詳しくは [effects/NOTICE.md](effects/NOTICE.md) をご覧ください。
 - メニューと撮影画面の文字には [Roboto Condensed](https://github.com/googlefonts/roboto-classic) を [SIL Open Font License 1.1](crates/grkit-core/assets/RobotoCondensed-LICENSE.txt) のもとで使用しています。

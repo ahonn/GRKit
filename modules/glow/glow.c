@@ -360,6 +360,10 @@ typedef struct {
    - Gold: green at about half of red, as a very bright source gives when
      the reflected light also exposes the green layer.
    - White: no color (neutral), as black-and-white film gives.
+   - Scarlet: between Red and Orange, as a color film with a weak
+     anti-halation layer gives, which lets about five times the light back
+     into the red layer (the halation presets of spektrafilm). It comes last,
+     so the values of the others stay.
    A monochrome picture has only luma, so it takes Orange in every color. */
 #define HALATION_LOOK(r, g, b, red_mix, no_color) { \
     .fine = {r, g, b}, .strength = {128, 256, 576, 64}, .cell = 13, \
@@ -371,6 +375,7 @@ static const Look halation_looks[] = {
     HALATION_LOOK(520, 56, 0, 26, 0),
     HALATION_LOOK(290, 150, 0, 26, 0),
     HALATION_LOOK(140, 140, 140, 0, 1),
+    HALATION_LOOK(610, 35, 0, 26, 0),
 };
 #define HALATION_COLORS (sizeof halation_looks / sizeof halation_looks[0])
 /* Bloom spreads all channels equally in a compact halo, as a highlight

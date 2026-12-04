@@ -59,9 +59,11 @@ pub async fn read_package_within(
     timeout: Duration,
 ) -> Result<(CameraStatus, PackageInfo), LinkError> {
     app_info!("HTTP read props at {}", camera_http_base());
+    // No answer over HTTP is a failed check of the camera, not a lost
+    // Bluetooth link.
     let response = service_get(routes::PROPS, timeout)
         .await
-        .map_err(|_| LinkError::ConnectionLost)?;
+        .map_err(|_| LinkError::VerifyFailed)?;
     if crate::domain::should_retry_status(response.status()) {
         return Err(LinkError::CardNotReady);
     }

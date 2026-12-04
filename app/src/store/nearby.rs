@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use nsh_core::prelude::*;
 
+use super::connect::SelectedCamera;
 use super::session::now_ms;
 use super::{AppState, Sheet};
 use crate::domain::nearby_watch::{AdvertisedPower, PRUNE_INTERVAL_MS};
@@ -19,22 +20,47 @@ impl AppState {
             .unwrap_or_else(|| self.connect.nearby.get())
     }
 
+    /// The model of the picked camera, as it was when it was picked; with
+    /// no camera picked, the model of the camera a connect would reach.
     pub fn selected_model(self) -> Option<CameraModel> {
-        if let Some(id) = self.connect.selected_id.get() {
-            if let Some(cam) = self
-                .nearby_cameras()
-                .into_iter()
-                .find(|c| c.peripheral_id == id)
-            {
-                return Some(cam.model);
-            }
-            if let Some(rem) = self.remembered()
-                && rem.peripheral_id == id
-            {
-                return Some(rem.model);
-            }
+        match self.connect.selected.get() {
+            Some(selected) => selected.model,
+            None => self.nearby_model(),
         }
-        self.nearby_model()
+    }
+
+    pub(super) fn selected_id(self) -> Option<PeripheralId> {
+        self.connect
+            .selected
+            .with(|s| s.as_ref().map(|s| s.peripheral_id.clone()))
+    }
+
+    /// Pick the camera that a connect reaches, and keep its model from now
+    /// on. A camera that has left the scan keeps the model of its last pick.
+    pub(super) fn select_camera(self, peripheral_id: PeripheralId) {
+        let model = self
+            .nearby_cameras()
+            .into_iter()
+            .find(|c| c.peripheral_id == peripheral_id)
+            .map(|c| c.model)
+            .or_else(|| {
+                self.saved.with(|cams| {
+                    cams.iter()
+                        .find(|c| c.peripheral_id == peripheral_id)
+                        .map(|c| c.model)
+                })
+            })
+            .or_else(|| {
+                self.connect.selected.with(|s| {
+                    s.as_ref()
+                        .filter(|s| s.peripheral_id == peripheral_id)
+                        .and_then(|s| s.model)
+                })
+            });
+        self.connect.selected.set(Some(SelectedCamera {
+            peripheral_id,
+            model,
+        }));
     }
 
     pub fn nearby_model(self) -> Option<CameraModel> {
@@ -130,7 +156,7 @@ impl AppState {
             .with(|w| w.borrow().candidate(remembered.as_ref()));
         if let Some(camera) = candidate {
             self.suppress_nearby(&camera.peripheral_id);
-            self.connect.selected_id.set(Some(camera.peripheral_id));
+            self.select_camera(camera.peripheral_id);
             self.set_sheet(Some(Sheet::Nearby));
         }
     }
@@ -153,7 +179,7 @@ impl AppState {
     }
 
     pub fn dismiss_nearby(self) {
-        if let Some(id) = self.connect.selected_id.get().or_else(|| {
+        if let Some(id) = self.selected_id().or_else(|| {
             self.nearby_cameras()
                 .first()
                 .map(|c| c.peripheral_id.clone())
@@ -166,7 +192,7 @@ impl AppState {
     pub fn open_scan(self) {
         let link = self.link();
         if let Some(camera) = link.fixed_camera() {
-            self.connect.selected_id.set(Some(camera));
+            self.select_camera(camera);
             self.start_connect();
             return;
         }

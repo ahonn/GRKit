@@ -124,7 +124,10 @@ pub fn share_error(status: u16, body: &str) -> ShareError {
         (429, _) => ShareError::Busy,
         (451, _) => ShareError::Removed,
         (_, "share_unavailable" | "share_disabled") => ShareError::Unavailable,
-        (422, _) => ShareError::Unreadable,
+        // The service refuses a payload that its decoder cannot read: one
+        // from a newer app, until the service updates. The person who shares
+        // has no link to fix, so the link errors do not apply.
+        (422, _) => ShareError::Unavailable,
         _ => ShareError::Service(format!("HTTP {status} {code}")),
     }
 }

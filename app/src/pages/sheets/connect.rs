@@ -75,10 +75,25 @@ fn connection_step(
         )
 }
 
+/// The picked camera's name: its model, or a name for any GR when the
+/// model is not known.
+fn camera_name(model: Option<CameraModel>) -> String {
+    model.map_or_else(
+        || tr("cam.default_name", &[]),
+        |m| format!("RICOH {}", m.display_name()),
+    )
+}
+
+/// The camera menu that starts pairing, or the part that all models share.
+fn pairing_path_key(model: Option<CameraModel>) -> &'static str {
+    model.map_or("cam.path_common", CameraModel::pairing_path_key)
+}
+
 pub(super) fn nearby(app: AppState) -> impl IntoElement {
-    let model = app.selected_model().unwrap_or(CameraModel::Gr3);
+    let picked = app.selected_model();
+    let model = picked.unwrap_or(CameraModel::Gr3);
     let saved = app.selected_is_saved();
-    let name = format!("RICOH {}", model.display_name());
+    let name = camera_name(picked);
     // A prompt that appeared unasked is declined with Not Now (or a swipe).
     connection_shell(
         tr("cam.prompt_title", &[("model", &name)]),
@@ -91,7 +106,7 @@ pub(super) fn nearby(app: AppState) -> impl IntoElement {
             .child(art_box(model))
             .child(
                 (!saved)
-                    .then(|| pairing_hint("cam.first_time_device", model.pairing_path_key(), true)),
+                    .then(|| pairing_hint("cam.first_time_device", pairing_path_key(picked), true)),
             )
             .child(
                 view()
@@ -282,11 +297,15 @@ fn device_card(app: AppState, cam: crate::domain::NearbyCamera) -> impl IntoElem
 }
 
 /// Title and hint of each connect step: Bluetooth, Wi-Fi, the camera.
-fn step_copy(app: AppState, model: CameraModel) -> [(String, String); 3] {
+/// The two models pair differently (a code typed into the phone, or a prompt
+/// approved on the camera), so a camera of unknown model gets the hint that
+/// covers both.
+fn step_copy(app: AppState, model: Option<CameraModel>) -> [(String, String); 3] {
     let first = if app.connecting_saved() {
         (tr("cam.step_wake", &[]), tr("cam.step_wake_sub", &[]))
     } else {
-        (tr("cam.step_pair", &[]), tr(model.pairing_step_key(), &[]))
+        let hint = model.map_or("cam.step_pair_common", CameraModel::pairing_step_key);
+        (tr("cam.step_pair", &[]), tr(hint, &[]))
     };
     [
         first,
@@ -300,8 +319,9 @@ fn step_copy(app: AppState, model: CameraModel) -> [(String, String); 3] {
 const SLOW_WIFI: Duration = Duration::from_secs(10);
 
 pub(super) fn connecting(app: AppState, step: ConnectStep) -> impl IntoElement {
-    let model_kind = app.selected_model().unwrap_or(CameraModel::Gr3);
-    let model = format!("RICOH {}", app.model_name());
+    // Named for the camera picked, never for an earlier session's camera.
+    let model_kind = app.selected_model();
+    let model = camera_name(model_kind);
     let at = step.index();
     // The last step stays under way until the sheet closes.
     let state = move |index: usize| {
@@ -318,7 +338,7 @@ pub(super) fn connecting(app: AppState, step: ConnectStep) -> impl IntoElement {
     let changed = move |index: usize| at == index + 1 || (at == index && index > 0);
     // GR IV starts its Wi-Fi slowly; after a while on that step, say so.
     let slow = signal(false);
-    if step == ConnectStep::Wifi && model_kind == CameraModel::Gr4 {
+    if step == ConnectStep::Wifi && model_kind == Some(CameraModel::Gr4) {
         spawn(async move {
             timer(SLOW_WIFI).await;
             slow.set(true);
@@ -358,9 +378,9 @@ pub(super) fn connecting(app: AppState, step: ConnectStep) -> impl IntoElement {
 pub(super) fn connect_error_sheet(app: AppState, error: LinkError) -> impl IntoElement {
     use crate::domain::ErrorAction;
     let title = link_error_title(&error);
-    let body = link_error_body(&error, app.selected_model());
+    let model = app.selected_model();
+    let body = link_error_body(&error, model);
     let action = error.copy().2;
-    let model = app.selected_model().unwrap_or(CameraModel::Gr3);
     let retry = matches!(
         action,
         ErrorAction::Retry | ErrorAction::RetryOrSettings | ErrorAction::RetryAfterSwitch
@@ -391,7 +411,8 @@ pub(super) fn connect_error_sheet(app: AppState, error: LinkError) -> impl IntoE
             connection_step(title, None, state, index == failed, false).into_element()
         }))
     });
-    let gr4_wifi = model == CameraModel::Gr4 && error.failed_step() == Some(ConnectStep::Wifi);
+    let gr4_wifi =
+        model == Some(CameraModel::Gr4) && error.failed_step() == Some(ConnectStep::Wifi);
     connection_shell(
         title,
         Some(body),
@@ -405,9 +426,9 @@ pub(super) fn connect_error_sheet(app: AppState, error: LinkError) -> impl IntoE
             .gap_4()
             .child(steps)
             .child(
-                error.needs_pairing().then(|| {
-                    pairing_hint("cam.first_time_device", model.pairing_path_key(), false)
-                }),
+                error
+                    .needs_pairing()
+                    .then(|| pairing_hint("cam.first_time_device", pairing_path_key(model), false)),
             )
             .child(gr4_wifi.then(|| {
                 text(tr("cam.step_wifi_slow", &[]))

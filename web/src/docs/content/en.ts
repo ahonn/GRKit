@@ -357,11 +357,11 @@ export const en: DocsContent = {
     effects: {
       title: 'Photo effects',
       lead: 'Date Imprint, Glow, Grain, and Border. Find each one in ADJ › GRK.',
-      keywords: 'date stamp imprint gr1s classic font position glow bloom halation highlight red orange gold grain noise strength size border frame white black instant polaroid',
+      keywords: 'date stamp imprint gr1s classic font position glow bloom halation highlight red orange gold scarlet grain noise strength size border frame white black instant polaroid',
       blocks: [
         { kind: 'table', head: ['Effect', 'Choices', 'More settings'], rows: [
           ['Date Imprint', 'Date formats', 'Date Font: Classic, GR1s, GR II. Date Position.'],
-          ['Glow', 'Bloom, Halation', 'Strength: Extra Weak, Weak, Medium, Strong. Halation Color: Red, Orange, Gold, White.'],
+          ['Glow', 'Bloom, Halation', 'Strength: Extra Weak, Weak, Medium, Strong. Halation Color: Red, Orange, Gold, White, Scarlet.'],
           ['Grain', 'Weak, Medium, Strong, Extra Strong', 'Size: Auto, Small, Medium, Large.'],
           ['Border', 'Thin, Wide, Instant', 'Color: White or Black.'],
         ] },

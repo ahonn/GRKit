@@ -98,32 +98,32 @@
 #define GRKIT_RECIPE_OFF 0x10000000U
 /* The settings of modules that a recipe holds (grkit_core::recipes::SETTINGS):
    GLOW.BLOOM, GLOW.HALATION, GLOW.HALATION_COLOR, CORE.BORDER,
-   CORE.BORDER_COLOR, GRAIN.STYLE, GLOW.BLOOM, GLOW.HALATION.
-   GRKIT_RECIPE_SETTING_IDS gives the handle of a capability (bit i of
-   GRKIT_RECIPE_SETTING_CORE), else the state file ID, which finds the setting
-   in the settings table. Its bits are at _SHIFTS in word _WORDS: one bit holds
-   it, then its value, at most _MASKS. Bit i of _COLOR_ONLY: GR IV Monochrome
-   does not hold it. Of _LOOK: it is part of the whole look. Of _WITH_PREVIOUS:
-   a save holds it only while setting i - 1 is not 0. Of _MORE_OF: it holds the
-   values of an earlier setting past the bits of that one and is no setting of
-   its own. _MORE gives the setting that holds the values of each past its
-   bits, else 0: there value v is value _MASKS + 1 + v, and the bits of the
-   setting hold _FALLBACKS, which an earlier build applies. _MODULES gives the
-   module of each, by its position in GRKIT_RECIPE_MODULES: GLOW, BORDER,
-   GRAIN. */
-#define GRKIT_RECIPE_SETTINGS 8U
-#define GRKIT_RECIPE_SETTING_IDS 73603892U, 979977653U, 208924775U, 265U, 266U, 252484306U, 73603892U, 979977653U
+   CORE.BORDER_COLOR, GRAIN.STYLE, GLOW.BLOOM, GLOW.HALATION, GRAIN.TONE,
+   GLOW.HALATION_COLOR. GRKIT_RECIPE_SETTING_IDS gives the handle of a
+   capability (bit i of GRKIT_RECIPE_SETTING_CORE), else the state file ID,
+   which finds the setting in the settings table. Its bits are at _SHIFTS in
+   word _WORDS: one bit holds it, then its value, at most _MASKS. Bit i of
+   _COLOR_ONLY: GR IV Monochrome does not hold it. Of _LOOK: it is part of the
+   whole look. Of _WITH_PREVIOUS: a save holds it only while setting i - 1 is
+   not 0. Of _MORE_OF: it holds the values of an earlier setting past the bits
+   of that one and is no setting of its own. _MORE gives the setting that holds
+   the values of each past its bits, else 0: there value v is value _MASKS + 1
+   + v, and the bits of the setting hold _FALLBACKS, which an earlier build
+   applies. _MODULES gives the module of each, by its position in
+   GRKIT_RECIPE_MODULES: GLOW, BORDER, GRAIN. */
+#define GRKIT_RECIPE_SETTINGS 10U
+#define GRKIT_RECIPE_SETTING_IDS 73603892U, 979977653U, 208924775U, 265U, 266U, 252484306U, 73603892U, 979977653U, 953823843U, 208924775U
 #define GRKIT_RECIPE_SETTING_CORE 24U
-#define GRKIT_RECIPE_SETTING_WORDS 4U, 4U, 4U, 5U, 5U, 5U, 5U, 5U
-#define GRKIT_RECIPE_SETTING_SHIFTS 0U, 3U, 6U, 0U, 4U, 6U, 8U, 9U
-#define GRKIT_RECIPE_SETTING_MASKS 3U, 3U, 3U, 7U, 1U, 1U, 0U, 0U
-#define GRKIT_RECIPE_SETTING_COLOR_ONLY 4U
-#define GRKIT_RECIPE_SETTING_LOOK 39U
+#define GRKIT_RECIPE_SETTING_WORDS 4U, 4U, 4U, 5U, 5U, 5U, 5U, 5U, 5U, 5U
+#define GRKIT_RECIPE_SETTING_SHIFTS 0U, 3U, 6U, 0U, 4U, 6U, 8U, 9U, 10U, 12U
+#define GRKIT_RECIPE_SETTING_MASKS 3U, 3U, 3U, 7U, 1U, 1U, 0U, 0U, 1U, 1U
+#define GRKIT_RECIPE_SETTING_COLOR_ONLY 516U
+#define GRKIT_RECIPE_SETTING_LOOK 295U
 #define GRKIT_RECIPE_SETTING_WITH_PREVIOUS 16U
-#define GRKIT_RECIPE_SETTING_MORE_OF 192U
-#define GRKIT_RECIPE_SETTING_MORE 6U, 7U, 0U, 0U, 0U, 0U, 0U, 0U
-#define GRKIT_RECIPE_SETTING_FALLBACKS 1U, 1U, 0U, 0U, 0U, 0U, 0U, 0U
-#define GRKIT_RECIPE_SETTING_MODULES 0U, 0U, 0U, 1U, 1U, 2U, 0U, 0U
+#define GRKIT_RECIPE_SETTING_MORE_OF 704U
+#define GRKIT_RECIPE_SETTING_MORE 6U, 7U, 9U, 0U, 0U, 0U, 0U, 0U, 0U, 0U
+#define GRKIT_RECIPE_SETTING_FALLBACKS 1U, 1U, 1U, 0U, 0U, 0U, 0U, 0U, 0U, 0U
+#define GRKIT_RECIPE_SETTING_MODULES 0U, 0U, 0U, 1U, 1U, 2U, 0U, 0U, 2U, 0U
 #define GRKIT_RECIPE_MODULES 3U
 /* The words of the Off row of the Recipes page
    (grkit_core::recipes::off_recipe): Film Look Off, Standard with neutral
@@ -1318,7 +1318,7 @@
 #define GRKIT_CAPTION_FIRST 214
 #define GRKIT_CAPTION_CHARACTERS "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 #define GRKIT_BATTERY_DIGIT_FIRST 250
-#define GRKIT_BATTERY_DIGIT_HEIGHT 18
+#define GRKIT_BATTERY_DIGIT_HEIGHT 20
 #define GRKIT_CAPTION_TOP 22
 #define GRKIT_CAPTION_INK 255
 #define GRKIT_TILE_FILL 51
