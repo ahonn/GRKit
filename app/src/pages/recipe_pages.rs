@@ -286,8 +286,9 @@ fn presets_content(app: AppState, filter: Signal<Filter>) -> impl IntoElement {
     view()
         .gap(px(16.0))
         .child(crate::pages::look_add::link_row(
-            app,
-            "share.from_link_recipe_sub",
+            "share.from_clipboard",
+            "share.from_clipboard_recipe_sub",
+            move || app.paste_recipe(),
         ))
         .child(chips)
         .child(state)

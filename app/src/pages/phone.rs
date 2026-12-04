@@ -338,7 +338,7 @@ fn item_content(app: AppState, item: Item) -> AnyElement {
         );
     }
     view()
-        .child(shared_view(app, shared, actions, Some(sub)))
+        .child(shared_view(app, shared, actions, Some(sub), None))
         .child(
             page_rest()
                 .child(list_section(rows))

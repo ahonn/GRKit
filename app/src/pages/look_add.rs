@@ -62,7 +62,11 @@ fn add_content(app: AppState) -> impl IntoElement {
             notice_card(tr("looks.camera_full_title", &[])).subtitle(tr("looks.add_full_body", &[]))
         }))
         .child(import_row(app, full))
-        .child(link_row(app, "share.from_link_look_sub"))
+        .child(link_row(
+            "share.from_link",
+            "share.from_link_look_sub",
+            move || app.paste_share(),
+        ))
         .child(unlock_section(app));
     // The built-in Looks under a title of their own, so that a note about
     // them does not read as one about the firmware rows above.
@@ -409,12 +413,18 @@ fn unlock_content(app: AppState, firmware: Firmware) -> impl IntoElement {
     column.child(buttons)
 }
 
-/// Add from Link: the share link on the clipboard (`AppState::paste_share`).
-pub(crate) fn link_row(app: AppState, subtitle: &'static str) -> impl IntoElement {
-    let row = list_row(tr("share.from_link", &[]))
+/// The row that adds what the clipboard holds: Add from Link of the Looks
+/// (`AppState::paste_share`), Add from Clipboard of the recipes
+/// (`AppState::paste_recipe`).
+pub(crate) fn link_row(
+    title: &'static str,
+    subtitle: &'static str,
+    paste: impl Fn() + 'static,
+) -> impl IntoElement {
+    let row = list_row(tr(title, &[]))
         .subtitle(tr(subtitle, &[]))
         .leading(icon_tile(glyph::LINK, 32.0, TileTone::Tint))
-        .page(move || app.paste_share());
+        .page(paste);
     list_section([row])
 }
 

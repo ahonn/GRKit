@@ -179,6 +179,7 @@ fn pushed(app: AppState, tab: Tab, depth: usize, route: Route) -> AnyElement {
         Route::ShutdownScreen => grkit_settings::shutdown_page(app, back).into_element(),
         Route::ShutdownCrop => grkit_settings::crop_page(app, back).into_element(),
         Route::SharedLink => crate::pages::shared_page(app, back).into_element(),
+        Route::RecipeText => crate::pages::text_recipes_page(app, back).into_element(),
         Route::PhoneItem(id) => crate::pages::phone::phone_item_page(app, id, back).into_element(),
         Route::LookUnlock(firmware) => {
             crate::pages::unlock_page(app, firmware, back).into_element()

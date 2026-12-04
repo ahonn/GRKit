@@ -60,7 +60,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // R6 — Preset recipes.
     DemoScreen {
         id: "R6",
-        key_text: "Add from Link",
+        key_text: "Add from Clipboard",
         alert: false,
         seed: |seed| {
             let app = seed.app;

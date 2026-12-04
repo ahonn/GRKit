@@ -39,7 +39,7 @@ pub use recipe_pages::{preset_page, presets_page, recipe_page};
 pub use recipes::confirm_delete_recipe;
 pub use recipes::recipes_root;
 pub use settings::{confirm_disconnect, confirm_power_off, saved_cameras_page, settings_root};
-pub use share::shared_page;
+pub use share::{shared_page, text_recipes_page};
 pub use sheets::overlay;
 pub use software::{release_history_page, software_page};
 

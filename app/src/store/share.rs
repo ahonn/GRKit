@@ -4,6 +4,7 @@
 //! paste) to the camera.
 
 use grkit_core::cover::Cover;
+use grkit_core::recipes::{Built, Family, TextRecipe, parse_text};
 use grkit_core::share::{Shared, SharedLook};
 use nsh_core::prelude::*;
 
@@ -12,7 +13,7 @@ use super::session::{SessionEvent, Surface};
 use super::{Alert, AppState, LookAction, LookKey, Notice, RecipeAction, RecipeKey, Route, Tab};
 use crate::domain::Look;
 use crate::domain::looks::LookChange;
-use crate::domain::recipes::{RecipeChange, RecipeError};
+use crate::domain::recipes::{RecipeChange, RecipeError, family_of};
 use crate::domain::share::{self as link, LinkRef, LookStep, Plan, ShareError};
 use crate::platform::{self, ShareSheet};
 
@@ -31,11 +32,25 @@ pub enum ShareTarget {
     PhoneItem(String),
 }
 
+/// A recipe from copied text, while its page shows: the recipe of the text
+/// and what it makes for a camera line. The open share holds the recipe.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TextImport {
+    pub text: TextRecipe,
+    pub family: Family,
+    pub built: Built,
+}
+
 /// Share state, kept in the app state (`Copy` handles).
 #[derive(Clone, Copy)]
 pub struct ShareStore {
     /// The share that the person opened.
     incoming: Signal<Option<Shared>>,
+    /// The recipe text of the open share, when it comes from copied text.
+    text: Signal<Option<TextImport>>,
+    /// The recipes of a copied text that holds more than one, to choose from
+    /// (`Route::RecipeText`).
+    found: Signal<Vec<TextRecipe>>,
     /// What is being shared.
     sharing: Signal<Option<ShareTarget>>,
 }
@@ -44,6 +59,8 @@ impl ShareStore {
     pub fn new() -> Self {
         Self {
             incoming: signal(None),
+            text: signal(None),
+            found: signal(Vec::new()),
             sharing: signal(None),
         }
     }
@@ -194,7 +211,10 @@ impl AppState {
                 }
             };
             match payload.and_then(|text| link::decode_text(&text)) {
-                Ok(shared) => self.open_share(shared),
+                Ok(shared) => {
+                    self.share.text.set(None);
+                    self.open_share(shared);
+                }
                 Err(error) => self.alert(Alert::Share(error)),
             }
         });
@@ -218,6 +238,69 @@ impl AppState {
                 _ => self.alert(Alert::Share(ShareError::NoLink)),
             }
         });
+    }
+
+    /// Add from Clipboard of the recipes: a share link, else the recipes of
+    /// copied text. One recipe opens its page; more open a list to choose
+    /// from.
+    pub fn paste_recipe(self) {
+        self.run(async move {
+            let text = clipboard_string().await;
+            self.add_recipe_text(text);
+        });
+    }
+
+    /// Add from Clipboard of `text`, the text on the clipboard.
+    pub fn add_recipe_text(self, text: String) {
+        if link::find_link(&text).is_some() {
+            self.receive_share(text);
+            return;
+        }
+        let mut found = parse_text(&text);
+        match found.len() {
+            0 => self.alert(Alert::Share(ShareError::NoRecipe)),
+            1 => self.open_text(found.remove(0)),
+            _ => {
+                self.share.found.set(found);
+                self.push(Route::RecipeText);
+            }
+        }
+    }
+
+    /// The recipes of the copied text, to choose from.
+    pub fn text_found(self) -> Vec<TextRecipe> {
+        self.share.found.get()
+    }
+
+    /// The camera line that a recipe text is made for: the connected
+    /// camera's, else the last camera's.
+    pub fn text_family(self) -> Option<Family> {
+        self.recipe_family()
+            .or_else(|| self.remembered().map(|camera| family_of(camera.model)))
+    }
+
+    /// The recipe of the open share, when it comes from copied text.
+    pub fn text_import(self) -> Option<TextImport> {
+        self.share.text.get()
+    }
+
+    /// Open the page of a recipe of copied text, made for the camera line.
+    pub fn open_text(self, text: TextRecipe) {
+        let Some(family) = self.text_family() else {
+            self.alert(Alert::Share(ShareError::TextNoCamera));
+            return;
+        };
+        let Ok(built) = text.build(family) else {
+            self.alert(Alert::Share(ShareError::TextNotOnCamera));
+            return;
+        };
+        let shared = text_share(&built);
+        self.share.text.set(Some(TextImport {
+            text,
+            family,
+            built,
+        }));
+        self.open_share(shared);
     }
 
     fn open_share(self, shared: Shared) {
@@ -244,9 +327,25 @@ impl AppState {
         if event != SessionEvent::Started {
             return;
         }
-        let Some(shared) = self.incoming_share() else {
+        let Some(mut shared) = self.incoming_share() else {
             return;
         };
+        // A recipe text is made again for the line of the camera that
+        // connected. A line without its type keeps the recipe of the other
+        // line, which the page says the camera cannot take.
+        if let Some(import) = self.text_import()
+            && let Some(family) = self.recipe_family()
+            && family != import.family
+            && let Ok(built) = import.text.build(family)
+        {
+            shared = text_share(&built);
+            self.share.incoming.set(Some(shared.clone()));
+            self.share.text.set(Some(TextImport {
+                family,
+                built,
+                ..import
+            }));
+        }
         self.load_catalog();
         if !self.share_page_shown() {
             self.set_tab(share_tab(&shared));
@@ -292,6 +391,7 @@ impl AppState {
         };
         self.add_shared(shared, RecipeKey::Share, |app| {
             app.share.incoming.set(None);
+            app.share.text.set(None);
             app.close_share_page();
         });
     }
@@ -364,6 +464,7 @@ impl AppState {
     /// The page of an open share closed.
     pub fn close_share(self) {
         self.share.incoming.set(None);
+        self.share.text.set(None);
     }
 
     /// Leave the page of the share after it was added.
@@ -384,6 +485,15 @@ pub(super) enum ShareLook {
     None,
     Camera(Box<Look>),
     Phone(SharedLook),
+}
+
+/// The share of the recipe that a text makes: no Film Look of GRKit.
+fn text_share(built: &Built) -> Shared {
+    Shared::Recipe {
+        recipe: built.recipe.clone(),
+        look_id: None,
+        look: None,
+    }
 }
 
 /// The tab whose page lists what the share adds.

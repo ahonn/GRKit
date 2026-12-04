@@ -20,6 +20,7 @@ mod presets;
 mod site;
 #[cfg(test)]
 mod tests;
+mod text;
 mod words;
 
 pub use file::{read_recipe_file, write_recipe_file};
@@ -28,6 +29,7 @@ pub use library::{check_library, checksum, decode, encode, HEADER_SIZE, MAGIC, R
 pub use model::*;
 pub use presets::{off_recipe, presets, Preset};
 pub use site::generated;
+pub use text::{parse_text, Built, NotOnCamera, TextRecipe, TextSetting, Unread};
 pub use words::WORD_LIMIT;
 
 /// The name words of a recipe (`abi::RECIPE_NAME_WORDS`): four 7-bit ASCII

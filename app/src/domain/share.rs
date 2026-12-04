@@ -83,6 +83,12 @@ pub enum ShareError {
     NeedsUpdate,
     /// The clipboard holds no share link.
     NoLink,
+    /// The clipboard holds no share link and no recipe text.
+    NoRecipe,
+    /// The camera line has no Image Control type of a recipe text.
+    TextNotOnCamera,
+    /// A recipe text is made for the camera's model: no camera is known yet.
+    TextNoCamera,
     /// The camera did not send the file of the Film Look to share.
     LookUnreadable,
     Service(String),
@@ -102,6 +108,15 @@ impl ShareError {
             ShareError::Unreadable => ("share.error.invalid_title", "share.error.invalid_body"),
             ShareError::NeedsUpdate => ("share.error.update_title", "share.error.update_body"),
             ShareError::NoLink => ("share.error.no_link_title", "share.error.no_link_body"),
+            ShareError::NoRecipe => ("share.error.no_recipe_title", "share.error.no_recipe_body"),
+            ShareError::TextNotOnCamera => (
+                "share.error.text_camera_title",
+                "share.error.text_camera_body",
+            ),
+            ShareError::TextNoCamera => (
+                "share.error.text_no_camera_title",
+                "share.error.text_no_camera_body",
+            ),
             ShareError::LookUnreadable => (
                 "share.error.look_unreadable_title",
                 "service.error.lost_body",

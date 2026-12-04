@@ -37,7 +37,7 @@ pub use saved_release::{SavedCheck, SavedDownload, SavedRelease};
 pub use session::Surface;
 #[cfg(demo)]
 pub(crate) use session::off_thread;
-pub use share::ShareTarget;
+pub use share::{ShareTarget, TextImport};
 pub use update::{ReleaseLine, UpdateSummary};
 
 use std::{
@@ -124,6 +124,8 @@ pub enum Route {
     LookUnlock(native_looks::Firmware),
     /// A share that the person opened (`share::incoming_share`).
     SharedLink,
+    /// The recipes of copied text, to choose one (`share::text_found`).
+    RecipeText,
     /// The cover of the Look being imported.
     LookImportCover,
     /// An item of the collection, by ID (`domain::library`).

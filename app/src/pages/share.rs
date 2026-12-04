@@ -5,21 +5,22 @@ use std::rc::Rc;
 
 use nsh_core::prelude::*;
 
-use grkit_core::recipes::{Family, Look};
+use grkit_core::recipes::{Family, Look, TextRecipe, TextSetting};
 use grkit_core::share::{Shared, SharedLook};
 
 use crate::domain::share::{LookStep, Plan};
 use crate::pages::kit::{
-    HERO_TILE, Inset, SETTING_ICON, look_row, page_body, page_rest, page_top, settings_view,
+    HERO_TILE, Inset, SETTING_ICON, look_row, page_body, page_rest, page_top, settings_view_with,
 };
 use crate::pages::recipe_text::groups;
 use crate::pages::recipes::native_tile;
 use crate::store::native_looks::Firmware;
 use crate::store::{
-    AppState, Availability, RecipeAction, RecipeKey, Route, SaveTarget, ShareTarget,
+    AppState, Availability, RecipeAction, RecipeKey, Route, SaveTarget, ShareTarget, TextImport,
 };
 use crate::strings::tr;
-use crate::ui::{ButtonKind, ButtonSize, button, cover_thumb, notice_card};
+use crate::ui::PageTitle;
+use crate::ui::{ButtonKind, ButtonSize, button, cover_thumb, list_row, list_section, notice_card};
 
 // --- A share that the person opened -----------------------------------------
 
@@ -53,7 +54,131 @@ fn shared_content(app: AppState, shared: Shared) -> AnyElement {
             Rc::new(move || app.save_share_to_phone()),
         )),
     };
-    shared_view(app, shared, actions, None)
+    match app.text_import() {
+        Some(import) => {
+            let sub = tr("share.text.sub", &[]);
+            shared_view(app, shared, actions, Some(sub), Some(text_parts(&import)))
+        }
+        None => shared_view(app, shared, actions, None, None),
+    }
+}
+
+/// What the page of a recipe from copied text adds: a note for each value
+/// that the camera does not have, and the settings that it did not take.
+pub(crate) struct TextParts {
+    notes: Vec<AnyElement>,
+    unread: Option<AnyElement>,
+}
+
+fn text_parts(import: &TextImport) -> TextParts {
+    let wb = |mode: usize| tr(&format!("recipes.wb.{mode}"), &[]);
+    let notes = import
+        .built
+        .replaced_white_balance
+        .map(|(from, to)| {
+            notice_card(tr(
+                "share.text.replaced",
+                &[("from", &wb(from)), ("to", &wb(to))],
+            ))
+            .into_element()
+        })
+        .into_iter()
+        .collect();
+    let rows: Vec<_> = import
+        .built
+        .unread
+        .iter()
+        .map(|unread| list_row(text_setting_name(unread.setting)).value(unread.value.clone()))
+        .collect();
+    let unread = (!rows.is_empty()).then(|| {
+        list_section(rows)
+            .header(tr("share.text.unread", &[]))
+            .footer(tr("share.text.unread_footer", &[]))
+            .into_element()
+    });
+    TextParts { notes, unread }
+}
+
+/// The name of a setting of a recipe text, in the words of the recipe pages.
+fn text_setting_name(setting: TextSetting) -> String {
+    let key = match setting {
+        TextSetting::Level(index) => format!("recipes.level.{index}"),
+        TextSetting::Correction(index) => format!("recipes.correction.{index}"),
+        TextSetting::Tone => "share.text.setting.tone".into(),
+        TextSetting::Grain => "recipes.native_grain".into(),
+        TextSetting::Filter => "share.text.setting.filter".into(),
+        TextSetting::WhiteBalance => "recipes.wb_mode".into(),
+        TextSetting::Shift => "share.text.setting.shift".into(),
+        TextSetting::IsoLimit => "recipes.iso_limit".into(),
+        TextSetting::Compensation => "recipes.compensation".into(),
+        TextSetting::Other => "share.text.setting.other".into(),
+    };
+    tr(&key, &[])
+}
+
+// --- The recipes of copied text ----------------------------------------------
+
+/// The recipes of a copied text that holds more than one
+/// (`Route::RecipeText`): each opens its page.
+pub fn text_recipes_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoElement {
+    crate::ui::app_page()
+        .page_title(move || tr("share.text.pick_title", &[]), false)
+        .on_dismiss(on_dismiss)
+        .child(page_body(
+            Inset::None,
+            dynamic(move || view().px_4().pt_4().child(text_recipes(app))),
+        ))
+}
+
+fn text_recipes(app: AppState) -> impl IntoElement {
+    let found = app.text_found();
+    let family = app.text_family();
+    let count = found.len().to_string();
+    let rows = found
+        .into_iter()
+        .enumerate()
+        .map(move |(index, text)| text_recipe_row(app, index, text, family));
+    list_section(rows).header(tr("share.text.pick_header", &[("count", &count)]))
+}
+
+fn text_recipe_row(
+    app: AppState,
+    index: usize,
+    text: TextRecipe,
+    family: Option<Family>,
+) -> crate::ui::ListRow {
+    let built = family.map(|family| text.build(family));
+    let native = match &built {
+        Some(Ok(built)) => match &built.recipe.look {
+            Look::Native(native) => Some((native.image_type, built.recipe.white_balance)),
+            _ => None,
+        },
+        _ => None,
+    };
+    let type_name = |image_type: usize| tr(&format!("recipes.type.{image_type}"), &[]);
+    let name = match (text.name.is_empty(), native) {
+        (false, _) | (true, None) => text.name.clone(),
+        (true, Some((image_type, _))) => type_name(image_type),
+    };
+    let (tile, sub) = match (&built, native) {
+        (Some(Err(_)), _) => (
+            native_tile(name.clone(), 40.0, true),
+            tr("share.text.not_on_camera", &[]),
+        ),
+        (_, Some((image_type, wb))) => {
+            let mut sub = type_name(image_type);
+            if let Some(wb) = wb {
+                sub = format!("{sub} · {}", tr(&format!("recipes.wb.{}", wb.mode), &[]));
+            }
+            (crate::ui::image_control_tile(image_type, 40.0, false), sub)
+        }
+        _ => (native_tile(name.clone(), 40.0, false), String::new()),
+    };
+    list_row(name)
+        .subtitle(sub)
+        .leading(crate::ui::recipe_badge(tile, 40.0, false))
+        .test_id(format!("text-recipe:{index}"))
+        .page(move || app.open_text(text.clone()))
 }
 
 /// A share or an item of the phone: its recipe or Look, and what adding it
@@ -63,13 +188,14 @@ pub(crate) fn shared_view(
     shared: Shared,
     actions: Actions,
     sub: Option<String>,
+    text: Option<TextParts>,
 ) -> AnyElement {
     match shared {
         Shared::Recipe {
             recipe,
             look_id,
             look,
-        } => shared_recipe(app, recipe, look_id, look, actions, sub),
+        } => shared_recipe(app, recipe, look_id, look, actions, sub, text),
         Shared::Look(look) => shared_look(app, look, actions, sub),
     }
 }
@@ -236,7 +362,12 @@ fn shared_recipe(
     data: Option<SharedLook>,
     actions: Actions,
     sub: Option<String>,
+    text: Option<TextParts>,
 ) -> AnyElement {
+    let TextParts { notes, unread } = text.unwrap_or(TextParts {
+        notes: Vec::new(),
+        unread: None,
+    });
     let look_name = look_id
         .as_deref()
         .map(|id| shared_look_name(app, id, data.as_ref()))
@@ -245,7 +376,7 @@ fn shared_recipe(
         .as_deref()
         .filter(|id| app.look(id).is_some())
         .map(str::to_owned);
-    let settings = settings_view(
+    let settings = settings_view_with(
         app,
         groups(
             &recipe,
@@ -263,11 +394,12 @@ fn shared_recipe(
             SETTING_ICON,
         ),
         open_look,
+        unread,
     );
-    let name = if recipe.name.is_empty() {
-        look_name.clone()
-    } else {
-        recipe.name.clone()
+    let name = match (&recipe.look, recipe.name.is_empty()) {
+        (_, false) => recipe.name.clone(),
+        (Look::Native(native), true) => tr(&format!("recipes.type.{}", native.image_type), &[]),
+        _ => look_name.clone(),
     };
     let rest = page_rest()
         .children(share_actions(
@@ -277,6 +409,7 @@ fn shared_recipe(
             tr("recipes.add_to_camera", &[]),
             tr("recipes.adds_look_note", &[("look", &look_name)]),
         ))
+        .children(notes)
         .children(settings);
     view()
         .child(page_top(

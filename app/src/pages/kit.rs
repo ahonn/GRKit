@@ -299,6 +299,18 @@ pub(crate) fn settings_view(
     look_icon: AnyElement,
     open_look: Option<String>,
 ) -> Vec<AnyElement> {
+    settings_view_with(app, groups, look_icon, open_look, None)
+}
+
+/// [`settings_view`] with `extra`, a section before the one of the settings
+/// that the recipe leaves alone.
+pub(crate) fn settings_view_with(
+    app: AppState,
+    groups: Vec<Group>,
+    look_icon: AnyElement,
+    open_look: Option<String>,
+    extra: Option<AnyElement>,
+) -> Vec<AnyElement> {
     let mut look_icon = Some(look_icon);
     let (mut keep, mut off, mut zero) = (Vec::new(), Vec::new(), Vec::new());
     let mut sections = Vec::new();
@@ -348,6 +360,7 @@ pub(crate) fn settings_view(
     .filter(|(_, names)| !names.is_empty())
     .map(|(title, names)| list_row(title).subtitle(names))
     .collect();
+    sections.extend(extra);
     if !unchanged.is_empty() {
         sections.push(
             list_section(unchanged)

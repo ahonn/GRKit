@@ -120,7 +120,84 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             seed.alert_after_frames(Alert::Share(ShareError::Offline));
         },
     },
+    // SH13 — Add from Clipboard of a text with several recipes.
+    DemoScreen {
+        id: "SH13",
+        key_text: "2 recipes in the copied text",
+        alert: false,
+        seed: |seed| paste(seed, RECIPES_TEXT),
+    },
+    // SH14 — A recipe of copied text, with a setting it did not take.
+    DemoScreen {
+        id: "SH14",
+        key_text: "Not Imported",
+        alert: false,
+        seed: |seed| {
+            let end = RECIPES_TEXT.find("Quiet Mono").expect("the second recipe");
+            paste(seed, &RECIPES_TEXT[..end]);
+        },
+    },
+    // SH15 — A recipe of copied text with a value the camera does not have.
+    DemoScreen {
+        id: "SH15",
+        key_text: "This camera has no Auto Warm white balance. The recipe uses Auto.",
+        alert: false,
+        seed: |seed| paste(seed, WARM_TEXT),
+    },
+    // SH16 — Add from Clipboard without a recipe on the clipboard.
+    DemoScreen {
+        id: "SH16",
+        key_text: "No Recipe Found",
+        alert: true,
+        seed: |seed| {
+            seed.recipes();
+            seed.alert_after_frames(Alert::Share(ShareError::NoRecipe));
+        },
+    },
 ];
+
+/// Recipe text as a person copies it from a page of recipes.
+const RECIPES_TEXT: &str = "Street & Travel Recipes
+Harbor Slide
+Harbor Slide Recipe:
+Effect: Positive Film
+Saturation: +2
+Hue: -1
+High/Low Key: -1
+Contrast: +1
+Clarity: +1
+Highlight Correction: On
+Shadow Correction: Medium
+White Balance: Daylight
+WB Compensation: A:6 G:2
+ISO: up to ISO 3200
+Exposure Compensation: +1/3 to +2/3 (typically)
+Bright colors for sunny days.
+Quiet Mono
+Quiet Mono Recipe:
+Effect: Hi-Contrast B&W
+High/Low Key: +1
+Grain Effect: Medium
+Exposure Compensation: -1/3
+";
+
+/// A recipe text on a white balance that GR III does not have.
+const WARM_TEXT: &str = "Warm Evening
+Image Control: Negative Film
+Saturation: +1
+Contrast: -1
+White Balance: Auto Warm
+Exposure Compensation: +1/3
+";
+
+/// Connected, on Preset Recipes, after Add from Clipboard of `text`.
+fn paste(seed: Seed<'_>, text: &str) {
+    let app = seed.app;
+    seed.recipes();
+    app.set_tab(Tab::Recipes);
+    app.push(Route::RecipePresets);
+    app.add_recipe_text(text.into());
+}
 
 /// The demo's imported Look under another ID, as another person shares it.
 fn shared_look(seed: &Seed<'_>) -> SharedLook {
