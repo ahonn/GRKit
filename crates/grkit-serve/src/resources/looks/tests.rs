@@ -1506,6 +1506,57 @@ fn an_official_look_of_an_earlier_release_gets_the_new_body_and_keeps_its_name_a
         .cloned()
         .unwrap();
     assert_eq!((import.effect, import.details), (written, details));
+    assert_eq!(fs::read(pending(root)).unwrap(), b"GRKLOOK0");
+}
+
+fn pending(root: &Path) -> std::path::PathBuf {
+    root.join(card::DATA_FOLDER_PATH).join("LOOKS.NEW")
+}
+
+#[test]
+fn a_file_that_a_power_loss_cut_or_freed_during_an_upgrade_gets_written_at_the_next_session() {
+    let fixture = Fixture::new(&["alpha"], &["alpha"]);
+    // The folder stays when the session starts again.
+    let root = &fixture.root.path().to_path_buf();
+    let new = testing::effect("alpha");
+    sign(root, &[("alpha", &new, None)]);
+    let name = file(root, "alpha")
+        .file_name()
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_owned();
+    let record = |bytes: &[u8]| {
+        let mut record = b"GRKLOOK1\0".to_vec();
+        record.push(name.len() as u8);
+        record.extend_from_slice(name.as_bytes());
+        record.extend_from_slice(bytes);
+        fs::write(pending(root), record).unwrap();
+    };
+    fs::write(file(root, "alpha"), &new[..100]).unwrap();
+    record(&new);
+    upgrade_from(&fixture, &[("alpha", &new)], &[]);
+
+    assert_eq!(fixture.look("alpha")["runtime"]["source"], "official");
+    assert_eq!(fs::read(file(root, "alpha")).unwrap(), new);
+    assert_eq!(fs::read(pending(root)).unwrap(), b"GRKLOOK0");
+
+    // The camera frees a file before it writes it again, so a power loss can
+    // also leave no file.
+    fs::remove_file(file(root, "alpha")).unwrap();
+    record(&new);
+    let fixture = fixture.restart();
+    upgrade_from(&fixture, &[("alpha", &new)], &[]);
+    assert_eq!(fixture.look("alpha")["runtime"]["source"], "official");
+    assert_eq!(fs::read(file(root, "alpha")).unwrap(), new);
+
+    // A record whose file reads as a Look, such as one that the card could
+    // not mark done, leaves the file as it is.
+    record(&earlier(&new));
+    let fixture = fixture.restart();
+    upgrade_from(&fixture, &[("alpha", &new)], &[]);
+    fixture.list();
+    assert_eq!(fs::read(file(root, "alpha")).unwrap(), new);
 }
 
 #[test]

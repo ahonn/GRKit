@@ -10,11 +10,29 @@
 //! names the official files of this build. A file that a person made with
 //! an official ID, and the card of a development build, stay as they are.
 //! The service writes each file over itself, as `put_content` does, and
-//! creates, removes, and renames nothing (`crate::update`).
+//! removes and renames nothing (`crate::update`). Before it writes a file,
+//! it writes the file and its name to `LOOKS.NEW` in the data folder. A
+//! power loss during the write leaves a cut file, or no file: the camera
+//! frees the file before it writes it again. The next session then writes
+//! the file from that record. Between upgrades the record is
+//! `PENDING_DONE`: the service deletes no file, and the card does not cut a
+//! file that a write leaves empty.
 use super::{covers::Official, folder, write_checked, RequestContext, Session};
 use crate::looks::{self, LookFile};
-use grkit_core::{cover::Scheme, effects, packaging};
-use std::collections::{BTreeMap, BTreeSet};
+use grkit_core::{card::DATA_FOLDER_PATH, cover::Scheme, effects, packaging};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::{Path, PathBuf},
+};
+
+/// The record of the file that `run` writes, in the data folder.
+const PENDING_FILE: &str = "LOOKS.NEW";
+/// The start of a record, before the folder (1 in `GRKIT/STORED`), the length
+/// of the file name, the file name, and the file.
+const PENDING_MAGIC: &[u8; 8] = b"GRKLOOK1";
+/// The record after its file is written.
+const PENDING_DONE: &[u8; 8] = b"GRKLOOK0";
 
 /// Give each official Look of an earlier release on the card the body of
 /// this release. `camera` holds the files of `GRKIT/EFFECTS`, with their
@@ -27,6 +45,7 @@ pub(super) fn run(
     session: &mut Session,
 ) -> bool {
     let root = context.root;
+    let finished = finish_pending(root);
     // An official ID with another body (`Official::source`).
     let mut candidates: Vec<(LookFile, bool)> = camera
         .iter()
@@ -46,13 +65,13 @@ pub(super) fn run(
         }
     }
     if candidates.is_empty() {
-        return false;
+        return finished;
     }
     // The update that waits replaces the software at the next start: the
     // Looks wait for it.
     let card = crate::update::Card::with_keys(root, context.release_keys.to_vec());
     if card.software_waits() {
-        return false;
+        return finished;
     }
     let official = &session.covers.official;
     let history = official.history();
@@ -75,7 +94,7 @@ pub(super) fn run(
         })
         .collect();
     if upgrades.is_empty() {
-        return false;
+        return finished;
     }
     // The icon stays when it draws the cover of the import or a variant of
     // the statement cover. Else it is the default cover of an earlier
@@ -100,10 +119,18 @@ pub(super) fn run(
         session.covers.scheme_after(root, &sources, &upgraded)
     });
     let mut replaced = BTreeMap::new();
+    let pending = pending_path(root);
+    let mut recorded = false;
     for upgrade in &upgrades {
         let Some(bytes) = upgrade.encode(&session.covers.official, scheme) else {
             continue;
         };
+        // Without the record, a power loss could cut the file for good.
+        let record = pending_record(upgrade.stored, &upgrade.file.file, &bytes);
+        if !write_checked(&pending, &record) {
+            continue;
+        }
+        recorded = true;
         if upgrade.stored {
             session.forget(&upgrade.file.id);
         }
@@ -112,8 +139,72 @@ pub(super) fn run(
             replaced.entry(upgrade.file.id.clone()).or_insert(bytes);
         }
     }
+    if recorded {
+        write_checked(&pending, PENDING_DONE);
+    }
     session.covers.upgraded(root, &replaced);
-    !replaced.is_empty()
+    finished || !replaced.is_empty()
+}
+
+fn pending_path(root: &Path) -> PathBuf {
+    root.join(DATA_FOLDER_PATH).join(PENDING_FILE)
+}
+
+fn pending_record(stored: bool, name: &str, bytes: &[u8]) -> Vec<u8> {
+    let mut record = PENDING_MAGIC.to_vec();
+    record.push(u8::from(stored));
+    record.push(name.len() as u8);
+    record.extend_from_slice(name.as_bytes());
+    record.extend_from_slice(bytes);
+    record
+}
+
+/// Write the file of the record that an earlier session left, when a power
+/// loss cut or freed it, and mark the record done. A file that reads as a
+/// Look stays: the write ended, or it never started and the file is still a
+/// candidate. Only a power loss leaves a record that is not done, and the
+/// first read of the Looks after it finishes the record, so the file of a
+/// Look that a person removed later does not come back. True when a file
+/// changed.
+fn finish_pending(root: &Path) -> bool {
+    let pending = pending_path(root);
+    let Ok(record) = fs::read(&pending) else {
+        return false;
+    };
+    if record == PENDING_DONE {
+        return false;
+    }
+    let written = parse_pending(&record).is_some_and(|(stored, name, bytes)| {
+        let path = folder(root, stored).join(name);
+        let cut = match fs::symlink_metadata(&path) {
+            Err(error) => error.kind() == std::io::ErrorKind::NotFound,
+            Ok(meta) => {
+                meta.is_file()
+                    && looks::read_grf(&path)
+                        .and_then(|file| effects::decode(&file))
+                        .is_err()
+            }
+        };
+        cut && write_checked(&path, bytes)
+    });
+    write_checked(&pending, PENDING_DONE);
+    written
+}
+
+/// The folder, the file name and the file of a record: a name that the scan
+/// takes (`looks::scan`), never a path.
+fn parse_pending(record: &[u8]) -> Option<(bool, &str, &[u8])> {
+    let rest = record.strip_prefix(PENDING_MAGIC.as_slice())?;
+    let (&[stored, length], rest) = rest.split_first_chunk::<2>()?;
+    let stored = match stored {
+        0 => false,
+        1 => true,
+        _ => return None,
+    };
+    let (name, bytes) = rest.split_at_checked(usize::from(length))?;
+    let name = std::str::from_utf8(name).ok()?;
+    (effects::valid_filename(name) && effects::decode(bytes).is_ok())
+        .then_some((stored, name, bytes))
 }
 
 /// An official Look of an earlier release that gets the body of this one.
