@@ -670,6 +670,7 @@ fn state_script() -> Vec<String> {
         // Only a runtime with the service (`serve_script`) and a mailbox
         // within the module array starts and stops it.
         "hasserve = 0".into(),
+        "running = 0".into(),
         "servepolls = 0".into(),
         "respon = 0".into(),
         format!("cword = registry[{}]", HOST_CONTROL_WORD / 4),
@@ -922,6 +923,12 @@ fn state_script() -> Vec<String> {
     lines.push("return".into());
     lines.extend(persist_capture());
     lines.extend(legacy_capture());
+    lines.extend([
+        ":poll_services".into(),
+        "if hasserve <> 0 call serve".into(),
+        "call update_poll".into(),
+        "return".into(),
+    ]);
     lines.extend(serve_script());
     lines.extend(update_script());
 
@@ -982,8 +989,9 @@ fn profile_script() -> Vec<String> {
         "fileclose pfh".into(),
         ":profile_poll".into(),
         format!("mpause {STATE_POLL_MS}"),
-        "if hasserve <> 0 call serve".into(),
-        "call update_poll".into(),
+    ]);
+    lines.extend(services_poll());
+    lines.extend([
         "ppolls = ppolls + 1".into(),
         format!("if ppolls >= {PROFILE_POLLS} call profile_write"),
     ]);
@@ -1324,13 +1332,11 @@ fn watch_idle(name: &str) -> Vec<String> {
     let counters = StateFile::ALL
         .map(|file| format!("registry[{}]", watch_names(file).1 / 4))
         .join(" + ");
-    vec![
-        format!(":{name}"),
-        format!("mpause {STATE_POLL_MS}"),
-        // Each poll, also an idle one: the service start and the update
-        // confirmation do not wait for a change of the settings.
-        "if hasserve <> 0 call serve".into(),
-        "call update_poll".into(),
+    let mut lines = vec![format!(":{name}"), format!("mpause {STATE_POLL_MS}")];
+    // Each poll, also an idle one: the service start and the update
+    // confirmation do not wait for a change of the settings.
+    lines.extend(services_poll());
+    lines.extend([
         format!("hint = {counters}"),
         format!("if hint <> quiet idle = {STATE_IDLE_POLLS}"),
         "idle = idle + 1".into(),
@@ -1338,6 +1344,30 @@ fn watch_idle(name: &str) -> Vec<String> {
         "idle = 0".into(),
         // A poll that leaves a save pending keeps the next polls complete.
         "quiet = hint - 1".into(),
+    ]);
+    lines
+}
+
+/// The lines of a poll that call the service start (`serve_script`) and the
+/// update poll (`update_script`). The interpreter looks up the label of each
+/// call from the start of the script, which costs more than the rest of an
+/// idle poll, so a poll calls them only when one of them can have work: the
+/// access point is on, the service runs, an update shows, `serve` counts its
+/// polls, or the first look at the card for an update has not come. Else
+/// `serve` and `update_poll` return at once and change nothing.
+fn services_poll() -> Vec<String> {
+    vec![
+        format!(
+            "svc = registry[{}] + registry[{}] + servepolls + 1 - updlooked",
+            HOST_WLAN / 4,
+            HOST_UPDATE / 4
+        ),
+        format!(
+            "if hasserve <> 0 running = modulecode[cword + {}]",
+            CONTROL_SERVICE / 4
+        ),
+        "if running <> 0 svc = 1".into(),
+        "if svc <> 0 call poll_services".into(),
     ]
 }
 
@@ -1581,7 +1611,9 @@ mod tests {
         );
         let watch = at(&script, ":watch");
         assert!(checked < watch);
-        assert_eq!(script[watch + 2], "if hasserve <> 0 call serve");
+        assert_eq!(script[watch + 2..watch + 6], services_poll());
+        let poll = at(&script, ":poll_services");
+        assert_eq!(script[poll + 1], "if hasserve <> 0 call serve");
         let serve = &script[at(&script, ":serve")..at(&script, ":serve_settled") + 3];
         let line = |text: &str| serve.iter().position(|line| line == text).unwrap();
         let resp = line("if respon = 0 sendln 'lcmd_resp on'");
@@ -1610,7 +1642,10 @@ mod tests {
     fn the_resident_script_makes_a_confirmed_update_run_at_the_next_start() {
         let script = state_script();
         let watch = at(&script, ":watch");
-        assert_eq!(script[watch + 3], "call update_poll");
+        assert_eq!(
+            script[at(&script, ":poll_services") + 2],
+            "call update_poll"
+        );
         assert!(at(&script, "updatepolls = 0") < watch);
         assert!(!script.iter().any(|line| line.contains("updatelooks")));
         let word = format!("registry[{}]", HOST_UPDATE / 4);
@@ -1812,7 +1847,7 @@ mod tests {
         assert_eq!(script[start..start + idle.len()], idle);
         assert_eq!(idle[1], format!("mpause {STATE_POLL_MS}"));
         assert_eq!(
-            idle[4],
+            idle[6],
             format!(
                 "hint = registry[{}] + registry[{}] + registry[{}]",
                 HOST_STATE_CHANGES / 4,
@@ -1821,7 +1856,7 @@ mod tests {
             )
         );
         assert_eq!(
-            idle[5..8],
+            idle[7..10],
             [
                 format!("if hint <> quiet idle = {STATE_IDLE_POLLS}"),
                 "idle = idle + 1".to_string(),
@@ -1830,8 +1865,8 @@ mod tests {
         );
         // After the service start and the update poll, the idle loop has no
         // call, no export word, and no file command.
-        assert_eq!(idle[3], "call update_poll");
-        assert!(!idle[4..8].iter().any(|line| line.contains("call ")
+        assert_eq!(idle[2..6], services_poll());
+        assert!(!idle[6..10].iter().any(|line| line.contains("call ")
             || line.contains("modulecode[")
             || line.contains("file")));
         // A complete poll starts as not quiet, and the first poll is complete.

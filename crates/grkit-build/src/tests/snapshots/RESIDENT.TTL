@@ -5,6 +5,7 @@ if result = 0 foldercreate 'C:\GRKIT'
 foldersearch 'C:\GRKIT'
 if result = 0 stateok = 0
 hasserve = 0
+running = 0
 servepolls = 0
 respon = 0
 cword = registry[1652]
@@ -46,8 +47,10 @@ profile = registry[68]
 if profile <> 0 goto profile_watch
 :watch
 mpause 2000
-if hasserve <> 0 call serve
-call update_poll
+svc = registry[2155] + registry[2152] + servepolls + 1 - updlooked
+if hasserve <> 0 running = modulecode[cword + 25]
+if running <> 0 svc = 1
+if svc <> 0 call poll_services
 hint = registry[66] + registry[997] + registry[1029]
 if hint <> quiet idle = 30
 idle = idle + 1
@@ -409,6 +412,10 @@ pdigit = (pw0 >> 0) and 255
 if pdigit > 8 pdigit = 0
 pvalue = pvalue * 9 + pdigit
 ptone = (registry[2157 + pindex * 1088 + 463] >> 16) and 255
+return
+:poll_services
+if hasserve <> 0 call serve
+call update_poll
 return
 :serve
 wlan = registry[2155]
@@ -774,8 +781,10 @@ filewriteln pfh 'GRKit profile: for each period, the live-view frames; for each 
 fileclose pfh
 :profile_poll
 mpause 2000
-if hasserve <> 0 call serve
-call update_poll
+svc = registry[2155] + registry[2152] + servepolls + 1 - updlooked
+if hasserve <> 0 running = modulecode[cword + 25]
+if running <> 0 svc = 1
+if svc <> 0 call poll_services
 ppolls = ppolls + 1
 if ppolls >= 5 call profile_write
 call capture
