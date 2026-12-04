@@ -5,8 +5,8 @@
 #include "grkit.h"
 #include "grkit_module.h"
 
-/* MASK: black at 50% alpha (0) or at 100% (1) outside the photo area, or
-   frame lines only (2). Each full draw paints the mask, so the loops write
+/* MASK: black at 50% alpha (0), at 100% (1), frame lines (2), or custom
+   transparency (3). Each full draw paints the mask, so the loops write
    only the bars: the rows above and below the photo area, and the columns
    at its sides. */
 static const u32 mask_colors[2] = {0x80000000U, 0xff000000U};
@@ -64,7 +64,11 @@ void framing_mask(const Surface *s, u32 value)
     (void)value;
     if (!s->area) return;
     if (style == 2) { frame_lines(s); return; }
-    color = mask_colors[style == 1];
+    if (style == 3) {
+        u32 transparency = setting_get(SETTING_TRANSPARENCY);
+        if (transparency == 20) return;
+        color = (((100U - transparency * 5U) * 255U + 50U) / 100U) << 24;
+    } else color = mask_colors[style == 1];
     for (u32 y = 0; y < 480; ++y) {
         volatile u32 *row = &SURFACE_PIXEL(s, 0, y);
         if (y < s->box[1] || y >= s->box[3]) { mask_span(row, 0, 720, color); continue; }
