@@ -175,9 +175,11 @@ static u8 dir_entry[2048] __attribute__((aligned(8)));
    cache also keeps directory listings and the paths that do not exist. A
    write, a removal, a rename, or a new directory removes what it can change.
    The cache lasts from SCAN to INSTALL (.fast_keep). */
-/* The official modules and 40 effects fit. A file that does not fit reads
-   from the card, as without the cache. */
-#define CACHE_BYTES (768U * 1024U)
+/* The official modules (about 530 KB) and 50 effects of the largest size
+   (425 KB) fit, with their pack header and the small files of the start. The
+   fast-boot file must stay below the end of the code region (fast.ld). A file
+   that does not fit reads from the card, as without the cache. */
+#define CACHE_BYTES (1024U * 1024U)
 #define CACHE_FILES 96U
 #define CACHE_MISSING 32U
 #define CACHE_LISTINGS 8U
@@ -267,6 +269,9 @@ static const char *const pack_folders[] = FAST_PACK_FOLDERS;
 /* The pack that this start read, or 0. */
 static const struct pack_header *pack __attribute__((section(".fast_keep")));
 static int pack_tried __attribute__((section(".fast_keep")));
+/* The cache bytes before the pack: those of the files that the start read
+   before its first file of a pack folder. */
+static u32 pack_at __attribute__((section(".fast_keep")));
 static u32 pack_sum(u32 sum, const u8 *p, u32 n)
 {
     for (u32 i = 0; i < n; ++i) { sum ^= p[i]; sum *= 0x01000193U; }
@@ -293,6 +298,7 @@ static void pack_load(void)
 {
     if (pack_tried) return;
     pack_tried = 1;
+    pack_at = cache.used;
     u32 st[16];
     if (FS_SIZE(FAST_PACK_FILE, st)) return;
     u32 size = st[2], at = cache.used, len = 0;
@@ -364,25 +370,41 @@ static int pack_put(int f, const u8 *p, u32 n)
     }
     return 0;
 }
+/* The bytes of a pack whose files end at `files_end`. */
+static u32 pack_size(u32 files_end)
+{
+    return (sizeof(struct pack_header) + files_end + PACK_SECTOR - 1U) & ~(PACK_SECTOR - 1U);
+}
+/* The cache files of the next pack, by their index in the cache. */
+static u8 pack_pick[PACK_FILES];
+_Static_assert(CACHE_FILES <= 256U, "A cache index fits in pack_pick");
 static void pack_save(void)
 {
+    /* The next start reads the pack after the same files as this start, so
+       the pack must fit in the cache after them (pack_load). A file that does
+       not fit stays out of the pack and reads from the card, as when it does
+       not fit in the cache. Without that, the files of a full cache make a
+       pack that never loads. */
+    u32 room = CACHE_BYTES - pack_at;
     u32 n = 0, bytes = 0, same = pack != 0;
     for (u32 i = 0; i < cache.files && n < PACK_FILES; ++i) {
         const struct cached_file *c = &cache.file[i];
         if (!c->listed || !pack_folder(c->dos)) continue;
-        struct pack_entry *e = &pack_next.entry[n++];
+        u32 end = (bytes + c->size + 7U) & ~7U;
+        if (pack_size(end) > room) continue;
+        struct pack_entry *e = &pack_next.entry[n];
+        pack_pick[n++] = (u8)i;
         for (u32 k = 0; k < DOS_SIZE; ++k) e->dos[k] = 0;
         copy_name(e->dos, c->dos);
         e->size = c->size;
         e->stamp = c->stamp;
         e->offset = bytes;
-        bytes = (bytes + c->size + 7U) & ~7U;
+        bytes = end;
         same &= c->packed;
     }
     if (!n || (same && n == pack->count)) return;
     u32 files_end = bytes;
-    bytes = ((sizeof(struct pack_header) + bytes + PACK_SECTOR - 1U) & ~(PACK_SECTOR - 1U)) - sizeof(struct pack_header);
-    if (sizeof(struct pack_header) + bytes > CACHE_BYTES) return;
+    bytes = pack_size(files_end) - sizeof(struct pack_header);
     for (u32 i = n; i < PACK_FILES; ++i)
         for (u32 k = 0; k < sizeof pack_next.entry[i]; ++k) ((u8 *)&pack_next.entry[i])[k] = 0;
     pack_next.magic = PACK_MAGIC;
@@ -391,12 +413,10 @@ static void pack_save(void)
     pack_next.bytes = bytes;
     pack_next.sum = 0;
     u32 sum = pack_sum(0x811c9dc5U, (const u8 *)&pack_next, sizeof pack_next);
-    for (u32 i = 0, k = 0; i < cache.files && k < n; ++i) {
-        const struct cached_file *c = &cache.file[i];
-        if (!c->listed || !pack_folder(c->dos)) continue;
+    for (u32 k = 0; k < n; ++k) {
+        const struct cached_file *c = &cache.file[pack_pick[k]];
         sum = pack_sum(sum, cache.bytes + c->offset, c->size);
         sum = pack_sum(sum, pack_zero, ((c->size + 7U) & ~7U) - c->size);
-        ++k;
     }
     sum = pack_sum(sum, pack_zero, bytes - files_end);
     pack_next.sum = sum;
@@ -412,12 +432,10 @@ static void pack_save(void)
     if (f < 0) return;
     pack_staged = 0;
     int failed = pack_put(f, (const u8 *)&pack_next, sizeof pack_next);
-    for (u32 i = 0, k = 0; !failed && i < cache.files && k < n; ++i) {
-        const struct cached_file *c = &cache.file[i];
-        if (!c->listed || !pack_folder(c->dos)) continue;
+    for (u32 k = 0; !failed && k < n; ++k) {
+        const struct cached_file *c = &cache.file[pack_pick[k]];
         failed = pack_put(f, cache.bytes + c->offset, c->size) ||
                  pack_put(f, pack_zero, ((c->size + 7U) & ~7U) - c->size);
-        ++k;
     }
     if (!failed) failed = pack_put(f, pack_zero, bytes - files_end);
     /* The pack is whole sectors, so the rest is too. */
