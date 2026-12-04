@@ -23,10 +23,10 @@ static void check_mask(const u16 *box, u32 area)
 
 int main(void)
 {
-    /* The descriptor: MASK and LABEL, a page of CORE.ASPECT with its mode
-       and settings rows, a mask layer, and a status indicator. */
-    assert(grkit_module.setting_count == 2 && grkit_module.use_count == 2);
-    assert(SETTING_MASK == GRKIT_SETTING(0) && SETTING_LABEL == GRKIT_SETTING(1));
+    /* Existing setting IDs stay stable when transparency is added. */
+    assert(grkit_module.setting_count == 3 && grkit_module.use_count == 2);
+    assert(SETTING_MASK == GRKIT_SETTING(0) && SETTING_LABEL == GRKIT_SETTING(1) &&
+           SETTING_TRANSPARENCY == GRKIT_SETTING(2));
     assert(grkit_module.registration_count == 3 && grkit_module.tile_count == 9);
     /* The mask covers each pixel outside the photo area, and no other. */
     check_mask(xpan, 1);
@@ -59,6 +59,34 @@ int main(void)
         assert(grkit_test_pixel(0, 240) == 0xffffffffU && grkit_test_pixel(1, 240) == 0xffffffffU);
         assert(grkit_test_pixel(2, 240) == GRKIT_TEST_CLEAR && grkit_test_pixel(719, 240) == 0xffffffffU);
         grkit_test_settings[SETTING_MASK] = 0;
+    }
+    /* Transparency is measured from opaque black to a clear overlay. */
+    {
+        static const u32 levels[] = {0, 1, 10, 19, 20};
+        static const u32 colors[] = {0xff000000U, 0xf2000000U, 0x80000000U, 0x0d000000U, GRKIT_TEST_CLEAR};
+        Surface s = grkit_test_surface(xpan);
+        s.area = 1;
+        grkit_test_settings[SETTING_MASK] = 3;
+        for (u32 i = 0; i < sizeof(levels) / sizeof(levels[0]); ++i) {
+            grkit_test_settings[SETTING_TRANSPARENCY] = levels[i];
+            grkit_test_clear();
+            framing_mask(&s, 1);
+            assert(grkit_test_pixel(10, 10) == colors[i]);
+            assert(grkit_test_pixel(360, 240) == GRKIT_TEST_CLEAR);
+        }
+        s = grkit_test_surface(four_three);
+        s.area = 3;
+        grkit_test_settings[SETTING_TRANSPARENCY] = 5;
+        grkit_test_clear();
+        framing_mask(&s, 3);
+        assert(grkit_test_pixel(10, 240) == 0xbf000000U);
+        assert(grkit_test_pixel(360, 240) == GRKIT_TEST_CLEAR);
+        grkit_test_settings[SETTING_MASK] = 0;
+        s = grkit_test_surface(xpan);
+        s.area = 1;
+        grkit_test_clear();
+        framing_mask(&s, 1);
+        assert(grkit_test_pixel(10, 10) == 0x80000000U);
     }
     return 0;
 }

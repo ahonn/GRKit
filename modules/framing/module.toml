@@ -20,10 +20,10 @@ tiles = [
 uses = ["CORE.ASPECT", "CORE.ASPECT_MODE"]
 
 # The mask outside the framing area: 0 dark (black at 50%), 1 black, 2 frame
-# lines only.
+# lines only, 3 custom transparency.
 [[settings]]
 key = "MASK"
-values = 3
+values = 4
 saved = true
 public = true
 
@@ -34,10 +34,17 @@ values = 2
 saved = true
 public = true
 
+[[settings]]
+key = "TRANSPARENCY"
+values = 21
+default = 10
+saved = true
+public = true
+
 [page]
 setting = "CORE.ASPECT"
 off_row = true
-settings = ["CORE.ASPECT", "CORE.ASPECT_MODE", "MASK", "LABEL"]
+settings = ["CORE.ASPECT", "CORE.ASPECT_MODE", "MASK", "TRANSPARENCY", "LABEL"]
 # The GRKit section of MENU turns each ratio on or off for ADJ.
 options = true
 
