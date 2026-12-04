@@ -301,6 +301,8 @@ export const zhHans: DocsContent = {
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 胶片风格'], ['JPEG', '应用风格'], ['DNG', '保留原始数据']] },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: '高亮一个风格即可预览。按 {{OK}} 保留，或按 {{Fn}} 调整。关闭胶片风格后，你的影像控制设定就会恢复。' },
+        { kind: 'h2', id: 'follow', text: '跟随胶卷' },
+        { kind: 'p', text: '有些风格来自某款胶卷。在 MENU 的胶片风格页面或 App 中打开**跟随胶卷**后，选择这类风格时，颗粒感和胶片光晕会按它的胶卷设置：颗粒感大小为**自动**；色调为**反转片**（反转片胶卷）或**相纸**（负片）；胶片光晕颜色为**猩红色**（防光晕层较弱的胶卷）或**橙色**。颗粒感和胶片光晕的开关和强度不变。这时自动大小按胶卷的感光度，而不是拍摄时的 ISO。配方保持自己的设置。' },
         { kind: 'h2', id: 'own', text: '添加自己的风格' },
         { kind: 'p', text: '在[安装页面](site:install)的“胶片风格”中选择**导入 LUT**，然后选择 `.cube` 文件或 Lightroom 的 `.xmp` 预设。' },
         { kind: 'p', text: '黑白风格还可以只保留一种颜色，见[局部色彩](doc:partial-color)。' },

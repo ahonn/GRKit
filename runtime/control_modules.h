@@ -443,6 +443,11 @@ static CONTROL_FRAME u32 control_modules_layout(volatile u32 *h,const u8 *payloa
     return 0;
 }
 
+/* Follow Film is a row of the Film Look page, which shows only while a
+   module uses CORE.TONE. */
+static u32 control_follow_handle(volatile u32 *h) {
+    return h[GRKIT_HOST_CAPABILITIES/4]&GRKIT_CORE_TONE_BIT ? follow_handle(h) : 0;
+}
 /* The GRKit settings of the phone, in the order of the GRKIT_CONTROL_SETTING_*
    indexes: the handle + 1 of each (0 without it), its value, its store, and
    its number of values. The getters and stores are those of the MENU rows
@@ -462,6 +467,7 @@ static const ControlSetting control_settings[GRKIT_CONTROL_SETTINGS]={
     {playback_info_handle,playback_info_on,playback_info_set,MANAGE_PLAYBACK_INFO_VALUES},
     {goodbye_handle,goodbye_custom,goodbye_set,MANAGE_GOODBYE_VALUES},
     {goodbye_text_handle,goodbye_text_shown,goodbye_text_set,MANAGE_GOODBYE_TEXT_VALUES},
+    {control_follow_handle,follow_on,follow_set,MANAGE_FOLLOW_VALUES},
 };
 static CONTROL_FRAME u32 control_settings_read(volatile u32 *h,u32 length,u8 *out,u32 *size) {
     u32 i;

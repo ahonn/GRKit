@@ -396,6 +396,7 @@ static const MenuPage tone_module={choice_title,tone_summary,tone_rows,tone_labe
     tone_checked,tone_apply,tone_committed,tone_preview,tone_parameters,0,0,0,&tone_listing};
 /* A page of CORE.RECIPE too (runtime/recipes.h). */
 #include "recipe_page.h"
+#include "follow_film.h"
 /* The pages of the core settings whose rows the core gives. */
 static const struct { u32 handle; const MenuPage *page; } core_pages[]={
     {GRKIT_CORE_TONE,&tone_module},{GRKIT_CORE_RECIPE,&recipe_module},

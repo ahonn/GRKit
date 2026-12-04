@@ -109,6 +109,8 @@ pub struct Camera {
     pub font_scale: f32,
     /// The recipes as the camera service lists them (`recipe`).
     pub recipes: Vec<Value>,
+    /// The camera takes a Look file with a film.
+    pub film_looks: bool,
 }
 
 pub fn definition(id: &str) -> Value {
@@ -156,6 +158,7 @@ impl Camera {
             write_delay: Duration::ZERO,
             font_scale: 1.0,
             recipes: Vec::new(),
+            film_looks: true,
         }
     }
 
@@ -359,7 +362,10 @@ pub fn start_phone_with(
                         writable: true,
                         free_bytes: None,
                     }),
-                    capabilities: props::Capabilities::default(),
+                    capabilities: props::Capabilities {
+                        film_looks: camera.film_looks,
+                        ..props::Capabilities::default()
+                    },
                 })
                 .unwrap(),
             ),

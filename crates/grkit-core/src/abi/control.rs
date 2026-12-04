@@ -120,11 +120,12 @@ pub const CONTROL_MODULE_TILE: u32 = 16;
 pub const CONTROL_MODULE_SET: u32 = 17;
 /// The new order of the modules of the ADJ root: the index of each, once.
 pub const CONTROL_MODULES_ORDER: u32 = 18;
-/// The GRKit settings of MENU > GRKit Settings (runtime/manage.h), no
-/// payload. The response is a word for each `CONTROL_SETTING_*` in order:
-/// `CONTROL_SETTING_NONE` when the camera does not have the setting, else
-/// its value (Enable at Start: `MANAGE_START_*`; Distance Unit: 0 meters, 1
-/// feet; the others: 0 Off, 1 On).
+/// The GRKit settings of MENU > GRKit Settings and Follow Film of the Film
+/// Look page (runtime/manage.h), no payload. The response is a word for each
+/// `CONTROL_SETTING_*` in order: `CONTROL_SETTING_NONE` when the camera
+/// does not have the setting, else its value (Enable at Start:
+/// `MANAGE_START_*`; Distance Unit: 0 meters, 1 feet; the others: 0 Off, 1
+/// On).
 pub const CONTROL_SETTINGS_READ: u32 = 19;
 /// Set one GRKit setting as its MENU row does: the `CONTROL_SETTING_*` and
 /// the value, as `CONTROL_SETTINGS_READ` gives them.
@@ -151,7 +152,9 @@ pub const CONTROL_SETTING_BATTERY_PERCENT: u32 = 4;
 pub const CONTROL_SETTING_PLAYBACK_INFO: u32 = 5;
 pub const CONTROL_SETTING_GOODBYE: u32 = 6;
 pub const CONTROL_SETTING_GOODBYE_TEXT: u32 = 7;
-pub const CONTROL_SETTINGS: u32 = 8;
+/// Follow Film: none while no module uses CORE.TONE.
+pub const CONTROL_SETTING_FOLLOW_FILM: u32 = 8;
+pub const CONTROL_SETTINGS: u32 = 9;
 pub const CONTROL_SETTING_NONE: u32 = u32::MAX;
 pub const CONTROL_MODULES_HEADER: usize = 24;
 pub const CONTROL_MODULE_ENTRY: usize = 20;

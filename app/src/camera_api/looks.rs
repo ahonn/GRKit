@@ -9,14 +9,14 @@
 
 use std::{fs, path::PathBuf, time::Duration};
 
-use grkit_core::{camera, packaging};
-use grkit_protocol::routes;
+use grkit_core::{camera, effects, packaging};
+use grkit_protocol::{props::PropsResponse, routes};
 use nsh_core::prelude::data_dir;
 use serde_json::json;
 
 use super::{
     Fetched,
-    client::ServiceClient,
+    client::{ServiceClient, decode},
     site::{self, SiteError},
 };
 use crate::domain::{
@@ -147,8 +147,13 @@ pub async fn change(boot_id: &str, change: LookChange) -> Result<(), LookError> 
                 .await?
         }
         // `cover` must draw the icon of `grf`; the camera keeps it for the
-        // Look.
+        // Look. A GRKit from before film data refuses a file with a film,
+        // so it gets the file without one.
         LookChange::Content { id, grf, cover } => {
+            let grf = match effects::without_film(&grf) {
+                Some(stripped) if !takes_film().await? => stripped,
+                _ => grf,
+            };
             let mut headers = vec![("Content-Type", "application/octet-stream".to_owned())];
             if let Some(cover) = cover {
                 // Compact JSON: cover texts are printable ASCII.
@@ -159,6 +164,12 @@ pub async fn change(boot_id: &str, change: LookChange) -> Result<(), LookError> 
         }
     };
     Ok(())
+}
+
+/// Whether the camera takes a Look file with a film (feature 128).
+async fn takes_film() -> Result<bool, LookError> {
+    let props: PropsResponse = decode(&CLIENT.get(routes::PROPS).await?)?;
+    Ok(props.capabilities.film_looks)
 }
 
 fn camera_for(model: CameraModel) -> &'static camera::Camera {

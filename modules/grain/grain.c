@@ -78,7 +78,9 @@
 
    CORE.GRAIN gives the strength and calls the filter (module.toml), and
    CORE.GRAIN_SIZE the size; Auto follows the ISO as the native grain does:
-   small to ISO 400, medium to ISO 800, large above. GRAIN.TONE gives the
+   small to ISO 400, medium to ISO 800, large above. While Follow Film gives
+   the film of the effect (picture_film), the ISO is its exposure index, else
+   that of the shot. GRAIN.TONE gives the
    tone: 0 Print, a negative printed on paper, or 1 Slide. */
 #include "grkit_module.h"
 
@@ -1195,15 +1197,23 @@ static void grain_color(const Plane *p, Scratch *s, u32 seed, int scale)
     }
 }
 
-/* The grain size of a shot for CORE.GRAIN_SIZE Auto: by its ISO. */
-static u32 size_of_iso(const PictureSet *set)
+/* The grain size of a shot for CORE.GRAIN_SIZE Auto: by the exposure index
+   of the film of the effect (picture_film), else by the ISO of the shot.
+   test.c calls it too. */
+u32 grain_auto_size(const PictureSet *set)
 {
     GrkitShot shot;
-    shot.size = sizeof(GrkitShot);
-    shot.known = 0;
-    picture_shot(set, &shot);
-    if (!(shot.known & GRKIT_SHOT_EXPOSURE)) return 1;
-    return shot.iso <= 400U ? 1U : shot.iso <= 800U ? 2U : 3U;
+    u32 film = picture_film(set), iso;
+    if (film & GRKIT_FILM_KNOWN) {
+        iso = GRKIT_FILM_ISO(film);
+    } else {
+        shot.size = sizeof(GrkitShot);
+        shot.known = 0;
+        picture_shot(set, &shot);
+        if (!(shot.known & GRKIT_SHOT_EXPOSURE)) return 1;
+        iso = shot.iso;
+    }
+    return iso <= 400U ? 1U : iso <= 800U ? 2U : 3U;
 }
 
 /* The seed of a picture: some samples of the main picture and the shot, so
@@ -1257,5 +1267,5 @@ void grain_apply(PictureSet *set, u32 level)
 {
     if (setting_get(SETTING_STYLE) != 1U) return;
     u32 size = setting_get(USED_CORE_GRAIN_SIZE);
-    grain_draw(set, level, size ? size : size_of_iso(set));
+    grain_draw(set, level, size ? size : grain_auto_size(set));
 }

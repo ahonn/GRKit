@@ -20,6 +20,12 @@
     "name": "5213",
     "number": "200T"
   },
+  "film": {
+    "type": "negative",
+    "use": "cine",
+    "antihalation": "strong",
+    "iso": 200
+  },
   "attribution": {
     "origin": "cube-fit",
     "license": "CC-BY-SA-4.0",

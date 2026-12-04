@@ -87,7 +87,14 @@
    follows Battery Percentage in the table. A change gives each kept color
    the matrix of the new look at once.
 
-   The header keeps a copy of these ten settings (GRKIT_HOST_MANAGE_COPY,
+   Follow Film, a row of the Film Look page after Film Stock: while it is
+   On, a choice of an effect with film data sets the Grain size, the Grain
+   tone, and the Halation color of its film (runtime/follow_film.h), and the
+   Auto grain size follows its exposure index (runtime/picture.c). Its
+   setting, CORE.FOLLOW, follows Partial Color Base in the table. Off is the
+   default.
+
+   The header keeps a copy of these eleven settings (GRKIT_HOST_MANAGE_COPY,
    manage_copy), which the resident loader saves in the file of the user
    modes of the mode dial. On a user mode with a snapshot, the core holds
    the main state file (runtime/mode_dial.h), but not that file, so a change
@@ -130,6 +137,8 @@
 #define MANAGE_BATTERY_PERCENT 48U
 /* The handle + 1 of CORE.KCLOOK, Partial Color Base, or 0 without it. */
 #define MANAGE_KEEP_LOOK 52U
+/* The handle + 1 of CORE.FOLLOW, Follow Film, or 0 without it. */
+#define MANAGE_FOLLOW 56U
 /* The handle + 1 of CORE.ORDER of module 0, or 0 without it. Module i has
    CORE.ORDER at handle base + MANAGE_ORDER_WORDS * i, then CORE.ORDER2.
    The two settings hold the values of the page of the module after its
@@ -141,12 +150,12 @@
    (runtime/modules.h: choice_sequence), so the nibbles order each page with
    options: its MANAGE_OPTION_VALUES - 1 values after the first row but the
    last one, which follows. */
-#define MANAGE_ORDERS 56U
+#define MANAGE_ORDERS 60U
 #define MANAGE_ORDER_WORDS 2U
 #define MANAGE_ORDER_NIBBLES 7U
 #define MANAGE_ORDER_VALUES (MANAGE_ORDER_NIBBLES * MANAGE_ORDER_WORDS)
 #define MANAGE_ORDER_LIMIT (1U << 4U * MANAGE_ORDER_NIBBLES)
-#define MANAGE_HEADER 60U
+#define MANAGE_HEADER 64U
 /* Each module: its status at this start, the address of the title texts of
    its page or 0, the global index of its tile 0 or MANAGE_NO_TILE, the start
    and the end of its code, the capabilities that it uses, and the number of
@@ -237,6 +246,9 @@
    GRKIT_KEEP_COLOR_LOOK_TYPES, 0 Standard, the default. */
 #define MANAGE_KEEP_LOOK_KEY "CORE.KCLOOK"
 #define MANAGE_KEEP_LOOK_VALUES GRKIT_KEEP_COLOR_LOOKS
+/* The setting of Follow Film: 0 Off, the default, 1 On. */
+#define MANAGE_FOLLOW_KEY "CORE.FOLLOW"
+#define MANAGE_FOLLOW_VALUES 2U
 
 #ifdef MENU_TEXT
 /* The module list at a camera address. A host test maps it. */
@@ -383,11 +395,11 @@ static void manage_off_changed(volatile u32 *h) {
 }
 /* Keep the switch, Enable at Start, Distance Unit, Uncropped RAW, Simplified
    Info. Battery, Custom Picture, Show Text, Effect Icons in Playback, Battery
-   Percentage, and Partial Color Base in their copy, each as its value + 1, after a change of one of them. A copy
-   that changes
-   counts as a change of the file of the user modes, which the loader saves
-   independently of the main state file. Off of the mode dial is not the
-   switch and changes no copy. */
+   Percentage, Partial Color Base, and Follow Film in their copy, each as its
+   value + 1, after a change of one of them. A copy that changes counts as a
+   change of the file of the user modes, which the loader saves independently
+   of the main state file. Off of the mode dial is not the switch and changes
+   no copy. */
 _Static_assert(MANAGE_START==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_START &&
                MANAGE_UNIT==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_UNIT &&
                MANAGE_RAW==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_RAW &&
@@ -396,8 +408,9 @@ _Static_assert(MANAGE_START==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_START &&
                MANAGE_GOODBYE_TEXT==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_GOODBYE_TEXT &&
                MANAGE_PLAYBACK_INFO==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_PLAYBACK_INFO &&
                MANAGE_BATTERY_PERCENT==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_BATTERY_PERCENT &&
-               MANAGE_KEEP_LOOK==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_KEEP_LOOK && GRKIT_MANAGE_COPY_SWITCH==0U &&
-               GRKIT_MANAGE_COPY_WORDS==10U, "The copy follows the handles of the module list");
+               MANAGE_KEEP_LOOK==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_KEEP_LOOK &&
+               MANAGE_FOLLOW==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_FOLLOW_FILM && GRKIT_MANAGE_COPY_SWITCH==0U &&
+               GRKIT_MANAGE_COPY_WORDS==11U, "The copy follows the handles of the module list");
 static void manage_copy(volatile u32 *h) {
     u32 i, at, value, changed=0;
     if(!h[GRKIT_HOST_MANAGE/4]) return;
@@ -810,6 +823,22 @@ static void keep_look_set(volatile u32 *h,u32 value) {
 static const u16 *keep_look_label(volatile u32 *h) { return text(h,TEXT_KEEP_LOOK); }
 static u32 keep_look_values(volatile u32 *h) { (void)h; return MANAGE_KEEP_LOOK_VALUES; }
 static const u16 *keep_look_value_text(volatile u32 *h,u32 value) { return text(h,TEXT_KEEP_LOOK+1U+value); }
+static u32 follow_handle(volatile u32 *h) {
+    return h[GRKIT_HOST_MANAGE/4] ? manage_word(h,MANAGE_FOLLOW) : 0;
+}
+/* Whether a new Film Look sets the settings of its film. */
+static u32 follow_on(volatile u32 *h) {
+    u32 at=follow_handle(h);
+    return at && setting_value(h,at-1)==1U;
+}
+static void follow_set(volatile u32 *h,u32 value) {
+    u32 at=follow_handle(h);
+    if(at && value<MANAGE_FOLLOW_VALUES) {
+        setting_store(h,at-1,value);
+        manage_copy(h);
+    }
+}
+static const u16 *follow_label(volatile u32 *h) { return text(h,TEXT_FOLLOW_FILM); }
 #define START_SETTING {start_label,start_values,start_value_text,start_value,start_set}
 #define UNIT_SETTING {unit_label,unit_values,unit_value_text,unit_value,unit_set}
 #define KEEP_LOOK_SETTING {keep_look_label,keep_look_values,keep_look_value_text,keep_look_value,keep_look_set}
@@ -825,6 +854,7 @@ ONOFF_ROWS(goodbye,goodbye_custom)
 ONOFF_ROWS(goodbye_text,goodbye_text_shown)
 ONOFF_ROWS(playback_info,playback_info_on)
 ONOFF_ROWS(battery_percent,battery_percent_on)
+ONOFF_ROWS(follow,follow_on)
 #define ONOFF_SETTING(name) {name##_label,onoff_values,switch_value_text,name##_row,name##_choose}
 static const Setting core_settings[9]={START_SETTING,UNIT_SETTING,ONOFF_SETTING(raw),ONOFF_SETTING(battery),
     ONOFF_SETTING(goodbye),ONOFF_SETTING(goodbye_text),ONOFF_SETTING(playback_info),ONOFF_SETTING(battery_percent),

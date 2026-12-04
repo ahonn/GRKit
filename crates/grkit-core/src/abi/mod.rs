@@ -4,7 +4,7 @@
 
 use std::fmt::Write;
 
-use crate::{capabilities, effects, hue, menu_text, native_look, recipes, selective};
+use crate::{capabilities, effects, film, hue, menu_text, native_look, recipes, selective};
 
 /// A byte range of the private header, of a record, or of a GRF file.
 pub struct Field {
@@ -267,7 +267,7 @@ pub const DIAL_VALUE_ON: u32 = 0;
 pub const DIAL_VALUE_OFF: u32 = 1;
 pub const DIAL_VALUE_SNAPSHOT: u32 = 2;
 const _: () = assert!(DIAL_SET_EFFECT > crate::recipes::layout::CODE_MASK);
-/// A copy of nine settings of the core that no snapshot holds, in the file
+/// A copy of the settings of the core that no snapshot holds, in the file
 /// of the user modes (`HOST_MANAGE_COPY`, runtime/manage.h): the switch
 /// Enable GRKit (`MANAGE_COPY_SWITCH`), Enable at Start
 /// (`MANAGE_COPY_START`), Distance Unit (`MANAGE_COPY_UNIT`), Uncropped RAW
@@ -275,8 +275,9 @@ const _: () = assert!(DIAL_SET_EFFECT > crate::recipes::layout::CODE_MASK);
 /// Custom Picture (`MANAGE_COPY_GOODBYE`), Show Text
 /// (`MANAGE_COPY_GOODBYE_TEXT`), Effect Icons in Playback
 /// (`MANAGE_COPY_PLAYBACK_INFO`), Battery Percentage
-/// (`MANAGE_COPY_BATTERY_PERCENT`), and Partial Color Base
-/// (`MANAGE_COPY_KEEP_LOOK`), each as its value + 1, or 0 without a copy.
+/// (`MANAGE_COPY_BATTERY_PERCENT`), Partial Color Base
+/// (`MANAGE_COPY_KEEP_LOOK`), and Follow Film (`MANAGE_COPY_FOLLOW_FILM`),
+/// each as its value + 1, or 0 without a copy.
 pub const MANAGE_COPY_SWITCH: usize = 0;
 pub const MANAGE_COPY_START: usize = 1;
 pub const MANAGE_COPY_UNIT: usize = 2;
@@ -287,7 +288,8 @@ pub const MANAGE_COPY_GOODBYE_TEXT: usize = 6;
 pub const MANAGE_COPY_PLAYBACK_INFO: usize = 7;
 pub const MANAGE_COPY_BATTERY_PERCENT: usize = 8;
 pub const MANAGE_COPY_KEEP_LOOK: usize = 9;
-pub const MANAGE_COPY_WORDS: usize = 10;
+pub const MANAGE_COPY_FOLLOW_FILM: usize = 10;
+pub const MANAGE_COPY_WORDS: usize = 11;
 
 /// The immutable main-state export in the module array. Offsets are bytes.
 /// CORE follows state_keys(), which excludes the final CORE.RECIPE handle.
@@ -666,7 +668,7 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     HOST_DIAL_SHARED_OFF: 4;
     /// The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW,
     /// Simplified Info. Battery, Custom Picture, Show Text, Effect Icons in
-    /// Playback, Battery Percentage, and Partial Color Base,
+    /// Playback, Battery Percentage, Partial Color Base, and Follow Film,
     /// `MANAGE_COPY_WORDS`
     /// words (runtime/manage.h), right after
     /// HOST_DIAL_SHARED_OFF, in the same file. INSTALL takes them from the copy
@@ -795,9 +797,12 @@ fields!(RECORD_FIELDS {
     RECORD_POST = 0x704, 18;
     /// Selective color for recorded pictures: i16 cos and sin of the target hue
     /// (Q12), u16 inner and outer tangents toward smaller hue angles, then toward
-    /// larger ones (Q8), and u8 chroma gate c0 and c1. Bytes 0x724..0x72a are
-    /// reserved and zero.
-    RECORD_SELECTIVE = 0x716, 0x72b - 0x716;
+    /// larger ones (Q8), and u8 chroma gate c0 and c1.
+    RECORD_SELECTIVE = 0x716, selective::SIZE;
+    /// The film of the effect (feature 128), as the GRF holds it: u8 flags
+    /// (GRKIT_FILM_*), a zero byte, and the u16 exposure index. Zero for an
+    /// effect without a film. Bytes 0x728..0x72a are reserved and zero.
+    RECORD_FILM = 0x724, film::SIZE;
     /// The grain that this effect has by itself: 0 none, 1 the Rough grain of GR IV
     /// firmware (other cameras give 2), or 2 strong grain of medium size while the
     /// Grain module is Off. INSTALL sets it from the effect ID. It is the last reserved
@@ -866,8 +871,11 @@ fields!(GRF_FIELDS {
     /// Selective color (feature 2): i16 cos and sin of the target hue, four u16
     /// tangents, and two u8 chroma limits.
     GRF_SELECTIVE = 106, selective::SIZE;
+    /// The film (feature 128): u8 flags (GRKIT_FILM_*), a zero byte, and the u16
+    /// exposure index.
+    GRF_FILM = 120, film::SIZE;
     /// Reserved and zero.
-    GRF_RESERVED = 120, 8;
+    GRF_RESERVED = 124, 4;
     /// i16[9] signed Q13 color matrix.
     GRF_MATRIX = 128, 18;
     /// Zero.
@@ -882,12 +890,13 @@ fields!(GRF_FIELDS {
 });
 
 // INSTALL copies a GRF into a record (runtime/installer.c): the matrix and the
-// curves to the coefficients, then the post matrix, the selective color, and
-// the reserved bytes.
+// curves to the coefficients, then the post matrix, the selective color, the
+// film, and the reserved bytes.
 const _: () = assert!(
     RECORD_NAME - RECORD_COEFFICIENTS == GRF_ICON - GRF_MATRIX
         && RECORD_CURVES - RECORD_COEFFICIENTS == GRF_CURVES - GRF_MATRIX
         && RECORD_SELECTIVE - RECORD_POST == GRF_SELECTIVE - GRF_POST
+        && RECORD_FILM - RECORD_POST == GRF_FILM - GRF_POST
         && RECORD_PARAMETERS - RECORD_POST == GRF_MATRIX - GRF_POST
 );
 
@@ -1292,6 +1301,18 @@ fn recipe_settings(out: &mut String) {
     )
     .unwrap();
     writeln!(out, "#define GRKIT_RECIPE_MODULES {}U", modules.len()).unwrap();
+    // The settings that Follow Film sets (runtime/follow_film.h), by their
+    // index in the lists above.
+    for (define, name) in [
+        ("GRAIN_TONE", "GRAIN.TONE"),
+        ("HALATION_COLOR", "GLOW.HALATION_COLOR"),
+    ] {
+        let index = SETTINGS
+            .iter()
+            .position(|s| s.more_of.is_none() && s.name() == name)
+            .unwrap();
+        writeln!(out, "#define GRKIT_RECIPE_SETTING_{define} {index}U").unwrap();
+    }
     recipe_off(out);
 }
 
@@ -1423,6 +1444,21 @@ fn hue_tables(out: &mut String) {
         effects::FEATURE_FN_DEFAULTS
     )
     .unwrap();
+    writeln!(out, "#define GRKIT_FEATURE_FILM {}U", effects::FEATURE_FILM).unwrap();
+    comment(
+        out,
+        "The flags of the film of feature 128 (grkit_core::film), and the largest \
+         exposure index. The smallest is 1.",
+    );
+    writeln!(out, "#define GRKIT_FILM_POSITIVE {}U", film::FLAG_POSITIVE).unwrap();
+    writeln!(out, "#define GRKIT_FILM_CINE {}U", film::FLAG_CINE).unwrap();
+    writeln!(
+        out,
+        "#define GRKIT_FILM_WEAK_ANTIHALATION {}U",
+        film::FLAG_WEAK_ANTIHALATION
+    )
+    .unwrap();
+    writeln!(out, "#define GRKIT_FILM_ISO_MAX {}U", film::ISO_MAX).unwrap();
     define(
         out,
         "The default Fn adjustments of feature 64: 9 i8 (-4..4) in the order of \
@@ -1672,8 +1708,8 @@ pub fn header() -> String {
     comment(
         &mut out,
         "The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW, \
-         Simplified Info. Battery, Custom Picture, Show Text, and \
-         Effect Icons in Playback \
+         Simplified Info. Battery, Custom Picture, Show Text, Effect Icons in \
+         Playback, Battery Percentage, Partial Color Base, and Follow Film \
          (GRKIT_HOST_MANAGE_COPY, \
          runtime/manage.h): each as its value + 1, or \
          0 without a copy. In the file of the sets, word w has the key \
@@ -1690,6 +1726,7 @@ pub fn header() -> String {
         ("PLAYBACK_INFO", MANAGE_COPY_PLAYBACK_INFO as u32),
         ("BATTERY_PERCENT", MANAGE_COPY_BATTERY_PERCENT as u32),
         ("KEEP_LOOK", MANAGE_COPY_KEEP_LOOK as u32),
+        ("FOLLOW_FILM", MANAGE_COPY_FOLLOW_FILM as u32),
         ("WORDS", MANAGE_COPY_WORDS as u32),
         ("KEY", crate::runtime::MANAGE_COPY_KEY),
     ] {

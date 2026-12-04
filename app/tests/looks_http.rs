@@ -216,10 +216,11 @@ fn an_official_look_changes_its_cover_and_only_its_icon() {
         .unwrap();
 }
 
+/// The Look goes with its film to a camera that takes film data, and without
+/// it to a GRKit from before.
 #[test]
 fn an_official_look_comes_with_the_film_box_cover_of_the_card() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let environment = TestEnvironment::new();
     let velvia: Value = grkit_core::effects::parse_json(
         include_str!("../../effects/velvia-100-v1/effect.json").as_bytes(),
     )
@@ -242,32 +243,41 @@ fn an_official_look_comes_with_the_film_box_cover_of_the_card() {
             StubRoute::Response(answer),
         )
     };
-    let mut camera = Camera::new();
-    // Color Looks have the film box cover, B&W Looks the gray one.
-    camera.official_covers = "colorFilmBox";
-    let (mut app, camera, network) = start_phone_with(
-        &environment,
-        camera,
-        vec![
-            site("catalog.json", serde_json::to_vec(&catalog).unwrap()),
-            site(&name, file.clone()),
-        ],
-    );
-    open_looks(&mut app);
-    app.on_dialog(|_| DialogAnswer::Press("Add".into()));
-    app.press("label:Add Film Looks").unwrap();
-    app.wait_for_within("Velvia 100", WAIT).unwrap();
-    app.press("label:Add Velvia 100").unwrap();
-    until(&mut app, || camera.lock().unwrap().looks.len() == 4);
-    let film_box = Cover::from_json(&velvia["icon"]).unwrap().film_box();
-    let puts = content_puts(&network, "velvia-100-v1");
-    let [(Some(cover), body)] = puts.as_slice() else {
-        panic!("one PUT with a cover: {puts:?}");
-    };
-    assert_eq!(cover, &film_box);
-    let (effect, icon) = effects::decode(body).unwrap();
-    assert_eq!(effect, effects::decode(&file).unwrap().0);
-    assert_eq!(icon, film_box.pixels().unwrap());
+    for film_looks in [true, false] {
+        let environment = TestEnvironment::new();
+        let mut camera = Camera::new();
+        // Color Looks have the film box cover, B&W Looks the gray one.
+        camera.official_covers = "colorFilmBox";
+        camera.film_looks = film_looks;
+        let (mut app, camera, network) = start_phone_with(
+            &environment,
+            camera,
+            vec![
+                site("catalog.json", serde_json::to_vec(&catalog).unwrap()),
+                site(&name, file.clone()),
+            ],
+        );
+        open_looks(&mut app);
+        app.on_dialog(|_| DialogAnswer::Press("Add".into()));
+        app.press("label:Add Film Looks").unwrap();
+        app.wait_for_within("Velvia 100", WAIT).unwrap();
+        app.press("label:Add Velvia 100").unwrap();
+        until(&mut app, || camera.lock().unwrap().looks.len() == 4);
+        let film_box = Cover::from_json(&velvia["icon"]).unwrap().film_box();
+        let puts = content_puts(&network, "velvia-100-v1");
+        let [(Some(cover), body)] = puts.as_slice() else {
+            panic!("one PUT with a cover: {puts:?}");
+        };
+        assert_eq!(cover, &film_box);
+        let sent = if film_looks {
+            file.clone()
+        } else {
+            effects::without_film(&file).unwrap()
+        };
+        let (effect, icon) = effects::decode(body).unwrap();
+        assert_eq!(effect, effects::decode(&sent).unwrap().0);
+        assert_eq!(icon, film_box.pixels().unwrap());
+    }
 }
 
 #[test]

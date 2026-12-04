@@ -52,6 +52,8 @@ The service sends each setting change through a mailbox in camera RAM ([`runtime
 
 `POST /recipes` adds a recipe. The body is `{"preset": <id>}`, a preset of the site, or `{"recipe": <recipe>}`, a whole recipe in the JSON of `grkit_core::recipes::Recipe`, as one that another person shared. The service checks each value of a recipe against the tables of the camera line. A recipe of another camera line returns 409 `recipe_family`, and an invalid recipe 422 `invalid_recipe`. An added recipe is on and shows in ADJ.
 
+A Look file can carry the film of the Look (feature 128). `capabilities.filmLooks` in `GET /props` is true when the camera takes such a file. A GRKit from before it refuses the file, so the app sends it without the film (`grkit_core::effects::without_film`).
+
 The camera reads its Look files only when it starts, so a new or changed Look file applies at the next start. After the service writes or removes the shutdown picture, the camera checks it at once, and the next power-off shows the change.
 
 A GRKit page keeps its rows while it shows, so the camera does not change a value under an open page ([`runtime/control.h`](../runtime/control.h)):

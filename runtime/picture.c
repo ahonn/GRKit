@@ -260,6 +260,22 @@ __attribute__((used)) void grkit_export_picture_white(const PictureSet *set,u8 *
         white[k]=(u8)(((u32)v*255U+8192U)>>14);
     }
 }
+/* The film of `record` while Follow Film is On (runtime/manage.h:
+   CORE.FOLLOW, whose copy in the header holds its value + 1): the flags of
+   feature 128 with the KNOWN bit, and the exposure index in the high half.
+   0 while it is Off, and for a record without a film. */
+#define PICTURE_FILM_KNOWN 0x80U
+_Static_assert(PICTURE_FILM_KNOWN>(GRKIT_FILM_POSITIVE|GRKIT_FILM_CINE|GRKIT_FILM_WEAK_ANTIHALATION),
+               "KNOWN is no flag of a film");
+static u32 picture_film_of(volatile u32 *h,u32 record) {
+    if(h[GRKIT_HOST_MANAGE_COPY/4+GRKIT_MANAGE_COPY_FOLLOW_FILM]!=2U ||
+       !(record_features(h,record)&GRKIT_FEATURE_FILM)) return 0;
+    return PICTURE_FILM_KNOWN|BYTE(record,GRKIT_RECORD_FILM)|(u32)HALF(record,GRKIT_RECORD_FILM+2)<<16;
+}
+/* picture_film (ABI 2.10): the film of the effect of a recorded picture. */
+__attribute__((used)) u32 grkit_export_picture_film(const PictureSet *set) {
+    return picture_film_of(framing_header(),set->record);
+}
 /* picture_shot: the shooting data of the shot of a plane set, in the
    layout of GrkitShot (GRKIT_SHOT_INFO_* in abi.h). */
 #define SHOT_INVALID ((int)0x80000000)
@@ -781,9 +797,18 @@ u32 picture_look_grain_on(void) {
     return look_default_grain(framing_header());
 }
 /* For runtime/picture.S: the value of CORE.GRAIN_SIZE for this shot. The grain
-   of a look has medium size. */
+   of a look has medium size. Auto takes the size of the exposure index of the
+   film of the effect while Follow Film gives one (picture_film_of), with the
+   thresholds of the ISO of the shot (grain_size_of): small to 400, medium to
+   800, large above. */
 u32 picture_grain_size(void) {
-    return look_default_grain(framing_header()) ? 2 : picture_header_word(GRKIT_HOST_GRAIN_SIZE);
+    volatile u32 *h=framing_header();
+    u32 size, iso;
+    if(look_default_grain(h)) return 2;
+    size=picture_header_word(GRKIT_HOST_GRAIN_SIZE);
+    if(size || !(h[GRKIT_HOST_CAPABILITIES/4]&GRKIT_CORE_TONE_BIT)) return size;
+    iso=picture_film_of(h,PICTURE_DEVELOPING() ? h[GRKIT_HOST_DEVELOP/4] : h[GRKIT_HOST_ACTIVE/4])>>16;
+    return !iso ? 0 : iso<=400U ? 1 : iso<=800U ? 2 : 3;
 }
 #ifdef GRKIT_ROUGH_GRAIN
 /* Whether this shot takes the Rough grain of the firmware: its look is Grainy. */

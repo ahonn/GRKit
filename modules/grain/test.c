@@ -8,6 +8,7 @@
 
 void grain_apply(PictureSet *set, u32 level);
 void grain_draw(PictureSet *set, u32 level, u32 size);
+u32 grain_auto_size(const PictureSet *set);
 
 #define WIDTH 1024U
 #define HEIGHT 768U
@@ -296,6 +297,16 @@ int main(void)
                     assert(GRKIT_BYTES(s.planes[0].c + y * WIDTH + 2U * x + 1U)[0] == 128);
                 }
     }
+
+    /* Auto size follows the exposure index of the film over the ISO of the
+       shot: EI 3200 is large at ISO 100. */
+    grkit_test_shot.known = GRKIT_SHOT_EXPOSURE;
+    grkit_test_shot.iso = 100;
+    assert(grain_auto_size(&s) == 1);
+    grkit_test_film = GRKIT_FILM_KNOWN | 3200U << 16;
+    assert(grain_auto_size(&s) == 3);
+    grkit_test_film = 0;
+    grkit_test_shot.known = 0;
 
     /* No strength, no size, or no plane: nothing changes. */
     s = set_of(128, 1, 0);

@@ -156,6 +156,31 @@ fn user_definition_preserves_edited_name_and_creative_curve() {
     assert_eq!(compiled["effect_id"], definition["effect_id"]);
 }
 
+/// Each effect that spektrafilm generates names its film.
+#[test]
+fn spektrafilm_effects_carry_their_film() {
+    let mut count = 0;
+    for entry in fs::read_dir(root()).unwrap() {
+        let path = entry.unwrap().path().join("effect.json");
+        if !path.is_file() {
+            continue;
+        }
+        let definition = read_json(path);
+        let generator = definition["attribution"]["generator"]
+            .as_str()
+            .unwrap_or("");
+        if generator.starts_with("spektrafilm") {
+            assert!(
+                grkit_core::film::Film::from_json(&definition["film"]).is_ok(),
+                "{}",
+                definition["effect_id"]
+            );
+            count += 1;
+        }
+    }
+    assert!(count > 0);
+}
+
 #[test]
 fn cube_fits_record_their_pinned_luts() {
     let manifest = read_json(root().join("sources/manifest.json"));
@@ -252,6 +277,46 @@ fn monochrome_requires_identical_rows_and_channels() {
     );
     effect["curves"][1][3] = json!(193);
     assert!(effects::encode(&effect, &icon).is_err());
+}
+
+#[test]
+fn film_round_trips_and_needs_a_color_effect() {
+    let mut effect = fixture();
+    effect["film"] =
+        json!({"type": "negative", "use": "cine", "antihalation": "strong", "iso": 500});
+    let bytes = effects::encode(&effect, &vec![0; effects::ICON_SIZE]).unwrap();
+    assert_eq!(bytes.len(), effects::SIZE);
+    assert_eq!(
+        u32::from_le_bytes(bytes[84..88].try_into().unwrap()),
+        effects::FEATURE_FILM
+    );
+    assert_eq!(bytes[120..124], [2, 0, 0xf4, 0x01]);
+    let (decoded, _) = effects::decode(&bytes).unwrap();
+    assert_eq!(decoded.to_json()["film"], effect["film"]);
+    // A valid monochrome effect, but for its film.
+    effect["flags"] = json!(effects::MONOCHROME);
+    effect["matrix"] = json!([4096, 3686, 410, 4096, 3686, 410, 4096, 3686, 410]);
+    assert!(effects::encode(&effect, &vec![0; effects::ICON_SIZE]).is_err());
+}
+
+/// An older runtime takes the file without its film: the same file as the
+/// effect without film data, so only the features, the film, and the CRC
+/// change.
+#[test]
+fn without_film_is_the_file_of_the_effect_without_one() {
+    let icon = vec![0; effects::ICON_SIZE];
+    let plain = effects::encode(&fixture(), &icon).unwrap();
+    let mut effect = fixture();
+    effect["film"] = json!({"type": "positive", "use": "still", "antihalation": "weak", "iso": 64});
+    let filmed = effects::encode(&effect, &icon).unwrap();
+    assert_eq!(effects::without_film(&filmed), Some(plain.clone()));
+    let changed: Vec<usize> = (0..plain.len())
+        .filter(|&i| plain[i] != filmed[i])
+        .collect();
+    assert!(changed
+        .iter()
+        .all(|i| (84..88).contains(i) || (120..124).contains(i) || (12..16).contains(i)));
+    assert_eq!(effects::without_film(&plain), None);
 }
 
 #[test]

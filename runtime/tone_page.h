@@ -70,9 +70,12 @@ static u32 tone_icon(volatile u32 *h,u32 row) {
 static u32 tone_checked(volatile u32 *h,u32 row) {
     return h[GRKIT_HOST_ACTIVE/4]==tone_row_record(h,row);
 }
+/* Follow Film acts on a choice of an effect (runtime/follow_film.h). */
+static void follow_film(volatile u32 *h,u32 was);
 static void tone_apply(volatile u32 *h,u32 row) {
-    u32 index=tone_row_index(h,row);
+    u32 index=tone_row_index(h,row), was=h[GRKIT_HOST_ACTIVE/4];
     tone_store(h,index!=EFFECTS_NO_RECORD ? index+1 : 0);
+    follow_film(h,was);
 }
 /* Highlighting a row previews it in the live view. Off previews native
    processing. */

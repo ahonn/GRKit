@@ -1,6 +1,7 @@
-//! The rows of MENU > GRKit Settings (`runtime/manage.h`), read and set
-//! through the mailbox (`CONTROL_SETTINGS_READ`, `CONTROL_SETTINGS_SET`),
-//! and the picture of Shutdown Screen on the card (`grkit_core::goodbye`).
+//! The rows of MENU > GRKit Settings and Follow Film of the Film Look page
+//! (`runtime/manage.h`), read and set through the mailbox
+//! (`CONTROL_SETTINGS_READ`, `CONTROL_SETTINGS_SET`), and the picture of
+//! Shutdown Screen on the card (`grkit_core::goodbye`).
 use super::{lock, problem, try_lock, write_checked, RequestContext, Resources, Result};
 use crate::codec::Codes;
 use crate::{
@@ -33,6 +34,7 @@ const SETTINGS: [(&str, Kind); CONTROL_SETTINGS as usize] = [
     ("playbackIcons", Kind::Switch),
     ("customPicture", Kind::Switch),
     ("showText", Kind::Switch),
+    ("followFilm", Kind::Switch),
 ];
 
 const CODES: Codes = Codes {
@@ -269,7 +271,8 @@ mod tests {
     use crate::runtime_backend::RuntimeBackend;
     use std::sync::{Arc, Mutex};
 
-    /// A camera with Enable at Start, Distance Unit, and Show Text.
+    /// A camera with Enable at Start, Distance Unit, Show Text, and Follow
+    /// Film.
     struct Fake {
         values: Values,
         answer: u32,
@@ -295,14 +298,14 @@ mod tests {
             })
         }
     }
-    type Values = Arc<Mutex<[u32; 8]>>;
+    type Values = Arc<Mutex<[u32; 9]>>;
     fn api(answer: u32) -> (Resources, Values) {
         let (api, values, _) = api_with_checks(answer);
         (api, values)
     }
     fn api_with_checks(answer: u32) -> (Resources, Values, Arc<Mutex<u32>>) {
         let none = CONTROL_SETTING_NONE;
-        let values = Arc::new(Mutex::new([2, none, 0, none, none, none, none, 1]));
+        let values = Arc::new(Mutex::new([2, none, 0, none, none, none, none, 1, 0]));
         let checks = Arc::new(Mutex::new(0));
         let fake = Fake {
             values: values.clone(),
@@ -341,13 +344,13 @@ mod tests {
         let read = call(&api, root, "GET /v1/params/settings", b"");
         assert_eq!(
             json_of(&read),
-            json!({"settings":{"start":"last","distanceUnit":"meters","showText":true}})
+            json!({"settings":{"start":"last","distanceUnit":"meters","showText":true,"followFilm":false}})
         );
-        let patch = br#"{"showText":false,"distanceUnit":"feet","start":"on"}"#;
+        let patch = br#"{"showText":false,"distanceUnit":"feet","start":"on","followFilm":true}"#;
         let changed = call(&api, root, "PATCH /v1/params/settings", patch);
         assert_eq!(
             json_of(&changed),
-            json!({"settings":{"start":"on","distanceUnit":"feet","showText":false}})
+            json!({"settings":{"start":"on","distanceUnit":"feet","showText":false,"followFilm":true}})
         );
         // A bad key or value, or a setting that the camera does not have,
         // changes nothing.

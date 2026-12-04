@@ -618,7 +618,7 @@ fn demo_settings() -> CameraSettings {
     parse_camera_settings(
         br#"{"settings":{"start":"last","distanceUnit":"meters","uncroppedRaw":false,
             "simpleBattery":true,"batteryPercent":true,"playbackIcons":true,
-            "customPicture":true,"showText":true}}"#,
+            "customPicture":true,"showText":true,"followFilm":false}}"#,
     )
     .expect("demo settings parse")
 }

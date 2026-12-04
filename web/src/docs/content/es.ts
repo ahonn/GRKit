@@ -301,6 +301,8 @@ export const es: DocsContent = {
         { kind: 'facts', items: [['Dónde', 'ADJ › GRK › Film Look'], ['JPEG', 'Usa el look'], ['DNG', 'Los datos en bruto se conservan']] },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: 'Resalta un look para previsualizarlo. Pulsa {{OK}} para conservarlo o {{Fn}} para ajustarlo. Tus ajustes de Control de imagen vuelven cuando desactivas el look.' },
+        { kind: 'h2', id: 'follow', text: 'Seguir película' },
+        { kind: 'p', text: 'Algunos looks vienen de una película concreta. Activa **Seguir película** en la página Film Look del MENU o en la app. Al elegir uno de esos looks, Grano y Halation se ajustan a su película: Tamaño **Auto**, Tono **Diapositiva** para una película de diapositivas o **Copia** para un negativo, y Color de Halation **Escarlata** para una película con una capa antihalo débil, si no **Naranja**. Grano y Halation siguen activados o desactivados, con su intensidad. El tamaño Auto del grano sigue entonces la sensibilidad de la película, no el ISO de la foto. Una receta conserva sus propios ajustes.' },
         { kind: 'h2', id: 'own', text: 'Añadir tu propio look' },
         { kind: 'p', text: 'En la [página de instalación](site:install), selecciona **Importar una LUT** en Looks de película. Elige un archivo `.cube` o un ajuste preestablecido `.xmp` de Lightroom.' },
         { kind: 'p', text: 'Un look en blanco y negro también puede conservar un color. Consulta [Conservar color](doc:partial-color).' },

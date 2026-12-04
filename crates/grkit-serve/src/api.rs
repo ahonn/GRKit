@@ -337,6 +337,8 @@ impl Service {
                 camera_settings: access(camera_settings),
                 module_layout: access(module_settings && camera_settings),
                 shutdown_picture: access(writable),
+                // The runtime of this package reads the film of a Look file.
+                film_looks: true,
             },
         };
         Reply::json(
@@ -871,6 +873,7 @@ mod tests {
         // A camera without a runtime session has no settings commands; the
         // card takes the shutdown picture.
         let capabilities = props.capabilities;
+        assert!(capabilities.film_looks);
         assert_eq!(capabilities.camera_settings, Access::default());
         assert_eq!(capabilities.module_layout, Access::default());
         assert_eq!(

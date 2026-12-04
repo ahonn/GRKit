@@ -23,8 +23,9 @@ The compiler writes self-contained GRFX0001 files with a 40 x 40 icon. `golden.j
 | `hue_sectors` | No | The camera's hue-sector stage. `crates/grkit-core/src/hue.rs` defines the fields. |
 | `highlights` | No | `knee` (curve point, 2 to 254) and `white` (code, up to 16383): the compiler keeps the curves up to `knee` and lets their mean rise on to `white` at the last point, each curve by the same amount. `crates/grkit-core/src/shoulder.rs` describes the steps. |
 | `native_look` | No | The hue-sector set and tone offsets of a look from camera firmware. It excludes `hue_sectors`. `crates/grkit-core/src/native_look.rs` defines the fields. |
+| `film` | No | The film stock that the look simulates: `type` (`negative` or `positive`), `use` (`still` or `cine`), `antihalation` (`strong` or `weak`), and `iso`, its exposure index (1 to 12800). `crates/grkit-core/src/film.rs` defines the fields. |
 
-A monochrome effect cannot have `post_matrix`, `selective_color`, `hue_sectors`, or `native_look`.
+A monochrome effect cannot have `post_matrix`, `selective_color`, `hue_sectors`, `native_look`, or `film`.
 
 ## Icons
 
@@ -50,7 +51,7 @@ To refit an effect:
 1. Bake its LUT with the script and the generator revision in `sources/manifest.json`. For a HaldCLUT, download the file at its `upstream` path.
 2. Compare the SHA-256 with the manifest. Floating-point results can differ on another platform.
 3. Run `grkit effects import` with the `input` and `exposure` of the old `attribution`.
-4. Restore `icon` and the `license`, `target`, and `generator` of `attribution`. Then update `golden.json`.
+4. Restore `icon`, `film`, and the `license`, `target`, and `generator` of `attribution`. Then update `golden.json`.
 
 ## Import a LUT
 

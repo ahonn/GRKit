@@ -33,6 +33,9 @@ pub struct Capabilities {
     /// `PUT /v1/params/modules/layout`.
     pub module_layout: Access,
     pub shutdown_picture: Access,
+    /// The camera takes a Look file with a film (feature 128). A GRKit from
+    /// before it refuses one, so the phone sends it without the film.
+    pub film_looks: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

@@ -3860,6 +3860,18 @@ modules.manage_recipes:
   zh-Hant: "管理配方"
   ja: "レシピを管理"
   ko: "레시피 관리"
+modules.follow_film:
+  en: "Follow Film"
+  zh-Hans: "跟随胶卷"
+  zh-Hant: "跟隨膠卷"
+  ja: "フィルムに連動"
+  ko: "필름 연동"
+modules.follow_film_note:
+  en: "Choosing a Film Look matches Grain and Halation to its film."
+  zh-Hans: "选择胶片风格时，颗粒感和胶片光晕随其胶卷调整。"
+  zh-Hant: "選擇底片風格時，粒紋感和底片光暈隨其膠卷調整。"
+  ja: "フィルムルックを選ぶと、粒状感とハレーションがそのフィルムに合わせて変わります。"
+  ko: "필름 룩을 고르면 입자감과 헐레이션이 그 필름에 맞춰집니다."
 modules.adj:
   en: "ADJ"
   zh-Hans: "ADJ"

@@ -1,6 +1,7 @@
 //! The GRKit settings of the camera's MENU (`/v1/params/settings`): Enable at
-//! Start, Shooting Settings, Display Settings, and Shutdown Screen. A setting
-//! that the camera does not have is `None`, and the app does not show it.
+//! Start, Shooting Settings, Display Settings, Shutdown Screen, and Follow
+//! Film of the Film Look page. A setting that the camera does not have is
+//! `None`, and the app does not show it.
 
 use serde_json::{Value, json};
 
@@ -50,16 +51,18 @@ pub enum SettingSwitch {
     PlaybackIcons,
     CustomPicture,
     ShowText,
+    FollowFilm,
 }
 
 impl SettingSwitch {
-    const ALL: [SettingSwitch; 6] = [
+    const ALL: [SettingSwitch; 7] = [
         SettingSwitch::UncroppedRaw,
         SettingSwitch::SimpleBattery,
         SettingSwitch::BatteryPercent,
         SettingSwitch::PlaybackIcons,
         SettingSwitch::CustomPicture,
         SettingSwitch::ShowText,
+        SettingSwitch::FollowFilm,
     ];
 
     fn key(self) -> &'static str {
@@ -70,6 +73,7 @@ impl SettingSwitch {
             SettingSwitch::PlaybackIcons => "playbackIcons",
             SettingSwitch::CustomPicture => "customPicture",
             SettingSwitch::ShowText => "showText",
+            SettingSwitch::FollowFilm => "followFilm",
         }
     }
 
@@ -82,7 +86,7 @@ impl SettingSwitch {
 pub struct CameraSettings {
     pub start: Option<StartMode>,
     pub unit: Option<DistanceUnit>,
-    switches: [Option<bool>; 6],
+    switches: [Option<bool>; SettingSwitch::ALL.len()],
 }
 
 impl CameraSettings {
@@ -152,13 +156,14 @@ mod tests {
     #[test]
     fn reads_the_settings_and_leaves_out_what_the_camera_lacks() {
         let settings = parse_camera_settings(
-            br#"{"settings":{"start":"last","distanceUnit":"feet","uncroppedRaw":true,"showText":false,"future":1}}"#,
+            br#"{"settings":{"start":"last","distanceUnit":"feet","uncroppedRaw":true,"showText":false,"followFilm":true,"future":1}}"#,
         )
         .unwrap();
         assert_eq!(settings.start, Some(StartMode::Last));
         assert_eq!(settings.unit, Some(DistanceUnit::Feet));
         assert_eq!(settings.switch(SettingSwitch::UncroppedRaw), Some(true));
         assert_eq!(settings.switch(SettingSwitch::ShowText), Some(false));
+        assert_eq!(settings.switch(SettingSwitch::FollowFilm), Some(true));
         assert_eq!(settings.switch(SettingSwitch::BatteryPercent), None);
         let change = SettingChange::Switch(SettingSwitch::BatteryPercent, true);
         assert_eq!(change.body(), json!({"batteryPercent": true}));

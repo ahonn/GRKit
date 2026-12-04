@@ -98,11 +98,12 @@ static u32 control_looks_order(volatile u32 *h,const u8 *payload,u32 length) {
     }
     return 0;
 }
-/* Commit an effect as Film Look, as its row of Film Look in ADJ does. ADJ
-   lists only an effect that is On and has a record: an effect that is Off
-   does not show there, and one without a record waits for the next start. */
+/* Commit an effect as Film Look, as its row of Film Look in ADJ does, Follow
+   Film included. ADJ lists only an effect that is On and has a record: an
+   effect that is Off does not show there, and one without a record waits for
+   the next start. */
 static u32 control_looks_apply(volatile u32 *h,const u8 *payload,u32 length) {
-    u32 effect, record;
+    u32 effect, record, was=h[GRKIT_HOST_ACTIVE/4];
     if(length!=4) return GRKIT_CONTROL_BAD_LENGTH;
     effect=control_looks_effect(h,control_word(payload));
     if(effect==EFFECTS_LISTED) return GRKIT_CONTROL_CHANGED;
@@ -110,6 +111,7 @@ static u32 control_looks_apply(volatile u32 *h,const u8 *payload,u32 length) {
     if(effects_off(h,effect) || record==EFFECTS_NO_RECORD) return GRKIT_CONTROL_INVALID;
     CONTROL_UNBLOCKED(h);
     setting_store(h,GRKIT_CORE_TONE,record+1);
+    follow_film(h,was);
     return 0;
 }
 /* The commands of the effects. */

@@ -30,20 +30,22 @@ static void no_set(volatile u32 *h,u32 value) { (void)h; (void)value; }
 static const u16 *adjustments_label(volatile u32 *h) { return text(h,TEXT_ADJUSTMENTS); }
 static const u16 no_value_text[1]={0};
 /* The rows of a page of CORE.TONE: Film Stock, the effect, whose value page
-   lists Off and the shown effects in their ADJ order, then Parameters, the
-   Fn adjustments of the committed effect, which open the native parameter
-   page and show no value. */
+   lists Off and the shown effects in their ADJ order, then Follow Film, On
+   or Off (runtime/follow_film.h), then Parameters, the Fn adjustments of the
+   committed effect, which open the native parameter page and show no
+   value. */
 static const u16 *film_label(volatile u32 *h) { return text(h,TEXT_FILM); }
 static const u16 *film_text(volatile u32 *h,u32 value) { return tone_label(h,value); }
 static void film_set(volatile u32 *h,u32 value) { tone_apply(h,value); }
 static const u16 *adjustments_text(volatile u32 *h,u32 value) { (void)h; (void)value; return no_value_text; }
-static const Setting tone_settings[2]={
+static const Setting tone_settings[3]={
     {film_label,tone_rows,film_text,tone_committed,film_set},
+    ONOFF_SETTING(follow),
     {adjustments_label,one_value,adjustments_text,no_value,no_set,0,SETTING_FN},
 };
 static const Setting *tone_listed(volatile u32 *h,u32 *n) {
     /* Without a committed effect, there are no Fn adjustments. */
-    *n=h[GRKIT_HOST_ACTIVE/4] ? 2U : 1U;
+    *n=h[GRKIT_HOST_ACTIVE/4] ? 3U : 2U;
     return tone_settings;
 }
 /* The options of a page of CORE.TONE are the listed effects in the order of

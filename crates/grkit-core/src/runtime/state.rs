@@ -101,8 +101,7 @@ const _: () = assert!(DIAL_SET_WORDS <= DIAL_SET_KEY_STRIDE as usize);
 /// each word of what each user mode does (`abi::HOST_DIAL_SLOTS`, which
 /// follows `abi::HOST_DIAL_SETS`), then the positions of P/Av/Tv/M where
 /// GRKit is off (`abi::HOST_DIAL_SHARED_OFF`, which follows them), then the
-/// copy of the switch, Enable at Start, Distance Unit, Uncropped RAW,
-/// Simplified Info. Battery, Custom Picture, Show Text, and Effect Icons in Playback
+/// copy of the settings of the core that no snapshot holds
 /// (`abi::HOST_MANAGE_COPY`,
 /// which follows it). The words after the sets have the keys of a fourth set
 /// (`DIAL_SLOT_KEY_BASE`).
@@ -111,10 +110,8 @@ pub const DIAL_SET_STATE_WORDS: usize =
 /// The key of word 0 of the slot of U1.
 pub const DIAL_SLOT_KEY_BASE: u32 =
     DIAL_SET_KEY_BASE + DIAL_USER_MODES as u32 * DIAL_SET_KEY_STRIDE;
-/// The key of word 0 of the copy of the switch, Enable at Start, Distance
-/// Unit, Uncropped RAW, Simplified Info. Battery, Custom Picture, Show Text, and GRKit
-/// Info in Playback: the
-/// key after that of the word of P/Av/Tv/M.
+/// The key of word 0 of the copy of the settings of the core
+/// (`abi::MANAGE_COPY_WORDS`): the key after that of the word of P/Av/Tv/M.
 pub const MANAGE_COPY_KEY: u32 =
     DIAL_SLOT_KEY_BASE + (DIAL_SLOT_WORDS * DIAL_USER_MODES) as u32 + 1;
 const _: () = assert!(DIAL_SLOT_WORDS * DIAL_USER_MODES + 1 + MANAGE_COPY_WORDS < DIAL_SET_WORDS);

@@ -3,7 +3,9 @@
 
 use nsh_core::prelude::*;
 
+use crate::domain::camera_settings::SettingSwitch;
 use crate::domain::modules::{CatalogSetting, Managed, ModuleChoices, ModuleRow};
+use crate::pages::grkit_settings::switch_row;
 use crate::pages::kit::{Inset, page_body};
 use crate::pages::modules::{module_tile, summary_text};
 use crate::store::{AppState, ModulePart, Route, Tab};
@@ -53,6 +55,9 @@ fn module_content(app: AppState, row: ModuleRow) -> impl IntoElement {
         };
         if app.tab_available(tab) {
             content = content.child(managed_card(app, &row, kind));
+        }
+        if kind == Managed::Looks {
+            content = content.child(dynamic(move || follow_film_section(app)));
         }
         return content.child(remove_section(app, &row));
     }
@@ -135,6 +140,17 @@ fn managed_card(app: AppState, row: &ModuleRow, kind: Managed) -> impl IntoEleme
             app.set_tab(tab);
         }),
     ])
+}
+
+/// Follow Film of the camera's Film Look page, when the camera has it: a
+/// GRKit from before it, or one without a Film Look module, does not.
+fn follow_film_section(app: AppState) -> Option<AnyElement> {
+    let row = switch_row(app, SettingSwitch::FollowFilm, "modules.follow_film")?;
+    Some(
+        list_section([row])
+            .footer(tr("modules.follow_film_note", &[]))
+            .into_element(),
+    )
 }
 
 /// A setting: its value, and the menu of its values while the camera takes

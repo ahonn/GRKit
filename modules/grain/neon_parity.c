@@ -26,6 +26,11 @@ void picture_shot(const PictureSet *set, GrkitShot *shot)
     (void)set;
     shot->known = 0;
 }
+u32 picture_film(const PictureSet *set)
+{
+    (void)set;
+    return 0;
+}
 u32 divide(u32 n, u32 d)
 {
     u32 q = 0, bit = 1;

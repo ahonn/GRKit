@@ -29,7 +29,7 @@ pub const TEXT_GROUP_VALUE: usize = TEXT_SETTINGS - 2 * GROUP_UNITS;
 /// The units of the longest string with its NUL, and of each summary slot.
 pub const SUMMARY_UNITS: usize = 32;
 /// The number of strings in each language (`GRKIT_TEXT_STRINGS`).
-pub const STRINGS: usize = 98;
+pub const STRINGS: usize = 99;
 /// The project address that About GRKit shows.
 const PROJECT: &str = "github.com/ahonn/grkit";
 /// The longest effect name in a record.
@@ -142,6 +142,9 @@ struct Words {
     adjustments: &'static str,
     /// The settings row of Film Look that selects the effect.
     film: &'static str,
+    /// The Follow Film row of Film Look: a choice of an effect with a film
+    /// sets the Grain and Halation settings of that film.
+    follow_film: &'static str,
     /// The guides of an options page: OK turns the option on or off, MENU
     /// goes back with the changes. The OK guide has the width of the native
     /// word (OK, 确定, 決定): empty keeps the native word.
@@ -233,6 +236,7 @@ const ENGLISH: Words = Words {
     project: "Project",
     adjustments: "Parameters",
     film: "Film Stock",
+    follow_film: "Follow Film",
     turn: "",
     back: "Back",
     recipe_undo: "Undo",
@@ -322,6 +326,7 @@ const SIMPLIFIED_CHINESE: Words = Words {
     project: "项目地址",
     adjustments: "效果参数",
     film: "胶卷",
+    follow_film: "跟随胶卷",
     turn: "切换",
     back: "返回",
     recipe_undo: "撤销",
@@ -411,6 +416,7 @@ const TRADITIONAL_CHINESE: Words = Words {
     project: "專案網址",
     adjustments: "效果參數",
     film: "膠卷",
+    follow_film: "跟隨膠卷",
     turn: "切換",
     back: "返回",
     recipe_undo: "復原",
@@ -502,6 +508,7 @@ const JAPANESE: Words = Words {
     project: "プロジェクト",
     adjustments: "パラメーター",
     film: "フィルム銘柄",
+    follow_film: "フィルムに連動",
     turn: "切替",
     back: "戻る",
     recipe_undo: "元に戻す",
@@ -596,6 +603,7 @@ const KOREAN: Words = Words {
     project: "프로젝트",
     adjustments: "파라미터",
     film: "필름 종류",
+    follow_film: "필름 연동",
     turn: "전환",
     back: "뒤로",
     recipe_undo: "실행 취소",
@@ -685,6 +693,7 @@ const SPANISH: Words = Words {
     project: "Proyecto",
     adjustments: "Parámetros",
     film: "Película",
+    follow_film: "Seguir película",
     turn: "",
     back: "Atrás",
     recipe_undo: "Deshacer",
@@ -915,6 +924,11 @@ pub const RUNS: &[Run] = &[
         "The Battery Percentage row of Display Settings. Its values are TEXT_OFF and TEXT_ON.",
     ),
     run(
+        "FOLLOW_FILM",
+        1,
+        "The Follow Film row of Film Look. Its values are TEXT_OFF and TEXT_ON.",
+    ),
+    run(
         "UPDATE",
         4,
         "The GRKit Settings row of an update over Wi-Fi that waits for its \
@@ -1016,6 +1030,7 @@ fn run_strings(w: &Words, name: &str, version: &str) -> Vec<String> {
         "GOODBYE" => words(&[w.shutdown_screen, w.shutdown_text]),
         "PLAYBACK_INFO" => words(&[w.playback_info]),
         "BATTERY_PERCENT" => words(&[w.battery_percent]),
+        "FOLLOW_FILM" => words(&[w.follow_film]),
         "UPDATE" => words(&w.update),
         _ => unreachable!("Unknown menu text run {name}"),
     }

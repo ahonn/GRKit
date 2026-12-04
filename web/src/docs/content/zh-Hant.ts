@@ -301,6 +301,8 @@ export const zhHant: DocsContent = {
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 底片風格'], ['JPEG', '套用風格'], ['DNG', '保留原始資料']] },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: '反白一個風格即可預覽。按 {{OK}} 保留，或按 {{Fn}} 調整。關閉風格後，你的影像控制設定就會恢復。' },
+        { kind: 'h2', id: 'follow', text: '跟隨膠卷' },
+        { kind: 'p', text: '有些風格來自某款膠卷。在 MENU 的底片風格頁面或 App 中開啟**跟隨膠卷**後，選擇這類風格時，粒紋感和底片光暈會按它的膠卷設定：粒紋感大小為**自動**；色調為**反轉片**（反轉片膠卷）或**相紙**（負片）；底片光暈顏色為**猩紅色**（防光暈層較弱的膠卷）或**橙色**。粒紋感和底片光暈的開關和強度不變。這時自動大小按膠卷的感光度，而不是拍攝時的 ISO。配方保持自己的設定。' },
         { kind: 'h2', id: 'own', text: '加入自己的風格' },
         { kind: 'p', text: '在[安裝頁](site:install)的底片風格中選擇**匯入 LUT**，然後選擇 `.cube` 檔案或 Lightroom `.xmp` 預設集。' },
         { kind: 'p', text: '黑白風格還可以只保留一種顏色，見[局部色彩](doc:partial-color)。' },

@@ -2620,7 +2620,7 @@ static void the_date_imprint_settings_page_reads_and_stores_values(void)
 static void install_module_list(void)
 {
     u32 entry;
-    _Static_assert(MANAGE_STRIDE == 60 && MANAGE_HEADER == 60, "The test list matches manage.h");
+    _Static_assert(MANAGE_STRIDE == 60 && MANAGE_HEADER == 64, "The test list matches manage.h");
     settings_memory[0] = 12;
     for (u32 i = 0; i < 3; ++i) {
         settings_memory[2 + (3 + 3 * i) * 3 + 1] = 0;
@@ -3553,31 +3553,34 @@ static void the_service_places_the_modules(void)
     assert(p.pins[0] == 2 && p.roots == 1 && p.root[0] == 0 && p.hiddens == 1 && p.hidden[0] == 1);
 }
 
-/* The service reads and sets the rows of GRKit Settings with their MENU
-   stores. This camera has Enable at Start (setting 18), Distance Unit (19),
-   and Show Text (20), and no other row. */
+/* The service reads and sets the rows of GRKit Settings and Follow Film
+   with their MENU stores. This camera has Enable at Start (setting 18),
+   Distance Unit (19), Show Text (20), and Follow Film (21), and no other
+   row. */
 static void the_service_reads_and_sets_grkit_settings(void)
 {
     install_menu_pages();
     volatile u32 *h = test_header;
     u32 length, words[2];
-    const u32 handles[8] = {MANAGE_START, MANAGE_RAW, MANAGE_UNIT, MANAGE_BATTERY, MANAGE_BATTERY_PERCENT,
-                            MANAGE_PLAYBACK_INFO, MANAGE_GOODBYE, MANAGE_GOODBYE_TEXT};
-    for (u32 i = 0; i < 8; ++i) manage_memory[handles[i] / 4] = 0;
-    settings_memory[0] = 21;
+    const u32 handles[9] = {MANAGE_START, MANAGE_RAW, MANAGE_UNIT, MANAGE_BATTERY, MANAGE_BATTERY_PERCENT,
+                            MANAGE_PLAYBACK_INFO, MANAGE_GOODBYE, MANAGE_GOODBYE_TEXT, MANAGE_FOLLOW};
+    for (u32 i = 0; i < 9; ++i) manage_memory[handles[i] / 4] = 0;
+    settings_memory[0] = 22;
     settings_memory[2 + 18 * 3 + 1] = MANAGE_START_KEEP;
     settings_memory[2 + 18 * 3 + 2] = MANAGE_START_VALUES;
     settings_memory[2 + 19 * 3 + 1] = MANAGE_UNIT_METERS;
     settings_memory[2 + 19 * 3 + 2] = MANAGE_UNIT_VALUES;
     settings_memory[2 + 20 * 3 + 1] = MANAGE_GOODBYE_TEXT_ON;
     settings_memory[2 + 20 * 3 + 2] = MANAGE_GOODBYE_TEXT_VALUES;
+    settings_memory[2 + 21 * 3 + 2] = MANAGE_FOLLOW_VALUES;
     manage_memory[MANAGE_START / 4] = 18 + 1;
     manage_memory[MANAGE_UNIT / 4] = 19 + 1;
     manage_memory[MANAGE_GOODBYE_TEXT / 4] = 20 + 1;
+    manage_memory[MANAGE_FOLLOW / 4] = 21 + 1;
     assert(look_command(GRKIT_CONTROL_SETTINGS_READ, 0, 0, &length) == 0 && length == 4 * GRKIT_CONTROL_SETTINGS);
-    const u32 read[8] = {MANAGE_START_KEEP, GRKIT_CONTROL_SETTING_NONE, MANAGE_UNIT_METERS, GRKIT_CONTROL_SETTING_NONE,
-                         GRKIT_CONTROL_SETTING_NONE, GRKIT_CONTROL_SETTING_NONE, GRKIT_CONTROL_SETTING_NONE, 1};
-    for (u32 i = 0; i < 8; ++i) assert(control_words[i] == read[i]);
+    const u32 read[9] = {MANAGE_START_KEEP, GRKIT_CONTROL_SETTING_NONE, MANAGE_UNIT_METERS, GRKIT_CONTROL_SETTING_NONE,
+                         GRKIT_CONTROL_SETTING_NONE, GRKIT_CONTROL_SETTING_NONE, GRKIT_CONTROL_SETTING_NONE, 1, 0};
+    for (u32 i = 0; i < 9; ++i) assert(control_words[i] == read[i]);
     words[0] = 0;
     assert(look_command(GRKIT_CONTROL_SETTINGS_READ, words, 1, &length) == GRKIT_CONTROL_BAD_LENGTH);
     /* A setting that the camera does not have, a value or an index out of
@@ -3605,6 +3608,16 @@ static void the_service_reads_and_sets_grkit_settings(void)
     assert(look_command(GRKIT_CONTROL_SETTINGS_SET, words, 2, &length) == 0);
     assert(look_command(GRKIT_CONTROL_SETTINGS_READ, 0, 0, &length) == 0);
     assert(control_words[0] == MANAGE_START_OFF && control_words[2] == MANAGE_UNIT_FEET && control_words[7] == 0);
+    /* Follow Film keeps its copy as its MENU row does, and is not there while
+       no module uses CORE.TONE. */
+    words[0] = GRKIT_CONTROL_SETTING_FOLLOW_FILM; words[1] = 1;
+    assert(look_command(GRKIT_CONTROL_SETTINGS_SET, words, 2, &length) == 0);
+    assert(follow_on(h) && h[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_FOLLOW_FILM] == 2);
+    h[GRKIT_HOST_CAPABILITIES / 4] &= ~GRKIT_CORE_TONE_BIT;
+    assert(look_command(GRKIT_CONTROL_SETTINGS_READ, 0, 0, &length) == 0);
+    assert(control_words[8] == GRKIT_CONTROL_SETTING_NONE);
+    assert(look_command(GRKIT_CONTROL_SETTINGS_SET, words, 2, &length) == GRKIT_CONTROL_INVALID);
+    h[GRKIT_HOST_CAPABILITIES / 4] |= GRKIT_CORE_TONE_BIT;
 }
 
 static void settings_entry_enable_preserves_each_value(void)
@@ -4671,26 +4684,30 @@ static void reused_row_views_show_the_page_that_reuses_them(void)
 
 static void the_film_look_menu_page_lists_film_stocks(void)
 {
-    volatile u32 *h = test_header, *block = settings_block(test_header), *menu = services_word(test_header, SERVICES_MENU);
+    volatile u32 *h = test_header, *menu = services_word(test_header, SERVICES_MENU);
     const u32 film = TEST_PAGE;
     const Setting *page;
-    /* The page of Film Look: Enable, Options, Order, and Film Stock, whose
-       values are Off and the effects that are On. A committed effect adds
-       Parameters, which opens the Fn adjustments and shows no value. */
+    /* The page of Film Look: Enable, Options, Order, Film Stock, whose
+       values are Off and the effects that are On, and Follow Film. A
+       committed effect adds Parameters, which opens the Fn adjustments and
+       shows no value. */
     *page_at(film + PAGE_FLAGS) |= CHOICE_OPTIONS;
     h[GRKIT_HOST_ACTIVE / 4] = 0;
     menu[MENU_ROWS_LISTED / 4] = 0;
     menu[MENU_ROWS_PAGE / 4] = 0;
     settings_open(h, LISTED_PAGE, 0);
     page = settings_page(h);
-    assert(settings_rows(h) == 4 && same(page[2].label(h), "Order") && same(page[3].label(h), "Film Stock"));
+    assert(settings_rows(h) == 5 && same(page[2].label(h), "Order") && same(page[3].label(h), "Film Stock"));
+    assert(same(page[4].label(h), "Follow Film"));
     assert(page[1].values(h) == 3 && page[3].values(h) == 3 && same(page[3].value_text(h, 0), "Off"));
     assert(!settings_long(h, page, 3) && settings_options(h, page, 1));
     page[3].set(h, 1);
     assert(tone_value(h) && page[3].get(h) == 1);
     assert(menu_settings_controller(SETTINGS_SUBMENU) == SETTINGS_SUBMENU);
-    assert(settings_rows(h) == 5 && same(page[4].label(h), "Parameters") && !page[4].value_text(h, 0)[0]);
-    assert(settings_fn_row(h, page, 4) && block[SUBMENU_KIND_CONTROLLERS / 4 + 4] == MENU_FN_TARGET);
+    assert(settings_rows(h) == 6 && same(page[5].label(h), "Parameters") && !page[5].value_text(h, 0)[0]);
+    /* The sixth row has no controller in the entry: OK there opens the Fn
+       adjustments through the C hook. */
+    assert(settings_fn_row(h, page, 5) && menu_settings_row_controller(0, 5) == MENU_FN_TARGET);
     page[3].set(h, 0);
     assert(!h[GRKIT_HOST_ACTIVE / 4]);
     /* Order is an own value page that lists each effect after its place,
@@ -4720,6 +4737,60 @@ static void the_film_look_menu_page_lists_film_stocks(void)
     for (u32 i = 0; i < 3; ++i) settings_memory[2 + (12 + i) * 3 + 1] = i == 2;
     menu[MENU_ROWS_PAGE_STATE / 4] = 0;
     *page_at(film + PAGE_FLAGS) &= ~CHOICE_OPTIONS;
+}
+
+/* Follow Film, the row of Film Look after Film Stock, On then Off. While it
+   is On, a choice of an effect with film data sets Grain size Auto, the
+   Grain tone, and the Halation color of its film (runtime/follow_film.h).
+   The same effect again, an effect without film data, a recipe, and Follow
+   Film Off change nothing. */
+static void follow_film_sets_the_grain_and_halation_of_the_film(void)
+{
+    install_menu_pages();
+    volatile u32 *h = test_header, *menu = services_word(test_header, SERVICES_MENU);
+    const u32 tone = 2 + 18 * 3 + 1, color = 2 + 19 * 3 + 1, follow = 2 + 20 * 3 + 1;
+    const u32 film = TEST_OBJECTS + GRKIT_RECORD_SIZE;
+    u32 recipe[GRKIT_RECIPE_WORDS] = {0};
+    const Setting *page;
+    settings_memory[0] = 21;
+    settings_memory[tone - 1] = recipe_setting_ids[GRKIT_RECIPE_SETTING_GRAIN_TONE];
+    settings_memory[tone + 1] = 2;
+    settings_memory[color - 1] = recipe_setting_ids[GRKIT_RECIPE_SETTING_HALATION_COLOR];
+    settings_memory[color] = 1;
+    settings_memory[color + 1] = 5;
+    settings_memory[follow + 1] = MANAGE_FOLLOW_VALUES;
+    manage_memory[MANAGE_FOLLOW / 4] = 20 + 1;
+    h[GRKIT_HOST_CAPABILITIES / 4] |= GRKIT_CORE_GRAIN_SIZE_BIT;
+    h[GRKIT_HOST_GRAIN_SIZE / 4] = 2;
+    /* Velvia 100, record 1: a positive film with a weak anti-halation layer. */
+    h[GRKIT_HOST_RECORDS / 4] = TEST_OBJECTS;
+    WORD(film, GRKIT_RECORD_FEATURES) = GRKIT_FEATURE_FILM;
+    BYTE(film, GRKIT_RECORD_FILM) = GRKIT_FILM_POSITIVE | GRKIT_FILM_WEAK_ANTIHALATION;
+    HALF(film, GRKIT_RECORD_FILM + 2) = 100;
+    BYTE(film, GRKIT_RECORD_ID) = 'V';
+    /* A recipe of Velvia 100 that holds no setting of a module. */
+    recipe[0] = RECIPE_USED | RECIPE_LOOK_EFFECT | recipe_effect_code(film) << RECIPE_CODE_SHIFT;
+    menu[MENU_ROWS_LISTED / 4] = 0;
+    menu[MENU_ROWS_PAGE / 4] = 0;
+    settings_open(h, LISTED_PAGE, 0);
+    page = settings_page(h);
+    assert(same(page[2].label(h), "Follow Film") && page[2].get(h) == 1 && same(page[2].value_text(h, 0), "On"));
+    page[2].set(h, 0);
+    assert(settings_memory[follow] == 1 && h[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_FOLLOW_FILM] == 2);
+    page[1].set(h, 2);
+    assert(h[GRKIT_HOST_ACTIVE / 4] == film && !setting_value(h, GRKIT_CORE_GRAIN_SIZE));
+    assert(settings_memory[tone] == 1 && settings_memory[color] == 4);
+    h[GRKIT_HOST_GRAIN_SIZE / 4] = 2;
+    settings_memory[tone] = 0;
+    settings_memory[color] = 1;
+    page[1].set(h, 2);
+    page[1].set(h, 1);
+    assert(!recipe_set(h, recipe) && h[GRKIT_HOST_ACTIVE / 4] == film);
+    page[1].set(h, 1);
+    page[2].set(h, 1);
+    page[1].set(h, 2);
+    assert(h[GRKIT_HOST_ACTIVE / 4] == film && setting_value(h, GRKIT_CORE_GRAIN_SIZE) == 2);
+    assert(!settings_memory[tone] && settings_memory[color] == 1 && !settings_memory[follow]);
 }
 
 /* The values of a module setting get their order from CORE.ORDER of the
@@ -7373,6 +7444,7 @@ int main(void)
 #endif
     reused_row_views_show_the_page_that_reuses_them();
     the_film_look_menu_page_lists_film_stocks();
+    follow_film_sets_the_grain_and_halation_of_the_film();
     the_order_page_orders_the_values_of_a_setting();
     the_recipes_menu_page_chooses_a_recipe_then_an_action();
     a_section_row_shows_its_module_and_value();

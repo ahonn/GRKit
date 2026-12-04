@@ -145,7 +145,7 @@ fn start_menu(app: AppState, current: StartMode) -> Choices {
 }
 
 /// A switch row of a settings page.
-fn switch_row(app: AppState, switch: SettingSwitch, title: &str) -> Option<ListRow> {
+pub(crate) fn switch_row(app: AppState, switch: SettingSwitch, title: &str) -> Option<ListRow> {
     let SettingsRead::Ready(settings) = app.camera_settings() else {
         return None;
     };

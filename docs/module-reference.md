@@ -388,6 +388,7 @@ A module calls the core only through these functions. The installer links each c
 | `u32 divide(u32 n, u32 d)` | n / d, rounded down, for d > 0. |
 | `void picture_white(const PictureSet *set, u8 white[3])` | The R, G, B white of the effect of a recorded picture: the levels that its brightest light reaches. 255 each without an effect. A color effect ends below 255. Since ABI 2.1. |
 | `void picture_shot(const PictureSet *set, GrkitShot *shot)` | The shooting data of a recorded picture, as its EXIF records it: the exposure (APEX values, the exposure value of the scene, the f-number, the ISO speed, the exposure time), the exposure compensation, the focal length, the program, the metering, the flash, and the capture time. Set `shot->size` to `sizeof(GrkitShot)` first. `known` has a bit for each group of fields that holds a value. Since ABI 2.1. |
+| `u32 picture_film(const PictureSet *set)` | The film of the effect of a recorded picture, while the Follow Film setting of Film Look is On: `GRKIT_FILM_KNOWN`, the bits `GRKIT_FILM_POSITIVE` (a slide film), `GRKIT_FILM_CINE` (a motion picture film), and `GRKIT_FILM_WEAK_ANTIHALATION`, and the exposure index in the high half (`GRKIT_FILM_ISO`). 0 while Follow Film is Off, without an effect, and for an effect without `film`. Since ABI 2.10. |
 | `u32 timer_start(u32 ms, void (*fire)(u32 arg), u32 arg)` | Call `fire(arg)` once, `ms` milliseconds later, in the App task. Returns a timer, or 0 when no timer is free or the caller is not in the App task. |
 | `void timer_cancel(u32 timer)` | Stop a timer that has not fired. |
 | `u32 ui_toast(GrkitText text, u32 ms)` | Show a message panel for `ms` milliseconds. See [UI](#ui). |
@@ -440,7 +441,7 @@ The UI services work only in an event handler, a timer callback, or a UI callbac
 
 ## ABI and compatibility
 
-**ABI version.** `GRKIT_ABI` is 2.9: the major version in the high 16 bits, the minor version in the low 16 bits. The build writes it into the file header and into the descriptor. The installer loads a module whose major version equals that of the core and whose minor version is not larger. A minor version adds capabilities without changing existing contracts. A major version can change an existing layout.
+**ABI version.** `GRKIT_ABI` is 2.10: the major version in the high 16 bits, the minor version in the low 16 bits. The build writes it into the file header and into the descriptor. The installer loads a module whose major version equals that of the core and whose minor version is not larger. A minor version adds capabilities without changing existing contracts. A major version can change an existing layout.
 
 In 2.0, each text list also has a Korean text. The installer rejects a module with ABI 1.0 (status 51). Build such a module again with a `text/ko.toml`.
 
@@ -472,6 +473,8 @@ ABI 2.7 gives `CORE.ASPECT` the value 8, 3:4, and lets a settings row have up to
 ABI 2.8 adds Spanish, the sixth menu language (`GRKIT_LANGUAGES` 6), and appends `languages` to `GrkitModule`, increasing its descriptor to 48 bytes: the number of languages of each text list of the module. The build writes `GRKIT_LANGUAGES`. A descriptor of an earlier ABI has 5 languages, and the core shows the English text of such a module on a camera set to Spanish, also in its UI boxes. The installer rejects another number than 5 to `GRKIT_LANGUAGES`.
 
 ABI 2.9 appends `order` to `GrkitPage`, increasing its descriptor to 60 bytes: the order of the values of the page setting, a byte for each value, or 0 for the order of the values. Only a choice or settings page of a setting of the module has it. The installer rejects an order that does not list each value once. The installer of an earlier core rejects an ABI 2.9 module.
+
+ABI 2.10 adds `picture_film`, which gives the film of the effect (the `film` of its definition, feature 128) while Follow Film is On. The installer of an earlier core rejects an ABI 2.10 module.
 
 **File format.** A module file is GRM version 1 (`grkit_core::grm`): a header, the code, the data, the relocations, the imports, and the tiles. The build compiles each source as Thumb code for ARMv7-A with `-Os`. The installer only moves absolute 32-bit words and fills the imports by name hash. The build rejects other relocation types and each undefined symbol that is not a service or `grkit_self`.
 

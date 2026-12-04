@@ -301,6 +301,8 @@ export const en: DocsContent = {
         { kind: 'facts', items: [['Where', 'ADJ › GRK › Film Look'], ['JPEG', 'Uses the look'], ['DNG', 'Raw data stays']] },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: 'Highlight a look to preview it. Press {{OK}} to keep it, or {{Fn}} to adjust it. Your Image Control settings come back when you turn the look off.' },
+        { kind: 'h2', id: 'follow', text: 'Follow Film' },
+        { kind: 'p', text: 'Some looks come from a film stock. Turn on **Follow Film** on the Film Look page in MENU, or in the app. Then choosing such a look sets Grain and Halation for its film: Grain Size **Auto**, Grain Tone **Slide** for a slide film or **Print** for a negative, and Halation Color **Scarlet** for a film with a weak anti-halation layer, else **Orange**. Grain and Halation stay on or off, at their strength. Auto grain size then follows the film speed, not the ISO of the shot. A recipe keeps its own settings.' },
         { kind: 'h2', id: 'own', text: 'Add your own look' },
         { kind: 'p', text: 'On the [install page](site:install), select **Import a LUT** in Film Looks. Choose a `.cube` file or a Lightroom `.xmp` preset.' },
         { kind: 'p', text: 'A black-and-white look can also keep one color. See [Partial Color](doc:partial-color).' },

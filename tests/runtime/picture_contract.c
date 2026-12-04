@@ -1192,6 +1192,26 @@ int main(void)
         grkit_export_picture_white(&s, w);
         assert(w[0] == 255 && w[1] == 255 && w[2] == 255);
     }
+    /* picture_film: the film of the record of a picture while Follow Film is
+       On, else 0. System grain at Auto then takes the size of its exposure
+       index, and a chosen size stays. */
+    {
+        PictureSet s;
+        memset(&s, 0, sizeof s);
+        reset();
+        s.record = record(1);
+        WORD(record(1), GRKIT_RECORD_FEATURES) |= GRKIT_FEATURE_FILM;
+        BYTE(record(1), GRKIT_RECORD_FILM) = GRKIT_FILM_POSITIVE;
+        HALF(record(1), GRKIT_RECORD_FILM + 2) = 3200;
+        header[GRKIT_HOST_CAPABILITIES / 4] |= GRKIT_CORE_TONE_BIT;
+        header[GRKIT_HOST_ACTIVE / 4] = record(1);
+        assert(!grkit_export_picture_film(&s) && !picture_grain_size());
+        header[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_FOLLOW_FILM] = 2;
+        assert(grkit_export_picture_film(&s) == (0x80U | GRKIT_FILM_POSITIVE | 3200U << 16));
+        assert(picture_grain_size() == 3);
+        header[GRKIT_HOST_GRAIN_SIZE / 4] = 1;
+        assert(picture_grain_size() == 1);
+    }
     /* Native records and GRFX0001 records keep the native matrix bits. */
     reset();
     WORD(CONTEXT, 8) = 0x5501900c;
