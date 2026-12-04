@@ -357,11 +357,11 @@ export const th: DocsContent = {
     effects: {
       title: 'เอฟเฟกต์ภาพถ่าย',
       lead: 'Date Imprint, Glow, Grain และ Border เลือกตั้งค่าแต่ละรายการได้ใน ADJ › GRK',
-      keywords: 'วันที่ ประทับวันที่ GR1s Classic ฟอนต์ ตำแหน่ง Glow Bloom Halation ไฮไลต์ สีแดง สีส้ม สีทอง Grain Noise ความแรง ขนาด Border กรอบสีขาว กรอบสีดำ Instant Polaroid',
+      keywords: 'วันที่ ประทับวันที่ GR1s Classic ฟอนต์ ตำแหน่ง Glow Bloom Halation ไฮไลต์ สีแดง สีส้ม สีทอง Scarlet สีสการ์เล็ต Grain Noise ความแรง ขนาด Border กรอบสีขาว กรอบสีดำ Instant Polaroid',
       blocks: [
         { kind: 'table', head: ['เอฟเฟกต์', 'ตัวเลือก', 'การตั้งค่าเพิ่มเติม'], rows: [
-          ['Date Imprint', 'รูปแบบวันที่', 'Date Font: Classic, GR1s, GR II  Date Position'],
-          ['Glow', 'Bloom, Halation', 'Strength: Extra Weak, Weak, Medium, Strong  Halation Color: Red, Orange, Gold, White'],
+          ['Date Imprint', 'รูปแบบวันที่', 'Date Font: Classic, GR1s, GR II. Date Position'],
+          ['Glow', 'Bloom, Halation', 'Strength: Extra Weak, Weak, Medium, Strong. Halation Color: Red, Orange, Gold, White, Scarlet'],
           ['Grain', 'Weak, Medium, Strong, Extra Strong', 'Size: Auto, Small, Medium, Large'],
           ['Border', 'Thin, Wide, Instant', 'Color: White หรือ Black'],
         ] },

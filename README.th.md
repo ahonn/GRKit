@@ -91,7 +91,7 @@ grkit verify dist/GRKit.zip
 
 ## สัญญาอนุญาต
 
-โค้ดอยู่ภายใต้ [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only) หากคุณแจกจ่ายเวอร์ชันที่แก้ไขแล้วหรือเปิดให้ผู้อื่นใช้เวอร์ชันนั้นผ่านเครือข่าย คุณต้องเผยแพร่ซอร์สโค้ดของเวอร์ชันนั้นภายใต้สัญญาอนุญาตเดียวกัน GRKit 1.7.1 และเวอร์ชันก่อนหน้าเผยแพร่ภายใต้ [MIT License](LICENSE-MIT) แต่ละแพ็กเกจมีไฟล์ `LICENSES.md` ที่ระบุสัญญาอนุญาตของไฟล์ในแพ็กเกจ
+โค้ดอยู่ภายใต้ [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only) หากคุณแจกจ่ายเวอร์ชันที่แก้ไขแล้วหรือเปิดให้ผู้อื่นใช้เวอร์ชันนั้นผ่านเครือข่าย คุณต้องเผยแพร่ซอร์สโค้ดของเวอร์ชันนั้นภายใต้สัญญาอนุญาตเดียวกัน แต่ละแพ็กเกจมีไฟล์ `LICENSES.md` ที่ระบุสัญญาอนุญาตของไฟล์ในแพ็กเกจ
 
 - เอฟเฟกต์ต่าง ๆ อยู่ภายใต้ CC BY-SA 4.0 หรือ MIT ดูที่ [effects/NOTICE.md](effects/NOTICE.md)
 - ข้อความในเมนูและไลฟ์วิวใช้ [Roboto Condensed](https://github.com/googlefonts/roboto-classic) ภายใต้ [SIL Open Font License 1.1](crates/grkit-core/assets/RobotoCondensed-LICENSE.txt)
