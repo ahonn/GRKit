@@ -301,6 +301,8 @@ mod platform {
         time::{Duration, Instant},
     };
     const DISCOVERY_TIMEOUT: Duration = Duration::from_secs(2);
+    /// How long a killed core may take to end before it counts as held.
+    const KILL_WAIT: Duration = Duration::from_millis(200);
     const MAX_INSTALLERS: usize = 9;
     const MAX_ENTRIES: usize = 128;
     const MAX_BINARY: u64 = 8 * 1024 * 1024;
@@ -431,7 +433,37 @@ mod platform {
         );
         Ok(file)
     }
+    /// Cores of discoveries that were killed but have not ended. The kernel
+    /// can hold a core, for example while the card answers slowly, and a kill
+    /// does not end it then. Each one keeps a thread that waits for it, so
+    /// discovery starts no core while `MAX_HELD_CORES` are held. A core of
+    /// another build can also run past the timeout and end soon after it: a
+    /// limit of one would stop discovery for that alone.
+    const MAX_HELD_CORES: usize = 2;
+    static HELD_CORES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    /// Held cores that got no thread to wait for them (the thread did not
+    /// start). They stay held until a later discovery reaps them, so none is
+    /// left a zombie.
+    static UNREAPED: std::sync::Mutex<Vec<std::process::Child>> = std::sync::Mutex::new(Vec::new());
+    fn held_cores() -> usize {
+        HELD_CORES.load(std::sync::atomic::Ordering::SeqCst)
+    }
+    /// Reap the held cores without a thread that have ended since.
+    fn reap_unreaped() {
+        crate::sync::lock(&UNREAPED).retain_mut(|child| {
+            let ended = !matches!(child.try_wait(), Ok(None));
+            if ended {
+                HELD_CORES.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+            }
+            !ended
+        });
+    }
     pub(super) fn discover(root: &Path) -> Result<Client<MappedMailbox>> {
+        reap_unreaped();
+        ensure!(
+            held_cores() < MAX_HELD_CORES,
+            "Earlier discovery cores have not ended"
+        );
         let lock = lock()?;
         let directory = root.join(grkit_core::card::PACKAGE_FOLDER);
         let mut candidates = Vec::new();
@@ -479,6 +511,9 @@ mod platform {
                     return Client::new(MappedMailbox::map(&descriptor, lock)?);
                 }
                 Err(error) => failures.push(format!("{name}: {error:#}")),
+            }
+            if held_cores() >= MAX_HELD_CORES {
+                break;
             }
         }
         bail!(
@@ -566,14 +601,37 @@ mod platform {
         };
         // A child that the kernel holds (for example in a card read) does
         // not end at the kill: a thread of its own waits for it, so that
-        // discovery returns.
+        // discovery returns, and it counts as held until it ends.
         let _ = child.kill();
-        if !matches!(child.try_wait(), Ok(Some(_))) {
-            let _ = thread::Builder::new()
+        let reap_by = Instant::now() + KILL_WAIT;
+        let ended = loop {
+            match child.try_wait() {
+                Ok(Some(_)) => break true,
+                Ok(None) if Instant::now() < reap_by => thread::sleep(Duration::from_millis(5)),
+                _ => break false,
+            }
+        };
+        if !ended {
+            HELD_CORES.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            // The child goes to the thread through a slot, so that it is still
+            // here when the thread does not start.
+            let slot = std::sync::Arc::new(std::sync::Mutex::new(Some(child)));
+            let for_reaper = std::sync::Arc::clone(&slot);
+            let reaper = thread::Builder::new()
                 .name("grkit-reap".into())
                 .spawn(move || {
-                    let _ = child.wait();
+                    let child = crate::sync::lock(&for_reaper).take();
+                    if let Some(mut child) = child {
+                        let _ = child.wait();
+                    }
+                    HELD_CORES.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
                 });
+            if reaper.is_err() {
+                let child = crate::sync::lock(&slot).take();
+                if let Some(child) = child {
+                    crate::sync::lock(&UNREAPED).push(child);
+                }
+            }
         }
         result
     }
