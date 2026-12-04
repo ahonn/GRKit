@@ -164,9 +164,7 @@ impl AppState {
             .or_else(|| self.package.get().and_then(|p| p.available))
     }
     fn camera_id(self) -> Option<PeripheralId> {
-        self.connect
-            .selected_id
-            .get()
+        self.selected_id()
             .or_else(|| self.remembered().map(|r| r.peripheral_id))
     }
 

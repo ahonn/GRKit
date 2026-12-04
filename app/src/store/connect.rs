@@ -39,8 +39,8 @@ pub(super) struct ConnectStore {
     pub(super) initial_connect: Signal<bool>,
     /// The cameras that the scan sees (`nearby`).
     pub(super) nearby: Signal<Vec<NearbyCamera>>,
-    /// The camera that a connect reaches.
-    pub(super) selected_id: Signal<Option<PeripheralId>>,
+    /// The camera that a connect reaches, as it was when it was picked.
+    pub(super) selected: Signal<Option<SelectedCamera>>,
     /// Moves on with each connect attempt and cancel: an answer for an
     /// earlier attempt is dropped (`session`).
     pub(super) connect_generation: Signal<u64>,
@@ -80,7 +80,7 @@ impl ConnectStore {
             attempt: signal(ConnectAttempt::Idle),
             initial_connect: signal(fixed_camera),
             nearby: signal(Vec::new()),
-            selected_id: signal(None),
+            selected: signal(None),
             connect_generation: signal(0),
             connect_abort: stored(RefCell::new(None)),
             nearby_watch: stored(RefCell::new(NearbyWatch::new())),
@@ -96,6 +96,17 @@ impl ConnectStore {
             stream_heard: stored(Cell::new(None)),
         }
     }
+}
+
+/// The camera that a connect reaches. Its model is read when the camera is
+/// picked: a camera stops advertising once Bluetooth connects and then
+/// leaves the scan, and the sheets must keep naming the camera that was
+/// picked.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct SelectedCamera {
+    pub(super) peripheral_id: PeripheralId,
+    /// `None` when neither the scan nor the saved cameras named the model.
+    pub(super) model: Option<CameraModel>,
 }
 
 /// The connect under way.
@@ -219,10 +230,7 @@ impl AppState {
 
     /// Whether the selected camera is a saved one.
     pub fn selected_is_saved(self) -> bool {
-        self.connect
-            .selected_id
-            .get()
-            .is_some_and(|id| self.is_saved(&id))
+        self.selected_id().is_some_and(|id| self.is_saved(&id))
     }
 
     /// The connect under way reaches a saved camera (its first step wakes
@@ -237,17 +245,16 @@ impl AppState {
             self.connect_camera(&peripheral_id);
             return;
         }
-        self.connect.selected_id.set(Some(peripheral_id));
+        self.select_camera(peripheral_id);
         self.start_connect();
     }
 
-    /// Connect from the nearby prompt: the remembered camera takes the
-    /// saved-camera steps, any other camera is set up as new.
+    /// Connect from the nearby prompt: a saved camera takes the
+    /// saved-camera steps, as it does from the scan list; any other camera
+    /// is set up as new.
     pub fn connect_nearby(self) {
-        let selected = self.connect.selected_id.get();
-        let remembered = self.remembered().map(|r| r.peripheral_id);
-        match (selected, remembered) {
-            (Some(selected), Some(remembered)) if selected == remembered => self.connect_saved(),
+        match self.selected_id() {
+            Some(id) if self.is_saved(&id) => self.connect_camera(&id),
             _ => self.start_connect(),
         }
     }
@@ -273,7 +280,7 @@ impl AppState {
             return;
         }
         self.suppress_nearby(&remembered.peripheral_id);
-        self.connect.selected_id.set(Some(remembered.peripheral_id));
+        self.select_camera(remembered.peripheral_id);
         self.begin_connect(AttemptKind::Saved);
     }
 
@@ -363,9 +370,7 @@ impl AppState {
         self.connect.connect_generation.set(generation);
 
         let peripheral_id = self
-            .connect
-            .selected_id
-            .get()
+            .selected_id()
             .or_else(|| {
                 self.nearby_cameras()
                     .first()
@@ -379,6 +384,13 @@ impl AppState {
                 .set(Some(Sheet::ConnectError(LinkError::NotNearby)));
             return;
         };
+        // A connect without a pick names the camera it fell back to.
+        if self.selected_id().as_ref() != Some(&peripheral_id) {
+            self.select_camera(peripheral_id.clone());
+        }
+        // Whatever this attempt comes to, the person chose this camera just
+        // now: it is not also offered as a nearby camera afterwards.
+        self.suppress_nearby(&peripheral_id);
         let model_hint = self.selected_model().unwrap_or(CameraModel::Gr3);
         app_info!("connect requested {peripheral_id} model={model_hint:?} {kind:?}");
         let (abort, registration) = futures_util::future::AbortHandle::new_pair();
@@ -508,6 +520,15 @@ impl AppState {
         };
         // A camera just connected to is not offered again.
         self.suppress_nearby(peripheral_id);
+        // The camera in session is the picked one from here, of the model it
+        // named itself: an update's bookkeeping follows it, also after a
+        // silent connect, and a later connect to it names that model.
+        if !peripheral_id.is_empty() {
+            self.connect.selected.set(Some(SelectedCamera {
+                peripheral_id: peripheral_id.clone(),
+                model: Some(status.camera.model),
+            }));
+        }
         let camera_id = peripheral_id.to_owned();
         let installed = package.installed.clone();
         // The status and the link session start together: the camera is

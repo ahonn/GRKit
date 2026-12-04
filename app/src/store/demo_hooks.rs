@@ -34,7 +34,7 @@ impl AppState {
 
     /// The camera that the app connected to, as a connect picks it.
     pub(crate) fn seed_selected(self, peripheral_id: &str) {
-        self.connect.selected_id.set(Some(peripheral_id.into()));
+        self.select_camera(peripheral_id.into());
     }
 
     /// A restart for changed Looks, or the connect that ends it.
