@@ -91,7 +91,7 @@ Consulta [CONTRIBUTING.md](CONTRIBUTING.md). Los informes de dispositivo son bie
 
 ## Licencia
 
-El código está bajo la [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). Si distribuyes una versión modificada, o la ofreces a otras personas a través de una red, debes publicar su código fuente bajo la misma licencia. GRKit 1.7.1 y las versiones anteriores se publicaron bajo la [licencia MIT](LICENSE-MIT). Cada paquete incluye `LICENSES.md` con las licencias de sus archivos.
+El código está bajo la [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). Si distribuyes una versión modificada, o la ofreces a otras personas a través de una red, debes publicar su código fuente bajo la misma licencia. Cada paquete incluye `LICENSES.md` con las licencias de sus archivos.
 
 - Los efectos están bajo CC BY-SA 4.0 o MIT. Consulta [effects/NOTICE.md](effects/NOTICE.md).
 - El texto del menú y de la vista en directo usa [Roboto Condensed](https://github.com/googlefonts/roboto-classic) bajo la [licencia SIL Open Font 1.1](crates/grkit-core/assets/RobotoCondensed-LICENSE.txt).

@@ -91,7 +91,7 @@ grkit verify dist/GRKit.zip
 
 ## 许可
 
-代码采用 [GNU Affero 通用公共许可证 v3.0](LICENSE)（AGPL-3.0-only）。分发修改版，或通过网络向他人提供修改版时，必须以同一许可证公开源代码。GRKit 1.7.1 及更早版本采用 [MIT 许可证](LICENSE-MIT)。每个安装包都带有 `LICENSES.md`，列出包内文件的许可。
+代码采用 [GNU Affero 通用公共许可证 v3.0](LICENSE)（AGPL-3.0-only）。分发修改版，或通过网络向他人提供修改版时，必须以同一许可证公开源代码。每个安装包都带有 `LICENSES.md`，列出包内文件的许可。
 
 - 效果采用 CC BY-SA 4.0 或 MIT 许可，详见 [effects/NOTICE.md](effects/NOTICE.md)。
 - 菜单和取景画面的文字使用 [Roboto Condensed](https://github.com/googlefonts/roboto-classic) 字体，采用 [SIL Open Font License 1.1](crates/grkit-core/assets/RobotoCondensed-LICENSE.txt)。
