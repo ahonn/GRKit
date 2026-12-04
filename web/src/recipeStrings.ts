@@ -425,7 +425,7 @@ const th: RecipeStrings = {
   bloom: 'Bloom',
   halation: 'Halation',
   glowLevels: ['Off', 'อ่อน', 'ปานกลาง', 'เข้ม', 'อ่อนมาก'],
-  halationColors: ['แดง', 'ส้ม', 'ทอง', 'ขาว', 'สการ์เล็ต'],
+  halationColors: ['แดง', 'ส้ม', 'ทอง', 'ขาว', 'แดงอมส้ม'],
   border: 'ขอบภาพ',
   borderStyles: ['Off', 'บาง', 'กว้าง', 'สไตล์อินสแตนท์'],
   borderColors: ['ขาว', 'ดำ'],
