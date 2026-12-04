@@ -99,14 +99,16 @@ const char *__asan_default_options(void);
 const char *__asan_default_options(void) { return "detect_stack_use_after_return=0"; }
 #endif
 
-/* The card: each file with its path and bytes. A folder exists while it
-   holds a file, and it lists its files in the order that they were added,
-   after "." and "..". */
+/* The card: each file with its path, bytes, and modification time, which
+   each write advances. A folder exists while it holds a file, and it lists
+   its files in the order that they were added, after "." and "..". */
 #define CARD_FILES 32U
 #define PATH_SIZE 96U
-struct card_file { char path[PATH_SIZE]; u8 *bytes; u32 size; };
+struct card_file { char path[PATH_SIZE]; u8 *bytes; u32 size, time; };
 static struct card_file card[CARD_FILES];
-static u32 card_count;
+static u32 card_count, card_clock = 1;
+/* The opens of inbox files to read. */
+static u32 inbox_reads;
 /* An open file or folder: the file index or the folder path, and the read
    position (the entry index of a folder). */
 struct open_file { int used, folder, write; u32 file; char path[PATH_SIZE]; long position; };
@@ -124,8 +126,23 @@ static void add_file(const char *path, const void *bytes, u32 size)
     f->bytes = malloc(size ? size : 1);
     memcpy(f->bytes, bytes, size);
     f->size = size;
+    f->time = ++card_clock;
 }
 static void add_text(const char *path, const char *text) { add_file(path, text, (u32)strlen(text)); }
+static struct card_file *find_file(const char *path)
+{
+    for (u32 i = 0; i < card_count; ++i)
+        if (!strcmp(card[i].path, path)) return &card[i];
+    return 0;
+}
+static void remove_file(const char *path)
+{
+    struct card_file *f = find_file(path);
+    assert(f);
+    free(f->bytes);
+    memmove(f, f + 1, (size_t)(card + card_count - (f + 1)) * sizeof *f);
+    --card_count;
+}
 /* The name of `path` inside `folder`, or 0 when it is not a file of it. */
 static const char *inside(const char *path, const char *folder)
 {
@@ -155,11 +172,13 @@ static long open_path(const char *path, u32 flags)
         while (o->file < card_count && strcmp(card[o->file].path, path)) ++o->file;
         if (o->file == card_count) add_file(path, "", 0);
         card[o->file].size = 0;
+        card[o->file].time = ++card_clock;
         o->write = 1;
     } else {
         assert(flags == 0x8800);
         while (o->file < card_count && strcmp(card[o->file].path, path)) ++o->file;
         if (o->file == card_count) return ENOENT_ERROR;
+        if (!strncmp(path, INBOX_PATH "/", strlen(INBOX_PATH "/"))) ++inbox_reads;
     }
     o->used = 1;
     return (long)(fd + FIRST_FD);
@@ -225,6 +244,16 @@ static long syscall6(u32 number, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f)
         o->position = (c ? o->position : 0) + (long)(int)b;
         return o->position;
     case 217: return o && o->folder ? list_entries(o, host(b), c) : EBADF_ERROR;
+    /* stat: the size and the modification time of the ARM struct stat. */
+    case 106: {
+        const struct card_file *file = find_file(host(a));
+        if (!file) return ENOENT_ERROR;
+        u32 *st = host(b);
+        memset(st, 0, 64);
+        st[5] = file->size;
+        st[10] = file->time;
+        return 0;
+    }
     default: assert(!"a system call that the parts do not make"); return -1;
     }
 }
@@ -1823,8 +1852,8 @@ static void an_effect_with_a_taken_code_does_not_install(void)
     listed_count = 0;
 }
 /* IMPORTED.TXT: a line with the size and the stamp of an inbox file gives its
-   hash while both stay the same, so the RTOS side does not read the file. A
-   line without them, or another size or stamp, needs the file. */
+   hash while both stay the same, so a start does not read the file. A line
+   without them, or another size or stamp, needs the file. */
 static void imported_lines_give_the_hash_of_an_unchanged_file(void)
 {
     const char *text = "1315C678.GRF FDEB34F1 00002200 1234ABCD\r\n13A530FC.GRF 19B4C184\r\n";
@@ -1841,6 +1870,63 @@ static void imported_lines_give_the_hash_of_an_unchanged_file(void)
     u32 m = record_line(0, "1315C678.GRF", 0xfdeb34f1, 1, 0x2200, 0x1234abcd);
     m = record_line(m, "13A530FC.GRF", 0x19b4c184, 0, 0, 0);
     assert(m == (u32)n && !memcmp(record, text, (size_t)n));
+}
+/* An effect file with only an ID and a name. */
+static void effect_file(u8 *p, const char *id, const char *name)
+{
+    memset(p, 0, GRKIT_GRF_SIZE);
+    memcpy(p + GRKIT_GRF_MAGIC, "GRFX0001", GRKIT_GRF_MAGIC_SIZE);
+    put32(p + GRKIT_GRF_BYTES, GRKIT_GRF_SIZE);
+    memcpy(p + GRKIT_GRF_ID, id, strlen(id));
+    memcpy(p + GRKIT_GRF_NAME, name, strlen(name));
+    put32(p + GRKIT_GRF_CRC, crc(p, GRKIT_GRF_SIZE));
+    assert(valid_profile(p, GRKIT_GRF_SIZE));
+}
+static int file_is(const char *path, const u8 *bytes, u32 size)
+{
+    const struct card_file *f = find_file(path);
+    return f && f->size == size && !memcmp(f->bytes, bytes, size);
+}
+/* collect: the library copies a package once. While the sizes and the stamps
+   of its inbox files stay the same, a start reads none of them. New stamps
+   alone (a start on the other side, which gives other stamps) copy nothing,
+   so an effect that the person deleted stays deleted. Other bytes of the
+   same size make a new package. */
+static void the_library_copies_a_package_once(void)
+{
+    static u8 a[GRKIT_GRF_SIZE], b[GRKIT_GRF_SIZE], c[GRKIT_GRF_SIZE];
+    effect_file(a, "test-a", "A");
+    effect_file(b, "test-b", "B");
+    effect_file(c, "test-c", "C");
+    reset();
+    add_text(PACKAGE_PATH, "A.GRF B.GRF\r\n");
+    add_file(INBOX_PATH "/A.GRF", a, GRKIT_GRF_SIZE);
+    add_file(INBOX_PATH "/B.GRF", b, GRKIT_GRF_SIZE);
+    read_package_list();
+    collect();
+    assert(file_is(LIBRARY_PATH "/A.GRF", a, GRKIT_GRF_SIZE) && file_is(LIBRARY_PATH "/B.GRF", b, GRKIT_GRF_SIZE));
+    struct card_file *imported = find_file(IMPORTED_PATH);
+    assert(imported);
+    u32 stamped = imported->size;
+    remove_file(LIBRARY_PATH "/A.GRF");
+    inbox_reads = 0;
+    collect();
+    assert(!inbox_reads && !find_file(LIBRARY_PATH "/A.GRF"));
+    find_file(INBOX_PATH "/A.GRF")->time = ++card_clock;
+    find_file(INBOX_PATH "/B.GRF")->time = ++card_clock;
+    collect();
+    assert(inbox_reads == 2 && !find_file(LIBRARY_PATH "/A.GRF"));
+    /* The record has the new stamps, so the next start reads nothing. */
+    assert(find_file(IMPORTED_PATH)->size == stamped);
+    inbox_reads = 0;
+    collect();
+    assert(!inbox_reads);
+    struct card_file *inbox_b = find_file(INBOX_PATH "/B.GRF");
+    memcpy(inbox_b->bytes, c, GRKIT_GRF_SIZE);
+    inbox_b->time = ++card_clock;
+    collect();
+    assert(file_is(LIBRARY_PATH "/B.GRF", c, GRKIT_GRF_SIZE) && file_is(LIBRARY_PATH "/A.GRF", a, GRKIT_GRF_SIZE));
+    reset();
 }
 /* The settings of the user modes (runtime/install_recipes.h:
    install_dial_sets): INSTALL restores each word as the file of the loader
@@ -1965,6 +2051,7 @@ static void *run(void *unused)
 {
     (void)unused;
     imported_lines_give_the_hash_of_an_unchanged_file();
+    the_library_copies_a_package_once();
     the_package_list_leaves_out_effects();
     an_effect_with_a_taken_code_does_not_install();
     indicators_resolve_settings_and_preserve_shared_descriptors();

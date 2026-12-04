@@ -117,10 +117,10 @@ static int list_effects(const char *folder)
     return status;
 }
 /* IMPORTED.TXT records the package that the library has: for each listed
-   inbox file, its name and the FNV-1a hash of its bytes. On the RTOS side a
-   line also has the size of the file and the stamp of its times
-   (FAST_FILE_STAMP): while both stay the same, a start takes the hash from
-   the line and does not read the file. */
+   inbox file, its name and the FNV-1a hash of its bytes. A line also has the
+   size of the file and the stamp of its times (file_stamp) when the card
+   gives them: while both stay the same, a start takes the hash from the line
+   and does not read the file. */
 #define IMPORTED_MAX (NAMES_MAX * 44U)
 static u8 record[IMPORTED_MAX], recorded[IMPORTED_MAX];
 static u32 record_hex(u32 n, u32 value)
@@ -182,8 +182,10 @@ static int recorded_hash(long had, const char *name, u32 size, u32 stamp, u32 *h
     }
     return 0;
 }
-/* The size and the stamp of a card file without reading it, on the RTOS
-   side only. */
+/* The size and the stamp of a card file without reading it. The RTOS side
+   and Linux give other stamps for one file. On Linux the stamp is the
+   modification time of stat (the ARM struct stat: the size at word 5, the
+   time at word 10); a card without times gives no stamp. */
 static int file_stamp(const char *path, u32 *size, u32 *stamp)
 {
 #ifdef RTOS_NATIVE
@@ -193,9 +195,40 @@ static int file_stamp(const char *path, u32 *size, u32 *stamp)
     *stamp = out[1];
     return 1;
 #else
-    (void)path; (void)size; (void)stamp;
-    return 0;
+    u32 st[16];
+    if (syscall6(106, (u32)path, (u32)st, 0, 0, 0, 0) < 0 || !st[10]) return 0;
+    *size = st[5];
+    *stamp = st[10];
+    return 1;
 #endif
+}
+/* The length of the name and the hash at the start of a line. */
+static u32 line_key(const u8 *line, u32 n)
+{
+    u32 i = 0;
+    while (i < n && line[i] != ' ') ++i;
+    if (i < n) ++i;
+    while (i < n && line[i] != ' ' && line[i] != '\r' && line[i] != '\n') ++i;
+    return i;
+}
+static u32 next_line(const u8 *text, u32 n, u32 i)
+{
+    while (i < n && text[i] != '\n') ++i;
+    return i < n ? i + 1 : n;
+}
+/* Whether two records list the same files with the same hashes. Their sizes
+   and stamps can differ: after a start on the other side, or when a card
+   gains times. */
+static int same_files(const u8 *a, u32 an, const u8 *b, u32 bn)
+{
+    u32 i = 0, j = 0;
+    while (i < an && j < bn) {
+        u32 k = line_key(a + i, an - i);
+        if (k != line_key(b + j, bn - j) || !equal(a + i, b + j, k)) return 0;
+        i = next_line(a, an, i);
+        j = next_line(b, bn, j);
+    }
+    return i == an && j == bn;
 }
 static u32 fnv(const u8 *data, u32 size)
 {
@@ -205,14 +238,15 @@ static u32 fnv(const u8 *data, u32 size)
 }
 /* Copy the effects of a new package into the library, where each replaces
    the file with the same name. The package is new when the record of its
-   listed files differs from IMPORTED.TXT. The first power-on without the
-   library copies every valid inbox file. The installer deletes no file and
-   renames none: on the camera's Linux, a rename does not replace a file (on
-   GR IV exFAT it fails with an I/O error), and on GR IV exFAT a delete made
-   later lookups fail, also the request that runs INSTALL. So the inbox keeps
-   its files, and a copy of the same package does not bring back an effect
-   that a person deleted from the library. If the power fails during a copy,
-   IMPORTED.TXT stays old, and a later power-on copies again. */
+   listed files names other files or hashes than IMPORTED.TXT. The first
+   power-on without the library copies every valid inbox file. The installer
+   deletes no file and renames none: on the camera's Linux, a rename does not
+   replace a file (on GR IV exFAT it fails with an I/O error), and on GR IV
+   exFAT a delete made later lookups fail, also the request that runs
+   INSTALL. So the inbox keeps its files, and a copy of the same package does
+   not bring back an effect that a person deleted from the library. If the
+   power fails during a copy, IMPORTED.TXT stays old, and a later power-on
+   copies again. */
 static void copy_effects(const char *folder, int package)
 {
     for (u32 i = 0; i < copies.count; ++i) {
@@ -247,7 +281,10 @@ static void collect(void)
         if (size && valid_profile(temporary, size))
             n = record_line(n, package_effects[i], fnv(temporary, size), stamped && size == listed, listed, stamp);
     }
-    if (!first && had == (long)n && equal(recorded, record, n)) return;
+    if (!first && had >= 0 && same_files(recorded, (u32)had, record, n)) {
+        if (had != (long)n || !equal(recorded, record, n)) write_file(imported_path, record, n);
+        return;
+    }
     if (first) {
         long fd = syscall6(5, (u32)inbox_path, 0xc000, 0, 0, 0, 0);
         if (fd < 0) return;
