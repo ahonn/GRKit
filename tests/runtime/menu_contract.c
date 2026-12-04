@@ -2534,6 +2534,55 @@ static void direct_settings_have_independent_rows(void)
     assert(settings_target(h, TEST_OBJECTS) == DATE_MODULE);
 }
 
+static void a_native_value_page_measures_its_own_title(void)
+{
+    reset();
+    test_header[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
+    /* Each native value page shows on the shared SelectMenuController with
+       the title ID of its borrowed page, and the title view measures its text
+       only when that ID changes. Strength of Grain after Color of Halation
+       (both row 1) showed "Stren". The page keeps the title view that it
+       showed, and the next value page resets it before its start. */
+    static const u32 row_texts[] = SETTINGS_ROW_TEXTS, pages[] = SETTINGS_PAGES;
+    volatile u32 *block = settings_block(test_header);
+    const u32 title = TEST_OBJECTS + 0x2c00;
+    test_header[GRKIT_HOST_SETTINGS / 4] = DATE_MODULE + 1;
+    ((volatile u8 *)block)[SUBMENU_KIND_ROWS] = 2;
+    assert(!check_word(test_header, CHECK_TITLE)[0]);
+    /* Before a value page showed its title, nothing is reset. */
+    view_calls = 0;
+    assert(menu_settings_controller(pages[1]) == pages[1]);
+    assert(!view_called(FW_STRING_VIEW_RESET));
+    /* The title of the open value page keeps its view. */
+    assert(menu_text_override(title, row_texts[1]) == ((u32)(block + SETTINGS_LABELS / 4 + 4) | 1U));
+    assert(check_word(test_header, CHECK_TITLE)[0] == title);
+    /* A row label of the settings page is not the title. */
+    assert(menu_settings_controller(SETTINGS_SUBMENU) == SETTINGS_SUBMENU);
+    menu_text_override(title + 4, row_texts[1]);
+    assert(check_word(test_header, CHECK_TITLE)[0] == title);
+    /* The next value page resets the title view, which still shows the
+       title ID of a borrowed page. */
+    MENU_OBJECT_HALF(title, STRING_VIEW_TEXT) = (unsigned short)row_texts[1];
+    view_calls = 0;
+    assert(menu_settings_controller(pages[1]) == pages[1]);
+    int at = view_index(FW_STRING_VIEW_RESET);
+    assert(at >= 0 && view_args[at][0] == title && !view_args[at][1] && !view_args[at][2]);
+    /* So does a native value page after it, which has the same title ID. */
+    test_header[GRKIT_HOST_SETTINGS / 4] = 0;
+    view_calls = 0;
+    assert(menu_settings_controller(pages[1]) == pages[1]);
+    at = view_index(FW_STRING_VIEW_RESET);
+    assert(at >= 0 && view_args[at][0] == title);
+    /* A view that shows another text ID is no longer the title: the menu
+       freed it, and nothing resets it. */
+    MENU_OBJECT_HALF(title, STRING_VIEW_TEXT) = 0x1234;
+    view_calls = 0;
+    assert(menu_settings_controller(pages[1]) == pages[1]);
+    assert(!view_called(FW_STRING_VIEW_RESET));
+    MENU_OBJECT_HALF(title, STRING_VIEW_TEXT) = 0;
+    check_word(test_header, CHECK_TITLE)[0] = 0;
+}
+
 static void the_date_imprint_settings_page_reads_and_stores_values(void)
 {
     reset();
@@ -2780,7 +2829,7 @@ static void the_adj_order_page_moves_modules(void)
     {
         volatile u32 *block = settings_block(test_header);
         static const u32 row_texts[] = SETTINGS_ROW_TEXTS, pages[] = SETTINGS_PAGES;
-        const u32 kind = 0x21c, view = 0x59200000;
+        const u32 kind = 0x21c, view = TEST_OBJECTS + 0x2c00;
         _Static_assert(sizeof(row_texts) / sizeof(row_texts[0]) == SETTING_ROWS, "A label for each row");
         ((volatile u8 *)block)[SUBMENU_KIND_ROWS] = SETTING_ROWS;
         block[SUBMENU_KIND_ROW_KINDS / 4] = kind;
@@ -4359,7 +4408,7 @@ static void the_guides_menu_page_lists_enable_options_and_settings(void)
     static const u32 pages[] = SETTINGS_PAGES;
     static const u16 row_texts[] = SETTINGS_ROW_TEXTS;
     volatile u32 *h = test_header, *block = settings_block(test_header), *menu = services_word(test_header, SERVICES_MENU);
-    const u32 guides = TEST_PAGE + 2 * TEST_PAGE_SIZE, view = 0x5a000000, kind = 0x21c;
+    const u32 guides = TEST_PAGE + 2 * TEST_PAGE_SIZE, view = TEST_OBJECTS + 0x2c00, kind = 0x21c;
     const Setting *page;
     /* The page of Guides has six rows: Enable, Options, then the four
        settings of the module. */
@@ -4445,7 +4494,7 @@ static void the_options_page_toggles_its_values(void)
     static const u32 pages[] = SETTINGS_PAGES;
     static const u16 row_texts[] = SETTINGS_ROW_TEXTS;
     volatile u32 *h = test_header, *menu = services_word(test_header, SERVICES_MENU);
-    const u32 view = 0x5a000000;
+    const u32 view = TEST_OBJECTS + 0x2c00;
     /* The options page lists the guide styles but Off. Its title names
        the module; MENU reads Back; OK keeps the native word in English
        and reads Toggle in Chinese. */
@@ -7415,6 +7464,7 @@ int main(void)
     the_root_shows_only_visible_module_pages();
     adj_reopens_on_the_row_of_the_last_module();
     the_date_imprint_settings_page_reads_and_stores_values();
+    a_native_value_page_measures_its_own_title();
     direct_settings_have_independent_rows();
     the_adj_order_page_moves_modules();
     the_adj_order_page_has_a_row_for_each_module();

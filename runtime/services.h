@@ -211,7 +211,11 @@
    ID that it started for (runtime/menu_settings.h: menu_select_start). */
 #define CHECK_SHOWN (CHECK_EAT + 4U)
 #define CHECK_SHOWN_ID (CHECK_EAT + 8U)
-#define SERVICES_RECIPES (SERVICES_CHECK + CHECK_SHOWN_ID + 4U)
+/* The title string view of the shared native SelectMenuController, which a
+   native value page of a settings page showed, or 0 before the first one
+   (runtime/menu_settings.h: settings_text). */
+#define CHECK_TITLE (CHECK_EAT + 12U)
+#define SERVICES_RECIPES (SERVICES_CHECK + CHECK_TITLE + 4U)
 #define RECIPE_UNITS 96U
 #define RECIPE_TEXT_SIZE (2U * RECIPE_UNITS)
 #define RECIPE_ROWS_MAX (GRKIT_RECIPE_ON_MAX + 2U)

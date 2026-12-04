@@ -623,6 +623,16 @@ A32_ENTRY void menu_check_dot(u32 line,u32 shown) {
     }
     MENU_VIEW2(FW_ROW_DOT,line,shown);
 }
+/* The title view of the shared native value page (CHECK_TITLE), or 0. The
+   view must still show the title ID of a borrowed page, so that a view that
+   the menu freed and reused is never reset. */
+static u32 settings_title_view(volatile u32 *h) {
+    u32 view=check_word(h,CHECK_TITLE)[0], id, i;
+    if(!view) return 0;
+    id=MENU_OBJECT_HALF(view,STRING_VIEW_TEXT);
+    for(i=0;i<SETTINGS_BORROWED;++i) if(id==settings_row_texts[i]) return view;
+    return 0;
+}
 /* A controller change to `id`: returns the controller to change to. A MENU
    row of a module opens its settings page (menu_rows_controller). The page
    ends at any controller outside it. */
@@ -706,6 +716,17 @@ A32_ENTRY u32 menu_settings_controller(u32 id) {
     }
     for(i=0;i<SETTINGS_BORROWED;++i) if(id==settings_pages[i]) {
         if(settings_page(h)) settings_forget_all(h);
+        /* Each value page that shows on the shared native controller has the
+           title ID of its borrowed page, and the title view measures its text
+           only when that ID changes. So a title was cut to the width of an
+           earlier title with the same ID: Strength of Grain (row 1) after
+           Color of Halation showed "Stren". Reset the view, so that the start
+           of the page measures its title. An own page resets its own
+           (menu_check_controller). */
+        if(h[GRKIT_HOST_SERVICES/4] && check_word(h,CHECK_ID)[0]!=id) {
+            u32 title=settings_title_view(h);
+            if(title) MENU_VIEW3(FW_STRING_VIEW_RESET,title,0,0);
+        }
         /* The Mode Dial page checks the native slots of the user modes
            before it shows (runtime/menu_dial.h). */
         if(h[GRKIT_HOST_SERVICES/4] && settings_page(h)==core_page_settings && settings_alias(h,i)<settings_rows(h) &&
@@ -935,6 +956,9 @@ static u32 settings_text(volatile u32 *h,u32 view,u32 id) {
             const Setting *s=settings_row_setting(h,page,row);
             const u16 *title=s && s->title ? s->title(h) : 0;
             if(title) return options_page_text(h,0,title);
+            /* The title of a native value page: keep its view, so that the
+               next value page measures its title (menu_settings_controller). */
+            if(!settings_long(h,page,row)) check_word(h,CHECK_TITLE)[0]=view;
         }
     }
     if(id==SETTINGS_TITLE_TEXT)
