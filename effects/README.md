@@ -6,6 +6,8 @@ Effects run in the camera's processing, not on the JPEG: the matrix acts before 
 
 The compiler writes self-contained GRFX0001 files with a 40 x 40 icon. `golden.json` pins the compiled files and icons. Change it only for an intentional change of a definition or of the artwork.
 
+`history.json` lists, for each effect ID, the body hash (`grkit_core::effects::body_hash`: the file without its name and icon) of each version that a release shipped, the current one last. Only add to it. The service on the camera replaces an official Look of an earlier release with the current one only when the list has its body. A test fails and prints the missing entry when a definition changes the body.
+
 ## Definition fields
 
 | Field | Required | Value |
@@ -52,6 +54,7 @@ To refit an effect:
 2. Compare the SHA-256 with the manifest. Floating-point results can differ on another platform.
 3. Run `grkit effects import` with the `input` and `exposure` of the old `attribution`.
 4. Restore `icon`, `film`, and the `license`, `target`, and `generator` of `attribution`. Then update `golden.json`.
+5. Add the new body hash to the list of the effect in `history.json`. The test `history_lists_the_body_of_each_effect` prints it.
 
 ## Import a LUT
 

@@ -2,7 +2,10 @@ use super::*;
 use crate::camera_looks::{LookUse, RuntimeLook, RuntimeLooks};
 use grkit_core::abi::*;
 use grkit_core::{camera, card, imports::Import, packaging, release, testing};
-use std::sync::{Arc, Mutex};
+use std::{
+    borrow::Cow,
+    sync::{Arc, Mutex},
+};
 
 const BOOT: &str = "boot-test";
 const CARD: &str = "card-test";
@@ -1390,4 +1393,143 @@ fn a_request_that_panicked_leaves_the_state_usable() {
     });
     assert_eq!(*try_lock(&state).unwrap(), 7);
     assert!(!state.is_poisoned());
+}
+
+/// `bytes` with other colors: the body of another release.
+fn earlier(bytes: &[u8]) -> Vec<u8> {
+    let (mut effect, icon) = effects::decode(bytes).unwrap();
+    effect.matrix[0] += 1;
+    effect.encode(&icon).unwrap()
+}
+
+/// Start the session of the card with the official files `files` of this
+/// build and the bodies of the earlier releases `history`, in place of the
+/// files that the service embeds.
+fn upgrade_from(fixture: &Fixture, files: &[(&str, &[u8])], history: &[(&str, &[u8])]) {
+    use std::io::Write;
+    let root = fixture.root.path();
+    let mut bodies = BTreeMap::<&str, Vec<String>>::new();
+    for (id, bytes) in history.iter().chain(files) {
+        bodies
+            .entry(id)
+            .or_default()
+            .push(effects::body_hash(bytes).unwrap());
+    }
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let entries = files
+        .iter()
+        .map(|(id, bytes)| (format!("{id}.GRF"), bytes.to_vec()))
+        .chain([("history.json".into(), serde_json::to_vec(&bodies).unwrap())]);
+    for (name, bytes) in entries {
+        zip.start_file(name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(&bytes).unwrap();
+    }
+    let bundle = zip.finish().unwrap().into_inner();
+    let statement = crate::trust::installed_release(root, &[testing::release_key()]).unwrap();
+    let official = Official::with_bundle(statement, Cow::Owned(bundle));
+    let files = looks::scan(root).unwrap().files;
+    *fixture.api.session.lock().unwrap() = Some(Session::new(CARD, &files, official));
+}
+
+#[test]
+fn an_official_look_of_an_earlier_release_gets_the_new_body_and_keeps_its_name_and_cover() {
+    let fixture = Fixture::new(&["alpha", "gamma"], &["alpha", "gamma"]);
+    let root = fixture.root.path();
+    let statement = Cover::for_name("Kodak Portra 400");
+    let new = ["alpha", "beta", "gamma"].map(|id| drawn(id, "Test", &statement));
+    sign(
+        root,
+        &[
+            ("alpha", &new[0], Some(&statement)),
+            ("beta", &new[1], Some(&statement)),
+            ("gamma", &new[2], Some(&statement)),
+        ],
+    );
+    // alpha: renamed, with a cover of its own in the import library. beta:
+    // on the card only, in the film box cover. gamma: the default cover of
+    // the earlier release, which the statement cover replaced.
+    let own = label("MINE");
+    let alpha = earlier(&drawn("alpha", "Mine", &own));
+    let beta = earlier(&drawn("beta", "Test", &statement.film_box()));
+    let gamma = earlier(&drawn("gamma", "Test", &label("OLD")));
+    fs::write(file(root, "alpha"), &alpha).unwrap();
+    fs::write(file(root, "gamma"), &gamma).unwrap();
+    fs::create_dir_all(looks::stored(root)).unwrap();
+    fs::write(stored_file(root, "beta"), &beta).unwrap();
+    let mut library = Vec::new();
+    imports::record_official(
+        &mut library,
+        alpha.clone(),
+        Some(&own),
+        Some(&statement),
+        true,
+    )
+    .unwrap();
+    fs::write(library_file(root), imports::encode(&library).unwrap()).unwrap();
+    let details = library[0].details.clone();
+    upgrade_from(
+        &fixture,
+        &[("alpha", &new[0]), ("beta", &new[1]), ("gamma", &new[2])],
+        &[("alpha", &alpha), ("beta", &beta), ("gamma", &gamma)],
+    );
+
+    let list = fixture.list();
+    let alpha = fixture.look("alpha");
+    assert_eq!(
+        (&alpha["name"], &alpha["cover"], &alpha["runtime"]["source"]),
+        (&json!("Mine"), &own.to_json(), &json!("official"))
+    );
+    // The camera loaded the file of the earlier release.
+    assert_eq!(alpha["runtime"]["pending"], "update");
+    let beta = &list["stored"][0];
+    assert_eq!(
+        (&beta["name"], &beta["cover"], &beta["runtime"]["source"]),
+        (
+            &json!("Test"),
+            &statement.film_box().to_json(),
+            &json!("official")
+        )
+    );
+    let gamma = fixture.look("gamma");
+    assert_eq!(gamma["runtime"]["source"], "official");
+    assert_ne!(gamma["cover"], Value::Null);
+    assert_eq!(gamma["cover"], gamma["defaultCover"]);
+    // The colors of this release, and the import of alpha has its file.
+    let written = fs::read(file(root, "alpha")).unwrap();
+    assert_eq!(written, drawn("alpha", "Mine", &own));
+    assert_eq!(
+        fs::read(stored_file(root, "beta")).unwrap(),
+        drawn("beta", "Test", &statement.film_box())
+    );
+    let import = imports::find(&read_library(root), "alpha")
+        .cloned()
+        .unwrap();
+    assert_eq!((import.effect, import.details), (written, details));
+}
+
+#[test]
+fn a_look_whose_body_no_release_had_or_a_waiting_update_keeps_the_file() {
+    let fixture = Fixture::new(&["alpha", "beta"], &["alpha", "beta"]);
+    let root = fixture.root.path();
+    let new = [testing::effect("alpha"), testing::effect("beta")];
+    sign(root, &[("alpha", &new[0], None), ("beta", &new[1], None)]);
+    let (alpha, beta) = (earlier(&new[0]), earlier(&new[1]));
+    fs::write(file(root, "alpha"), &alpha).unwrap();
+    fs::write(file(root, "beta"), &beta).unwrap();
+    let request = root.join(card::REQUEST_FILE);
+    fs::write(&request, b"").unwrap();
+    let official = [("alpha", &new[0][..]), ("beta", &new[1][..])];
+    upgrade_from(&fixture, &official, &[("alpha", &alpha)]);
+    assert_eq!(fixture.look("alpha")["runtime"]["source"], "unknown");
+    assert_eq!(fs::read(file(root, "alpha")).unwrap(), alpha);
+
+    // Without the update, at the next start, only the body of a release
+    // changes.
+    fs::remove_file(&request).unwrap();
+    let fixture = fixture.restart();
+    upgrade_from(&fixture, &official, &[("alpha", &alpha)]);
+    assert_eq!(fixture.look("alpha")["runtime"]["source"], "official");
+    assert_eq!(fixture.look("beta")["runtime"]["source"], "unknown");
+    assert_eq!(fs::read(file(fixture.root.path(), "beta")).unwrap(), beta);
 }

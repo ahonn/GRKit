@@ -128,7 +128,9 @@ fn stage_inner(
     // ModeSet files of the package off the card, as SD scripts are on.
     // An update carries no Looks: the phone manages them on their own. The
     // update leaves every Look file of the card as it is, and the new package
-    // list keeps the Looks that the card lists and leaves out.
+    // list keeps the Looks that the card lists and leaves out. After the
+    // install, the new service gives the official Looks of an earlier
+    // release the colors of its own (`resources::looks::upgrade`).
     let mut new: Files = files
         .into_iter()
         .filter(|(path, _)| {

@@ -48,6 +48,34 @@ fn starter_definitions_match_existing_golden_bytes() {
     );
 }
 
+/// The service on the camera brings an official Look of an earlier release up to date only
+/// when `history.json` lists its body, so each body that a release ships must be in it.
+#[test]
+fn history_lists_the_body_of_each_effect() {
+    let history = read_json(root().join("history.json"));
+    let mut missing = Vec::new();
+    for entry in fs::read_dir(root()).unwrap() {
+        let path = entry.unwrap().path().join("effect.json");
+        if !path.is_file() {
+            continue;
+        }
+        let definition = read_json(path);
+        let id = definition["effect_id"].as_str().unwrap();
+        let body = effects::body_hash(&effects::compile_definition(&definition).unwrap()).unwrap();
+        let listed = history[id]
+            .as_array()
+            .is_some_and(|bodies| bodies.iter().any(|known| *known == body.as_str()));
+        if !listed {
+            missing.push(format!("\"{id}\": add \"{body}\""));
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "Add the new bodies to effects/history.json:\n{}",
+        missing.join("\n")
+    );
+}
+
 #[test]
 fn host_artwork_matches_golden_pixels_and_preserves_binary_transparency() {
     assert_eq!(

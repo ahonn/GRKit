@@ -20,14 +20,27 @@ use grkit_core::{
     packaging,
     release::Statement,
 };
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    io::{Cursor, Read},
+    path::Path,
+};
 
 /// The largest library: each import at its largest, with its two lengths.
 const MAX_LIBRARY: usize = imports::MAGIC.len()
     + 4
     + imports::MAX_IMPORTS * (8 + imports::MAX_DETAILS + effects::SIZE_WITH_LEVELS);
 
-/// What the signed release statement says of the official Looks.
+/// The official Look files of this build and `effects/history.json`, as a
+/// ZIP (build.rs).
+const OFFICIAL_LOOKS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/official-looks.zip"));
+/// The largest `effects/history.json` that the service reads.
+const MAX_HISTORY: usize = 256 * 1024;
+
+/// What the signed release statement says of the official Looks, and the
+/// official Look files of this build.
 #[derive(Clone, Default)]
 pub(super) struct Official {
     /// The SHA-256 of each official Look file, by ID.
@@ -37,10 +50,18 @@ pub(super) struct Official {
     bodies: BTreeMap<String, String>,
     /// The original cover of each official Look that has one.
     covers: BTreeMap<String, Cover>,
+    /// The ZIP of `OFFICIAL_LOOKS`: `<id>.GRF` and `history.json`.
+    bundle: Cow<'static, [u8]>,
 }
 
 impl Official {
     pub fn of(statement: Statement) -> Self {
+        Self::with_bundle(statement, Cow::Borrowed(OFFICIAL_LOOKS))
+    }
+
+    /// The official Looks of `statement`, with the files and the history in
+    /// `bundle`, a ZIP such as `OFFICIAL_LOOKS`.
+    pub fn with_bundle(statement: Statement, bundle: Cow<'static, [u8]>) -> Self {
         Self {
             looks: statement.official_looks,
             bodies: statement.official_look_bodies,
@@ -49,7 +70,39 @@ impl Official {
                 .into_iter()
                 .filter_map(|(id, cover)| Some((id, Cover::from_json(&cover).ok()?)))
                 .collect(),
+            bundle,
         }
+    }
+
+    /// The official file `id` of this build, when the statement names it:
+    /// a card whose statement names other files, such as the statement of
+    /// another build, gets none.
+    pub fn file(&self, id: &str) -> Option<Vec<u8>> {
+        let expected = self.looks.get(id)?;
+        let file = self.entry(&format!("{id}.GRF"), effects::SIZE_WITH_LEVELS)?;
+        (packaging::sha256(&file) == *expected).then_some(file)
+    }
+
+    /// The bodies (`effects::body_hash`) that each official Look had in a
+    /// release, by ID (`effects/history.json`).
+    pub fn history(&self) -> BTreeMap<String, BTreeSet<String>> {
+        self.entry("history.json", MAX_HISTORY)
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
+    }
+
+    /// The entry `name` of the bundle, of at most `limit` bytes.
+    fn entry(&self, name: &str, limit: usize) -> Option<Vec<u8>> {
+        let mut archive = zip::ZipArchive::new(Cursor::new(&*self.bundle)).ok()?;
+        let entry = archive.by_name(name).ok()?;
+        let mut bytes = Vec::new();
+        entry.take(limit as u64 + 1).read_to_end(&mut bytes).ok()?;
+        (bytes.len() <= limit).then_some(bytes)
+    }
+
+    /// The statement cover of the official Look `id`.
+    pub fn cover(&self, id: &str) -> Option<&Cover> {
+        self.covers.get(id)
     }
 
     /// True when `bytes` is the official Look `id` with any name and cover.
@@ -75,7 +128,7 @@ impl Official {
 
     /// The variant of the statement cover of the official Look `id` that
     /// draws `icon`.
-    fn variant_of_icon(&self, id: &str, icon: &[u8]) -> Option<Variant> {
+    pub fn variant_of_icon(&self, id: &str, icon: &[u8]) -> Option<Variant> {
         self.covers.get(id)?.variant_of_icon(icon)
     }
 
@@ -132,9 +185,10 @@ impl Loaded {
     }
 }
 
-/// A library to write: the imports and their file.
+/// A library to write: the imports and their file, and the IDs of the Looks
+/// whose imports change.
 pub(super) struct Staged {
-    id: String,
+    ids: Vec<String>,
     imports: Vec<Import>,
     bytes: Vec<u8>,
 }
@@ -296,7 +350,7 @@ impl Covers {
         change(&mut imports).ok()?;
         let bytes = imports::encode(&imports).ok()?;
         Some(Staged {
-            id: id.to_owned(),
+            ids: vec![id.to_owned()],
             imports,
             bytes,
         })
@@ -309,8 +363,78 @@ impl Covers {
             return false;
         }
         self.library = Library::Ready(Loaded::new(staged.imports));
-        self.resolved.remove(&staged.id);
+        for id in &staged.ids {
+            self.resolved.remove(id);
+        }
         true
+    }
+
+    /// True when the import of the Look `id` has a cover that draws `icon`.
+    pub fn import_draws(&mut self, root: &Path, id: &str, icon: &[u8]) -> bool {
+        match self.library(root) {
+            Library::Ready(loaded) => loaded
+                .covers
+                .get(id)
+                .is_some_and(|cover| cover.matches(icon)),
+            _ => false,
+        }
+    }
+
+    /// The scheme of the card after the official Looks of an earlier
+    /// release in `upgraded` become official (`upgrade`): the Looks of the
+    /// camera in `camera`, each with its source, the Looks on the card only
+    /// that the service learned (`Session::stored_files`), and `upgraded`.
+    /// The covers keep what they learn of `camera` for the next `resolve`.
+    pub fn scheme_after(
+        &mut self,
+        root: &Path,
+        camera: &[(&LookFile, &str)],
+        upgraded: &[&LookFile],
+    ) -> Scheme {
+        for (file, source) in camera {
+            self.learn(root, file, source);
+        }
+        let ids: BTreeSet<&str> = upgraded.iter().map(|file| file.id.as_str()).collect();
+        let votes: Vec<_> = upgraded
+            .iter()
+            .filter_map(|file| self.entry(root, file, &file.bytes, "official").vote)
+            .collect();
+        let others = self
+            .resolved
+            .iter()
+            .filter(|(id, _)| !ids.contains(id.as_str()))
+            .filter_map(|(_, entry)| entry.vote);
+        Scheme::of_or(others.chain(votes), Scheme::NEW_CARD)
+    }
+
+    /// Give the import of each official Look that `upgrade` replaced its new
+    /// file from `files`, by ID. The other details of an import stay. An
+    /// unusable library stays as it is.
+    pub fn upgraded(&mut self, root: &Path, files: &BTreeMap<String, Vec<u8>>) {
+        let imported: Vec<String> = match self.library(root) {
+            Library::Ready(loaded) => loaded
+                .imports
+                .iter()
+                .filter_map(|import| import.id().ok())
+                .filter(|id| files.contains_key(id))
+                .collect(),
+            _ => return,
+        };
+        if imported.is_empty() {
+            return;
+        }
+        let staged = self.stage(root, &imported[0], |imports| {
+            for import in imports.iter_mut() {
+                if let Some(file) = import.id().ok().and_then(|id| files.get(&id)) {
+                    import.effect.clone_from(file);
+                }
+            }
+            Ok(())
+        });
+        if let Some(mut staged) = staged {
+            staged.ids = imported;
+            self.commit(root, staged);
+        }
     }
 
     /// The library after a change of the official Look `id` to `effect`,

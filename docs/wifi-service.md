@@ -90,7 +90,9 @@ The app can cancel an update with `POST /update/cancel` until the person confirm
 
 The service sends a `software` event on `/v1/changes` only when a request of the app stages or cancels an update. A cancel of a request that is already cancelled also sends the event. It sends no event when the person confirms the update or when the camera installs it. The app reads `GET /update` to see the outcome. After the confirmation, `phase` is `awaitingRestart`. After the install, `status` is `succeeded`.
 
-An update carries no Looks. It does not change a Look file of the card. The service keeps a record of each request on the card. With it, the service reports the outcome after a restart or a power loss ([`crates/grkit-serve/src/update/`](../crates/grkit-serve/src/update/)).
+An update carries no Looks. It does not change a Look file of the card. After the install, the first read of the Looks gives each official Look of an earlier release the colors of the new release: the new service has the official files of its release, and `effects/history.json` lists the bodies of the earlier releases. The Look keeps its name and its cover, and the import library keeps its details. The change applies at the next start, so the Look shows `pending: update` until then. The service does not change a file whose body no release had, or any file while an update waits.
+
+The service keeps a record of each request on the card. With it, the service reports the outcome after a restart or a power loss ([`crates/grkit-serve/src/update/`](../crates/grkit-serve/src/update/)).
 
 The update folder is `SCRIPT/GRKITNEW`. The install moves each new file from it to its place, so the folder is empty after the install. Before it moves a new file, the install moves the file that it replaces to `SCRIPT/GRKITOLD`. A file that the new package does not have also goes there. A file in `SCRIPT/GRKITOLD` tells a stopped install that this step is done, so the install continues after a power loss. It is not a copy for a rollback.
 

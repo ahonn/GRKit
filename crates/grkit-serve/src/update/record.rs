@@ -345,6 +345,17 @@ impl Card {
         Ok(Some(request))
     }
 
+    /// True when a software request waits on the camera, or its outcome is
+    /// not known, as for `api::software_pending`; also when the card cannot
+    /// tell.
+    pub fn software_waits(&self) -> bool {
+        !matches!(self.state(), Ok(JournalState::None))
+            || !matches!(
+                self.software_request(),
+                Ok(request) if request.as_ref().is_none_or(|request| request.status != SoftwareStatus::Running)
+            )
+    }
+
     /// The outcome of a running request whose journal left the card, from
     /// the software `live` that the card holds. Software that is neither the
     /// old nor the new one, nor a signed release, stays uncertain.

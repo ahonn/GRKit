@@ -76,6 +76,9 @@ pub(super) struct Session {
     /// What a phone changed in each Look since the session started, by ID,
     /// so that a pending change names itself (`LookRuntime::edits`).
     edits: BTreeMap<String, BTreeSet<wire::LookEdit>>,
+    /// The service looked for official Looks of an earlier release
+    /// (`upgrade`).
+    upgraded: bool,
 }
 
 /// A Look on the card only as the service last read it, without its bytes.
@@ -98,21 +101,24 @@ impl Session {
             .as_ref()
             .is_none_or(|session| session.card_id != card_id)
         {
-            *session = Some(Session {
-                card_id: card_id.to_owned(),
-                started: files
-                    .iter()
-                    .map(|file| (file.id.clone(), file.content_hash.clone()))
-                    .collect(),
-                covers: Covers::new(
-                    crate::trust::installed_release(context.root, context.release_keys)
-                        .map(Official::of)
-                        .unwrap_or_default(),
-                ),
-                ..Default::default()
-            });
+            let official = crate::trust::installed_release(context.root, context.release_keys)
+                .map(Official::of)
+                .unwrap_or_default();
+            *session = Some(Session::new(card_id, files, official));
         }
         session.as_mut().expect("session")
+    }
+
+    fn new(card_id: &str, files: &[LookFile], official: Official) -> Self {
+        Session {
+            card_id: card_id.to_owned(),
+            started: files
+                .iter()
+                .map(|file| (file.id.clone(), file.content_hash.clone()))
+                .collect(),
+            covers: Covers::new(official),
+            ..Default::default()
+        }
     }
 
     fn source(&self, file: &LookFile) -> &'static str {
@@ -462,10 +468,19 @@ impl Resources {
             ));
         };
         let runtime = camera_looks::read(backend)?;
-        let scan = looks::scan(context.root).map_err(|_| looks_unavailable())?;
+        let mut scan = looks::scan(context.root).map_err(|_| looks_unavailable())?;
+        let left_out = looks::left_out(context.root);
         let mut guard = lock(&self.session);
         let session = Session::current(&mut guard, card_id, context, &scan.files);
         session.verified = true;
+        // The official Looks of an earlier release become the ones of this
+        // release once in a session, after the session took the files that
+        // the camera loaded: a new file then waits for the next start.
+        if !std::mem::replace(&mut session.upgraded, true)
+            && upgrade::run(context, &scan.files, &left_out, session)
+        {
+            scan = looks::scan(context.root).map_err(|_| looks_unavailable())?;
+        }
         // The Looks on the camera do not depend on `GRKIT/STORED`.
         let stored = session.stored_files(context.root).ok();
         Ok(join(
@@ -474,7 +489,7 @@ impl Resources {
             stored,
             &runtime,
             session,
-            looks::left_out(context.root),
+            left_out,
         ))
     }
 
@@ -1329,3 +1344,4 @@ fn invalid_id() -> Problem {
 mod covers;
 #[cfg(test)]
 mod tests;
+mod upgrade;

@@ -15,6 +15,13 @@ serde_json.workspace = true
 serde.workspace = true
 crc32fast.workspace = true
 tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+# Reads the official Looks that build.rs embeds; grkit-core links it already.
+zip.workspace = true
+
+# build.rs compiles the official Looks (effects/) as a release does.
+[build-dependencies]
+grkit-core.workspace = true
+zip.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
