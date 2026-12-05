@@ -140,12 +140,24 @@ fn groups_in(recipe: &Recipe, look: Setting, t: &dyn Fn(&str) -> String) -> Vec<
     }
     let grain = Icon::Module("GRAIN");
     style.push(match recipe.grain {
-        Some(g) => Setting::new(
-            t("recipes.grain"),
-            t(&format!("recipes.grain.{}", g.level.min(4))),
-            level(g.level),
-            grain,
-        ),
+        Some(g) => {
+            // The style and the tone of a grain that is on, as the camera
+            // names them; the tone is of the Film-like style only.
+            let mut value = t(&format!("recipes.grain.{}", g.level.min(4)));
+            if let (Some(kind), true) = (recipe.grain_style, g.level > 0) {
+                value = format!(
+                    "{value} · {}",
+                    t(&format!("recipes.grain_style.{}", kind.min(1)))
+                );
+                if let (1, Some(tone)) = (kind, recipe.grain_tone) {
+                    value = format!(
+                        "{value} · {}",
+                        t(&format!("recipes.grain_tone.{}", tone.min(1)))
+                    );
+                }
+            }
+            Setting::new(t("recipes.grain"), value, level(g.level), grain)
+        }
         None => Setting::keep(t("recipes.grain"), &keep, grain),
     });
     let glow = Icon::Module("GLOW");
@@ -318,9 +330,10 @@ fn exposure(e: &Exposure, t: &dyn Fn(&str) -> String, keep: &str) -> Vec<Setting
 mod tests {
     use super::*;
 
-    /// The CineStill 800T preset with Bloom Extra Weak: Grain, Bloom,
-    /// Halation, white balance and two corrections set, two corrections off,
-    /// G/M at 0, and the border and exposure left to the camera.
+    /// The CineStill 800T preset with Bloom Extra Weak and Film-like Slide
+    /// grain: Grain, Bloom, Halation, white balance and two corrections set,
+    /// two corrections off, G/M at 0, and the border and exposure left to
+    /// the camera.
     #[test]
     fn each_setting_says_what_it_does_to_the_camera() {
         let presets = crate::domain::recipes::PresetItem::for_family(
@@ -332,10 +345,12 @@ mod tests {
             .find(|p| p.id == "cinestill-800t")
             .expect("bundled preset")
             .recipe;
-        // Bloom Extra Weak is value 4, after Strong.
+        // Bloom Extra Weak is value 4, after Strong; Film-like grain, Slide.
         if let Some(glow) = recipe.glow.as_mut() {
             glow.bloom = 4;
         }
+        recipe.grain_style = Some(1);
+        recipe.grain_tone = Some(1);
         let look = Setting::new("look".into(), "Vision3".into(), State::Set, Icon::Look);
         let settings: Vec<Setting> = groups_in(&recipe, look, &|key| key.to_owned())
             .into_iter()
@@ -353,6 +368,18 @@ mod tests {
         assert_eq!(state("recipes.bloom".into()), State::Set);
         let bloom = settings.iter().find(|s| s.name == "recipes.bloom");
         assert_eq!(bloom.map(|s| s.value.as_str()), Some("recipes.glow.4"));
+        let grain = settings
+            .iter()
+            .find(|s| s.name == "recipes.grain")
+            .map(|s| s.value.as_str());
+        let level = recipe.grain.map_or(0, |g| g.level);
+        assert_eq!(
+            grain,
+            Some(
+                format!("recipes.grain.{level} · recipes.grain_style.1 · recipes.grain_tone.1")
+                    .as_str()
+            )
+        );
         assert_eq!(state("recipes.border".into()), State::Keep);
         assert_eq!(state("G/M".into()), State::Zero);
         assert_eq!(state("recipes.correction.1".into()), State::Off);

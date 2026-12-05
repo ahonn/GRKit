@@ -72,8 +72,8 @@ pub const GR_SNAP_URL: &str = if cfg!(target_os = "android") {
 };
 /// Every GRKit release.
 pub const RELEASES_URL: &str = "https://github.com/ahonn/GRKit/releases";
-pub const APP_VERSION: &str = "1.0.0";
-pub const APP_BUILD: &str = "1";
+/// The version of `nsh.json` (build.rs).
+pub const APP_VERSION: &str = env!("GRKIT_APP_VERSION");
 
 pub(crate) const MAX_DEPTH: usize = 4;
 

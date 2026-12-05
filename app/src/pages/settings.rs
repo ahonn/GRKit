@@ -6,9 +6,7 @@ use nsh_core::prelude::*;
 
 use super::camera::saved_row;
 use crate::domain::look_preview;
-use crate::store::{
-    APP_BUILD, APP_VERSION, AppState, GR_SNAP_URL, HELP_URL, PRIVACY_URL, Route, rate_url,
-};
+use crate::store::{APP_VERSION, AppState, GR_SNAP_URL, HELP_URL, PRIVACY_URL, Route, rate_url};
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::{ListRow, camera_art, gr_snap_icon, list_row, list_section, token};
@@ -50,7 +48,7 @@ fn about_section() -> impl IntoElement {
         }
     };
     let mut rows = vec![
-        list_row(tr("settings.version", &[])).value(format!("{APP_VERSION} ({APP_BUILD})")),
+        list_row(tr("settings.version", &[])).value(APP_VERSION),
         list_row(tr("cam.help", &[])).external(open(HELP_URL)),
     ];
     // The stores rate an app on iOS only from inside it.

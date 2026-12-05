@@ -3102,6 +3102,30 @@ recipes.grain.4:
   zh-Hant: "特強"
   ja: "特強"
   ko: "매우 강"
+recipes.grain_style.0:
+  en: "System"
+  zh-Hans: "系统"
+  zh-Hant: "系統"
+  ja: "システム"
+  ko: "시스템"
+recipes.grain_style.1:
+  en: "Film-like"
+  zh-Hans: "胶片质感"
+  zh-Hant: "膠片質感"
+  ja: "フィルム調"
+  ko: "필름 느낌"
+recipes.grain_tone.0:
+  en: "Print"
+  zh-Hans: "相纸"
+  zh-Hant: "相紙"
+  ja: "プリント"
+  ko: "프린트"
+recipes.grain_tone.1:
+  en: "Slide"
+  zh-Hans: "反转片"
+  zh-Hant: "反轉片"
+  ja: "スライド"
+  ko: "슬라이드"
 recipes.glow.0:
   en: "Off"
   zh-Hans: "关闭"

@@ -3,6 +3,9 @@
 //! generate (`cargo run`, `cargo test`) show the same text:
 //! `grkit_app::translations`.
 //!
+//! Sets `GRKIT_APP_VERSION` to the version of `nsh.json`, which a release
+//! sets (`knope.toml`), for `store::APP_VERSION`.
+//!
 //! Also sets `cfg(demo)` when debug assertions or the `demo` feature are on,
 //! or when a development variable is set for the build: it compiles the demo
 //! camera and the development hooks (`src/dev`), which a release build leaves
@@ -28,6 +31,15 @@ fn main() {
     let translations = nsh_i18n::read_translations(&app_dir).unwrap_or_else(|e| panic!("{e}"));
     let out = PathBuf::from(env::var("OUT_DIR").unwrap()).join("translations.json");
     fs::write(out, nsh_i18n::translations_json(&translations)).unwrap();
+
+    println!("cargo::rerun-if-changed=nsh.json");
+    let manifest = fs::read_to_string(app_dir.join("nsh.json")).unwrap();
+    let version = manifest
+        .split("\"version\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').nth(1))
+        .expect("nsh.json has a version");
+    println!("cargo::rustc-env=GRKIT_APP_VERSION={version}");
 
     println!("cargo::rustc-check-cfg=cfg(demo)");
     for name in DEVELOPMENT_VARIABLES {
