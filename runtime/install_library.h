@@ -163,29 +163,35 @@ static u32 recorded_words(const u8 *line, u32 n, u32 *words)
     }
     return count;
 }
-/* The hash of `name` in the `had` bytes of `text`, if its line has the same
-   size and stamp. */
-static int recorded_hash(const u8 *text, long had, const char *name, u32 size, u32 stamp, u32 *hash)
+/* The line of `name` in the `had` bytes of `text`: its start, or -1. `n`
+   gets its length. */
+static long recorded_line(const u8 *text, long had, const char *name, u32 *n)
 {
+    u32 k = length(name);
     for (long i = 0; i < had;) {
         long start = i;
         while (i < had && text[i] != '\n') ++i;
         const u8 *line = text + start;
-        u32 n = (u32)(i - start), k = length(name), words[3];
+        *n = (u32)(i - start);
         if (i < had) ++i;
-        if (n <= k || !text_space(line[k])) continue;
+        if (*n <= k || !text_space(line[k])) continue;
         char head[CATALOG_NAME_SIZE];
         if (k >= sizeof(head)) continue;
         copy((u8 *)head, line, k);
         head[k] = 0;
-        if (!same_name(head, name)) continue;
-        if (recorded_words(line, n, words) == 3 && words[1] == size && words[2] == stamp) {
-            *hash = words[0];
-            return 1;
-        }
-        return 0;
+        if (same_name(head, name)) return start;
     }
-    return 0;
+    return -1;
+}
+/* The hash of `name` in the `had` bytes of `text`, if its line has the same
+   size and stamp. */
+static int recorded_hash(const u8 *text, long had, const char *name, u32 size, u32 stamp, u32 *hash)
+{
+    u32 n, words[3];
+    long at = recorded_line(text, had, name, &n);
+    if (at < 0 || recorded_words(text + at, n, words) != 3 || words[1] != size || words[2] != stamp) return 0;
+    *hash = words[0];
+    return 1;
 }
 /* The size and the stamp of a card file without reading it. The RTOS side
    and Linux give other stamps for one file. On Linux the stamp is the
@@ -245,6 +251,16 @@ static u32 fnv(const u8 *data, u32 size)
     for (u32 i = 0; i < size; ++i) { hash ^= data[i]; hash *= 0x01000193; }
     return hash;
 }
+/* Whether a person deleted the effect `name`: the package that the `had`
+   bytes of IMPORTED.TXT record has it, and the library does not. A new
+   package then leaves it out, also a new version of it. The app can add it
+   again. */
+static int deleted_effect(long had, const char *name)
+{
+    char path[EFFECT_PATH_SIZE];
+    u32 n;
+    return recorded_line(recorded, had, name, &n) >= 0 && join(path, sizeof(path), library_path, name) && !present(path);
+}
 /* Copy the effects of a new package into the library, where each replaces
    the file with the same name. The package is new when the record of its
    listed files names other files or hashes than IMPORTED.TXT. The first
@@ -253,9 +269,9 @@ static u32 fnv(const u8 *data, u32 size)
    replace a file (on GR IV exFAT it fails with an I/O error), and on GR IV
    exFAT a delete made later lookups fail, also the request that runs
    INSTALL. So the inbox keeps its files, and a copy of the same package does
-   not bring back an effect that a person deleted from the library. If the
-   power fails during a copy, IMPORTED.TXT stays old, and a later power-on
-   copies again. */
+   not bring back an effect that a person deleted from the library. Nor does
+   a new package (deleted_effect). If the power fails during a copy,
+   IMPORTED.TXT stays old, and a later power-on copies again. */
 static void copy_effects(const char *folder, int package)
 {
     for (u32 i = 0; i < copies.count; ++i) {
@@ -313,7 +329,8 @@ static void collect(void)
         if (list_effects(inbox_path)) return;
     } else {
         copies.count = 0;
-        for (u32 i = 0; i < package_effect_count; ++i) catalog_copy_name(copies.name[copies.count++], package_effects[i]);
+        for (u32 i = 0; i < package_effect_count; ++i)
+            if (!deleted_effect(had, package_effects[i])) catalog_copy_name(copies.name[copies.count++], package_effects[i]);
     }
     copy_effects(inbox_path, 1);
     if (!pending_count) write_file(imported_path, record, n);

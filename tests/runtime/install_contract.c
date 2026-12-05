@@ -1904,7 +1904,8 @@ static int file_is(const char *path, const u8 *bytes, u32 size)
    so an effect that the person deleted stays deleted: they go to STAMPS.TXT,
    and IMPORTED.TXT stays, so a power loss during that write cannot make a
    new package. Nor does a list in another order. Other bytes of the same
-   size make a new package. */
+   size make a new package: it replaces B and adds a new C, but A, which the
+   person deleted, stays deleted. */
 static void the_library_copies_a_package_once(void)
 {
     static u8 a[GRKIT_GRF_SIZE], b[GRKIT_GRF_SIZE], c[GRKIT_GRF_SIZE];
@@ -1942,11 +1943,29 @@ static void the_library_copies_a_package_once(void)
     inbox_reads = 0;
     collect();
     assert(inbox_reads == 2 && !find_file(LIBRARY_PATH "/A.GRF") && find_file(IMPORTED_PATH)->time == time);
+    static u8 d[GRKIT_GRF_SIZE];
+    effect_file(d, "test-d", "D");
     struct card_file *inbox_b = find_file(INBOX_PATH "/B.GRF");
     memcpy(inbox_b->bytes, c, GRKIT_GRF_SIZE);
     inbox_b->time = ++card_clock;
+    add_file(INBOX_PATH "/C.GRF", d, GRKIT_GRF_SIZE);
+    remove_file(PACKAGE_PATH);
+    add_text(PACKAGE_PATH, "B.GRF A.GRF C.GRF\r\n");
+    read_package_list();
     collect();
-    assert(file_is(LIBRARY_PATH "/B.GRF", c, GRKIT_GRF_SIZE) && file_is(LIBRARY_PATH "/A.GRF", a, GRKIT_GRF_SIZE));
+    assert(file_is(LIBRARY_PATH "/B.GRF", c, GRKIT_GRF_SIZE) && file_is(LIBRARY_PATH "/C.GRF", d, GRKIT_GRF_SIZE));
+    assert(!find_file(LIBRARY_PATH "/A.GRF"));
+    /* A new version of A in the next package stays out too: IMPORTED.TXT
+       still names A. */
+    static u8 a2[GRKIT_GRF_SIZE];
+    effect_file(a2, "test-a", "A2");
+    struct card_file *inbox_a = find_file(INBOX_PATH "/A.GRF");
+    memcpy(inbox_a->bytes, a2, GRKIT_GRF_SIZE);
+    inbox_a->time = ++card_clock;
+    struct card_file *before = find_file(IMPORTED_PATH);
+    u32 copied = before->time;
+    collect();
+    assert(!find_file(LIBRARY_PATH "/A.GRF") && find_file(IMPORTED_PATH)->time != copied);
     reset();
 }
 /* The settings of the user modes (runtime/install_recipes.h:
