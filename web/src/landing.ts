@@ -56,6 +56,8 @@ export const CAMERA_SCREENS: Record<Language, { adj: string; menu: string }> = {
   ja: { adj: rootJa, menu: menuJa },
   ko: { adj: rootKo, menu: menuKo },
   es: { adj: rootEs, menu: menuEs },
+  // The camera menu has no Thai, so a Thai camera shows English.
+  th: { adj: rootEn, menu: menuEn },
 };
 
 /** A guide line through points, in percent of the frame width and height. */

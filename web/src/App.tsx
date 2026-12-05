@@ -95,7 +95,7 @@ import { restoreImports } from './import/lut';
 import { importsForCamera, NATIVE_LOOKS, nativeLooksFor, selectionForCamera } from './import/native';
 import { isLutImportId } from './import/names';
 import { deleteImport, saveImport, updateImport } from './import/store';
-import { applyLanguage, sentences, STRINGS, type Language, type Strings } from './i18n';
+import { applyLanguage, guideLanguage, sentences, STRINGS, type Language, type Strings } from './i18n';
 import { ALL_MODULES, MODULES, planModules, type ModuleKey } from './modules';
 import {
   buildCardFiles,
@@ -264,7 +264,7 @@ export function InstallPage({
   });
 
   function prefetch() {
-    if (targets) prefetchPackage(targets, camera.id, language);
+    if (targets) prefetchPackage(targets, camera.id, guideLanguage(language));
   }
 
   // When the effects come into view, the package files start to download, so Download is quick
@@ -276,7 +276,7 @@ export function InstallPage({
         (entries) => {
           if (entries.some((entry) => entry.isIntersecting)) {
             observer.disconnect();
-            prefetchPackage(targets, camera.id, language);
+            prefetchPackage(targets, camera.id, guideLanguage(language));
           }
         },
         { rootMargin: '200px 0px' },
@@ -680,7 +680,7 @@ export function InstallPage({
       setLastCard(root);
       void saveLastCard(root);
       resetBuild();
-      if (fit.support) prefetchPackage(fit.support.targets, fit.id, language);
+      if (fit.support) prefetchPackage(fit.support.targets, fit.id, guideLanguage(language));
       // The imports and the custom covers of an earlier browser come back with the card. The
       // card works without them.
       const adopted = await adoptImports(root, session, root.name, catalog).catch((error) => {
@@ -815,7 +815,7 @@ export function InstallPage({
         camera.id,
         effects,
         plan.modules,
-        language,
+        guideLanguage(language),
         async (covers) => encodeLibrary(await libraryImports(allImported, scheme), covers),
         (received) => {
           if (run === cardRun.current) setCardTask({ kind: 'preparing', received });
@@ -927,7 +927,7 @@ export function InstallPage({
         camera.id,
         effects,
         plan.modules,
-        language,
+        guideLanguage(language),
         async (covers) => encodeLibrary(await libraryImports(allImported, scheme), covers),
         (received, retrying) => {
           if (run === buildRun.current) setBuild({ state: 'building', received, retrying });

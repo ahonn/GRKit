@@ -86,9 +86,11 @@ jobs:
             tag=
           fi
           # Each language of web/ on main needs its installation guides, and a
-          # packager that knows it, in the release.
+          # packager that knows it, in the release. A language with a guide of
+          # another language (`guide: 'en'`) packs that guide.
           languages=$(gh api -H "Accept: application/vnd.github.raw" \
             "repos/$GITHUB_REPOSITORY/contents/web/src/i18n.ts?ref=$GITHUB_SHA" 2>/dev/null \
+            | grep "{ code: '" | grep -v "guide: '" \
             | grep -o "{ code: '[A-Za-z-]*'" | cut -d "'" -f 2 | sort -u || true)
           guides=$(tar -tzf "$RUNNER_TEMP/release-check/$archive" \
             | sed -n 's#^\(\./\)\{0,1\}guides/[^/]*/\([A-Za-z-]*\)\.pdf$#\2#p' | sort -u)
