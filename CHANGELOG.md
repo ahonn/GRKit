@@ -1,3 +1,20 @@
+## 1.7.3 (2026-12-05)
+
+### Fixes
+
+- Keep answering the phone app while the card is slow.
+- Make the Battery Percentage digits larger and ringed in the charge color, and show the full title of value pages such as Strength of Grain.
+- Start faster on cameras with many Film Looks, with or without the fast-boot firmware, and do less work while live view is idle.
+- Turn on Follow Film on the Film Look page to set the grain and halation of a look's film when you choose the look.
+- Add Print and Slide tones to Film-like grain and a Scarlet halation color, redder than Orange, and keep them in recipes.
+- Stop deleted Film Looks from coming back, also after an update, and keep your recipes when the camera cannot read its recipe file.
+- After an update over Wi-Fi, update the Film Looks of the earlier GRKit, with their names and covers, instead of showing an unknown source.
+- Let the mode dial follow a user mode that you change on the camera, and apply a position that you turn to during startup.
+- Keep settings, recipes, the mode dial, Film Looks, and the shutdown picture intact when the power fails while they are being saved.
+- Stop saving a recipe when you cancel naming it on the camera.
+- Add six Film Looks from spektrafilm: Portra 160, Portra 800, Portra 800 +1, Vision3 50D, Vision3 200T on Vision Premier 2393, and Verita 200D.
+- Install only the version shown on the Update row, and ask again when a newer version replaces it.
+
 ## 1.7.2 (2026-12-03)
 
 ### Fixes
