@@ -422,25 +422,29 @@ impl AppState {
                 (None, LookStep::Put { look, .. }) => look.id().unwrap_or_default(),
                 _ => String::new(),
             };
-            let looked = match look {
-                LookStep::Put { look, id } => {
-                    let change = LookChange::Content {
-                        id: id.clone(),
-                        grf: look.grf,
-                        cover: Some(look.cover),
-                    };
-                    self.look_change_for(LookKey::Look(id), LookAction::Add, change)
-                        .await
+            let looked = async {
+                match look {
+                    LookStep::Put { look, id } => {
+                        let change = LookChange::Content {
+                            id: id.clone(),
+                            grf: look.grf,
+                            cover: Some(look.cover),
+                        };
+                        self.look_change_for(LookKey::Look(id), LookAction::Add, change)
+                            .await
+                    }
+                    LookStep::Catalog(id) => self.ensure_official_look(&id).await,
+                    LookStep::None | LookStep::Stored(_) | LookStep::Unlock(_) => Ok(()),
                 }
-                LookStep::Catalog(id) => self.ensure_official_look(&id).await,
-                LookStep::None | LookStep::Stored(_) | LookStep::Unlock(_) => Ok(()),
+            };
+            // The session's end reset the slot, and said so; a newer session
+            // may hold an equal claim.
+            let Some(looked) = self.within_session(looked).await else {
+                return;
             };
             if let Err(error) = looked {
-                // The session's end reset the slot, and said so.
-                if self.holds_recipe(&work) {
-                    self.release_recipe(&work);
-                    self.change_failed(Alert::Recipe(RecipeError::Look(error)));
-                }
+                self.release_recipe(&work);
+                self.change_failed(Alert::Recipe(RecipeError::Look(error)));
                 return;
             }
             let added = Notice::ShareAdded { name, restart };

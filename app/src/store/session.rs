@@ -149,7 +149,9 @@ impl AppState {
     /// answer, so that a control shows the result as it becomes free. `Cut`
     /// when the slot no longer held `work` (the session's end freed it), or
     /// when the session ended before the answer: there is nothing to
-    /// report, and the new session has its own slot.
+    /// report, and the new session has its own slot. A connect that moved
+    /// the generation without an end of the session reset no slot, so the
+    /// cut change gives its slot back.
     pub(super) async fn send_in_session<W: Clone + PartialEq + 'static, T, R>(
         self,
         slot: ChangeSlot<W>,
@@ -161,9 +163,15 @@ impl AppState {
             return Sent::Cut;
         }
         slot.mark();
-        let Some(answer) = self.within_session(change).await else {
+        let session = self.session();
+        let answer = change.await;
+        if !self.in_session(session) {
+            if self.session().epoch == session.epoch {
+                slot.mark();
+                slot.release_if(&work);
+            }
             return Sent::Cut;
-        };
+        }
         // A read that ran while the camera made the change is older too.
         slot.mark();
         Sent::Answered(batch(|| {

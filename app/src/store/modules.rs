@@ -282,9 +282,9 @@ impl AppState {
                 self.refresh_modules_shown();
             }
             SessionEvent::Ended => self.reset_module_read(),
-            // A module changed in MENU or ADJ.
+            // A module changed in MENU or ADJ. A read under way reads again.
             SessionEvent::Changed(_) => {
-                if !self.module_busy() {
+                if !self.modules.read.changed() && !self.module_busy() {
                     self.refresh_modules_shown();
                 }
             }
@@ -339,6 +339,11 @@ impl AppState {
                     self.modules.block.set(None);
                     self.modules.catalog.set(self.module_owner(), catalog);
                     self.take_module_read(access, state, fresh, cache.as_ref());
+                    // A change that runs reads when it ends; one that ended,
+                    // or one on the camera, may have found this read running.
+                    if !fresh && !self.modules.slot.is_busy() {
+                        self.refresh_modules();
+                    }
                     if let Some(cache) = &cache {
                         self.load_cached_icons(cache);
                     }
@@ -356,8 +361,8 @@ impl AppState {
     }
 
     /// Take a read of the camera's modules: the boot that changes name,
-    /// whether the camera takes them, and the state, unless a change ran
-    /// across the read (`fresh`): that change has the newer state.
+    /// whether the camera takes them, and the state, unless the read is not
+    /// `fresh`: a change or a newer read has the newer state.
     fn take_module_read(
         self,
         access: ModuleAccess,
@@ -521,8 +526,19 @@ impl AppState {
     }
 
     /// The boot that the module reads came from, for a change to name.
-    pub(super) fn modules_boot_id(self) -> String {
-        self.modules.boot_id.get().unwrap_or_default()
+    /// Before a read of the modules in this session, the camera's props name
+    /// it: an empty one would be refused.
+    pub(super) fn session_boot_id(
+        self,
+    ) -> impl Future<Output = Result<String, ServiceError>> + 'static {
+        let known = self.modules.boot_id.get();
+        let api = self.api();
+        async move {
+            match known {
+                Some(boot_id) => Ok(boot_id),
+                None => api.module_access().await.map(|access| access.boot_id),
+            }
+        }
     }
 
     pub fn tab_available(self, tab: Tab) -> bool {
@@ -584,9 +600,12 @@ impl AppState {
         if !self.camera_online() || self.modules.read.loading() {
             return;
         }
+        // Not a read of the page: it does not hold `loading`. A read that
+        // starts after it has the newer state.
+        let Some(ticket) = self.modules.read.begin_aside(self.modules.slot) else {
+            return;
+        };
         let cache = self.adopt_module_cache();
-        // Not a read of the page: it does not hold `loading`.
-        let stamp = self.modules.slot.stamp();
         let api = self.api();
         let read = async move {
             let access = api.module_access().await?;
@@ -607,7 +626,7 @@ impl AppState {
                     return;
                 }
             };
-            let fresh = !self.modules.slot.overtook(stamp);
+            let fresh = self.modules.read.end_aside(ticket, self.modules.slot);
             self.take_module_read(access, state, fresh, cache.as_ref());
             // The home row and the way to turn a feature on name the
             // modules, so a camera without a cached catalog reads it.

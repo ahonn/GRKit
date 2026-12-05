@@ -57,6 +57,8 @@ pub struct NearbyWatch {
     near: HashMap<PeripheralId, bool>,
     /// The last frame of any power from each camera, for a saved-camera peek.
     heard: HashMap<PeripheralId, (u64, AdvertisedPower)>,
+    /// The last standby frame from each camera, for a restart by the phone.
+    standby: HashMap<PeripheralId, u64>,
 }
 
 impl NearbyWatch {
@@ -82,6 +84,7 @@ impl NearbyWatch {
             }
             // Standby ends the power-on for the prompt.
             AdvertisedPower::Standby => {
+                self.standby.insert(id.clone(), now_ms);
                 self.suppressed.remove(&id);
                 false
             }
@@ -163,6 +166,14 @@ impl NearbyWatch {
             .get(peripheral_id)
             .filter(|(at, _)| now_ms.saturating_sub(*at) <= window_ms)
             .map(|(_, power)| *power)
+    }
+
+    /// The camera advertised standby within `window_ms` before `now_ms`,
+    /// whatever its frames said after.
+    pub fn standby_since(&self, peripheral_id: &PeripheralId, window_ms: u64, now_ms: u64) -> bool {
+        self.standby
+            .get(peripheral_id)
+            .is_some_and(|at| now_ms.saturating_sub(*at) <= window_ms)
     }
 
     pub fn may_prompt(&self, peripheral_id: &PeripheralId) -> bool {
@@ -259,6 +270,19 @@ mod tests {
             Some(AdvertisedPower::Unknown)
         );
         assert_eq!(watch.heard_since(&id("b"), 3_000, 5_000), None);
+    }
+
+    #[test]
+    fn only_a_standby_frame_is_standby() {
+        let mut watch = NearbyWatch::new();
+        // A camera that stayed on after a power-off request.
+        watch.frame(&frame("a", AdvertisedPower::On, -40), 1_000);
+        assert!(!watch.standby_since(&id("a"), 3_000, 2_000));
+        // A frame without the power field after the standby one keeps it.
+        watch.frame(&frame("a", AdvertisedPower::Standby, -40), 2_000);
+        watch.frame(&frame("a", AdvertisedPower::Unknown, -40), 2_500);
+        assert!(watch.standby_since(&id("a"), 3_000, 3_000));
+        assert!(!watch.standby_since(&id("a"), 3_000, 5_001));
     }
 
     #[test]

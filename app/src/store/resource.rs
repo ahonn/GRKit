@@ -51,7 +51,10 @@ impl<W: Clone + PartialEq + 'static> ChangeSlot<W> {
         self.busy.with(|busy| busy.as_ref().is_some_and(of))
     }
 
-    /// Take the slot for `work`, unless a change holds it.
+    /// Take the slot for `work`, unless a change holds it. The slot knows a
+    /// claim by its value only: a task that awaits anything but
+    /// `send_in_session` between its claim and its send awaits it
+    /// `within_session`, as a newer session can hold an equal claim.
     pub fn claim(self, work: W) -> bool {
         if self.is_busy() {
             return false;
@@ -125,6 +128,9 @@ pub(crate) struct ReadState {
     /// Counts the reads, so that a read the session's end gave up does not
     /// end a newer one.
     reads: Stored<u64>,
+    /// The camera said that the resource changed while a read ran: the
+    /// read's answer may be from before the change (`changed`).
+    stale: Stored<bool>,
 }
 
 /// A read under way: what it started from.
@@ -139,6 +145,7 @@ impl ReadState {
         Self {
             loading: signal(false),
             reads: stored(0),
+            stale: stored(false),
         }
     }
 
@@ -148,6 +155,14 @@ impl ReadState {
 
     /// Start a read, unless one runs.
     pub fn begin<W: Clone + PartialEq>(self, slot: ChangeSlot<W>) -> Option<ReadTicket> {
+        let ticket = self.begin_aside(slot)?;
+        self.loading.set(true);
+        Some(ticket)
+    }
+
+    /// Start a read that the page does not wait for: it does not show as
+    /// `loading`. Not while a read runs.
+    pub fn begin_aside<W: Clone + PartialEq>(self, slot: ChangeSlot<W>) -> Option<ReadTicket> {
         if self.loading.get() {
             return None;
         }
@@ -155,23 +170,49 @@ impl ReadState {
             *reads += 1;
             *reads
         });
-        self.loading.set(true);
+        self.stale.with(|stale| *stale = false);
         Some(ReadTicket {
             read,
             stamp: slot.stamp(),
         })
     }
 
-    /// The read of `ticket` answered. Whether its answer is fresh: no change
-    /// ran across it, and none holds the slot.
+    /// The read of `ticket` answered. Whether its answer is fresh: the
+    /// camera did not say that the resource changed during the read, no
+    /// change ran across it, and none holds the slot. An answer that is not
+    /// fresh is read again, unless a change runs: the change reads when it
+    /// ends.
     pub fn end<W: Clone + PartialEq>(self, ticket: ReadTicket, slot: ChangeSlot<W>) -> bool {
+        let latest = self.latest(ticket);
         self.give_up(ticket);
-        !slot.overtook(ticket.stamp)
+        latest && !self.stale.with(std::mem::take) && !slot.overtook(ticket.stamp)
+    }
+
+    /// The read of `ticket` from `begin_aside` answered. Whether its answer
+    /// is fresh: no read started after it, and no change ran across it or
+    /// holds the slot.
+    pub fn end_aside<W: Clone + PartialEq>(self, ticket: ReadTicket, slot: ChangeSlot<W>) -> bool {
+        self.latest(ticket) && !slot.overtook(ticket.stamp)
+    }
+
+    /// The camera said that the resource changed. Whether a read runs: its
+    /// answer is then not fresh (`end`), and the resource reads again.
+    pub fn changed(self) -> bool {
+        let loading = self.loading.get();
+        if loading {
+            self.stale.with(|stale| *stale = true);
+        }
+        loading
+    }
+
+    /// No read started after the one of `ticket`.
+    fn latest(self, ticket: ReadTicket) -> bool {
+        self.reads.with(|reads| *reads == ticket.read)
     }
 
     /// The read of `ticket` ends without an answer to use.
     pub fn give_up(self, ticket: ReadTicket) {
-        if self.reads.with(|reads| *reads == ticket.read) {
+        if self.latest(ticket) {
             self.loading.set(false);
         }
     }
@@ -179,6 +220,7 @@ impl ReadState {
     /// The session ended: a read under way never reports back.
     pub fn reset(self) {
         self.reads.with(|reads| *reads += 1);
+        self.stale.with(|stale| *stale = false);
         self.loading.set(false);
     }
 }
@@ -188,6 +230,9 @@ pub(crate) struct ReorderDraft<D: 'static> {
     draft: Signal<Option<D>>,
     /// Done sent the draft, and the camera has not answered yet.
     saving: Signal<bool>,
+    /// Counts the Dones and the discards, so that a Done that the session's
+    /// end dropped does not end the saving of a newer one.
+    commits: Stored<u64>,
 }
 
 impl<D> Clone for ReorderDraft<D> {
@@ -203,6 +248,7 @@ impl<D: Clone + PartialEq + 'static> ReorderDraft<D> {
         Self {
             draft: signal(None),
             saving: signal(false),
+            commits: stored(0),
         }
     }
 
@@ -231,21 +277,35 @@ impl<D: Clone + PartialEq + 'static> ReorderDraft<D> {
         if self.draft.with(Option::is_none) {
             return false;
         }
+        let commit = self.next_commit();
+        let current = move || self.commits.with(|commits| *commits == commit);
         self.saving.set(true);
         slot.free().await;
-        let Some(draft) = self.draft.replace_with_none() else {
-            self.saving.set(false);
-            return false;
+        // The session's end dropped this Done while it waited: a draft now
+        // is of a newer session.
+        let draft = current().then(|| self.draft.replace_with_none()).flatten();
+        let sent = match draft {
+            Some(draft) => send(draft).await,
+            None => false,
         };
-        let sent = send(draft).await;
-        self.saving.set(false);
+        if current() {
+            self.saving.set(false);
+        }
         sent
     }
 
     /// Drop the draft: the session ended, or Edit closed unsent.
     pub fn discard(self) {
+        self.next_commit();
         self.draft.set(None);
         self.saving.set(false);
+    }
+
+    fn next_commit(self) -> u64 {
+        self.commits.with(|commits| {
+            *commits += 1;
+            *commits
+        })
     }
 }
 
@@ -415,6 +475,22 @@ mod tests {
             read.give_up(old);
             assert!(read.loading());
             assert!(read.end(new, slot));
+
+            // A change on the camera during a read: its answer may be older.
+            assert!(!read.changed());
+            let ticket = read.begin(slot).unwrap();
+            assert!(read.changed());
+            assert!(!read.end(ticket, slot));
+            let ticket = read.begin(slot).unwrap();
+            assert!(read.end(ticket, slot));
+
+            // An aside read is not fresh once a newer read started.
+            let aside = read.begin_aside(slot).unwrap();
+            assert!(!read.loading());
+            let page = read.begin(slot).unwrap();
+            assert!(read.begin_aside(slot).is_none());
+            assert!(read.end(page, slot));
+            assert!(!read.end_aside(aside, slot));
         });
     }
 
@@ -445,7 +521,17 @@ mod tests {
             assert!((&mut done).now_or_never().is_none());
             order.discard();
             slot.reset();
+            // It still waits as the next session's Done waits too: it takes
+            // nothing, and leaves that Done saving.
+            order.set(vec![2, 1]);
+            assert!(slot.claim("toggle"));
+            let mut next = Box::pin(order.commit(slot, |ids| async move { ids == [2, 1] }));
+            assert!((&mut next).now_or_never().is_none());
+            slot.release_if(&"toggle");
             assert_eq!(done.now_or_never(), Some(false));
+            assert!(order.saving());
+            assert_eq!(next.now_or_never(), Some(true));
+            assert!(!order.saving());
         });
     }
 

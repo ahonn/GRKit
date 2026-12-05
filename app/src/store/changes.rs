@@ -79,6 +79,12 @@ impl AppState {
             match select(Box::pin(stream.next()), Box::pin(timer(WATCH_INTERVAL))).await {
                 Either::Left((None, _)) => return greeted,
                 Either::Left((Some(event), _)) => {
+                    // A frame that came after the link went down, or for an
+                    // earlier connect, is no answer of this camera.
+                    if !self.camera_online() || self.connect.connect_generation.get() != generation
+                    {
+                        return greeted;
+                    }
                     self.connect
                         .stream_heard
                         .with(|heard| heard.set(Some(Instant::now())));

@@ -116,20 +116,31 @@ impl AppState {
         self.refresh_saved_release(true);
     }
 
-    /// Check when the app comes to the foreground, and when a session ends.
-    /// A check without an answer runs once more a little later.
+    /// Check when the app comes to the foreground, when a session ends, and
+    /// when another camera becomes the saved one. A check that an earlier
+    /// check or its download holds back runs when it ends. A check without
+    /// an answer runs once more a little later.
     pub(super) fn watch_saved_release(self) {
         spawn(async move {
             let retry_ticks = (RETRY_AFTER.as_secs() / WATCH_INTERVAL.as_secs()) as u32;
             let mut was_idle = false;
             let mut retry_in: Option<u32> = None;
+            let mut due = false;
+            // The saved camera of the last check.
+            let mut checked: Option<PeripheralId> = None;
             loop {
                 let idle = untracked(|| lifecycle() == Lifecycle::Active && !self.camera_online());
-                if idle && !was_idle {
+                let camera = untracked(|| self.remembered().map(|r| r.peripheral_id));
+                if idle && (!was_idle || camera != checked) {
+                    due = true;
+                }
+                if !idle {
+                    retry_in = None;
+                } else if due && !self.saved_update.running.get() {
+                    due = false;
+                    checked = camera;
                     self.refresh_saved_release(false);
                     retry_in = Some(retry_ticks);
-                } else if !idle {
-                    retry_in = None;
                 } else if let Some(ticks) = retry_in {
                     retry_in = ticks.checked_sub(1);
                     if ticks == 0 && untracked(|| self.saved_unanswered()) {

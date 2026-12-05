@@ -350,7 +350,12 @@ impl AppState {
     /// (`claim_official`): its file, then the change. A download that fails
     /// gives the slot back and answers with its error.
     async fn add_official(self, work: LookWork, item: &CatalogItem) -> Sent<Result<(), LookError>> {
-        let (grf, cover) = match self.official_grf(item).await {
+        // The session's end reset the slot, and a newer session may hold an
+        // equal claim.
+        let Some(parts) = self.within_session(self.official_grf(item)).await else {
+            return Sent::Cut;
+        };
+        let (grf, cover) = match parts {
             Ok(parts) => parts,
             Err(error) => {
                 self.looks.slot.release_if(&work);

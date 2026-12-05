@@ -44,9 +44,10 @@ pub(super) struct ConnectStore {
     /// Moves on with each connect attempt and cancel: an answer for an
     /// earlier attempt is dropped (`session`).
     pub(super) connect_generation: Signal<u64>,
-    /// Aborts the connect task while it runs; it is cleared when the task
-    /// has unwound, so a new task waits for the previous one.
-    pub(super) connect_abort: Stored<RefCell<Option<futures_util::future::AbortHandle>>>,
+    /// Aborts the connect task while it runs, with the connect generation
+    /// that the task started at; the task clears its own when it has
+    /// unwound, so a new task waits for the previous one.
+    pub(super) connect_abort: Stored<RefCell<Option<(u64, futures_util::future::AbortHandle)>>>,
     /// Suppresses the automatic nearby sheet until the camera powers off.
     pub(super) nearby_watch: Stored<RefCell<NearbyWatch>>,
     /// A saved-camera connect waiting for this camera's advertisement.
@@ -312,7 +313,11 @@ impl AppState {
 
     pub fn dismiss_connect_error(self) {
         self.sheet.set(None);
-        self.connect.attempt.set(ConnectAttempt::Idle);
+        // A silent connect may run over the error: it stays one, so that the
+        // person's connect replaces it instead of waiting for it.
+        if !self.auto_connecting() {
+            self.connect.attempt.set(ConnectAttempt::Idle);
+        }
     }
 
     /// Fence progress before aborting so late native callbacks cannot reopen the sheet.
@@ -323,7 +328,7 @@ impl AppState {
             .update(|generation| *generation = generation.wrapping_add(1));
         self.connect.attempt.set(ConnectAttempt::Idle);
         self.connect.connect_abort.with(|slot| {
-            if let Some(abort) = slot.borrow().as_ref() {
+            if let Some((_, abort)) = slot.borrow().as_ref() {
                 abort.abort();
             }
         });
@@ -396,7 +401,7 @@ impl AppState {
         let (abort, registration) = futures_util::future::AbortHandle::new_pair();
         self.connect
             .connect_abort
-            .with(|slot| *slot.borrow_mut() = Some(abort));
+            .with(|slot| *slot.borrow_mut() = Some((generation, abort)));
         self.spawn_task(async move {
             app_info!("connect task started");
             let mut options = ConnectOptions {
@@ -433,7 +438,7 @@ impl AppState {
                     .map(|connected| Reached::Wake(Box::new(connected)))
             };
             let result = futures_util::future::Abortable::new(attempt, registration).await;
-            self.connect.connect_abort.with(|slot| slot.borrow_mut().take());
+            self.clear_connect_abort(generation);
             if self.connect.connect_generation.get() != generation {
                 return;
             }
@@ -621,7 +626,7 @@ impl AppState {
         let (abort, registration) = futures_util::future::AbortHandle::new_pair();
         self.connect
             .connect_abort
-            .with(|slot| *slot.borrow_mut() = Some(abort));
+            .with(|slot| *slot.borrow_mut() = Some((generation, abort)));
         self.connect.attempt.set(ConnectAttempt::Silent);
         app_info!("auto connect {trigger:?}");
         let link = self.link();
@@ -636,12 +641,10 @@ impl AppState {
                     .ok()
             };
             let result = futures_util::future::Abortable::new(attempt, registration).await;
+            self.clear_connect_abort(generation);
             if self.connect.connect_generation.get() != generation {
                 return;
             }
-            self.connect
-                .connect_abort
-                .with(|slot| slot.borrow_mut().take());
             self.connect.attempt.set(ConnectAttempt::Idle);
             match result {
                 Ok(Some((status, package))) => {
@@ -673,11 +676,22 @@ impl AppState {
             .connect_generation
             .update(|generation| *generation = generation.wrapping_add(1));
         self.connect.connect_abort.with(|slot| {
-            if let Some(abort) = slot.borrow_mut().take() {
+            if let Some((_, abort)) = slot.borrow_mut().take() {
                 abort.abort();
             }
         });
         self.connect.attempt.set(ConnectAttempt::Idle);
+    }
+
+    /// The connect task of `generation` has unwound: its abort handle goes,
+    /// and not the one of a task that started after it.
+    fn clear_connect_abort(self, generation: u64) {
+        self.connect.connect_abort.with(|slot| {
+            let mut slot = slot.borrow_mut();
+            if slot.as_ref().is_some_and(|(owner, _)| *owner == generation) {
+                *slot = None;
+            }
+        });
     }
 
     /// A connect failed while the phone held a camera lease: probe that lease

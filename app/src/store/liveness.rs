@@ -160,7 +160,7 @@ impl AppState {
 
     /// Apply one step to the session's link health, publish its state, and
     /// end the link when it went down.
-    fn health_step(self, step: impl FnOnce(&mut LinkHealth) -> Next) -> Next {
+    pub(super) fn health_step(self, step: impl FnOnce(&mut LinkHealth) -> Next) -> Next {
         let (next, state) = self.connect.health.with(|h| {
             let mut h = h.borrow_mut();
             let next = step(&mut h);
@@ -210,6 +210,7 @@ impl AppState {
         self.connect.auto_suppressed.set(true);
         self.powering_off.set(power_off);
         let link = self.link();
+        let epoch = self.session_epoch();
         self.spawn_task(async move {
             let mut finished = false;
             if power_off {
@@ -222,7 +223,11 @@ impl AppState {
             // The access point request goes out before the link stops.
             let closing = (!finished).then(|| link.finish(false));
             self.powering_off.set(false);
-            self.health_step(|h| h.down(DownReason::User));
+            // The power-off may have taken the link down already, and a
+            // connect may have started another session since.
+            if self.session_epoch() == epoch {
+                self.health_step(|h| h.down(DownReason::User));
+            }
             if let Some(closing) = closing
                 && !closing.await
                 && let Some(id) = &peripheral
@@ -236,6 +241,7 @@ impl AppState {
     /// off does, without a notice: the first half of a restart by the phone
     /// (for an update, or for changed Looks).
     pub(super) async fn turn_camera_off(self, peripheral_id: &PeripheralId) {
+        let epoch = self.session_epoch();
         self.connect.auto_suppressed.set(true);
         // Neither way may hold the restart step: a camera that does not
         // answer, or a phone without Bluetooth, falls back to a restart by
@@ -254,9 +260,16 @@ impl AppState {
             .unwrap_or(false);
         }
         app_info!("restart: power off finished={finished}");
-        if self.camera_online() {
+        // Only the session that the power-off ended: not one that a connect
+        // started meanwhile.
+        if self.camera_online() && self.session_epoch() == epoch {
             self.health_step(|h| h.down(DownReason::User));
         }
+    }
+
+    /// Moves on with each start and end of a session (`session_event`).
+    fn session_epoch(self) -> u64 {
+        self.session_epoch.with(|epoch| *epoch)
     }
 
     /// The connected camera advertised that it powered off: it is gone.

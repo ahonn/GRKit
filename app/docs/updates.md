@@ -43,7 +43,9 @@ response, so preparation and upload show an indeterminate state.
   for it to settle, cancels the request, and reads the journal back. The recovery
   record stays until the camera reports no pending update.
 - The release, its package and the journal belong to one camera: a session with
-  another camera starts without them. A silent connect that reaches another
+  another camera starts without them. While one camera has an update that
+  waits, the app shows the error of an earlier update for another camera, and
+  opens no confirm for it. A silent connect that reaches another
   camera than the remembered one does not start a session.
 
 ## Simulator verification

@@ -367,6 +367,37 @@ fn a_confirmed_update_that_leaves_the_version_says_it_did_not_install() {
 }
 
 #[test]
+fn an_update_of_another_camera_keeps_this_cameras_waiting_update_closed() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let environment = TestEnvironment::new();
+    fs::create_dir_all(&environment.directory).unwrap();
+    fs::write(
+        environment.directory.join("pending_update.json"),
+        r#"{"camera_id":"another-camera","kind":"Install","baseline":"1.7.0","target":"1.8.0"}"#,
+    )
+    .unwrap();
+    // Another phone sent the update that waits on this camera.
+    let (mut app, _, _) = start_phone(
+        &environment,
+        Camera {
+            journal: "waiting",
+            request_id: Some("request-test".into()),
+            ..camera()
+        },
+    );
+    let to_confirm = "label:/Waiting to Confirm/";
+    app.wait_for_within(to_confirm, WAIT).unwrap();
+    app.press(to_confirm).unwrap();
+    // No sheet whose steps nothing follows: the phone says why.
+    app.wait_for_within(
+        "An earlier update isn’t finished. Reconnect to that camera first.",
+        WAIT,
+    )
+    .unwrap();
+    app.wait_for_gone("Choose Execute", WAIT).unwrap();
+}
+
+#[test]
 fn cancelling_an_update_posts_cancel_and_verifies_the_camera_journal() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let environment = TestEnvironment::new();

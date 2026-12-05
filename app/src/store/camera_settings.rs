@@ -111,8 +111,13 @@ impl AppState {
                 self.refresh_camera_settings();
             }
             SessionEvent::Ended => self.reset_camera_settings(),
-            SessionEvent::Changed(_)
-            | SessionEvent::Shown(Surface::Modules)
+            // A read under way reads again.
+            SessionEvent::Changed(_) => {
+                if !self.camera_settings.read.changed() {
+                    self.refresh_camera_settings()
+                }
+            }
+            SessionEvent::Shown(Surface::Modules)
             | SessionEvent::Pulled(Surface::Camera | Surface::Modules | Surface::Settings) => {
                 self.refresh_camera_settings()
             }
@@ -132,8 +137,13 @@ impl AppState {
             store.slot,
             self.api().camera_settings(),
             move |result, fresh| match result {
-                // A change made during the read shows its own answer.
-                Ok(Some(_)) if !fresh => {}
+                // A change that runs shows its own answer. One that ended, or
+                // one on the camera, may have found this read running.
+                Ok(Some(_)) if !fresh => {
+                    if !store.slot.is_busy() {
+                        self.refresh_camera_settings();
+                    }
+                }
                 Ok(Some(settings)) => store.settings.set(SettingsRead::Ready(settings)),
                 Ok(None) => store.settings.set(SettingsRead::Unsupported),
                 Err(error) => log::warn!("Could not read the GRKit settings: {error:?}"),
@@ -152,9 +162,9 @@ impl AppState {
             return;
         }
         store.settings.set(SettingsRead::Ready(before.with(change)));
-        let answer = self
-            .api()
-            .change_camera_setting(&self.modules_boot_id(), change);
+        let boot_id = self.session_boot_id();
+        let api = self.api();
+        let answer = async move { api.change_camera_setting(&boot_id.await?, change).await };
         self.run(async move {
             let sent = self
                 .send_in_session(store.slot, change, answer, |answer| match answer {
@@ -329,9 +339,9 @@ impl AppState {
             None => PictureRead::None,
         };
         self.camera_settings.picture_busy.set(true);
-        let answer = self
-            .api()
-            .put_shutdown_picture(&self.modules_boot_id(), jpeg);
+        let boot_id = self.session_boot_id();
+        let api = self.api();
+        let answer = async move { api.put_shutdown_picture(&boot_id.await?, jpeg).await };
         self.run_in_session(answer, move |answer| {
             self.camera_settings.picture_busy.set(false);
             match answer {

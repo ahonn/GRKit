@@ -221,11 +221,15 @@ impl AppState {
             }
             SessionEvent::Ended => self.reset_looks(),
             // They also show whether a software request blocks them. A
-            // change that the app itself makes reads them when it ends.
-            SessionEvent::Changed(_)
-                if self.looks_snapshot().is_some() && self.look_busy().is_none() =>
-            {
-                self.refresh_looks()
+            // change that the app itself makes reads them when it ends, and
+            // a read under way reads again.
+            SessionEvent::Changed(_) => {
+                if !self.looks.read.changed()
+                    && self.looks_snapshot().is_some()
+                    && self.look_busy().is_none()
+                {
+                    self.refresh_looks()
+                }
             }
             SessionEvent::Shown(Surface::Looks)
             | SessionEvent::Pulled(Surface::Looks | Surface::Camera) => self.refresh_looks(),
@@ -271,8 +275,8 @@ impl AppState {
                     self.note_journal(journal);
                 }
                 // A change made during the read has a newer list. A change
-                // that runs reads when it ends; one that ended may have found
-                // this read running, so read again.
+                // that runs reads when it ends; one that ended, or one on the
+                // camera, may have found this read running, so read again.
                 if !fresh {
                     if !self.looks.slot.is_busy() {
                         self.refresh_looks();
@@ -509,7 +513,13 @@ impl AppState {
             return;
         }
         self.run(async move {
-            let Some(grf) = self.source_bytes(&Source::Camera { id: id.clone() }).await else {
+            let source = Source::Camera { id: id.clone() };
+            // The session's end reset the slot, and a newer session may hold
+            // an equal claim.
+            let Some(grf) = self.within_session(self.source_bytes(&source)).await else {
+                return;
+            };
+            let Some(grf) = grf else {
                 self.looks.slot.release_if(&work);
                 self.change_failed(Alert::Look(LookError::ConnectionLost));
                 return;

@@ -10,6 +10,7 @@ use super::release::ReleaseState;
 use super::session::{SessionEvent, Surface, now_ms};
 use super::{Alert, AppState, Notice, Sheet, Tab, tab_index};
 use crate::camera_api::DownloadError;
+use crate::domain::link_health::DownReason;
 use crate::domain::{
     CameraModel, CameraStatus, JournalState, LinkError, PeripheralId, ReleaseProblem, RestartStep,
     UpdateError, UpdateIntent, UpdateKind, UpdateObservation, UpdatePhase, card_shortfall,
@@ -249,6 +250,22 @@ impl AppState {
         let Some(camera_id) = self.camera_id() else {
             return;
         };
+        // The phone keeps one update: another camera's leaves this one
+        // without a watch, so its sheet would never move on.
+        if self
+            .records()
+            .intent()
+            .is_some_and(|i| i.camera_id != camera_id)
+        {
+            if !self.update_running() {
+                self.update.shown.set(true);
+                self.fail_update(UpdateError::Service(crate::strings::tr(
+                    "error.previous_update_body",
+                    &[],
+                )));
+            }
+            return;
+        }
         if self.records().intent().is_none() {
             let Some(package) = self.package.get() else {
                 return;
@@ -361,8 +378,16 @@ impl AppState {
                 }
                 Err(error) => self.fail_update(error),
             }
-            self.update.run.set(UpdateRun::Idle);
+            self.end_update_task();
         });
+    }
+
+    /// The update task ends: a restart that the person asked for and no
+    /// pass read goes with it, so that a later update does not turn the
+    /// camera off before its confirmation.
+    fn end_update_task(self) {
+        self.update.restart_request.set(false);
+        self.update.run.set(UpdateRun::Idle);
     }
 
     /// The package for `intent`: the one assembled for a send that did not
@@ -544,15 +569,16 @@ impl AppState {
         self.update.run.set(UpdateRun::Running);
         self.spawn_task(async move {
             self.monitor_update(intent).await;
-            self.update.run.set(UpdateRun::Idle);
+            self.end_update_task();
         });
     }
 
     /// Restart the camera so it reads changed Look files: off and on as an
     /// update's restart does, then the usual connect. Without a camera in
-    /// standby, the person restarts it.
+    /// standby, the person restarts it. Not while an update runs: its
+    /// connect would not run, and the camera would stay off.
     pub fn restart_camera_now(self) {
-        if !self.camera_online() || self.camera_restarting.get() {
+        if !self.camera_online() || self.camera_restarting.get() || self.update_running() {
             return;
         }
         let Some(camera) = self.remembered() else {
@@ -570,12 +596,16 @@ impl AppState {
             app_info!("look restart: no standby camera; manual restart");
             self.ask(Alert::ManualRestart).await;
             self.camera_restarting.set(false);
+            // The phone turned the camera off, not the person: silent
+            // connects may find it again.
+            self.connect.auto_suppressed.set(false);
         });
     }
 
     /// Turn the camera `id` off (`turn_camera_off`), run `off`, and wait for
     /// it to advertise in standby, from where a Bluetooth wake turns it on.
-    /// Whether it did within `STANDBY_WAIT`.
+    /// Whether it did within `STANDBY_WAIT`. A frame that says the camera
+    /// is on, as after a power-off that did not happen, is not standby.
     async fn turn_off_to_standby(self, id: &PeripheralId, off: impl FnOnce()) -> bool {
         let off_at = now_ms();
         self.turn_camera_off(id).await;
@@ -585,7 +615,7 @@ impl AppState {
             timer(Duration::from_millis(500)).await;
             let heard = self.connect.nearby_watch.with(|w| {
                 let window = now_ms().saturating_sub(off_at);
-                w.borrow().heard_since(id, window, now_ms()).is_some()
+                w.borrow().standby_since(id, window, now_ms())
             });
             if heard {
                 return true;
@@ -632,6 +662,11 @@ impl AppState {
             .or_else(|| self.status.get().map(|s| s.camera.model))
             .unwrap_or(CameraModel::Gr3);
         let options = self.records().connect_options(&intent.camera_id);
+        // The link of a camera the person restarted by hand can still count
+        // as up: its session ends before the reconnect starts the next one.
+        if self.camera_online() {
+            self.health_step(|h| h.down(DownReason::User));
+        }
         let connect =
             self.link()
                 .connect(&intent.camera_id, model, options, None, Box::new(|_| {}));
@@ -660,8 +695,9 @@ impl AppState {
         if self.records().intent().is_none() {
             return;
         }
-        // The time limit counts from the last answer of the camera, so an
-        // update that waits for the person on the camera never runs out.
+        // The time limit counts from the last answer of the camera that
+        // waits for the confirmation, or from the person's last step, so an
+        // update that waits for the person never runs out.
         let mut started = Instant::now();
         let mut failures = 0;
         loop {
@@ -699,13 +735,23 @@ impl AppState {
                     continue;
                 }
             }
-            // The camera tab's connect owns the sheet until it ends.
-            if self.flow_phase().restarting() && (!self.camera_online() || self.connect_in_flight())
+            // The camera tab's connect owns the sheet until it ends. The
+            // journal of another camera, which the person may connect to
+            // during a restart by hand, is not this update's.
+            let other_camera = self.session_camera().as_ref() != Some(&intent.camera_id);
+            if other_camera
+                || self.flow_phase().restarting()
+                    && (!self.camera_online() || self.connect_in_flight())
             {
                 timer(Duration::from_millis(500)).await;
                 continue;
             }
-            match api.update_snapshot().await {
+            // An answer from a session that ended during the read may be
+            // another camera's.
+            let Some(read) = self.within_session(api.update_snapshot()).await else {
+                continue;
+            };
+            match read {
                 Ok(state) => {
                     failures = 0;
                     self.note_journal(state.state);
@@ -718,6 +764,9 @@ impl AppState {
                     ) {
                         UpdateObservation::Waiting => {
                             started = Instant::now();
+                            // A camera that waits for its confirmation is
+                            // not restarted for it.
+                            self.update.restart_request.set(false);
                             self.update
                                 .phase
                                 .set(UpdatePhase::WaitingConfirm { kind: intent.kind });
@@ -769,12 +818,25 @@ impl AppState {
                         self.fail_update(UpdateError::ConnectionLost);
                         return;
                     }
+                    // The camera went away while the restart waits for the
+                    // person, who restarts it by hand: the link is down
+                    // until the camera is back, and the camera tab's
+                    // connect or the update's reconnect joins it again.
+                    if failures >= 3 && self.flow_phase().waits_for_person() && self.camera_online()
+                    {
+                        failures = 0;
+                        self.update
+                            .phase
+                            .set(UpdatePhase::ManualRestart { kind: intent.kind });
+                        self.health_step(|h| h.down(DownReason::RecoveryExhausted));
+                    }
                 }
             }
             // Leave the intent for a later reconnect; never infer success or
             // delete on timeout. A restart the person runs may take longer.
-            if !self.flow_phase().waits_for_person() && started.elapsed() > Duration::from_secs(600)
-            {
+            if self.flow_phase().waits_for_person() {
+                started = Instant::now();
+            } else if started.elapsed() > Duration::from_secs(600) {
                 self.fail_update(UpdateError::ConnectionLost);
                 return;
             }
@@ -824,14 +886,22 @@ impl AppState {
             .map(|s| s.camera.model)
             .unwrap_or(CameraModel::Gr3);
         let api = self.api();
-        if let Ok(raw) = api.update_package().await
+        // What a session that ended during the reads answered is not the
+        // camera of the session after it.
+        if let Some(Ok(raw)) = self.within_session(api.update_package()).await
             && let Ok((camera, mut package)) = package_to_models(&raw, model)
         {
             package.available = self.offered_version();
             // Prefer camera metadata from the live props read when package omits it.
-            if camera.firmware.is_none()
-                && let Ok((status, _)) = api.read_package(model).await
-            {
+            let props = if camera.firmware.is_none() {
+                match self.within_session(api.read_package(model)).await {
+                    Some(props) => props.ok(),
+                    None => return,
+                }
+            } else {
+                None
+            };
+            if let Some((status, _)) = props {
                 self.status.set(Some(status));
             } else {
                 let device_id = self.status.get().and_then(|s| s.device_id);

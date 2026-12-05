@@ -31,7 +31,8 @@ pub struct ImportDraft {
     /// Import runs: the share of its work done, from 0 to 1.
     pub progress: Option<f32>,
     /// The number of the last Import, so that a result for an earlier one,
-    /// or for a draft that closed, is dropped.
+    /// or for a draft that closed, is dropped. Each Import and each Stop
+    /// takes a number no draft had before (`ImportState::runs`).
     pub run: u64,
     /// The result of Import: the LUT input it used (`None` for a preset)
     /// and its grade. The page shows the result.
@@ -57,6 +58,9 @@ pub(super) struct ImportState {
     grf: Stored<RefCell<Option<Vec<u8>>>>,
     /// The file of the draft, kept to convert again with another input.
     source: Stored<RefCell<Option<Vec<u8>>>>,
+    /// The last run number given (`ImportDraft::run`), across drafts: a
+    /// conversion of a closed draft does not land in a newer one.
+    runs: Stored<u64>,
 }
 
 impl ImportState {
@@ -66,7 +70,16 @@ impl ImportState {
             hud: stored(None),
             grf: stored(RefCell::new(None)),
             source: stored(RefCell::new(None)),
+            runs: stored(0),
         }
+    }
+
+    /// A run number that no draft had before.
+    fn next_run(self) -> u64 {
+        self.runs.with(|runs| {
+            *runs += 1;
+            *runs
+        })
     }
 }
 
@@ -308,7 +321,7 @@ impl AppState {
             self.alert(Alert::Look(LookError::InvalidName));
             return;
         }
-        let run = draft.run + 1;
+        let run = self.looks.import.next_run();
         self.looks.import.grf.with(|g| *g.borrow_mut() = None);
         self.looks.import.draft.update(|draft| {
             if let Some(draft) = draft {
@@ -335,10 +348,11 @@ impl AppState {
     /// stays as it was.
     pub fn stop_import(self) {
         self.hide_import_hud();
+        let run = self.looks.import.next_run();
         self.looks.import.draft.update(|draft| {
             if let Some(draft) = draft {
                 // A later run number drops the result of this one.
-                draft.run += 1;
+                draft.run = run;
                 draft.progress = None;
             }
         });
@@ -391,6 +405,15 @@ impl AppState {
             grf: grf.clone(),
             cover: cover.clone(),
         };
+        // The answer settles this draft only: the person may have opened
+        // another file meanwhile.
+        let sent_run = draft.run;
+        let this_draft = move |app: AppState| {
+            app.looks
+                .import
+                .draft
+                .with(|d| d.as_ref().is_some_and(|d| d.run == sent_run))
+        };
         self.change(
             LookKey::Look(draft.id.clone()),
             LookAction::Send,
@@ -402,9 +425,11 @@ impl AppState {
             move |app, ok| {
                 if ok {
                     app.keep_sent_import(kept, name);
-                    app.discard_import();
-                    app.pop_to(Tab::Looks, 0);
-                } else {
+                    if this_draft(app) {
+                        app.discard_import();
+                        app.pop_to(Tab::Looks, 0);
+                    }
+                } else if this_draft(app) {
                     // A refused send lets the user try again.
                     app.looks.import.draft.update(|d| {
                         if let Some(d) = d {

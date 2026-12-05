@@ -197,11 +197,15 @@ impl AppState {
                 self.refresh_recipes();
             }
             SessionEvent::Ended => self.reset_recipes(),
-            // A recipe saved, applied, or moved on the camera.
-            SessionEvent::Changed(_)
-                if self.recipes_snapshot().is_some() && self.recipe_busy().is_none() =>
-            {
-                self.refresh_recipes()
+            // A recipe saved, applied, or moved on the camera. A read under
+            // way reads again.
+            SessionEvent::Changed(_) => {
+                if !self.recipes.read.changed()
+                    && self.recipes_snapshot().is_some()
+                    && self.recipe_busy().is_none()
+                {
+                    self.refresh_recipes()
+                }
             }
             SessionEvent::Shown(Surface::Recipes | Surface::Share)
             | SessionEvent::Pulled(Surface::Recipes | Surface::Camera) => self.refresh_recipes(),
@@ -277,8 +281,9 @@ impl AppState {
             list,
             move |result, fresh| {
                 // A change made during the read has a newer list. A change
-                // that runs reads when it fails; one that ended may have
-                // found this read running, so read again.
+                // that runs reads when it fails; one that ended, or one on
+                // the camera, may have found this read running, so read
+                // again.
                 if !fresh {
                     if !self.recipes.slot.is_busy() {
                         self.refresh_recipes();
@@ -521,14 +526,20 @@ impl AppState {
             return;
         }
         self.spawn_task(async move {
-            if let Some(effect) = preset.effect.as_deref()
-                && let Err(error) = self.ensure_official_look(effect).await
-            {
-                // The session's end reset the slot, and said so.
-                if self.holds_recipe(&work) {
-                    self.release_recipe(&work);
-                    self.change_failed(Alert::Recipe(RecipeError::Look(error)));
+            let looked = async {
+                match preset.effect.as_deref() {
+                    Some(effect) => self.ensure_official_look(effect).await,
+                    None => Ok(()),
                 }
+            };
+            // The session's end reset the slot, and said so; a newer session
+            // may hold an equal claim.
+            let Some(looked) = self.within_session(looked).await else {
+                return;
+            };
+            if let Err(error) = looked {
+                self.release_recipe(&work);
+                self.change_failed(Alert::Recipe(RecipeError::Look(error)));
                 return;
             }
             if self.send_recipe_change(work, RecipeChange::Add(id)).await {

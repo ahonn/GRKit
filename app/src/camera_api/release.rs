@@ -92,12 +92,22 @@ fn read_bounded(path: &Path, limit: usize) -> Option<Vec<u8>> {
     (bytes.len() <= limit).then_some(bytes)
 }
 
+/// A valid cached file, which becomes the newest of the cache: the files a
+/// release still uses are pruned last.
 fn cached_file(dir: &Path, info: &FileInfo) -> Option<Vec<u8>> {
-    let bytes = read_bounded(
-        &dir.join(format!("{}.bin", info.sha256)),
-        packaging::MAX_FILE_SIZE,
-    )?;
-    valid_file(&bytes, info).then_some(bytes)
+    let path = dir.join(format!("{}.bin", info.sha256));
+    let bytes = read_bounded(&path, packaging::MAX_FILE_SIZE)?;
+    if !valid_file(&bytes, info) {
+        return None;
+    }
+    if let Err(error) = fs::File::options()
+        .write(true)
+        .open(&path)
+        .and_then(|file| file.set_modified(std::time::SystemTime::now()))
+    {
+        log::warn!("Could not mark a cached release file as used: {error}");
+    }
+    Some(bytes)
 }
 
 fn valid_file(bytes: &[u8], info: &FileInfo) -> bool {
@@ -122,8 +132,11 @@ fn prune_cache(dir: &Path, incoming: u64, limit: u64) -> std::io::Result<()> {
         if total.saturating_add(incoming) <= limit {
             break;
         }
-        fs::remove_file(path)?;
-        total = total.saturating_sub(size);
+        // A file that stays only makes the cache larger for a while.
+        match fs::remove_file(&path) {
+            Ok(()) => total = total.saturating_sub(size),
+            Err(error) => log::warn!("Could not prune {}: {error}", path.display()),
+        }
     }
     Ok(())
 }
@@ -723,7 +736,7 @@ mod tests {
     }
 
     #[test]
-    fn cache_budget_prunes_only_owned_regular_files() {
+    fn cache_budget_prunes_only_owned_regular_files_and_the_least_used_first() {
         struct Temp(PathBuf);
         impl Drop for Temp {
             fn drop(&mut self) {
@@ -739,9 +752,26 @@ mod tests {
                     .as_nanos()
             )));
         fs::create_dir_all(dir.0.join("untouched-directory")).unwrap();
-        fs::write(dir.0.join("old.bin"), [1; 12]).unwrap();
+        let used = [1; 12];
+        let info = FileInfo {
+            sha256: packaging::sha256(&used),
+            size: used.len() as u64,
+        };
+        let used_path = dir.0.join(format!("{}.bin", info.sha256));
+        fs::write(&used_path, used).unwrap();
         fs::write(dir.0.join("other.bin"), [2; 12]).unwrap();
+        // The file a release reads again was written first.
+        let written = |path: &Path, ago: u64| {
+            let time = std::time::SystemTime::now() - std::time::Duration::from_secs(ago);
+            let file = fs::File::options().write(true).open(path).unwrap();
+            file.set_modified(time).unwrap();
+        };
+        written(&used_path, 120);
+        written(&dir.0.join("other.bin"), 60);
+        assert!(cached_file(&dir.0, &info).is_some());
         prune_cache(&dir.0, 8, 20).unwrap();
+        assert!(used_path.is_file());
+        assert!(!dir.0.join("other.bin").exists());
         let total = fs::read_dir(&dir.0)
             .unwrap()
             .filter_map(Result::ok)
