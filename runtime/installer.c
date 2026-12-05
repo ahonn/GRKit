@@ -76,6 +76,7 @@ static const char library_path[] = LIBRARY_PATH;
 static const char inbox_path[] = INBOX_PATH;
 static const char package_path[] = PACKAGE_PATH;
 static const char imported_path[] = IMPORTED_PATH;
+static const char stamps_path[] = STAMPS_PATH;
 static const char data_path[] = DATA_PATH;
 static const char ram_plan_path[] = RAM_PLAN_PATH;
 /* The result files of the Linux steps. On the RTOS side, the loader reads
@@ -313,12 +314,34 @@ static u32 window_at[RELOCATION_WINDOW_COUNT];
 static struct relocation_state relocation;
 static u32 read_word(u32 address) { return word(address); }
 /* The window addresses that a search of the running build found, kept in
-   RELOC.BIN of the data folder: three key words, then the address of each
+   RELOC.BIN of the data folder: four key words, then the address of each
    window. A later start checks the windows at these addresses instead of a
-   search, which takes seconds on a camera (runtime/relocation.h). */
+   search, which takes seconds on a camera (runtime/relocation.h). The key
+   names the firmware build and the windows of this runtime: an address of 0
+   says that the search did not find an optional window, which is true only
+   for the windows that it searched. */
 #define HINT_MAGIC 0x524b5247U
-#define HINT_KEY 3U
+#define HINT_KEY 4U
 static u32 hint_words[HINT_KEY + RELOCATION_WINDOW_COUNT];
+static u32 relocation_key(void)
+{
+    u32 sum = 0x811c9dc5U;
+    for (u32 w = 0; w < relocation_tables.window_count; ++w) {
+        const struct relocation_window *window = &relocation_tables.windows[w];
+        u32 fields[4] = {window->start, window->first, (u32)window->count << 16 | window->probe,
+                         (u32)window->region << 8 | window->search};
+        for (u32 i = 0; i < 4 + (u32)window->count; ++i) {
+            sum ^= i < 4 ? fields[i] : relocation_tables.words[window->first + i - 4];
+            sum *= 0x01000193U;
+        }
+    }
+    return sum;
+}
+static void hint_key(void)
+{
+    hint_words[0] = HINT_MAGIC; hint_words[1] = RELOCATION_WINDOW_COUNT;
+    hint_words[2] = word(RTOS_IDENTITY); hint_words[3] = relocation_key();
+}
 static void prepare_relocation(void)
 {
     relocation.read = read_word;
@@ -327,15 +350,18 @@ static void prepare_relocation(void)
     relocation.hint = 0;
     relocation.optional = window_optional;
     relocation.required = 0;
+    u32 key[HINT_KEY];
+    hint_key();
+    copy((u8 *)key, (const u8 *)hint_words, sizeof(key));
     if (read_text(relocation_path, (u8 *)hint_words, sizeof(hint_words)) == (long)sizeof(hint_words) &&
-        hint_words[0] == HINT_MAGIC && hint_words[1] == RELOCATION_WINDOW_COUNT && hint_words[2] == word(RTOS_IDENTITY))
+        equal((const u8 *)hint_words, (const u8 *)key, sizeof(key)))
         relocation.hint = hint_words + HINT_KEY;
 }
 /* After a search: its addresses for the next start. */
 static void keep_relocation(void)
 {
     if (!relocation.searched) return;
-    hint_words[0] = HINT_MAGIC; hint_words[1] = RELOCATION_WINDOW_COUNT; hint_words[2] = word(RTOS_IDENTITY);
+    hint_key();
     copy((u8 *)(hint_words + HINT_KEY), (const u8 *)window_at, RELOCATION_WINDOW_COUNT * 4);
     long made = syscall6(39, (u32)data_path, 0755, 0, 0, 0, 0);
     if (made < 0 && made != -17) return;

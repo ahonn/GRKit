@@ -13,7 +13,12 @@
    the power-off only for a usable file, as the firmware reads its picture.
    When the Wi-Fi service writes or removes the file, it asks for a check
    at once (GRKIT_CONTROL_GOODBYE_CHECK), so the next power-off shows the
-   new file. Another change of the file after the check applies at the next
+   new file. Before it changes the file, it holds the picture
+   (goodbye_hold): a file that the service writes can end early, so the
+   power-off shows the picture of the firmware until the check after the
+   change, and the first shooting screen does not check the file meanwhile.
+   A service that does not ask for the check leaves the hold until the next
+   start. Another change of the file after the check applies at the next
    start. A power-off before a check, after a start in playback or with the
    setting turned on later, checks the file then.
 
@@ -247,19 +252,25 @@ static u32 goodbye_file_usable(volatile u32 *h) {
     GOODBYE_FILE_CLOSE((u32)file);
     return usable;
 }
-/* The states of SERVICES_GOODBYE. */
+/* The states of SERVICES_GOODBYE. GOODBYE_HELD: the Wi-Fi service changes
+   the file, and no check reads it until the service asks for one. */
 #define GOODBYE_UNCHECKED 0U
 #define GOODBYE_NONE 1U
 #define GOODBYE_USABLE 2U
+#define GOODBYE_HELD 3U
 static u32 goodbye_check(volatile u32 *h) {
     u32 state=goodbye_file_usable(h) ? GOODBYE_USABLE : GOODBYE_NONE;
     if(h[GRKIT_HOST_SERVICES/4]) services_word(h,SERVICES_GOODBYE)[0]=state;
     return state;
 }
+static void goodbye_hold(volatile u32 *h) {
+    if(h[GRKIT_HOST_SERVICES/4]) services_word(h,SERVICES_GOODBYE)[0]=GOODBYE_HELD;
+}
 /* The first shooting screen after the start: check the file while the
-   setting is on. */
+   setting is on and the service does not change it. */
 static void goodbye_ready(volatile u32 *h) {
-    if(goodbye_custom(h)) goodbye_check(h);
+    if(goodbye_custom(h) && (!h[GRKIT_HOST_SERVICES/4] || services_word(h,SERVICES_GOODBYE)[0]!=GOODBYE_HELD))
+        goodbye_check(h);
 }
 /* Whether the power-off shows the picture of the card. */
 static u32 goodbye_usable(volatile u32 *h) {

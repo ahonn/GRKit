@@ -138,7 +138,10 @@ pub const CONTROL_SETTINGS_SET: u32 = 20;
 pub const CONTROL_MODULES_LAYOUT: u32 = 21;
 /// Check the picture of Shutdown Screen on the card again (runtime/goodbye.h),
 /// after the service wrote or removed it, so that the next power-off shows
-/// it. No payload. The response is a word: 1 when the file is usable.
+/// it. No payload. The response is a word: 1 when the file is usable. With
+/// the payload word 1, sent before the service changes the file, the
+/// power-off shows the picture of the firmware until the next check, and
+/// the response is 0.
 pub const CONTROL_GOODBYE_CHECK: u32 = 22;
 /// Commit an effect as Film Look, as its row of Film Look in ADJ does
 /// (runtime/control_looks.h). The payload is the key. An effect that is Off

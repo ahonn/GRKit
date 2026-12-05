@@ -221,10 +221,14 @@ impl Record {
             if !line.ends_with(b"\n") {
                 break;
             }
-            let checkpoint: Checkpoint = serde_json::from_slice(line).ok()?;
-            if !checkpoint.valid() {
-                return None;
-            }
+            // Nor does a torn append that a later append ended
+            // (`append_request`): each checkpoint carries its hash.
+            let Some(checkpoint) = serde_json::from_slice::<Checkpoint>(line)
+                .ok()
+                .filter(Checkpoint::valid)
+            else {
+                continue;
+            };
             record.request = Some(checkpoint.request);
         }
         Some(record)
@@ -260,13 +264,16 @@ impl Card {
 
     pub(super) fn append_request(&self, request: SoftwareRequest) -> Result<()> {
         ensure!(request.valid(), "The software request is invalid");
-        let mut before = self
+        let before = self
             .read_record_bytes()?
             .context("The software transaction record is missing")?;
-        ensure!(
-            Record::parse(&before).is_some(),
-            "The software transaction record is invalid"
-        );
+        let record =
+            Record::parse(&before).context("The software transaction record is invalid")?;
+        // A request that sends the same state again, as a cancel after a
+        // failed one, takes no checkpoint: the record has room for few.
+        if record.request.as_ref() == Some(&request) {
+            return Ok(());
+        }
         // A torn final append is uncommitted. Truncate only that tail; never
         // rewrite the complete base record or an acknowledged checkpoint.
         let complete_length = before
@@ -274,13 +281,31 @@ impl Card {
             .rposition(|byte| *byte == b'\n')
             .map(|index| index + 1)
             .context("The base software record is incomplete")?;
-        before.truncate(complete_length);
-        ensure!(
-            before.iter().filter(|byte| **byte == b'\n').count() <= MAX_CHECKPOINTS,
-            "The software checkpoint limit has been reached"
-        );
         let mut frame = serde_json::to_vec(&Checkpoint::new(request))?;
         frame.push(b'\n');
+        let file = fs::OpenOptions::new()
+            .append(true)
+            .open(self.path(BACKUP_RECORD))?;
+        file.set_len(complete_length as u64)?;
+        file.sync_all()?;
+        drop(file);
+        // The card can keep the length of a file: the torn tail then ends
+        // as a line of its own, which `Record::parse` skips.
+        let before = self
+            .read_record_bytes()?
+            .context("The software transaction record disappeared")?;
+        if !before.ends_with(b"\n") {
+            frame.insert(0, b'\n');
+        }
+        ensure!(
+            frame
+                .iter()
+                .chain(&before)
+                .filter(|byte| **byte == b'\n')
+                .count()
+                <= MAX_CHECKPOINTS + 1,
+            "The software checkpoint limit has been reached"
+        );
         ensure!(
             before.len() + frame.len() <= MAX_RECORD_BYTES,
             "The software transaction record exceeds its size limit"
@@ -288,8 +313,6 @@ impl Card {
         let mut file = fs::OpenOptions::new()
             .append(true)
             .open(self.path(BACKUP_RECORD))?;
-        file.set_len(complete_length as u64)?;
-        file.sync_all()?;
         file.write_all(&frame)?;
         file.sync_all()?;
         drop(file);

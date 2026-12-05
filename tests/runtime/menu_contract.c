@@ -2189,6 +2189,14 @@ static void a_save_left_without_ok_keeps_no_recipe(void)
     ui_keyboard_change(test_header, KEYBOARD_CONTROLLER + 1U);
     recipe_renamed_back(0);
     assert(recipe_entries(test_header) == 1);
+    /* The loader saves a new recipe only after OK, so a camera that turns
+       off with the keyboard open keeps no recipe. */
+    u32 changes = test_header[GRKIT_HOST_RECIPE_CHANGES / 4], e = recipe_save(test_header);
+    assert(test_header[GRKIT_HOST_RECIPE_CHANGES / 4] == changes);
+    ui_keyboard_text(test_header, recipe_keyboard_text(test_header, e), UI_KEYBOARD_SHORT);
+    ui_word(test_header, UI_KEYBOARD_RESULT)[0] = UI_KEYBOARD_OK;
+    recipe_named(e);
+    assert(recipe_entries(test_header) == 2 && test_header[GRKIT_HOST_RECIPE_CHANGES / 4] == changes + 1);
 }
 
 /* The page lists the recipes that show in ADJ, by their names. OK on one
@@ -3387,6 +3395,10 @@ static void the_service_reads_and_changes_the_recipes(void)
     words[0] = 12;
     assert(look_command(GRKIT_CONTROL_RECIPE_DELETE, words, 1, &length) == GRKIT_CONTROL_BUSY && recipe_count(h) == 3);
     services_word(h, SERVICES_MENU + MENU_ROWS_CURRENT)[0] = 0x4000000;
+    /* Nor while GRKit borrows the keyboard, whose return acts on a slot. */
+    ui_word(h, UI_KEYBOARD)[0] = UI_KEYBOARD_SHOWN;
+    assert(look_command(GRKIT_CONTROL_RECIPE_DELETE, words, 1, &length) == GRKIT_CONTROL_BUSY && recipe_count(h) == 3);
+    ui_word(h, UI_KEYBOARD)[0] = 0;
     assert(look_command(GRKIT_CONTROL_RECIPE_DELETE, words, 1, &length) == 0 && recipe_count(h) == 2);
     assert(look_command(GRKIT_CONTROL_RECIPE_DELETE, words, 1, &length) == GRKIT_CONTROL_CHANGED);
     /* An apply leaves an undo step, and the undo removes it. */
@@ -5791,6 +5803,23 @@ static void the_mode_dial_lets_go_of_a_changed_slot(void)
     dial_loaded = 1;
     dial_fire();
     assert(!dial_has_set(h, 2) && !services_word(h, SERVICES_DIAL + DIAL_SYNC)[0]);
+    /* The check of the page on the user mode whose snapshot applies: the
+       shared settings come back when the timer lands again. */
+    dial_to(DIAL_P);
+    dial_fire();
+    dial_saved_settings();
+    dial_save_as(2, "Night");
+    dial_saved_base();
+    dial_to(DIAL_U(2));
+    dial_fire();
+    assert(dial_saved_applies());
+    memcpy(record_memory + TEST_NAME(2), "Mine", 5);
+    dial_page_opens(h);
+    assert(!dial_has_set(h, 2) && dial_value(h, 2) == GRKIT_DIAL_VALUE_ON);
+    dial_fire();
+    assert(dial_base());
+    dial_to(DIAL_P);
+    dial_fire();
     /* GR III can give two user modes one box. A save for U2, whose box U1
        has too, writes a box that no user mode has and that is not registered
        (box 2 is registered), and then gives it to U2: U1 keeps its box and
@@ -5983,6 +6012,15 @@ static void an_older_dial_file_keeps_what_each_position_does(void)
     dial_to(DIAL_U(1));
     dial_fire();
     assert(manage_grkit_off(h));
+    /* A move of the dial before the first shooting screen lands before the
+       upgrade: the dial lands again after it. */
+    dial_reset();
+    h[GRKIT_HOST_DIAL_SHARED_OFF / 4] = 1;
+    dial_to(DIAL_TV);
+    dial_fire();
+    assert(!manage_grkit_off(h));
+    dial_start(DIAL_TV);
+    assert(h[GRKIT_HOST_DIAL_SHARED_OFF / 4] == all && manage_grkit_off(h));
     /* When the page opens: U2 keeps its snapshot, U3 Off stays Off. */
     dial_reset();
     dial_start(DIAL_P);
@@ -6758,8 +6796,9 @@ static void the_shutdown_screen_takes_a_usable_file(void)
 }
 /* The first shooting screen checks the file once, while the setting is on,
    so a power-off reads the card only for a usable file, through the
-   firmware. The Wi-Fi service asks for a check after it changes the file.
-   A power-off before a check checks the file then. */
+   firmware. The Wi-Fi service holds the picture while it changes the file
+   and asks for a check after. A power-off before a check checks the file
+   then. */
 static void the_shutdown_screen_checks_its_file_at_the_start(void)
 {
     install_stock_tab(10, 3);
@@ -6777,6 +6816,16 @@ static void the_shutdown_screen_checks_its_file_at_the_start(void)
     assert(look_command(GRKIT_CONTROL_GOODBYE_CHECK, 0, 0, &length) == 0 && length == 4 && control_words[0] == 1);
     goodbye_reads = 0;
     assert(goodbye_shown() && goodbye_reads == 0);
+    /* Before it changes the file, the service holds the picture: neither a
+       power-off nor the first shooting screen reads the card, until the
+       check after the change. */
+    const u32 hold = 1;
+    assert(look_command(GRKIT_CONTROL_GOODBYE_CHECK, &hold, 1, &length) == 0 && length == 4 && control_words[0] == 0);
+    goodbye_reads = 0;
+    menu_viewfinder(VIEWFINDER_READY);
+    assert(!goodbye_shown() && goodbye_reads == 0);
+    assert(look_command(GRKIT_CONTROL_GOODBYE_CHECK, 0, 0, &length) == 0 && control_words[0] == 1);
+    assert(goodbye_shown() && goodbye_reads == 1);
     goodbye_length = 0;
     /* With the setting off at the start, the power-off checks the file. */
     install_stock_tab(10, 3);

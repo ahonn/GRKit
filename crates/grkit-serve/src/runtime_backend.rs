@@ -139,12 +139,21 @@ impl<M: crate::control::MailboxIo + Send> RuntimeBackend for ControlBackend<M> {
 /// It runs on a thread of its own, so that a request waits for it at most
 /// `wait` and the backend never stays locked; a discovery that runs longer
 /// than `ABANDON_AFTER` is left, and the next request starts another.
+///
+/// The service marks itself as running (`announce`) once it finds the
+/// mailbox, also when a request finds it after the announcements gave up;
+/// else the resident loader neither stops the service with the access
+/// point nor stops starting it. After the mark of a stop, nothing marks the
+/// service as running again: an announcement that ends after the stop would
+/// leave the mark of a service that ended.
 pub struct LazyBackend<B> {
     discover: std::sync::Arc<dyn Fn() -> anyhow::Result<B> + Send + Sync>,
     wait: Duration,
     session: Option<B>,
     pending: Option<(std::sync::mpsc::Receiver<anyhow::Result<B>>, Instant)>,
     retry_after: Option<Instant>,
+    /// The last mark that the service asked for: Some(false) after a stop.
+    mark: Option<bool>,
 }
 pub type LazyLinuxBackend = LazyBackend<LinuxBackend>;
 use std::time::Instant;
@@ -159,7 +168,7 @@ impl LazyLinuxBackend {
         Self::with_discovery(DISCOVERY_WAIT, move || LinuxBackend::discover(&root, nonce))
     }
 }
-impl<B: Send + 'static> LazyBackend<B> {
+impl<B: RuntimeBackend + 'static> LazyBackend<B> {
     pub fn with_discovery(
         wait: Duration,
         discover: impl Fn() -> anyhow::Result<B> + Send + Sync + 'static,
@@ -170,6 +179,7 @@ impl<B: Send + 'static> LazyBackend<B> {
             session: None,
             pending: None,
             retry_after: None,
+            mark: None,
         }
     }
     fn session(&mut self) -> Result<&mut B> {
@@ -201,7 +211,10 @@ impl<B: Send + 'static> LazyBackend<B> {
             }
             let (answer, _) = self.pending.as_ref().expect("pending discovery");
             match answer.recv_timeout(self.wait) {
-                Ok(Ok(session)) => {
+                Ok(Ok(mut session)) => {
+                    if self.mark == Some(true) {
+                        let _ = session.announce(true);
+                    }
                     self.session = Some(session);
                     self.pending = None;
                     self.retry_after = None;
@@ -223,6 +236,10 @@ impl<B: RuntimeBackend + 'static> RuntimeBackend for LazyBackend<B> {
     }
     /// A service that never found the mailbox has no mark to clear.
     fn announce(&mut self, running: bool) -> Result<()> {
+        if running && self.mark == Some(false) {
+            return Ok(());
+        }
+        self.mark = Some(running);
         match (running, self.session.as_mut()) {
             (false, None) => Ok(()),
             (false, Some(session)) => session.announce(false),
@@ -288,6 +305,39 @@ mod tests {
                 .0,
             CONTROL_BUSY
         );
+    }
+
+    #[test]
+    fn a_request_that_finds_the_mailbox_marks_the_service_and_nothing_marks_it_after_its_stop() {
+        use std::sync::{atomic::AtomicBool, atomic::Ordering::SeqCst, Arc, Mutex};
+        type Marks = Arc<Mutex<Vec<bool>>>;
+        struct Marked(Marks);
+        impl RuntimeBackend for Marked {
+            fn announce(&mut self, running: bool) -> Result<()> {
+                self.0.lock().unwrap().push(running);
+                Ok(())
+            }
+            fn exchange(&mut self, _: u32, _: &[u8]) -> Result<(u32, Vec<u8>)> {
+                Ok((0, Vec::new()))
+            }
+        }
+        let marks = Marks::default();
+        let found = Arc::new(AtomicBool::new(false));
+        let (kept, seen) = (Arc::clone(&marks), Arc::clone(&found));
+        let mut backend = LazyBackend::with_discovery(Duration::from_secs(1), move || {
+            anyhow::ensure!(seen.load(SeqCst), "GRKit still starts");
+            Ok(Marked(Arc::clone(&kept)))
+        });
+        // The announcements of the start do not find the mailbox.
+        assert!(backend.announce(true).is_err());
+        found.store(true, SeqCst);
+        backend.retry_after = None;
+        backend.exchange(CONTROL_LOOKS_READ, &[]).unwrap();
+        assert_eq!(*marks.lock().unwrap(), [true]);
+        // An announcement that ends after the stop leaves the mark clear.
+        backend.announce(false).unwrap();
+        backend.announce(true).unwrap();
+        assert_eq!(*marks.lock().unwrap(), [true, false]);
     }
 
     #[test]

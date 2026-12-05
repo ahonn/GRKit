@@ -59,21 +59,36 @@ impl Codes {
 
     /// Reads a list that the command `command` answers a page at a time,
     /// from the row of its payload. `page` reads one answer: it keeps its
-    /// entries and gives the number of rows, the first row of the page, and
-    /// the number of its entries. Returns the last answer, for the words of
-    /// its header.
+    /// entries, from none at the page of row 0, and gives the number of
+    /// rows, the first row of the page, the number of its entries, and the
+    /// count of changes of the list. The list can change between two pages:
+    /// then the read starts again, a few times, else the list changed.
+    /// Returns the last answer, for the words of its header.
     pub(crate) fn read_pages(
         &self,
         backend: &mut dyn RuntimeBackend,
         command: u32,
         mut page: impl FnMut(&[u8]) -> Result<Page>,
     ) -> Result<Vec<u8>> {
-        let mut first = 0u32;
+        const READS: u32 = 3;
+        let (mut first, mut revision, mut reads) = (0u32, None, 1);
         loop {
             let bytes = self.checked(backend.exchange(command, &first.to_le_bytes())?)?;
-            let Page { count, at, entries } = page(&bytes)?;
+            let Page {
+                count,
+                at,
+                entries,
+                revision: changes,
+            } = page(&bytes)?;
             if at != first {
                 return Err(self.malformed());
+            }
+            if *revision.get_or_insert(changes) != changes {
+                if reads == READS {
+                    return Err(problem(409, ProblemCode::RuntimeChanged, self.changed));
+                }
+                (first, revision, reads) = (0, None, reads + 1);
+                continue;
             }
             first += entries;
             if first >= count || entries == 0 {
@@ -102,4 +117,6 @@ pub(crate) struct Page {
     pub at: u32,
     /// The number of entries of the page.
     pub entries: u32,
+    /// The count of changes of the list, the same on each page of one list.
+    pub revision: u32,
 }

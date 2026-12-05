@@ -12,11 +12,13 @@
 //! The service writes each file over itself, as `put_content` does, and
 //! removes and renames nothing (`crate::update`). Before it writes a file,
 //! it writes the file and its name to `LOOKS.NEW` in the data folder. A
-//! power loss during the write leaves a cut file, or no file: the camera
-//! frees the file before it writes it again. The next session then writes
-//! the file from that record. Between upgrades the record is
-//! `PENDING_DONE`: the service deletes no file, and the card does not cut a
-//! file that a write leaves empty.
+//! power loss or a failed write leaves a cut file, or no file: the camera
+//! frees the file before it writes it again. The service then writes the
+//! file from that record, at once after a failed write, else in the next
+//! session. Between writes the record is `PENDING_DONE`: the service deletes
+//! no file, and the card does not cut a file that a write leaves empty. A
+//! new name or content of a Look uses the same record (`rewrite`), with
+//! the old file: a Look that a write cut gets its old file again.
 use super::{covers::Official, folder, write_checked, RequestContext, Session};
 use crate::looks::{self, LookFile};
 use grkit_core::{card::DATA_FOLDER_PATH, cover::Scheme, effects, packaging};
@@ -45,7 +47,11 @@ pub(super) fn run(
     session: &mut Session,
 ) -> bool {
     let root = context.root;
-    let finished = finish_pending(root);
+    // A record that is not done stays for the next session: a new record
+    // must not take its place.
+    let Some(finished) = finish_pending(root) else {
+        return false;
+    };
     // An official ID with another body (`Official::source`).
     let mut candidates: Vec<(LookFile, bool)> = camera
         .iter()
@@ -119,28 +125,21 @@ pub(super) fn run(
         session.covers.scheme_after(root, &sources, &upgraded)
     });
     let mut replaced = BTreeMap::new();
-    let pending = pending_path(root);
-    let mut recorded = false;
     for upgrade in &upgrades {
         let Some(bytes) = upgrade.encode(&session.covers.official, scheme) else {
             continue;
         };
-        // Without the record, a power loss could cut the file for good.
-        let record = pending_record(upgrade.stored, &upgrade.file.file, &bytes);
-        if !write_checked(&pending, &record) {
-            continue;
-        }
-        recorded = true;
         if upgrade.stored {
             session.forget(&upgrade.file.id);
         }
-        let path = folder(root, upgrade.stored).join(&upgrade.file.file);
-        if write_checked(&path, &bytes) {
-            replaced.entry(upgrade.file.id.clone()).or_insert(bytes);
+        match write_recorded(root, upgrade.stored, &upgrade.file.file, &bytes, &bytes) {
+            Written::Yes => {
+                replaced.entry(upgrade.file.id.clone()).or_insert(bytes);
+            }
+            Written::No => {}
+            // The record keeps the file for the next session.
+            Written::Pending => break,
         }
-    }
-    if recorded {
-        write_checked(&pending, PENDING_DONE);
     }
     session.covers.upgraded(root, &replaced);
     finished || !replaced.is_empty()
@@ -159,22 +158,65 @@ fn pending_record(stored: bool, name: &str, bytes: &[u8]) -> Vec<u8> {
     record
 }
 
-/// Write the file of the record that an earlier session left, when a power
-/// loss cut or freed it, and mark the record done. A file that reads as a
-/// Look stays: the write ended, or it never started and the file is still a
-/// candidate. Only a power loss leaves a record that is not done, and the
-/// first read of the Looks after it finishes the record, so the file of a
-/// Look that a person removed later does not come back. True when a file
-/// changed.
-fn finish_pending(root: &Path) -> bool {
+/// How `write_recorded` ended.
+#[derive(PartialEq)]
+enum Written {
+    /// The card holds the new file.
+    Yes,
+    /// The file did not change, or it has the file of the record again.
+    No,
+    /// The write cut the file, and the record that restores it stays.
+    Pending,
+}
+
+/// Write `bytes` over the file `name` with a record of `restore` first
+/// (`finish_pending`). A failed write can cut the file: the service then
+/// writes `restore` from the record at once, or in the next session.
+fn write_recorded(root: &Path, stored: bool, name: &str, bytes: &[u8], restore: &[u8]) -> Written {
     let pending = pending_path(root);
-    let Ok(record) = fs::read(&pending) else {
-        return false;
+    // Without the record, a power loss could cut the file for good.
+    if finish_pending(root).is_none()
+        || !write_checked(&pending, &pending_record(stored, name, restore))
+    {
+        return Written::No;
+    }
+    if write_checked(&folder(root, stored).join(name), bytes) {
+        write_checked(&pending, PENDING_DONE);
+        return Written::Yes;
+    }
+    match finish_pending(root) {
+        Some(true) if restore == bytes => Written::Yes,
+        Some(_) => Written::No,
+        None => Written::Pending,
+    }
+}
+
+/// Write new content over the file `name` of a Look whose file is `old`.
+/// True when the card holds `bytes`. A write that cut the file gives the
+/// Look its old file again, at once or in the next session.
+pub(super) fn rewrite(root: &Path, stored: bool, name: &str, old: &[u8], bytes: &[u8]) -> bool {
+    write_recorded(root, stored, name, bytes, old) == Written::Yes
+}
+
+/// Write the file of the record that a power loss or a failed write cut or
+/// freed, and mark the record done. A file that reads as a Look stays: the
+/// write ended, or it never started. The first read of the Looks after a
+/// power loss finishes the record, so the file of a Look that a person
+/// removed later does not come back. Some(true) when a file changed; None
+/// when the record is not done, because the card did not take the file: it
+/// stays for the next session, and no other record may take its place.
+fn finish_pending(root: &Path) -> Option<bool> {
+    let pending = pending_path(root);
+    let record = match fs::read(&pending) {
+        Ok(record) => record,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Some(false),
+        Err(_) => return None,
     };
     if record == PENDING_DONE {
-        return false;
+        return Some(false);
     }
-    let written = parse_pending(&record).is_some_and(|(stored, name, bytes)| {
+    let mut written = false;
+    if let Some((stored, name, bytes)) = parse_pending(&record) {
         let path = folder(root, stored).join(name);
         let cut = match fs::symlink_metadata(&path) {
             Err(error) => error.kind() == std::io::ErrorKind::NotFound,
@@ -185,10 +227,13 @@ fn finish_pending(root: &Path) -> bool {
                         .is_err()
             }
         };
-        cut && write_checked(&path, bytes)
-    });
+        if cut && !write_checked(&path, bytes) {
+            return None;
+        }
+        written = cut;
+    }
     write_checked(&pending, PENDING_DONE);
-    written
+    Some(written)
 }
 
 /// The folder, the file name and the file of a record: a name that the scan

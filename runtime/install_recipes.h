@@ -227,6 +227,10 @@ static void install_recipes(u32 base, u32 family)
     recipes_import = recipes_added = recipes_full = recipes_other = recipes_same = recipes_bad = recipes_switched = 0;
     long n = read_text(recipes_state_path, text, sizeof(recipes_text));
     if (n < 0) n = read_text(recipes_state_tmp_path, text, sizeof(recipes_text));
+    /* A recipe file that is there but does not read (a card error, or more
+       than the buffer) is not an empty list: an import would make the
+       loader save the library alone over the recipes of the person. */
+    int unread = n < 0 && present(recipes_state_path);
     state_parse(&saved_recipes, text, n);
     for (u32 slot = 0; slot < GRKIT_RECIPE_SLOTS; ++slot) {
         for (u32 w = 0; w < GRKIT_RECIPE_WORDS; ++w)
@@ -245,7 +249,7 @@ static void install_recipes(u32 base, u32 family)
     recipes_count = 0;
     while (recipes_count < GRKIT_RECIPE_SLOTS && recipe_first_word(recipes_list[recipes_count].words[0])) ++recipes_count;
 
-    long size = read_text(recipes_inbox_path, recipes_inbox, sizeof(recipes_inbox));
+    long size = unread ? -1 : read_text(recipes_inbox_path, recipes_inbox, sizeof(recipes_inbox));
     if (size >= 0 && !recipes_whole(recipes_inbox, (u32)size)) recipes_import = RECIPES_IMPORT_DAMAGED;
     else if (size >= 0 && (hash = recipes_hash(recipes_inbox, (u32)size)) != imported) {
         recipes_import = RECIPES_IMPORT_READ;

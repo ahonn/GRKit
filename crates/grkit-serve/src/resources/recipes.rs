@@ -55,6 +55,9 @@ fn read_list(backend: &mut dyn RuntimeBackend) -> Result<List> {
     let last = CODES.read_pages(backend, CONTROL_RECIPES_READ, |bytes| {
         let header = |i: usize| word(bytes, 4 * i).ok_or_else(malformed);
         let (count, at, k) = (header(0)?, header(5)?, header(6)?);
+        if at == 0 {
+            entries.clear();
+        }
         if count as usize > RECIPE_SLOTS
             || bytes.len() != CONTROL_RECIPES_HEADER + k as usize * CONTROL_RECIPE_ENTRY
         {
@@ -80,6 +83,7 @@ fn read_list(backend: &mut dyn RuntimeBackend) -> Result<List> {
             count,
             at,
             entries: k,
+            revision: header(3)?,
         })
     })?;
     let header = |i: usize| word(&last, 4 * i).ok_or_else(malformed);
@@ -462,6 +466,8 @@ mod tests {
         on: usize,
         sent: Vec<(u32, Vec<u8>)>,
         answer: u32,
+        /// The counts of changes of the next reads, else 9.
+        revisions: Vec<u32>,
     }
     impl RuntimeBackend for Fake {
         fn exchange(&mut self, command: u32, payload: &[u8]) -> Result<(u32, Vec<u8>)> {
@@ -480,7 +486,11 @@ mod tests {
                 self.recipes.len() as u32,
                 self.on as u32,
                 1,
-                9,
+                if self.revisions.is_empty() {
+                    9
+                } else {
+                    self.revisions.remove(0)
+                },
                 0,
                 first as u32,
                 page.len() as u32,
@@ -518,6 +528,7 @@ mod tests {
             on: n.min(1),
             sent: Vec::new(),
             answer: 0,
+            revisions: Vec::new(),
         }
     }
 
@@ -532,6 +543,11 @@ mod tests {
         assert_eq!(camera.sent.len(), 2);
         assert_eq!(list.entries[0].name.as_deref(), Some("Odd"));
         assert_eq!(list.entries[1].name, None);
+        // A list that changes between its pages is read again.
+        let mut changing = fake(40);
+        changing.revisions = vec![9, 10];
+        assert_eq!(read_list(&mut changing).unwrap().entries.len(), 40);
+        assert_eq!(changing.sent.len(), 4);
         let boot = "b";
         let context = RequestContext {
             boot_id: boot,

@@ -93,13 +93,13 @@ pub fn serve(
             }
             // Only one body can occupy the package budget. Reads do not
             // acquire this lock and remain available during a slow upload.
+            // A change waits for one that is short, as for the card, and
+            // else answers the same retryable 503: it did not start.
             let _upload = if request.method != "GET" || request.length > 0 {
-                match crate::sync::try_lock(upload) {
-                    Some(guard) => Some(guard),
-                    None => {
-                        stream.write_all(
-                            &Reply::error(409, "An upload is already active").to_bytes(),
-                        )?;
+                match lock_card(upload) {
+                    Ok(guard) => Some(guard),
+                    Err(busy) => {
+                        stream.write_all(&busy.to_bytes())?;
                         return stream.shutdown(Shutdown::Both);
                     }
                 }
@@ -195,7 +195,7 @@ mod tests {
         });
         let mut client = TcpStream::connect(address).unwrap();
         client
-            .set_read_timeout(Some(Duration::from_secs(1)))
+            .set_read_timeout(Some(CARD_WAIT + Duration::from_secs(2)))
             .unwrap();
         write!(
             client,
@@ -204,7 +204,11 @@ mod tests {
         .unwrap();
         let mut answer = String::new();
         client.read_to_string(&mut answer).unwrap();
-        assert!(answer.starts_with("HTTP/1.1 409"), "{answer}");
+        // The cancel did not start, and the phone can send it again.
+        assert!(
+            answer.starts_with("HTTP/1.1 503") && answer.contains("card_busy"),
+            "{answer}"
+        );
         worker.join().unwrap();
         drop(receiving);
     }

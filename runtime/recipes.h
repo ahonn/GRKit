@@ -641,7 +641,10 @@ static u32 recipe_same_base(const volatile u32 *a,const u32 *b) {
    recipes that are on: its entry, or RECIPE_FULL while GRKIT_RECIPE_ON_MAX
    recipes are on or all slots are taken. The recipes that are off move down
    by one. The first recipe of a look has no number, the next one the
-   largest number of that look plus 1 (2 after the first). */
+   largest number of that look plus 1 (2 after the first). The count of
+   changes does not move: the caller moves it when the recipe stays
+   (recipe_kept), so a recipe that the keyboard takes back never reaches the
+   recipe file, also when the camera turns off with the keyboard open. */
 static u32 recipe_save(volatile u32 *h) {
     u32 n=recipe_count(h), e=recipe_entries(h), w[GRKIT_RECIPE_WORDS], i, number=0, other;
     if(n>=GRKIT_RECIPE_SLOTS || e>=GRKIT_RECIPE_ON_MAX) return RECIPE_FULL;
@@ -662,9 +665,10 @@ static u32 recipe_save(volatile u32 *h) {
     recipe_slot_clear(h,e);
     for(i=0;i<GRKIT_RECIPE_WORDS;++i) recipe_at(h,e)[i]=w[i];
     *recipe_id_at(h,e)=recipe_new_id(h);
-    GRKIT_RECIPES_CHANGED(h);
     return e;
 }
+/* The new recipe of recipe_save stays: the loader saves the recipes. */
+static void recipe_kept(volatile u32 *h) { GRKIT_RECIPES_CHANGED(h); }
 /* Move slot `from` to slot `to` with its name and ID: the slots between
    them move by one. */
 static void recipe_shift(volatile u32 *h,u32 from,u32 to) {

@@ -253,7 +253,11 @@ fn interrupted_cancellation_recovers_without_overwriting_the_record() {
     let mut request = stage_request(&card, &package(&["second"]), &gr3(), &ctx).unwrap();
     request.phase = SoftwarePhase::Cancelling;
     request.cancellable = false;
+    card.append_request(request.clone()).unwrap();
+    let once = card.read_record_bytes().unwrap().unwrap();
+    // A cancel that is sent again takes no other checkpoint.
     card.append_request(request).unwrap();
+    assert_eq!(card.read_record_bytes().unwrap().unwrap(), once);
     fs::remove_file(card.path(REQUEST_FILE)).unwrap();
     let before = card.read_record_bytes().unwrap().unwrap();
     // A torn terminal checkpoint is ignored, then safely truncated when
@@ -272,6 +276,18 @@ fn interrupted_cancellation_recovers_without_overwriting_the_record() {
         .unwrap()
         .unwrap()
         .starts_with(&before));
+    // A torn checkpoint that a later append ended, as on a card that keeps
+    // the length of a file, hides no state.
+    let mut file = fs::OpenOptions::new()
+        .append(true)
+        .open(card.path(BACKUP_RECORD))
+        .unwrap();
+    file.write_all(b"{\"request\":\n").unwrap();
+    drop(file);
+    assert_eq!(
+        test_card(dir.path()).software_request().unwrap().unwrap(),
+        result
+    );
 }
 
 #[test]

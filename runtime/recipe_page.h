@@ -226,11 +226,14 @@ static void recipe_keyboard_name(volatile u32 *h,u32 slot) {
     recipe_name_set(h,slot,name);
 }
 /* After the keyboard that names the new recipe `slot`: delete the recipe
-   when the person left the keyboard without OK, and return 1. A keyboard
-   that another use held never showed, and the recipe keeps its automatic
-   name. */
+   when the person left the keyboard without OK, and return 1; else the
+   recipe stays (recipe_kept). A keyboard that another use held never
+   showed, and the recipe keeps its automatic name. */
 static u32 recipe_save_left(volatile u32 *h,u32 slot) {
-    if(!ui_keyboard_left(h)) return 0;
+    if(!ui_keyboard_left(h)) {
+        recipe_kept(h);
+        return 0;
+    }
     recipe_delete(h,slot);
     return 1;
 }
@@ -375,7 +378,10 @@ static void recipe_ok(volatile u32 *h,u32 row) {
         saved=recipe_save(h);
         if(saved==RECIPE_FULL) { recipe_message(h,RECIPE_TEXT_FULL); return; }
         h[GRKIT_HOST_MENU_CURSOR/4]=recipe_row_of(h,saved);
-        if(!recipe_keyboard(h,saved,recipe_saved_back)) recipe_saved_toast(h,saved);
+        if(!recipe_keyboard(h,saved,recipe_saved_back)) {
+            recipe_kept(h);
+            recipe_saved_toast(h,saved);
+        }
         return;
     }
     saved=recipe_first_row(h);

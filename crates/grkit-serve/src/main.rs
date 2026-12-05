@@ -40,7 +40,8 @@ const FROM_RAM: &str = grkit_core::runtime::SERVE_FROM_RAM;
 /// the resident loader of the camera stops starting it
 /// (`grkit_core::runtime::SERVE_POLLS`). GRKit can still be starting: the
 /// service tries again at this interval, as long as the loader would start
-/// it.
+/// it. A request that finds the mailbox later marks the service then
+/// (`runtime_backend::LazyBackend`).
 const ANNOUNCE_PAUSE: Duration = Duration::from_secs(2);
 const ANNOUNCE_TRIES: u32 = grkit_core::runtime::SERVE_POLLS;
 
@@ -64,6 +65,9 @@ fn main() -> ExitCode {
         let _ = run_from_ram();
         return ExitCode::FAILURE;
     }
+    // The stop goes to its handler first: the default action ends the
+    // service without success, and SCAN.SH then starts it again.
+    let stop = stop_requests();
     let Ok(listener) = TcpListener::bind(("0.0.0.0", PORT)) else {
         return ExitCode::FAILURE;
     };
@@ -92,7 +96,6 @@ fn main() -> ExitCode {
     // stream reads one word of memory (`changes`).
     let connections = Arc::new(AtomicUsize::new(0));
     let upload = Arc::new(Mutex::new(()));
-    let stop = stop_requests();
     {
         let service = Arc::clone(&service);
         let _ = thread::Builder::new()

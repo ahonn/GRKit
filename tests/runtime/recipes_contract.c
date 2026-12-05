@@ -312,7 +312,8 @@ static void save_numbers_each_look(void)
     select_effect(1); set_fn(1, 0, 3); set_fn(1, 8, 7); set_grain(2, 3);
     u32 before = changes();
     assert(recipe_save(header) == 0);
-    assert(changes() == before + 1);
+    /* The count moves when the caller keeps the recipe (recipe_kept). */
+    assert(changes() == before);
     u32 w = recipe_at(header, 0)[0];
     assert(RECIPE_LOOK(w) == RECIPE_LOOK_EFFECT && RECIPE_CODE(w) == code_of(1));
     /* The hash of "effect-1" (grkit_core::recipes::effect_code). */

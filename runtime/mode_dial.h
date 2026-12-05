@@ -242,7 +242,8 @@ static void dial_snapshot(volatile u32 *h) {
     for(i=0;i<records;++i) {
         u32 record=recipe_record(h,i);
         dial_word(h,DIAL_BASE_FN+4U*i)[0]=recipe_fn_read(record);
-        ((volatile u8 *)dial_word(h,DIAL_BASE_TONING))[i]=BYTE(record,GRKIT_RECORD_TONING);
+        /* For shooting: not a color that a development shows. */
+        ((volatile u8 *)dial_word(h,DIAL_BASE_TONING))[i]=(u8)record_toning(h,record);
     }
 }
 /* Set each setting of the copy that a set holds and that differs from the
@@ -256,7 +257,7 @@ static void dial_restore(volatile u32 *h) {
     for(i=0;i<records;++i) {
         u32 record=recipe_record(h,i), stored=((volatile u8 *)dial_word(h,DIAL_BASE_TONING))[i];
         if(recipe_fn_write(record,dial_word(h,DIAL_BASE_FN+4U*i)[0])) changed=1;
-        if(BYTE(record,GRKIT_RECORD_TONING)!=stored) {
+        if(record_toning(h,record)!=stored) {
             record_toning_set(h,record,stored);
             changed=1;
         }
@@ -301,7 +302,7 @@ static void dial_save(volatile u32 *h,u32 u) {
     if(record_index(h,record)<GRKIT_TEXT_RECORDS) {
         effect=GRKIT_DIAL_SET_EFFECT|recipe_effect_code(record);
         fn=recipe_fn_read(record);
-        toning=BYTE(record,GRKIT_RECORD_TONING);
+        toning=record_toning(h,record);
     }
     s[GRKIT_DIAL_SET_CORE+CORE_SETTING(GRKIT_CORE_TONE)]=effect;
     s[GRKIT_DIAL_SET_FN]=fn;
@@ -426,9 +427,11 @@ static u32 dial_save_slot(u32 u) {
 #else
 static u32 dial_save_slot(u32 u) { return DIAL_SLOT_OF(u); }
 #endif
+static void dial_land_later(volatile u32 *h);
 /* Forget the snapshot of user mode u: its set and the name of its slot. A
    user mode that applied it becomes On; GRKit Off stays. The
-   slot stays as it is. */
+   slot stays as it is. A snapshot that applies leaves when the timer lands
+   again, also after the check of the Mode Dial page. */
 static void dial_forget(volatile u32 *h,u32 u) {
     volatile u32 *s=dial_set(h,u), *record=dial_slot_record(h,u);
     u32 w;
@@ -436,6 +439,7 @@ static void dial_forget(volatile u32 *h,u32 u) {
     record[GRKIT_DIAL_SLOT_NAME]=0;
     if(record[GRKIT_DIAL_SLOT_VALUE]==GRKIT_DIAL_VALUE_SNAPSHOT) record[GRKIT_DIAL_SLOT_VALUE]=GRKIT_DIAL_VALUE_ON;
     ++h[GRKIT_HOST_DIAL_SET_CHANGES/4];
+    if(dial_word(h,DIAL_ACTIVE)[0]==u) dial_land_later(h);
 }
 /* Whether user mode u has anything of a snapshot to forget: a set, the
    value, or the name of its slot. */
@@ -532,16 +536,16 @@ static void dial_enter(volatile u32 *h,u32 u) {
    loaded. */
 static void dial_land(volatile u32 *h,u32 position) {
     u32 u=dial_user_mode(position), value=GRKIT_DIAL_VALUE_ON;
+    /* Before the position is the one that the core acted on: this land
+       leaves a snapshot that the check forgets. */
+    if(u && dial_enabled(h)) dial_check(h,u);
     dial_word(h,DIAL_AT)[0]=position+1U;
     if(!dial_enabled(h)) {
         dial_leave(h);
         dial_suspend(h,0);
         return;
     }
-    if(u) {
-        dial_check(h,u);
-        value=dial_value(h,u);
-    }
+    if(u) value=dial_value(h,u);
     if(value==GRKIT_DIAL_VALUE_SNAPSHOT) {
         dial_suspend(h,0);
         dial_enter(h,u);
@@ -594,11 +598,8 @@ A32_ENTRY void menu_dial_saved(u32 object,u32 slot) {
     u32 u;
     (void)object;
     if(!h[GRKIT_HOST_SERVICES/4] || !slot) return;
-    for(u=1;u<=GRKIT_DIAL_USER_MODES;++u) {
-        if(DIAL_SLOT_OF(u)!=slot || !dial_holds_snapshot(h,u)) continue;
-        dial_forget(h,u);
-        if(dial_word(h,DIAL_ACTIVE)[0]==u) dial_land_later(h);
-    }
+    for(u=1;u<=GRKIT_DIAL_USER_MODES;++u)
+        if(DIAL_SLOT_OF(u)==slot && dial_holds_snapshot(h,u)) dial_forget(h,u);
 }
 /* Save Current Settings in user mode u (1 to 3) with the name `typed`
    (runtime/menu_dial.h): the native save of the current settings in its
@@ -653,9 +654,11 @@ A32_ENTRY void menu_dial_moved(void) {
 }
 /* The first shooting screen after INSTALL (runtime/services.h:
    services_ready): the file of an older build upgrades, the slots wait for
-   a check, and the dial lands where it is since power-on. */
+   a check, and the dial lands where it is since power-on, also when a move
+   of the dial before made it land before the upgrade. */
 static void dial_ready(volatile u32 *h) {
     dial_upgrade(h);
+    if(dial_word(h,DIAL_AT)[0]) dial_word(h,DIAL_AT)[0]=DIAL_AT_AGAIN;
     dial_word(h,DIAL_SYNC)[0]=1U;
     dial_word(h,DIAL_TRY)[0]=0;
     dial_arm(h,DIAL_RETRY_MS);

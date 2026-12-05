@@ -1042,6 +1042,56 @@ fn install_tries_the_core_of_the_last_start_first() {
     assert_eq!(record, "CORE1.BIN\n");
 }
 
+/// SCAN.SH stop leaves a service that is starting, whose mark has no process
+/// ID yet, to the next request of the loader; with no mark, it marks the
+/// service as stopped.
+#[cfg(unix)]
+#[test]
+fn a_stop_waits_for_a_service_that_starts() {
+    let files = unpack(
+        &assemble(
+            &gr4_runtimes(),
+            &EffectSet::default(),
+            &testing::official_modules(),
+            &camera::GR4,
+            &english(),
+        )
+        .unwrap()
+        .bytes,
+    );
+    let card = tempfile::tempdir().unwrap();
+    let root = card.path().to_str().unwrap();
+    let mark = card.path().join("MARK");
+    let script = String::from_utf8(files["SD_ROOT/SCRIPT/GRKIT/SCAN.SH"].clone())
+        .unwrap()
+        .replace("/media/storage1", root)
+        .replace(grkit_core::runtime::SERVE_MARK, mark.to_str().unwrap());
+    let package = card.path().join("SCRIPT/GRKIT");
+    std::fs::create_dir_all(&package).unwrap();
+    std::fs::write(package.join("SCAN.SH"), script).unwrap();
+    let serve = package.join("SERVE.BIN");
+    std::fs::write(&serve, format!("#!/bin/sh\necho $1 >>{root}/RUNS\n")).unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(&serve, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let stop = || {
+        let output = std::process::Command::new("sh")
+            .arg(package.join("SCAN.SH"))
+            .arg(grkit_core::runtime::SCAN_STOP_ARGUMENT)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        std::fs::read_to_string(card.path().join("RUNS")).unwrap_or_default()
+    };
+    std::fs::write(&mark, "").unwrap();
+    assert_eq!(stop(), "");
+    assert!(mark.exists());
+    std::fs::remove_file(&mark).unwrap();
+    assert_eq!(
+        stop(),
+        format!("{}\n", grkit_core::runtime::SERVE_MARK_STOPPED)
+    );
+}
+
 #[test]
 fn a_package_holds_the_core_file_of_each_build_of_its_camera() {
     let gr4 = |runtimes: &[VerifiedRuntime]| {

@@ -731,7 +731,9 @@ fn state_script() -> Vec<String> {
     // Save each file after a change of one of its keys. `filerename` cannot
     // replace a file, and its result is 0 for success and failure, so each
     // step checks the files. If power fails between the steps, the restore
-    // reads the temporary file. A key with the value 0 has no entry.
+    // reads the temporary file, so a save first makes that file the state
+    // file: the save deletes the temporary file before it writes. A key with
+    // the value 0 has no entry.
     for file in StateFile::ALL {
         let name = label(file);
         let (state, temporary) = (state_path(file, "TXT"), state_path(file, "TMP"));
@@ -746,6 +748,14 @@ fn state_script() -> Vec<String> {
             } else {
                 format!(":save_{name}_start")
             },
+            format!("filesearch '{state}'"),
+            format!("if result <> 0 goto save_{name}_write"),
+            format!("filesearch '{temporary}'"),
+            format!("if result = 0 goto save_{name}_write"),
+            format!("filerename '{temporary}' '{state}'"),
+            format!("filesearch '{state}'"),
+            format!("if result = 0 goto {end}"),
+            format!(":save_{name}_write"),
             format!("filedelete '{temporary}'"),
             format!("filecreate sfh '{temporary}'"),
             format!("if sfh < 0 goto {end}"),
@@ -895,8 +905,15 @@ fn state_script() -> Vec<String> {
                 ":set_word_end".into(),
             ]);
         }
+        let (_, at, saved, stamp) = watch_names(file);
+        lines.push("fileclose sfh".into());
+        if !main {
+            // These files come from the header, not from a leased view: a
+            // change during the write keeps the state file, and the next
+            // polls save again.
+            lines.push(format!("if registry[{}] <> {stamp} goto {end}", at / 4));
+        }
         lines.extend([
-            "fileclose sfh".into(),
             format!("filesearch '{temporary}'"),
             format!("if result = 0 goto {end}"),
             format!("filedelete '{state}'"),
@@ -906,7 +923,6 @@ fn state_script() -> Vec<String> {
             format!("filesearch '{state}'"),
             format!("if result = 0 goto {end}"),
         ]);
-        let (_, _, saved, stamp) = watch_names(file);
         lines.extend([
             format!("{saved} = {stamp}"),
             format!(":{end}"),
@@ -1122,7 +1138,9 @@ fn serve_script() -> Vec<String> {
 /// (UPDATE_CONFIRMED), it renames the file to `card::JOURNAL_FILE`, which the
 /// startup script runs at the next power-on, and sets UPDATE_READY. An update
 /// waits until the person confirms it or the service removes it; then it is
-/// no longer shown.
+/// no longer shown. The service can replace the request between two looks:
+/// the rename takes the request only when its version is the one that the
+/// person confirmed, else that update waits again with its own version.
 fn update_script() -> Vec<String> {
     let name = |path: &'static str| path.rsplit('/').next().unwrap();
     let request = core_path(name(crate::card::REQUEST_FILE));
@@ -1161,6 +1179,7 @@ fn update_script() -> Vec<String> {
         // A ready update that the service replaced waits again.
         format!("if updstate = {UPDATE_WAITING} return"),
         "call update_version".into(),
+        format!("{version_word} = updversion"),
         format!("{word} = {UPDATE_WAITING}"),
         // The load cue tells it again in live view: GRKit Update Ready.
         format!("registry[{}] = {CUE_UPDATE_READY}", HOST_CUE_LABEL / 4),
@@ -1169,11 +1188,17 @@ fn update_script() -> Vec<String> {
         ":update_confirmed".into(),
         format!("filesearch '{request}'"),
         "if result = 0 goto update_renamed".into(),
+        "call update_version".into(),
+        format!("if updversion <> {version_word} goto update_waits_again"),
         format!("filerename '{request}' '{journal}'"),
         ":update_renamed".into(),
         format!("filesearch '{journal}'"),
         "if result = 0 goto update_none".into(),
         format!("{word} = {UPDATE_READY}"),
+        "return".into(),
+        ":update_waits_again".into(),
+        format!("{version_word} = updversion"),
+        format!("{word} = {UPDATE_WAITING}"),
         "return".into(),
         // The version file has six digits (`card::VERSION_FILE`). The
         // interpreter reads a file one octet at a time, as `read_error` does.
@@ -1199,7 +1224,6 @@ fn update_script() -> Vec<String> {
         ":update_version_close".into(),
         "fileclose updfh".into(),
         ":update_version_end".into(),
-        format!("{version_word} = updversion"),
         "return".into(),
     ]
 }
@@ -1374,21 +1398,15 @@ fn services_poll() -> Vec<String> {
 /// Debounce each file independently. Temporary U-mode edits neither change
 /// the main export revision nor postpone its save. Release the export on
 /// every completed capture, including a skipped or failed save.
+///
+/// INSTALL takes the settings of the copy in the file of the user modes
+/// (`read_manage_copy`) before the main file, and each change of them moves
+/// the count of that file. So that file saves first, and the main file waits
+/// while it has a change to save: a power loss between the two saves then
+/// leaves a copy that is not older than the main file.
 fn watch_poll(name: &str) -> Vec<String> {
-    let mut lines = vec![
-        "call capture".into(),
-        format!("if captured = 0 goto {name}_state_saved"),
-        format!("if changes <> last goto {name}_state_release"),
-        format!("if changes = saved goto {name}_state_release"),
-        "stamp = changes".into(),
-        "call save_state".into(),
-        format!(":{name}_state_release"),
-        "last = changes".into(),
-        format!("if legacy <> 0 goto {name}_state_saved"),
-        "call release_capture".into(),
-        format!(":{name}_state_saved"),
-    ];
-    for file in [StateFile::Recipes, StateFile::DialSets] {
+    let mut lines = vec!["call capture".into()];
+    let watch = |lines: &mut Vec<String>, file: StateFile| {
         let (changes, at, saved, stamp) = watch_names(file);
         let next = format!("{name}_{}_saved", label(file));
         lines.extend([
@@ -1400,7 +1418,22 @@ fn watch_poll(name: &str) -> Vec<String> {
             format!(":{next}"),
             format!("{changes}last = {changes}"),
         ]);
-    }
+    };
+    watch(&mut lines, StateFile::DialSets);
+    lines.extend([
+        format!("if captured = 0 goto {name}_state_saved"),
+        format!("if changes <> last goto {name}_state_release"),
+        format!("if changes = saved goto {name}_state_release"),
+        format!("if dchanges <> dsaved goto {name}_state_release"),
+        "stamp = changes".into(),
+        "call save_state".into(),
+        format!(":{name}_state_release"),
+        "last = changes".into(),
+        format!("if legacy <> 0 goto {name}_state_saved"),
+        "call release_capture".into(),
+        format!(":{name}_state_saved"),
+    ]);
+    watch(&mut lines, StateFile::Recipes);
     // Nothing is left to save: the next polls wait for a counter.
     lines.push(format!("if captured = 0 goto {name}"));
     for file in StateFile::ALL {
@@ -1672,11 +1705,12 @@ mod tests {
         );
         let waits = line(":update_waits");
         assert_eq!(
-            body[waits..waits + 7],
+            body[waits..waits + 8],
             [
                 ":update_waits".to_owned(),
                 format!("if updstate = {UPDATE_WAITING} return"),
                 "call update_version".into(),
+                format!("registry[{}] = updversion", HOST_UPDATE_VERSION / 4),
                 format!("{word} = {UPDATE_WAITING}"),
                 format!("registry[{}] = {CUE_UPDATE_READY}", HOST_CUE_LABEL / 4),
                 format!("registry[{}] = {CUE_PENDING}", HOST_LOAD_CUE / 4),
@@ -1702,23 +1736,36 @@ mod tests {
             body[version + 3],
             "fileopen updfh 'C:\\SCRIPT\\GRKIT\\COMMIT.VER' 0"
         );
-        assert_eq!(
-            body[line(":update_version_end") + 1],
-            format!("registry[{}] = updversion", HOST_UPDATE_VERSION / 4)
-        );
-        // After the confirmation, the journal runs at the next start.
+        assert_eq!(body[line(":update_version_end") + 1], "return");
+        // After the confirmation, the journal runs at the next start: the
+        // request of the confirmed version only, else it waits again.
         let confirmed = line(":update_confirmed");
         assert_eq!(
-            body[confirmed..confirmed + 9],
+            body[confirmed..confirmed + 11],
             [
                 ":update_confirmed".to_owned(),
                 "filesearch 'C:\\SCRIPT\\GRKIT\\COMMIT.REQ'".into(),
                 "if result = 0 goto update_renamed".into(),
+                "call update_version".into(),
+                format!(
+                    "if updversion <> registry[{}] goto update_waits_again",
+                    HOST_UPDATE_VERSION / 4
+                ),
                 "filerename 'C:\\SCRIPT\\GRKIT\\COMMIT.REQ' 'C:\\SCRIPT\\GRKIT\\COMMIT.TTL'".into(),
                 ":update_renamed".into(),
                 "filesearch 'C:\\SCRIPT\\GRKIT\\COMMIT.TTL'".into(),
                 "if result = 0 goto update_none".into(),
                 format!("{word} = {UPDATE_READY}"),
+                "return".into(),
+            ]
+        );
+        let again = line(":update_waits_again");
+        assert_eq!(
+            body[again..again + 4],
+            [
+                ":update_waits_again".to_owned(),
+                format!("registry[{}] = updversion", HOST_UPDATE_VERSION / 4),
+                format!("{word} = {UPDATE_WAITING}"),
                 "return".into(),
             ]
         );
@@ -1771,7 +1818,9 @@ mod tests {
     }
 
     /// The main file follows only its immutable content revision. Other
-    /// files and temporary U-mode changes cannot starve its debounce.
+    /// files and temporary U-mode changes cannot starve its debounce. The
+    /// copy in USERMODE.TXT saves before STATE.TXT and holds it back while
+    /// the copy waits, so INSTALL never reads a copy older than STATE.TXT.
     #[test]
     fn the_resident_script_saves_after_the_selections_settle() {
         let script = state_script();
@@ -1799,10 +1848,19 @@ mod tests {
             );
             let release = at(&poll, "call release_capture");
             assert!(save < release);
+            assert!(
+                at(
+                    &poll,
+                    &format!("if dchanges <> dsaved goto {name}_state_release")
+                ) < save
+            );
             for file in [StateFile::Recipes, StateFile::DialSets] {
                 let (changes, offset, saved, _) = watch_names(file);
                 let read = at(&poll, &format!("{changes} = registry[{}]", offset / 4));
-                assert!(release < read);
+                match file {
+                    StateFile::DialSets => assert!(read < save),
+                    _ => assert!(release < read),
+                }
                 assert_eq!(
                     poll[read + 1],
                     format!(
@@ -1986,7 +2044,8 @@ mod tests {
             .filter(|l| l.starts_with("filecreate") || l.starts_with("filerename"))
             .filter(|l| *l != update)
             .collect();
-        assert_eq!(writes.len(), 2 * StateFile::ALL.len());
+        // Each save: the TMP of a cut save goes to TXT, the TMP, its rename.
+        assert_eq!(writes.len(), 3 * StateFile::ALL.len());
         assert!(
             writes.iter().all(|l| l.contains("C:\\GRKIT\\")),
             "{writes:?}"

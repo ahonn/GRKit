@@ -18,6 +18,8 @@ serve)
 stop)
   if [ -e /tmp/grkit-serve ] && read pid _ </tmp/grkit-serve && [ -e /proc/$pid ]; then
     grep -q -- --from-ram /proc/$pid/cmdline && kill -TERM "$pid"
+  elif [ -e /tmp/grkit-serve ] && [ ! -s /tmp/grkit-serve ]; then
+    :
   else
     rm -f /tmp/grkit-serve
     [ -e /media/storage1/SCRIPT/GRKIT/SERVE.BIN ] && /media/storage1/SCRIPT/GRKIT/SERVE.BIN --mark-stopped

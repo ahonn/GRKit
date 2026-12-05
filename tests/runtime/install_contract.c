@@ -32,6 +32,7 @@ typedef unsigned int u32;
 #define PACKAGE_MODULES_PATH CARD "/SCRIPT/GRKIT/MODULES"
 #define DATA_PATH CARD "/GRKIT"
 #define IMPORTED_PATH CARD "/GRKIT/IMPORTED.TXT"
+#define STAMPS_PATH CARD "/GRKIT/STAMPS.TXT"
 #define LIBRARY_PATH CARD "/GRKIT/EFFECTS"
 #define STATE_PATH CARD "/GRKIT/STATE.TXT"
 #define RECIPES_STATE_PATH CARD "/GRKIT/RECIPES.TXT"
@@ -287,7 +288,7 @@ static void store(u32 p, u32 v) { *(volatile u32 *)at(p) = v; }
 #include "state.h"
 #include "manage.h"
 static const char library_path[] = LIBRARY_PATH, inbox_path[] = INBOX_PATH, package_path[] = PACKAGE_PATH;
-static const char imported_path[] = IMPORTED_PATH, data_path[] = DATA_PATH;
+static const char imported_path[] = IMPORTED_PATH, stamps_path[] = STAMPS_PATH, data_path[] = DATA_PATH;
 static const char legacy_effects_path[] = LEGACY_EFFECTS_PATH, state_path[] = STATE_PATH;
 static u8 profiles[MAX_COUNT + 1][GRKIT_GRF_MAX_SIZE], temporary[GRKIT_GRF_MAX_SIZE];
 static u8 directory_entries[4096];
@@ -1674,6 +1675,16 @@ static void the_recipes_restore_and_import_once(void)
     add_file(RECIPES_INBOX_PATH, changed, size);
     install_recipes(header, GRKIT_RCP_FAMILY_GR3);
     assert(recipes_import == RECIPES_IMPORT_DAMAGED && recipes_count == 0);
+    /* A recipe file that does not read imports nothing, so the loader does
+       not save the library over it. */
+    static u8 unread[sizeof(recipes_text) + 1];
+    memset(unread, '1', sizeof unread);
+    reset();
+    for (u32 k = 0; k < GRKIT_HOST_HEADER_SIZE; k += 4) store(header + k, 0);
+    add_file(RECIPES_STATE_PATH, unread, sizeof unread);
+    add_file(RECIPES_INBOX_PATH, bytes, size);
+    install_recipes(header, GRKIT_RCP_FAMILY_GR3);
+    assert(recipes_import == RECIPES_IMPORT_NONE && !word(header + GRKIT_HOST_RECIPE_CHANGES));
     /* The recipes fill at most GRKIT_RECIPE_SLOTS. */
     reset();
     for (u32 k = 0; k < GRKIT_HOST_HEADER_SIZE; k += 4) store(header + k, 0);
@@ -1860,12 +1871,12 @@ static void imported_lines_give_the_hash_of_an_unchanged_file(void)
     long n = (long)strlen(text);
     memcpy(recorded, text, (size_t)n);
     u32 hash = 0;
-    assert(recorded_hash(n, "1315c678.grf", 0x2200, 0x1234abcd, &hash) && hash == 0xfdeb34f1);
-    assert(!recorded_hash(n, "1315C678.GRF", 0x2200, 0x1234abce, &hash));
-    assert(!recorded_hash(n, "1315C678.GRF", 0x2000, 0x1234abcd, &hash));
-    assert(!recorded_hash(n, "13A530FC.GRF", 0, 0, &hash));
-    assert(!recorded_hash(n, "1315C678.GR", 0x2200, 0x1234abcd, &hash));
-    assert(!recorded_hash(-1, "1315C678.GRF", 0x2200, 0x1234abcd, &hash));
+    assert(recorded_hash(recorded, n, "1315c678.grf", 0x2200, 0x1234abcd, &hash) && hash == 0xfdeb34f1);
+    assert(!recorded_hash(recorded, n, "1315C678.GRF", 0x2200, 0x1234abce, &hash));
+    assert(!recorded_hash(recorded, n, "1315C678.GRF", 0x2000, 0x1234abcd, &hash));
+    assert(!recorded_hash(recorded, n, "13A530FC.GRF", 0, 0, &hash));
+    assert(!recorded_hash(recorded, n, "1315C678.GR", 0x2200, 0x1234abcd, &hash));
+    assert(!recorded_hash(recorded, -1, "1315C678.GRF", 0x2200, 0x1234abcd, &hash));
     /* The lines that record_line writes read back the same. */
     u32 m = record_line(0, "1315C678.GRF", 0xfdeb34f1, 1, 0x2200, 0x1234abcd);
     m = record_line(m, "13A530FC.GRF", 0x19b4c184, 0, 0, 0);
@@ -1890,8 +1901,10 @@ static int file_is(const char *path, const u8 *bytes, u32 size)
 /* collect: the library copies a package once. While the sizes and the stamps
    of its inbox files stay the same, a start reads none of them. New stamps
    alone (a start on the other side, which gives other stamps) copy nothing,
-   so an effect that the person deleted stays deleted. Other bytes of the
-   same size make a new package. */
+   so an effect that the person deleted stays deleted: they go to STAMPS.TXT,
+   and IMPORTED.TXT stays, so a power loss during that write cannot make a
+   new package. Nor does a list in another order. Other bytes of the same
+   size make a new package. */
 static void the_library_copies_a_package_once(void)
 {
     static u8 a[GRKIT_GRF_SIZE], b[GRKIT_GRF_SIZE], c[GRKIT_GRF_SIZE];
@@ -1907,7 +1920,7 @@ static void the_library_copies_a_package_once(void)
     assert(file_is(LIBRARY_PATH "/A.GRF", a, GRKIT_GRF_SIZE) && file_is(LIBRARY_PATH "/B.GRF", b, GRKIT_GRF_SIZE));
     struct card_file *imported = find_file(IMPORTED_PATH);
     assert(imported);
-    u32 stamped = imported->size;
+    u32 stamped = imported->size, time = imported->time;
     remove_file(LIBRARY_PATH "/A.GRF");
     inbox_reads = 0;
     collect();
@@ -1916,11 +1929,19 @@ static void the_library_copies_a_package_once(void)
     find_file(INBOX_PATH "/B.GRF")->time = ++card_clock;
     collect();
     assert(inbox_reads == 2 && !find_file(LIBRARY_PATH "/A.GRF"));
-    /* The record has the new stamps, so the next start reads nothing. */
-    assert(find_file(IMPORTED_PATH)->size == stamped);
+    /* STAMPS.TXT has the new stamps, so the next start reads nothing. */
+    assert(find_file(IMPORTED_PATH)->time == time && find_file(STAMPS_PATH)->size == stamped);
     inbox_reads = 0;
     collect();
     assert(!inbox_reads);
+    /* A cut STAMPS.TXT costs the reads only; another order copies nothing. */
+    find_file(STAMPS_PATH)->size = 7;
+    remove_file(PACKAGE_PATH);
+    add_text(PACKAGE_PATH, "B.GRF A.GRF\r\n");
+    read_package_list();
+    inbox_reads = 0;
+    collect();
+    assert(inbox_reads == 2 && !find_file(LIBRARY_PATH "/A.GRF") && find_file(IMPORTED_PATH)->time == time);
     struct card_file *inbox_b = find_file(INBOX_PATH "/B.GRF");
     memcpy(inbox_b->bytes, c, GRKIT_GRF_SIZE);
     inbox_b->time = ++card_clock;

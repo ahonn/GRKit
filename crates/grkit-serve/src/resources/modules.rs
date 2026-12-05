@@ -124,6 +124,9 @@ fn read_states(backend: &mut dyn RuntimeBackend) -> Result<States> {
     let last = CODES.read_pages(backend, CONTROL_MODULES_READ, |bytes| {
         let head = |i: usize| word(bytes, 4 * i).ok_or_else(malformed);
         let (count, at, k) = (head(0)?, head(3)?, head(4)?);
+        if at == 0 {
+            modules.clear();
+        }
         if count as usize > MODULES_MAX {
             return Err(malformed());
         }
@@ -172,6 +175,7 @@ fn read_states(backend: &mut dyn RuntimeBackend) -> Result<States> {
             count,
             at,
             entries: k,
+            revision: head(1)?,
         })
     })?;
     let head = |i: usize| word(&last, 4 * i).ok_or_else(malformed);

@@ -712,11 +712,24 @@ fn a_look_goes_back_to_the_camera_only_while_it_has_room() {
 
 #[cfg(unix)]
 #[test]
-fn a_move_that_fails_keeps_the_look_and_a_late_one_still_tells_the_phone() {
+fn a_move_or_delete_that_fails_keeps_the_look_and_a_late_one_still_tells_the_phone() {
     use std::os::unix::fs::PermissionsExt;
     let fixture = Fixture::new(&["alpha"], &["alpha"]);
     let root = fixture.root.path();
     let alpha = look_key("alpha");
+    // The card keeps the file: the Look is On again.
+    let library = looks::library(root);
+    fs::set_permissions(&library, fs::Permissions::from_mode(0o555)).unwrap();
+    let reply = fixture.change("DELETE", "/v1/looks/alpha", b"");
+    fs::set_permissions(&library, fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(
+        (reply.status, code(&reply).as_str()),
+        (507, "card_write_failed")
+    );
+    assert_eq!(
+        fixture.commands(),
+        [format!("turn {alpha} true"), format!("turn {alpha} false")]
+    );
     let stored = looks::stored(root);
     fs::create_dir_all(&stored).unwrap();
     // The card takes no new file there: the Look stays on the camera, On.
@@ -1557,6 +1570,38 @@ fn a_file_that_a_power_loss_cut_or_freed_during_an_upgrade_gets_written_at_the_n
     upgrade_from(&fixture, &[("alpha", &new)], &[]);
     fixture.list();
     assert_eq!(fs::read(file(root, "alpha")).unwrap(), new);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_look_file_that_a_write_cut_keeps_its_record_until_the_card_takes_the_file() {
+    use std::os::unix::fs::PermissionsExt;
+    let fixture = Fixture::new(&["alpha"], &["alpha"]);
+    let root = &fixture.root.path().to_path_buf();
+    let old = testing::effect("alpha");
+    // A new name writes the file with a record of the old one.
+    let reply = fixture.change("PATCH", "/v1/looks/alpha", br#"{"name":"Renamed"}"#);
+    assert_eq!(reply.status, 200);
+    assert_eq!(fs::read(pending(root)).unwrap(), b"GRKLOOK0");
+    // A write that cut the file and failed: the card does not take the
+    // old file either, so the record stays for the next session.
+    let path = file(root, "alpha");
+    let name = path.file_name().unwrap().to_str().unwrap().to_owned();
+    let mut record = b"GRKLOOK1\0".to_vec();
+    record.push(name.len() as u8);
+    record.extend_from_slice(name.as_bytes());
+    record.extend_from_slice(&old);
+    fs::write(pending(root), &record).unwrap();
+    fs::write(&path, &old[..100]).unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o444)).unwrap();
+    let fixture = fixture.restart();
+    assert_eq!(fixture.look("alpha"), Value::Null);
+    assert_eq!(fs::read(pending(root)).unwrap(), record);
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
+    let fixture = fixture.restart();
+    assert_eq!(fixture.look("alpha")["name"], "Test");
+    assert_eq!(fs::read(&path).unwrap(), old);
+    assert_eq!(fs::read(pending(root)).unwrap(), b"GRKLOOK0");
 }
 
 #[test]

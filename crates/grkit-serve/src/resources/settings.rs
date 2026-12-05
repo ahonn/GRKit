@@ -150,21 +150,27 @@ impl Resources {
                 .map(|value| Reply::json(200, value)),
             (SettingsRoute::Settings, _) => self.patch_settings(body),
             (SettingsRoute::ShutdownPicture, "GET") => read_picture(root),
-            (SettingsRoute::ShutdownPicture, "PUT") => {
-                write_picture(root, body).inspect(|_| self.check_picture())
-            }
-            (SettingsRoute::ShutdownPicture, _) => {
-                remove_picture(root).inspect(|_| self.check_picture())
-            }
+            (SettingsRoute::ShutdownPicture, "PUT") => picture_checked(body)
+                .and_then(|()| self.change_picture(|| write_picture(root, body))),
+            (SettingsRoute::ShutdownPicture, _) => self.change_picture(|| remove_picture(root)),
         };
         result.unwrap_or_else(Reply::problem)
     }
 
-    /// Ask the runtime to check the picture of the card again, so that the
-    /// next power-off shows the change. The card already has the change: if
-    /// the runtime does not answer, the change applies at the next start.
-    fn check_picture(&self) {
-        let _ = crate::sync::lock(&self.backend).exchange(CONTROL_GOODBYE_CHECK, &[]);
+    /// Change the picture of the card with `change`. While the file changes,
+    /// it can end early, and the decoder of the power-off does not end on
+    /// such a file (`runtime/goodbye.h`). So the runtime first holds the
+    /// picture: the power-off then shows the picture of the firmware. No
+    /// change starts without the hold. After the change, also after a failed
+    /// one, the runtime checks the file again, so that the next power-off
+    /// shows the change. If the runtime does not answer the check, the hold
+    /// stays until the next start, which checks the file.
+    fn change_picture(&self, change: impl FnOnce() -> Result<Reply>) -> Result<Reply> {
+        let mut backend = try_lock(&self.backend)?;
+        CODES.checked(backend.exchange(CONTROL_GOODBYE_CHECK, &1u32.to_le_bytes())?)?;
+        let result = change();
+        let _ = backend.exchange(CONTROL_GOODBYE_CHECK, &[]);
+        result
     }
 
     /// Check the whole body and that the camera has each setting, then set
@@ -207,9 +213,8 @@ fn read_picture(root: &Path) -> Result<Reply> {
         Err(_) => Err(card_unreadable()),
     }
 }
-/// Write the file in place, as a Look file: the camera shows it after its
-/// next start.
-fn write_picture(root: &Path, body: &[u8]) -> Result<Reply> {
+/// Whether the camera can show `body` (`goodbye::usable`).
+fn picture_checked(body: &[u8]) -> Result<()> {
     if body.len() > goodbye::MAX_BYTES {
         return Err(problem(
             413,
@@ -224,6 +229,10 @@ fn write_picture(root: &Path, body: &[u8]) -> Result<Reply> {
             "The picture is not a baseline JPEG of 720 by 480 pixels with 4:2:0 chroma.",
         ));
     }
+    Ok(())
+}
+/// Write the file in place, as a Look file.
+fn write_picture(root: &Path, body: &[u8]) -> Result<Reply> {
     if !write_checked(&picture_path(root), body) {
         return Err(problem(
             507,
@@ -276,17 +285,22 @@ mod tests {
     struct Fake {
         values: Values,
         answer: u32,
-        /// The checks of the shutdown picture asked for.
-        checks: Arc<Mutex<u32>>,
+        /// The holds and checks of the shutdown picture asked for.
+        checks: Checks,
     }
+    type Checks = Arc<Mutex<Vec<&'static str>>>;
     impl RuntimeBackend for Fake {
         fn exchange(&mut self, command: u32, payload: &[u8]) -> Result<(u32, Vec<u8>)> {
             let mut values = self.values.lock().unwrap();
             Ok(match command {
                 CONTROL_SETTINGS_READ => (0, values.iter().flat_map(|w| w.to_le_bytes()).collect()),
-                CONTROL_GOODBYE_CHECK => {
-                    *self.checks.lock().unwrap() += 1;
+                CONTROL_GOODBYE_CHECK if payload.is_empty() => {
+                    self.checks.lock().unwrap().push("check");
                     (0, vec![1, 0, 0, 0])
+                }
+                CONTROL_GOODBYE_CHECK if self.answer == 0 => {
+                    self.checks.lock().unwrap().push("hold");
+                    (0, vec![0, 0, 0, 0])
                 }
                 CONTROL_SETTINGS_SET if self.answer == 0 => {
                     let word =
@@ -303,10 +317,10 @@ mod tests {
         let (api, values, _) = api_with_checks(answer);
         (api, values)
     }
-    fn api_with_checks(answer: u32) -> (Resources, Values, Arc<Mutex<u32>>) {
+    fn api_with_checks(answer: u32) -> (Resources, Values, Checks) {
         let none = CONTROL_SETTING_NONE;
         let values = Arc::new(Mutex::new([2, none, 0, none, none, none, none, 1, 0]));
-        let checks = Arc::new(Mutex::new(0));
+        let checks = Checks::default();
         let fake = Fake {
             values: values.clone(),
             answer,
@@ -394,8 +408,9 @@ mod tests {
         let picture = goodbye::encode(&vec![128; goodbye::WIDTH * goodbye::HEIGHT * 3]).unwrap();
         let put = call(&api, card.path(), "PUT /v1/shutdown-picture", &picture);
         assert!(put.status == 204 && put.body.is_empty());
-        // The runtime checks the new file, for the next power-off.
-        assert_eq!(*checks.lock().unwrap(), 1);
+        // The runtime holds the picture before the write and checks the new
+        // file after it, for the next power-off.
+        assert_eq!(*checks.lock().unwrap(), ["hold", "check"]);
         let read = call(&api, card.path(), "GET /v1/shutdown-picture", b"");
         assert_eq!(
             (read.status, read.body.as_slice()),
@@ -420,7 +435,20 @@ mod tests {
             assert_eq!(removed.status, 204);
         }
         assert!(!card.path().join(goodbye::FILE).exists());
-        // One check for the write and one for each remove; none for a refused file.
-        assert_eq!(*checks.lock().unwrap(), 3);
+        // A hold and a check for the write and for each remove; none for a
+        // refused file.
+        assert_eq!(checks.lock().unwrap().len(), 6);
+
+        // A failed write is checked too: the file can end early.
+        checks.lock().unwrap().clear();
+        let other = tempfile::tempdir().unwrap();
+        let failed = call(&api, other.path(), "PUT /v1/shutdown-picture", &picture);
+        assert_eq!(json_of(&failed)["code"], "card_write_failed");
+        assert_eq!(*checks.lock().unwrap(), ["hold", "check"]);
+        // Without the hold, the file does not change.
+        let (busy, _, checks) = api_with_checks(CONTROL_BUSY);
+        let refused = call(&busy, card.path(), "PUT /v1/shutdown-picture", &picture);
+        assert_eq!(json_of(&refused)["code"], "camera_busy");
+        assert!(!card.path().join(goodbye::FILE).exists() && checks.lock().unwrap().is_empty());
     }
 }

@@ -560,6 +560,19 @@ static u32 card_size(const char *dos, int *exists)
     return *exists ? st[2] : 0;
 }
 
+/* The error of a folder that does not list. The installer takes a missing
+   library for the first start, which copies every inbox effect, so a folder
+   that the listing of its parent has fails with an I/O error instead. */
+static long unlisted(const char *dos)
+{
+    const char *name = 0;
+    struct listing *l = folder_listing(dos, 1, &name);
+    if (l) for (u32 i = 0; i < l->count; ++i) if (same_name(l->names[i], name)) return EIO_ERROR;
+    if (l && l->count >= LIST_NAMES) return EIO_ERROR;
+    cache_note_missing(dos);
+    return ENOENT_ERROR;
+}
+
 /* Linux open flags that installer.c uses:
    0x8800 = O_RDONLY|O_CLOEXEC, 0xc000 = O_DIRECTORY|O_CLOEXEC,
    0xc1 = O_WRONLY|O_CREAT|O_EXCL, 0x241 = O_WRONLY|O_CREAT|O_TRUNC,
@@ -593,7 +606,7 @@ static long do_open(const char *path, u32 flags)
             if (!o->list && cache_missing(dos)) return ENOENT_ERROR;
             if (!o->list && cache.listings < CACHE_LISTINGS && slen(dos) < DOS_SIZE) {
                 struct cached_listing *c = &cache.listing[cache.listings];
-                if (list_directory(dos, &c->list)) { cache_note_missing(dos); return ENOENT_ERROR; }
+                if (list_directory(dos, &c->list)) return unlisted(dos);
                 copy_name(c->dos, dos);
                 ++cache.listings;
                 o->list = &c->list;
@@ -602,7 +615,7 @@ static long do_open(const char *path, u32 flags)
                 u32 k = 0;
                 while (k < LISTINGS && listing_used[k]) ++k;
                 if (k == LISTINGS) return EMFILE_ERROR;
-                if (list_directory(dos, &listings[k])) return ENOENT_ERROR;
+                if (list_directory(dos, &listings[k])) return unlisted(dos);
                 listing_used[k] = 1;
                 o->list = &listings[k];
                 o->own_list = 1;

@@ -58,9 +58,17 @@ if idle <= 30 goto watch
 idle = 0
 quiet = hint - 1
 call capture
+dchanges = registry[1029]
+if dchanges <> dchangeslast goto watch_usermode_saved
+if dchanges = dsaved goto watch_usermode_saved
+dstamp = dchanges
+call save_usermode
+:watch_usermode_saved
+dchangeslast = dchanges
 if captured = 0 goto watch_state_saved
 if changes <> last goto watch_state_release
 if changes = saved goto watch_state_release
+if dchanges <> dsaved goto watch_state_release
 stamp = changes
 call save_state
 :watch_state_release
@@ -75,13 +83,6 @@ rstamp = rchanges
 call save_recipes
 :watch_recipes_saved
 rchangeslast = rchanges
-dchanges = registry[1029]
-if dchanges <> dchangeslast goto watch_usermode_saved
-if dchanges = dsaved goto watch_usermode_saved
-dstamp = dchanges
-call save_usermode
-:watch_usermode_saved
-dchangeslast = dchanges
 if captured = 0 goto watch
 if changes <> saved goto watch
 if rchanges <> rsaved goto watch
@@ -91,6 +92,14 @@ goto watch
 :save_state
 if stateok = 0 goto save_state_end
 call snapshot
+filesearch 'C:\GRKIT\STATE.TXT'
+if result <> 0 goto save_state_write
+filesearch 'C:\GRKIT\STATE.TMP'
+if result = 0 goto save_state_write
+filerename 'C:\GRKIT\STATE.TMP' 'C:\GRKIT\STATE.TXT'
+filesearch 'C:\GRKIT\STATE.TXT'
+if result = 0 goto save_state_end
+:save_state_write
 filedelete 'C:\GRKIT\STATE.TMP'
 filecreate sfh 'C:\GRKIT\STATE.TMP'
 if sfh < 0 goto save_state_end
@@ -210,6 +219,14 @@ return
 :save_recipes
 if stateok = 0 goto save_recipes_end
 :save_recipes_start
+filesearch 'C:\GRKIT\RECIPES.TXT'
+if result <> 0 goto save_recipes_write
+filesearch 'C:\GRKIT\RECIPES.TMP'
+if result = 0 goto save_recipes_write
+filerename 'C:\GRKIT\RECIPES.TMP' 'C:\GRKIT\RECIPES.TXT'
+filesearch 'C:\GRKIT\RECIPES.TXT'
+if result = 0 goto save_recipes_end
+:save_recipes_write
 filedelete 'C:\GRKIT\RECIPES.TMP'
 filecreate sfh 'C:\GRKIT\RECIPES.TMP'
 if sfh < 0 goto save_recipes_end
@@ -244,6 +261,7 @@ rindex = rindex + 1
 goto recipe_word
 :recipe_word_end
 fileclose sfh
+if registry[997] <> rstamp goto save_recipes_end
 filesearch 'C:\GRKIT\RECIPES.TMP'
 if result = 0 goto save_recipes_end
 filedelete 'C:\GRKIT\RECIPES.TXT'
@@ -258,6 +276,14 @@ return
 :save_usermode
 if stateok = 0 goto save_usermode_end
 :save_usermode_start
+filesearch 'C:\GRKIT\USERMODE.TXT'
+if result <> 0 goto save_usermode_write
+filesearch 'C:\GRKIT\USERMODE.TMP'
+if result = 0 goto save_usermode_write
+filerename 'C:\GRKIT\USERMODE.TMP' 'C:\GRKIT\USERMODE.TXT'
+filesearch 'C:\GRKIT\USERMODE.TXT'
+if result = 0 goto save_usermode_end
+:save_usermode_write
 filedelete 'C:\GRKIT\USERMODE.TMP'
 filecreate sfh 'C:\GRKIT\USERMODE.TMP'
 if sfh < 0 goto save_usermode_end
@@ -281,6 +307,7 @@ rindex = rindex + 1
 goto set_word
 :set_word_end
 fileclose sfh
+if registry[1029] <> dstamp goto save_usermode_end
 filesearch 'C:\GRKIT\USERMODE.TMP'
 if result = 0 goto save_usermode_end
 filedelete 'C:\GRKIT\USERMODE.TXT'
@@ -458,6 +485,7 @@ return
 :update_waits
 if updstate = 1 return
 call update_version
+registry[2153] = updversion
 registry[2152] = 1
 registry[2154] = 1
 registry[49] = 1
@@ -465,11 +493,17 @@ return
 :update_confirmed
 filesearch 'C:\SCRIPT\GRKIT\COMMIT.REQ'
 if result = 0 goto update_renamed
+call update_version
+if updversion <> registry[2153] goto update_waits_again
 filerename 'C:\SCRIPT\GRKIT\COMMIT.REQ' 'C:\SCRIPT\GRKIT\COMMIT.TTL'
 :update_renamed
 filesearch 'C:\SCRIPT\GRKIT\COMMIT.TTL'
 if result = 0 goto update_none
 registry[2152] = 3
+return
+:update_waits_again
+registry[2153] = updversion
+registry[2152] = 1
 return
 :update_version
 updversion = 0
@@ -491,7 +525,6 @@ next
 :update_version_close
 fileclose updfh
 :update_version_end
-registry[2153] = updversion
 return
 :profile_watch
 ppolls = 0
@@ -788,9 +821,17 @@ if svc <> 0 call poll_services
 ppolls = ppolls + 1
 if ppolls >= 5 call profile_write
 call capture
+dchanges = registry[1029]
+if dchanges <> dchangeslast goto profile_poll_usermode_saved
+if dchanges = dsaved goto profile_poll_usermode_saved
+dstamp = dchanges
+call save_usermode
+:profile_poll_usermode_saved
+dchangeslast = dchanges
 if captured = 0 goto profile_poll_state_saved
 if changes <> last goto profile_poll_state_release
 if changes = saved goto profile_poll_state_release
+if dchanges <> dsaved goto profile_poll_state_release
 stamp = changes
 call save_state
 :profile_poll_state_release
@@ -805,13 +846,6 @@ rstamp = rchanges
 call save_recipes
 :profile_poll_recipes_saved
 rchangeslast = rchanges
-dchanges = registry[1029]
-if dchanges <> dchangeslast goto profile_poll_usermode_saved
-if dchanges = dsaved goto profile_poll_usermode_saved
-dstamp = dchanges
-call save_usermode
-:profile_poll_usermode_saved
-dchangeslast = dchanges
 if captured = 0 goto profile_poll
 if changes <> saved goto profile_poll
 if rchanges <> rsaved goto profile_poll

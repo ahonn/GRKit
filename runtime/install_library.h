@@ -120,9 +120,13 @@ static int list_effects(const char *folder)
    inbox file, its name and the FNV-1a hash of its bytes. A line also has the
    size of the file and the stamp of its times (file_stamp) when the card
    gives them: while both stay the same, a start takes the hash from the line
-   and does not read the file. */
+   and does not read the file. STAMPS.TXT has the same lines with the stamps
+   of the last start: the RTOS side and Linux give other stamps, and other
+   stamps alone write only STAMPS.TXT. A power loss that cuts that file
+   costs a read of the files; one that cut IMPORTED.TXT would make the next
+   start copy the package again. */
 #define IMPORTED_MAX (NAMES_MAX * 44U)
-static u8 record[IMPORTED_MAX], recorded[IMPORTED_MAX];
+static u8 record[IMPORTED_MAX], recorded[IMPORTED_MAX], stamps[IMPORTED_MAX];
 static u32 record_hex(u32 n, u32 value)
 {
     record[n++] = ' ';
@@ -159,13 +163,14 @@ static u32 recorded_words(const u8 *line, u32 n, u32 *words)
     }
     return count;
 }
-/* The recorded hash of `name`, if its line has the same size and stamp. */
-static int recorded_hash(long had, const char *name, u32 size, u32 stamp, u32 *hash)
+/* The hash of `name` in the `had` bytes of `text`, if its line has the same
+   size and stamp. */
+static int recorded_hash(const u8 *text, long had, const char *name, u32 size, u32 stamp, u32 *hash)
 {
     for (long i = 0; i < had;) {
         long start = i;
-        while (i < had && recorded[i] != '\n') ++i;
-        const u8 *line = recorded + start;
+        while (i < had && text[i] != '\n') ++i;
+        const u8 *line = text + start;
         u32 n = (u32)(i - start), k = length(name), words[3];
         if (i < had) ++i;
         if (n <= k || !text_space(line[k])) continue;
@@ -216,19 +221,23 @@ static u32 next_line(const u8 *text, u32 n, u32 i)
     while (i < n && text[i] != '\n') ++i;
     return i < n ? i + 1 : n;
 }
-/* Whether two records list the same files with the same hashes. Their sizes
-   and stamps can differ: after a start on the other side, or when a card
-   gains times. */
+/* Whether record `a` has each file of record `b` with the same hash. */
+static int has_files(const u8 *a, u32 an, const u8 *b, u32 bn)
+{
+    for (u32 j = 0; j < bn; j = next_line(b, bn, j)) {
+        u32 k = line_key(b + j, bn - j), i = 0;
+        while (i < an && (line_key(a + i, an - i) != k || !equal(a + i, b + j, k))) i = next_line(a, an, i);
+        if (i >= an) return 0;
+    }
+    return 1;
+}
+/* Whether two records list the same files with the same hashes, in any
+   order: a package can list its effects in another order. Their sizes and
+   stamps can differ: after a start on the other side, or when a card gains
+   times. A list names each file once. */
 static int same_files(const u8 *a, u32 an, const u8 *b, u32 bn)
 {
-    u32 i = 0, j = 0;
-    while (i < an && j < bn) {
-        u32 k = line_key(a + i, an - i);
-        if (k != line_key(b + j, bn - j) || !equal(a + i, b + j, k)) return 0;
-        i = next_line(a, an, i);
-        j = next_line(b, bn, j);
-    }
-    return i == an && j == bn;
+    return has_files(a, an, b, bn) && has_files(b, bn, a, an);
 }
 static u32 fnv(const u8 *data, u32 size)
 {
@@ -268,12 +277,14 @@ static void collect(void)
     else if (!first) return;
     u32 n = 0;
     long had = read_text(imported_path, recorded, sizeof(recorded));
+    long kept = read_text(stamps_path, stamps, sizeof(stamps));
     for (u32 i = 0; i < package_effect_count; ++i) {
         char from[EFFECT_PATH_SIZE];
         if (!join(from, sizeof(from), inbox_path, package_effects[i])) continue;
         u32 listed = 0, stamp = 0, hash = 0;
         int stamped = file_stamp(from, &listed, &stamp);
-        if (stamped && recorded_hash(had, package_effects[i], listed, stamp, &hash)) {
+        if (stamped && (recorded_hash(stamps, kept, package_effects[i], listed, stamp, &hash) ||
+                        recorded_hash(recorded, had, package_effects[i], listed, stamp, &hash))) {
             n = record_line(n, package_effects[i], hash, 1, listed, stamp);
             continue;
         }
@@ -282,7 +293,8 @@ static void collect(void)
             n = record_line(n, package_effects[i], fnv(temporary, size), stamped && size == listed, listed, stamp);
     }
     if (!first && had >= 0 && same_files(recorded, (u32)had, record, n)) {
-        if (had != (long)n || !equal(recorded, record, n)) write_file(imported_path, record, n);
+        if ((had != (long)n || !equal(recorded, record, n)) && (kept != (long)n || !equal(stamps, record, n)))
+            write_file(stamps_path, record, n);
         return;
     }
     if (first) {

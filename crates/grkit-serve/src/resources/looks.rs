@@ -757,6 +757,16 @@ fn write_file(root: &Path, stored: bool, name: &str, bytes: &[u8]) -> Result<()>
     Err(card_write_failed())
 }
 
+/// Write new content over the file of `look`, with a record of its old file
+/// (`upgrade::rewrite`): a write that cuts the file does not lose the Look.
+fn rewrite_file(root: &Path, look: &Look, bytes: &[u8]) -> Result<()> {
+    let old = look.bytes(root)?;
+    if upgrade::rewrite(root, look.stored, &look.file.file, &old, bytes) {
+        return Ok(());
+    }
+    Err(card_write_failed())
+}
+
 /// Remove an effect file. On the camera, the lookup of the next new name in
 /// a folder can fail after a delete in that folder, and Linux keeps that
 /// answer. The scan before this call looked up each existing file; one
@@ -925,7 +935,10 @@ fn put_content(
             .or_default()
             .extend(edits);
     }
-    write_file(root, stored, &name, bytes)?;
+    match view.get(id) {
+        Ok(look) => rewrite_file(root, look, bytes)?,
+        Err(_) => write_file(root, stored, &name, bytes)?,
+    }
     if let Some(staged) = staged {
         if !session.covers.commit(root, staged) {
             // The Look then shows only a cover that still draws its icon.
@@ -1083,7 +1096,7 @@ fn patch(
                 .covers
                 .stage_official(root, id, &bytes, cover)
                 .map_err(|()| library_unavailable())?;
-            write_file(root, look.stored, &look.file.file, &bytes)?;
+            rewrite_file(root, look, &bytes)?;
             if let Some(staged) = staged {
                 session.covers.commit(root, staged);
             }
@@ -1094,12 +1107,12 @@ fn patch(
                 .covers
                 .stage_native(root, id, &bytes, look.cover.as_ref())
                 .unwrap_or(None);
-            write_file(root, look.stored, &look.file.file, &bytes)?;
+            rewrite_file(root, look, &bytes)?;
             if let Some(staged) = staged {
                 session.covers.commit(root, staged);
             }
         } else {
-            write_file(root, look.stored, &look.file.file, &bytes)?;
+            rewrite_file(root, look, &bytes)?;
             // A failed write keeps the old import, whose file is older but
             // whose cover still shows only while it draws the icon.
             session
@@ -1199,11 +1212,17 @@ fn delete(
         return Err(active_look());
     }
     // Off first: the camera menu hides the Look at once, and a camera that
-    // is busy keeps the file.
-    if let Some(key) = look.key.filter(|_| look.enabled) {
+    // is busy keeps the file. A file that stays is On again when it was On.
+    let off = look.key.filter(|_| look.enabled);
+    if let Some(key) = off {
         camera_looks::turn(backend, key, true)?;
     }
-    remove_file(root, look.stored, &look.file.file)?;
+    if let Err(problem) = remove_file(root, look.stored, &look.file.file) {
+        if let Some(key) = off {
+            let _ = camera_looks::turn(backend, key, false);
+        }
+        return Err(problem);
+    }
     session.covers.removed(root, &look.file.id);
     Ok(())
 }
