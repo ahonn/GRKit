@@ -301,6 +301,8 @@ export const th: DocsContent = {
         { kind: 'facts', items: [['ตำแหน่ง', 'ADJ › GRK › Film Look'], ['JPEG', 'ใช้ฟิล์มลุค'], ['DNG', 'ข้อมูล Raw ยังอยู่เหมือนเดิม']] },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: 'เลื่อนไปที่ฟิล์มลุคที่อยากดูพรีวิว กด {{OK}} เพื่อเลือกใช้ หรือกด {{Fn}} เพื่อปรับแต่ง เมื่อปิดฟิล์มลุค กล้องจะกลับไปใช้การตั้งค่า Image Control เดิม' },
+        { kind: 'h2', id: 'follow', text: 'Follow Film' },
+        { kind: 'p', text: 'ฟิล์มลุคบางตัวมาจากฟิล์มจริง เปิด **Follow Film** ในหน้า Film Look ของ MENU หรือในแอป จากนั้นเมื่อเลือกลุคแบบนี้ กล้องจะตั้ง Grain และ Halation ตามฟิล์มนั้น: Grain Size เป็น **Auto**, Grain Tone เป็น **Slide** สำหรับฟิล์มสไลด์ หรือ **Print** สำหรับฟิล์มเนกาทีฟ และ Halation Color เป็น **Scarlet** สำหรับฟิล์มที่ชั้น anti-halation กันแสงได้น้อย นอกนั้นเป็น **Orange** ส่วน Grain และ Halation ยังเปิดหรือปิดตามเดิม ที่ความแรงเดิม เมื่อ Grain Size เป็น Auto ขนาดเกรนจะตามความไวแสงของฟิล์ม ไม่ใช่ ISO ของภาพ สูตรสียังใช้การตั้งค่าของตัวเอง' },
         { kind: 'h2', id: 'own', text: 'เพิ่มฟิล์มลุคของคุณเอง' },
         { kind: 'p', text: 'ใน[หน้าติดตั้ง](site:install) เลือก **Import a LUT** ใน Film Looks แล้วเลือกไฟล์ `.cube` หรือพรีเซ็ต Lightroom `.xmp`' },
         { kind: 'p', text: 'ฟิล์มลุคขาวดำยังเลือกเก็บไว้ได้หนึ่งสี ดูที่ [Partial Color](doc:partial-color)' },
