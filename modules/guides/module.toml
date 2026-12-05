@@ -63,7 +63,7 @@ options = true
 # Fn on the Golden Spiral row turns the spiral to the next corner, clockwise.
 fn_cycle = { value = 6, setting = "SPIRAL" }
 
-# Above the Framing mask (10), below the Framing ratio label (30). The core selects
+# Above the Framing mask (10) and the Crop mask (15). The core selects
 # one layer from DISP before deciding whether the canvas needs a full clear.
 [[layers]]
 paint = "guides_paint"

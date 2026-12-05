@@ -11,26 +11,13 @@ The app finds and joins the camera with Bluetooth and the camera's own Wi-Fi fun
 
 ## Lifecycle
 
-The resident loader starts the service with `SCAN.SH serve` when the camera's access point comes up. It stops the service when the access point goes down. The service runs a copy of itself from RAM, so no file on the card stays open while it runs. If the service stops, `SCAN.SH` starts it again a limited number of times.
-
-Each start of the service has a new `bootId`. A camera without a connected phone has no added timer wake-ups.
+The resident loader starts the service when the camera's access point comes up, and stops it when the access point goes down. The service runs a copy of itself from RAM, so no file on the card stays open while it runs. Each start of the service has a new `bootId`. A camera without a connected phone has no added timer wake-ups.
 
 ## Requests
 
-The service listens on port 8080 of the camera, next to the camera's own HTTP API on port 80. Each path starts with `/v1/`. The service answers one request on each connection and then closes it. `/v1/changes` is a WebSocket that stays open and reports which resource changed.
+The service is an HTTP API next to the camera's own HTTP API, with a WebSocket that reports which resource changed. [`crates/grkit-protocol/`](../crates/grkit-protocol/) is the wire contract with the app: the port, the paths, the headers, the bodies, and the problem codes. [`crates/grkit-serve/src/route.rs`](../crates/grkit-serve/src/route.rs) gives each path and its methods.
 
-JSON uses camelCase. An error is `application/problem+json` (RFC 9457), with the same shape for each resource. The app reads its `code` field. The `detail` field is only for diagnostics. [`crates/grkit-protocol/`](../crates/grkit-protocol/) lists each code.
-
-[`crates/grkit-serve/src/route.rs`](../crates/grkit-serve/src/route.rs) gives each path, its methods, and its body. The areas are:
-
-| Area | Paths |
-| --- | --- |
-| Camera and service | `/ping`, `/props`, `/changes` |
-| Film Looks | `/looks`, `/looks/<id>`, `/looks/<id>/content`, `/looks/<id>/apply`, `/params/looks/order` |
-| Recipes | `/recipes`, `/recipes/<id>`, `/recipes/<id>/apply`, `/recipes/order`, `/recipes/undo` |
-| Modules | `/modules/catalog`, `/modules/<id>/icon`, `/params/modules`, `/params/modules/<id>`, `/params/modules/order`, `/params/modules/layout` |
-| GRKit Settings | `/params/settings`, `/shutdown-picture` |
-| Software | `/update`, `/update/cancel` |
+An error is `application/problem+json` (RFC 9457), with the same shape for each resource. The app acts only on its `code` field. The `detail` field is only for diagnostics.
 
 ## Access
 
@@ -38,65 +25,54 @@ The camera's local network is the trust boundary. There is no account and no Int
 
 - The `Host` header must name the local address and port of the service.
 - A request with an `Origin` header is rejected, also on the WebSocket.
-- Each change carries `X-GRKit-Boot-Id` with the `bootId` that the app last read. Another value returns 409 `context_changed`, because the camera started again.
+- Each change carries the `bootId` that the app last read. Another value returns `context_changed`, because the camera started again.
 
-These checks do not authenticate a native client on the same network. Software code needs an official signature. Data that the app sends is decoded and checked before it is written, and a name from the app never becomes a card path.
+These checks do not authenticate a native client on the same network. Software code needs an official signature. Data that the app sends is decoded and checked before it is written. A name from the app never becomes a card path.
 
 ## How changes apply
 
-The service sends each setting change through a mailbox in camera RAM ([`runtime/control_mailbox.h`](../runtime/control_mailbox.h)). The App task of the camera answers in its next poll and stores the change as the matching MENU row does. These changes apply at once:
+The service sends each setting change through a mailbox in camera RAM ([`runtime/control_mailbox.h`](../runtime/control_mailbox.h)). The App task of the camera applies it in its next poll, as the matching MENU row does. So a change of a setting, the ADJ layout, a Look's state or order, the chosen Look, or a recipe applies at once.
 
-- A setting of a module or of GRKit Settings, and the ADJ layout.
-- A Look on or off, the order of the Looks, and the Look that the camera uses. `POST /looks/<id>/apply` chooses a Look as the Film Look row of ADJ does. The Look must show in the camera menu. A Look that is off or on the card only returns 409 `look_off`. A Look that the camera loads at its next start returns 409 `restart_required`.
-- A recipe that is added, changed, applied, undone, or deleted.
+The camera reads its Look files only when it starts. So a new or changed Look file applies at the next start. A Look that the camera did not load at this start cannot be chosen until then.
 
-`POST /recipes` adds a recipe. The body is `{"preset": <id>}`, a preset of the site, or `{"recipe": <recipe>}`, a whole recipe in the JSON of `grkit_core::recipes::Recipe`, as one that another person shared. The service checks each value of a recipe against the tables of the camera line. A recipe of another camera line returns 409 `recipe_family`, and an invalid recipe 422 `invalid_recipe`. An added recipe is on and shows in ADJ.
-
-A Look file can carry the film of the Look (feature 128). `capabilities.filmLooks` in `GET /props` is true when the camera takes such a file. A GRKit from before it refuses the file, so the app sends it without the film (`grkit_core::effects::without_film`).
-
-The camera reads its Look files only when it starts, so a new or changed Look file applies at the next start. After the service writes or removes the shutdown picture, the camera checks it at once, and the next power-off shows the change.
+A Look file can carry the film of the Look. A GRKit from before that feature refuses such a file. So the app reads the capability in `GET /props`, and sends the file without the film to an older camera (`grkit_core::effects::without_film`).
 
 A GRKit page keeps its rows while it shows, so the camera does not change a value under an open page ([`runtime/control.h`](../runtime/control.h)):
 
-- While the GRKit menu of ADJ shows, a change closes ADJ first. ADJ does not store the row that is highlighted and not confirmed. The service then sends the change again, and it applies.
-- While another GRKit page shows, a change returns 503 `camera_busy`. These pages are a development, the GRKit settings pages of MENU, and the information page with a GRKit view. A native page that GRKit opened from ADJ also counts.
+- While the GRKit menu of ADJ shows, a change closes ADJ first. ADJ does not store a highlighted row that is not confirmed. The service then sends the change again, and it applies.
+- While another GRKit page shows, a change returns `camera_busy`. A native page that GRKit opened from ADJ also counts.
 
-If the camera does not answer, the service returns 503. `runtime_busy` means that the change was not sent, so the app can send it again. `runtime_late` means that the camera can still make the change, so the app reads the resource before it tries again.
+If the camera does not answer, the service returns 503:
+
+- `runtime_busy` means that the change was not sent. The app can send it again.
+- `runtime_late` means that the camera can still make the change. The app reads the resource before it tries again.
 
 ## Film Looks on the card only
 
-The camera loads each Look in `GRKIT/EFFECTS` at its start, so the service puts at most `min(limits.listedLooks, limits.loadedLooks)` Looks there. A Look in `GRKIT/STORED` is on the card only. The camera does not read that folder, so the card can keep more Looks than the camera loads.
+The camera loads each Look in `GRKIT/EFFECTS` at its start, so that folder holds only as many Looks as the camera can list and load. A Look in `GRKIT/STORED` is on the card only. The camera does not read that folder, so the card can keep more Looks than the camera loads.
 
-- `GET /looks` gives the Looks on the camera in `looks` and the Looks on the card only in `stored`. Each Look has a `place`: `camera` or `card`. `counts.stored` and `limits.storedLooks` give the number and the maximum of the Looks on the card only.
-- If the service cannot read `GRKIT/STORED`, `stored` is empty and `diagnostics` contains `stored_unreadable`. The Looks on the camera stay available, and a change that puts a Look on the card returns 503 `library_unavailable`.
-- `PATCH /looks/<id>` with `{"place":"card"}` moves the file of a Look to `GRKIT/STORED`. The camera turns the Look off at once. `activeOff: true` lets the service move the Look that is in use. `{"place":"camera"}` moves the file back and turns the Look on. If the camera loaded the Look at this start, the Look is available again at once. Another Look loads at the next start.
-- A new Look goes to the card only when the camera has no room.
-- In `GET /recipes`, `ready` is false for a recipe whose Look is not on the camera. `effectStored` is true when that Look is on the card only.
+The app moves a Look between the two places. A move to the card turns the Look off at once. A move back turns the Look on. A new Look goes to the card only when the camera has no room. If the service cannot read `GRKIT/STORED`, the Looks on the camera stay available. [`crates/grkit-protocol/src/looks.rs`](../crates/grkit-protocol/src/looks.rs) gives the fields.
 
 A failed move or a power loss can leave the same file in both folders. The service then shows the Look on the camera, and the next change of the Look removes the copy on the card.
 
 ## Software updates
 
-1. The app sends a signed package to `PUT /update`. The service checks the signature before it decompresses the other files. The signed statement must name this camera and its firmware.
-2. The service writes the files that change to the update folder of the card and reads each one back. It writes the request last. It answers 202 with the request, whose `phase` is `awaitingConfirmation`. The `packageSha256` field of the request is the SHA-256 of the package.
-3. The camera shows an Update row on the MOD page of ADJ and in GRKit Settings of MENU. The person confirms the update in one of them.
+1. The app sends a signed package. The service checks the signature before it decompresses the other files. The signed statement must name this camera and its firmware.
+2. The service writes the files that change to the update folder of the card, and reads each one back. It writes the request last.
+3. The person confirms the update on the camera, in ADJ or in GRKit Settings of MENU ([`runtime/menu_update.h`](../runtime/menu_update.h)).
 4. The camera installs the update at its next start.
 
-If the card does not have the space for the update, `PUT /update` returns 507 `card_full`. Its `bytesNeeded` field gives the free bytes that the card still needs. If the service does not accept the package, for example because its signature is not valid, `PUT /update` returns 422 `software_request_rejected`.
+While an update waits, the service rejects other changes with `software_pending`. The app can cancel the update until the person confirms it. A repeated cancel gives the same answer, so the app can send a cancel again.
 
-If the answer to `PUT /update` does not arrive, or `PUT /update` returns 409 `software_pending`, the app reads `GET /update`. The waiting request is the request of the app only when its `packageSha256` is the hash of the package that the app sent. A request from another phone or from the site is not.
-
-The app can cancel an update with `POST /update/cancel` until the person confirms it. After the confirmation, a cancel returns 409 `software_request_rejected`. If no request waits, a cancel returns 409 `no_software_request`. A cancel of a request that is already cancelled answers 200 with the same request, so the app can send a cancel again. While an update waits, the service rejects other changes with 409 `software_pending`.
-
-The service sends a `software` event on `/v1/changes` only when a request of the app stages or cancels an update. A cancel of a request that is already cancelled also sends the event. It sends no event when the person confirms the update or when the camera installs it. The app reads `GET /update` to see the outcome. After the confirmation, `phase` is `awaitingRestart`. After the install, `status` is `succeeded`.
-
-An update carries no Looks. It does not change a Look file of the card. After the install, the first read of the Looks gives each official Look of an earlier release the colors of the new release: the new service has the official files of its release, and `effects/history.json` lists the bodies of the earlier releases. The Look keeps its name and its cover, and the import library keeps its details. The change applies at the next start, so the Look shows `pending: update` until then. The service does not change a file whose body no release had, or any file while an update waits. Before it writes a file, it writes the file and its name to `GRKIT/LOOKS.NEW`. The service does the same before it writes over a Look of the card in place, as for a new body or a new name, with the bytes of the Look before the change. A power loss during the write can leave the file cut or removed, because the camera frees a file before it writes it again. The next session then writes the file again from that record. After the upgrade, the record holds only `GRKLOOK0`.
+If the answer to the upload does not arrive, the app reads the waiting request. The request is the app's only when its package hash is the hash of the package that the app sent. A request from another phone or from the site is not. The change events report only what a request of the app did. So the app reads the request to see the confirmation and the outcome.
 
 The service keeps a record of each request on the card. With it, the service reports the outcome after a restart or a power loss ([`crates/grkit-serve/src/update/`](../crates/grkit-serve/src/update/)).
 
-The update folder is `SCRIPT/GRKITNEW`. The install moves each new file from it to its place, so the folder is empty after the install. Before it moves a new file, the install moves the file that it replaces to `SCRIPT/GRKITOLD`. A file that the new package does not have also goes there. A file in `SCRIPT/GRKITOLD` tells a stopped install that this step is done, so the install continues after a power loss. It is not a copy for a rollback.
+The update folder is `SCRIPT/GRKITNEW`. The install moves each new file from it to its place. Before it moves a file, the install moves the file that it replaces to `SCRIPT/GRKITOLD`. A file in `SCRIPT/GRKITOLD` tells a stopped install that this step is done, so the install continues after a power loss. It is not a copy for a rollback. After a successful install, the service deletes these files, and keeps the record of the request.
 
-After a successful install, the service deletes these files the first time that it reads the request, for example for `GET /update` or `GET /props`. It keeps `SCRIPT/GRKITOLD/RECORD.JSN`, the record of the request. The service does not delete a folder, so both folders stay on the card.
+An update carries no Looks and does not change a Look file on the card. After the install, the service gives each official Look of an earlier release the colors of the new release (`effects/history.json`). The Look keeps its name, its cover, and its import details. The service does not change a file whose body no release had, or any file while an update waits.
+
+Before the service writes over a Look file, it records the file in `GRKIT/LOOKS.NEW`. The camera frees a file before it writes it again, so a power loss can cut or remove the file. The next session then writes the file again from that record.
 
 ## Card access
 
@@ -108,10 +84,6 @@ Linux reaches the card through `ipcufs`, which sends each file operation by path
 
 ## Code
 
-| Path | Contents |
-| --- | --- |
-| [`crates/grkit-serve/`](../crates/grkit-serve/) | The service: transport, routes, resources, updates, and the mailbox client |
-| [`crates/grkit-protocol/`](../crates/grkit-protocol/) | The wire contract with the app: the paths, the boot ID header, the connection limit, the problem codes, and the bodies of the props, the Looks, the recipes, the modules, the update resource, and the change events |
-| [`runtime/control*.h`](../runtime/) | The commands of the mailbox in the camera runtime |
-| [`runtime/menu_update.h`](../runtime/menu_update.h) | The Update row and its confirmation |
-| [`crates/grkit-core/src/abi/control.rs`](../crates/grkit-core/src/abi/control.rs) | The mailbox layout, its commands, and its result codes |
+- [`crates/grkit-serve/`](../crates/grkit-serve/): the service.
+- [`crates/grkit-protocol/`](../crates/grkit-protocol/): the wire contract with the app.
+- [`runtime/control*.h`](../runtime/) and [`crates/grkit-core/src/abi/control.rs`](../crates/grkit-core/src/abi/control.rs): the mailbox and its commands.

@@ -5,7 +5,7 @@ import { reloadOnce } from './reload';
 
 export { MAX_EFFECTS } from './generated/site';
 
-/** The fields of a film cover icon, as `effect.json` gives them (`effects/README.md`, Icons). */
+/** The fields of a film cover icon, as `effect.json` gives them (`crates/grkit-core/src/cover/`). */
 export interface Cover {
   template: CoverTemplate;
   brand: string;

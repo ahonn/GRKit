@@ -68,8 +68,9 @@ typedef struct {
    it while the value is 0, so a layer that is off costs nothing. With
    GRKIT_NO_SETTING, the value is always 1. While the page of the setting is
    open in ADJ, the core paints the highlighted value on the ADJ canvas.
-   Layers paint in ascending `order`. The official layers: the Framing mask
-   at 10, Guides at 20, the Framing ratio label at 30. */
+   Layers paint in ascending `order`. The official layers give their orders
+   in their module.toml: the Framing mask at 10, the Crop mask at 15, and
+   Guides at 20. */
 #define GRKIT_LAYER_FOLLOW_DISP 1U /* off while DISP hides the native information */
 #define GRKIT_LAYER_FULL_DISP 2U   /* on only while DISP shows the full information */
 #define GRKIT_LAYER_LIVE_ONLY 4U   /* not on the ADJ canvas */
@@ -282,8 +283,9 @@ typedef struct {
    Each text is one UTF-16 string for each language.
    The installer rejects the module if `rows` is not the number of values.
 
-   A page of a setting of this module can also have 1 to GRKIT_SETTING_ROWS
-   rows of a native settings page, the first the page setting. Fn on the root row or on the page opens
+   A page can also have 1 to GRKIT_SETTING_ROWS rows of a native settings
+   page, the first the page setting, also when the page setting is a used
+   setting. Fn on the root row or on the page opens
    it when it has 2 rows or more. Each module also has a row in the GRKit
    section of the Customize tab of the native MENU, which opens the native
    settings page with an Enable row before its rows, or Enable and the row
@@ -300,10 +302,11 @@ typedef struct {
    supplies setting and rows. MENU_ONLY hides a child from the ADJ root.
    Since ABI 2.1. */
 #define GRKIT_PAGE_SETTINGS 2U
-/* An ADJ icon list: OK toggles a child's first setting (0 Off, 1 On),
-   and Fn opens its native settings. Tile 0 is the root; child n uses tile
-   n + 1. Children are registered MENU_ONLY pages whose first setting has
-   two values. */
+/* An ADJ icon list: OK on a child opens the list of the values of its first
+   setting, and Fn opens its native settings. Tile 0 is the root; child n
+   uses tile n + 1 when it has no icon. Children are registered MENU_ONLY
+   pages whose first setting has 2 to 64 values: 0 is Off, and the others
+   turn the child on. */
 #define GRKIT_PAGE_GROUP 3U
 #define GRKIT_PAGE_MENU_ONLY 8U
 #define GRKIT_PAGE_CHILDREN 4U

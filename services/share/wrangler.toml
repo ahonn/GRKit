@@ -1,6 +1,6 @@
 # The Share Worker: the public endpoint that turns a share payload into a
 # short link of Sink (docs: share-plan design, section 7a). Deploy with
-# `pnpm deploy` after `pnpm wasm`; set the secret with
+# `pnpm run deploy` after `pnpm wasm`; set the secret with
 # `wrangler secret put SINK_TOKEN` (the NUXT_SITE_TOKEN of Sink).
 name = "grkit-share"
 main = "src/index.ts"

@@ -65,9 +65,10 @@
    The resident loader saves the sets, the values, and the bits of P/Av/Tv/M
    in their own file after GRKIT_HOST_DIAL_SET_CHANGES changes, and INSTALL
    restores them (runtime/install_recipes.h). That file
-   also keeps a copy of the switch, Enable at Start, and Distance Unit
-   (runtime/manage.h: manage_copy), so their restore does not depend on
-   which of the two files was saved last.
+   also keeps a copy of the core settings that no snapshot holds, such as
+   the switch and Enable at Start (the MANAGE_COPY_* words of
+   grkit_core::abi; runtime/manage.h: manage_copy), so their restore does
+   not depend on which of the two files was saved last.
 
    The dial lands on a position (dial_land) once the firmware has loaded its
    native settings:

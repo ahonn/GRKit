@@ -69,9 +69,9 @@ grkit build --target gr3-2.10 --firmware firmware/fwdc239b.bin --out build/runti
 for module in modules/*/; do grkit module build --dir "$module" --out "build/modules/$(basename "$module").GRM"; done
 sh .github/scripts/install-guide-tools.sh build/guide-tools
 sh .github/scripts/build-guides.sh grkit build/guide-tools build/guides
-grkit package --build build/runtime --effects build/effects $(for m in build/modules/*.GRM; do printf -- '--module %s ' "$m"; done) \
+grkit package --single-build --build build/runtime --effects build/effects $(for m in build/modules/*.GRM; do printf -- '--module %s ' "$m"; done) \
   --guide build/guides/gr3/en.pdf --out dist/GRKit.zip
-grkit verify dist/GRKit.zip
+grkit verify --single-build dist/GRKit.zip
 ```
 
 다른 카메라, 일부 모듈만 담은 패키지, 다른 언어의 가이드는 [Build packages](CONTRIBUTING.md#build-packages)(영어)를 참고하세요.

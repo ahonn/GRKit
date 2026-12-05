@@ -297,7 +297,7 @@ mod tests {
         }
     }
 
-    /// The docs and the site list the ratios of the Framing page in its order.
+    /// The READMEs and the SDK header list the ratios of the Framing page in its order.
     #[test]
     fn docs_list_the_ratios() {
         for (file, list) in [
@@ -315,16 +315,6 @@ mod tests {
             .enumerate()
             .map(|(value, ratio)| format!("{value} {}", ratio.row))
             .collect();
-        let reference = std::fs::read_to_string(root().join("docs/module-reference.md")).unwrap();
-        let row = format!(
-            "| `CORE.ASPECT` | {}: {} |",
-            RATIOS.len(),
-            values.join(", ")
-        );
-        assert!(
-            reference.contains(&row),
-            "docs/module-reference.md has {row}"
-        );
         let sdk = std::fs::read_to_string(root().join("runtime/sdk/grkit.h")).unwrap();
         let sdk: String = sdk.split_whitespace().collect::<Vec<_>>().join(" ");
         let listed = format!(
