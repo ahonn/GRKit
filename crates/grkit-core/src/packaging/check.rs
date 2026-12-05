@@ -149,22 +149,22 @@ impl DataCheck {
         );
         ensure!(
             camera.effects || ids.is_empty(),
-            "{} has no Image Control yet, so a package for it cannot have effects",
+            "{} has no Film Look yet, so a package for it cannot have effects",
             camera.name
         );
-        // The effects show only on the page of Image Control, which shows only
+        // The effects show only on the page of Film Look, which shows only
         // with effects.
         let needs_effects =
             |id: &String| modules::official(id).is_some_and(|module| module.needs_effects);
         ensure!(
             ids.is_empty() || module_ids.iter().any(needs_effects),
-            "The effects need the Image Control module"
+            "The effects need the Film Look module"
         );
         ensure!(
             module_ids
                 .iter()
                 .any(|id| !needs_effects(id) || !ids.is_empty()),
-            "The package shows nothing: add a module other than Image Control, or add effects"
+            "The package shows nothing: add a module other than Film Look, or add effects"
         );
         Ok(Data {
             effect_ids: ids.into_iter().collect(),

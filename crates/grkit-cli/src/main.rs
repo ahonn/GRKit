@@ -105,7 +105,7 @@ enum Command {
         /// order (`grkit cameras`). Repeat it for a camera with several builds.
         #[arg(long, required = true)]
         build: Vec<PathBuf>,
-        /// Compiled effects. They need the Image Control module. The package
+        /// Compiled effects. They need the Film Look module. The package
         /// leaves out a native look that the camera cannot use.
         #[arg(long)]
         effects: Option<PathBuf>,
