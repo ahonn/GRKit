@@ -1140,7 +1140,8 @@ fn serve_script() -> Vec<String> {
 /// waits until the person confirms it or the service removes it; then it is
 /// no longer shown. The service can replace the request between two looks:
 /// the rename takes the request only when its version is the one that the
-/// person confirmed, else that update waits again with its own version.
+/// person confirmed, else that update waits again with its own version, and
+/// the load cue tells it again in live view.
 fn update_script() -> Vec<String> {
     let name = |path: &'static str| path.rsplit('/').next().unwrap();
     let request = core_path(name(crate::card::REQUEST_FILE));
@@ -1179,6 +1180,8 @@ fn update_script() -> Vec<String> {
         // A ready update that the service replaced waits again.
         format!("if updstate = {UPDATE_WAITING} return"),
         "call update_version".into(),
+        // A confirmed update whose version changed waits again too.
+        ":update_waits_again".into(),
         format!("{version_word} = updversion"),
         format!("{word} = {UPDATE_WAITING}"),
         // The load cue tells it again in live view: GRKit Update Ready.
@@ -1195,10 +1198,6 @@ fn update_script() -> Vec<String> {
         format!("filesearch '{journal}'"),
         "if result = 0 goto update_none".into(),
         format!("{word} = {UPDATE_READY}"),
-        "return".into(),
-        ":update_waits_again".into(),
-        format!("{version_word} = updversion"),
-        format!("{word} = {UPDATE_WAITING}"),
         "return".into(),
         // The version file has six digits (`card::VERSION_FILE`). The
         // interpreter reads a file one octet at a time, as `read_error` does.
@@ -1705,11 +1704,12 @@ mod tests {
         );
         let waits = line(":update_waits");
         assert_eq!(
-            body[waits..waits + 8],
+            body[waits..waits + 9],
             [
                 ":update_waits".to_owned(),
                 format!("if updstate = {UPDATE_WAITING} return"),
                 "call update_version".into(),
+                ":update_waits_again".into(),
                 format!("registry[{}] = updversion", HOST_UPDATE_VERSION / 4),
                 format!("{word} = {UPDATE_WAITING}"),
                 format!("registry[{}] = {CUE_UPDATE_READY}", HOST_CUE_LABEL / 4),
@@ -1756,16 +1756,6 @@ mod tests {
                 "filesearch 'C:\\SCRIPT\\GRKIT\\COMMIT.TTL'".into(),
                 "if result = 0 goto update_none".into(),
                 format!("{word} = {UPDATE_READY}"),
-                "return".into(),
-            ]
-        );
-        let again = line(":update_waits_again");
-        assert_eq!(
-            body[again..again + 4],
-            [
-                ":update_waits_again".to_owned(),
-                format!("registry[{}] = updversion", HOST_UPDATE_VERSION / 4),
-                format!("{word} = {UPDATE_WAITING}"),
                 "return".into(),
             ]
         );

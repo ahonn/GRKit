@@ -41,17 +41,45 @@ static u32 update_ask(volatile u32 *h,u32 controller,void (*done)(u32,u32),u32 a
     recipe_append(to,update_append_version(h,to,recipe_append(to,0,text(h,TEXT_UPDATE+2))),text(h,TEXT_UPDATE+3));
     return ui_confirm_on(h,controller,recipe_box(h),done,arg);
 }
+/* After Execute in MENU, the box stays without its buttons while the
+   resident loader takes the confirmation, about 2 s at most: it makes the
+   update ready, or the service replaced the update after the box opened and
+   the update waits again with the new version. MENU draws its rows only when
+   a page starts, so the page returns only then: it shows Restart to apply
+   only for an update that is ready, and asks again for one that waits. */
+#define UPDATE_WAIT_MS 250U
+#define UPDATE_WAIT_TRIES 24U
+#ifndef UPDATE_WAIT_TIMER_START
+#define UPDATE_WAIT_TIMER_START(ms) ui_timer_start(ms)
+#endif
+static void update_menu_waited(u32 controller);
 /* Execute or Cancel of the confirm in MENU (runtime/menu_settings.h:
-   update_setting): the page has no other choice, so both leave it. */
-static void update_menu_done(u32 executed,u32 arg) {
+   update_setting) on the page `controller`: the page has no other choice,
+   so both leave it. */
+static void update_menu_done(u32 executed,u32 controller) {
     volatile u32 *h=menu_header();
-    (void)arg;
-    update_confirm(h,executed);
+    if(update_confirm(h,executed) && controller && ui_open_on(h,controller,UI_WAIT,recipe_box(h),0)) {
+        ui_word(h,UI_DONE)[0]=(u32)update_menu_waited;
+        ui_word(h,UI_ARG)[0]=controller;
+        ui_word(h,UI_VALUE)[0]=0;
+        ui_word(h,UI_TIMER)[0]=UPDATE_WAIT_TIMER_START(UPDATE_WAIT_MS);
+        return;
+    }
     settings_value_leave(h);
+}
+/* A step of the wait after Execute: UI_VALUE counts the steps. */
+static void update_menu_waited(u32 controller) {
+    volatile u32 *h=menu_header();
+    if(h[GRKIT_HOST_UPDATE/4]==GRKIT_UPDATE_CONFIRMED && ++ui_word(h,UI_VALUE)[0]<UPDATE_WAIT_TRIES) {
+        ui_word(h,UI_TIMER)[0]=UPDATE_WAIT_TIMER_START(UPDATE_WAIT_MS);
+        return;
+    }
+    ui_close(h);
+    if(!update_waiting(h) || !update_ask(h,controller,update_menu_done,controller)) settings_value_leave(h);
 }
 /* The confirm on the page of the Update row of MENU. */
 static void update_ask_menu(volatile u32 *h,u32 controller) {
-    update_ask(h,controller,update_menu_done,0);
+    update_ask(h,controller,update_menu_done,controller);
 }
 /* The Update row of the MOD page of ADJ under the cursor, while an update
    waits (runtime/manage.h: SWITCH_ROW_UPDATE). */

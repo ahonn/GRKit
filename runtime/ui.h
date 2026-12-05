@@ -42,6 +42,10 @@ static void leave(u32 controller);
 #define UI_VIEW_SLIDER 0x16U
 /* A message with two buttons of other texts (ui_choice). */
 #define UI_CHOICE 7U
+/* A message without buttons that waits for a state: each expiry of UI_TIMER
+   calls done(arg), which starts the timer again or ends the wait. It takes
+   no key. */
+#define UI_WAIT 8U
 
 static volatile u32 *ui_word(volatile u32 *h,u32 offset) { return services_word(h,SERVICES_UI+offset); }
 
@@ -272,7 +276,8 @@ A32_ENTRY void ui_timer_fired(u32 handler,u32 id) {
     }
     if(id==ui_word(h,UI_TIMER)[0]) {
         ui_word(h,UI_TIMER)[0]=0;
-        ui_close(h);
+        if(ui_word(h,UI_MODE)[0]==UI_WAIT && ui_word(h,UI_DONE)[0]) services_call1(h,ui_word(h,UI_DONE)[0],ui_word(h,UI_ARG)[0]);
+        else ui_close(h);
         return;
     }
     if(dial_fired(h,id)) return;
@@ -357,15 +362,16 @@ static void ui_slider_event(volatile u32 *h,u32 kind,u32 back) {
     ui_slider_show(h);
     if(changed) services_call2(h,changed,value,arg);
 }
-/* The keys while a message, a confirm, a progress, or a slider box shows.
+/* The keys while a message, a confirm, a progress, a slider, or a wait box
+   shows.
    The box takes each key. `back` is 1 for MENU (back_event). */
 static u32 ui_modal(volatile u32 *h) {
     u32 mode=h[GRKIT_HOST_SERVICES/4] ? ui_word(h,UI_MODE)[0] : UI_NONE;
-    return mode==UI_MESSAGE || mode==UI_CONFIRM || mode==UI_PROGRESS || mode==UI_SLIDER || mode==UI_CHOICE;
+    return mode==UI_MESSAGE || mode==UI_CONFIRM || mode==UI_PROGRESS || mode==UI_SLIDER || mode==UI_CHOICE || mode==UI_WAIT;
 }
 static void ui_event(volatile u32 *h,u32 kind,u32 back) {
     u32 mode=ui_word(h,UI_MODE)[0], view=ui_word(h,UI_VIEW)[0], done=ui_word(h,UI_DONE)[0], arg=ui_word(h,UI_ARG)[0], executed;
-    if(mode==UI_PROGRESS) return;
+    if(mode==UI_PROGRESS || mode==UI_WAIT) return;
     if(mode==UI_SLIDER) { ui_slider_event(h,kind,back); return; }
     if((mode==UI_CONFIRM || mode==UI_CHOICE) && (kind==EV_UP || kind==EV_DOWN || kind==EV_DIAL_UP || kind==EV_DIAL_DOWN ||
                                                   kind==EV_LEFT || kind==EV_RIGHT)) {

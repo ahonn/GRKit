@@ -485,6 +485,7 @@ return
 :update_waits
 if updstate = 1 return
 call update_version
+:update_waits_again
 registry[2153] = updversion
 registry[2152] = 1
 registry[2154] = 1
@@ -500,10 +501,6 @@ filerename 'C:\SCRIPT\GRKIT\COMMIT.REQ' 'C:\SCRIPT\GRKIT\COMMIT.TTL'
 filesearch 'C:\SCRIPT\GRKIT\COMMIT.TTL'
 if result = 0 goto update_none
 registry[2152] = 3
-return
-:update_waits_again
-registry[2153] = updversion
-registry[2152] = 1
 return
 :update_version
 updversion = 0

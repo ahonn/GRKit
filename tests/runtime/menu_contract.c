@@ -216,6 +216,9 @@ static unsigned persist_timer_ids, persist_timer_ms, persist_barriers;
 /* GR IV: the App timer of a crop change that waits for a shot. */
 static unsigned crop_wait_ids, crop_wait_ms;
 #define CROP_WAIT_TIMER_START(ms) (crop_wait_ms = (ms), 0x20000U + ++crop_wait_ids)
+/* The App timer of the wait after Execute on the Update page. */
+static unsigned update_wait_ids;
+#define UPDATE_WAIT_TIMER_START(ms) ((void)(ms), 0x30000U + ++update_wait_ids)
 /* The native slots of the user modes (runtime/mode_dial.h): a settings
    record of the test at TEST_RECORD, whose byte 0 marks its content and
    which holds the name of slot n at TEST_NAME(n) and its registered flag at
@@ -6242,6 +6245,42 @@ static void the_section_rows_follow_the_listed_modules(void)
            same(update->value_text(h, 0), "Restart to apply") && same(grkit_value(h), "Restart to apply"));
     /* A confirmed update asks nothing more. */
     assert(!update->select(h, TEST_OBJECTS + 0x800U, 0));
+    /* With the canvas of the page, Execute keeps the box without buttons
+       while the resident loader takes the confirmation, as MENU draws the
+       rows only when the page starts. The test cannot show the box, so it
+       sets it, and calls each step of the wait as its timer would. */
+    volatile u32 *mode = ui_word(h, UI_MODE), *steps = ui_word(h, UI_VALUE);
+    check[CHECK_RADIO / 4] = TEST_OBJECTS + 0x800U;
+    check[CHECK_ID / 4] = settings_pages[0];
+    MENU_OBJECT_WORD(TEST_OBJECTS + 0x800U, SETTINGS_RETURN_TARGET) = SETTINGS_SUBMENU;
+    mode[0] = UI_WAIT;
+    steps[0] = 0;
+    update_menu_waited(TEST_OBJECTS + 0x800U);
+    assert(mode[0] == UI_WAIT && update_wait_ids == 1 && ui_word(h, UI_TIMER)[0] == 0x30001U &&
+           controller_changes == 3);
+    ui_word(h, UI_TIMER)[0] = 0;
+    /* The update is ready: the page returns, which reads Restart to apply. */
+    h[GRKIT_HOST_UPDATE / 4] = GRKIT_UPDATE_READY;
+    update_menu_waited(TEST_OBJECTS + 0x800U);
+    assert(mode[0] == UI_NONE && controller_changes == 4 && controller_to == SETTINGS_SUBMENU);
+    /* The service replaced the update: it waits again, and the page asks
+       for the new version (without the canvas of the test, the box does not
+       open and the page returns). */
+    mode[0] = UI_WAIT;
+    h[GRKIT_HOST_UPDATE / 4] = GRKIT_UPDATE_WAITING;
+    h[GRKIT_HOST_UPDATE_VERSION / 4] = 1U << 16 | 7U << 8 | 13U;
+    update_menu_waited(TEST_OBJECTS + 0x800U);
+    assert(mode[0] == UI_NONE && same((const u16 *)recipe_text_at(h, RECIPE_BOX_AT), "Install GRKit 1.7.13?"));
+    /* A loader that does not answer ends the wait after UPDATE_WAIT_TRIES. */
+    mode[0] = UI_WAIT;
+    h[GRKIT_HOST_UPDATE / 4] = GRKIT_UPDATE_CONFIRMED;
+    steps[0] = UPDATE_WAIT_TRIES - 1U;
+    controller_changes = 0;
+    update_menu_waited(TEST_OBJECTS + 0x800U);
+    assert(mode[0] == UI_NONE && controller_changes == 1);
+    MENU_OBJECT_WORD(TEST_OBJECTS + 0x800U, SETTINGS_RETURN_TARGET) = 0;
+    check[CHECK_RADIO / 4] = check[CHECK_ID / 4] = 0;
+    h[GRKIT_HOST_UPDATE_VERSION / 4] = 1U << 16 | 7U << 8 | 12U;
     h[GRKIT_HOST_UPDATE / 4] = GRKIT_UPDATE_READY;
     assert(same(grkit_value(h), "Restart to apply"));
     /* Without a version, the texts leave it out. */
