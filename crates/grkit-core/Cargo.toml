@@ -22,3 +22,8 @@ zip.workspace = true
 [dev-dependencies]
 tempfile.workspace = true
 toml.workspace = true
+
+# lib.rs turns these on for the library: tests read fixtures from the repository.
+[lints.clippy]
+disallowed_methods = "allow"
+disallowed_types = "allow"

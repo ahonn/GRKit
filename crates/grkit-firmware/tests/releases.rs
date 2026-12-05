@@ -107,3 +107,30 @@ fn fastboot_official_files_patch_to_their_result() {
     found.dedup();
     assert_eq!(found.len(), releases().len(), "{found:?}");
 }
+
+/// A release is three files that name each other: its table in
+/// `fastboot/releases/`, its RTOS calls in `runtime/fastboot/targets/`, and its
+/// entry in `TABLES`. A file that the others lack makes a release that the
+/// site can patch but GRKit cannot start, or the reverse.
+#[test]
+fn each_release_has_a_table_and_rtos_calls() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let names = |folder: &str, extension: &str| {
+        let mut names: Vec<String> = std::fs::read_dir(root.join(folder))
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|found| found == extension))
+            .map(|path| path.file_stem().unwrap().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    };
+    let mut registered: Vec<String> = releases().iter().map(|release| release.name()).collect();
+    registered.sort();
+    assert_eq!(names("fastboot/releases", "json"), registered, "TABLES");
+    assert_eq!(
+        names("runtime/fastboot/targets", "h"),
+        registered,
+        "runtime/fastboot/targets"
+    );
+}

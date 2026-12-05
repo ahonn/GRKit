@@ -57,31 +57,33 @@ jobs:
       - if: runner.os == 'Linux'
         run: GRKIT_CLANG=clang-21 GRKIT_LLD=ld.lld-21 cargo test -p grkit-build --locked -- --ignored synthetic_ dump_
       - if: runner.os == 'Linux'
-        run: GRKIT_CLANG=clang-21 GRKIT_LLD=ld.lld-21 cargo test -p grkit-firmware --locked -- --ignored fastboot_code_
+        run: GRKIT_CLANG=clang-21 GRKIT_LLD=ld.lld-21 sh scripts/check.sh fastboot
       - if: runner.os == 'Linux'
         name: Check the Date Imprint ARM stack budget
-        env:
-          GRKIT_CLANG: clang-21
-          GRKIT_LLD: ld.lld-21
-        run: |
-          for test_name in tests::modules::date_blur_stays_within_stack_budget tests::modules::date_chain_stays_within_stack_budget; do
-            cargo test -p grkit-build --locked --lib -- --ignored --exact "$test_name" --list \
-              | grep -Fx "$test_name: test"
-            cargo test -p grkit-build --locked --lib -- --ignored --exact "$test_name"
-          done
+        run: GRKIT_CLANG=clang-21 GRKIT_LLD=ld.lld-21 sh scripts/check.sh stack
       - if: runner.os == 'Linux'
         name: Check native memory safety
-        env:
-          GRKIT_SANITIZER_CC: clang-21
-          GRKIT_HOST_CC: ${{ github.workspace }}/.github/scripts/clang-sanitized.sh
-          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: GRKIT_SANITIZER_CC=clang-21 sh scripts/check.sh sanitize
+      - if: runner.os == 'Linux'
+        name: Check that the module icons match their generator
         run: |
-          cargo run --locked -p grkit-cli -- module test --dir modules/glow --cc "$GRKIT_HOST_CC"
-          cargo run --locked -p grkit-cli -- module test --dir modules/date --cc "$GRKIT_HOST_CC"
-          cargo run --locked -p grkit-cli -- module test --dir modules/grain --cc "$GRKIT_HOST_CC"
-          cargo test --locked -p grkit-core --test native_contracts
+          cargo run --locked -p grkit-core --example module-icons
+          git diff --exit-code -- modules
       - run: cargo build --release --locked -p grkit-cli
       - run: target/release/grkit --help
+  files:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - run: sh .github/scripts/check-changesets.sh
+      - name: Check that effects/history.json only grows
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE" ]; then git fetch --depth=1 origin "$BASE" || true; fi
+          sh .github/scripts/check-history.sh "$BASE"
   guides:
     runs-on: ubuntu-24.04
     steps:
@@ -118,6 +120,13 @@ jobs:
           pnpm typecheck
           pnpm test
           pnpm build
+      # The share Worker reads recipes with the wasm build of the web page.
+      - name: Check the share Worker
+        working-directory: services/share
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm typecheck
+          pnpm test
   deny:
     runs-on: ubuntu-24.04
     env:

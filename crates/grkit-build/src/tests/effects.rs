@@ -29,6 +29,19 @@ fn builtin_effects() -> Result<Vec<Effect>> {
     Ok(out)
 }
 
+/// Each row of the effect matrix sums to 1.0 (8192 in Q13), so the matrix keeps
+/// a gray pixel gray and leaves the tone to the curves.
+#[test]
+fn builtin_effect_matrices_keep_gray() -> Result<()> {
+    for effect in builtin_effects()? {
+        for row in effect.matrix.chunks(3) {
+            let sum: i32 = row.iter().map(|&value| i32::from(value)).sum();
+            ensure!(sum == 8192, "{}: a matrix row sums to {sum}", effect.id);
+        }
+    }
+    Ok(())
+}
+
 /// The camera meters for Standard, so a color look must render mid gray as Standard does:
 /// otherwise each picture is brighter or darker than the meter intends. If a source LUT moves
 /// mid gray, refit it with `--exposure`. Monochrome looks are not checked: they keep the print

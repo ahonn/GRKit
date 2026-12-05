@@ -1,5 +1,7 @@
 //! Portable effect formats and SD package rules. All platform I/O lives outside this crate.
 
+// clippy.toml lists the file, process, network, and environment APIs.
+#![cfg_attr(not(test), deny(clippy::disallowed_methods, clippy::disallowed_types))]
 // The header fields of `abi` (packed_fields!) expand one level per field.
 #![recursion_limit = "256"]
 

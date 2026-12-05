@@ -1,0 +1,29 @@
+# grkit-core runs on the host, in the browser through wasm, and in the app, so
+# it never touches files, processes, the network, or the environment. The
+# callers do the I/O and pass bytes in. lib.rs denies these outside tests.
+disallowed-methods = [
+    "std::fs::copy",
+    "std::fs::create_dir",
+    "std::fs::create_dir_all",
+    "std::fs::metadata",
+    "std::fs::read",
+    "std::fs::read_dir",
+    "std::fs::read_to_string",
+    "std::fs::remove_dir",
+    "std::fs::remove_dir_all",
+    "std::fs::remove_file",
+    "std::fs::rename",
+    "std::fs::write",
+    "std::env::current_dir",
+    "std::env::var",
+    "std::env::var_os",
+    "std::env::vars",
+]
+disallowed-types = [
+    "std::fs::File",
+    "std::fs::OpenOptions",
+    "std::net::TcpListener",
+    "std::net::TcpStream",
+    "std::net::UdpSocket",
+    "std::process::Command",
+]

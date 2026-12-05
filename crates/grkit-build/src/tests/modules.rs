@@ -59,6 +59,44 @@ fn module_folders() -> Vec<std::path::PathBuf> {
     folders
 }
 
+/// A module is one file for every camera, so its code names no firmware
+/// address: it reaches the firmware only through the services and capabilities
+/// of the core (`runtime/sdk/grkit.h`). Host tests (`test.c`) are exempt.
+#[test]
+fn official_modules_name_no_firmware_address() {
+    for folder in module_folders() {
+        for entry in fs::read_dir(&folder).unwrap() {
+            let path = entry.unwrap().path();
+            let source = path
+                .extension()
+                .is_some_and(|extension| ["c", "h", "S"].contains(&extension.to_str().unwrap()));
+            if !source || path.file_name().unwrap() == "test.c" {
+                continue;
+            }
+            let text = fs::read_to_string(&path).unwrap();
+            assert!(
+                !text.contains("FIRMWARE("),
+                "{} uses FIRMWARE()",
+                path.display()
+            );
+            // The RTOS code and data of the official firmware lie in 0x53000000..0x55000000.
+            let address = text.match_indices("0x").find(|&(at, _)| {
+                let digits: String = text[at + 2..]
+                    .chars()
+                    .take_while(char::is_ascii_hexdigit)
+                    .collect();
+                digits.len() == 8 && (digits.starts_with("53") || digits.starts_with("54"))
+            });
+            assert!(
+                address.is_none(),
+                "{} names a firmware address at byte {}",
+                path.display(),
+                address.unwrap().0
+            );
+        }
+    }
+}
+
 /// The official modules load together on a color camera: what they need of
 /// the core, summed over all of them, fits what the core holds. INSTALL
 /// skips a module that does not fit with error 54.

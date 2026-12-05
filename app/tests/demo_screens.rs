@@ -135,3 +135,14 @@ fn no_demo_screen_clips_text_at_a_large_text_size() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+/// `GRKIT_DEMO_SCREEN` opens the first screen with the id, so each id names one
+/// screen.
+#[test]
+fn each_demo_screen_id_is_unique() {
+    let mut ids: Vec<&str> = demo_screens().map(|screen| screen.id).collect();
+    let count = ids.len();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), count, "a demo screen id names two screens");
+}
