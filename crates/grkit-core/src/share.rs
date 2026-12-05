@@ -59,7 +59,7 @@ pub struct SharedLook {
 impl SharedLook {
     /// The ID of the effect of the GRF.
     pub fn id(&self) -> Result<String> {
-        Ok(effects::decode(&self.grf)?.0.id)
+        Ok(effects::Header::read(&self.grf)?.id)
     }
 }
 
@@ -317,9 +317,8 @@ pub fn with_id(look: &SharedLook, recipe: Option<&mut Recipe>, id: &str) -> Resu
         id.starts_with(IMPORTED_PREFIX) && effects::valid_id(id),
         "Invalid Look ID {id}"
     );
-    let (mut effect, icon) = effects::decode(&look.grf)?;
-    effect.id = id.to_owned();
-    let grf = effect.encode(&icon)?;
+    let header = effects::Header::read(&look.grf)?;
+    let grf = effects::relabel(&look.grf, id, &header.name, &header.icon)?;
     if let Some(recipe) = recipe {
         if let Look::Effect { code, .. } = &mut recipe.look {
             *code = effect_code(id);

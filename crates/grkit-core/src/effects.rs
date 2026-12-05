@@ -55,7 +55,9 @@ pub const FEATURE_NATIVE_LOOK: u32 = 32;
 pub const FEATURE_FN_DEFAULTS: u32 = 64;
 /// The film stock (`film`), at `GRF_FILM`.
 pub const FEATURE_FILM: u32 = 128;
-const FEATURES: u32 = FEATURE_POST
+/// The features that this build reads. The camera of a build refuses a file
+/// with others.
+pub const FEATURES: u32 = FEATURE_POST
     | FEATURE_SELECTIVE
     | FEATURE_HUE_SECTORS
     | FEATURE_HUE_LEVELS
@@ -626,20 +628,8 @@ pub fn decode(blob: &[u8]) -> Result<(Effect, Vec<u8>)> {
         .all(|(start, end)| blob[*start..*end].iter().all(|v| *v == 0)),
         "Unsupported effect flags or reserved bytes"
     );
-    let string = |offset| -> Result<&str> {
-        let field = &blob[offset..offset + 32];
-        let end = field
-            .iter()
-            .position(|c| *c == 0)
-            .context("Expected a terminated, zero-padded ASCII field")?;
-        ensure!(
-            field[end..].iter().all(|c| *c == 0) && field[..end].is_ascii(),
-            "Expected a terminated, zero-padded ASCII field"
-        );
-        Ok(std::str::from_utf8(&field[..end])?)
-    };
-    let id = string(GRF_ID)?;
-    let name = string(GRF_NAME)?;
+    let id = text_field(blob, GRF_ID)?;
+    let name = text_field(blob, GRF_NAME)?;
     ensure!(features & !FEATURES == 0, "Unsupported effect features");
     let post: [i16; 9] = std::array::from_fn(|i| read_i16(GRF_POST + i * 2));
     // A field without its feature bit must stay zero, so the bytes stay canonical.
@@ -690,6 +680,85 @@ pub fn decode(blob: &[u8]) -> Result<(Effect, Vec<u8>)> {
     effect.check()?;
     check_icon(&icon)?;
     Ok((effect, icon))
+}
+
+/// The ASCII text of the 32-byte field at `offset`: terminated, the rest zero.
+fn text_field(blob: &[u8], offset: usize) -> Result<&str> {
+    let field = &blob[offset..offset + 32];
+    let end = field
+        .iter()
+        .position(|c| *c == 0)
+        .context("Expected a terminated, zero-padded ASCII field")?;
+    ensure!(
+        field[end..].iter().all(|c| *c == 0) && field[..end].is_ascii(),
+        "Expected a terminated, zero-padded ASCII field"
+    );
+    Ok(std::str::from_utf8(&field[..end])?)
+}
+
+/// The largest file that `Header::read` takes: room for the features of a
+/// later GRKit, which can make the file larger.
+pub const MAX_READ_SIZE: usize = 16 * 1024;
+
+/// The part of a GRFX0001 file that each GRKit keeps at the same place: the
+/// identity, the flags, the features and the icon. It reads also from a file
+/// with features that this build does not know, which `decode` refuses, so a
+/// phone can show, rename and cover a Look of a later GRKit (`relabel`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Header {
+    pub id: String,
+    pub name: String,
+    pub flags: u32,
+    pub features: u32,
+    /// 40 x 40 RGBA8 pixels.
+    pub icon: Vec<u8>,
+}
+
+impl Header {
+    /// Checks the magic, the size and the CRC, and reads the identity and the
+    /// icon. It does not check the effect.
+    pub fn read(blob: &[u8]) -> Result<Header> {
+        ensure!(
+            (SIZE..=MAX_READ_SIZE).contains(&blob.len()) && &blob[..8] == MAGIC,
+            "Expected one complete GRFX0001 effect"
+        );
+        let read_u32 = |offset| u32::from_le_bytes(blob[offset..offset + 4].try_into().unwrap());
+        ensure!(
+            read_u32(GRF_BYTES) == blob.len() as u32 && read_u32(GRF_CRC) == checksum(blob),
+            "Invalid effect size or CRC32"
+        );
+        Ok(Header {
+            id: text_field(blob, GRF_ID)?.to_owned(),
+            name: text_field(blob, GRF_NAME)?.to_owned(),
+            flags: read_u32(GRF_FLAGS),
+            features: read_u32(GRF_FEATURES),
+            icon: blob[GRF_ICON..GRF_ICON + ICON_SIZE].to_vec(),
+        })
+    }
+
+    /// The features that this build does not read.
+    pub fn unknown_features(&self) -> u32 {
+        self.features & !FEATURES
+    }
+}
+
+/// The file with another ID, name and icon, and a new CRC. The rest of the
+/// file stays as it is, also the features that this build does not read. For
+/// a file that `decode` reads, the bytes are those of the decoded effect
+/// encoded again with the new identity and icon.
+pub fn relabel(blob: &[u8], id: &str, name: &str, icon: &[u8]) -> Result<Vec<u8>> {
+    Header::read(blob)?;
+    check_identity(id, name)?;
+    check_icon(icon)?;
+    let mut file = blob.to_vec();
+    for (offset, text) in [(GRF_ID, id), (GRF_NAME, name)] {
+        file[offset..offset + 32].fill(0);
+        file[offset..offset + text.len()].copy_from_slice(text.as_bytes());
+    }
+    file[GRF_ICON..GRF_ICON + ICON_SIZE].copy_from_slice(icon);
+    let crc = checksum(&file);
+    file[GRF_CRC..GRF_CRC + 4].copy_from_slice(&crc.to_le_bytes());
+    Ok(file)
 }
 
 /// The file without its film (feature 128), for a runtime from before film

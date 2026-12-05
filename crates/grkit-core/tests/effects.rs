@@ -1276,3 +1276,65 @@ fn soft_highlights_keep_builtin_curves_rising() {
     }
     assert!(falls.is_empty(), "{falls:?}");
 }
+
+/// A new identity and icon change only those bytes and the CRC: the same file as the decoded
+/// effect encoded again, for each published effect.
+#[test]
+fn relabel_matches_encoding_again() {
+    let icon = artwork::off_pixels();
+    for entry in fs::read_dir(root()).unwrap() {
+        let path = entry.unwrap().path().join("effect.json");
+        if !path.is_file() {
+            continue;
+        }
+        let bytes = effects::compile_definition(&read_json(path)).unwrap();
+        let (mut effect, _) = effects::decode(&bytes).unwrap();
+        effect.id = "copy-of-it".into();
+        effect.name = "A Copy".into();
+        assert_eq!(
+            effects::relabel(&bytes, "copy-of-it", "A Copy", &icon).unwrap(),
+            effect.encode(&icon).unwrap(),
+            "{}",
+            effect.id
+        );
+    }
+}
+
+/// A file of a later GRKit, with a feature and a size that this build does not know, still
+/// shows its identity and takes a new one, and keeps the rest of its bytes.
+#[test]
+fn a_later_file_keeps_what_this_build_cannot_read() {
+    use grkit_core::abi::{GRF_BYTES, GRF_CRC, GRF_FEATURES, GRF_ICON, GRF_ID, GRF_NAME};
+    let mut later = effects::encode(&fixture(), &[0; effects::ICON_SIZE]).unwrap();
+    later.resize(effects::SIZE + 1024, 7);
+    let size = later.len() as u32;
+    later[GRF_BYTES..GRF_BYTES + 4].copy_from_slice(&size.to_le_bytes());
+    later[GRF_FEATURES..GRF_FEATURES + 4].copy_from_slice(&(1u32 << 20).to_le_bytes());
+    let crc = effects::checksum(&later);
+    later[GRF_CRC..GRF_CRC + 4].copy_from_slice(&crc.to_le_bytes());
+    assert!(effects::decode(&later).is_err());
+
+    let header = effects::Header::read(&later).unwrap();
+    assert_eq!(
+        (header.id.as_str(), header.name.as_str()),
+        ("custom-v1", "Custom")
+    );
+    assert_eq!(header.unknown_features(), 1 << 20);
+
+    let icon = artwork::off_pixels();
+    let renamed = effects::relabel(&later, "mine", "Mine", &icon).unwrap();
+    let header = effects::Header::read(&renamed).unwrap();
+    assert_eq!((header.id.as_str(), header.name.as_str()), ("mine", "Mine"));
+    assert_eq!(header.icon, icon);
+    let kept = |file: &[u8]| {
+        [
+            &file[..GRF_CRC],
+            &file[GRF_CRC + 4..GRF_ID],
+            &file[GRF_NAME + 32..GRF_ICON],
+            &file[GRF_ICON + effects::ICON_SIZE..],
+        ]
+        .concat()
+    };
+    assert_eq!(kept(&renamed), kept(&later));
+    assert!(effects::relabel(&later, "Not An ID", "Mine", &icon).is_err());
+}

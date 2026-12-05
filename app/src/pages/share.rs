@@ -216,8 +216,8 @@ pub(crate) struct Actions {
 /// The name of the GRKit Look `id` of a share: its data, else as the store
 /// names it (`AppState::look_ref`).
 fn shared_look_name(app: AppState, id: &str, data: Option<&SharedLook>) -> String {
-    if let Some((effect, _)) = data.and_then(|d| grkit_core::effects::decode(&d.grf).ok()) {
-        return effect.name;
+    if let Some(header) = data.and_then(|d| grkit_core::effects::Header::read(&d.grf).ok()) {
+        return header.name;
     }
     app.look_ref(id).name
 }

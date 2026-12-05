@@ -22,6 +22,12 @@ pub mod update;
 /// (`context_changed`).
 pub const BOOT_ID_HEADER: &str = "X-GRKit-Boot-Id";
 
+/// The header with which each request of the phone names the newest service
+/// protocol that the app speaks (`GET /v1/ping`). A later service can answer
+/// an earlier app in a form that it reads, or say that it needs a newer one.
+/// A request without it comes from an app from before it.
+pub const APP_PROTOCOL_HEADER: &str = "X-GRKit-App-Protocol";
+
 /// The most connections that the service answers at once. A connection
 /// beyond them waits until a request ends.
 pub const MAX_CONNECTIONS: usize = 4;

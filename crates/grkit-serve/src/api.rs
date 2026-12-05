@@ -339,6 +339,8 @@ impl Service {
                 shutdown_picture: access(writable),
                 // The runtime of this package reads the film of a Look file.
                 film_looks: true,
+                // The camera takes each feature that the service reads.
+                named_look_features: Some(grkit_core::effects::FEATURES),
             },
         };
         Reply::json(
@@ -874,6 +876,8 @@ mod tests {
         // card takes the shutdown picture.
         let capabilities = props.capabilities;
         assert!(capabilities.film_looks);
+        assert_eq!(value["capabilities"]["lookFeatures"], 251);
+        assert_eq!(capabilities.look_features(), grkit_core::effects::FEATURES);
         assert_eq!(capabilities.camera_settings, Access::default());
         assert_eq!(capabilities.module_layout, Access::default());
         assert_eq!(

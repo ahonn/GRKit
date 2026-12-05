@@ -9,8 +9,11 @@
 
 use std::{fs, path::PathBuf, time::Duration};
 
-use grkit_core::{camera, effects, packaging};
-use grkit_protocol::{props::PropsResponse, routes};
+use grkit_core::{camera, packaging};
+use grkit_protocol::{
+    props::{Capabilities, PropsResponse},
+    routes,
+};
 use nsh_core::prelude::data_dir;
 use serde_json::json;
 
@@ -147,13 +150,18 @@ pub async fn change(boot_id: &str, change: LookChange) -> Result<(), LookError> 
                 .await?
         }
         // `cover` must draw the icon of `grf`; the camera keeps it for the
-        // Look. A GRKit from before film data refuses a file with a film,
-        // so it gets the file without one.
+        // Look. The camera gets only features that it takes
+        // (`look_media::for_camera`).
         LookChange::Content { id, grf, cover } => {
-            let grf = match effects::without_film(&grf) {
-                Some(stripped) if !takes_film().await? => stripped,
-                _ => grf,
+            // Each camera with the service takes the features from before
+            // film: only a file with others needs the props.
+            let base = Capabilities::default().look_features();
+            let accepted = match grkit_core::effects::Header::read(&grf) {
+                Ok(header) if header.features & !base != 0 => look_features().await?,
+                _ => base,
             };
+            let grf =
+                crate::domain::look_media::for_camera(grf, accepted).ok_or(LookError::GrkitOld)?;
             let mut headers = vec![("Content-Type", "application/octet-stream".to_owned())];
             if let Some(cover) = cover {
                 // Compact JSON: cover texts are printable ASCII.
@@ -166,10 +174,10 @@ pub async fn change(boot_id: &str, change: LookChange) -> Result<(), LookError> 
     Ok(())
 }
 
-/// Whether the camera takes a Look file with a film (feature 128).
-async fn takes_film() -> Result<bool, LookError> {
+/// The features of a Look file that the camera takes.
+async fn look_features() -> Result<u32, LookError> {
     let props: PropsResponse = decode(&CLIENT.get(routes::PROPS).await?)?;
-    Ok(props.capabilities.film_looks)
+    Ok(props.capabilities.look_features())
 }
 
 fn camera_for(model: CameraModel) -> &'static camera::Camera {

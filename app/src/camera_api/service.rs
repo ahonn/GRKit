@@ -233,9 +233,15 @@ async fn probe_camera_api(base: &str) -> bool {
 /// answer with its properties.
 pub async fn read_props(timeout: Duration) -> Option<crate::domain::PropsResponse> {
     let url = format!("{}{}", camera_http_base(), routes::PROPS);
-    let response = crate::platform::camera_request_now("GET", url, Vec::new(), timeout, &[])
-        .await
-        .ok()?;
+    let response = crate::platform::camera_request_now(
+        "GET",
+        url,
+        Vec::new(),
+        timeout,
+        &super::transport::service_headers(&[]),
+    )
+    .await
+    .ok()?;
     if !response.ok() {
         return None;
     }
@@ -245,14 +251,21 @@ pub async fn read_props(timeout: Duration) -> Option<crate::domain::PropsRespons
 /// One `GET /v1/props` within `timeout`.
 pub async fn probe_props(timeout: Duration) -> Probe {
     let url = format!("{}{}", camera_http_base(), routes::PROPS);
-    let response =
-        match crate::platform::camera_request_now("GET", url, Vec::new(), timeout, &[]).await {
-            Ok(response) => response,
-            Err(error) => {
-                app_info!("probe /v1/props failed: {error}");
-                return Probe::Failed;
-            }
-        };
+    let response = match crate::platform::camera_request_now(
+        "GET",
+        url,
+        Vec::new(),
+        timeout,
+        &super::transport::service_headers(&[]),
+    )
+    .await
+    {
+        Ok(response) => response,
+        Err(error) => {
+            app_info!("probe /v1/props failed: {error}");
+            return Probe::Failed;
+        }
+    };
     let status = response.status();
     if status != 200 {
         app_info!("probe /v1/props HTTP {status}");

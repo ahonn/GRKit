@@ -36,6 +36,29 @@ pub struct Capabilities {
     /// The camera takes a Look file with a film (feature 128). A GRKit from
     /// before it refuses one, so the phone sends it without the film.
     pub film_looks: bool,
+    /// The features of a Look file that the camera takes, as the bits of the
+    /// file (`grkit_core::effects::FEATURES`). A GRKit from before it does not
+    /// name them: see `Capabilities::look_features`.
+    #[serde(rename = "lookFeatures", skip_serializing_if = "Option::is_none")]
+    pub named_look_features: Option<u32>,
+}
+
+/// The Look features that each GRKit with the service takes: post matrix,
+/// selective color, hue sectors and levels, native look, Fn defaults.
+const LOOK_FEATURES_BEFORE_FILM: u32 = 1 | 2 | 8 | 16 | 32 | 64;
+/// The film of a Look file (`film_looks`).
+const LOOK_FEATURE_FILM: u32 = 128;
+
+impl Capabilities {
+    /// The features of a Look file that the camera takes. A phone sends a
+    /// file with others only after the camera has a GRKit that takes them.
+    pub fn look_features(&self) -> u32 {
+        self.named_look_features.unwrap_or(if self.film_looks {
+            LOOK_FEATURES_BEFORE_FILM | LOOK_FEATURE_FILM
+        } else {
+            LOOK_FEATURES_BEFORE_FILM
+        })
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,4 +91,24 @@ pub struct PropsStorage {
     /// Free bytes on the card, when the service could read them.
     #[serde(default)]
     pub free_bytes: Option<u64>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A GRKit from before `lookFeatures` takes the features of its time.
+    #[test]
+    fn the_look_features_of_an_earlier_grkit() {
+        let read = |json: serde_json::Value| serde_json::from_value::<Capabilities>(json).unwrap();
+        assert_eq!(read(serde_json::json!({})).look_features(), 123);
+        assert_eq!(
+            read(serde_json::json!({"filmLooks": true})).look_features(),
+            251
+        );
+        assert_eq!(
+            read(serde_json::json!({"filmLooks": true, "lookFeatures": 1023})).look_features(),
+            1023
+        );
+    }
 }

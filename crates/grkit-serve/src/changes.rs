@@ -316,8 +316,16 @@ mod tests {
         stream
             .set_read_timeout(Some(Duration::from_secs(2)))
             .unwrap();
-        let (client, _) =
-            tungstenite::client(format!("ws://{address}/v1/changes"), stream).unwrap();
+        // The app names its protocol, which an earlier service does not read.
+        let mut request = tungstenite::client::IntoClientRequest::into_client_request(format!(
+            "ws://{address}/v1/changes"
+        ))
+        .unwrap();
+        request.headers_mut().insert(
+            grkit_protocol::APP_PROTOCOL_HEADER,
+            tungstenite::http::HeaderValue::from_static("1"),
+        );
+        let (client, _) = tungstenite::client(request, stream).unwrap();
         (client, worker)
     }
 

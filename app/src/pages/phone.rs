@@ -123,9 +123,9 @@ fn phone_recipe_row(app: AppState, item: Item) -> crate::ui::ListRow {
 /// The name of the Look of a recipe item.
 fn look_title(app: AppState, item: &Item) -> Option<String> {
     if let Some(look) = &item.look {
-        return grkit_core::effects::decode(&look.grf)
+        return grkit_core::effects::Header::read(&look.grf)
             .ok()
-            .map(|(effect, _)| effect.name);
+            .map(|header| header.name);
     }
     let id = item.file.look_id.as_deref()?;
     if let Some(name) = &item.file.look_name {

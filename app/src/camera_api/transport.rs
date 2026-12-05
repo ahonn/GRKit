@@ -58,7 +58,8 @@ impl Drop for ServiceTurn {
 }
 
 /// A request to the camera. One to the GRKit service waits for its turn
-/// first; `budget` counts from the send.
+/// first, and names the protocol of the app (`service_headers`); `budget`
+/// counts from the send.
 pub(crate) async fn camera_request(
     method: &str,
     url: String,
@@ -66,10 +67,21 @@ pub(crate) async fn camera_request(
     budget: std::time::Duration,
     headers: &[(&str, String)],
 ) -> Result<nsh_core::element::HttpResponse, TransportError> {
-    let _turn = if url.starts_with(&camera_http_base()) {
-        Some(ServiceTurn::take().await)
-    } else {
-        None
-    };
-    crate::platform::camera_request_now(method, url, body, budget, headers).await
+    if !url.starts_with(&camera_http_base()) {
+        return crate::platform::camera_request_now(method, url, body, budget, headers).await;
+    }
+    let _turn = ServiceTurn::take().await;
+    let headers = service_headers(headers);
+    crate::platform::camera_request_now(method, url, body, budget, &headers).await
+}
+
+/// `headers` and the protocol of the app (`APP_PROTOCOL_HEADER`), which each
+/// request to the GRKit service names.
+pub(crate) fn service_headers<'a>(headers: &[(&'a str, String)]) -> Vec<(&'a str, String)> {
+    std::iter::once((
+        grkit_protocol::APP_PROTOCOL_HEADER,
+        crate::domain::SERVICE_PROTOCOL.to_string(),
+    ))
+    .chain(headers.iter().cloned())
+    .collect()
 }

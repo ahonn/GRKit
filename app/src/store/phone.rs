@@ -505,8 +505,8 @@ impl AppState {
 pub fn shared_name(shared: &Shared) -> String {
     match shared {
         Shared::Recipe { recipe, .. } => recipe.name.clone(),
-        Shared::Look(look) => grkit_core::effects::decode(&look.grf)
-            .map(|(effect, _)| effect.name)
+        Shared::Look(look) => grkit_core::effects::Header::read(&look.grf)
+            .map(|header| header.name)
             .unwrap_or_default(),
     }
 }

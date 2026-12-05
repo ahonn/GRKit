@@ -363,6 +363,9 @@ pub fn publish_effects(
             "license": text(&attribution["license"], "license")?,
             "file": file,
             "sha256": packaging::sha256(&blob),
+            // The features of the file: a phone adds the Look only to a camera
+            // that takes each of them.
+            "features": effects::Header::read(&blob)?.features,
             "preview": preview,
         });
         // The site draws a film cover icon from its fields with web fonts, so it

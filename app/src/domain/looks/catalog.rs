@@ -25,6 +25,10 @@ pub struct CatalogLook {
     /// The film group as the catalog names it ([`CatalogLook::group`]).
     #[serde(default)]
     pub group: Option<String>,
+    /// The features of the Look file. A catalog from before them names none:
+    /// its files hold only features that each camera with the service takes.
+    #[serde(default)]
+    pub features: u32,
 }
 
 impl CatalogLook {
@@ -57,7 +61,12 @@ pub struct Catalog {
     pub target: String,
     /// The camera's base gamma: imports fit to it.
     pub base_gamma: Vec<u16>,
-    #[serde(rename = "effects")]
+    /// The Looks that this app can read. An entry of a later site that it
+    /// cannot read is left out, so the other Looks still show.
+    #[serde(
+        rename = "effects",
+        deserialize_with = "grkit_protocol::tolerant::readable_items"
+    )]
     pub looks: Vec<CatalogLook>,
 }
 
@@ -71,18 +80,20 @@ pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, String> {
     if schema.schema != grkit_core::site::CATALOG_SCHEMA {
         return Err(format!("Unsupported catalog schema: {}", schema.schema));
     }
-    let catalog: Catalog = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+    let mut catalog: Catalog = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
     if catalog.base_gamma.len() != 256 {
         return Err("Catalog base gamma must have 256 values".into());
     }
-    for look in &catalog.looks {
+    catalog.looks.retain(|look| {
         let valid_file = look.file.len() == 12
             && look.file.ends_with(".GRF")
             && look.file[..8].bytes().all(|b| b.is_ascii_hexdigit());
-        if !grkit_core::effects::valid_id(&look.id) || !valid_file {
-            return Err(format!("Invalid catalog entry: {}", look.id));
+        let valid = grkit_core::effects::valid_id(&look.id) && valid_file;
+        if !valid {
+            log::warn!("Left out the catalog entry {}", look.id);
         }
-    }
+        valid
+    });
     Ok(catalog)
 }
 
@@ -117,8 +128,15 @@ mod tests {
             catalog.looks[0].shown_cover().to_json(),
             body["effects"][0]["cover"]
         );
-        let mut bad = body.clone();
-        bad["effects"][0]["file"] = "../x".into();
-        assert!(parse_catalog(&serde_json::to_vec(&bad).unwrap()).is_err());
+        // An entry that this app cannot read leaves only itself out.
+        let mut later = body.clone();
+        let mut bad = body["effects"][0].clone();
+        bad["file"] = "../x".into();
+        let mut unreadable = body["effects"][0].clone();
+        unreadable["monochrome"] = "sometimes".into();
+        later["effects"] = serde_json::json!([bad, unreadable, body["effects"][0], {"id": 7}]);
+        let catalog = parse_catalog(&serde_json::to_vec(&later).unwrap()).unwrap();
+        assert_eq!(catalog.looks.len(), 1);
+        assert_eq!(catalog.looks[0].features, 0);
     }
 }

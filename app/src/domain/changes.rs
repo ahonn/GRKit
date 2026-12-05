@@ -74,11 +74,14 @@ pub fn authority(base: &str) -> Option<String> {
 }
 
 /// The upgrade request. `host` is the address and port that the phone
-/// connected to: the service refuses another `Host`, and any `Origin`.
+/// connected to: the service refuses another `Host`, and any `Origin`. It
+/// names the protocol of the app like each request to the service.
 pub fn handshake_request(host: &str, key: &str) -> String {
     format!(
         "GET {PATH} HTTP/1.1\r\nHost: {host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
-         Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n"
+         Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n{}: {}\r\n\r\n",
+        grkit_protocol::APP_PROTOCOL_HEADER,
+        super::SERVICE_PROTOCOL
     )
 }
 

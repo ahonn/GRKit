@@ -29,13 +29,14 @@ pub fn preview_table(grf: &[u8], base_gamma: &[u16]) -> Result<Vec<u8>> {
     grkit_core::site::linear_preview_lut(base, &effect)
 }
 
-/// Name, ID and monochrome flag of a GRF effect.
+/// ID, name and monochrome flag of a GRF effect, also of a file with
+/// features that this app does not read.
 pub fn label(grf: &[u8]) -> Result<(String, String, bool)> {
-    let (effect, _) = effects::decode(grf)?;
+    let header = effects::Header::read(grf)?;
     Ok((
-        effect.id,
-        effect.name,
-        effect.flags & effects::MONOCHROME != 0,
+        header.id,
+        header.name,
+        header.flags & effects::MONOCHROME != 0,
     ))
 }
 
@@ -92,20 +93,34 @@ pub fn import(
 }
 
 /// A GRF effect with the icon of `cover`. The rest of the file stays, so an
-/// official Look stays official.
+/// official Look stays official, and a Look of a later GRKit keeps the
+/// features that this app does not read.
 pub fn with_cover(grf: &[u8], cover: &Cover) -> Result<Vec<u8>> {
-    let (effect, _) = effects::decode(grf)?;
-    effect.encode(&cover.pixels()?)
+    let header = effects::Header::read(grf)?;
+    effects::relabel(grf, &header.id, &header.name, &cover.pixels()?)
 }
 
 /// A GRF effect with another ID, name and cover: a copy, or an import whose
 /// name changed before it was sent. The effect itself stays.
 pub fn relabel(grf: &[u8], id: &str, name: &str, cover: &Cover) -> Result<Vec<u8>> {
-    let (mut effect, _) = effects::decode(grf)?;
     effects::check_identity(id, name).context("The Look needs another name")?;
-    effect.id = id.to_owned();
-    effect.name = name.to_owned();
-    effect.encode(&cover.pixels()?)
+    effects::relabel(grf, id, name, &cover.pixels()?)
+}
+
+/// The file that a camera that takes the Look features `accepted` gets
+/// (`Capabilities::look_features`): the file, or for a GRKit from before
+/// film the file without its film. None when the camera does not take
+/// another feature of the file: GRKit on the camera needs an update first.
+/// A file without a readable header goes as it is, and the camera checks it.
+pub fn for_camera(grf: Vec<u8>, accepted: u32) -> Option<Vec<u8>> {
+    let Ok(header) = effects::Header::read(&grf) else {
+        return Some(grf);
+    };
+    match header.features & !accepted {
+        0 => Some(grf),
+        effects::FEATURE_FILM => effects::without_film(&grf),
+        _ => None,
+    }
 }
 
 /// The 40 x 40 RGBA camera icon enlarged `factor` times, each pixel a block:
@@ -159,6 +174,34 @@ mod tests {
             ("lut-velvia-100", original.curves)
         );
         assert!(cover.matches(&icon));
+    }
+
+    /// A camera gets a file only with the features that it takes: without
+    /// the film for a GRKit from before film, and not at all with a feature
+    /// of a later GRKit.
+    #[test]
+    fn a_camera_gets_only_the_features_that_it_takes() {
+        use grkit_core::abi::{GRF_CRC, GRF_FEATURES};
+        let grf = compile(VELVIA).unwrap();
+        let film = effects::Header::read(&grf).unwrap().features;
+        assert_ne!(film & effects::FEATURE_FILM, 0);
+        assert_eq!(
+            for_camera(grf.clone(), effects::FEATURES),
+            Some(grf.clone())
+        );
+        let before_film =
+            for_camera(grf.clone(), effects::FEATURES & !effects::FEATURE_FILM).unwrap();
+        assert_eq!(Some(before_film), effects::without_film(&grf));
+
+        let mut later = grf.clone();
+        later[GRF_FEATURES..GRF_FEATURES + 4].copy_from_slice(&(film | 1 << 20).to_le_bytes());
+        let crc = effects::checksum(&later);
+        later[GRF_CRC..GRF_CRC + 4].copy_from_slice(&crc.to_le_bytes());
+        assert_eq!(for_camera(later.clone(), effects::FEATURES), None);
+        assert_eq!(
+            for_camera(later.clone(), effects::FEATURES | 1 << 20),
+            Some(later)
+        );
     }
 
     #[test]

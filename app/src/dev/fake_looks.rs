@@ -150,6 +150,9 @@ pub fn demo_catalog() -> Vec<(CatalogLook, Vec<u8>)> {
                 cover: definition_cover(definition),
                 preview: None,
                 group: None,
+                features: grkit_core::effects::Header::read(&grf)
+                    .expect("bundled effect reads")
+                    .features,
             };
             (look, grf)
         })
