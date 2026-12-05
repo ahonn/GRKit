@@ -10,8 +10,10 @@
 #     What changed, written for people who use GRKit.
 #
 # Below 1.0, `major` bumps the minor version and `minor` bumps the patch.
-# The Release PR workflow runs `prepare-release`. Merging that PR tags the
-# camera release and builds it. The App Build workflow builds the app.
+# The Release PR workflow runs `prepare-release` for each package on its own
+# branch: `release` for the camera side, `release-app` for the app. Merging the
+# camera pull request tags the release and builds it. Merging the app pull
+# request starts the App Build workflow.
 # See docs/releasing.md.
 
 [packages.default]

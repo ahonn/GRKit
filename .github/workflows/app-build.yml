@@ -2,7 +2,7 @@ name: App Build
 run-name: App Build (${{ inputs.platform }})
 
 # Builds the phone app at the version in app/nsh.json. Release starts it when
-# a merged release pull request changes the app version. Start it by hand to
+# a merged app release pull request (branch release-app) changes the app version. Start it by hand to
 # build again.
 #
 # - iOS: Xcode Cloud archives main and uploads the build. This workflow starts

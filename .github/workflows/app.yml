@@ -16,7 +16,7 @@ on:
       - 'crates/grkit-core/**'
       - 'crates/grkit-protocol/**'
       - '.github/workflows/app.yml'
-  # Release PR starts the checks of the release branch.
+  # Release PR starts the checks of the app release branch.
   workflow_dispatch:
   # App Build checks the commit that it builds.
   workflow_call:

@@ -69,8 +69,8 @@ jobs:
               test -n "$version"
               tag="v$version"
               sha="$MERGE_SHA"
-              # A release pull request with only app change files keeps the
-              # camera version. The app job starts App Build.
+              # A release pull request that keeps the camera version has no
+              # camera release.
               parent=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha" --jq '.parents[0].sha')
               previous=$(gh api "repos/$GITHUB_REPOSITORY/contents/Cargo.toml?ref=$parent" --jq .content \
                 | base64 --decode | sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p')
@@ -103,13 +103,13 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
-  # A merged release pull request that changes the app version starts App
-  # Build, which publishes the app. It does not wait for the camera release.
+  # A merged app release pull request that changes the app version starts
+  # App Build, which publishes the app. It does not wait for a camera release.
   app:
     if: >-
       github.event_name == 'pull_request' &&
       github.event.pull_request.merged &&
-      github.event.pull_request.head.ref == 'release' &&
+      github.event.pull_request.head.ref == 'release-app' &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     permissions:

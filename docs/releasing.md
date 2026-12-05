@@ -2,7 +2,7 @@
 
 Four workflows release GRKit:
 
-- `Release PR` keeps one pull request from the `release` branch open while change files are pending. knope sets the version and writes `CHANGELOG.md` from the change files. `Release PR` then starts `Tests` on the `release` branch, so the pull request shows the test results.
+- `Release PR` keeps one pull request from the `release` branch open while change files of the camera side are pending. knope sets the version and writes `CHANGELOG.md` from the change files. `Release PR` then starts `Tests` on the `release` branch, so the pull request shows the test results. The change files of the phone app get their own pull request, from the `release-app` branch.
 - `Release` starts when the release pull request is merged. It tags the merge commit, runs the tests, builds the site and the packages from the official firmware, and creates a draft GitHub release. Then it runs `Deploy`.
 - `Deploy` commits the site of one release to the `site` branch, which Cloudflare Pages deploys. When the site serves the new version, `Deploy` publishes the release. Start `Deploy` by hand to deploy a release again.
 - `Deploy` and `Site` also put the runtimes, effects, modules, guides, and signed statements of the release in `v/X.Y.Z/` of the site, and keep that folder of the two newest other releases. The web page reads only the folder of its own release, so a page that a browser opened before a release still writes the runtimes that its packager accepts. When the folder of a page is gone, the page loads again. The root folders stay the data of the deployed release, for the app.
@@ -56,7 +56,7 @@ default: patch
 Show the GRKit version in the site footer.
 ```
 
-The key names the package that the change affects. Use `default` for the camera side, which goes to `CHANGELOG.md`. Use `app` for the phone app, which goes to `app/CHANGELOG.md`.
+The key names the package that the change affects. Use `default` for the camera side, which goes to `CHANGELOG.md`. Use `app` for the phone app, which goes to `app/CHANGELOG.md`. A change file names one package. For a change to both, write two change files.
 
 Write the text in English, for people who use GRKit. The change type sets the version and the changelog section:
 
