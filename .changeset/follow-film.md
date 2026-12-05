@@ -2,4 +2,4 @@
 default: patch
 ---
 
-Follow Film, a new row of the Film Look page, sets the grain and halation of a film look's film when you choose the look.
+Turn on Follow Film on the Film Look page to set the grain and halation of a look's film when you choose the look.

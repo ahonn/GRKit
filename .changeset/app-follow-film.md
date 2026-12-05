@@ -2,4 +2,4 @@
 app: patch
 ---
 
-The Film Look page shows the Follow Film switch.
+Turn Follow Film on or off on the Film Look page.
