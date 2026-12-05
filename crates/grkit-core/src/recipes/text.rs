@@ -712,10 +712,13 @@ fn kelvin(value: &str) -> Option<u32> {
     let lower = value.to_ascii_lowercase();
     let k = lower.match_indices('k').find_map(|(at, _)| {
         let before = lower[..at].trim_end();
-        let start = before
-            .rfind(|c: char| !c.is_ascii_digit())
-            .map_or(0, |i| i + 1);
-        before[start..].parse::<u32>().ok()
+        // The digits are one byte each; a character before them may not be.
+        let digits = before
+            .chars()
+            .rev()
+            .take_while(char::is_ascii_digit)
+            .count();
+        before[before.len() - digits..].parse::<u32>().ok()
     })?;
     let step = native::TEMPERATURE_STEP;
     let k = (k + step / 2) / step * step;
@@ -930,6 +933,13 @@ Exposure Compensation: -1/3
         assert_eq!(cinema.len(), 1);
         assert_eq!(cinema[0].build(Family::Gr3), Err(NotOnCamera));
         assert!(cinema[0].build(Family::Gr4).is_ok());
+    }
+
+    #[test]
+    fn a_kelvin_after_other_script_reads() {
+        let text = parse_text("Effect: Positive Film\nWhite Balance: 约5200K, A:2");
+        let wb = text[0].build(Family::Gr3).unwrap().recipe.white_balance;
+        assert_eq!(wb.map(|wb| (wb.kelvin, wb.shift_ba)), Some((5200, 16)));
     }
 
     #[test]
