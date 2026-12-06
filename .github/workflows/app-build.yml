@@ -11,7 +11,9 @@ run-name: App Build (${{ inputs.platform }})
 #   as a workflow artifact, and puts it on the GitHub release app-v<version>,
 #   and as GRKit.apk on the release app-latest. The site's /app/GRKit.apk
 #   sends to app-latest (web/src/edge.ts). Both releases are prereleases, so
-#   the camera release stays the latest release of the repository.
+#   the camera release stays the latest release of the repository. The App
+#   Bundle of the same build goes to the internal testing track of Google
+#   Play, which signs it again with the app signing key.
 on:
   workflow_dispatch:
     inputs:
@@ -37,6 +39,10 @@ env:
   NSH_VERSION: v0.6.0
   # The App Store Connect app of GRKit.
   ASC_APP_ID: '6839017720'
+  # The Google Play app of GRKit, and the CLI that uploads to it.
+  PLAY_PACKAGE: studio.techflow.grkit
+  GPLAY_VERSION: v1.0.2
+  GPLAY_SHA256: 54c864b0f57e3838b883025c29e24fee50204d62d50c45bab3f29d47c47c04a6
 
 jobs:
   check:
@@ -131,7 +137,7 @@ jobs:
           echo "Build $version ($build) is in the $GROUP group and waits for Beta App Review." | tee -a "$GITHUB_STEP_SUMMARY"
 
   android:
-    name: Android APK
+    name: Android
     needs: check
     if: inputs.platform != 'ios'
     # The job writes the app release that the site links to.
@@ -170,7 +176,7 @@ jobs:
           curl --fail --location --silent --show-error --retry 3 https://nsh.dev/install.sh | NSH_VERSION="$NSH_VERSION" sh
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Build the APK
+      - name: Build the APK and the App Bundle
         env:
           KEYSTORE_B64: ${{ secrets.GRKIT_ANDROID_KEYSTORE_B64 }}
           GRKIT_ANDROID_KEY_ALIAS: ${{ secrets.GRKIT_ANDROID_KEY_ALIAS }}
@@ -192,11 +198,14 @@ jobs:
           # get the same code.
           version_code=$(date -u +%y%m%d%H)
           version=$(jq -er .version nsh.json)
-          python3 android/build.py --release --version-code "$version_code"
+          python3 android/build.py --release --bundle --version-code "$version_code"
 
           apk="GRKit-$version-$version_code.apk"
           mv .nsh/out/android/GRKit.apk "$RUNNER_TEMP/$apk"
           echo "APK=$RUNNER_TEMP/$apk" >> "$GITHUB_ENV"
+          bundle="GRKit-$version-$version_code.aab"
+          mv .nsh/out/android/GRKit.aab "$RUNNER_TEMP/$bundle"
+          echo "BUNDLE=$RUNNER_TEMP/$bundle" >> "$GITHUB_ENV"
           # R8's map turns the names of a crash report back into the source's.
           mapping="GRKit-$version-$version_code-mapping.txt"
           mv android/build/outputs/mapping/release/mapping.txt "$RUNNER_TEMP/$mapping"
@@ -246,3 +255,27 @@ jobs:
               --notes "The newest APK of the GRKit phone app. The release of each version is app-v<version>."
           fi
           gh release upload app-latest "$RUNNER_TEMP/latest/GRKit.apk" "$RUNNER_TEMP/latest/GRKit.apk.sha256" --clobber
+
+      # Play takes each version code once: a second build in the same hour
+      # (the same code) fails here, after the APK is on the releases.
+      - name: Send the App Bundle to Google Play internal testing
+        env:
+          PLAY_KEY: ${{ secrets.GPLAY_SERVICE_ACCOUNT_JSON }}
+          GPLAY_NO_UPDATE: '1'
+        run: |
+          set -euo pipefail
+          if [ -z "$PLAY_KEY" ]; then
+            echo "::error::Missing secret: GPLAY_SERVICE_ACCOUNT_JSON"
+            exit 1
+          fi
+          curl --fail --location --silent --show-error --retry 3 -o "$RUNNER_TEMP/gplay" \
+            "https://github.com/tamtom/play-console-cli/releases/download/$GPLAY_VERSION/gplay-darwin-arm64"
+          echo "$GPLAY_SHA256  $RUNNER_TEMP/gplay" | shasum -a 256 --check --strict
+          chmod +x "$RUNNER_TEMP/gplay"
+
+          export GPLAY_SERVICE_ACCOUNT="$RUNNER_TEMP/play-key.json"
+          trap 'rm -f "$GPLAY_SERVICE_ACCOUNT"' EXIT
+          printf '%s' "$PLAY_KEY" > "$GPLAY_SERVICE_ACCOUNT"
+          "$RUNNER_TEMP/gplay" release --package "$PLAY_PACKAGE" --track internal \
+            --bundle "$BUNDLE" > /dev/null
+          echo "Google Play internal testing: ${BUNDLE##*/}" >> "$GITHUB_STEP_SUMMARY"
