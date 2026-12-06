@@ -1,5 +1,5 @@
 ---
-app: patch
+app: minor
 ---
 
-Follow the changes you make on the camera while the app reads Film Looks, recipes, and settings, and show one notice when the connection drops.
+Follow the Film Look and the settings that you change on the camera, and show one notice when the connection drops.
