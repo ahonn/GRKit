@@ -251,15 +251,88 @@ static u32 fnv(const u8 *data, u32 size)
     for (u32 i = 0; i < size; ++i) { hash ^= data[i]; hash *= 0x01000193; }
     return hash;
 }
-/* Whether a person deleted the effect `name`: the package that the `had`
-   bytes of IMPORTED.TXT record has it, and the library does not. A new
-   package then leaves it out, also a new version of it. The app can add it
-   again. */
-static int deleted_effect(long had, const char *name)
+/* A key of the files and the hashes of a record, in any order and without
+   the sizes and the stamps, which differ between the two sides. */
+static u32 record_key(const u8 *text, u32 n)
 {
-    char path[EFFECT_PATH_SIZE];
-    u32 n;
-    return recorded_line(recorded, had, name, &n) >= 0 && join(path, sizeof(path), library_path, name) && !present(path);
+    u32 key = 0;
+    for (u32 i = 0; i < n; i = next_line(text, n, i)) key += fnv(text + i, line_key(text + i, n - i));
+    return key;
+}
+/* DELETED.TXT names the package effects that a person deleted from the
+   library: a new package leaves them out, also a new version of one, and
+   also after a package that does not list them. A name leaves the list when
+   the library has the file again, which the phone adds. Each line has one
+   name, and the last line the record_key of the package that the list is
+   for. The installer renames no file, so it writes DELETED.TMP first: when
+   a power loss cuts DELETED.TXT, which then does not end with a key, the
+   list comes from DELETED.TMP.
+
+   Before the copy of a new package, keep_deleted adds the effects that
+   IMPORTED.TXT names and the library does not have: the library had each
+   of them when IMPORTED.TXT was written. A power loss during the copy can
+   lose a library file that the copy writes, and IMPORTED.TXT stays old. So
+   a later power-on with the same package keeps the list as it is and does
+   not add names from IMPORTED.TXT. */
+static char deleted[NAMES_MAX][CATALOG_NAME_SIZE];
+static u32 deleted_count;
+#define DELETED_TEXT_MAX (10U + NAMES_MAX * (CATALOG_NAME_SIZE + 1U))
+static u8 deleted_text[DELETED_TEXT_MAX], deleted_list[DELETED_TEXT_MAX];
+static int deleted_effect(const char *name)
+{
+    for (u32 i = 0; i < deleted_count; ++i) if (same_name(deleted[i], name)) return 1;
+    return 0;
+}
+/* Add the effect at the start of each line of the `n` bytes of `text` that
+   the library does not have. */
+static void note_deleted(const u8 *text, long n)
+{
+    for (u32 i = 0; (long)i < n; i = next_line(text, (u32)n, i)) {
+        u32 k = 0;
+        while ((long)(i + k) < n && !text_space(text[i + k])) ++k;
+        char name[CATALOG_NAME_SIZE], path[EFFECT_PATH_SIZE];
+        if (deleted_count == NAMES_MAX || !catalog_name((const char *)text + i, k)) continue;
+        copy((u8 *)name, text + i, k);
+        name[k] = 0;
+        if (!deleted_effect(name) && join(path, sizeof(path), library_path, name) && missing(path))
+            catalog_copy_name(deleted[deleted_count++], name);
+    }
+}
+/* Whether the `n` bytes of `text` end with a key line. */
+static int keyed(const u8 *text, long n)
+{
+    if (n < 10 || text[n - 2] != '\r' || text[n - 1] != '\n') return 0;
+    for (long i = n - 10; i < n - 2; ++i)
+        if (!((text[i] >= '0' && text[i] <= '9') || (text[i] >= 'A' && text[i] <= 'F'))) return 0;
+    return 1;
+}
+/* Find the deleted effects for the new package of the `n` bytes of
+   `record`, with the `had` bytes of IMPORTED.TXT in `recorded`, and write
+   DELETED.TXT. Returns 0 when the list cannot be written. */
+static int keep_deleted(long had, u32 n)
+{
+    u8 key[10];
+    u32 value = record_key(record, n), m = 0;
+    for (int shift = 28; shift >= 0; shift -= 4) key[m++] = (u8)"0123456789ABCDEF"[(value >> shift) & 15];
+    key[m++] = '\r';
+    key[m++] = '\n';
+    long old = read_text(deleted_path, deleted_text, sizeof(deleted_text));
+    if (!keyed(deleted_text, old)) old = read_text(deleted_tmp_path, deleted_text, sizeof(deleted_text));
+    deleted_count = 0;
+    note_deleted(deleted_text, old);
+    if (!keyed(deleted_text, old) || !equal(deleted_text + old - sizeof(key), key, sizeof(key))) note_deleted(recorded, had);
+    m = 0;
+    for (u32 i = 0; i < deleted_count; ++i) {
+        u32 k = length(deleted[i]);
+        copy(deleted_list + m, (const u8 *)deleted[i], k);
+        m += k;
+        deleted_list[m++] = '\r';
+        deleted_list[m++] = '\n';
+    }
+    copy(deleted_list + m, key, sizeof(key));
+    m += sizeof(key);
+    if (old == (long)m && equal(deleted_text, deleted_list, m)) return 1;
+    return write_file(deleted_tmp_path, deleted_list, m) && write_file(deleted_path, deleted_list, m);
 }
 /* Copy the effects of a new package into the library, where each replaces
    the file with the same name. The package is new when the record of its
@@ -270,7 +343,7 @@ static int deleted_effect(long had, const char *name)
    exFAT a delete made later lookups fail, also the request that runs
    INSTALL. So the inbox keeps its files, and a copy of the same package does
    not bring back an effect that a person deleted from the library. Nor does
-   a new package (deleted_effect). If the power fails during a copy,
+   a new package (DELETED.TXT). If the power fails during a copy,
    IMPORTED.TXT stays old, and a later power-on copies again. */
 static void copy_effects(const char *folder, int package)
 {
@@ -322,17 +395,21 @@ static void collect(void)
     if (made < 0 && made != -17) return;
     made = syscall6(39, (u32)library_path, 0755, 0, 0, 0, 0);
     if (made < 0 && made != -17) return;
+    /* Without DELETED.TXT, IMPORTED.TXT stays old, so that the next
+       power-on finds the deleted effects again. */
+    int noted = 1;
     if (first) {
         /* The effects of GRKit 1.2 come first, so a package effect with the
            same name replaces an old one. */
         if (!list_effects(legacy_effects_path)) copy_effects(legacy_effects_path, 0);
         if (list_effects(inbox_path)) return;
     } else {
+        noted = keep_deleted(had, n);
         copies.count = 0;
         for (u32 i = 0; i < package_effect_count; ++i)
-            if (!deleted_effect(had, package_effects[i])) catalog_copy_name(copies.name[copies.count++], package_effects[i]);
+            if (!deleted_effect(package_effects[i])) catalog_copy_name(copies.name[copies.count++], package_effects[i]);
     }
     copy_effects(inbox_path, 1);
-    if (!pending_count) write_file(imported_path, record, n);
+    if (!pending_count && noted) write_file(imported_path, record, n);
 }
 #endif

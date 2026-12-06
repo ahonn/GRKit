@@ -99,6 +99,15 @@ static int present(const char *path)
     syscall6(6, fd, 0, 0, 0, 0, 0);
     return 1;
 }
+/* Whether the file `path` is missing. Another open error, such as an I/O
+   error, does not say that the file is missing. */
+static int missing(const char *path)
+{
+    long fd = syscall6(5, (u32)path, 0x8800, 0, 0, 0, 0);
+    if (fd < 0) return fd == -2;
+    syscall6(6, fd, 0, 0, 0, 0, 0);
+    return 0;
+}
 /* Write `size` bytes to `path`, which the installer creates or truncates.
    Return 1 on success. */
 static int write_file(const char *path, const u8 *data, u32 size)

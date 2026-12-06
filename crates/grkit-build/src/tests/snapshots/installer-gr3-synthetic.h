@@ -95,6 +95,8 @@ static const char rtos_cameras[] = "GR III\0GR III\0GR IIIx\0GR IIIx";
 #define DATA_PATH "/media/storage1/GRKIT"
 #define IMPORTED_PATH "/media/storage1/GRKIT/IMPORTED.TXT"
 #define STAMPS_PATH "/media/storage1/GRKIT/STAMPS.TXT"
+#define DELETED_PATH "/media/storage1/GRKIT/DELETED.TXT"
+#define DELETED_TMP_PATH "/media/storage1/GRKIT/DELETED.TMP"
 #define LIBRARY_PATH "/media/storage1/GRKIT/EFFECTS"
 #define STATE_PATH "/media/storage1/GRKIT/STATE.TXT"
 #define RECIPES_STATE_PATH "/media/storage1/GRKIT/RECIPES.TXT"

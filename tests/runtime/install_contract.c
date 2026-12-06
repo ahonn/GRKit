@@ -32,6 +32,8 @@ typedef unsigned int u32;
 #define PACKAGE_MODULES_PATH CARD "/SCRIPT/GRKIT/MODULES"
 #define DATA_PATH CARD "/GRKIT"
 #define IMPORTED_PATH CARD "/GRKIT/IMPORTED.TXT"
+#define DELETED_PATH CARD "/GRKIT/DELETED.TXT"
+#define DELETED_TMP_PATH CARD "/GRKIT/DELETED.TMP"
 #define STAMPS_PATH CARD "/GRKIT/STAMPS.TXT"
 #define LIBRARY_PATH CARD "/GRKIT/EFFECTS"
 #define STATE_PATH CARD "/GRKIT/STATE.TXT"
@@ -110,6 +112,9 @@ static struct card_file card[CARD_FILES];
 static u32 card_count, card_clock = 1;
 /* The opens of inbox files to read. */
 static u32 inbox_reads;
+/* A file whose read opens fail with an I/O error, and one that a power loss
+   during its write loses: the write fails and the card has no file. */
+static const char *unreadable_path, *lost_path;
 /* An open file or folder: the file index or the folder path, and the read
    position (the entry index of a folder). */
 struct open_file { int used, folder, write; u32 file; char path[PATH_SIZE]; long position; };
@@ -117,6 +122,7 @@ struct open_file { int used, folder, write; u32 file; char path[PATH_SIZE]; long
 #define FIRST_FD 3U
 static struct open_file open_files[OPEN_FILES];
 #define ENOENT_ERROR (-2L)
+#define EIO_ERROR (-5L)
 #define EBADF_ERROR (-9L)
 
 static void add_file(const char *path, const void *bytes, u32 size)
@@ -169,6 +175,10 @@ static long open_path(const char *path, u32 flags)
         o->folder = 1;
         strcpy(o->path, path);
     } else if (flags == 0x241) {
+        if (lost_path && !strcmp(path, lost_path)) {
+            if (find_file(path)) remove_file(path);
+            return EIO_ERROR;
+        }
         /* A write creates or truncates the file. */
         while (o->file < card_count && strcmp(card[o->file].path, path)) ++o->file;
         if (o->file == card_count) add_file(path, "", 0);
@@ -177,6 +187,7 @@ static long open_path(const char *path, u32 flags)
         o->write = 1;
     } else {
         assert(flags == 0x8800);
+        if (unreadable_path && !strcmp(path, unreadable_path)) return EIO_ERROR;
         while (o->file < card_count && strcmp(card[o->file].path, path)) ++o->file;
         if (o->file == card_count) return ENOENT_ERROR;
         if (!strncmp(path, INBOX_PATH "/", strlen(INBOX_PATH "/"))) ++inbox_reads;
@@ -289,6 +300,7 @@ static void store(u32 p, u32 v) { *(volatile u32 *)at(p) = v; }
 #include "manage.h"
 static const char library_path[] = LIBRARY_PATH, inbox_path[] = INBOX_PATH, package_path[] = PACKAGE_PATH;
 static const char imported_path[] = IMPORTED_PATH, stamps_path[] = STAMPS_PATH, data_path[] = DATA_PATH;
+static const char deleted_path[] = DELETED_PATH, deleted_tmp_path[] = DELETED_TMP_PATH;
 static const char legacy_effects_path[] = LEGACY_EFFECTS_PATH, state_path[] = STATE_PATH;
 static u8 profiles[MAX_COUNT + 1][GRKIT_GRF_MAX_SIZE], temporary[GRKIT_GRF_MAX_SIZE];
 static u8 directory_entries[4096];
@@ -1968,6 +1980,64 @@ static void the_library_copies_a_package_once(void)
     assert(!find_file(LIBRARY_PATH "/A.GRF") && find_file(IMPORTED_PATH)->time != copied);
     reset();
 }
+/* collect: an effect that the person deleted stays out of each later
+   package, also after a package that does not list it, also when a power
+   loss cuts DELETED.TXT, until the phone adds it again. A library file that
+   does not open for another reason than a missing file is not deleted, nor
+   is one that a power loss during the copy lost. */
+static void set_package(const char *list)
+{
+    if (find_file(PACKAGE_PATH)) remove_file(PACKAGE_PATH);
+    add_text(PACKAGE_PATH, list);
+    read_package_list();
+}
+static void set_inbox(const char *path, const u8 *bytes)
+{
+    struct card_file *f = find_file(path);
+    memcpy(f->bytes, bytes, GRKIT_GRF_SIZE);
+    f->time = ++card_clock;
+}
+static void a_deleted_effect_stays_deleted(void)
+{
+    static u8 a[GRKIT_GRF_SIZE], a2[GRKIT_GRF_SIZE], a3[GRKIT_GRF_SIZE], b[GRKIT_GRF_SIZE], b2[GRKIT_GRF_SIZE];
+    effect_file(a, "test-a", "A");
+    effect_file(a2, "test-a", "A2");
+    effect_file(a3, "test-a", "A3");
+    effect_file(b, "test-b", "B");
+    effect_file(b2, "test-b", "B2");
+    reset();
+    add_file(INBOX_PATH "/A.GRF", a, GRKIT_GRF_SIZE);
+    add_file(INBOX_PATH "/B.GRF", b, GRKIT_GRF_SIZE);
+    set_package("A.GRF B.GRF\r\n");
+    collect();
+    remove_file(LIBRARY_PATH "/A.GRF");
+    set_package("B.GRF\r\n");
+    set_inbox(INBOX_PATH "/B.GRF", b2);
+    collect();
+    assert(file_is(LIBRARY_PATH "/B.GRF", b2, GRKIT_GRF_SIZE) && !find_file(LIBRARY_PATH "/A.GRF"));
+    set_package("A.GRF B.GRF\r\n");
+    set_inbox(INBOX_PATH "/A.GRF", a2);
+    find_file(DELETED_PATH)->size = 3;
+    collect();
+    assert(!find_file(LIBRARY_PATH "/A.GRF"));
+    add_file(LIBRARY_PATH "/A.GRF", a, GRKIT_GRF_SIZE);
+    set_inbox(INBOX_PATH "/A.GRF", a3);
+    collect();
+    assert(file_is(LIBRARY_PATH "/A.GRF", a3, GRKIT_GRF_SIZE));
+    set_inbox(INBOX_PATH "/A.GRF", a2);
+    unreadable_path = LIBRARY_PATH "/A.GRF";
+    collect();
+    unreadable_path = 0;
+    assert(file_is(LIBRARY_PATH "/A.GRF", a2, GRKIT_GRF_SIZE));
+    set_inbox(INBOX_PATH "/A.GRF", a);
+    lost_path = LIBRARY_PATH "/A.GRF";
+    collect();
+    lost_path = 0;
+    assert(!find_file(LIBRARY_PATH "/A.GRF"));
+    collect();
+    assert(file_is(LIBRARY_PATH "/A.GRF", a, GRKIT_GRF_SIZE));
+    reset();
+}
 /* The settings of the user modes (runtime/install_recipes.h:
    install_dial_sets): INSTALL restores each word as the file of the loader
    has it, the values of the user modes and the row of P/Av/Tv/M too. A set with
@@ -2092,6 +2162,7 @@ static void *run(void *unused)
     (void)unused;
     imported_lines_give_the_hash_of_an_unchanged_file();
     the_library_copies_a_package_once();
+    a_deleted_effect_stays_deleted();
     the_package_list_leaves_out_effects();
     an_effect_with_a_taken_code_does_not_install();
     indicators_resolve_settings_and_preserve_shared_descriptors();

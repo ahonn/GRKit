@@ -77,6 +77,7 @@ static const char inbox_path[] = INBOX_PATH;
 static const char package_path[] = PACKAGE_PATH;
 static const char imported_path[] = IMPORTED_PATH;
 static const char stamps_path[] = STAMPS_PATH;
+static const char deleted_path[] = DELETED_PATH, deleted_tmp_path[] = DELETED_TMP_PATH;
 static const char data_path[] = DATA_PATH;
 static const char ram_plan_path[] = RAM_PLAN_PATH;
 /* The result files of the Linux steps. On the RTOS side, the loader reads
