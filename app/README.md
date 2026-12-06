@@ -3,8 +3,7 @@
 The GRKit app is a phone app for iOS and Android. It connects to a RICOH GR
 camera and manages GRKit on it: updates, Film Looks, recipes, modules, and
 GRKit settings. The app finds the camera over BLE, joins its Wi-Fi, and talks
-to the GRKit service on the camera. Updates use official signed packages. See
-[camera connection](docs/connection.md) and [updates](docs/updates.md).
+to the GRKit service on the camera. Updates use official signed packages.
 
 ## Requirements
 
