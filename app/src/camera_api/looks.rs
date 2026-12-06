@@ -23,8 +23,8 @@ use super::{
     site::{self, SiteError},
 };
 use crate::domain::{
-    CameraModel, Catalog, CatalogLook, LookError, LooksSnapshot, looks::LookChange, parse_catalog,
-    parse_looks,
+    CameraModel, Catalog, CatalogLook, LookError, LooksSnapshot, ServiceError, TransportError,
+    looks::LookChange, parse_catalog, parse_looks,
 };
 
 /// A Looks read: the camera service reads each Look file from the card.
@@ -96,6 +96,16 @@ pub async fn content(id: &str, content_hash: &str) -> Result<Vec<u8>, LookError>
     Ok(bytes)
 }
 
+/// A write that got no answer in time may still finish on a slow camera:
+/// `Late`, so the phone reads the Looks again instead of taking the camera
+/// as gone.
+fn written(error: ServiceError) -> LookError {
+    match error {
+        ServiceError::Transport(TransportError::TimedOut) => LookError::Late,
+        error => error.into(),
+    }
+}
+
 /// Send one change, which names the camera start `boot_id` that the phone
 /// read the Looks in.
 pub async fn change(boot_id: &str, change: LookChange) -> Result<(), LookError> {
@@ -107,21 +117,24 @@ pub async fn change(boot_id: &str, change: LookChange) -> Result<(), LookError> 
             let body = json!({ "enabled": enabled });
             CLIENT
                 .send_json("PATCH", &path(&id), Some(&body), boot_id)
-                .await?
+                .await
+                .map_err(written)?
         }
         // Make a Look the camera's Film Look. The camera menu must show it.
         LookChange::Apply { id } => {
             let route = routes::look_apply(&id);
             CLIENT
                 .send_json::<()>("POST", &route, None, boot_id)
-                .await?
+                .await
+                .map_err(written)?
         }
         // The camera redraws a default cover for the new name.
         LookChange::Rename { id, name } => {
             let body = json!({ "name": name });
             CLIENT
                 .send_json("PATCH", &path(&id), Some(&body), boot_id)
-                .await?
+                .await
+                .map_err(written)?
         }
         // `active_off` switches the camera to Off when the Look is in use.
         LookChange::Delete { id, active_off } => {
@@ -129,7 +142,8 @@ pub async fn change(boot_id: &str, change: LookChange) -> Result<(), LookError> 
             let route = format!("{}{query}", path(&id));
             CLIENT
                 .send_json::<()>("DELETE", &route, None, boot_id)
-                .await?
+                .await
+                .map_err(written)?
         }
         LookChange::Place {
             id,
@@ -140,14 +154,16 @@ pub async fn change(boot_id: &str, change: LookChange) -> Result<(), LookError> 
             let body = json!({ "place": place, "activeOff": active_off });
             CLIENT
                 .send_json("PATCH", &path(&id), Some(&body), boot_id)
-                .await?
+                .await
+                .map_err(written)?
         }
         // The complete list of IDs.
         LookChange::Order(ids) => {
             let body = json!({ "ids": ids });
             CLIENT
                 .send_json("PUT", routes::LOOKS_ORDER, Some(&body), boot_id)
-                .await?
+                .await
+                .map_err(written)?
         }
         // `cover` must draw the icon of `grf`; the camera keeps it for the
         // Look. The camera gets only features that it takes
@@ -168,7 +184,10 @@ pub async fn change(boot_id: &str, change: LookChange) -> Result<(), LookError> 
                 headers.push(("X-GRKit-Cover", cover.to_json().to_string()));
             }
             let route = routes::look_content(&id);
-            CLIENT.send("PUT", &route, grf, headers, boot_id).await?
+            CLIENT
+                .send("PUT", &route, grf, headers, boot_id)
+                .await
+                .map_err(written)?
         }
     };
     Ok(())
@@ -299,4 +318,25 @@ pub async fn catalog_file(target: &str, look: &CatalogLook) -> Result<Vec<u8>, S
     }
     store(&look.sha256, &bytes);
     Ok(bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A write without an answer may still finish; a refused connection
+    /// is a lost camera.
+    #[test]
+    fn a_write_without_an_answer_may_still_finish() {
+        assert_eq!(
+            written(ServiceError::Transport(TransportError::TimedOut)),
+            LookError::Late
+        );
+        assert_eq!(
+            written(ServiceError::Transport(TransportError::Failed(
+                "refused".into()
+            ))),
+            LookError::ConnectionLost
+        );
+    }
 }

@@ -393,15 +393,33 @@ pub fn start_phone_with(
                 Ok(()) => {
                     let order: Value = serde_json::from_slice(body(&request)).unwrap();
                     let ids: Vec<u64> = serde_json::from_value(order["ids"].clone()).unwrap();
-                    // The recipes the order names, then the others.
-                    let mut recipes = Vec::new();
-                    for id in ids {
-                        let at = camera.recipes.iter().position(|r| r["id"] == id).unwrap();
-                        recipes.push(camera.recipes.remove(at));
+                    // As the runtime: each recipe that is on, once.
+                    let mut on: Vec<u64> = camera
+                        .recipes
+                        .iter()
+                        .filter(|r| r["enabled"] == true)
+                        .map(|r| r["id"].as_u64().unwrap())
+                        .collect();
+                    let mut named = ids.clone();
+                    on.sort_unstable();
+                    named.sort_unstable();
+                    if named != on {
+                        response(
+                            409,
+                            json!({"status": 409, "code": "runtime_changed",
+                                "detail": "The camera does not list this recipe."}),
+                        )
+                    } else {
+                        // The recipes the order names, then the others.
+                        let mut recipes = Vec::new();
+                        for id in ids {
+                            let at = camera.recipes.iter().position(|r| r["id"] == id).unwrap();
+                            recipes.push(camera.recipes.remove(at));
+                        }
+                        recipes.append(&mut camera.recipes);
+                        camera.recipes = recipes;
+                        response(200, camera.recipe_list())
                     }
-                    recipes.append(&mut camera.recipes);
-                    camera.recipes = recipes;
-                    response(200, camera.recipe_list())
                 }
             },
             // Disconnect asks the camera to close its access point.

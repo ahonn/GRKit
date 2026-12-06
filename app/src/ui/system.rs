@@ -112,7 +112,11 @@ fn native_switch(
                 && let Some(checked) = event.data.as_bool()
             {
                 flip(checked);
-                flips.update(|n| *n = n.wrapping_add(1));
+                // The flip can make the list again, which disposes this
+                // switch: the new one shows the value that the app keeps.
+                if let Some(n) = flips.try_get() {
+                    flips.try_set(n.wrapping_add(1));
+                }
             }
         })
         .into_element()

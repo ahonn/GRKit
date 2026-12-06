@@ -434,6 +434,10 @@ impl AppState {
                     .filter(|r| r.enabled)
                     .map(|r| r.id)
                     .collect();
+                // The camera takes each recipe that is on, once: one turned
+                // off in Edit leaves the order, and one turned on keeps its
+                // place at the end.
+                let ids = order_of_on(&ids, &on);
                 if on == ids {
                     return false;
                 }
@@ -597,4 +601,26 @@ fn sort_recipes(snapshot: &mut RecipesSnapshot, ids: &[u32]) {
     snapshot
         .recipes
         .sort_by_key(|r| ids.iter().position(|id| *id == r.id).unwrap_or(usize::MAX));
+}
+
+/// The order that Edit made, `ids`, of the recipes that are on now, `on`:
+/// each of them once, in the order of `ids`, then the others of `on`.
+fn order_of_on(ids: &[u32], on: &[u32]) -> Vec<u32> {
+    ids.iter()
+        .copied()
+        .filter(|id| on.contains(id))
+        .chain(on.iter().copied().filter(|id| !ids.contains(id)))
+        .collect()
+}
+
+#[cfg(test)]
+mod order_tests {
+    use super::order_of_on;
+
+    #[test]
+    fn the_order_names_each_recipe_that_is_on_once() {
+        // Gamma moved up, Beta turned off, Delta turned on.
+        assert_eq!(order_of_on(&[3, 1, 2], &[1, 3, 4]), [3, 1, 4]);
+        assert_eq!(order_of_on(&[1, 2], &[1, 2]), [1, 2]);
+    }
 }
