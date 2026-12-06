@@ -61,6 +61,9 @@ struct relocation_state {
     /* The window addresses that an earlier search of the same build found,
        or 0. After a resolve, `searched` tells whether the search ran. */
     const u32 *hint;
+    /* Optional lazy loader for `hint`, called only when the pinned addresses
+       do not match. */
+    const u32 *(*load_hint)(void);
     /* Optional: the windows that only optional symbols use (nonzero), which
        a hint may give as not found, or 0 when each window is needed. */
     const u32 *optional;
@@ -187,7 +190,9 @@ static int relocation_known(const struct relocation_tables *t, struct relocation
 static void relocation_search(const struct relocation_tables *t, struct relocation_state *s)
 {
     s->searched = 0;
-    if (relocation_known(t, s, 0) || (s->hint && relocation_known(t, s, s->hint))) return;
+    if (relocation_known(t, s, 0)) return;
+    if (!s->hint && s->load_hint) s->hint = s->load_hint();
+    if (s->hint && relocation_known(t, s, s->hint)) return;
     /* The search reports again what a check of the hint reported. */
     s->failures = 0;
     s->searched = 1;

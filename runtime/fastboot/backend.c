@@ -90,6 +90,54 @@ static int same_name(const char *a, const char *b)
 }
 static void copy_name(char *to, const char *from) { while ((*to++ = *from++)) {} }
 
+typedef u32 __attribute__((may_alias)) word32;
+static void fast_copy(void *dst, const void *src, u32 n)
+{
+    u8 *d = dst;
+    const u8 *s = src;
+    if (d == s || !n) return;
+    if (!(((u32)d | (u32)s) & 3U)) {
+        word32 *dw = (word32 *)d;
+        const word32 *sw = (const word32 *)s;
+        while (n >= 16U) {
+            u32 w0 = sw[0], w1 = sw[1], w2 = sw[2], w3 = sw[3];
+            dw[0] = w0; dw[1] = w1; dw[2] = w2; dw[3] = w3;
+            dw += 4; sw += 4; n -= 16U;
+        }
+        while (n >= 4U) { *dw++ = *sw++; n -= 4U; }
+        d = (u8 *)dw; s = (const u8 *)sw;
+    }
+    while (n--) *d++ = *s++;
+}
+static void fast_zero(void *dst, u32 n)
+{
+    u8 *d = dst;
+    if (!((u32)d & 3U)) {
+        word32 *dw = (word32 *)d;
+        while (n >= 16U) {
+            dw[0] = 0; dw[1] = 0; dw[2] = 0; dw[3] = 0;
+            dw += 4; n -= 16U;
+        }
+        while (n >= 4U) { *dw++ = 0; n -= 4U; }
+        d = (u8 *)dw;
+    }
+    while (n--) *d++ = 0;
+}
+static int fast_equal(const void *a, const void *b, u32 n)
+{
+    const u8 *p = a, *q = b;
+    if (!(((u32)p | (u32)q) & 3U)) {
+        const word32 *pw = (const word32 *)p, *qw = (const word32 *)q;
+        while (n >= 4U) {
+            if (*pw++ != *qw++) return 0;
+            n -= 4U;
+        }
+        p = (const u8 *)pw; q = (const u8 *)qw;
+    }
+    while (n--) if (*p++ != *q++) return 0;
+    return 1;
+}
+
 static void putbytes(const char *s, u32 n)
 {
     char line[256]; u32 i = 0;
@@ -155,12 +203,14 @@ static struct ram_file *ram_make(const char *path)
 #define LIST_NAMES 256U
 #define NAME_SIZE 16U    /* 8.3 names */
 /* With `meta`, each entry also has its size, the stamp of its times, and
-   whether it is a directory (list_directory). */
+   whether it is a directory (list_directory). An entry of a file that this
+   start wrote (listing_written) has its size, but not yet its stamp:
+   `unstamped`. */
 struct listing {
     u32 count; int meta;
     char names[LIST_NAMES][NAME_SIZE];
     u32 size[LIST_NAMES], stamp[LIST_NAMES];
-    u8 directory[LIST_NAMES];
+    u8 directory[LIST_NAMES], unstamped[LIST_NAMES];
 };
 #define LISTINGS 4U
 static struct listing listings[LISTINGS];
@@ -210,12 +260,31 @@ static void cache_note_missing(const char *dos)
 }
 static struct listing *cache_listing(const char *dos)
 {
-    for (u32 i = 0; i < cache.listings; ++i) if (same_name(cache.listing[i].dos, dos)) return &cache.listing[i].list;
+    for (u32 i = 0; i < cache.listings; ++i)
+        if (cache.listing[i].dos[0] && same_name(cache.listing[i].dos, dos)) return &cache.listing[i].list;
     return 0;
 }
-/* A change of `dos`: its content, the listings, and the missing paths can
-   be other now. The bytes of a removed file stay unused until power-off. */
-static void cache_forget(const char *dos)
+/* The length of the folder part of `dos`, before its last backslash, or 0. */
+static u32 folder_length(const char *dos)
+{
+    u32 cut = 0;
+    for (u32 i = 0; dos[i]; ++i) if (dos[i] == '\\') cut = i;
+    return cut;
+}
+/* Whether `dos` is `path` or a path in the folder `path`. */
+static int same_or_inside(const char *dos, const char *path)
+{
+    u32 n = slen(path);
+    if (slen(dos) < n) return 0;
+    char head[DOS_SIZE];
+    for (u32 i = 0; i < n; ++i) head[i] = dos[i];
+    head[n] = 0;
+    return same_name(head, path) && (!dos[n] || dos[n] == '\\');
+}
+/* A change of the file `dos` that keeps the listing of its folder: its
+   content and the missing paths at or in it can be other now. The bytes of a
+   removed file stay unused until power-off. */
+static void cache_forget_content(const char *dos)
 {
     struct cached_file *f = cache_file(dos);
     /* Field by field: a struct copy would call memcpy, which this file has not. */
@@ -228,27 +297,87 @@ static void cache_forget(const char *dos)
         f->listed = last->listed;
         f->packed = last->packed;
     }
-    cache.missing = 0;
-    cache.listings = 0;
+    for (u32 i = 0; i < cache.missing;)
+        if (same_or_inside(cache.missing_path[i], dos)) copy_name(cache.missing_path[i], cache.missing_path[--cache.missing]);
+        else ++i;
+}
+/* A change of `dos`, a file or a folder: also the listing of its folder,
+   and those of `dos` and the folders in it, go. The listings of other
+   folders stay, as a change changes the entries of its own folder only. */
+static void cache_forget(const char *dos)
+{
+    cache_forget_content(dos);
+    /* The folder, with the backslash of the root ("C:\\"). */
+    u32 cut = folder_length(dos);
+    if (cut == 2) cut = 3;
+    char folder[DOS_SIZE];
+    for (u32 i = 0; i < cut; ++i) folder[i] = dos[i];
+    folder[cut] = 0;
+    /* A free slot has no path (cache_listing_slot). */
+    for (u32 i = 0; i < cache.listings; ++i)
+        if (same_name(cache.listing[i].dos, folder) || same_or_inside(cache.listing[i].dos, dos)) cache.listing[i].dos[0] = 0;
+}
+static struct listing *folder_listing(const char *dos, int list, const char **name);
+/* The cached listing of the folder of `dos`, if any, goes. */
+static void forget_folder_listing(const char *dos)
+{
+    const char *name = 0;
+    struct listing *l = folder_listing(dos, 0, &name);
+    for (u32 i = 0; l && i < cache.listings; ++i) if (&cache.listing[i].list == l) cache.listing[i].dos[0] = 0;
+}
+/* After the whole write of the file `dos` with `size` bytes: the cached
+   listing of its folder has the file with that size, without its stamp,
+   which only a new listing gives. A name that the listing cannot keep makes
+   the listing go. */
+static void listing_written(const char *dos, u32 size)
+{
+    const char *name = 0;
+    struct listing *l = folder_listing(dos, 0, &name);
+    if (!l) return;
+    u32 i = 0;
+    while (i < l->count && !same_name(l->names[i], name)) ++i;
+    if (i == l->count) {
+        if (l->count >= LIST_NAMES || slen(name) + 1 >= NAME_SIZE) { forget_folder_listing(dos); return; }
+        copy_name(l->names[i], name);
+        ++l->count;
+    }
+    l->directory[i] = 0;
+    l->size[i] = size;
+    l->stamp[i] = 0;
+    l->unstamped[i] = 1;
+}
+/* Whether the cached listing of the folder of `dos` has the file without its
+   stamp (listing_written). */
+static int listed_unstamped(const char *dos)
+{
+    const char *name = 0;
+    struct listing *l = folder_listing(dos, 0, &name);
+    for (u32 i = 0; l && i < l->count; ++i) if (same_name(l->names[i], name)) return l->unstamped[i];
+    return 0;
+}
+/* A slot for another listing: a free one, or a new one; 0 when none is left. */
+static struct cached_listing *cache_listing_slot(void)
+{
+    for (u32 i = 0; i < cache.listings; ++i) if (!cache.listing[i].dos[0]) return &cache.listing[i];
+    return cache.listings < CACHE_LISTINGS ? &cache.listing[cache.listings++] : 0;
 }
 static int list_directory(const char *dos, struct listing *l);
 /* The cached listing of the folder of `dos`, or 0. With `list`, the folder
    is listed into the cache when it is not there. */
 static struct listing *folder_listing(const char *dos, int list, const char **name)
 {
-    u32 cut = 0;
-    for (u32 i = 0; dos[i]; ++i) if (dos[i] == '\\') cut = i;
+    u32 cut = folder_length(dos);
     if (cut < 3) return 0;
     char folder[DOS_SIZE];
     for (u32 i = 0; i < cut; ++i) folder[i] = dos[i];
     folder[cut] = 0;
     *name = dos + cut + 1;
     struct listing *l = cache_listing(folder);
-    if (l || !list || cache.listings >= CACHE_LISTINGS || cache_missing(folder)) return l;
-    struct cached_listing *c = &cache.listing[cache.listings];
-    if (list_directory(folder, &c->list)) { cache_note_missing(folder); return 0; }
+    if (l || !list || cache_missing(folder)) return l;
+    struct cached_listing *c = cache_listing_slot();
+    if (!c) return 0;
+    if (list_directory(folder, &c->list)) { c->dos[0] = 0; cache_note_missing(folder); return 0; }
     copy_name(c->dos, folder);
-    ++cache.listings;
     return &c->list;
 }
 static int listed_file(const char *dos, int list, u32 *size, u32 *stamp);
@@ -274,7 +403,18 @@ static int pack_tried __attribute__((section(".fast_keep")));
 static u32 pack_at __attribute__((section(".fast_keep")));
 static u32 pack_sum(u32 sum, const u8 *p, u32 n)
 {
-    for (u32 i = 0; i < n; ++i) { sum ^= p[i]; sum *= 0x01000193U; }
+    while (n && ((u32)p & 3U)) { sum = (sum ^ *p++) * 0x01000193U; --n; }
+    const word32 *w = (const word32 *)p;
+    while (n >= 4U) {
+        u32 v = *w++;
+        sum = (sum ^ (v & 0xffU)) * 0x01000193U;
+        sum = (sum ^ ((v >> 8) & 0xffU)) * 0x01000193U;
+        sum = (sum ^ ((v >> 16) & 0xffU)) * 0x01000193U;
+        sum = (sum ^ (v >> 24)) * 0x01000193U;
+        n -= 4U;
+    }
+    p = (const u8 *)w;
+    while (n--) { sum = (sum ^ *p++) * 0x01000193U; }
     return sum;
 }
 /* A file of a pack folder: the folder, then a backslash and the name. */
@@ -361,7 +501,7 @@ static int pack_put(int f, const u8 *p, u32 n)
 {
     while (n) {
         u32 k = PACK_STAGE - pack_staged < n ? PACK_STAGE - pack_staged : n, len = 0;
-        for (u32 i = 0; i < k; ++i) pack_stage[pack_staged + i] = p[i];
+        fast_copy(pack_stage + pack_staged, p, k);
         pack_staged += k; p += k; n -= k;
         if (pack_staged == PACK_STAGE) {
             if (FS_WRITE((u32)f, pack_stage, PACK_STAGE, &len)) return 1;
@@ -387,6 +527,19 @@ static void pack_save(void)
        pack that never loads. */
     u32 room = CACHE_BYTES - pack_at;
     u32 n = 0, bytes = 0, same = pack != 0;
+    /* A file that this start wrote (cache_written) gets the size and the
+       stamp that the listing of its folder now gives. */
+    for (u32 i = 0; i < cache.files; ++i) {
+        struct cached_file *c = &cache.file[i];
+        u32 size = 0, stamp = 0;
+        if (c->listed || !pack_folder(c->dos)) continue;
+        /* A new listing gives the stamps of the files that the start wrote. */
+        if (listed_unstamped(c->dos)) forget_folder_listing(c->dos);
+        if (listed_file(c->dos, 1, &size, &stamp) > 0 && size == c->size) {
+            c->stamp = stamp;
+            c->listed = 1;
+        }
+    }
     for (u32 i = 0; i < cache.files && n < PACK_FILES; ++i) {
         const struct cached_file *c = &cache.file[i];
         if (!c->listed || !pack_folder(c->dos)) continue;
@@ -394,7 +547,7 @@ static void pack_save(void)
         if (pack_size(end) > room) continue;
         struct pack_entry *e = &pack_next.entry[n];
         pack_pick[n++] = (u8)i;
-        for (u32 k = 0; k < DOS_SIZE; ++k) e->dos[k] = 0;
+        fast_zero(e->dos, DOS_SIZE);
         copy_name(e->dos, c->dos);
         e->size = c->size;
         e->stamp = c->stamp;
@@ -405,8 +558,7 @@ static void pack_save(void)
     if (!n || (same && n == pack->count)) return;
     u32 files_end = bytes;
     bytes = pack_size(files_end) - sizeof(struct pack_header);
-    for (u32 i = n; i < PACK_FILES; ++i)
-        for (u32 k = 0; k < sizeof pack_next.entry[i]; ++k) ((u8 *)&pack_next.entry[i])[k] = 0;
+    if (n < PACK_FILES) fast_zero(&pack_next.entry[n], (PACK_FILES - n) * sizeof pack_next.entry[0]);
     pack_next.magic = PACK_MAGIC;
     pack_next.version = PACK_VERSION;
     pack_next.count = n;
@@ -445,7 +597,9 @@ static void pack_save(void)
 }
 
 /* A file of a cached listing with sizes: 1 with its size and stamp, 0 when
-   the listing does not have it, or -1 without such a listing. */
+   the listing does not have it, or -1 without such a listing. Without
+   `stamp`, the size only: an entry without its stamp (listing_written) then
+   answers too. */
 static int listed_file(const char *dos, int list, u32 *size, u32 *stamp)
 {
     const char *name = 0;
@@ -453,9 +607,9 @@ static int listed_file(const char *dos, int list, u32 *size, u32 *stamp)
     if (!l || !l->meta) return -1;
     for (u32 i = 0; i < l->count; ++i)
         if (same_name(l->names[i], name)) {
-            if (l->directory[i]) return -1;
+            if (l->directory[i] || (stamp && l->unstamped[i])) return -1;
             *size = l->size[i];
-            *stamp = l->stamp[i];
+            if (stamp) *stamp = l->stamp[i];
             return 1;
         }
     return l->count < LIST_NAMES ? 0 : -1;
@@ -507,7 +661,7 @@ static int list_directory(const char *dos, struct listing *l)
     if (FS_OPENDIR(dos, &dno)) return -1;
     l->count = 0;
     for (;;) {
-        for (u32 i = 0; i < sizeof dir_entry; ++i) dir_entry[i] = 0;
+        fast_zero(dir_entry, sizeof dir_entry);
         if (FS_READDIR(dno, dir_entry)) break;
         int directory = (dir_entry[ENTRY_ATTRIBUTE] & ATTRIBUTE_DIRECTORY) != 0;
         if (dir_entry[0] == '.' && !dir_entry[1]) { dot = 1; dot_directory &= directory; }
@@ -516,6 +670,7 @@ static int list_directory(const char *dos, struct listing *l)
         while (n + 1 < NAME_SIZE && dir_entry[n]) { l->names[l->count][n] = (char)dir_entry[n]; ++n; }
         l->names[l->count][n] = 0;
         l->directory[l->count] = (u8)directory;
+        l->unstamped[l->count] = 0;
         l->size[l->count] = entry_word(ENTRY_SIZE);
         /* Not the access date, which a read can change. */
         l->stamp[l->count] = entry_word(ENTRY_TIMES) ^ (entry_word(ENTRY_TIMES + 8) * 0x9e3779b1U) ^
@@ -529,9 +684,14 @@ static int list_directory(const char *dos, struct listing *l)
 
 /* ---- open-file table ------------------------------------------------------ */
 enum kind { FREE, CARD_FILE, CARD_DIR, RAM_FILE, CACHED_FILE, MEMORY };
+/* A card file to write has its path `dos`, and `failed` after a failed
+   write. `same`: a file of a pack folder that is written with the bytes of a
+   cached file of the same name, at `same_offset` in the cache, while each
+   write gave those bytes (do_open, cache_written). */
 struct open_file {
-    enum kind kind; u32 fno; u32 size; u32 position; int writing;
+    enum kind kind; u32 fno; u32 size; u32 position; int writing, failed;
     struct ram_file *ram; const u8 *bytes; struct listing *list; int own_list;
+    int same; u32 same_offset, same_size; char dos[DOS_SIZE];
 };
 #define OPEN_FILES 12U
 #define FIRST_FD 3U
@@ -547,11 +707,37 @@ static long slot(void)
     for (u32 i = 0; i < OPEN_FILES; ++i) if (open_files[i].kind == FREE) return (long)i;
     return -1;
 }
+/* The cached file with the name of `dos` in another folder, or 0. */
+static const struct cached_file *cached_namesake(const char *dos)
+{
+    const char *name = dos + folder_length(dos) + 1;
+    for (u32 i = 0; i < cache.files; ++i) {
+        const struct cached_file *c = &cache.file[i];
+        if (same_name(c->dos + folder_length(c->dos) + 1, name) && !same_name(c->dos, dos)) return c;
+    }
+    return 0;
+}
+/* After the close of a file that was written with the bytes of a cached
+   namesake, such as an effect that a start copies from the package to the
+   library: the cache keeps the file at the bytes of the namesake, so the
+   start reads it without the card and can put it in the pack. Its stamp
+   comes from the listing of its folder (pack_save). */
+static void cache_written(const struct open_file *o)
+{
+    if (!o->same || o->position != o->same_size || cache.files >= CACHE_FILES || cache_file(o->dos)) return;
+    struct cached_file *c = &cache.file[cache.files++];
+    copy_name(c->dos, o->dos);
+    c->offset = o->same_offset;
+    c->size = o->same_size;
+    c->stamp = 0;
+    c->listed = 0;
+    c->packed = 0;
+}
 static u32 card_size(const char *dos, int *exists)
 {
     /* A cached listing of the folder answers without a call. */
-    u32 size = 0, stamp = 0;
-    int listed = listed_file(dos, 0, &size, &stamp);
+    u32 size = 0;
+    int listed = listed_file(dos, 0, &size, 0);
     if (listed >= 0) { *exists = listed; return size; }
     /* The file status: 64 bytes, as the head and SYS_memovr give it. The
        call fills it, so it has no initializer, which would need memset. */
@@ -582,7 +768,7 @@ static long do_open(const char *path, u32 flags)
     long s = slot();
     if (s < 0) return EMFILE_ERROR;
     struct open_file *o = &open_files[s];
-    for (u32 i = 0; i < sizeof *o; ++i) ((u8 *)o)[i] = 0;
+    fast_zero(o, sizeof *o);
     char dos[DOS_SIZE];
     if (seq(path, "/dev/mem")) {
         o->kind = MEMORY;
@@ -604,11 +790,10 @@ static long do_open(const char *path, u32 flags)
         if (flags == 0xc000) {
             o->list = cache_listing(dos);
             if (!o->list && cache_missing(dos)) return ENOENT_ERROR;
-            if (!o->list && cache.listings < CACHE_LISTINGS && slen(dos) < DOS_SIZE) {
-                struct cached_listing *c = &cache.listing[cache.listings];
-                if (list_directory(dos, &c->list)) return unlisted(dos);
+            struct cached_listing *c = o->list || slen(dos) >= DOS_SIZE ? 0 : cache_listing_slot();
+            if (c) {
+                if (list_directory(dos, &c->list)) { c->dos[0] = 0; return unlisted(dos); }
                 copy_name(c->dos, dos);
-                ++cache.listings;
                 o->list = &c->list;
             }
             if (!o->list) {
@@ -668,19 +853,28 @@ static long do_open(const char *path, u32 flags)
             o->fno = (u32)f;
             o->kind = CARD_FILE;
         } else if (flags == 0xc1 || flags == 0x241) {
-            cache_forget(dos);
+            /* The listing of the folder stays: the close puts the file in
+               it (listing_written), and a failure makes it go. */
             card_size(dos, &exists);
             if (flags == 0xc1 && exists) return EEXIST_ERROR;
+            cache_forget_content(dos);
             if (!exists) {
                 int f = FS_CREATE(dos, 0);
-                if (f < 0) return ENOENT_ERROR;
+                if (f < 0) { forget_folder_listing(dos); return ENOENT_ERROR; }
                 FS_CLOSE((u32)f);
             }
             int f = FS_OPEN(dos, MODE_TRUNCATE, 0);
-            if (f < 0) return EIO_ERROR;
+            if (f < 0) { forget_folder_listing(dos); return EIO_ERROR; }
             o->fno = (u32)f;
             o->writing = 1;
             o->kind = CARD_FILE;
+            copy_name(o->dos, dos);
+            const struct cached_file *same = pack_folder(dos) ? cached_namesake(dos) : 0;
+            if (same) {
+                o->same = 1;
+                o->same_offset = same->offset;
+                o->same_size = same->size;
+            }
         } else {
             return EBADF_ERROR;
         }
@@ -737,7 +931,7 @@ long syscall6(u32 number, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f)
             const u8 *from = o->kind == RAM_FILE ? o->ram->bytes : o->bytes;
             u32 size = o->kind == RAM_FILE ? o->ram->size : o->size;
             u32 left = size - o->position, k = left < c ? left : c;
-            for (u32 i = 0; i < k; ++i) ((u8 *)b)[i] = from[o->position + i];
+            fast_copy((u8 *)b, from + o->position, k);
             o->position += k; return (long)k;
         }
         if (o->kind != CARD_FILE || o->writing) return EBADF_ERROR;
@@ -751,18 +945,26 @@ long syscall6(u32 number, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f)
         if (!o || !o->writing) return EBADF_ERROR;
         if (o->kind == RAM_FILE) {
             u32 room = RAM_CAP - o->position, k = room < c ? room : c;
-            for (u32 i = 0; i < k; ++i) o->ram->bytes[o->position + i] = ((const u8 *)b)[i];
+            fast_copy(o->ram->bytes + o->position, (const u8 *)b, k);
             o->position += k; if (o->position > o->ram->size) o->ram->size = o->position;
             return (long)k;
         }
         { u32 len = 0;
-          if (c && FS_WRITE(o->fno, (void *)b, c, &len)) return EIO_ERROR;
+          if (c && FS_WRITE(o->fno, (void *)b, c, &len)) { o->failed = 1; o->same = 0; return EIO_ERROR; }
+          if (o->same) {
+              const u8 *was = cache.bytes + o->same_offset + o->position;
+              if (c > o->same_size - o->position || !fast_equal(was, (const u8 *)b, c)) o->same = 0;
+          }
           o->position += c; return (long)c; }
     case 5: /* open */
         return do_open((const char *)a, b);
     case 6: /* close */
         o = opened(a); if (!o) return EBADF_ERROR;
-        if (o->kind == CARD_FILE) FS_CLOSE(o->fno);
+        if (o->kind == CARD_FILE) {
+            int closed = !FS_CLOSE(o->fno);
+            if (o->writing && closed && !o->failed) { listing_written(o->dos, o->position); cache_written(o); }
+            else if (o->writing) forget_folder_listing(o->dos);
+        }
         if (o->kind == CARD_DIR && o->own_list) for (u32 k = 0; k < LISTINGS; ++k) if (&listings[k] == o->list) listing_used[k] = 0;
         o->kind = FREE;
         return 0;
@@ -790,7 +992,12 @@ long syscall6(u32 number, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f)
         if (!dos_path((const char *)a, dos)) return ENOENT_ERROR;
         if (cache_listing(dos)) return EEXIST_ERROR;
         cache_forget(dos);
-        if (!FS_MKDIR(dos)) return 0;
+        if (!FS_MKDIR(dos)) {
+            /* A new folder is empty: its listing needs no call. */
+            struct cached_listing *c = slen(dos) < DOS_SIZE ? cache_listing_slot() : 0;
+            if (c) { c->list.count = 0; c->list.meta = 1; copy_name(c->dos, dos); }
+            return 0;
+        }
         /* As on Linux, an existing directory is EEXIST: the installer writes
            the report only after a new or an existing data folder. */
         { u32 dno = 0;
@@ -823,7 +1030,10 @@ extern int grkit_install_entry(u32 argc, char **argv);
 static void reset_files(void)
 {
     for (u32 i = 0; i < OPEN_FILES; ++i) {
-        if (open_files[i].kind == CARD_FILE) FS_CLOSE(open_files[i].fno);
+        if (open_files[i].kind == CARD_FILE) {
+            FS_CLOSE(open_files[i].fno);
+            if (open_files[i].writing) forget_folder_listing(open_files[i].dos);
+        }
         open_files[i].kind = FREE;
     }
     for (u32 k = 0; k < LISTINGS; ++k) listing_used[k] = 0;
@@ -867,6 +1077,14 @@ static u32 data_sum(u32 i, u32 n)
     const u32 *p = _code_end + i * (DATA_BLOCK / 4);
     const u32 *end = i + 1 == n ? _data_end : p + DATA_BLOCK / 4;
     u32 sum = 0;
+    while (p + 4 <= end) {
+        u32 w0 = p[0], w1 = p[1], w2 = p[2], w3 = p[3];
+        sum = w0 + ((sum >> 27) | (sum << 5));
+        sum = w1 + ((sum >> 27) | (sum << 5));
+        sum = w2 + ((sum >> 27) | (sum << 5));
+        sum = w3 + ((sum >> 27) | (sum << 5));
+        p += 4;
+    }
     while (p < end) { sum = *p++ + ((sum >> 27) | (sum << 5)); }
     return sum;
 }
@@ -882,12 +1100,12 @@ static void data_seal(void)
 extern u32 _data_copy[];
 static void data_keep(void)
 {
-    for (u32 *p = _code_end, *q = _data_copy; p < _edata; ) *q++ = *p++;
+    fast_copy(_data_copy, _code_end, (u32)_edata - (u32)_code_end);
 }
 static void data_reset(void)
 {
-    for (u32 *p = _code_end, *q = _data_copy; p < _edata; ) *p++ = *q++;
-    for (u32 *p = _edata; p < _keep_start; ) *p++ = 0;
+    fast_copy(_code_end, _data_copy, (u32)_edata - (u32)_code_end);
+    fast_zero(_edata, (u32)_keep_start - (u32)_edata);
 }
 /* Writes the first changed block and the number of changed blocks to the
    detail words, and returns 1, if a block changed. */
@@ -1021,9 +1239,10 @@ __attribute__((used)) int rtos_fastboot_install(u32 *ba)
     }
     data_reset();
     int s = on_stack(install, ba, stack + STACK_SIZE);
-    /* After the install, so it does not delay it. */
+    /* After the install, so it does not delay it. Only a not-ready result
+       returns for another INSTALL call, so only it seals the data again. */
     if (!s) pack_save();
     else if (final_failure(s)) fast_off_write();
-    data_seal();
+    else data_seal();
     return s;
 }

@@ -5,10 +5,42 @@
    the state that this part uses. */
 /* The number of effect files past EFFECTS_LISTED, for REPORT.TXT. */
 static u32 overflow_count;
+#ifndef RTOS_NATIVE
+/* On Linux, the effect files that this discover read, by path: it lists each
+   effect, then reads those that install again (choose_effects), and each open
+   through the camera's card file system is a request to the RTOS side. The
+   RTOS side has its own cache (runtime/fastboot/backend.c). discover clears
+   it. */
+#define LISTED_CACHE_FILES (EFFECTS_LISTED + 16U)
+static char listed_cache_path[LISTED_CACHE_FILES][EFFECT_PATH_SIZE];
+static u32 listed_cache_size[LISTED_CACHE_FILES];
+static u8 listed_cache_bytes[LISTED_CACHE_FILES][GRKIT_GRF_MAX_SIZE];
+static u32 listed_cache_count;
+#endif
+/* read_effect, which on Linux reads each file once for each discover. */
+static u32 read_listed(const char *path, u8 *buffer)
+{
+#ifdef RTOS_NATIVE
+    return read_effect(path, buffer);
+#else
+    for (u32 i = 0; i < listed_cache_count; ++i)
+        if (compare((const u8 *)listed_cache_path[i], (const u8 *)path) == 0) {
+            copy(buffer, listed_cache_bytes[i], GRKIT_GRF_MAX_SIZE);
+            return listed_cache_size[i];
+        }
+    u32 size = read_effect(path, buffer), n = length(path);
+    if (size && n < EFFECT_PATH_SIZE && listed_cache_count < LISTED_CACHE_FILES) {
+        copy((u8 *)listed_cache_path[listed_cache_count], (const u8 *)path, n + 1);
+        copy(listed_cache_bytes[listed_cache_count], buffer, GRKIT_GRF_MAX_SIZE);
+        listed_cache_size[listed_cache_count++] = size;
+    }
+    return size;
+#endif
+}
 /* Offer the effect in `path`, under its file name `name`. */
 static void offer_path(const char *path, const char *name)
 {
-    u32 size=read_effect(path,temporary);
+    u32 size=read_listed(path,temporary);
     if(!size || !valid_profile(temporary,size)) return;
     listed_count=catalog_offer(&listed[0][0],LISTED_HEAD,names,listed_count,EFFECTS_LISTED + 1,temporary,name);
     /* The catalog keeps the smallest IDs: the one past EFFECTS_LISTED is out. */
@@ -90,10 +122,10 @@ static void choose_effects(void)
                 continue;
             }
             if (count == MAX_COUNT) continue;
-            /* The file can change between the two reads: a profile with
-               another ID does not install. */
-            if (!join(path, sizeof(path), library_path, names[i]) || !(size = read_effect(path, profiles[count])))
-                if (!join(path, sizeof(path), inbox_path, names[i]) || !(size = read_effect(path, profiles[count]))) size = 0;
+            /* The file can change between the two reads on the RTOS side:
+               a profile with another ID does not install. */
+            if (!join(path, sizeof(path), library_path, names[i]) || !(size = read_listed(path, profiles[count])))
+                if (!join(path, sizeof(path), inbox_path, names[i]) || !(size = read_listed(path, profiles[count]))) size = 0;
             if (!size || !valid_profile(profiles[count], size) || !equal(profiles[count] + CATALOG_ID, listed[i] + CATALOG_ID, 32)) {
                 listed_status[i] = EFFECT_UNREADABLE;
                 continue;
@@ -108,6 +140,9 @@ static int tone_used(void);
 static int discover(void)
 {
     count=0; listed_count=0; overflow_count=0;
+#ifndef RTOS_NATIVE
+    listed_cache_count=0;
+#endif
 #ifdef GRKIT_NO_IMAGE_CONTROL
     /* Without Image Control, the target has no use for effect files. */
     return 0;
@@ -158,24 +193,27 @@ static const u16 multiaxial_bounds[16] = GRKIT_HUE_BOUNDS;
 static const u8 multiaxial_banks[20] = GRKIT_HUE_SELECTORS;
 static const u16 multiaxial_levels[8] = GRKIT_HUE_LEVEL_CONTROL;
 static const u16 multiaxial_levels_halved[8] = GRKIT_HUE_LEVEL_CONTROL_HALVED;
-static void multiaxial(u32 record, const u8 *profile)
+/* Build the MultiAxial parameter set into cached record buffer `buf` for
+   physical record address `record`, using pre-read `stock_12` and `stock_20`. */
+static void multiaxial_into(u32 record, u8 *buf, const u8 *profile, u32 stock_12, u32 stock_20)
 {
     const u8 *sectors = profile + GRKIT_GRF_HUE;
     int levels = (get32(profile + GRKIT_GRF_FEATURES) & GRKIT_FEATURE_HUE_LEVELS) != 0;
     int native = (get32(profile + GRKIT_GRF_FEATURES) & GRKIT_FEATURE_NATIVE_LOOK) != 0;
     u32 slot = record + GRKIT_RECORD_MULTIAXIAL, table = slot + 0x98;
-    u32 stock = word(TABLE_ADDRESS(1) + 11 * 4);
-    store(slot, slot + 8);
-    store(slot + 8, slot + 0x20);
-    store(slot + 12, slot + 0x40);
-    store(slot + 16, slot + 0x58);
-    store(slot + 20, word(stock + 12));
-    store(slot + 24, slot + 0x6c);
-    store(slot + 28, word(stock + 20));
-    copy(at(slot + 0x20), native ? profile + GRKIT_NATIVE_BOUNDS : (const u8 *)multiaxial_bounds, sizeof multiaxial_bounds);
-    copy(at(slot + 0x40), native ? profile + GRKIT_NATIVE_SELECTORS : multiaxial_banks, sizeof multiaxial_banks);
-    for (u32 k = 0; k < 5; ++k) store(slot + 0x58 + k * 4, table);
-    volatile u16 *control = (volatile u16 *)at(slot + 0x6c);
+    u8 *dst = buf + GRKIT_RECORD_MULTIAXIAL;
+    u32 *dst_table = (u32 *)(dst + 0x98);
+    put32(dst, slot + 8);
+    put32(dst + 8, slot + 0x20);
+    put32(dst + 12, slot + 0x40);
+    put32(dst + 16, slot + 0x58);
+    put32(dst + 20, stock_12);
+    put32(dst + 24, slot + 0x6c);
+    put32(dst + 28, stock_20);
+    copy(dst + 0x20, native ? profile + GRKIT_NATIVE_BOUNDS : (const u8 *)multiaxial_bounds, sizeof multiaxial_bounds);
+    copy(dst + 0x40, native ? profile + GRKIT_NATIVE_SELECTORS : multiaxial_banks, sizeof multiaxial_banks);
+    for (u32 k = 0; k < 5; ++k) put32(dst + 0x58 + k * 4, table);
+    u16 *control = (u16 *)(dst + 0x6c);
     if (native) {
         const u8 *fields = profile + GRKIT_NATIVE_CONTROL;
         for (u32 k = 0; k < 21; ++k) control[k] = (u16)(fields[k * 2] | fields[k * 2 + 1] << 8);
@@ -183,9 +221,10 @@ static void multiaxial(u32 record, const u8 *profile)
             for (u32 level = 0; level < 5; ++level) {
                 int m[9];
                 grf_native_matrix(profile, bank, level, m);
-                for (u32 k = 0; k < 9; ++k) store(table + (bank * 5 + level) * 36 + k * 4, (u32)m[k]);
+                u32 *out = dst_table + (bank * 5 + level) * 9;
+                for (u32 k = 0; k < 9; ++k) out[k] = (u32)m[k];
             }
-        store(slot + 4, slot + 8);
+        put32(dst + 4, slot + 8);
         return;
     }
     control[0] = 0;
@@ -207,7 +246,8 @@ static void multiaxial(u32 record, const u8 *profile)
                 m[r * 3 + (r + 2) % 3] = b;
                 m[r * 4] = 1024 - a - b;
             }
-            for (u32 k = 0; k < 9; ++k) store(table + (bank * 5 + level) * 36 + k * 4, (u32)m[k]);
+            u32 *out = dst_table + (bank * 5 + level) * 9;
+            for (u32 k = 0; k < 9; ++k) out[k] = (u32)m[k];
         }
     /* The set for a capture with highlight correction, which the hooks pick by the
        native flag. The camera then halves the stage's input, so these control fields
@@ -215,10 +255,11 @@ static void multiaxial(u32 record, const u8 *profile)
        halve and its slopes double (9-bit, clamped). The address at +4, the set at
        +0x908, its control fields at +0x920; the other pointers are those of the set. */
     u32 halved = slot + 0x908;
-    store(slot + 4, halved);
-    for (u32 k = 0; k < 6; ++k) store(halved + k * 4, word(slot + 8 + k * 4));
-    store(halved + 16, slot + 0x920);
-    volatile u16 *half = (volatile u16 *)at(slot + 0x920);
+    u8 *dst_halved = dst + 0x908;
+    put32(dst + 4, halved);
+    copy(dst_halved, dst + 8, 24);
+    put32(dst_halved + 16, slot + 0x920);
+    u16 *half = (u16 *)(dst + 0x920);
     half[0] = 0;
     for (u32 k = 1; k <= 8; ++k) half[k] = levels ? multiaxial_levels_halved[k - 1] : 0xfff;
     half[9] = 0;

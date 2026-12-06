@@ -52,7 +52,8 @@ static const char dial_sets_path[] = DIAL_SETS_PATH, dial_sets_tmp_path[] = DIAL
 static u8 recipes_text[STATE_TEXT_MAX];
 static const char recipes_inbox_path[] = RECIPES_INBOX_PATH;
 static u8 recipes_inbox[GRKIT_RCP_HEADER_SIZE + GRKIT_RCP_MAX * GRKIT_RCP_RECORD_SIZE];
-static struct state saved_recipes;
+static struct state saved_recipes, saved_dial_sets;
+static int dial_sets_loaded;
 /* The result for REPORT.TXT: the recipes after INSTALL, and the import of a
    new package library: RECIPES_IMPORT_NONE without one. */
 #define RECIPES_IMPORT_NONE 0U
@@ -167,22 +168,29 @@ static int recipes_store(u32 base)
         ++recipes_turned_off;
         changed = 1;
     }
-    /* The recipes that are on in pass 0, then those that are off. */
+    /* The recipes that are on in pass 0, then those that are off. Build in
+       cached RAM and copy to camera memory in three aligned bursts. */
+    u32 out_words[GRKIT_RECIPE_SLOTS * GRKIT_RECIPE_WORDS];
+    u32 out_names[GRKIT_RECIPE_SLOTS * GRKIT_RECIPE_NAME_WORDS];
+    u32 out_ids[GRKIT_RECIPE_SLOTS];
     for (u32 pass = 0; pass < 2; ++pass)
         for (u32 i = 0; i < recipes_count; ++i) {
             u32 on = !(recipes_list[i].words[GRKIT_RECIPE_MODULE_WORD] & GRKIT_RECIPE_OFF);
             if (on != !pass) continue;
             if (slot != i) changed = 1;
-            for (u32 k = 0; k < GRKIT_RECIPE_WORDS; ++k) store(recipe_slot_word(base, slot, k), recipes_list[i].words[k]);
-            for (u32 k = 0; k < GRKIT_RECIPE_NAME_WORDS; ++k) store(recipe_name_word(base, slot, k), recipes_list[i].name[k]);
-            store(recipe_id_word(base, slot), recipes_list[i].id);
+            for (u32 k = 0; k < GRKIT_RECIPE_WORDS; ++k) out_words[slot * GRKIT_RECIPE_WORDS + k] = recipes_list[i].words[k];
+            for (u32 k = 0; k < GRKIT_RECIPE_NAME_WORDS; ++k) out_names[slot * GRKIT_RECIPE_NAME_WORDS + k] = recipes_list[i].name[k];
+            out_ids[slot] = recipes_list[i].id;
             ++slot;
         }
     for (; slot < GRKIT_RECIPE_SLOTS; ++slot) {
-        for (u32 k = 0; k < GRKIT_RECIPE_WORDS; ++k) store(recipe_slot_word(base, slot, k), 0);
-        for (u32 k = 0; k < GRKIT_RECIPE_NAME_WORDS; ++k) store(recipe_name_word(base, slot, k), 0);
-        store(recipe_id_word(base, slot), 0);
+        for (u32 k = 0; k < GRKIT_RECIPE_WORDS; ++k) out_words[slot * GRKIT_RECIPE_WORDS + k] = 0;
+        for (u32 k = 0; k < GRKIT_RECIPE_NAME_WORDS; ++k) out_names[slot * GRKIT_RECIPE_NAME_WORDS + k] = 0;
+        out_ids[slot] = 0;
     }
+    copy(at(base + GRKIT_HOST_RECIPES), (const u8 *)out_words, sizeof out_words);
+    copy(at(base + GRKIT_HOST_RECIPE_NAMES), (const u8 *)out_names, sizeof out_names);
+    copy(at(base + GRKIT_HOST_RECIPE_IDS), (const u8 *)out_ids, sizeof out_ids);
     return changed;
 }
 /* A generated ID (runtime/recipe_id.h) that no recipe of the list has, or 0
@@ -294,28 +302,34 @@ static void install_recipes(u32 base, u32 family)
    so a set that stays out stays in the file until then. */
 static void install_dial_sets(u32 base)
 {
-    long n = read_text(dial_sets_path, recipes_text, sizeof(recipes_text));
-    if (n < 0) n = read_text(dial_sets_tmp_path, recipes_text, sizeof(recipes_text));
-    state_parse(&saved_recipes, recipes_text, n);
+    if (!dial_sets_loaded) {
+        long n = read_text(dial_sets_path, recipes_text, sizeof(recipes_text));
+        if (n < 0) n = read_text(dial_sets_tmp_path, recipes_text, sizeof(recipes_text));
+        state_parse(&saved_dial_sets, recipes_text, n);
+    }
+    dial_sets_loaded = 0;
+    u32 set_buf[GRKIT_DIAL_SET_WORDS];
     for (u32 u = 0; u < GRKIT_DIAL_USER_MODES; ++u) {
         u32 key = GRKIT_DIAL_SET_KEY_BASE + u * GRKIT_DIAL_SET_KEY_STRIDE, value, count = 0;
         u32 set = base + GRKIT_HOST_DIAL_SETS + 4U * u * GRKIT_DIAL_SET_WORDS;
-        if (state_value(&saved_recipes, key + GRKIT_DIAL_SET_COUNT, &value)) count = value;
+        if (state_value(&saved_dial_sets, key + GRKIT_DIAL_SET_COUNT, &value)) count = value;
         int whole = count <= GRKIT_DIAL_SET_PAIRS + 1U;
         /* A value has at most 9 digits (runtime/state.h), as the loader
            writes each word up to GRKIT_DIAL_SET_VALUE_MAX. */
         for (u32 w = 0; w < GRKIT_DIAL_SET_WORDS; ++w)
-            store(set + 4U * w, whole && state_value(&saved_recipes, key + w, &value) ? value : 0);
+            set_buf[w] = whole && state_value(&saved_dial_sets, key + w, &value) ? value : 0;
+        copy(at(set), (const u8 *)set_buf, sizeof set_buf);
     }
     /* What each user mode does, then where GRKit is off at P/Av/Tv/M,
        which follows it in the header and in the keys. */
     _Static_assert(GRKIT_HOST_DIAL_SHARED_OFF == GRKIT_HOST_DIAL_SLOTS + 4U * GRKIT_DIAL_SLOT_WORDS * GRKIT_DIAL_USER_MODES,
                    "the row of P/Av/Tv/M follows the user modes");
+    u32 slot_buf[GRKIT_DIAL_SLOT_WORDS * GRKIT_DIAL_USER_MODES + 1U];
     for (u32 w = 0; w <= GRKIT_DIAL_SLOT_WORDS * GRKIT_DIAL_USER_MODES; ++w) {
         u32 value;
-        store(base + GRKIT_HOST_DIAL_SLOTS + 4U * w,
-              state_value(&saved_recipes, GRKIT_DIAL_SLOT_KEY_BASE + w, &value) ? value : 0);
+        slot_buf[w] = state_value(&saved_dial_sets, GRKIT_DIAL_SLOT_KEY_BASE + w, &value) ? value : 0;
     }
+    copy(at(base + GRKIT_HOST_DIAL_SLOTS), (const u8 *)slot_buf, sizeof slot_buf);
 }
 
 /* The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW,
@@ -350,10 +364,11 @@ static void read_manage_copy(void)
                    "the keys follow the words of the copy");
     long n = read_text(dial_sets_path, recipes_text, sizeof(recipes_text));
     if (n < 0) n = read_text(dial_sets_tmp_path, recipes_text, sizeof(recipes_text));
-    state_parse(&saved_recipes, recipes_text, n);
+    state_parse(&saved_dial_sets, recipes_text, n);
+    dial_sets_loaded = 1;
     for (u32 i = 0; i < GRKIT_MANAGE_COPY_WORDS; ++i) {
         u32 value;
-        if (state_value(&saved_recipes, GRKIT_MANAGE_COPY_KEY + i, &value) && value && value - 1U < values[i])
+        if (state_value(&saved_dial_sets, GRKIT_MANAGE_COPY_KEY + i, &value) && value && value - 1U < values[i])
             state_set(&saved_state, grm_state_id(keys[i]), value - 1U);
     }
 }
@@ -391,7 +406,8 @@ struct recipe_problem {
 };
 static struct recipe_problem recipe_problems[RECIPE_PROBLEMS_MAX];
 static u32 recipe_problem_count, recipe_problems_more;
-static u32 recipe_problem_of(const u32 *w, u32 base, u32 records, u32 table, u32 capabilities)
+static u32 recipe_problem_of(const u32 *w, const u16 *effect_codes, u32 records, const u32 *table_ids, u32 table_count,
+                             u32 capabilities)
 {
     static const u32 ids[GRKIT_RECIPE_SETTINGS] = {GRKIT_RECIPE_SETTING_IDS};
     static const u8 words[GRKIT_RECIPE_SETTINGS] = {GRKIT_RECIPE_SETTING_WORDS};
@@ -401,10 +417,8 @@ static u32 recipe_problem_of(const u32 *w, u32 base, u32 records, u32 table, u32
     if ((w[0] & GRKIT_RECIPE_LOOK_MASK) == GRKIT_RECIPE_LOOK_EFFECT) {
         u32 code = w[0] >> GRKIT_RECIPE_CODE_SHIFT & GRKIT_RECIPE_CODE_MASK, i = 0;
         if (!(capabilities & GRKIT_CORE_TONE_BIT)) return RECIPE_PROBLEM_EFFECT;
-        for (; i < records; ++i) {
-            u32 id = base + GRKIT_HOST_HEADER_SIZE + i * GRKIT_RECORD_SIZE + GRKIT_RECORD_ID;
-            if ((effect_code((const u8 *)at(id)) & GRKIT_RECIPE_CODE_MASK) == code) break;
-        }
+        for (; i < records; ++i)
+            if (effect_codes[i] == code) break;
         if (i == records) return RECIPE_PROBLEM_EFFECT;
     }
     if ((w[0] & GRKIT_RECIPE_GRAIN_HELD) && (w[0] >> GRKIT_RECIPE_GRAIN_LEVEL_SHIFT & GRKIT_RECIPE_GRAIN_LEVEL_MASK) &&
@@ -416,8 +430,8 @@ static u32 recipe_problem_of(const u32 *w, u32 base, u32 records, u32 table, u32
         if (GRKIT_RECIPE_SETTING_CORE >> s & 1U)
             found = capabilities >> (ids[s] - GRKIT_CORE_SETTING_BASE) & 1U;
         else
-            for (u32 k = 0; table && k < word(table); ++k)
-                if (word(table + 4U * SETTINGS_ENTRY(k)) == ids[s]) found = 1;
+            for (u32 k = 0; k < table_count; ++k)
+                if (table_ids[k] == ids[s]) { found = 1; break; }
         if (!found) return RECIPE_PROBLEM_MODULE(modules[s]);
     }
     return 0;
@@ -432,10 +446,27 @@ static void check_recipes(u32 base, u32 records, u32 table, u32 capabilities)
     while (count < GRKIT_RECIPE_ON_MAX && recipe_first_word(word(recipe_slot_word(base, count, 0))) &&
            !(word(recipe_slot_word(base, count, GRKIT_RECIPE_MODULE_WORD)) & GRKIT_RECIPE_OFF)) ++count;
     recipe_problem_count = recipe_problems_more = 0;
+    if (!count) return;
+    u16 effect_codes[MAX_COUNT];
+    u32 rec_n = records < MAX_COUNT ? records : MAX_COUNT;
+    if (capabilities & GRKIT_CORE_TONE_BIT)
+        for (u32 i = 0; i < rec_n; ++i) {
+            u8 id[GRKIT_GRF_ID_SIZE];
+            copy(id, (const u8 *)at(base + GRKIT_HOST_HEADER_SIZE + i * GRKIT_RECORD_SIZE + GRKIT_RECORD_ID),
+                 GRKIT_GRF_ID_SIZE);
+            id[GRKIT_GRF_ID_SIZE - 1] = 0;
+            effect_codes[i] = (u16)(effect_code(id) & GRKIT_RECIPE_CODE_MASK);
+        }
+    u32 table_ids[GRKIT_MODULE_SETTINGS_MAX], table_count = 0;
+    if (table) {
+        u32 n = word(table);
+        table_count = n < GRKIT_MODULE_SETTINGS_MAX ? n : GRKIT_MODULE_SETTINGS_MAX;
+        for (u32 k = 0; k < table_count; ++k) table_ids[k] = word(table + 4U * SETTINGS_ENTRY(k));
+    }
     for (u32 slot = 0; slot < count; ++slot) {
         u32 problem, n = 0;
         for (u32 k = 0; k < GRKIT_RECIPE_WORDS; ++k) w[k] = word(recipe_slot_word(base, slot, k));
-        problem = recipe_problem_of(w, base, records, table, capabilities);
+        problem = recipe_problem_of(w, effect_codes, rec_n, table_ids, table_count, capabilities);
         if (!problem) continue;
         if (recipe_problem_count == RECIPE_PROBLEMS_MAX) { ++recipe_problems_more; continue; }
         struct recipe_problem *p = &recipe_problems[recipe_problem_count++];

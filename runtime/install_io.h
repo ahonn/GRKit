@@ -23,14 +23,58 @@ static __attribute__((noinline)) int equal(volatile const u8 *a, const u8 *b, u3
 static __attribute__((noinline)) void copy(volatile u8 *a, const u8 *b, u32 n)
 {
     u32 i=0;
-    if (aligned(a,b))
+    if (a == b) return;
+    if (aligned(a,b)) {
+#ifdef __arm__
+        u32 blocks = n >> 5;
+        if (blocks) {
+            volatile u8 *dst = a;
+            const u8 *src = b;
+            i = blocks << 5;
+            __asm__ volatile(
+                "1:\n"
+                "ldmia %1!, {r4, r5, r6, r7, r8, r9, r10, ip}\n"
+                "stmia %0!, {r4, r5, r6, r7, r8, r9, r10, ip}\n"
+                "subs %2, %2, #1\n"
+                "bne 1b\n"
+                : "+r"(dst), "+r"(src), "+r"(blocks)
+                :
+                : "r4", "r5", "r6", "r7", "r8", "r9", "r10", "ip", "cc", "memory");
+        }
+#endif
         for (; i+4<=n; i+=4) *(volatile io_word *)(a+i) = *(const io_word *)(b+i);
+    }
     for (; i<n; ++i) a[i] = b[i];
 }
 static __attribute__((noinline)) void zero(volatile u8 *a, u32 n)
 {
     u32 i=0;
-    if (aligned(a,0)) for (; i+4<=n; i+=4) *(volatile io_word *)(a+i) = 0;
+    if (aligned(a,0)) {
+#ifdef __arm__
+        u32 blocks = n >> 5;
+        if (blocks) {
+            volatile u8 *dst = a;
+            i = blocks << 5;
+            __asm__ volatile(
+                "mov r4, #0\n"
+                "mov r5, #0\n"
+                "mov r6, #0\n"
+                "mov r7, #0\n"
+                "mov r8, #0\n"
+                "mov r9, #0\n"
+                "mov r10, #0\n"
+                "mov ip, #0\n"
+                "1:\n"
+                "stmia %0!, {r4, r5, r6, r7, r8, r9, r10, ip}\n"
+                "subs %1, %1, #1\n"
+                "bne 1b\n"
+                : "+r"(dst), "+r"(blocks)
+                :
+                : "r4", "r5", "r6", "r7", "r8", "r9", "r10", "ip", "cc", "memory");
+        }
+#endif
+        for (; i+4<=n; i+=4) *(volatile io_word *)(a+i) = 0;
+    }
     for (; i<n; ++i) a[i]=0;
 }
 static u32 length(const char *s) { u32 n=0; while (s[n]) ++n; return n; }
@@ -54,7 +98,6 @@ static long directory_seek(long fd, long offset, u32 whence)
    or 0 for any other size or a read error. */
 static u32 read_effect(const char *path, u8 *buffer)
 {
-    zero(buffer, GRKIT_GRF_MAX_SIZE);
     long fd=syscall6(5,(u32)path,0x8800,0,0,0,0);
     if(fd<0) return 0;
     u32 have=0; long got=0;
@@ -66,8 +109,9 @@ static u32 read_effect(const char *path, u8 *buffer)
     u8 extra; long more=0;
     if(have==GRKIT_GRF_MAX_SIZE) more=syscall6(3,fd,(u32)&extra,1,0,0,0);
     syscall6(6,fd,0,0,0,0,0);
-    if(got<0 || more!=0) return 0;
-    return (have==GRKIT_GRF_SIZE || have==GRKIT_GRF_MAX_SIZE) ? have : 0;
+    if(got<0 || more!=0 || (have!=GRKIT_GRF_SIZE && have!=GRKIT_GRF_MAX_SIZE)) return 0;
+    if(have<GRKIT_GRF_MAX_SIZE) zero(buffer+have, GRKIT_GRF_MAX_SIZE-have);
+    return have;
 }
 /* Write `folder`/`name` into `path`. Return 0 if it does not fit in `size`
    bytes. */

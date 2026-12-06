@@ -343,20 +343,25 @@ static void hint_key(void)
     hint_words[0] = HINT_MAGIC; hint_words[1] = RELOCATION_WINDOW_COUNT;
     hint_words[2] = word(RTOS_IDENTITY); hint_words[3] = relocation_key();
 }
+static const u32 *load_relocation_hint(void)
+{
+    u32 key[HINT_KEY];
+    hint_key();
+    copy((u8 *)key, (const u8 *)hint_words, sizeof(key));
+    if (read_text(relocation_path, (u8 *)hint_words, sizeof(hint_words)) == (long)sizeof(hint_words) &&
+        equal((const u8 *)hint_words, (const u8 *)key, sizeof(key)))
+        return hint_words + HINT_KEY;
+    return 0;
+}
 static void prepare_relocation(void)
 {
     relocation.read = read_word;
     relocation.window_at = window_at;
     relocation.symbol_at = relocated;
     relocation.hint = 0;
+    relocation.load_hint = load_relocation_hint;
     relocation.optional = window_optional;
     relocation.required = 0;
-    u32 key[HINT_KEY];
-    hint_key();
-    copy((u8 *)key, (const u8 *)hint_words, sizeof(key));
-    if (read_text(relocation_path, (u8 *)hint_words, sizeof(hint_words)) == (long)sizeof(hint_words) &&
-        equal((const u8 *)hint_words, (const u8 *)key, sizeof(key)))
-        relocation.hint = hint_words + HINT_KEY;
 }
 /* After a search: its addresses for the next start. */
 static void keep_relocation(void)
@@ -387,12 +392,15 @@ static int relocation_partial(void)
     dropped_points = dropped;
     return 1;
 }
+static int relocation_prechecked;
 static int relocate(void)
 {
-    prepare_relocation();
     dropped_points = 0;
-    if (!relocation_resolve(&relocation_tables, &relocation) && !relocation_partial()) return STATUS_RELOCATION;
-    keep_relocation();
+    if (!relocation_prechecked) {
+        prepare_relocation();
+        if (!relocation_resolve(&relocation_tables, &relocation) && !relocation_partial()) return STATUS_RELOCATION;
+        keep_relocation();
+    }
     /* Patched firmware can keep data after the image end that the startup
        literals give, where the private code goes. */
     for (u32 i = 0; i < GUARD_PAIR_COUNT; ++i) {
@@ -580,6 +588,11 @@ static void read_state(void)
     state_parse(&saved_state, text, n);
     state_translate(&saved_state, from, to, LEGACY_STATE_COUNT, PARAMETER_KEY_BASE);
 }
+/* Cached metadata of the installed effect records (populated by write_records),
+   so apply_state avoids re-reading uncached /dev/mem for each effect. */
+static u16 record_codes[MAX_COUNT];
+static u8 record_mono[MAX_COUNT], record_tone_slot[MAX_COUNT];
+
 /* Restore the values of the capabilities that loaded modules use, the saved
    module settings in `table` (0 without one), and the Fn adjustments of the
    records. The recipes have their own file (runtime/install_recipes.h). */
@@ -599,7 +612,7 @@ static void apply_state(u32 base, u32 table)
             /* The effect is its ImageTone code. */
             for (u32 i = 0; i < count; ++i) {
                 u32 record = base + GRKIT_HOST_HEADER_SIZE + i * GRKIT_RECORD_SIZE;
-                if (*(volatile u16 *)at(record + GRKIT_RECORD_CODE) == value) store(base + GRKIT_HOST_ACTIVE, record);
+                if (record_codes[i] == value) store(base + GRKIT_HOST_ACTIVE, record);
             }
         } else if (value < values[k]) store(base + words[k], value);
     }
@@ -608,19 +621,21 @@ static void apply_state(u32 base, u32 table)
        now stays as it is. */
     if (word(base + GRKIT_HOST_ADJ_OPEN) >= 1) store(base + GRKIT_HOST_RETURN, 5);
     if (table) {
-        u32 n = word(table);
+        u32 n = word(table), dirty = 0;
         for (u32 k = 0; k < n && k < GRKIT_MODULE_SETTINGS_MAX; ++k) {
             u32 entry = table + 4 * SETTINGS_ENTRY(k), id = word(entry);
-            store(entry + 4, state_setting_value(&saved_state, id, word(entry + 4), word(entry + 8)));
+            if (!id) continue;
+            u32 cur = word(entry + 4), next = state_setting_value(&saved_state, id, cur, word(entry + 8));
+            if (next != cur) { store(entry + 4, next); dirty = 1; }
         }
-        sync_alias(table, 4 * SETTINGS_WORDS(n));
+        if (dirty) sync_alias(table, 4 * SETTINGS_WORDS(n));
     }
     /* The adjustments of an effect: base-9 digits, the first lowest. A
        Solarized look keeps those of GRKIT_SOLARIZED_FN, the others neutral. */
     for (u32 i = 0; i < count; ++i) {
         u32 record = base + GRKIT_HOST_HEADER_SIZE + i * GRKIT_RECORD_SIZE;
-        u32 code = *(volatile u16 *)at(record + GRKIT_RECORD_CODE) & 0x7fffU;
-        u32 taken = word(record + GRKIT_RECORD_MONOCHROME) & 4U ? GRKIT_SOLARIZED_FN : 0x1ffU;
+        u32 code = record_codes[i] & 0x7fffU;
+        u32 taken = record_mono[i] & 4U ? GRKIT_SOLARIZED_FN : 0x1ffU;
         if (!state_value(&saved_state, PARAMETER_KEY_BASE + code, &value) || value > PARAMETER_VALUE_MAX) continue;
         for (u32 d = 0; d < 9; ++d) {
             at(record + GRKIT_RECORD_PARAMETERS + d)[0] = (u8)(taken >> d & 1U ? value % 9 : 0);
@@ -628,14 +643,15 @@ static void apply_state(u32 base, u32 table)
         }
     }
     /* The Toning of each native look with its own curves in a slot. */
+    u32 tail = word(base + GRKIT_HOST_TAIL);
     for (u32 i = 0; i < count; ++i) {
-        u32 record = base + GRKIT_HOST_HEADER_SIZE + i * GRKIT_RECORD_SIZE;
-        u32 slot = at(record + GRKIT_RECORD_TONE_SLOT)[0];
-        u32 code = *(volatile u16 *)at(record + GRKIT_RECORD_CODE) & 0x7fffU;
+        u32 slot = record_tone_slot[i];
+        u32 code = record_codes[i] & 0x7fffU;
         if (!slot || !state_value(&saved_state, TONING_KEY_BASE + code, &value) || value > 8) continue;
+        u32 record = base + GRKIT_HOST_HEADER_SIZE + i * GRKIT_RECORD_SIZE;
         at(record + GRKIT_RECORD_TONING)[0] = (u8)value;
         toning_curves(record + GRKIT_RECORD_CURVES,
-            word(base + GRKIT_HOST_TAIL) + GRKIT_TONE_CURVES + (slot - 1) * GRKIT_TONE_SLOT_SIZE, toning_value(value));
+            tail + GRKIT_TONE_CURVES + (slot - 1) * GRKIT_TONE_SLOT_SIZE, toning_value(value));
         store(base + GRKIT_HOST_CURVE_CHANGES, word(base + GRKIT_HOST_CURVE_CHANGES) + 1);
     }
     /* The kept color of each monochrome effect, which the same key keeps, in
@@ -645,10 +661,10 @@ static void apply_state(u32 base, u32 table)
         look = word(table + 4 * SETTINGS_ENTRY(word(module_list + MANAGE_KEEP_LOOK) - 1) + 4);
     if (look >= GRKIT_KEEP_COLOR_LOOKS) look = 0;
     for (u32 i = 0; i < count; ++i) {
-        u32 record = base + GRKIT_HOST_HEADER_SIZE + i * GRKIT_RECORD_SIZE;
-        u32 code = *(volatile u16 *)at(record + GRKIT_RECORD_CODE) & 0x7fffU;
-        if (!word(record + GRKIT_RECORD_MONOCHROME) || !state_value(&saved_state, TONING_KEY_BASE + code, &value) ||
+        u32 code = record_codes[i] & 0x7fffU;
+        if (!record_mono[i] || !state_value(&saved_state, TONING_KEY_BASE + code, &value) ||
             value >= GRKIT_KEEP_COLORS) continue;
+        u32 record = base + GRKIT_HOST_HEADER_SIZE + i * GRKIT_RECORD_SIZE;
         keep_color_apply(record, value, base + GRKIT_HOST_KEEP_LOOKS + look * 18, base + GRKIT_HOST_BASE_GAMMA,
                          base + GRKIT_HOST_KEEP_SCRATCH);
     }
@@ -772,7 +788,10 @@ static u32 icon_pixels(void)
 static void write_header(const struct arrays *a)
 {
     u32 base = a->base, tail = a->tail;
-    zero(at(base), size);
+    /* write_records copies a complete zero-initialized buffer for each record,
+       and write_host_icons / write_records / install_modules overwrite each
+       used icon slot (and zero unused/partial ones), so zero only the header. */
+    zero(at(base), GRKIT_HOST_HEADER_SIZE);
     store(base + GRKIT_HOST_COUNT, count); store(base + GRKIT_HOST_RECORDS, base + GRKIT_HOST_HEADER_SIZE);
     store(base + GRKIT_HOST_TAIL, tail);
     store(base + GRKIT_HOST_TEXT_AREA, a->text);
@@ -787,10 +806,8 @@ static void write_header(const struct arrays *a)
     /* No softened curves yet (runtime/processing.h: .Lsoft_curves): noise could
        match the tag of an entry. */
     for (u32 i = 0; i < GRKIT_SOFT_ENTRIES; ++i) zero(at(tail + GRKIT_SOFT_CURVES + i * GRKIT_SOFT_ENTRY_SIZE), GRKIT_SOFT_TAG);
-    for (u32 i = 0; i < icon_chunks; ++i) {
-        zero(at(a->icon_bases[i]), chunk_count(i) * ICON_STRIDE);
+    for (u32 i = 0; i < icon_chunks; ++i)
         store(base + GRKIT_HOST_ICON_CHUNKS + i * 4, a->icon_bases[i]);
-    }
     /* The menu text, then the labels, in the text area (runtime/abi.h). */
     _Static_assert(MAX_COUNT <= GRKIT_TEXT_RECORDS, "Menu text has no summary slot for each record");
     _Static_assert(MENU_TEXT_BYTES <= GRKIT_TEXT_SUMMARY, "Menu text table overlaps the summaries");
@@ -801,6 +818,7 @@ static void write_header(const struct arrays *a)
 }
 
 #ifndef GRKIT_NO_IMAGE_CONTROL
+static u8 record_buf[GRKIT_RECORD_SIZE] __attribute__((aligned(4)));
 /* Write the record, the menu summaries, and the icon of each effect. */
 static void write_records(const struct arrays *a, u32 pixels)
 {
@@ -813,98 +831,117 @@ static void write_records(const struct arrays *a, u32 pixels)
     {
         static const u8 codes[] = {NATIVE_TYPE_CODES};
         static const u8 looks[] = GRKIT_KEEP_COLOR_LOOK_TYPES;
+        u16 keep_looks[GRKIT_KEEP_COLOR_LOOKS * 9];
         for (u32 t = 0; t < GRKIT_KEEP_COLOR_LOOKS; ++t) {
             u32 code = codes[looks[t]] == 0xffU ? codes[0] : codes[looks[t]];
             u32 matrix = word(word(TABLE_ADDRESS(0) + code * 4) + 4);
-            for (u32 i = 0; i < 18; i += 2)
-                *(volatile u16 *)at(base + GRKIT_HOST_KEEP_LOOKS + t * 18 + i) = *(volatile u16 *)at(matrix + i);
+            for (u32 i = 0; i < 9; ++i)
+                keep_looks[t * 9 + i] = *(volatile u16 *)at(matrix + i * 2);
         }
+        copy(at(base + GRKIT_HOST_KEEP_LOOKS), (const u8 *)keep_looks, sizeof keep_looks);
         /* The Standard base gamma, through which Partial Color places the hue
            sectors of a kept color for the curves of each record. */
-        for (u32 i = 0; i < 512; i += 2)
-            *(volatile u16 *)at(base + GRKIT_HOST_BASE_GAMMA + i) = *(volatile u16 *)at(BASE_GAMMA + i);
+        copy(at(base + GRKIT_HOST_BASE_GAMMA), (const u8 *)at(BASE_GAMMA), 512);
     }
+    u8 stock_rec[GRKIT_RECORD_COEFFICIENTS] __attribute__((aligned(4)));
+    copy(stock_rec, (const u8 *)at(STOCK_RECORD), GRKIT_RECORD_COEFFICIENTS);
+    u32 stock_ma = word(TABLE_ADDRESS(1) + 11 * 4);
+    u32 stock_ma_12 = word(stock_ma + 12), stock_ma_20 = word(stock_ma + 20);
+    const u16 *menu_table = (const u16 *)menu_text;
     for (u32 i = 0; i < count; ++i) {
         u32 record = base + GRKIT_HOST_HEADER_SIZE + i * GRKIT_RECORD_SIZE;
         const u8 *profile = profiles[i];
-        copy(at(record), (const u8 *)at(STOCK_RECORD), GRKIT_RECORD_COEFFICIENTS);
-        store(record + 4, record + GRKIT_RECORD_COEFFICIENTS);
+        u32 features = get32(profile + GRKIT_GRF_FEATURES);
+        u32 flags = get32(profile + GRKIT_GRF_FLAGS);
+        zero(record_buf, GRKIT_RECORD_SIZE);
+        copy(record_buf, stock_rec, GRKIT_RECORD_COEFFICIENTS);
+        put32(record_buf + 4, record + GRKIT_RECORD_COEFFICIENTS);
         /* The matrix and the curves, which the coefficients hold as the GRF
            does (grkit_core::abi). */
-        copy(at(record + GRKIT_RECORD_COEFFICIENTS), profile + GRKIT_GRF_MATRIX, GRKIT_GRF_ICON - GRKIT_GRF_MATRIX);
+        copy(record_buf + GRKIT_RECORD_COEFFICIENTS, profile + GRKIT_GRF_MATRIX, GRKIT_GRF_ICON - GRKIT_GRF_MATRIX);
         /* Extension: features, then the post matrix, selective color, the
            film, and the reserved zero bytes. */
-        copy(at(record + GRKIT_RECORD_FEATURES), profile + GRKIT_GRF_FEATURES, GRKIT_GRF_FEATURES_SIZE);
-        copy(at(record + GRKIT_RECORD_POST), profile + GRKIT_GRF_POST, GRKIT_GRF_MATRIX - GRKIT_GRF_POST);
-        if (get32(profile + GRKIT_GRF_FEATURES) & (GRKIT_FEATURE_HUE | GRKIT_FEATURE_NATIVE_LOOK)) multiaxial(record, profile);
+        copy(record_buf + GRKIT_RECORD_FEATURES, profile + GRKIT_GRF_FEATURES, GRKIT_GRF_FEATURES_SIZE);
+        copy(record_buf + GRKIT_RECORD_POST, profile + GRKIT_GRF_POST, GRKIT_GRF_MATRIX - GRKIT_GRF_POST);
+        if (features & (GRKIT_FEATURE_HUE | GRKIT_FEATURE_NATIVE_LOOK))
+            multiaxial_into(record, record_buf, profile, stock_ma_12, stock_ma_20);
         /* Neutral Fn adjustments until the loader restores the saved ones, and
            the defaults that they change: those of feature 64, as values mod 9
            like a stored adjustment, else zero. */
-        zero(at(record + GRKIT_RECORD_PARAMETERS), 9);
-        for (u32 k = 0; k < 9; ++k) {
-            int value = (get32(profile + GRKIT_GRF_FEATURES) & GRKIT_FEATURE_FN_DEFAULTS)
-                ? (signed char)profile[GRKIT_GRF_FN_DEFAULTS + k] : 0;
-            at(record + GRKIT_RECORD_FN_DEFAULTS + k)[0] = (u8)(value < 0 ? value + 9 : value);
+        if (features & GRKIT_FEATURE_FN_DEFAULTS) {
+            for (u32 k = 0; k < 9; ++k) {
+                int value = (signed char)profile[GRKIT_GRF_FN_DEFAULTS + k];
+                record_buf[GRKIT_RECORD_FN_DEFAULTS + k] = (u8)(value < 0 ? value + 9 : value);
+            }
         }
         /* Toning (runtime/toning.h): a native look whose red or blue curve
            differs from green keeps those curves in the next tail slot, and
            starts at its own toning. */
-        zero(at(record + GRKIT_RECORD_TONING), 2);
-        if ((get32(profile + GRKIT_GRF_FEATURES) & GRKIT_FEATURE_NATIVE_LOOK) && tone_slots < GRKIT_TONE_SLOTS &&
+        u8 tone_slot = 0;
+        if ((features & GRKIT_FEATURE_NATIVE_LOOK) && tone_slots < GRKIT_TONE_SLOTS &&
             !(grf_equal(profile + GRKIT_GRF_CURVES, profile + GRKIT_GRF_CURVES + 512, 512) &&
               grf_equal(profile + GRKIT_GRF_CURVES + 1024, profile + GRKIT_GRF_CURVES + 512, 512))) {
             u32 slot = a->tail + GRKIT_TONE_CURVES + tone_slots * GRKIT_TONE_SLOT_SIZE;
             copy(at(slot), profile + GRKIT_GRF_CURVES, 512);
             copy(at(slot + 512), profile + GRKIT_GRF_CURVES + 1024, 512);
-            at(record + GRKIT_RECORD_TONE_SLOT)[0] = (u8)++tone_slots;
+            tone_slot = (u8)++tone_slots;
+            record_buf[GRKIT_RECORD_TONE_SLOT] = tone_slot;
         }
         /* Partial Color of a monochrome effect (runtime/keep_color.h): its gray
            row and its MultiAxial set. Off until the loader restores the saved
            color. */
-        zero(at(record + GRKIT_RECORD_KEEP_COLOR), 6);
-        if (get32(profile + GRKIT_GRF_FLAGS) == 1) {
-            keep_color_rows(record);
-            keep_color_multiaxial(record, word(TABLE_ADDRESS(1) + 11 * 4));
+        if (flags == 1) {
+            copy(record_buf + GRKIT_RECORD_KEEP_COLOR, record_buf + GRKIT_RECORD_COEFFICIENTS, 6);
+            keep_color_multiaxial_into(record, record_buf, stock_ma_12, stock_ma_20);
         }
         u32 n = length((const char *)profile + CATALOG_EFFECT_NAME);
-        for (u32 j = 0; j < n; ++j) at(record + GRKIT_RECORD_NAME + j * 2)[0] = profile[CATALOG_EFFECT_NAME + j];
+        for (u32 j = 0; j < n; ++j) record_buf[GRKIT_RECORD_NAME + j * 2] = profile[CATALOG_EFFECT_NAME + j];
         /* Bit 0 renders monochrome, bit 1 keeps that the effect is
            monochrome while Partial Color renders it in color, and bit 2 marks a
            Solarized look, which takes only the Fn adjustments of
            GRKIT_SOLARIZED_FN. */
-        store(record + GRKIT_RECORD_MONOCHROME, get32(profile + GRKIT_GRF_FLAGS) != 1 ? 0 :
-            grf_equal(profile + GRKIT_GRF_ID, (const u8 *)GRKIT_SOLARIZED_PREFIX, sizeof(GRKIT_SOLARIZED_PREFIX) - 1) ? 7 : 3);
-        copy(at(record + GRKIT_RECORD_ID), profile + GRKIT_GRF_ID, GRKIT_GRF_ID_SIZE);
+        u32 mono = flags != 1 ? 0 :
+            grf_equal(profile + GRKIT_GRF_ID, (const u8 *)GRKIT_SOLARIZED_PREFIX, sizeof(GRKIT_SOLARIZED_PREFIX) - 1) ? 7 : 3;
+        put32(record_buf + GRKIT_RECORD_MONOCHROME, mono);
+        copy(record_buf + GRKIT_RECORD_ID, profile + GRKIT_GRF_ID, GRKIT_GRF_ID_SIZE);
         /* The grain of a look of GR IV Monochrome (runtime/picture.c): Grainy
            takes the Rough grain of GR IV firmware, and Hi-Contrast has the
            native default grain, which Grainy also takes without Rough. */
-        at(record + GRKIT_RECORD_LOOK_GRAIN)[0] =
+        record_buf[GRKIT_RECORD_LOOK_GRAIN] =
             grf_equal(profile + GRKIT_GRF_ID, (const u8 *)"gr4-mono-grainy", sizeof("gr4-mono-grainy")) ? 1 :
             grf_equal(profile + GRKIT_GRF_ID, (const u8 *)"gr4-mono-hi-contrast", sizeof("gr4-mono-hi-contrast")) ? 2 : 0;
-        /* The Image Control summary in each language: the prefix, then the name. */
-        for (u32 language = 0; language < GRKIT_TEXT_LANGUAGES; ++language) {
-            volatile u16 *summary = (volatile u16 *)at(text + GRKIT_TEXT_SUMMARY +
-                (language * GRKIT_TEXT_RECORDS + i) * GRKIT_SUMMARY_UNITS * 2);
-            const u16 *table = (const u16 *)menu_text;
-            const u16 *prefix = table + table[language * GRKIT_TEXT_STRINGS + TEXT_IMAGE_PREFIX] / 2;
-            u32 k = 0, m = n < CATALOG_EFFECT_NAME_MAX ? n : CATALOG_EFFECT_NAME_MAX;
-            for (; prefix[k]; ++k) summary[k] = prefix[k];
-            for (u32 j = 0; j < m; ++j) summary[k + j] = profile[CATALOG_EFFECT_NAME + j];
-            summary[k + m] = 0;
-        }
-        u32 slot = HOST_ICON_COUNT + i;
-        u32 icon = icon_bases[slot / ICONS_PER_CHUNK] + (slot % ICONS_PER_CHUNK) * ICON_STRIDE;
-        icon_header(icon, pixels);
-        copy(at(icon + ICON_PIXELS), profile + GRKIT_GRF_ICON, GRKIT_GRF_ICON_SIZE);
-        store(record + GRKIT_RECORD_ICON, icon);
         /* Resolve hash collisions in catalog order, and skip native values. */
         u32 code = effect_code(profile + GRKIT_GRF_ID), j = 0;
         while (j < i || NATIVE_CODE(code)) {
-            if (!NATIVE_CODE(code) && *(volatile u16 *)at(base + GRKIT_HOST_HEADER_SIZE + j * GRKIT_RECORD_SIZE + GRKIT_RECORD_CODE) != code) { ++j; continue; }
+            if (!NATIVE_CODE(code) && record_codes[j] != code) { ++j; continue; }
             code = 0x8000 | ((code + 1) & 0x7fff);
             j = 0;
         }
-        *(volatile u16 *)at(record + GRKIT_RECORD_CODE) = code;
+        record_buf[GRKIT_RECORD_CODE] = (u8)code;
+        record_buf[GRKIT_RECORD_CODE + 1] = (u8)(code >> 8);
+        record_codes[i] = (u16)code;
+        record_mono[i] = (u8)mono;
+        record_tone_slot[i] = tone_slot;
+        u32 slot = HOST_ICON_COUNT + i;
+        u32 icon = icon_bases[slot / ICONS_PER_CHUNK] + (slot % ICONS_PER_CHUNK) * ICON_STRIDE;
+        put32(record_buf + GRKIT_RECORD_ICON, icon);
+        copy(at(record), record_buf, GRKIT_RECORD_SIZE);
+        /* The Image Control summary in each language: the prefix, then the name. */
+        u32 m = n < CATALOG_EFFECT_NAME_MAX ? n : CATALOG_EFFECT_NAME_MAX;
+        for (u32 language = 0; language < GRKIT_TEXT_LANGUAGES; ++language) {
+            u16 summary_buf[GRKIT_SUMMARY_UNITS] __attribute__((aligned(4)));
+            const u16 *prefix = menu_table + menu_table[language * GRKIT_TEXT_STRINGS + TEXT_IMAGE_PREFIX] / 2;
+            u32 k = 0;
+            for (; prefix[k]; ++k) summary_buf[k] = prefix[k];
+            for (u32 p = 0; p < m; ++p) summary_buf[k + p] = profile[CATALOG_EFFECT_NAME + p];
+            summary_buf[k + m] = 0;
+            u32 units = k + m + 1;
+            if ((units & 1U) && units < GRKIT_SUMMARY_UNITS) summary_buf[units++] = 0;
+            copy(at(text + GRKIT_TEXT_SUMMARY + (language * GRKIT_TEXT_RECORDS + i) * GRKIT_SUMMARY_UNITS * 2),
+                 (const u8 *)summary_buf, units * 2);
+        }
+        icon_header(icon, pixels);
+        copy(at(icon + ICON_PIXELS), profile + GRKIT_GRF_ICON, GRKIT_GRF_ICON_SIZE);
     }
 }
 #endif
@@ -934,9 +971,12 @@ static void write_host_icons(const struct arrays *a, u32 pixels)
                 recipe_card_pixels,
             [GRKIT_ICON_SLOT_UPDATE] = update_pixels,
         };
+        u32 bytes = label ? SCALE_LABEL_WIDTH * SCALE_LABEL_HEIGHT * 4 : 6400;
         if (label) icon_sized(icon, pixels, SCALE_LABEL_WIDTH, SCALE_LABEL_HEIGHT);
         else icon_header(icon, pixels);
-        copy(at(icon + ICON_PIXELS), artwork[i], label ? SCALE_LABEL_WIDTH * SCALE_LABEL_HEIGHT * 4 : 6400);
+        copy(at(icon + ICON_PIXELS), artwork[i], bytes);
+        if (ICON_PIXELS + bytes < ICON_STRIDE)
+            zero(at(icon + ICON_PIXELS + bytes), ICON_STRIDE - ICON_PIXELS - bytes);
         /* The menu derives the icons after the GRKit icon from its
            address. */
         if (i == GRKIT_ICON_SLOT_OFF) store(base + GRKIT_HOST_OFF_ICON, icon);
@@ -945,6 +985,7 @@ static void write_host_icons(const struct arrays *a, u32 pixels)
     _Static_assert(GRKIT_ICON_SLOT_BATTERY + GRKIT_ICON_SLOTS_BATTERY == GRKIT_HOST_ICON_COUNT,
                    "The core writes the pictures of Battery Percentage in the last host slots");
     /* The core writes the pixels of the two pictures of Battery Percentage. */
+    zero(at(a->icon_bases[0] + GRKIT_ICON_SLOT_BATTERY * ICON_STRIDE), GRKIT_ICON_SLOTS_BATTERY * ICON_STRIDE);
     for (u32 i = GRKIT_ICON_SLOT_BATTERY; i < GRKIT_HOST_ICON_COUNT; i += 2)
         icon_sized(a->icon_bases[0] + i * ICON_STRIDE, pixels, 60, 40);
 }
@@ -1244,20 +1285,16 @@ static int relocation_found(void)
     keep_relocation();
     return 1;
 }
-/* Whether the running build is not the one of `mode`. A failure to read the
-   RTOS is left to the install attempt, which reports it. */
-static int other_build(enum install_mode mode)
+/* Check whether the running build matches `mode` on the already-open mapping. */
+static int check_build_match(enum install_mode mode)
 {
-    long fd = syscall6(5, (u32)"/dev/mem", 0x101002, 0, 0, 0, 0), other = 0;
-    if (fd < 0) return 0;
-    long mapped = syscall6(192, 0, MAP_SIZE, 1, 1, fd, MAP_BASE >> 12);
-    if ((u32)mapped < 0xfffff001U) {
-        mapping = (volatile u8 *)mapped;
-        other = mode == INSTALL_KNOWN ? !names_build() : !relocation_found();
-        syscall6(91, (u32)mapping, MAP_SIZE, 0, 0, 0, 0);
+    if (mode == INSTALL_KNOWN) return names_build();
+    if (mode == INSTALL_TRY) {
+        if (!relocation_found()) return 0;
+        relocation_prechecked = 1;
+        return 1;
     }
-    syscall6(6, fd, 0, 0, 0, 0, 0);
-    return other;
+    return 1;
 }
 #ifdef RTOS_NATIVE
 __attribute__((used)) int grkit_install_entry(u32 argc, char **argv)
@@ -1282,27 +1319,35 @@ __attribute__((used)) void start(u32 *stack)
              || (argc == 3 && text_equal(argv[1], "--select") && length(argv[2]) <= 31)
 #endif
     ) {
-        long fd = -1;
-        int other = mode != INSTALL_LAST && other_build(mode);
-        if (other) status = mode == INSTALL_KNOWN ? STATUS_OTHER_BUILD : STATUS_RELOCATION;
-#ifndef RTOS_NATIVE
-        /* The lock admits one install attempt at a time and stays after a
-           result. On the RTOS side, the loader calls INSTALL once at a time
-           and reads its status from the script array. */
-        else if (argc == 2 && !create(lock_path, 0)) status = STATUS_BUSY;
-#endif
-        else if ((fd = syscall6(5, (u32)"/dev/mem", 0x101002, 0, 0, 0, 0)) < 0) status = STATUS_NO_MEMORY;
+        int other = 0;
+        relocation_prechecked = 0;
+        long fd = syscall6(5, (u32)"/dev/mem", 0x101002, 0, 0, 0, 0);
+        if (fd < 0) status = STATUS_NO_MEMORY;
         else {
             long mapped = syscall6(192, 0, MAP_SIZE, 3, 1, fd, MAP_BASE >> 12);
             status = STATUS_NO_MAPPING;
             if ((u32)mapped < 0xfffff001U) {
                 mapping = (volatile u8 *)mapped;
-                if (argc == 2) status = install();
-                /* An install that ended before relocation reads the identity only. */
-                if (argc == 2 && !camera_read) read_camera(0);
-#ifdef MODULE_DIAGNOSTICS
-                else status = select_profile(argv[2]);
+                if (mode != INSTALL_LAST && !check_build_match(mode)) {
+                    other = 1;
+                    status = mode == INSTALL_KNOWN ? STATUS_OTHER_BUILD : STATUS_RELOCATION;
+                }
+#ifndef RTOS_NATIVE
+                /* The lock admits one install attempt at a time and stays after a
+                   result. On the RTOS side, the loader calls INSTALL once at a time
+                   and reads its status from the script array. */
+                else if (argc == 2 && !create(lock_path, 0)) status = STATUS_BUSY;
 #endif
+                else {
+                    if (argc == 2) {
+                        status = install();
+                        /* An install that ended before relocation reads the identity only. */
+                        if (!camera_read) read_camera(0);
+                    }
+#ifdef MODULE_DIAGNOSTICS
+                    else status = select_profile(argv[2]);
+#endif
+                }
                 syscall6(91, (u32)mapping, MAP_SIZE, 0, 0, 0, 0);
             }
             syscall6(6, fd, 0, 0, 0, 0, 0);

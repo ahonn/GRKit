@@ -17,9 +17,9 @@ sendln 'lcmd_resp on'
 sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/SCAN.SH'
 filesearch 'C:\SCRIPT\GRKIT\PLAN.BIN'
 if result != 0 goto plan_ready
-mpause 200
+mpause 50
 attempts = attempts + 1
-if attempts < 150 goto scan
+if attempts < 480 goto scan
 goto reject
 :plan_ready
 failure = 61

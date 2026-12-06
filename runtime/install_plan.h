@@ -43,8 +43,8 @@ static char setting_names[GRKIT_MODULE_SETTINGS_MAX][GRM_NAME];
 static u32 setting_values[GRKIT_MODULE_SETTINGS_MAX], setting_flags[GRKIT_MODULE_SETTINGS_MAX], setting_total;
 static u32 setting_defaults[GRKIT_MODULE_SETTINGS_MAX];
 static u32 module_first[GRKIT_MODULES_MAX], module_settings[GRKIT_MODULES_MAX], module_use_count[GRKIT_MODULES_MAX];
-/* The global index of tile 0 of each module (GRKIT_ICON_MODULE_TILE). */
-static u32 module_tile_first[GRKIT_MODULES_MAX];
+/* The global index of tile 0 and tile count of each module (GRKIT_ICON_MODULE_TILE). */
+static u32 module_tile_first[GRKIT_MODULES_MAX], module_tile_count[GRKIT_MODULES_MAX];
 static char module_uses[GRKIT_MODULES_MAX][GRM_USES][GRM_NAME + 1];
 /* The result of each listed module for REPORT.TXT and the Modules page: 0
    when it loads, also when it is Off, MANAGE_SAFE in safe mode, else a
@@ -139,13 +139,67 @@ static int module_after(u32 order_a, const char *a, u32 order_b, const char *b)
 }
 /* The order in the header of module file `name` in the package folder or in
    GRKIT/MODULES (`source`). */
+#ifndef RTOS_NATIVE
+/* On Linux, each module open goes through the camera's card file system to
+   the RTOS side. Cache each module file once per plan_modules pass so
+   offer_module, plan_modules, and install_pass do not re-read the card. */
+#define MODULE_CACHE_FILES (GRKIT_MODULES_MAX + 8U)
+#define MODULE_CACHE_BYTES (1024U * 1024U)
+static char module_cache_path[MODULE_CACHE_FILES][sizeof(package_modules_path) + CATALOG_NAME_SIZE];
+static u32 module_cache_offset[MODULE_CACHE_FILES], module_cache_size[MODULE_CACHE_FILES];
+static u8 module_cache_bytes[MODULE_CACHE_BYTES] __attribute__((aligned(4)));
+static u32 module_cache_count, module_cache_used;
+#endif
+static int read_module_bytes(const char *path, u8 *buffer, u32 *size_out)
+{
+#ifndef RTOS_NATIVE
+    for (u32 k = 0; k < module_cache_count; ++k)
+        if (compare((const u8 *)module_cache_path[k], (const u8 *)path) == 0) {
+            copy(buffer, module_cache_bytes + module_cache_offset[k], module_cache_size[k]);
+            *size_out = module_cache_size[k];
+            return 1;
+        }
+#endif
+    long fd = syscall6(5, (u32)path, 0x8800, 0, 0, 0, 0);
+    if (fd < 0) return 0;
+    u32 have = 0; long got = 0; u8 extra;
+    while (have < MODULE_FILE_MAX) {
+        got = syscall6(3, fd, (u32)(buffer + have), MODULE_FILE_MAX - have, 0, 0, 0);
+        if (got <= 0) break;
+        have += (u32)got;
+    }
+    if (got >= 0 && have == MODULE_FILE_MAX) got = syscall6(3, fd, (u32)&extra, 1, 0, 0, 0) ? -1 : 0;
+    syscall6(6, fd, 0, 0, 0, 0, 0);
+    if (got < 0) return 0;
+#ifndef RTOS_NATIVE
+    u32 path_len = length(path), aligned_have = (have + 3U) & ~3U;
+    if (module_cache_count < MODULE_CACHE_FILES && path_len < sizeof(module_cache_path[0]) &&
+        aligned_have <= MODULE_CACHE_BYTES - module_cache_used) {
+        copy((u8 *)module_cache_path[module_cache_count], (const u8 *)path, path_len + 1);
+        copy(module_cache_bytes + module_cache_used, buffer, have);
+        module_cache_offset[module_cache_count] = module_cache_used;
+        module_cache_size[module_cache_count++] = have;
+        module_cache_used += aligned_have;
+    }
+#endif
+    *size_out = have;
+    return 1;
+}
 static u32 module_file_order(const char *name, u32 source)
 {
     char path[sizeof(package_modules_path) + CATALOG_NAME_SIZE];
-    u8 header[GRM_HEADER];
     u32 have = 0, order;
-    long got;
     if (!join(path, sizeof(path), source ? modules_path : package_modules_path, name)) return ORDER_UNKNOWN;
+#ifndef RTOS_NATIVE
+    if (!safe_mode) {
+        if (!read_module_bytes(path, module_file, &have) || have < GRM_HEADER || grm_word(module_file) != GRM_MAGIC)
+            return ORDER_UNKNOWN;
+        order = grm_word(module_file + GRM_ORDER);
+        return order <= GRM_MAX_ORDER ? order : ORDER_UNKNOWN;
+    }
+#endif
+    u8 header[GRM_HEADER];
+    long got;
     long fd = syscall6(5, (u32)path, 0x8800, 0, 0, 0, 0);
     if (fd < 0) return ORDER_UNKNOWN;
     while (have < GRM_HEADER && (got = syscall6(3, fd, (u32)(header + have), GRM_HEADER - have, 0, 0, 0)) > 0)
@@ -227,18 +281,9 @@ static void module_id(u32 i, char id[9])
 static int read_module(u32 i)
 {
     char path[sizeof(package_modules_path) + CATALOG_NAME_SIZE];
+    u32 have = 0;
     if (!join(path, sizeof(path), module_source[i] ? modules_path : package_modules_path, module_names[i])) return GRM_BAD_FILE;
-    long fd = syscall6(5, (u32)path, 0x8800, 0, 0, 0, 0);
-    if (fd < 0) return GRM_BAD_FILE;
-    u32 have = 0; long got = 0; u8 extra;
-    while (have < sizeof(module_file)) {
-        got = syscall6(3, fd, (u32)(module_file + have), sizeof(module_file) - have, 0, 0, 0);
-        if (got <= 0) break;
-        have += (u32)got;
-    }
-    if (got >= 0 && have == sizeof(module_file)) got = syscall6(3, fd, (u32)&extra, 1, 0, 0, 0) ? -1 : 0;
-    syscall6(6, fd, 0, 0, 0, 0, 0);
-    if (got < 0) return GRM_BAD_FILE;
+    if (!read_module_bytes(path, module_file, &have)) return GRM_BAD_FILE;
     int status = grm_parse(module_file, have, &module);
     if (status) return status;
     /* The file name before the dot is the module ID. */
@@ -360,6 +405,9 @@ static void plan_kept(u32 room)
 /* List the modules and find the usable ones and the memory that they need. */
 static void plan_modules(void)
 {
+#ifndef RTOS_NATIVE
+    module_cache_count = module_cache_used = 0;
+#endif
     module_count = module_usable = module_words = module_code_bytes = setting_total = module_tiles = kept_count = 0;
     all_off = 0;
     module_overflow = 0;
@@ -368,6 +416,7 @@ static void plan_modules(void)
         module_status[i] = module_off[i] = module_position[i] = module_rows[i] = module_title[i] = module_languages[i] = 0;
         module_value_order[i][0] = module_value_order[i][1] = 0;
         module_code_from[i] = module_code_to[i] = module_capabilities[i] = 0;
+        module_tile_first[i] = module_tile_count[i] = 0;
         module_detail[i][0] = 0;
         module_tile[i] = MANAGE_NO_TILE;
     }
@@ -414,6 +463,7 @@ static void plan_modules(void)
         }
         module_usable |= 1U << i;
         module_tile_first[i] = module_tiles;
+        module_tile_count[i] = tiles;
         module_tiles += tiles;
         module_first[i] = setting_total;
         module_settings[i] = n;

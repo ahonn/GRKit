@@ -59,13 +59,17 @@ pub const STATUS_OTHER_BUILD: u32 = 48;
 /// that failed. The scripts count lines with `grep -c`, because the camera's
 /// Linux has no `wc`.
 pub const BOOT_LOG: &str = "BOOT.TXT";
-/// The most lines of the boot log, about 20 starts. A start that finds more
-/// keeps the last three quarters.
+/// The most lines of the boot log, about 20 starts. A start that runs
+/// INSTALL and finds more keeps the last three quarters.
 const BOOT_LOG_LINES: u32 = 400;
 /// The core file that installed at the last start, in the data folder.
 pub const CORE_CHOICE: &str = "CORE.TXT";
 /// The marker in RAM of the first SCAN.SH of a power-on.
 const BOOT_MARK: &str = "/tmp/grkit-boot";
+/// The marker in RAM of the first INSTALL.SH of a power-on, which trims the
+/// boot log after the install, so that the count of its lines does not delay
+/// the start.
+const TRIM_MARK: &str = "/tmp/grkit-trim";
 /// The marker in RAM of the service (`SERVE_FILE`) while SCAN.SH keeps it
 /// running: the process ID of the service. SCAN.SH removes it as it stops
 /// starting the service.
@@ -168,11 +172,11 @@ pub fn package_runtime_files_with(binaries: &[&[u8]], fast: &Files, icon_stride:
     };
     // Each script body sets `status` to the exit status of the installer.
     let log = format!("{LINUX_DATA_DIRECTORY}/{BOOT_LOG}");
-    let wrapper = |body: String, mode: &str, first: &str| {
+    let wrapper = |body: String, mode: &str, first: &str, last: &str| {
         format!(
             "{first}read t _ </proc/uptime; echo \"$t {mode}-start\" >>{log}\n\
              {body}read t _ </proc/uptime; echo \"$t {mode} $status\" >>{log}\n\
-             echo GR_MODULE_{}_EXIT_$status\nexit 0\n",
+             {last}echo GR_MODULE_{}_EXIT_$status\nexit 0\n",
             mode.to_uppercase()
         )
         .into_bytes()
@@ -192,10 +196,10 @@ pub fn package_runtime_files_with(binaries: &[&[u8]], fast: &Files, icon_stride:
     // SCAN.SH ends there: it writes nothing to the card, because the camera
     // may then be saving pictures.
     //
-    // The first SCAN.SH of a power-on also starts the boot log of the start,
-    // with only the last lines of the earlier starts. A marker in RAM tells
-    // the first run, because the loader repeats SCAN.SH until it finds a
-    // plan.
+    // The first SCAN.SH of a power-on also starts the boot log of the start.
+    // A marker in RAM tells the first run, because the loader repeats
+    // SCAN.SH until it finds a plan. The first INSTALL.SH keeps only the last
+    // lines of the earlier starts, after GRKit is installed.
     let start = format!(
         "case \"$1\" in\n\
          {SCAN_SERVE_ARGUMENT})\n\
@@ -225,16 +229,24 @@ pub fn package_runtime_files_with(binaries: &[&[u8]], fast: &Files, icon_stride:
          \x20 fi\n\
          \x20 exit 0 ;;\n\
          esac\n\
-         mkdir -p {LINUX_DATA_DIRECTORY}\n\
+         [ -d {LINUX_DATA_DIRECTORY} ] || mkdir -p {LINUX_DATA_DIRECTORY}\n\
          if [ ! -e {BOOT_MARK} ]; then\n\
          \x20 : >{BOOT_MARK}\n\
-         \x20 n=$(grep -c '' {log} 2>/dev/null)\n\
-         \x20 [ \"${{n:-0}}\" -gt {lines} ] && tail -n {keep} {log} >{BOOT_MARK} && cat {BOOT_MARK} >{log}\n\
          \x20 read t _ </proc/uptime; echo \"$t load\" >>{log}\n\
+         fi\n",
+        serve = format_args!(
+            "{LINUX_DIRECTORY}/{}",
+            SERVE_FILE.rsplit('/').next().unwrap()
+        ),
+    );
+    let trim = format!(
+        "if [ ! -e {TRIM_MARK} ]; then\n\
+         \x20 : >{TRIM_MARK}\n\
+         \x20 n=$(grep -c '' {log} 2>/dev/null)\n\
+         \x20 [ \"${{n:-0}}\" -gt {lines} ] && tail -n {keep} {log} >{TRIM_MARK} && cat {TRIM_MARK} >{log}\n\
          fi\n",
         lines = BOOT_LOG_LINES,
         keep = BOOT_LOG_LINES * 3 / 4,
-        serve = format_args!("{LINUX_DIRECTORY}/{}", SERVE_FILE.rsplit('/').next().unwrap()),
     );
     let single = |mode: &str| format!("{LINUX_DIRECTORY}/{} --{mode}\nstatus=$?\n", name(0));
     let names = |range: std::ops::Range<usize>| range.map(name).collect::<Vec<_>>().join(" ");
@@ -281,8 +293,8 @@ pub fn package_runtime_files_with(binaries: &[&[u8]], fast: &Files, icon_stride:
         (crate::card::STARTUP_FILE.into(), startup.into_bytes()),
         (LOADER_FILE.into(), loader_with(icon_stride, &releases)),
         (RESIDENT_FILE.into(), resident()),
-        (SCAN_FILE.into(), wrapper(scan, "scan", &start)),
-        (INSTALL_FILE.into(), wrapper(install, "install", "")),
+        (SCAN_FILE.into(), wrapper(scan, "scan", &start, "")),
+        (INSTALL_FILE.into(), wrapper(install, "install", "", &trim)),
     ]);
     for (index, binary) in binaries.iter().enumerate() {
         files.insert(core_path_of(index, count), binary.to_vec());

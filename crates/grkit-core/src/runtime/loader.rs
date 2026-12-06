@@ -59,6 +59,12 @@ pub fn loader() -> Vec<u8> {
     loader_for(ICON_STRIDE)
 }
 
+/// The pause between SCAN requests while Linux has not mounted the card. A
+/// request before the mount fails at once (about 15 ms), so the first SCAN
+/// after the mount starts on average about half a period later. The loader
+/// gives up after `SCAN_ATTEMPTS` requests, about 30 s.
+pub const SCAN_POLL_MS: u32 = 50;
+pub const SCAN_ATTEMPTS: u32 = 480;
 /// The statuses that the loader writes to `INSTALL.ERR` itself
 /// (`runtime/install_status.h`): SCAN wrote no plan, the plan header is not
 /// valid, or INSTALL did not install. The next line has the attempts of the
@@ -200,14 +206,14 @@ pub fn loader_with(icon_stride: usize, fast: &[FastRelease]) -> Vec<u8> {
         // Wait for the host command tables of the RTOS before lcmd_resp.
         "mpause 2000".into(),
         "sendln 'lcmd_resp on'".into(),
-        // Early requests fail before Linux mounts the card. Give up after 150 attempts.
+        // Early requests fail before Linux mounts the card (SCAN_POLL_MS).
         ":scan".into(),
         format!("sendln 'lcmd sh {LINUX_DIRECTORY}/SCAN.SH'"),
         format!("filesearch '{plan}'"),
         "if result != 0 goto plan_ready".into(),
-        "mpause 200".into(),
+        format!("mpause {SCAN_POLL_MS}"),
         "attempts = attempts + 1".into(),
-        "if attempts < 150 goto scan".into(),
+        format!("if attempts < {SCAN_ATTEMPTS} goto scan"),
         "goto reject".into(),
         ":plan_ready".into(),
         format!("failure = {STATUS_LOADER_BAD_PLAN}"),

@@ -81,11 +81,14 @@ fast_head:
         ldr     r0, =_edata
         ldr     r1, =_end
         mov     r2, #0
+        mov     r3, #0
+        mov     r4, #0
+        mov     r5, #0
 1:      cmp     r0, r1
-        strlo   r2, [r0], #4
+        stmialo r0!, {r2, r3, r4, r5}
         blo     1b
         ldr     r0, =FAST_BASE
-        ldr     r1, =_end
+        ldr     r1, code_end
 2:      cmp     r0, r1
         mcrlo   p15, 0, r0, c7, c11, 1  @ DCCMVAU
         addlo   r0, r0, #32

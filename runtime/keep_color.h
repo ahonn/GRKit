@@ -76,6 +76,43 @@ static __attribute__((unused)) void keep_color_multiaxial(u32 record, u32 stock)
                 }
 }
 
+/* Same MultiAxial set as keep_color_multiaxial, built into cached record
+   buffer `buf` for physical address `record`. */
+static __attribute__((unused)) void keep_color_multiaxial_into(u32 record, u8 *buf, u32 stock_12, u32 stock_20) {
+    static const int gray[3] = GRKIT_KEEP_COLOR_DESATURATE;
+    static const u16 borders[3] = GRKIT_HUE_BORDERS;
+    u32 slot = record + GRKIT_RECORD_MULTIAXIAL, table = slot + 0x98;
+    u32 *dst = (u32 *)(buf + GRKIT_RECORD_MULTIAXIAL);
+    u16 *ctrl = (u16 *)(buf + GRKIT_RECORD_MULTIAXIAL + 0x6c);
+    u32 *dst_table = (u32 *)(buf + GRKIT_RECORD_MULTIAXIAL + 0x98);
+    dst[0] = slot + 8;
+    dst[1] = slot + 8;
+    dst[2] = slot + 0x20;
+    dst[3] = slot + 0x40;
+    dst[4] = slot + 0x58;
+    dst[5] = stock_12;
+    dst[6] = slot + 0x6c;
+    dst[7] = stock_20;
+    for (u32 k = 0; k < 5; ++k) dst[0x58 / 4 + k] = table;
+    for (u32 k = 0; k < 21; ++k) {
+        u32 value = k >= 1 && k <= 8 ? 0xfffU : k >= 10 && k <= 13 ? 1024U : 0U;
+        if (k >= 18) value = borders[k - 18];
+        ctrl[k] = (u16)value;
+    }
+    for (u32 bank = 0; bank < 12; ++bank) {
+        u32 m[9];
+        for (u32 r = 0; r < 3; ++r)
+            for (u32 c = 0; c < 3; ++c) {
+                int one = r == c ? 1024 : 0;
+                m[r * 3 + c] = (u32)(bank == 1 ? gray[c] : bank == 2 ? (gray[c] + one) >> 1 : one);
+            }
+        for (u32 level = 0; level < 5; ++level) {
+            u32 *out = dst_table + (bank * 5 + level) * 9;
+            for (u32 k = 0; k < 9; ++k) out[k] = m[k];
+        }
+    }
+}
+
 /* Unsigned division by shift and subtract: neither the installer nor the core
    links the division helpers of the compiler. */
 static __attribute__((unused)) u32 keep_divide(u32 n, u32 d) {

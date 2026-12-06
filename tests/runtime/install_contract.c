@@ -110,8 +110,8 @@ const char *__asan_default_options(void) { return "detect_stack_use_after_return
 struct card_file { char path[PATH_SIZE]; u8 *bytes; u32 size, time; };
 static struct card_file card[CARD_FILES];
 static u32 card_count, card_clock = 1;
-/* The opens of inbox files to read. */
-static u32 inbox_reads;
+/* The opens of inbox, library, module, and user-mode files to read. */
+static u32 inbox_reads, library_reads, module_reads, dial_reads;
 /* A file whose read opens fail with an I/O error, and one that a power loss
    during its write loses: the write fails and the card has no file. */
 static const char *unreadable_path, *lost_path;
@@ -191,6 +191,10 @@ static long open_path(const char *path, u32 flags)
         while (o->file < card_count && strcmp(card[o->file].path, path)) ++o->file;
         if (o->file == card_count) return ENOENT_ERROR;
         if (!strncmp(path, INBOX_PATH "/", strlen(INBOX_PATH "/"))) ++inbox_reads;
+        if (!strncmp(path, LIBRARY_PATH "/", strlen(LIBRARY_PATH "/"))) ++library_reads;
+        if (!strncmp(path, PACKAGE_MODULES_PATH "/", strlen(PACKAGE_MODULES_PATH "/")) ||
+            !strncmp(path, MODULES_PATH "/", strlen(MODULES_PATH "/"))) ++module_reads;
+        if (!strcmp(path, DIAL_SETS_PATH) || !strcmp(path, DIAL_SETS_TMP_PATH)) ++dial_reads;
     }
     o->used = 1;
     return (long)(fd + FIRST_FD);
@@ -563,6 +567,8 @@ static void reset(void)
     memset(open_files, 0, sizeof open_files);
     memset(memory, 0, sizeof memory);
     safe_mode = 0;
+    dial_sets_loaded = 0;
+    inbox_reads = library_reads = module_reads = dial_reads = 0;
     listed_count = count = needed_points = dropped_points = 0;
 }
 /* SCAN: the modules, the effects that discover lists, then the array. */
@@ -1918,6 +1924,24 @@ static int file_is(const char *path, const u8 *bytes, u32 size)
    new package. Nor does a list in another order. Other bytes of the same
    size make a new package: it replaces B and adds a new C, but A, which the
    person deleted, stays deleted. */
+/* A discover opens each effect file once; the next one reads the card again. */
+static void a_discover_reads_each_effect_once(void)
+{
+    static u8 a[GRKIT_GRF_SIZE], b[GRKIT_GRF_SIZE];
+    effect_file(a, "test-a", "A");
+    effect_file(b, "test-b", "B");
+    reset();
+    add_file(LIBRARY_PATH "/A.GRF", a, GRKIT_GRF_SIZE);
+    discover();
+    library_reads = 0;
+    assert(read_listed(LIBRARY_PATH "/A.GRF", temporary) == GRKIT_GRF_SIZE);
+    assert(read_listed(LIBRARY_PATH "/A.GRF", profiles[0]) == GRKIT_GRF_SIZE);
+    assert(library_reads == 1 && !memcmp(profiles[0], a, GRKIT_GRF_SIZE));
+    memcpy(find_file(LIBRARY_PATH "/A.GRF")->bytes, b, GRKIT_GRF_SIZE);
+    discover();
+    assert(read_listed(LIBRARY_PATH "/A.GRF", profiles[0]) == GRKIT_GRF_SIZE);
+    assert(library_reads == 2 && !memcmp(profiles[0], b, GRKIT_GRF_SIZE));
+}
 static void the_library_copies_a_package_once(void)
 {
     static u8 a[GRKIT_GRF_SIZE], b[GRKIT_GRF_SIZE], c[GRKIT_GRF_SIZE];
@@ -2157,10 +2181,45 @@ static void install_captures_the_complete_persistence_baseline(void)
         assert(!p[GRKIT_PERSIST_MODULES / 4 + i]);
 }
 
+/* Planning and installing read each module file once on Linux, and a fresh
+   plan drops the cache so updated files are re-read. */
+static void install_reads_each_module_once_and_reloads_on_next_plan(void)
+{
+    reset();
+    add_module(PACKAGE_MODULES_PATH, "FIRST.GRM", &(struct spec){.id = "FIRST", .order = 1, .uses = {"CORE.ASPECT"}});
+    add_module(MODULES_PATH, "SECOND.GRM", &(struct spec){.id = "SECOND", .order = 2, .uses = {"CORE.CROP"}});
+    assert(install() == 0);
+    assert(module_reads == 2);
+    remove_file(MODULES_PATH "/SECOND.GRM");
+    add_module(MODULES_PATH, "SECOND.GRM", &(struct spec){.id = "SECOND", .order = 0, .uses = {"CORE.CROP"}});
+    module_reads = 0;
+    assert(install() == 0);
+    assert(module_reads == 2);
+    expect_modules((const char *[]){"SECOND.GRM", "FIRST.GRM"}, (const u32[]){1, 0}, 2);
+}
+
+/* read_manage_copy() and install_dial_sets() share one read of USERMODE.TXT. */
+static void read_manage_copy_and_install_dial_sets_read_usermode_once(void)
+{
+    const u32 header = MEMORY_BASE + 0xc0000U;
+    char text[128];
+    snprintf(text, sizeof text, "%u\r\n%u\r\n%u\r\n%u\r\n",
+             GRKIT_DIAL_SET_KEY_BASE + GRKIT_DIAL_SET_COUNT, 1U,
+             GRKIT_DIAL_SET_KEY_BASE + GRKIT_DIAL_SET_PAIR, id_of("FIRST.SWITCH"));
+    reset();
+    add_text(DIAL_SETS_PATH, text);
+    read_manage_copy();
+    install_dial_sets(header);
+    assert(dial_reads == 1);
+    assert(set_word_at(header, 0, GRKIT_DIAL_SET_COUNT) == 1);
+    assert(set_word_at(header, 0, GRKIT_DIAL_SET_PAIR) == id_of("FIRST.SWITCH"));
+}
+
 static void *run(void *unused)
 {
     (void)unused;
     imported_lines_give_the_hash_of_an_unchanged_file();
+    a_discover_reads_each_effect_once();
     the_library_copies_a_package_once();
     a_deleted_effect_stays_deleted();
     the_package_list_leaves_out_effects();
@@ -2199,6 +2258,8 @@ static void *run(void *unused)
     recipes_keep_their_ids();
     the_sets_of_the_user_modes_restore();
     install_captures_the_complete_persistence_baseline();
+    install_reads_each_module_once_and_reloads_on_next_plan();
+    read_manage_copy_and_install_dial_sets_read_usermode_once();
     reset();
     return 0;
 }

@@ -1118,15 +1118,27 @@ fn a_package_holds_the_core_file_of_each_build_of_its_camera() {
     ] {
         assert_eq!(files[path], testing::marked_installer(target), "{path}");
     }
-    // Each script runs its body between two lines of the boot log, and the
-    // first SCAN.SH of a power-on also starts the log of the start.
+    // Each script runs its body between two lines of the boot log. The first
+    // SCAN.SH of a power-on also starts the log of the start, and the first
+    // INSTALL.SH trims it after the install.
     let wrapped = |script: &[u8], mode: &str, body: &str| {
         let script = String::from_utf8(script.to_vec()).unwrap();
         let log = "/media/storage1/GRKIT/BOOT.TXT";
+        let trim = if mode == "install" {
+            format!(
+                "if [ ! -e /tmp/grkit-trim ]; then\n\
+                 \x20 : >/tmp/grkit-trim\n\
+                 \x20 n=$(grep -c '' {log} 2>/dev/null)\n\
+                 \x20 [ \"${{n:-0}}\" -gt 400 ] && tail -n 300 {log} >/tmp/grkit-trim && cat /tmp/grkit-trim >{log}\n\
+                 fi\n"
+            )
+        } else {
+            String::new()
+        };
         let expected = format!(
             "read t _ </proc/uptime; echo \"$t {mode}-start\" >>{log}\n{body}\
              read t _ </proc/uptime; echo \"$t {mode} $status\" >>{log}\n\
-             echo GR_MODULE_{}_EXIT_$status\nexit 0\n",
+             {trim}echo GR_MODULE_{}_EXIT_$status\nexit 0\n",
             mode.to_uppercase()
         );
         assert!(script.ends_with(&expected), "{script}");
@@ -1138,7 +1150,8 @@ fn a_package_holds_the_core_file_of_each_build_of_its_camera() {
             assert!(
                 start.contains(
                     "esac\n\
-                     mkdir -p /media/storage1/GRKIT\nif [ ! -e /tmp/grkit-boot ]; then\n"
+                     [ -d /media/storage1/GRKIT ] || mkdir -p /media/storage1/GRKIT\n\
+                     if [ ! -e /tmp/grkit-boot ]; then\n"
                 ),
                 "{script}"
             );

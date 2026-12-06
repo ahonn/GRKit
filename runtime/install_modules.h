@@ -111,39 +111,40 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
        section, those of the effects, and the kept values follow the settings
        of the modules. */
     u32 choices = CHOICE_ENTRIES(module_count, listed_count), total = setting_total + choices + kept_count;
-    store(array, total);
-    store(array + 4, 0);
+    u32 table_buf[SETTINGS_WORDS(GRKIT_MODULE_SETTINGS_MAX)];
+    table_buf[0] = total;
+    table_buf[1] = 0;
     for (u32 k = 0; k < setting_total; ++k) {
-        u32 entry = array + 4 * SETTINGS_ENTRY(k), id = 0;
+        u32 off = SETTINGS_ENTRY(k), id = 0;
         if (setting_flags[k] & GRM_SETTING_SAVED) {
             id = grm_state_id(setting_names[k]);
             for (u32 j = 0; j < k; ++j)
-                if (word(array + 4 * SETTINGS_ENTRY(j)) == id) {
+                if (table_buf[SETTINGS_ENTRY(j)] == id) {
                     print("GR_MODULE_SETTING_UNSAVED "); print(setting_names[k]); print("\n");
                     id = 0;
                 }
         }
-        store(entry, id);
-        store(entry + 4, setting_defaults[k]);
-        store(entry + 8, setting_values[k]);
+        table_buf[off] = id;
+        table_buf[off + 1] = setting_defaults[k];
+        table_buf[off + 2] = setting_values[k];
     }
     for (u32 i = 0; i < module_count; ++i) {
-        u32 entry = array + 4 * SETTINGS_ENTRY(setting_total + MANAGE_PER_MODULE * i);
-        store(entry, manage_id(i, "OFF"));
-        store(entry + 4, module_off[i]);
-        store(entry + 8, 2);
-        store(entry + 12, manage_id(i, "POS"));
-        store(entry + 16, module_position[i]);
-        store(entry + 20, MANAGE_POS_VALUES);
-        store(entry + 24, manage_id(i, "ROWS"));
-        store(entry + 28, module_rows[i]);
-        store(entry + 32, 1U << MANAGE_OPTION_VALUES);
+        u32 off = SETTINGS_ENTRY(setting_total + MANAGE_PER_MODULE * i);
+        table_buf[off] = manage_id(i, "OFF");
+        table_buf[off + 1] = module_off[i];
+        table_buf[off + 2] = 2;
+        table_buf[off + 3] = manage_id(i, "POS");
+        table_buf[off + 4] = module_position[i];
+        table_buf[off + 5] = MANAGE_POS_VALUES;
+        table_buf[off + 6] = manage_id(i, "ROWS");
+        table_buf[off + 7] = module_rows[i];
+        table_buf[off + 8] = 1U << MANAGE_OPTION_VALUES;
     }
     for (u32 i = 0; i < listed_count; ++i) {
-        u32 entry = array + 4 * SETTINGS_ENTRY(setting_total + MANAGE_PER_MODULE * module_count + i);
-        store(entry, effect_choice_id(i));
-        store(entry + 4, listed_choice[i]);
-        store(entry + 8, EFFECT_CHOICE_VALUES);
+        u32 off = SETTINGS_ENTRY(setting_total + MANAGE_PER_MODULE * module_count + i);
+        table_buf[off] = effect_choice_id(i);
+        table_buf[off + 1] = listed_choice[i];
+        table_buf[off + 2] = EFFECT_CHOICE_VALUES;
     }
     /* The GRKit switch, Enable at Start, Distance Unit, Uncropped RAW,
        Simplified Info. Battery, Custom Picture, Show Text,
@@ -157,64 +158,65 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
     u32 battery_percent_handle = playback_info_handle + 1, keep_look_handle = battery_percent_handle + 1;
     u32 follow_handle = keep_look_handle + 1, order_handle = follow_handle + 1;
     {
-        u32 entry = array + 4 * SETTINGS_ENTRY(switch_handle);
-        store(entry, grm_state_id(MANAGE_SWITCH_KEY));
-        store(entry + 4, all_off);
-        store(entry + 8, 2);
-        entry = array + 4 * SETTINGS_ENTRY(start_handle);
-        store(entry, grm_state_id(MANAGE_START_KEY));
-        store(entry + 4, start_choice);
-        store(entry + 8, MANAGE_START_VALUES);
-        entry = array + 4 * SETTINGS_ENTRY(unit_handle);
-        store(entry, grm_state_id(MANAGE_UNIT_KEY));
-        store(entry + 4, MANAGE_UNIT_METERS);
-        store(entry + 8, MANAGE_UNIT_VALUES);
-        entry = array + 4 * SETTINGS_ENTRY(raw_handle);
-        store(entry, grm_state_id(MANAGE_RAW_KEY));
-        store(entry + 4, MANAGE_RAW_OFF);
-        store(entry + 8, MANAGE_RAW_VALUES);
-        entry = array + 4 * SETTINGS_ENTRY(battery_handle);
-        store(entry, grm_state_id(MANAGE_BATTERY_KEY));
-        store(entry + 4, 0);
-        store(entry + 8, MANAGE_BATTERY_VALUES);
-        entry = array + 4 * SETTINGS_ENTRY(goodbye_handle);
-        store(entry, grm_state_id(MANAGE_GOODBYE_KEY));
-        store(entry + 4, MANAGE_GOODBYE_ON);
-        store(entry + 8, MANAGE_GOODBYE_VALUES);
-        entry = array + 4 * SETTINGS_ENTRY(goodbye_text_handle);
-        store(entry, grm_state_id(MANAGE_GOODBYE_TEXT_KEY));
-        store(entry + 4, MANAGE_GOODBYE_TEXT_ON);
-        store(entry + 8, MANAGE_GOODBYE_TEXT_VALUES);
-        entry = array + 4 * SETTINGS_ENTRY(playback_info_handle);
-        store(entry, grm_state_id(MANAGE_PLAYBACK_INFO_KEY));
-        store(entry + 4, MANAGE_PLAYBACK_INFO_ON);
-        store(entry + 8, MANAGE_PLAYBACK_INFO_VALUES);
-        entry = array + 4 * SETTINGS_ENTRY(battery_percent_handle);
-        store(entry, grm_state_id(MANAGE_BATTERY_PERCENT_KEY));
-        store(entry + 4, 0);
-        store(entry + 8, MANAGE_BATTERY_PERCENT_VALUES);
-        entry = array + 4 * SETTINGS_ENTRY(keep_look_handle);
-        store(entry, grm_state_id(MANAGE_KEEP_LOOK_KEY));
-        store(entry + 4, 0);
-        store(entry + 8, MANAGE_KEEP_LOOK_VALUES);
-        entry = array + 4 * SETTINGS_ENTRY(follow_handle);
-        store(entry, grm_state_id(MANAGE_FOLLOW_KEY));
-        store(entry + 4, 0);
-        store(entry + 8, MANAGE_FOLLOW_VALUES);
+        u32 off = SETTINGS_ENTRY(switch_handle);
+        table_buf[off] = grm_state_id(MANAGE_SWITCH_KEY);
+        table_buf[off + 1] = all_off;
+        table_buf[off + 2] = 2;
+        off = SETTINGS_ENTRY(start_handle);
+        table_buf[off] = grm_state_id(MANAGE_START_KEY);
+        table_buf[off + 1] = start_choice;
+        table_buf[off + 2] = MANAGE_START_VALUES;
+        off = SETTINGS_ENTRY(unit_handle);
+        table_buf[off] = grm_state_id(MANAGE_UNIT_KEY);
+        table_buf[off + 1] = MANAGE_UNIT_METERS;
+        table_buf[off + 2] = MANAGE_UNIT_VALUES;
+        off = SETTINGS_ENTRY(raw_handle);
+        table_buf[off] = grm_state_id(MANAGE_RAW_KEY);
+        table_buf[off + 1] = MANAGE_RAW_OFF;
+        table_buf[off + 2] = MANAGE_RAW_VALUES;
+        off = SETTINGS_ENTRY(battery_handle);
+        table_buf[off] = grm_state_id(MANAGE_BATTERY_KEY);
+        table_buf[off + 1] = 0;
+        table_buf[off + 2] = MANAGE_BATTERY_VALUES;
+        off = SETTINGS_ENTRY(goodbye_handle);
+        table_buf[off] = grm_state_id(MANAGE_GOODBYE_KEY);
+        table_buf[off + 1] = MANAGE_GOODBYE_ON;
+        table_buf[off + 2] = MANAGE_GOODBYE_VALUES;
+        off = SETTINGS_ENTRY(goodbye_text_handle);
+        table_buf[off] = grm_state_id(MANAGE_GOODBYE_TEXT_KEY);
+        table_buf[off + 1] = MANAGE_GOODBYE_TEXT_ON;
+        table_buf[off + 2] = MANAGE_GOODBYE_TEXT_VALUES;
+        off = SETTINGS_ENTRY(playback_info_handle);
+        table_buf[off] = grm_state_id(MANAGE_PLAYBACK_INFO_KEY);
+        table_buf[off + 1] = MANAGE_PLAYBACK_INFO_ON;
+        table_buf[off + 2] = MANAGE_PLAYBACK_INFO_VALUES;
+        off = SETTINGS_ENTRY(battery_percent_handle);
+        table_buf[off] = grm_state_id(MANAGE_BATTERY_PERCENT_KEY);
+        table_buf[off + 1] = 0;
+        table_buf[off + 2] = MANAGE_BATTERY_PERCENT_VALUES;
+        off = SETTINGS_ENTRY(keep_look_handle);
+        table_buf[off] = grm_state_id(MANAGE_KEEP_LOOK_KEY);
+        table_buf[off + 1] = 0;
+        table_buf[off + 2] = MANAGE_KEEP_LOOK_VALUES;
+        off = SETTINGS_ENTRY(follow_handle);
+        table_buf[off] = grm_state_id(MANAGE_FOLLOW_KEY);
+        table_buf[off + 1] = 0;
+        table_buf[off + 2] = MANAGE_FOLLOW_VALUES;
     }
     for (u32 i = 0; i < module_count; ++i)
         for (u32 k = 0; k < MANAGE_ORDER_WORDS; ++k) {
-            u32 entry = array + 4 * SETTINGS_ENTRY(order_handle + MANAGE_ORDER_WORDS * i + k);
-            store(entry, manage_id(i, manage_order_keys[k]));
-            store(entry + 4, module_value_order[i][k]);
-            store(entry + 8, MANAGE_ORDER_LIMIT);
+            u32 off = SETTINGS_ENTRY(order_handle + MANAGE_ORDER_WORDS * i + k);
+            table_buf[off] = manage_id(i, manage_order_keys[k]);
+            table_buf[off + 1] = module_value_order[i][k];
+            table_buf[off + 2] = MANAGE_ORDER_LIMIT;
         }
     for (u32 k = 0; k < kept_count; ++k) {
-        u32 entry = array + 4 * SETTINGS_ENTRY(setting_total + choices + k);
-        store(entry, kept_ids[k]);
-        store(entry + 4, kept_values[k]);
-        store(entry + 8, kept_values[k] + 1);
+        u32 off = SETTINGS_ENTRY(setting_total + choices + k);
+        table_buf[off] = kept_ids[k];
+        table_buf[off + 1] = kept_values[k];
+        table_buf[off + 2] = kept_values[k] + 1;
     }
+    copy(at(array), (const u8 *)table_buf, 4 * SETTINGS_WORDS(total));
     u32 context_at = array + 4 * SETTINGS_WORDS(total), list_at = context_at;
     for (u32 i = 0; i < module_count; ++i)
         if (module_usable >> i & 1) list_at += 4 * CONTEXT_WORDS(module_use_count[i]);
@@ -385,6 +387,11 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
         if (status) {
             module_status[i] = (u32)status;
             module_needs[i] = 0;
+            for (u32 k = 0; k < module_tile_count[i]; ++k) {
+                u32 slot = HOST_ICON_COUNT + count + module_tile_first[i] + k;
+                u32 icon = icon_bases[slot / ICONS_PER_CHUNK] + (slot % ICONS_PER_CHUNK) * ICON_STRIDE;
+                zero(at(icon), ICON_STRIDE);
+            }
             if (status == GRM_MISSING_IMPORT) grm_import_name(&module, failed, module_detail[i], sizeof(module_detail[i]));
             if (status == GRM_MISSING_SETTING && failed < module_use_count[i])
                 name_copy(module_detail[i], module_uses[i][failed], length(module_uses[i][failed]));
@@ -441,13 +448,13 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
         zero(at(data_base + module.data_size), module.bss_size);
         if (!sync_alias(code_base, module.code_size)) return STATUS_SYNC;
         if (data_bytes && !sync_alias(data_base, data_bytes)) return STATUS_SYNC;
-        /* The tiles, in the icon slots after the effect icons. */
+        /* The tiles, in the icon slots after the effect icons. installer.c
+           syncs every icon chunk before publishing the patches. */
         for (u32 k = 0; k < tile_count; ++k) {
             u32 slot = HOST_ICON_COUNT + count + module_tile_first[i] + k;
             u32 icon = icon_bases[slot / ICONS_PER_CHUNK] + (slot % ICONS_PER_CHUNK) * ICON_STRIDE;
             icon_header(icon, pixels);
             copy(at(icon + ICON_PIXELS), tiles + k * GRM_TILE_BYTES, GRM_TILE_BYTES);
-            if (!sync_alias(icon, ICON_STRIDE)) return STATUS_SYNC;
         }
         /* Module management shows the title of the first page. */
         if (page_count) module_title[i] = word(pages[0].address + GRM_PAGE_TITLE_AT);
@@ -571,11 +578,13 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
     store(effects_list + EFFECTS_SETTINGS, setting_total + MANAGE_PER_MODULE * module_count);
     for (u32 i = 0; i < listed_count; ++i) {
         u32 entry = effects_list + EFFECTS_HEADER + i * EFFECTS_STRIDE, n = 0;
-        volatile u16 *name = (volatile u16 *)at(entry + EFFECTS_NAME);
-        store(entry + EFFECTS_STATUS, listed_status[i]);
-        store(entry + EFFECTS_RECORD, listed_record[i]);
+        u8 buf[EFFECTS_STRIDE] __attribute__((aligned(4)));
+        u16 *name = (u16 *)(buf + EFFECTS_NAME);
+        zero(buf, sizeof buf);
+        put32(buf + EFFECTS_STATUS, listed_status[i]);
+        put32(buf + EFFECTS_RECORD, listed_record[i]);
         for (; n < CATALOG_EFFECT_NAME_MAX && listed[i][CATALOG_EFFECT_NAME + n]; ++n) name[n] = listed[i][CATALOG_EFFECT_NAME + n];
-        while (n < EFFECTS_NAME_UNITS) name[n++] = 0;
+        copy(at(entry), buf, sizeof buf);
     }
     if (listed_count && !sync_alias(effects_list, 4 * EFFECT_LIST_WORDS(listed_count))) return STATUS_SYNC;
     if (!sync_alias(services, 4 * SERVICES_WORDS)) return STATUS_SYNC;

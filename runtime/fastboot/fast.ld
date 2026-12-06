@@ -27,8 +27,10 @@ SECTIONS {
   .rodata : { *(.rodata*) }
   . = ALIGN(4);
   _code_end = .;
-  .data : { *(.data*) }
+  .data : { *(.data*) . = ALIGN(16); }
   _edata = .;
+  ASSERT(_edata == ADDR(.data) + SIZEOF(.data), "The file size does not match _edata")
+  ASSERT((_edata & 15) == 0, "_edata is not 16-byte aligned")
   .bss (NOLOAD) : {
     *(.bss*) *(COMMON)
     . = ALIGN(4);
