@@ -273,9 +273,10 @@ jobs:
           echo "$GPLAY_SHA256  $RUNNER_TEMP/gplay" | shasum -a 256 --check --strict
           chmod +x "$RUNNER_TEMP/gplay"
 
-          export GPLAY_SERVICE_ACCOUNT="$RUNNER_TEMP/play-key.json"
-          trap 'rm -f "$GPLAY_SERVICE_ACCOUNT"' EXIT
-          printf '%s' "$PLAY_KEY" > "$GPLAY_SERVICE_ACCOUNT"
+          # gplay reads GPLAY_SERVICE_ACCOUNT_JSON as the path of the key file.
+          export GPLAY_SERVICE_ACCOUNT_JSON="$RUNNER_TEMP/play-key.json"
+          trap 'rm -f "$GPLAY_SERVICE_ACCOUNT_JSON"' EXIT
+          printf '%s' "$PLAY_KEY" > "$GPLAY_SERVICE_ACCOUNT_JSON"
           "$RUNNER_TEMP/gplay" release --package "$PLAY_PACKAGE" --track internal \
             --bundle "$BUNDLE" > /dev/null
           echo "Google Play internal testing: ${BUNDLE##*/}" >> "$GITHUB_STEP_SUMMARY"
