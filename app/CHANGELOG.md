@@ -1,3 +1,20 @@
+## 1.2.0 (2026-12-06)
+
+### Features
+
+- Follow the Film Look and the settings that you change on the camera, and show one notice when the connection drops.
+- Turn Follow Film on or off on the Film Look page.
+- Rename, copy, and change the cover of Film Looks from a newer GRKit, and say when a Look needs a newer GRKit on the camera.
+- Open recipes that hold settings of a newer GRKit, and say that sharing is unavailable for now when the share service cannot read one.
+- Paste recipe text from a web page or a post with Add from Clipboard, pick one of several, and see what was not imported.
+
+### Fixes
+
+- Stop connecting from staying busy after you cancel, and say a slow camera is not responding instead of asking you to install GRKit.
+- Show the Grain style and tone in recipe details, and the app's own version in Settings.
+- Keep the new recipe order when you also turn a recipe off in Edit, and say that a Film Look change may still finish when the camera is slow to answer.
+- Finish an update over Wi-Fi when the camera is slow to answer after restarting, and follow only the update of the camera you connected.
+
 ## 1.1.0 (2026-12-03)
 
 ### Features
