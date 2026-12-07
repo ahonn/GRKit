@@ -694,27 +694,27 @@ u32 picture_header_word(u32 offset) {
     return copy ? *copy : h[offset/4];
 }
 /* The state file ID of GRAIN.STYLE (grkit_core::runtime::state_key_id), the
-   setting of modules/grain: 0 System, 1 Film-like. */
+   setting of modules/grain: 0 System, 1 Print, 2 Slide. */
 #define GRAIN_STYLE_ID 252484306U
-/* Whether the Grain module draws the grain itself (Film-like, the plane
-   filter of modules/grain/grain.c). Without the setting, as with an older
-   Grain module, the grain is System. A RAW development reads the value of
-   its copy (setting_value). */
+/* Whether the Grain module draws the grain itself (Print or Slide, the
+   plane filter of modules/grain/grain.c). Without the setting,
+   as with an older Grain module, the grain is System. A RAW development
+   reads the value of its copy (setting_value). */
 static u32 grain_style_film(volatile u32 *h) {
     volatile u32 *t=settings_table(h);
     u32 i;
     for(i=0;t && i<t[0];++i)
-        if(t[SETTINGS_ENTRY(i)]==GRAIN_STYLE_ID) return setting_value(h,i)==1U;
+        if(t[SETTINGS_ENTRY(i)]==GRAIN_STYLE_ID) return setting_value(h,i)-1U<2U;
     return 0;
 }
-/* Whether the Grain module draws the grain of this shot: Film-like, and a
+/* Whether the Grain module draws the grain of this shot: a film style, and a
    level other than Off. While the module is Off, the native stage keeps the
    default grain of a look (picture_grain_level). */
 static u32 grain_module_film(volatile u32 *h) {
     return (h[GRKIT_HOST_CAPABILITIES/4]&GRKIT_CORE_GRAIN_BIT) && picture_header_word(GRKIT_HOST_GRAIN) &&
         grain_style_film(h);
 }
-/* For grain_module_draws (runtime/picture.S): in the Film-like style the
+/* For grain_module_draws (runtime/picture.S): in a film style the
    native grain stage runs as in the System style, with no amplitude, so
    that everything else that stage of the firmware does stays the same
    (such as the brightness that Glow's highlights depend on), and the plane
@@ -986,7 +986,7 @@ void grain_noise(u32 buffer,u32 size,u32 pitch,u32 height) {
         GRAIN_NATIVE_FILL(buffer,size);
         return;
     }
-    /* Film-like: the Grain module draws the grain, and the native stage
+    /* Film styles: the Grain module draws the grain, and the native stage
        blends neutral noise (with no amplitude, grain_amplitude). */
     if(grain_module_film(h)) {
         grain_fill_neutral(GRAIN_MAP(buffer),size);

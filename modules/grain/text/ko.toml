@@ -10,11 +10,7 @@ values = ["자동", "소", "중", "대"]
 
 [settings.STYLE]
 label = "스타일"
-values = ["시스템", "필름 느낌"]
-
-[settings.TONE]
-label = "톤"
-values = ["프린트", "슬라이드"]
+values = ["시스템", "인화", "슬라이드"]
 
 [settings.ICON]
 label = "아이콘 표시"

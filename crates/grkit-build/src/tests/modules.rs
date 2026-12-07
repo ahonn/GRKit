@@ -633,7 +633,7 @@ fn synthetic_date_neon_parity() -> Result<()> {
     Ok(())
 }
 
-/// The NEON code of the Film-like grain (`modules/grain/grain.c`) gives the
+/// The NEON code of the film grain (`modules/grain/grain.c`) gives the
 /// bytes of its C code: the test program `modules/grain/neon_parity.c` links
 /// the file built with NEON and built with `GRAIN_SCALAR`, draws the grain on
 /// the same random planes with both, and runs under qemu-arm
@@ -650,7 +650,7 @@ fn synthetic_grain_film_neon_parity() -> Result<()> {
     fs::write(
         directory.path().join("grkit_module.h"),
         "#include \"grkit.h\"\n#define SETTING_STYLE GRKIT_SETTING(0)\n\
-         #define SETTING_ICON GRKIT_SETTING(1)\n#define SETTING_TONE GRKIT_SETTING(2)\n\
+         #define SETTING_ICON GRKIT_SETTING(1)\n\
          #define USED_CORE_GRAIN GRKIT_USED(0)\n\
          #define USED_CORE_GRAIN_SIZE GRKIT_USED(1)\n",
     )?;
@@ -728,7 +728,7 @@ fn synthetic_grain_film_neon_parity() -> Result<()> {
     let output = String::from_utf8_lossy(&result.stdout);
     ensure!(
         result.status.success() && output.contains("NEON == C"),
-        "Film-like grain: {output}{}",
+        "Film grain: {output}{}",
         String::from_utf8_lossy(&result.stderr)
     );
     Ok(())
@@ -1560,9 +1560,14 @@ fn recipe_settings_are_those_of_their_modules() -> Result<()> {
             .filter(|(_, setting)| setting.module == manifest.id)
         {
             let name = setting.name();
-            // It holds more values of another, which counts them.
-            if let Some(more) = setting.more_of {
-                assert_eq!(SETTINGS[more.of].name(), name);
+            // It holds more values of another, or tells them apart, which
+            // counts them.
+            if let Some(of) = setting
+                .more_of
+                .map(|more| more.of)
+                .or(setting.refines.map(|refine| refine.of))
+            {
+                assert_eq!(SETTINGS[of].name(), name);
                 found += 1;
                 continue;
             }

@@ -1,12 +1,13 @@
-/* Film-like grain: a plane filter that draws the grain of a color negative
-   printed on paper into each recorded picture, after the grain model of
+/* Film grain: a plane filter that draws the grain of a color negative
+   printed on paper (the Print style) or of a slide film (Slide)
+   into each recorded picture, after the grain model of
    spektrafilm by Andrea Volpato (github.com/andreavolpato/spektrafilm,
    src/spektrafilm/model/grain.py). This is a new implementation of the
    published model for the camera, in integers, not a port of that code.
 
    The System style leaves the grain to the native grain stage, which blends
-   one noise plane into Y with the same strength at each tone. In the
-   Film-like style the core runs that stage with no amplitude
+   one noise plane into Y with the same strength at each tone. In the Print
+   and Slide styles the core runs that stage with no amplitude
    (grain_film_like in runtime/picture.c), so the rest of what it does stays
    the same, and this filter draws the grain:
 
@@ -39,7 +40,7 @@
      logistic of gamma 2.6, and a negative of density 2.2 with half of its
      particles developed at the middle of the paper curve. The grain is
      strongest in the middle tones and none at paper white or in black.
-   - With Tone Slide (GRAIN.TONE), the grain is that of a slide film,
+   - In the Slide style, the grain is that of a slide film,
      scanned, not printed: the scan shows the density of the film itself,
      a display gamma of 2.2 over a film of density 3.5, so the grain is
      strongest in the light middle tones, stays in the shadows, and falls
@@ -80,8 +81,8 @@
    CORE.GRAIN_SIZE the size; Auto follows the ISO as the native grain does:
    small to ISO 400, medium to ISO 800, large above. While Follow Film gives
    the film of the effect (picture_film), the ISO is its exposure index, else
-   that of the shot. GRAIN.TONE gives the
-   tone: 0 Print, a negative printed on paper, or 1 Slide. */
+   that of the shot. GRAIN.STYLE gives the tone: 1 Print, a negative
+   printed on paper, or 2 Slide. */
 #include "grkit_module.h"
 
 #define LAYERS 3U
@@ -132,6 +133,9 @@ static int clamp(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
    keeps about 78. */
 #define TONE_PRINT 0U
 #define TONE_SLIDE 1U
+/* The values of GRAIN.STYLE that this filter draws (0 is System). */
+#define STYLE_PRINT 1U
+#define STYLE_SLIDE 2U
 #define TONE_PEAK 0
 #define TONE_LEFT 1
 #define TONE_RIGHT 2
@@ -1237,8 +1241,8 @@ static u32 seed_of(const PictureSet *set, const Plane *main)
     return seed;
 }
 
-/* Film-like grain of `level` 1 to 4 and `size` 1 to 3 on each plane of the
-   set. */
+/* Film grain of `level` 1 to 4 and `size` 1 to 3 on each plane of the set,
+   in the tone of the style. */
 void grain_draw(PictureSet *set, u32 level, u32 size)
 {
     if (!level || level > 4U || !size || size > 3U || !set->count) return;
@@ -1248,7 +1252,7 @@ void grain_draw(PictureSet *set, u32 level, u32 size)
     if (main->right <= main->left || main->bottom <= main->top) return;
     Scratch *s = (Scratch *)(void *)set->scratch;
     u32 state = seed_of(set, main);
-    tone_kind = setting_get(SETTING_TONE) == 1U ? TONE_SLIDE : TONE_PRINT;
+    tone_kind = setting_get(SETTING_STYLE) == STYLE_SLIDE ? TONE_SLIDE : TONE_PRINT;
     grain_tiles(s, set->mono ? 1U : TEXTURES, area_halves[level - 1U], blur_of_size[size - 1U], &state);
     for (u32 i = 0; i < set->count; ++i) {
         const Plane *p = &set->planes[i];
@@ -1265,7 +1269,8 @@ void grain_draw(PictureSet *set, u32 level, u32 size)
    In the System style the native grain stage draws the grain. */
 void grain_apply(PictureSet *set, u32 level)
 {
-    if (setting_get(SETTING_STYLE) != 1U) return;
+    u32 style = setting_get(SETTING_STYLE);
+    if (style != STYLE_PRINT && style != STYLE_SLIDE) return;
     u32 size = setting_get(USED_CORE_GRAIN_SIZE);
     grain_draw(set, level, size ? size : grain_auto_size(set));
 }

@@ -4805,20 +4805,22 @@ static void the_film_look_menu_page_lists_film_stocks(void)
 
 /* Follow Film, the row of Film Look after Film Stock, On then Off. While it
    is On, a choice of an effect with film data sets Grain size Auto, the
-   Grain tone, and the Halation color of its film (runtime/follow_film.h).
-   The same effect again, an effect without film data, a recipe, and Follow
-   Film Off change nothing. */
+   film style of Grain, and the Halation color of its film
+   (runtime/follow_film.h). The same effect again, an effect without film
+   data, a recipe, and Follow Film Off change nothing, and the System style
+   of Grain stays. */
 static void follow_film_sets_the_grain_and_halation_of_the_film(void)
 {
     install_menu_pages();
     volatile u32 *h = test_header, *menu = services_word(test_header, SERVICES_MENU);
-    const u32 tone = 2 + 18 * 3 + 1, color = 2 + 19 * 3 + 1, follow = 2 + 20 * 3 + 1;
+    const u32 style = 2 + 18 * 3 + 1, color = 2 + 19 * 3 + 1, follow = 2 + 20 * 3 + 1;
     const u32 film = TEST_OBJECTS + GRKIT_RECORD_SIZE;
     u32 recipe[GRKIT_RECIPE_WORDS] = {0};
     const Setting *page;
     settings_memory[0] = 21;
-    settings_memory[tone - 1] = recipe_setting_ids[GRKIT_RECIPE_SETTING_GRAIN_TONE];
-    settings_memory[tone + 1] = 2;
+    settings_memory[style - 1] = recipe_setting_ids[GRKIT_RECIPE_SETTING_GRAIN_STYLE];
+    settings_memory[style] = 1;
+    settings_memory[style + 1] = 3;
     settings_memory[color - 1] = recipe_setting_ids[GRKIT_RECIPE_SETTING_HALATION_COLOR];
     settings_memory[color] = 1;
     settings_memory[color + 1] = 5;
@@ -4843,9 +4845,9 @@ static void follow_film_sets_the_grain_and_halation_of_the_film(void)
     assert(settings_memory[follow] == 1 && h[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_FOLLOW_FILM] == 2);
     page[1].set(h, 2);
     assert(h[GRKIT_HOST_ACTIVE / 4] == film && !setting_value(h, GRKIT_CORE_GRAIN_SIZE));
-    assert(settings_memory[tone] == 1 && settings_memory[color] == 4);
+    assert(settings_memory[style] == 2 && settings_memory[color] == 4);
     h[GRKIT_HOST_GRAIN_SIZE / 4] = 2;
-    settings_memory[tone] = 0;
+    settings_memory[style] = 1;
     settings_memory[color] = 1;
     page[1].set(h, 2);
     page[1].set(h, 1);
@@ -4854,7 +4856,12 @@ static void follow_film_sets_the_grain_and_halation_of_the_film(void)
     page[2].set(h, 1);
     page[1].set(h, 2);
     assert(h[GRKIT_HOST_ACTIVE / 4] == film && setting_value(h, GRKIT_CORE_GRAIN_SIZE) == 2);
-    assert(!settings_memory[tone] && settings_memory[color] == 1 && !settings_memory[follow]);
+    assert(settings_memory[style] == 1 && settings_memory[color] == 1 && !settings_memory[follow]);
+    page[2].set(h, 0);
+    settings_memory[style] = 0;
+    page[1].set(h, 1);
+    page[1].set(h, 2);
+    assert(h[GRKIT_HOST_ACTIVE / 4] == film && !settings_memory[style] && settings_memory[color] == 4);
 }
 
 /* The values of a module setting get their order from CORE.ORDER of the

@@ -25,7 +25,7 @@ Pulsa la palanca ADJ mientras fotografías y elige el sexto elemento, GRK.
 - **Impresión de fecha**: la fecha sobre la foto en estilo clásico, matriz de puntos GR1s o GR II.
 - **Glow**: bloom y halación de película alrededor de las luces brillantes.
 - **Borde**: un borde blanco o negro, fino, ancho o de estilo instantáneo, alrededor de la foto completa.
-- **Grano**: grano de película en cuatro intensidades y cuatro tamaños, tal como lo dibuja la cámara o Tipo película: el grano de un negativo de color en papel, según el modelo de grano de [spektrafilm](https://github.com/andreavolpato/spektrafilm).
+- **Grano**: grano de película en cuatro intensidades y cuatro tamaños, tal como lo dibuja la cámara o en dos estilos de película, Copia en papel y Diapositiva: el grano de un negativo de color en papel o de una diapositiva, según el modelo de grano de [spektrafilm](https://github.com/andreavolpato/spektrafilm).
 - **Recetas**: guarda un look con los ajustes de la cámara como receta, o añade una desde [grkit.app](https://grkit.app), y cambia a ella en un solo paso.
 
 GRKit tarda de 8 a 10 segundos en cargarse tras encender la cámara, y más en la GR IV o en el primer arranque después de instalar o actualizar. Hasta entonces, la cámara usa sus propios ajustes. Todos los ajustes están en la sección GRKit, al final de la pestaña Personalizar de MENU. Para escribir tu propio módulo, consulta [Writing a module](docs/modules.md) (en inglés).

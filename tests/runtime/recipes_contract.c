@@ -123,7 +123,7 @@ static volatile u32 header[GRKIT_HOST_HEADER_SIZE / 4];
    GRKIT_RECIPE_SETTINGS. */
 #include "setting_table.h"
 static const u32 module_ids[] = {GRKIT_RECIPE_SETTING_IDS};
-#define TEST_SETTINGS_COUNT 4U
+#define TEST_SETTINGS_COUNT 5U
 static u32 module_table[SETTINGS_ENTRY(TEST_SETTINGS_COUNT)];
 static u32 glow_loaded;
 static volatile u32 *settings_table(volatile u32 *h)
@@ -152,6 +152,15 @@ static void load_glow(u32 with_color)
         module_table[SETTINGS_ENTRY(i + 1U) + 2] = i == 2U ? 5U : 4U;
     }
 }
+/* Add the style of Grain after Glow: 0 System, 1 Print, 2 Slide. */
+static u32 grain_style_handle;
+static void load_grain_style(void)
+{
+    grain_style_handle = module_table[0]++;
+    module_table[SETTINGS_ENTRY(grain_style_handle)] = module_ids[5];
+    module_table[SETTINGS_ENTRY(grain_style_handle) + 2] = 3U;
+}
+#define GRAIN_STYLE_VALUE module_table[SETTINGS_ENTRY(grain_style_handle) + 1]
 /* Glow's setting i (0 Bloom, 1 Halation, 2 color). */
 static u32 glow_value(u32 i) { return module_table[SETTINGS_ENTRY(i + 1U) + 1]; }
 static void set_glow(u32 bloom, u32 halation, u32 color)
@@ -1299,6 +1308,43 @@ static void halation_scarlet_is_orange_with_a_later_setting(void)
     assert(HELD(0, HALATION_COLOR) && VALUE(0, HALATION_COLOR) == 2 && !HELD(0, HALATION_COLOR_MORE));
 }
 
+/* The film styles of Grain: a save holds Print and Slide as the
+   style 1 (Film-like), which an earlier build applies, and the tone bit;
+   apply and the match read the style back. A recipe of style 1 without the
+   tone bit is Print, and the System style holds no tone. */
+static void grain_film_slide_is_film_like_with_the_tone_bit(void)
+{
+    reset();
+    load_glow(1);
+    load_grain_style();
+    select_effect(1); set_grain(0, 0); set_glow(0, 0, 0);
+    GRAIN_STYLE_VALUE = 2;
+    assert(recipe_save(header) == 0);
+    assert(HELD(0, GRAIN_STYLE) && VALUE(0, GRAIN_STYLE) == 1 && HELD(0, GRAIN_TONE) && VALUE(0, GRAIN_TONE) == 1);
+    assert(recipe_matches(header, 0));
+    /* Print is another style: no match, and apply sets Slide. */
+    GRAIN_STYLE_VALUE = 1;
+    assert(!recipe_matches(header, 0));
+    assert(recipe_apply(header, 0) == RECIPE_READY && GRAIN_STYLE_VALUE == 2);
+    /* Without the tone bit, as a recipe from before the tone, it is
+       Print. */
+    recipe_at(header, 0)[recipe_setting_words[GRAIN_TONE]] &= ~(3U << recipe_setting_shifts[GRAIN_TONE]);
+    assert(recipe_apply(header, 0) == RECIPE_READY && GRAIN_STYLE_VALUE == 1);
+    assert(recipe_matches(header, 0));
+
+    /* Print holds the tone Print; System holds no tone. */
+    GRAIN_STYLE_VALUE = 1;
+    assert(recipe_save(header) == 1);
+    assert(VALUE(1, GRAIN_STYLE) == 1 && HELD(1, GRAIN_TONE) && VALUE(1, GRAIN_TONE) == 0);
+    GRAIN_STYLE_VALUE = 0;
+    assert(recipe_save(header) == 2);
+    assert(HELD(2, GRAIN_STYLE) && VALUE(2, GRAIN_STYLE) == 0 && !HELD(2, GRAIN_TONE));
+    /* The tone bit of a System recipe changes nothing. */
+    recipe_at(header, 2)[recipe_setting_words[GRAIN_TONE]] |= 3U << recipe_setting_shifts[GRAIN_TONE];
+    GRAIN_STYLE_VALUE = 2;
+    assert(recipe_apply(header, 2) == RECIPE_READY && GRAIN_STYLE_VALUE == 0);
+}
+
 /* GR IV Monochrome hides the rows of the Halation color: a save does not
    hold it, and apply leaves it as it is. */
 static void monochrome_holds_no_color_setting(void)
@@ -1598,8 +1644,7 @@ static void details_name_what_the_recipe_holds(void)
     recipe_setting_hold(w, HALATION_COLOR, 0);
     recipe_setting_hold(w, BORDER, 1);
     recipe_setting_hold(w, BORDER_COLOR, 1);
-    recipe_setting_hold(w, GRAIN_STYLE, 1);
-    recipe_setting_hold(w, GRAIN_TONE, 1);
+    recipe_setting_hold_number(w, GRAIN_STYLE, 2);
     char effect[16];
     snprintf(effect, sizeof effect, "%x", GRKIT_ICON_EFFECT(1));
     const char *const items[][4] = {
@@ -1607,8 +1652,7 @@ static void details_name_what_the_recipe_holds(void)
         {"Saturation", "+1", "+1", 0},
         {"Contrast", "0", "0", 0},
         {"Grain", "Medium, size Large", "", 0},
-        {"Grain Style", "Film-like", "", 0},
-        {"Grain Tone", "Slide", "", 0},
+        {"Grain Style", "Slide", "", 0},
         {"Bloom", "Weak", "", 0},
         {"Halation", "Medium, Red", "", 0},
         {"Border", "Thin, Black", "", 0},
@@ -1622,10 +1666,10 @@ static void details_name_what_the_recipe_holds(void)
         {"Metering", "Spot", "", 0},
         {"ND Filter", "On", "", 0}};
     const u32 icons[] = {0, parameter_icons[NATIVE_PARAMETER_SATURATION], parameter_icons[NATIVE_PARAMETER_CONTRAST],
-                         0, 0, 0, 0, 0, 0, mode_icons[MODE_DAYLIGHT], correction_icons[0], correction_icons[3 + 4],
+                         0, 0, 0, 0, 0, mode_icons[MODE_DAYLIGHT], correction_icons[0], correction_icons[3 + 4],
                          correction_icons[8 + 0], correction_icons[10 + 1], NATIVE_DETAIL_COMPENSATION_ICON,
                          NATIVE_DETAIL_ISO_ICON, metering_icons[2], nd_icons[1]};
-    static const u32 groups[] = {0, 1, 1, 2, 2, 2, 2, 2, 2, 3, 4, 4, 4, 4, 5, 5, 5, 5};
+    static const u32 groups[] = {0, 1, 1, 2, 2, 2, 2, 2, 3, 4, 4, 4, 4, 5, 5, 5, 5};
     u32 n = details_of(w);
     assert(n == sizeof items / sizeof items[0]);
     for (u32 i = 0; i < n; ++i) {
@@ -1637,13 +1681,21 @@ static void details_name_what_the_recipe_holds(void)
        value. */
     assert(DETAIL_SETTING(detail_item(detail_block, 3)[DETAIL_ITEM_META / 4]) == DETAIL_GRAIN &&
            DETAIL_SETTING_VALUE(detail_item(detail_block, 3)[DETAIL_ITEM_META / 4]) == 2);
-    assert(DETAIL_SETTING(detail_item(detail_block, 7)[DETAIL_ITEM_META / 4]) == HALATION + 1 &&
-           DETAIL_SETTING_VALUE(detail_item(detail_block, 7)[DETAIL_ITEM_META / 4]) == 2);
+    assert(DETAIL_SETTING(detail_item(detail_block, 4)[DETAIL_ITEM_META / 4]) == GRAIN_STYLE + 1 &&
+           DETAIL_SETTING_VALUE(detail_item(detail_block, 4)[DETAIL_ITEM_META / 4]) == 2);
+    assert(DETAIL_SETTING(detail_item(detail_block, 6)[DETAIL_ITEM_META / 4]) == HALATION + 1 &&
+           DETAIL_SETTING_VALUE(detail_item(detail_block, 6)[DETAIL_ITEM_META / 4]) == 2);
+    /* Print: the style without the Slide tone. */
+    recipe_setting_drop(w, GRAIN_STYLE);
+    recipe_setting_drop(w, GRAIN_TONE);
+    recipe_setting_hold(w, GRAIN_STYLE, 1);
+    details_of(w);
+    assert(!strcmp(detail_lines[4], line("Grain Style", "Print", "", 0)));
     /* Scarlet: Orange in the bits of the color and the later setting. */
     recipe_setting_drop(w, HALATION_COLOR);
     recipe_setting_hold_number(w, HALATION_COLOR, 4);
     details_of(w);
-    assert(!strcmp(detail_lines[7], line("Halation", "Medium, Scarlet", "", 0)));
+    assert(!strcmp(detail_lines[6], line("Halation", "Medium, Scarlet", "", 0)));
     recipe_setting_drop(w, HALATION_COLOR);
     recipe_setting_drop(w, HALATION_COLOR_MORE);
     recipe_setting_hold(w, HALATION_COLOR, 0);
@@ -2262,6 +2314,7 @@ int main(void)
     native_grain_saves_and_applies();
     grain_needs_the_grain_module();
     halation_scarlet_is_orange_with_a_later_setting();
+    grain_film_slide_is_film_like_with_the_tone_bit();
     hidden_recipes_leave_adj();
     undo_steps_are_not_saved();
     glow_saves_applies_and_undoes();

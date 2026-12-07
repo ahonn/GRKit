@@ -182,6 +182,22 @@ pub const SETTING_MASKS: [u32; SETTINGS.len()] = {
                 "a setting holds the values of one earlier full setting"
             );
         }
+        // The C core reads the camera value of a setting as `first` + the
+        // value of the setting that tells its values apart
+        // (GRKIT_RECIPE_SETTING_REFINE), so that one comes later, and its
+        // values from `first` on are the last ones of the setting.
+        if let Some(refine) = SETTINGS[i].refines {
+            assert!(
+                refine.of < i
+                    && SETTINGS[i].more_of.is_none()
+                    && SETTINGS[refine.of].more_of.is_none()
+                    && SETTINGS[refine.of].refines.is_none()
+                    && super::more_values(refine.of).is_none()
+                    && refine.first as u32 + 1 == SETTINGS[refine.of].values as u32
+                    && super::refined_by(refine.of).unwrap() == i,
+                "a setting tells apart the last value of one earlier setting"
+            );
+        }
         i += 1;
     }
     masks

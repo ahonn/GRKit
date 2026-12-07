@@ -10,11 +10,7 @@ values = ["自动", "小", "中", "大"]
 
 [settings.STYLE]
 label = "风格"
-values = ["系统", "胶片质感"]
-
-[settings.TONE]
-label = "色调"
-values = ["相纸", "反转片"]
+values = ["系统", "相纸", "正片"]
 
 [settings.ICON]
 label = "图标显示"

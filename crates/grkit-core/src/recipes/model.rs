@@ -166,6 +166,20 @@ pub struct Setting {
     /// It holds the values of an earlier setting past the bits of that one,
     /// and is no setting of its own (`More`).
     pub more_of: Option<More>,
+    /// It holds which of the values of an earlier setting from one value on
+    /// the camera has, and is no setting of its own (`Refine`).
+    pub refines: Option<Refine>,
+}
+
+/// The values of setting `of` from `first` on, which the bits of `of` hold
+/// as `first`: a later setting holds which of them. Camera value `first + v`
+/// is `first` in the bits of `of` and v in the later setting, so a build
+/// without the later values applies `first`, and a recipe with `first` but
+/// without the later setting is `first`.
+#[derive(Clone, Copy, Debug)]
+pub struct Refine {
+    pub of: usize,
+    pub first: u8,
 }
 
 /// The values of setting `of` past its bits: a later setting holds them.
@@ -205,6 +219,7 @@ pub const SETTINGS: [Setting; 10] = [
         look: true,
         with_previous: false,
         more_of: None,
+        refines: None,
     },
     Setting {
         module: "GLOW",
@@ -215,6 +230,7 @@ pub const SETTINGS: [Setting; 10] = [
         look: true,
         with_previous: false,
         more_of: None,
+        refines: None,
     },
     Setting {
         module: "GLOW",
@@ -225,6 +241,7 @@ pub const SETTINGS: [Setting; 10] = [
         look: true,
         with_previous: false,
         more_of: None,
+        refines: None,
     },
     // Three bits leave room for more styles.
     Setting {
@@ -236,6 +253,7 @@ pub const SETTINGS: [Setting; 10] = [
         look: false,
         with_previous: false,
         more_of: None,
+        refines: None,
     },
     Setting {
         module: "BORDER",
@@ -246,9 +264,11 @@ pub const SETTINGS: [Setting; 10] = [
         look: false,
         with_previous: true,
         more_of: None,
+        refines: None,
     },
-    // 0 System, the grain of the camera; 1 Film-like. A recipe from before
-    // the style holds 0, as a save without the module does.
+    // 0 System, the grain of the camera; 1 a film style, Print, or Slide
+    // with the tone of the setting that refines it. A recipe from
+    // before the style holds 0, as a save without the module does.
     Setting {
         module: "GRAIN",
         key: "STYLE",
@@ -258,6 +278,7 @@ pub const SETTINGS: [Setting; 10] = [
         look: true,
         with_previous: false,
         more_of: None,
+        refines: None,
     },
     // Extra Weak, value 4 of Bloom and of Halation: Bloom or Halation holds
     // Weak, which an earlier build applies, and this bit makes it Extra Weak.
@@ -270,6 +291,7 @@ pub const SETTINGS: [Setting; 10] = [
         look: false,
         with_previous: false,
         more_of: Some(More { of: 0, fallback: 1 }),
+        refines: None,
     },
     Setting {
         module: "GLOW",
@@ -280,17 +302,22 @@ pub const SETTINGS: [Setting; 10] = [
         look: false,
         with_previous: false,
         more_of: Some(More { of: 1, fallback: 1 }),
+        refines: None,
     },
-    // 0 Print, 1 Slide. A recipe without it keeps the tone of the camera.
+    // The tone of the film styles of Grain: 0 Print, 1 Slide. The camera
+    // has them as styles 1 Print and 2 Slide; the style holds 1
+    // for both, which an earlier build applies, and this setting tells them
+    // apart (`Refine`). A recipe of style 1 without it is Print.
     Setting {
         module: "GRAIN",
-        key: "TONE",
+        key: "STYLE",
         values: 2,
         bits: 1,
         color_only: false,
-        look: true,
+        look: false,
         with_previous: false,
         more_of: None,
+        refines: Some(Refine { of: 5, first: 1 }),
     },
     // Scarlet, value 4 of the Halation color: the color holds Orange, which
     // an earlier build applies, and this setting makes it Scarlet. Its bit
@@ -304,6 +331,7 @@ pub const SETTINGS: [Setting; 10] = [
         look: false,
         with_previous: false,
         more_of: Some(More { of: 2, fallback: 1 }),
+        refines: None,
     },
 ];
 
@@ -321,12 +349,31 @@ pub const fn more_values(index: usize) -> Option<usize> {
     None
 }
 
-/// The number of values of setting `index` with those that a later setting
-/// holds for it.
+/// The setting that tells apart the values of setting `index` from its
+/// `Refine::first` on.
+pub const fn refined_by(index: usize) -> Option<usize> {
+    let mut i = 0;
+    while i < SETTINGS.len() {
+        if let Some(refine) = SETTINGS[i].refines {
+            if refine.of == index {
+                return Some(i);
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+/// The number of values of setting `index` on the camera, with those that a
+/// later setting holds or tells apart for it.
 pub const fn all_values(index: usize) -> u32 {
-    match more_values(index) {
+    let own = match more_values(index) {
         Some(more) => SETTINGS[index].values as u32 + SETTINGS[more].values as u32,
         None => SETTINGS[index].values as u32,
+    };
+    match refined_by(index) {
+        Some(refine) => own + SETTINGS[refine].values as u32 - 1,
+        None => own,
     }
 }
 
@@ -497,13 +544,14 @@ pub struct Recipe {
     pub family: Family,
     pub look: Look,
     pub grain: Option<Grain>,
-    /// The style of Grain (`GRAIN.STYLE`): 0 System, 1 Film-like. The JSON of
-    /// a recipe without it has no key, as before the style.
+    /// The style of Grain (`GRAIN.STYLE`) in the bits of a recipe: 0 System,
+    /// 1 a film style, which `grain_tone` tells apart. The JSON of a recipe
+    /// without it has no key, as before the style.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grain_style: Option<u8>,
-    /// The tone of the Film-like grain (`GRAIN.TONE`): 0 Print, 1 Slide, or
-    /// `None` to keep the camera's. The JSON of a recipe without it has no
-    /// key, as before the tone.
+    /// The tone of the film styles of Grain: 0 Print, 1 Slide, as the
+    /// camera's styles 1 and 2 name them, or `None`, which is Print. The JSON
+    /// of a recipe without it has no key, as before the tone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grain_tone: Option<u8>,
     #[serde(default)]

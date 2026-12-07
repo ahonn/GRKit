@@ -1,8 +1,8 @@
 # Grain: film grain in recorded pictures. In the System style the core
-# applies the level of CORE.GRAIN in the native grain stage. In the
-# Film-like style the core turns that stage off, and the plane filter of
-# grain.c draws the grain of a color negative printed on paper, after the
-# grain model of spektrafilm by Andrea Volpato.
+# applies the level of CORE.GRAIN in the native grain stage. In the Print
+# and Slide styles the core turns that stage off, and the plane
+# filter of grain.c draws the grain of a film, after the grain model of
+# spektrafilm by Andrea Volpato.
 id = "GRAIN"
 version = 1
 order = 50
@@ -26,12 +26,15 @@ tiles = [
 # CORE.GRAIN_SIZE: 0 Auto (by ISO), 1 small, 2 medium, 3 large.
 uses = ["CORE.GRAIN", "CORE.GRAIN_SIZE"]
 
-# The style of the grain: 0 System, the native grain stage; 1 Film-like,
-# the plane filter (grain.c). The core reads it by its state file ID
-# (runtime/picture.c: GRAIN_STYLE_ID).
+# The style of the grain: 0 System, the native grain stage; 1 Print,
+# the plane filter (grain.c) with the grain of a color negative printed on
+# paper; 2 Slide, the plane filter with the grain of a slide film
+# scanned directly, more grain in the light tones. The core reads it by its
+# state file ID (runtime/picture.c: GRAIN_STYLE_ID). A recipe holds 2 as
+# Film-like with the Slide tone (grkit_core::recipes::SETTINGS).
 [[settings]]
 key = "STYLE"
-values = 2
+values = 3
 default = 0
 saved = true
 public = true
@@ -43,24 +46,14 @@ values = 2
 saved = true
 public = true
 
-# The tone of the Film-like grain: 0 Print, a color negative printed on
-# paper; 1 Slide, a slide film scanned directly, with more grain in the
-# light tones (grain.c). The System style does not use it.
-[[settings]]
-key = "TONE"
-values = 2
-default = 0
-saved = true
-public = true
-
 [page]
 setting = "CORE.GRAIN"
 off_icon = { tile = 9 }
-# The level, the size, the style, the tone, then the icon.
-settings = ["CORE.GRAIN", "CORE.GRAIN_SIZE", "STYLE", "TONE", "ICON"]
+# The level, the size, the style, then the icon.
+settings = ["CORE.GRAIN", "CORE.GRAIN_SIZE", "STYLE", "ICON"]
 
-# The Film-like grain. The core calls it while CORE.GRAIN is not Off, and
-# it draws nothing in the System style. It runs before the date (mark).
+# The Print and Slide grain. The core calls it while CORE.GRAIN
+# is not Off, and it draws nothing in the System style. It runs before the date (mark).
 [[filters]]
 apply = "grain_apply"
 setting = "CORE.GRAIN"

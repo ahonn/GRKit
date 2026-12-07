@@ -1179,7 +1179,11 @@ fn recipe_settings(out: &mut String) {
              the values of an earlier setting past the bits of that one and is no setting \
              of its own. _MORE gives the setting that holds the values of each past its \
              bits, else 0: there value v is value _MASKS + 1 + v, and the bits of the \
-             setting hold _FALLBACKS, which an earlier build applies. _MODULES gives the \
+             setting hold _FALLBACKS, which an earlier build applies. Of _REFINES: it \
+             tells apart the last values of an earlier setting and is no setting of its \
+             own. _REFINE gives the setting that tells apart the values of each from \
+             _REFINE_FIRSTS on, else 0: there value v is value _REFINE_FIRSTS + v, and \
+             the bits of the setting hold _REFINE_FIRSTS. _MODULES gives the \
              module of each, by its position in GRKIT_RECIPE_MODULES: {}.",
             SETTINGS
                 .iter()
@@ -1291,6 +1295,36 @@ fn recipe_settings(out: &mut String) {
     .unwrap();
     writeln!(
         out,
+        "#define GRKIT_RECIPE_SETTING_REFINES {}U",
+        mask(|s| s.refines.is_some())
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "#define GRKIT_RECIPE_SETTING_REFINE {}",
+        list(
+            (0..SETTINGS.len())
+                .map(|i| crate::recipes::refined_by(i).map_or(0, |refine| refine as u32))
+                .collect()
+        )
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "#define GRKIT_RECIPE_SETTING_REFINE_FIRSTS {}",
+        list(
+            (0..SETTINGS.len())
+                .map(|i| {
+                    crate::recipes::refined_by(i)
+                        .and_then(|refine| SETTINGS[refine].refines)
+                        .map_or(0, |refine| u32::from(refine.first))
+                })
+                .collect()
+        )
+    )
+    .unwrap();
+    writeln!(
+        out,
         "#define GRKIT_RECIPE_SETTING_MODULES {}",
         list(
             SETTINGS
@@ -1304,12 +1338,12 @@ fn recipe_settings(out: &mut String) {
     // The settings that Follow Film sets (runtime/follow_film.h), by their
     // index in the lists above.
     for (define, name) in [
-        ("GRAIN_TONE", "GRAIN.TONE"),
+        ("GRAIN_STYLE", "GRAIN.STYLE"),
         ("HALATION_COLOR", "GLOW.HALATION_COLOR"),
     ] {
         let index = SETTINGS
             .iter()
-            .position(|s| s.more_of.is_none() && s.name() == name)
+            .position(|s| s.more_of.is_none() && s.refines.is_none() && s.name() == name)
             .unwrap();
         writeln!(out, "#define GRKIT_RECIPE_SETTING_{define} {index}U").unwrap();
     }

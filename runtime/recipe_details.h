@@ -240,9 +240,9 @@ static void detail_module(DetailList *list,u32 name,u32 setting,u32 value,const 
     if(more) { detail_add(&item,", "); detail_add(&item,more); }
     detail_put(list,&item);
 }
-/* Grain with its size, its Film-like style (module setting 5) and its Slide
-   tone (8), Bloom, Halation with its color, and Border, as the recipe holds
-   them. */
+/* Grain with its size and its film style (module setting 5, which setting 8
+   tells apart), Bloom, Halation with its color, and Border, as the recipe
+   holds them. */
 static void detail_modules(DetailList *list,const u32 *w) {
     u32 level, v, color=recipe_setting_held(w,2) ? recipe_setting_number(w,2) : 5U;
     char size[16];
@@ -255,11 +255,8 @@ static void detail_modules(DetailList *list,const u32 *w) {
             while(*n) size[k++]=*n++;
             size[k]=0;
             detail_module(list,DETAIL_NAME_GRAIN,DETAIL_GRAIN,level,detail_grains[level],size);
-            if(recipe_setting_held(w,5) && recipe_setting_value(w,5)==1U) {
-                detail_module(list,DETAIL_NAME_GRAIN_STYLE,6U,1U,"Film-like",0);
-                if(recipe_setting_held(w,8) && recipe_setting_value(w,8)==1U)
-                    detail_module(list,DETAIL_NAME_GRAIN_TONE,9U,1U,"Slide",0);
-            }
+            if(recipe_setting_held(w,5) && (v=recipe_setting_number(w,5))-1U<2U)
+                detail_module(list,DETAIL_NAME_GRAIN_STYLE,6U,v,v==1U ? "Print" : "Slide",0);
         }
     }
     if(recipe_setting_held(w,0) && (v=recipe_setting_number(w,0)) && v<5U)

@@ -363,6 +363,8 @@ static const u8 recipe_setting_masks[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTIN
 static const u8 recipe_setting_modules[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING_MODULES};
 static const u8 recipe_setting_more[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING_MORE};
 static const u8 recipe_setting_fallbacks[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING_FALLBACKS};
+static const u8 recipe_setting_refine[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING_REFINE};
+static const u8 recipe_setting_refine_firsts[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING_REFINE_FIRSTS};
 /* Bit i of GRKIT_RECIPE_SETTING_<flags>. */
 #define RECIPE_SETTING_IS(flags,i) (GRKIT_RECIPE_SETTING_##flags>>(i)&1U)
 /* Whether the words `w` hold setting i, and its value. */
@@ -379,24 +381,35 @@ static void recipe_setting_hold(u32 *w,u32 i,u32 value) {
 static void recipe_setting_drop(u32 *w,u32 i) {
     w[recipe_setting_words[i]]&=~((2U*recipe_setting_masks[i]+1U)<<recipe_setting_shifts[i]);
 }
-/* The value of setting i with the values past its bits, which a later
-   setting holds (GRKIT_RECIPE_SETTING_MORE): Extra Weak of Glow is Weak in
-   the bits of Bloom, and the later bit makes it value 4. A setting that
-   holds more values of another (_MORE_OF) is no setting of its own: the
-   loops over the settings skip it. */
+/* The value of setting i on the camera with the values past its bits, which
+   a later setting holds (GRKIT_RECIPE_SETTING_MORE): Extra Weak of Glow is
+   Weak in the bits of Bloom, and the later bit makes it value 4. Or with
+   the values from its last one on, which a later setting tells apart
+   (GRKIT_RECIPE_SETTING_REFINE): the film styles of Grain are style 1 in
+   its bit, and the tone bit makes Slide value 2. A setting that holds
+   more values of another (_MORE_OF) or tells them apart (_REFINES) is no
+   setting of its own: the loops over the settings skip it. */
 static u32 recipe_setting_number(const u32 *w,u32 i) {
-    u32 more=recipe_setting_more[i];
-    return more && recipe_setting_held(w,more) ? recipe_setting_masks[i]+1U+recipe_setting_value(w,more) :
-        recipe_setting_value(w,i);
+    u32 more=recipe_setting_more[i], refine=recipe_setting_refine[i], v;
+    if(more && recipe_setting_held(w,more)) return recipe_setting_masks[i]+1U+recipe_setting_value(w,more);
+    v=recipe_setting_value(w,i);
+    if(refine && v==recipe_setting_refine_firsts[i] && recipe_setting_held(w,refine)) v+=recipe_setting_value(w,refine);
+    return v;
 }
 static void recipe_setting_hold_number(u32 *w,u32 i,u32 value) {
-    u32 more=recipe_setting_more[i], first=recipe_setting_masks[i]+1U;
+    u32 more=recipe_setting_more[i], refine=recipe_setting_refine[i], first=recipe_setting_masks[i]+1U;
     if(more && value>=first) {
         recipe_setting_hold(w,i,recipe_setting_fallbacks[i]);
         recipe_setting_hold(w,more,value-first);
     }
+    else if(refine && value>=recipe_setting_refine_firsts[i]) {
+        recipe_setting_hold(w,i,recipe_setting_refine_firsts[i]);
+        recipe_setting_hold(w,refine,value-recipe_setting_refine_firsts[i]);
+    }
     else recipe_setting_hold(w,i,value);
 }
+/* Whether setting i holds values of another (_MORE_OF, _REFINES). */
+#define RECIPE_SETTING_PART(i) (RECIPE_SETTING_IS(MORE_OF,i) | RECIPE_SETTING_IS(REFINES,i))
 #define RECIPE_NO_SETTING 0xffffffffU
 /* The handle of setting i of a recipe, or RECIPE_NO_SETTING: a capability
    that no loaded module uses, a module setting that no loaded module has or
@@ -412,7 +425,8 @@ static u32 recipe_setting_handle(volatile u32 *h,u32 i) {
     if(!t) return RECIPE_NO_SETTING;
     for(k=0;k<t[0];++k)
         if(t[SETTINGS_ENTRY(k)]==id) {
-            u32 more=recipe_setting_more[i], values=recipe_setting_masks[i]+1U+(more ? recipe_setting_masks[more]+1U : 0);
+            u32 more=recipe_setting_more[i], refine=recipe_setting_refine[i];
+            u32 values=recipe_setting_masks[i]+1U+(more ? recipe_setting_masks[more]+1U : 0)+(refine ? recipe_setting_masks[refine] : 0);
             return setting_limit(h,k)<=values ? k : RECIPE_NO_SETTING;
         }
     return RECIPE_NO_SETTING;
@@ -441,7 +455,7 @@ static void recipe_capture(volatile u32 *h,u32 *out) {
         if(RECIPE_CAPABILITY(h,GRAIN_SIZE)) out[0]|=setting_value(h,GRKIT_CORE_GRAIN_SIZE)<<RECIPE_GRAIN_SIZE_SHIFT;
     }
     for(i=0;i<GRKIT_RECIPE_SETTINGS;++i) {
-        u32 k=RECIPE_SETTING_IS(MORE_OF,i) ? RECIPE_NO_SETTING : recipe_setting_handle(h,i);
+        u32 k=RECIPE_SETTING_PART(i) ? RECIPE_NO_SETTING : recipe_setting_handle(h,i);
         if(k!=RECIPE_NO_SETTING) recipe_setting_hold_number(out,i,setting_value(h,k));
     }
     /* The native type only without an effect: an effect replaces it. */
@@ -460,7 +474,7 @@ static void recipe_hold_off(u32 *w) {
     u32 i;
     w[0]|=RECIPE_GRAIN;
     for(i=0;i<GRKIT_RECIPE_SETTINGS;++i) {
-        if(RECIPE_SETTING_IS(MORE_OF,i)) continue;
+        if(RECIPE_SETTING_PART(i)) continue;
         if(RECIPE_SETTING_IS(LOOK,i) && !RECIPE_SETTING_IS(COLOR_ONLY,i) && !recipe_setting_held(w,i))
             recipe_setting_hold(w,i,0);
         if(RECIPE_SETTING_IS(WITH_PREVIOUS,i) && i && !recipe_setting_value(w,i-1U)) recipe_setting_drop(w,i);
@@ -498,7 +512,7 @@ static u32 recipe_set(volatile u32 *h,const u32 *w) {
     }
     else if((w[0]&RECIPE_GRAIN) && RECIPE_GRAIN_LEVEL(w[0])) skipped|=RECIPE_SKIPPED_GRAIN;
     for(i=0;i<GRKIT_RECIPE_SETTINGS;++i) {
-        if(!recipe_setting_held(w,i) || RECIPE_SETTING_IS(MORE_OF,i)) continue;
+        if(!recipe_setting_held(w,i) || RECIPE_SETTING_PART(i)) continue;
         k=recipe_setting_handle(h,i);
         /* Without its module, a setting at 0 (Off) changes nothing. */
         if(k==RECIPE_NO_SETTING) {

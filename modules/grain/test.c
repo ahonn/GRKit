@@ -1,7 +1,7 @@
-/* The host test of Grain (grkit module test): the Film-like grain on flat
+/* The host test of Grain (grkit module test): the film grain on flat
    pictures, and its tables against their formulas. The System style leaves
    the planes to the native grain stage; tests/runtime/picture_contract.c
-   checks that the core turns that stage off in the Film-like style. */
+   checks that the core turns that stage off in the film styles. */
 #include <assert.h>
 #include <math.h>
 #include "grkit_module.h"
@@ -104,8 +104,7 @@ static double slide_formula(double v)
 
 int main(void)
 {
-    assert(SETTING_STYLE == GRKIT_SETTING(0) && SETTING_ICON == GRKIT_SETTING(1) &&
-           SETTING_TONE == GRKIT_SETTING(2));
+    assert(SETTING_STYLE == GRKIT_SETTING(0) && SETTING_ICON == GRKIT_SETTING(1));
 
     /* The tables follow their formulas. */
     double peak = 0;
@@ -143,6 +142,14 @@ int main(void)
     grain_apply(&s, 2);
     Stats st = stats(&s.planes[0], 0);
     assert(st.sd == 0 && st.mean == 128);
+    /* Print and Slide draw the grain; no other value does. */
+    for (u32 style = 1; style <= 3U; ++style) {
+        grkit_test_settings[SETTING_STYLE] = style;
+        s = set_of(128, 1, 0);
+        grain_apply(&s, 2);
+        assert((stats(&s.planes[0], 0).sd > 0) == (style < 3U));
+    }
+    grkit_test_settings[SETTING_STYLE] = 0;
 
     /* Medium on middle gray: grain in Y and in Cb and Cr, the mean kept. */
     s = set_of(128, 2, 0);
@@ -213,12 +220,12 @@ int main(void)
         else assert(t.sd > 0.5 && t.sd < st.sd * 0.85);
     }
 
-    /* Tone Slide: more grain in the light tones than Print, and some at
-       white, where a print has none. */
+    /* Slide: more grain in the light tones than Print, and some
+       at white, where a print has none. */
     s = set_of(200, 1, 0);
     grain_draw(&s, 2, 2);
     Stats print = stats(&s.planes[0], 0);
-    grkit_test_settings[SETTING_TONE] = 1;
+    grkit_test_settings[SETTING_STYLE] = 2;
     s = set_of(200, 1, 0);
     grain_draw(&s, 2, 2);
     Stats slide = stats(&s.planes[0], 0);
@@ -226,7 +233,7 @@ int main(void)
     s = set_of(255, 1, 0);
     grain_draw(&s, 2, 2);
     assert(stats(&s.planes[0], 0).sd > 0);
-    grkit_test_settings[SETTING_TONE] = 0;
+    grkit_test_settings[SETTING_STYLE] = 0;
 
     /* Each strength is stronger than the one before. */
     double last = 0;

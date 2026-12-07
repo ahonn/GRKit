@@ -10,11 +10,7 @@ values = ["Auto", "Pequeño", "Medio", "Grande"]
 
 [settings.STYLE]
 label = "Estilo"
-values = ["Sistema", "Tipo película"]
-
-[settings.TONE]
-label = "Tono"
-values = ["Copia", "Diapositiva"]
+values = ["Sistema", "Copia en papel", "Diapositiva"]
 
 [settings.ICON]
 label = "Mostrar icono"

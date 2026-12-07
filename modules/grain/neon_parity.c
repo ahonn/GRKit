@@ -4,7 +4,7 @@
    grain.c twice, once with NEON and once with GRAIN_SCALAR (C only, each
    global named scalar_*), and runs it with qemu-arm.
 
-   Each case draws the Film-like grain on the same random planes in both
+   Each case draws the film grain on the same random planes in both
    builds: a main picture, a screennail, and a thumbnail, with 4:2:2 or 4:2:0
    chroma, a visible area that can start and end on an odd sample or row,
    each strength and size, color and monochrome, and the Print and the Slide
@@ -18,9 +18,9 @@ void scalar_grain_draw(PictureSet *set, u32 level, u32 size);
 
 /* What the core gives the module. */
 const GrkitContext grkit_self = {0};
-/* The tone of each case (GRAIN.TONE): 0 Print or 1 Slide. */
+/* The tone of each case: 0 for the style Print (1), 1 for Slide (2). */
 static u32 parity_tone;
-u32 setting_get(u32 handle) { return handle == SETTING_STYLE ? 1U : handle == SETTING_TONE ? parity_tone : 2U; }
+u32 setting_get(u32 handle) { return handle == SETTING_STYLE ? 1U + parity_tone : 2U; }
 void picture_shot(const PictureSet *set, GrkitShot *shot)
 {
     (void)set;

@@ -150,8 +150,8 @@ grain_level:
     cmp r3, #3
     bx lr
 
-// The flags ne while the Grain module draws the grain itself (its Film-like
-// style, grain_film_like): the native stage then runs as for the System
+// The flags ne while the Grain module draws the grain itself (its film
+// styles, grain_film_like): the native stage then runs as for the System
 // style, so whatever else it does stays the same, but with no amplitude,
 // and the plane filter of the module adds the grain. Keeps the registers.
 grain_module_draws:
@@ -283,7 +283,7 @@ grain_strength:
 // so a larger r5 stays inside 0..255. Extra Strong scales r5. The default grain
 // of a Monochrome look takes the amplitude that GR IV Monochrome reads for a
 // full picture at strength 2 and size 1: 80, where a color camera reads 40. A
-// small picture reads 13 on both. In the Film-like style r5 is 0, so each
+// small picture reads 13 on both. In the film styles r5 is 0, so each
 // entry is its input.
 .global grain_amplitude
 grain_amplitude:
@@ -361,7 +361,7 @@ grain_particle:
 #ifdef HOOK_GRAIN_AMPLITUDE
 // GR III replaces `cmp r5, #2`, the first test of the amplitude choice by the
 // Particle r5 (256, 128, or 64), and goes on after it (0x5367ae40) with r6 =
-// the amplitude. Extra Strong takes GRAIN_EXTRA, and the Film-like style 0
+// the amplitude. Extra Strong takes GRAIN_EXTRA, and the film styles 0
 // (the fill is neutral then too, grain_noise). r3 and lr are free here.
 .global grain_amplitude
 grain_amplitude:
