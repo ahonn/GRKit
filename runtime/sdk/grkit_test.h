@@ -43,8 +43,9 @@ void grkit_test_clear(void);
 Surface grkit_test_surface(const u16 *box);
 /* The values of the settings: handle n is entry n, and setting k of the
    module is handle GRKIT_TEST_SETTING_BASE + k, so its entry is
-   grkit_test_settings[SETTING_<KEY>]. setting_get and setting_set of the
-   harness use them. */
+   grkit_test_settings[SETTING_<KEY>]. Used setting n is handle 1 + n, so
+   its entry is grkit_test_settings[USED_<NAME>]. setting_get and
+   setting_set of the harness use them. */
 #define GRKIT_TEST_SETTINGS 64U
 #define GRKIT_TEST_SETTING_BASE 16U
 extern u32 grkit_test_settings[GRKIT_TEST_SETTINGS];
