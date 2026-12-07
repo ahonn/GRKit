@@ -8,8 +8,11 @@ export const DOC_PAGES = [
   { slug: 'update', group: 'start' },
   { slug: 'app', group: 'start' },
   { slug: 'grk-not-showing', group: 'fix' },
+  { slug: 'write-errors', group: 'fix' },
+  { slug: 'app-connection', group: 'fix' },
   { slug: 'recovery', group: 'fix' },
   { slug: 'faq', group: 'fix' },
+  { slug: 'report', group: 'fix' },
   { slug: 'cameras', group: 'cameras' },
   { slug: 'fast-start', group: 'cameras' },
   { slug: 'firmware-dump', group: 'cameras' },
@@ -17,10 +20,15 @@ export const DOC_PAGES = [
   { slug: 'partial-color', group: 'features' },
   { slug: 'composition', group: 'features' },
   { slug: 'effects', group: 'features' },
+  { slug: 'date-imprint', group: 'features' },
+  { slug: 'glow', group: 'features' },
+  { slug: 'border', group: 'features' },
+  { slug: 'grain', group: 'features' },
   { slug: 'recipes', group: 'features' },
   { slug: 'mode-dial', group: 'features' },
   { slug: 'raw', group: 'features' },
   { slug: 'settings', group: 'features' },
+  { slug: 'screen-icons', group: 'features' },
 ] as const satisfies readonly { slug: string; group: DocGroup }[];
 
 export type DocSlug = (typeof DOC_PAGES)[number]['slug'];

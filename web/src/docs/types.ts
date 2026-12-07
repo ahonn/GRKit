@@ -31,7 +31,18 @@ export interface DocText {
 }
 
 /** The answers and results of the troubleshooter (`Troubleshooter.tsx` holds its paths). */
-export type TroubleNode = 'start' | 'installed' | 'card' | 'adj' | 'firmware' | 'scripts' | 'package' | 'files' | 'stops';
+export type TroubleNode =
+  | 'start'
+  | 'supported'
+  | 'unsupported'
+  | 'installed'
+  | 'card'
+  | 'adj'
+  | 'firmware'
+  | 'scripts'
+  | 'package'
+  | 'files'
+  | 'stops';
 
 export interface TroubleText {
   title: string;

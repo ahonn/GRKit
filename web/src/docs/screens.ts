@@ -173,6 +173,94 @@ export const DOC_SCREENS = {
       th: 'หน้า RAW development แสดง GRK เป็นรายการสุดท้าย',
     },
   },
+  grain: {
+    alt: {
+      en: 'Grain in ADJ. mode with Medium highlighted.',
+      'zh-Hans': 'ADJ 模式下的颗粒感，选中了“中”。',
+      'zh-Hant': 'ADJ 模式下的粒紋感，選取了「中」。',
+      ja: 'ADJ モードの粒状感で「中」が選ばれています。',
+      ko: 'ADJ 모드의 입자감에서 "중"이 선택되어 있습니다.',
+      es: 'Grano en el modo ADJ, con Media seleccionada.',
+      th: 'หน้า Grain ในโหมด ADJ โดยเลือก Medium ไว้',
+    },
+  },
+  'grain-options': {
+    alt: {
+      en: 'The Fn page of Grain: Strength, Size, Style set to Print, and Show Icon.',
+      'zh-Hans': '颗粒感的 Fn 页面，有强度、大小、风格和图标显示，风格设为相纸。',
+      'zh-Hant': '粒紋感的 Fn 頁面，有強度、大小、風格和圖示顯示，風格設為相紙。',
+      ja: '粒状感の Fn ページ。強度、サイズ、スタイル、アイコン表示が並び、スタイルはプリントです。',
+      ko: '입자감 Fn 페이지에 강도, 크기, 스타일, 아이콘 표시가 있고 스타일은 인화로 설정되어 있습니다.',
+      es: 'La página Fn de Grano: Intensidad, Tamaño, Estilo (en Copia en papel) y Mostrar icono.',
+      th: 'หน้า Fn ของ Grain มี Strength, Size, Style (ตั้งเป็น Print) และ Show Icon',
+    },
+  },
+  glow: {
+    alt: {
+      en: 'Glow in ADJ. mode, with Bloom and Halation.',
+      'zh-Hans': 'ADJ 模式下的光晕，包含柔光和胶片光晕两项。',
+      'zh-Hant': 'ADJ 模式下的光暈，包含柔光和底片光暈兩項。',
+      ja: 'ADJ モードのグロー。ブルームとハレーションの 2 項目があります。',
+      ko: 'ADJ 모드의 글로우에는 블룸과 헐레이션 두 항목이 있습니다.',
+      es: 'Glow en el modo ADJ, con las opciones Bloom y Halation.',
+      th: 'หน้า Glow ในโหมด ADJ มี Bloom และ Halation',
+    },
+  },
+  'halation-options': {
+    alt: {
+      en: 'The Fn page of Halation: Strength, Color set to Scarlet, and Show Icon.',
+      'zh-Hans': '胶片光晕的 Fn 页面，有强度、颜色和图标显示，颜色设为猩红色。',
+      'zh-Hant': '底片光暈的 Fn 頁面，有強度、顏色和圖示顯示，顏色設為猩紅色。',
+      ja: 'ハレーションの Fn ページ。強度、色、アイコン表示が並び、色はスカーレットです。',
+      ko: '헐레이션 Fn 페이지에 강도, 색상, 아이콘 표시가 있고 색상은 주홍으로 설정되어 있습니다.',
+      es: 'La página Fn de Halation: Intensidad, Color (en Escarlata) y Mostrar icono.',
+      th: 'หน้า Fn ของ Halation มี Strength, Color (ตั้งเป็น Scarlet) และ Show Icon',
+    },
+  },
+  'date-imprint': {
+    alt: {
+      en: 'Date Imprint in ADJ. mode with a date format highlighted.',
+      'zh-Hans': 'ADJ 模式下的加印日期，选中了一种日期格式。',
+      'zh-Hant': 'ADJ 模式下的加印日期，選取了一種日期格式。',
+      ja: 'ADJ モードの日付入れ撮影。日付の形式を 1 つ選んでいます。',
+      ko: 'ADJ 모드의 날짜 각인에서 날짜 서식 하나가 선택되어 있습니다.',
+      es: 'Impresión de fecha en el modo ADJ, con un formato de fecha seleccionado.',
+      th: 'หน้า Date Imprint ในโหมด ADJ โดยเลือกรูปแบบวันที่ไว้หนึ่งแบบ',
+    },
+  },
+  border: {
+    alt: {
+      en: 'Border in ADJ. mode with Thin highlighted.',
+      'zh-Hans': 'ADJ 模式下的边框，选中了“细”。',
+      'zh-Hant': 'ADJ 模式下的邊框，選取了「細」。',
+      ja: 'ADJ モードのボーダーで「細い」が選ばれています。',
+      ko: 'ADJ 모드의 테두리에서 "얇게"가 선택되어 있습니다.',
+      es: 'Borde en el modo ADJ, con Fino seleccionado.',
+      th: 'หน้า Border ในโหมด ADJ โดยเลือก Thin ไว้',
+    },
+  },
+  'screen-icons': {
+    alt: {
+      en: 'The shooting screen with the GRKit icons of a film look, Date Imprint, Glow, Border, and Grain.',
+      'zh-Hans': '拍摄画面上的 GRKit 图标：胶片风格、加印日期、光晕、边框和颗粒感。',
+      'zh-Hant': '拍攝畫面上的 GRKit 圖示：底片風格、加印日期、光暈、邊框和粒紋感。',
+      ja: '撮影画面。フィルムルック、日付入れ撮影、グロー、ボーダー、粒状感の GRKit アイコンが表示されています。',
+      ko: '촬영 화면에 필름 룩, 날짜 각인, 글로우, 테두리, 입자감의 GRKit 아이콘이 표시되어 있습니다.',
+      es: 'La pantalla de disparo con los iconos de GRKit: look de película, Impresión de fecha, Glow, Borde y Grano.',
+      th: 'หน้าจอถ่ายภาพแสดงไอคอน GRKit ของฟิล์มลุค Date Imprint, Glow, Border และ Grain',
+    },
+  },
+  'playback-icons': {
+    alt: {
+      en: 'A photo in the playback mode, with the Effect Icons of its GRKit settings.',
+      'zh-Hans': '重播模式下的照片信息页，显示这张照片用到的 GRKit 效果图标。',
+      'zh-Hant': '重播模式下的照片資訊頁，顯示這張照片用到的 GRKit 效果圖示。',
+      ja: '再生モードの情報ページ。この写真に使った GRKit の効果アイコンが表示されています。',
+      ko: '재생 모드의 정보 페이지에 이 사진에 쓴 GRKit 효과 아이콘이 표시되어 있습니다.',
+      es: 'Una foto en el modo de reproducción, con los iconos de los efectos de GRKit que usa.',
+      th: 'หน้าข้อมูลภาพในโหมดเล่นภาพ แสดงไอคอนเอฟเฟกต์ GRKit ที่ใช้กับภาพนั้น',
+    },
+  },
 } as const satisfies Readonly<Record<string, ScreenText>>;
 
 export type DocScreen = keyof typeof DOC_SCREENS;

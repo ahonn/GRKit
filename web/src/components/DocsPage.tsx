@@ -118,7 +118,7 @@ function DocsSearch({ content, language, large }: { content: DocsContent; langua
           ))}
           {results.length === 0 && (
             <li role="presentation" className="docs-no-results">
-              {t.noResults} <a href={`${docPath(language, 'grk-not-showing')}#report`}>{t.sendReport}</a>
+              {t.noResults} <a href={docPath(language, 'report')}>{t.sendReport}</a>
             </li>
           )}
         </ul>
@@ -129,7 +129,8 @@ function DocsSearch({ content, language, large }: { content: DocsContent; langua
 
 /** Each question and its next node, in the order of the answers in the text. */
 const TROUBLE_PATHS: Partial<Record<TroubleNode, readonly TroubleNode[]>> = {
-  start: ['adj', 'installed', 'firmware', 'stops'],
+  start: ['adj', 'supported', 'firmware', 'stops'],
+  supported: ['installed', 'unsupported'],
   installed: ['card', 'scripts'],
   card: ['package', 'files'],
 };
@@ -183,8 +184,12 @@ function Troubleshooter({ content, language }: { content: DocsContent; language:
                   <a className="solid" href={docPath(language, 'recovery')}>
                     {t.allRecovery}
                   </a>
+                ) : id === 'unsupported' ? (
+                  <a className="solid" href={docPath(language, 'cameras')}>
+                    {content.pages.cameras.title}
+                  </a>
                 ) : (
-                  <a className="solid" href={SUPPORT_FORM}>
+                  <a className="solid" href={docPath(language, 'report')}>
                     {t.stillBroken}
                   </a>
                 ))}
@@ -507,9 +512,11 @@ function DocArticle({ content, language, slug }: { content: DocsContent; languag
             <span />
           )}
         </nav>
-        <p className="docs-help">
-          {content.ui.stuck} <a href={SUPPORT_FORM}>{content.ui.report}</a>
-        </p>
+        {slug !== 'report' && (
+          <p className="docs-help">
+            {content.ui.stuck} <a href={docPath(language, 'report')}>{content.ui.report}</a>
+          </p>
+        )}
       </main>
     </div>
   );

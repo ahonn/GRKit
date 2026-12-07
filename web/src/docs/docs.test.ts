@@ -103,8 +103,9 @@ describe('docs', () => {
 
   it('finds a page by title, keyword, and error number', () => {
     expect(searchDocs(en, 'framing')[0]?.slug).toBe('composition');
-    expect(searchDocs(en, 'bloom')[0]?.slug).toBe('effects');
+    expect(searchDocs(en, 'bloom')[0]?.slug).toBe('glow');
     expect(searchDocs(en, '47')[0]?.slug).toBe('grk-not-showing');
+    expect(searchDocs(en, 'check connection')[0]?.slug).toBe('app-connection');
     expect(searchDocs(en, 'zzzz')).toEqual([]);
   });
 });
