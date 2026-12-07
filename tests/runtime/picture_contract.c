@@ -1816,7 +1816,7 @@ int main(void)
     {
         /* Cb, Cr, and whether the pair keeps its chroma. */
         static const uint8_t cases[][3] = {
-            {85, 255, 1}, {118, 215, 1}, {62, 44, 0}, {102, 157, 0}, {63, 195, 0}, {128, 128, 1},
+            {85, 255, 1}, {118, 215, 1}, {62, 44, 0}, {102, 157, 0}, {63, 195, 0}, {128, 0, 0}, {128, 128, 1},
         };
         for (u32 k = 0; k < sizeof cases / sizeof *cases; ++k) {
             encode_setup();
@@ -1824,7 +1824,7 @@ int main(void)
             still(record(0));
             keep_red(record(0));
             picture_encode(0, MESSAGE);
-            assert(flushes == 12);
+            assert(flushes == 6);
             for (u32 i = 0; i < 3; ++i) {
                 const struct test_plane *p = &planes[i];
                 for (u32 y = 0; y < p->height; ++y) for (u32 x = 0; x < p->width; ++x) {

@@ -43,18 +43,22 @@ if result = 0 saved = changes - 1
 hint = 0
 quiet = 0 - 1
 idle = 0
+pausems = 2000
 profile = registry[68]
 if profile <> 0 goto profile_watch
 :watch
-mpause 2000
+mpause pausems
 svc = registry[2155] + registry[2152] + servepolls + 1 - updlooked
 if hasserve <> 0 running = modulecode[cword + 25]
 if running <> 0 svc = 1
 if svc <> 0 call poll_services
 hint = registry[66] + registry[997] + registry[1029]
-if hint <> quiet idle = 30
+if hint <> quiet idle = 60
 idle = idle + 1
-if idle <= 30 goto watch
+pausems = 3000
+if svc <> 0 pausems = 2000
+if idle <= 60 goto watch
+pausems = 2000
 idle = 0
 quiet = hint - 1
 call capture

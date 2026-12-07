@@ -67,7 +67,8 @@ pub struct Reply {
     pub bytes: Vec<u8>,
 }
 
-const POLL: Duration = Duration::from_millis(10);
+const POLL_MIN: Duration = Duration::from_millis(5);
+const POLL_MAX: Duration = Duration::from_millis(40);
 
 /// How one exchange ended.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -138,6 +139,7 @@ impl<M: MailboxIo> Client<M> {
     /// Free the slot: wait for the answer to a request that an earlier
     /// service left, and release it. False when no answer came in time.
     fn settle(&mut self, deadline: Instant) -> Result<bool> {
+        let mut poll = POLL_MIN;
         loop {
             let (request, ready, release) = self.markers()?;
             if request == ready {
@@ -147,10 +149,12 @@ impl<M: MailboxIo> Client<M> {
                 }
                 return Ok(true);
             }
-            if Instant::now() >= deadline {
+            let now = Instant::now();
+            if now >= deadline {
                 return Ok(false);
             }
-            std::thread::sleep(POLL);
+            std::thread::sleep(poll.min(deadline - now));
+            poll = (poll * 2).min(POLL_MAX);
         }
     }
     fn submit(&mut self, epoch: [u32; 4], command: u32, payload: &[u8]) -> Result<u32> {
@@ -184,16 +188,19 @@ impl<M: MailboxIo> Client<M> {
     }
     /// The answer to request `sequence`, released, or None at the deadline.
     fn answer(&mut self, sequence: u32, deadline: Instant) -> Result<Option<Reply>> {
+        let mut poll = POLL_MIN;
         loop {
             let (request, ready, _) = self.markers()?;
             ensure!(request == sequence, "Another producer used the mailbox");
             if ready == sequence {
                 break;
             }
-            if Instant::now() >= deadline {
+            let now = Instant::now();
+            if now >= deadline {
                 return Ok(None);
             }
-            std::thread::sleep(POLL);
+            std::thread::sleep(poll.min(deadline - now));
+            poll = (poll * 2).min(POLL_MAX);
         }
         let length = self.memory.read(CONTROL_RESPONSE_LENGTH) as usize;
         ensure!(

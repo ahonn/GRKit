@@ -25,8 +25,12 @@ use tungstenite::{
 };
 
 pub const MAX_SUBSCRIBERS: usize = 2;
-/// The stream looks for a change and for a frame of the phone this often.
+/// The stream looks for a change and for a frame of the phone this often while
+/// active, then backs off to `READ_POLL_IDLE` after `IDLE_AFTER` without changes
+/// to reduce Linux CPU wakeups and `/dev/mem` reads.
 const READ_POLL: Duration = Duration::from_millis(100);
+const READ_POLL_IDLE: Duration = Duration::from_millis(300);
+const IDLE_AFTER: Duration = Duration::from_secs(2);
 const WRITE_TIMEOUT: Duration = Duration::from_secs(2);
 const PING_INTERVAL: Duration = Duration::from_secs(15);
 const PONG_TIMEOUT: Duration = Duration::from_secs(30);
@@ -163,6 +167,7 @@ impl Subscription {
             boot_id: self.boot_id.clone(),
         }))?;
         let mut next_ping = Instant::now() + PING_INTERVAL;
+        let mut last_activity = Instant::now();
         let mut awaiting_pong = None;
         loop {
             // The first known count is no change: the phone reads the
@@ -183,6 +188,9 @@ impl Subscription {
                 }
             }
             seen = counts;
+            if !changed.is_empty() {
+                last_activity = Instant::now();
+            }
             for kind in changed {
                 socket.get_mut().begin_write();
                 socket.send(frame(&ChangeEvent::Changed {
@@ -198,7 +206,12 @@ impl Subscription {
                 socket.send(Message::Ping(b"grkit".to_vec().into()))?;
                 awaiting_pong = Some(now);
             }
-            socket.get_mut().begin_read();
+            let poll = if now.duration_since(last_activity) >= IDLE_AFTER {
+                READ_POLL_IDLE
+            } else {
+                READ_POLL
+            };
+            socket.get_mut().begin_read(poll);
             match socket.read() {
                 Ok(Message::Ping(_)) => {
                     socket.get_mut().begin_write();
@@ -253,8 +266,8 @@ impl SubscriptionIo {
             write_deadline: now + WRITE_TIMEOUT,
         }
     }
-    fn begin_read(&mut self) {
-        self.read_deadline = Instant::now() + READ_POLL;
+    fn begin_read(&mut self, poll: Duration) {
+        self.read_deadline = Instant::now() + poll;
     }
     fn begin_write(&mut self) {
         self.write_deadline = Instant::now() + WRITE_TIMEOUT;

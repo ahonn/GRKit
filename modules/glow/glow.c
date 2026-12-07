@@ -104,6 +104,26 @@ static const u8 linear[256] = {
     223, 225, 227, 229, 231, 234, 236, 238, 240, 242, 244, 246, 248, 251, 253, 255,
 };
 
+/* 32768 / linear[k], or 0 when linear[k] is 0. */
+static const u16 linear_inverse[256] = {
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32768,
+    32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 32768, 16384, 16384, 16384, 16384, 16384, 16384, 16384,
+    10922, 10922, 10922, 10922, 10922, 8192, 8192, 8192, 8192, 6553, 6553, 6553, 6553, 5461, 5461, 5461,
+    5461, 4681, 4681, 4681, 4096, 4096, 4096, 3640, 3640, 3640, 3276, 3276, 2978, 2978, 2978, 2730,
+    2730, 2520, 2520, 2520, 2340, 2340, 2184, 2184, 2048, 2048, 1927, 1927, 1820, 1820, 1724, 1724,
+    1638, 1638, 1560, 1489, 1489, 1424, 1424, 1365, 1310, 1310, 1260, 1260, 1213, 1170, 1170, 1129,
+    1092, 1092, 1057, 1024, 992, 992, 963, 936, 936, 910, 885, 862, 840, 840, 819, 799,
+    780, 762, 762, 744, 728, 712, 697, 682, 668, 668, 655, 642, 630, 618, 606, 595,
+    585, 574, 564, 555, 546, 537, 528, 520, 512, 504, 496, 489, 481, 474, 468, 461,
+    448, 442, 436, 431, 425, 420, 414, 404, 399, 394, 390, 385, 376, 372, 368, 364,
+    360, 352, 348, 344, 337, 334, 330, 327, 321, 318, 312, 309, 306, 300, 297, 295,
+    289, 287, 282, 280, 275, 273, 270, 266, 264, 260, 258, 254, 252, 248, 246, 242,
+    239, 237, 234, 232, 229, 225, 224, 221, 219, 217, 214, 212, 210, 207, 206, 203,
+    201, 198, 197, 195, 192, 190, 189, 187, 185, 183, 181, 180, 178, 176, 174, 172,
+    170, 168, 167, 166, 164, 163, 161, 159, 158, 156, 155, 153, 152, 151, 149, 148,
+    146, 145, 144, 143, 141, 140, 138, 137, 136, 135, 134, 133, 132, 130, 129, 128,
+};
+
 /* The glow is in linear light of 16 bits (GLOW_FULL = 1.0). encode_low
    (below 1024) and encode_high (in steps of 64) give its channel value
    through the sRGB curve, whose straight part near black keeps a faint glow
@@ -556,7 +576,6 @@ typedef struct {
     u32 hot; /* the lowest channel level with light */
     u16 scale[256]; /* light_scale of the look */
     u16 gain[256]; /* Q8 highlight gain, continuous from clip to white */
-    u16 inverse[256]; /* 32768 / linear light of a level, 0 for none */
     /* The white of the effect (picture_white): each channel level scaled so
        that the white is 255, when `normalize` is set; and the main picture
        luma from which a pixel is clipped (CLIP_LEVEL of the white). */
@@ -718,7 +737,7 @@ static u32 clip_density(const Fine *f, u32 x0, u32 x1, u32 y0, u32 y1)
 static void point_light(const Fine *f, u32 density, u32 r, u32 g, u32 b, u32 top, u32 out[3])
 {
     const Look *look = f->look;
-    u32 t = (density * look->point * (255 - look->floor)) >> 8, inv = f->inverse[top];
+    u32 t = (density * look->point * (255 - look->floor)) >> 8, inv = linear_inverse[top];
     if (t > MAX_LIGHT) t = MAX_LIGHT;
     if (!inv) {
         out[0] = out[1] = out[2] = t;
@@ -1899,11 +1918,10 @@ static u32 lift_keep(const PictureSet *set)
     return 256 - divide((u32)(ev - LIFT_FROM) << 8, LIFT_RANGE);
 }
 
-/* The light model of the look: the light of each level (light_scale), the
-   lowest level with light, and the inverse of the linear light. */
+/* The light model of the look: the light of each level (light_scale), and
+   the lowest level with light. */
 static void light_setup(Fine *f, const Look *look)
 {
-    u32 k;
     light_scale(look, f->scale, f->gain);
     for (f->hot = 0; f->hot < 256 && !f->scale[f->hot]; ++f->hot) {}
     /* Look.chroma: a channel below f->hot can have light, up to the lift
@@ -1912,7 +1930,6 @@ static void light_setup(Fine *f, const Look *look)
         u32 need = f->hot;
         while (f->hot > CHROMA_FROM + 1 && f->hot - 1 + (((f->hot - 1 - CHROMA_FROM) * look->chroma) >> 7) >= need) --f->hot;
     }
-    for (k = 0; k < 256; ++k) f->inverse[k] = (u16)(linear[k] ? divide(32768, linear[k]) : 0);
 }
 
 /* The white of the effect: levels scaled so that it is 255, and the clip
@@ -1922,13 +1939,18 @@ static void white_setup(Fine *f, const PictureSet *set)
     u8 white[3];
     u32 k, v;
     picture_white(set, white);
-    f->normalize = 0;
-    for (k = 0; k < 3; ++k) {
-        u32 scale = divide(255U << 16, white[k] ? white[k] : 255);
-        f->normalize |= white[k] < 255;
-        for (v = 0; v < 256; ++v) {
-            u32 level = (v * scale + 32768) >> 16;
-            f->norm[k][v] = (u8)(level > 255 ? 255 : level);
+    f->normalize = (white[0] < 255) | (white[1] < 255) | (white[2] < 255);
+    if (f->normalize) {
+        for (k = 0; k < 3; ++k) {
+            if (white[k] >= 255) {
+                for (v = 0; v < 256; ++v) f->norm[k][v] = (u8)v;
+                continue;
+            }
+            u32 scale = divide(255U << 16, white[k] ? white[k] : 255);
+            for (v = 0; v < 256; ++v) {
+                u32 level = (v * scale + 32768) >> 16;
+                f->norm[k][v] = (u8)(level > 255 ? 255 : level);
+            }
         }
     }
     f->clip_level = divide(((77 * white[0] + 150 * white[1] + 29 * white[2]) >> 8) * CLIP_LEVEL + 127, 255);

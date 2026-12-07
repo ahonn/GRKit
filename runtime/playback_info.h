@@ -23,10 +23,11 @@
    the state shows nothing.
 
    A poll in the App task reads the photo, every PLAYBACK_POLL_MS while
-   playback shows and the setting is On. It reads the file only when the
-   first page shows a photo that the items do not belong to
-   (runtime/playback_photo.h: playback_shown), and again at the next poll
-   while the file cannot be read: the start of
+   the first page shows and the setting is On, and every
+   PLAYBACK_AWAY_POLL_MS on the other screens of playback. It reads the
+   file only when the first page shows a photo that the items do not
+   belong to (runtime/playback_photo.h: playback_shown), and again at the
+   next poll while the file cannot be read: the start of
    the file, then for a JPEG the segment after its Exif segment, where the
    packet is, or for a DNG its packet; DEVELOP_RECORD_SIZE bytes each, into
    the buffer of the record of a RAW development (SERVICES_DEVELOP), which
@@ -41,6 +42,7 @@
 #include "photo_xmp_read.h"
 #include "playback_photo.h"
 #define PLAYBACK_POLL_MS 100U
+#define PLAYBACK_AWAY_POLL_MS 300U
 #ifndef PLAYBACK_TIMER_START
 #define PLAYBACK_TIMER_START(ms) ui_timer_start(ms)
 #endif
@@ -231,24 +233,27 @@ static u32 playback_info_poll(volatile u32 *h) {
     p[PLAYBACK_CONTROLLER/4]=c;
     /* The controller has no canvas while it does not show: before the
        change to it, and while a screen of its own, such as the one that
-       deletes the photo, shows over it. The photo can change meanwhile. */
+       deletes the photo, shows over it. The photo can change meanwhile.
+       Off the first page of the detailed information nothing draws, so the
+       poll waits PLAYBACK_AWAY_POLL_MS there. */
     if(!c || !WORD(c,ADJ_CANVAS) || WORD(c,CONTROLLER_ID)!=PLAYBACK_SINGLE || BYTE(c,PLAYBACK_DISPLAY)!=PLAYBACK_DETAIL ||
-       BYTE(c,PLAYBACK_DISPLAY+1)!=PLAYBACK_INFO_PAGE || !playback_shown(path)) return 1;
+       BYTE(c,PLAYBACK_DISPLAY+1)!=PLAYBACK_INFO_PAGE || !playback_shown(path)) return PLAYBACK_AWAY_POLL_MS;
     for(i=0;i<PLAYBACK_PATH_BYTES && kept[i]==path[i] && path[i];++i) {}
-    if(i<PLAYBACK_PATH_BYTES && kept[i]==path[i]) return 1;
+    if(i<PLAYBACK_PATH_BYTES && kept[i]==path[i]) return PLAYBACK_POLL_MS;
     kept[0]=0;
     PLAYBACK_BARRIER();
     /* A file that cannot be read yet is read again at the next poll. */
-    if(playback_info_build(h,path)==PLAYBACK_UNREAD) return 1;
+    if(playback_info_build(h,path)==PLAYBACK_UNREAD) return PLAYBACK_POLL_MS;
     PLAYBACK_BARRIER();
     for(i=PLAYBACK_PATH_BYTES;i--;) kept[i]=path[i];
     PLAYBACK_INVALIDATE(WORD(c,ADJ_CANVAS));
-    return 1;
+    return PLAYBACK_POLL_MS;
 }
 static void playback_info_start(volatile u32 *h) {
     volatile u32 *timer=playback_word(h,PLAYBACK_TIMER);
-    if(timer[0] || !playback_info_poll(h)) return;
-    timer[0]=PLAYBACK_TIMER_START(PLAYBACK_POLL_MS);
+    u32 delay;
+    if(timer[0] || !(delay=playback_info_poll(h))) return;
+    timer[0]=PLAYBACK_TIMER_START(delay);
 }
 /* A controller change to `id` starts the poll in playback. */
 static void playback_info_controller(volatile u32 *h,u32 id) {

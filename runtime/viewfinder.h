@@ -52,7 +52,11 @@ static GRKIT_ICON_COMPACT void overlay_entry_shaded(const Surface *s,u32 label,u
                 volatile u32 *to=row+first;
                 at+=4;
                 if(first+length>width) return;
-                for(x=0;x<length;++x) { value=at[x]*shade>>8; to[x]=0xff000000U|value*0x010101U; }
+                if(shade==256U) {
+                    for(x=0;x<length;++x) to[x]=0xff000000U|(u32)at[x]*0x010101U;
+                } else {
+                    for(x=0;x<length;++x) { value=at[x]*shade>>8; to[x]=0xff000000U|value*0x010101U; }
+                }
                 at+=length;
             }
         }
@@ -510,10 +514,19 @@ static GRKIT_ICON_COMPACT void viewfinder_status_paint(volatile u32 *h,const Sur
         icon+=GRKIT_ICON_STRIDE-GRKIT_GRF_ICON_SIZE;
         for(y=0;y<40;++y) {
             volatile u32 *row=OVERLAY_PIXELS(surface->data+(STATUS_TOP+y)*surface->stride*4)+at;
+            u32 src_row=icon+y*40U*4U;
+#ifdef __arm__
+            const u32 *src=(const u32 *)src_row;
             for(x=0;x<40;++x) {
-                u32 pixel=WORD(icon,(y*40+x)*4);
+                u32 pixel=src[x];
                 if(pixel>>24) row[x]=pixel;
             }
+#else
+            for(x=0;x<40;++x) {
+                u32 pixel=WORD(src_row,x*4U);
+                if(pixel>>24) row[x]=pixel;
+            }
+#endif
         }
     }
 #undef STATUS_LABEL_BIT
@@ -618,7 +631,13 @@ static GRKIT_ICON_COMPACT void panel_icon_paint(const Surface *s,u32 pixels,u32 
     u32 x,y,pixel;
     for(y=0;y<PANEL_ICON;++y) {
         volatile u32 *row=OVERLAY_PIXELS(s->data+(top+y)*s->stride*4)+left;
-        for(x=0;x<PANEL_ICON;++x) { pixel=WORD(pixels,(y*PANEL_ICON+x)*4); if(pixel>>24) row[x]=pixel; }
+        u32 src_row=pixels+y*PANEL_ICON*4U;
+#ifdef __arm__
+        const u32 *src=(const u32 *)src_row;
+        for(x=0;x<PANEL_ICON;++x) { pixel=src[x]; if(pixel>>24) row[x]=pixel; }
+#else
+        for(x=0;x<PANEL_ICON;++x) { pixel=WORD(src_row,x*4U); if(pixel>>24) row[x]=pixel; }
+#endif
     }
 }
 static GRKIT_ICON_COMPACT const volatile u16 *detail_text(volatile u32 *item,u32 at) {
@@ -658,11 +677,39 @@ static GRKIT_ICON_COMPACT u32 panel_layout(volatile u32 *h,const Surface *s,u32 
     }
     return group==0xffffffffU ? 0 : y+PANEL_ICON-top;
 }
+/* Fill pixels [from, to) of a row with `color`, using 16-pixel STM bursts on
+   ARM Thumb to match modules/framing/framing.c. */
+static GRKIT_ICON_COMPACT void panel_fill_span(volatile u32 *row,u32 from,u32 to,u32 color) {
+    u32 *pixel=(u32 *)row+from, *end=(u32 *)row+to;
+#if defined(__arm__)
+    if(end-pixel>=8) {
+        register u32 a __asm__("r4")=color, b __asm__("r5")=color, c __asm__("r6")=color;
+        register u32 d __asm__("r8")=color, e __asm__("r9")=color, f __asm__("r10")=color;
+        register u32 g __asm__("r11")=color, k __asm__("r12")=color;
+        u32 *last=end-16;
+        __asm__ volatile("cmp %0, %1\n\t"
+                         "bhi 2f\n"
+                         "1:\n\t"
+                         "stmia %0!, {%3, %4, %5, %6, %7, %8, %9, %10}\n\t"
+                         "stmia %0!, {%3, %4, %5, %6, %7, %8, %9, %10}\n\t"
+                         "cmp %0, %1\n\t"
+                         "bls 1b\n"
+                         "2:\n\t"
+                         "cmp %0, %2\n\t"
+                         "it ls\n\t"
+                         "stmials %0!, {%3, %4, %5, %6, %7, %8, %9, %10}"
+                         : "+r"(pixel)
+                         : "r"(last), "r"(end-8), "r"(a), "r"(b), "r"(c), "r"(d), "r"(e), "r"(f), "r"(g), "r"(k)
+                         : "memory", "cc");
+    }
+#endif
+    for(;pixel<end;++pixel) *pixel=color;
+}
 static GRKIT_ICON_COMPACT void panel_paint(volatile u32 *h,const Surface *s) {
-    u32 x, y, height=panel_layout(h,0,0), inner=PANEL_HEIGHT-2U*PANEL_MARGIN;
+    u32 y, height=panel_layout(h,0,0), inner=PANEL_HEIGHT-2U*PANEL_MARGIN;
     for(y=PANEL_TOP;y<PANEL_TOP+PANEL_HEIGHT;++y) {
         volatile u32 *row=OVERLAY_PIXELS(s->data+y*s->stride*4);
-        for(x=PANEL_LEFT;x<PANEL_LEFT+PANEL_WIDTH;++x) row[x]=PANEL_FILL;
+        panel_fill_span(row,PANEL_LEFT,PANEL_LEFT+PANEL_WIDTH,PANEL_FILL);
     }
     if(height) panel_layout(h,s,PANEL_TOP+PANEL_MARGIN+(height<inner ? (inner-height)/2U : 0));
 }

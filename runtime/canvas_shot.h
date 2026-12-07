@@ -336,13 +336,22 @@ static void canvas_preview_span(volatile u32 *e,const u32 g[CANVAS_GRID_WORDS],c
     u32 cw=e[CANVAS_E_SIZE]&0xffffU, sy=canvas_sample(r,g[CANVAS_GRID_STEP_Y],e[CANVAS_E_SIZE]>>16);
     u32 luma=canvas_luma(e[CANVAS_E_BORDER]), x;
     const u8 *ys, *cs;
+    u32 sx0, sx1;
+    if(x0>=x1) return;
     if(sy<inside[CANVAS_TOP] || sy>=inside[CANVAS_BOTTOM]) {
         for(x=x0;x<x1;++x) { yd[x]=(u8)luma; cd[x]=128; }
         return;
     }
-    PICTURE_CACHE_FLUSH(y+sy*pitch,cw);
-    PICTURE_CACHE_FLUSH(y+(sy+1U)*pitch,cw);
-    PICTURE_CACHE_FLUSH(y+plane+sy*pitch,cw);
+    sx0=canvas_sample(x0,g[CANVAS_GRID_STEP_X],cw)&~1U;
+    sx1=canvas_sample(x1-1U,g[CANVAS_GRID_STEP_X],cw)+2U;
+    if(sx1>cw) sx1=cw;
+    if(sx1<=inside[CANVAS_LEFT] || sx0>=inside[CANVAS_RIGHT]) {
+        for(x=x0;x<x1;++x) { yd[x]=(u8)luma; cd[x]=128; }
+        return;
+    }
+    PICTURE_CACHE_FLUSH(y+sy*pitch+sx0,sx1-sx0);
+    PICTURE_CACHE_FLUSH(y+(sy+1U)*pitch+sx0,sx1-sx0);
+    PICTURE_CACHE_FLUSH(y+plane+sy*pitch+sx0,sx1-sx0);
     ys=PICTURE_MAP(y+sy*pitch); cs=PICTURE_MAP(y+plane+sy*pitch);
     for(x=x0;x<x1;++x) {
         u32 sx=canvas_sample(x,g[CANVAS_GRID_STEP_X],cw);

@@ -48,6 +48,8 @@ void grain_random_blocks(GrainRandom *r,u8 *row,u32 blocks);
 void grain_add_blocks(u8 *out,const u8 *a,const u8 *b,u32 blocks);
 /* Copy `blocks` blocks of 16 bytes forwards (grain_repeat). */
 void grain_copy_blocks(u8 *out,const u8 *in,u32 blocks);
+/* Fill `blocks` blocks of 16 bytes with 128 (grain_fill_neutral). */
+void grain_fill_blocks(u8 *out,u32 blocks);
 #define GRAIN_STR_(x) #x
 #define GRAIN_STR(x) GRAIN_STR_(x)
 /* One step of the four generators: the next 16 bytes from the oldest state
@@ -141,9 +143,44 @@ __asm__(
     "    bne 1b\n"
     "2:  bx lr\n"
     ".size grain_copy_blocks, .-grain_copy_blocks\n"
+    ".global grain_fill_blocks\n"
+    ".type grain_fill_blocks, %function\n"
+    ".thumb_func\n"
+    "grain_fill_blocks:\n"
+    "    vmov.i8 q0, #128\n"
+    "    vmov.i8 q1, #128\n"
+    "    subs r1, r1, #2\n"
+    "    blo 2f\n"
+    "1:  vst1.8 {q0, q1}, [r0]!\n"
+    "    subs r1, r1, #2\n"
+    "    bhs 1b\n"
+    "2:  adds r1, r1, #2\n"
+    "    beq 3f\n"
+    "    vst1.8 {q0}, [r0]!\n"
+    "3:  bx lr\n"
+    ".size grain_fill_blocks, .-grain_fill_blocks\n"
     ".popsection\n"
 );
 #endif
+/* Fill `n` bytes (a multiple of 16) with neutral grain value 128. */
+static void grain_fill_neutral(u8 *out,u32 n) {
+#ifdef GRAIN_BLOCKS
+    grain_fill_blocks(out,n/16U);
+#elif defined(GRAIN_NEON)
+    uint8x16_t v=vdupq_n_u8(128);
+    u32 i;
+    for(i=0;i+32<=n;i+=32) { vst1q_u8(out+i,v); vst1q_u8(out+i+16,v); }
+    for(;i+16<=n;i+=16) vst1q_u8(out+i,v);
+#else
+    u32 i;
+    if(!(((unsigned long)out)&3U)) {
+        GrainWord *o=(GrainWord *)(void *)out;
+        for(i=0;i<n/4U;++i) o[i]=0x80808080U;
+    } else {
+        for(i=0;i<n;++i) out[i]=128;
+    }
+#endif
+}
 #ifdef GRAIN_NEON
 /* One step of the four generators: the next 16 bytes from the oldest state
    word `a` and the newest `d`. */
@@ -229,12 +266,12 @@ static void grain_copy(u8 *out,const u8 *in,u32 n) {
    the two rows above the current one. `sums` holds the column sums of one
    row. */
 static void grain_tile(u8 *tile,u32 n,u8 *keep,u16 *sums,u32 taps) {
-    static const u8 k3[3]={1,2,1},k5[5]={1,4,6,4,1};
-    const u8 *k=taps==3 ? k3 : k5, *rows[5];
+    const u8 *rows[5];
     u32 half=taps/2,x,y,j;
     int s,v;
     grain_copy(keep,tile,2*n);
     for(y=0;y<n;++y) {
+        u8 *dst=tile+y*n;
         for(j=0;j<taps;++j) {
             int r=(int)y+(int)j-(int)half;
             if(r<0) rows[j]=tile+(u32)(r+(int)n)*n;
@@ -242,44 +279,79 @@ static void grain_tile(u8 *tile,u32 n,u8 *keep,u16 *sums,u32 taps) {
             else if((u32)r<y) rows[j]=keep+(2+((u32)r&1))*n;
             else rows[j]=tile+(u32)r*n;
         }
-        for(x=0;x<n;++x) {
-            u32 c=0;
-            for(j=0;j<taps;++j) c+=k[j]*rows[j][x];
-            sums[x]=(u16)c;
+        if(taps==3) {
+            const u8 *r0=rows[0],*r1=rows[1],*r2=rows[2];
+            for(x=0;x<n;++x) sums[x]=(u16)(r0[x]+2U*r1[x]+r2[x]);
+        } else {
+            const u8 *r0=rows[0],*r1=rows[1],*r2=rows[2],*r3=rows[3],*r4=rows[4];
+            for(x=0;x<n;++x) sums[x]=(u16)(r0[x]+4U*r1[x]+6U*r2[x]+4U*r3[x]+r4[x]);
         }
         /* Row y - 2 has its last reader above. */
-        grain_copy(keep+(2+(y&1))*n,tile+y*n,n);
-        for(x=0;x<n;++x) {
-            /* Column x - half + j, wrapped: a runs from n - half to 2n - 1 + half. */
-            u32 a=x+n-half;
-            s=-128*(taps==3 ? 16 : 256);
-            for(j=0;j<taps;++j,++a) s+=k[j]*sums[a<n ? a : a-n<n ? a-n : a-2*n];
-            v=128+((2*s*GRAIN_GAIN(taps)+65536)>>17);
-            tile[y*n+x]=(u8)(v<0 ? 0 : v>255 ? 255 : v);
+        grain_copy(keep+(2+(y&1))*n,dst,n);
+        if(taps==3) {
+            for(x=0;x<n;++x) {
+                u32 xl=x ? x-1 : n-1, xr=x+1<n ? x+1 : 0;
+                s=(int)(sums[xl]+2U*sums[x]+sums[xr])-128*16;
+                v=128+((2*s*GRAIN_GAIN(3)+65536)>>17);
+                dst[x]=(u8)(v<0 ? 0 : v>255 ? 255 : v);
+            }
+        } else {
+            for(x=0;x<2;++x) {
+                s=(int)(sums[x+n-2]+4U*sums[x ? 0 : n-1]+6U*sums[x]+4U*sums[x+1]+sums[x+2])-128*256;
+                v=128+((2*s*GRAIN_GAIN(5)+65536)>>17);
+                dst[x]=(u8)(v<0 ? 0 : v>255 ? 255 : v);
+            }
+            for(x=2;x<n-2;++x) {
+                s=(int)(sums[x-2]+4U*sums[x-1]+6U*sums[x]+4U*sums[x+1]+sums[x+2])-128*256;
+                v=128+((2*s*GRAIN_GAIN(5)+65536)>>17);
+                dst[x]=(u8)(v<0 ? 0 : v>255 ? 255 : v);
+            }
+            for(x=n-2;x<n;++x) {
+                s=(int)(sums[x-2]+4U*sums[x-1]+6U*sums[x]+4U*sums[x+1<n ? x+1 : 0]+sums[x+2-n])-128*256;
+                v=128+((2*s*GRAIN_GAIN(5)+65536)>>17);
+                dst[x]=(u8)(v<0 ? 0 : v>255 ? 255 : v);
+            }
         }
     }
 }
-/* The rounded mean of n values that sum to `sum`. */
+/* The rounded mean of n values that sum to `sum`. Specialized for tile widths
+   GRAIN_TILE_A (256) and GRAIN_TILE_B (240) to avoid software divisions. */
 static int grain_mean(int sum,u32 n) {
-    return sum<0 ? -(int)core_divide((u32)-sum+n/2U,n) : (int)core_divide((u32)sum+n/2U,n);
+    u32 a=sum<0 ? (u32)-sum : (u32)sum, q;
+    if(n==GRAIN_TILE_A) q=(a+128U)>>8;
+    else if(n==GRAIN_TILE_B && a<=30720U) q=(((a+120U)>>4)*34953U)>>19;
+    else q=core_divide(a+n/2U,n);
+    return sum<0 ? -(int)q : (int)q;
 }
 static u8 grain_shift(u8 v,int d) { int s=(int)v-d; return (u8)(s<0 ? 0 : s>255 ? 255 : s); }
 /* Bring the mean of each row, then of each column, of the tile to 128. A
    row of a tile repeats along the whole plane, so the small mean of its
    samples did not average away and showed as a faint line across the photo;
-   a column did the same downwards. */
+   a column did the same downwards. Column sums are accumulated row-major to
+   keep memory accesses sequential. */
 static void grain_center(u8 *tile,u32 n) {
+    short col_sum[GRAIN_TILE_A];
     u32 x,y;
     int s,d;
+    for(x=0;x<n;++x) col_sum[x]=0;
     for(y=0;y<n;++y) {
-        for(x=0,s=0;x<n;++x) s+=(int)tile[y*n+x]-128;
+        u8 *row=tile+y*n;
+        for(x=0,s=0;x<n;++x) s+=(int)row[x]-128;
         d=grain_mean(s,n);
-        for(x=0;x<n;++x) tile[y*n+x]=grain_shift(tile[y*n+x],d);
+        if(d) {
+            for(x=0;x<n;++x) {
+                u8 v=grain_shift(row[x],d);
+                row[x]=v;
+                col_sum[x]=(short)(col_sum[x]+((int)v-128));
+            }
+        } else {
+            for(x=0;x<n;++x) col_sum[x]=(short)(col_sum[x]+((int)row[x]-128));
+        }
     }
-    for(x=0;x<n;++x) {
-        for(y=0,s=0;y<n;++y) s+=(int)tile[y*n+x]-128;
-        d=grain_mean(s,n);
-        for(y=0;y<n;++y) tile[y*n+x]=grain_shift(tile[y*n+x],d);
+    for(x=0;x<n;++x) col_sum[x]=(short)grain_mean(col_sum[x],n);
+    for(y=0;y<n;++y) {
+        u8 *row=tile+y*n;
+        for(x=0;x<n;++x) if(col_sum[x]) row[x]=grain_shift(row[x],col_sum[x]);
     }
 }
 /* The samples of the plane by the sum of two half deviations (see
@@ -339,8 +411,12 @@ static void grain_repeat(u8 *out,const u8 *in,u32 n) {
    period of a row, and the rows after the first period, repeat earlier ones. */
 static void grain_layers(u8 *plane,u32 pitch,u32 height,const u8 *a,const u8 *b,u32 place_a,u32 place_b) {
     u32 y,x,run,row_a=place_a>>16,row_b=place_b>>16,width=pitch<GRAIN_PERIOD ? pitch : GRAIN_PERIOD;
+#if !defined(GRAIN_BLOCKS) && !defined(GRAIN_NEON)
     u8 sums[GRAIN_SUMS];
     for(x=0;x<GRAIN_SUMS;++x) sums[x]=grain_sample(x);
+#else
+    const u8 *sums=0;
+#endif
     for(y=0;y<height;++y) {
         const u8 *line_a=a+row_a*GRAIN_TILE_A,*line_b=b+row_b*GRAIN_TILE_B;
         u32 column_a=(place_a&0xffffU)*16U,column_b=(place_b&0xffffU)*16U;

@@ -15,14 +15,19 @@ use crate::abi::{
 use crate::capabilities::{self, StateFile};
 use crate::card::{DATA_FOLDER, LINUX_DIRECTORY, RTOS_PACKAGE_FOLDER};
 
-/// The resident loader reads the selections at this interval. It writes the
-/// state file when two reads in a row agree, so a change reaches the card
-/// one to two intervals after the last change.
+/// The resident loader reads the selections at this interval while active. It
+/// writes the state file when two reads in a row agree, so a change reaches
+/// the card one to two intervals after the last change.
 pub const STATE_POLL_MS: u32 = 2000;
+/// When completely idle (no setting change and no active Wi-Fi/update service),
+/// back off the resident poll interval to reduce RTOS wakeups while keeping
+/// Wi-Fi activation responsive.
+pub const STATE_IDLE_POLL_MS: u32 = 3000;
 /// The resident loader requests an export of the settings only after a change
-/// counter of the header moves, and once after this number of idle polls: a
-/// change that no counter shows saves within about one minute.
-pub const STATE_IDLE_POLLS: u32 = 30;
+/// counter of the header moves, and once after this number of idle polls
+/// (about 3 minutes at `STATE_IDLE_POLL_MS`): a change that no counter shows
+/// still saves without waking the App task every minute.
+pub const STATE_IDLE_POLLS: u32 = 60;
 /// The service runs only while the Wi-Fi access point of the camera is on
 /// (`HOST_WLAN`). At each poll, the resident loader compares that with the
 /// service, which marks itself in its mailbox while it runs
@@ -728,6 +733,7 @@ fn state_script() -> Vec<String> {
         "hint = 0".into(),
         "quiet = 0 - 1".into(),
         "idle = 0".into(),
+        format!("pausems = {STATE_POLL_MS}"),
         format!("profile = {}", word(HOST_PROFILE)),
         "if profile <> 0 goto profile_watch".into(),
     ]);
@@ -1361,7 +1367,7 @@ fn watch_idle(name: &str) -> Vec<String> {
     let counters = StateFile::ALL
         .map(|file| format!("registry[{}]", watch_names(file).1 / 4))
         .join(" + ");
-    let mut lines = vec![format!(":{name}"), format!("mpause {STATE_POLL_MS}")];
+    let mut lines = vec![format!(":{name}"), "mpause pausems".into()];
     // Each poll, also an idle one: the service start and the update
     // confirmation do not wait for a change of the settings.
     lines.extend(services_poll());
@@ -1369,7 +1375,10 @@ fn watch_idle(name: &str) -> Vec<String> {
         format!("hint = {counters}"),
         format!("if hint <> quiet idle = {STATE_IDLE_POLLS}"),
         "idle = idle + 1".into(),
+        format!("pausems = {STATE_IDLE_POLL_MS}"),
+        format!("if svc <> 0 pausems = {STATE_POLL_MS}"),
         format!("if idle <= {STATE_IDLE_POLLS} goto {name}"),
+        format!("pausems = {STATE_POLL_MS}"),
         "idle = 0".into(),
         // A poll that leaves a save pending keeps the next polls complete.
         "quiet = hint - 1".into(),
@@ -1899,7 +1908,8 @@ mod tests {
         let start = at(&script, ":watch");
         let idle = watch_idle("watch");
         assert_eq!(script[start..start + idle.len()], idle);
-        assert_eq!(idle[1], format!("mpause {STATE_POLL_MS}"));
+        assert_eq!(idle[1], "mpause pausems");
+        assert!(script[..start].contains(&format!("pausems = {STATE_POLL_MS}")));
         assert_eq!(
             idle[6],
             format!(
@@ -1910,17 +1920,20 @@ mod tests {
             )
         );
         assert_eq!(
-            idle[7..10],
+            idle[7..13],
             [
                 format!("if hint <> quiet idle = {STATE_IDLE_POLLS}"),
                 "idle = idle + 1".to_string(),
+                format!("pausems = {STATE_IDLE_POLL_MS}"),
+                format!("if svc <> 0 pausems = {STATE_POLL_MS}"),
                 format!("if idle <= {STATE_IDLE_POLLS} goto watch"),
+                format!("pausems = {STATE_POLL_MS}"),
             ]
         );
         // After the service start and the update poll, the idle loop has no
         // call, no export word, and no file command.
         assert_eq!(idle[2..6], services_poll());
-        assert!(!idle[6..10].iter().any(|line| line.contains("call ")
+        assert!(!idle[6..13].iter().any(|line| line.contains("call ")
             || line.contains("modulecode[")
             || line.contains("file")));
         // A complete poll starts as not quiet, and the first poll is complete.

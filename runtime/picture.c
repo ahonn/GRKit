@@ -71,20 +71,22 @@ static u32 record_of_code(volatile u32 *h,u32 code) {
 /* GR IV saturation: a matrix on gamma-encoded RGB, with 9-bit fractions.
    It is RGB x diag(1, f, f) x YCbCr, from the BT.601 matrices with 8-bit
    fractions. f is 1.1 to the power of the level (-4 to 4), rounded to three
-   decimals. */
-static const s16 saturation_ycbcr[9]={77,150,29,-43,-85,128,128,-107,-21};
-static const s16 saturation_rgb[9]={256,0,359,256,-88,-183,256,454,0};
-static const u16 saturation_factors[9]={683,751,826,909,1000,1100,1210,1331,1464};
+   decimals, precomputed as Q13 post matrices to avoid per-frame divisions. */
+static const s16 saturation_matrices[9][9]={
+    {6384,1520,288,784,7104,288,800,1504,5888},
+    {6784,1200,224,624,7344,224,624,1184,6384},
+    {7216,832,144,432,7600,160,448,816,6928},
+    {7680,432,64,240,7872,80,240,416,7536},
+    {8208,0,-16,16,8176,0,16,-16,8192},
+    {8784,-480,-112,-240,8528,-96,-224,-512,8912},
+    {9408,-1008,-208,-512,8896,-192,-496,-1040,9712},
+    {10112,-1584,-320,-800,9296,-304,-784,-1616,10592},
+    {10880,-2224,-448,-1136,9760,-432,-1104,-2256,11568},
+};
 /* The saturation matrix of a native value, as a Q13 post matrix. */
 static void picture_saturation(u32 value,int out[9]) {
-    int factor=saturation_factors[value],sum;
-    u32 i,j;
-    for(i=0;i<3;++i) for(j=0;j<3;++j) {
-        sum=saturation_rgb[i*3]*saturation_ycbcr[j]*1000
-            +(saturation_rgb[i*3+1]*saturation_ycbcr[3+j]+saturation_rgb[i*3+2]*saturation_ycbcr[6+j])*factor;
-        /* 512 / (256 x 256 x 1000), rounded half away from zero. */
-        out[i*3+j]=(sum<0 ? -((64000-sum)/128000) : (sum+64000)/128000)*16;
-    }
+    u32 i;
+    for(i=0;i<9;++i) out[i]=saturation_matrices[value][i];
 }
 #endif
 static void post_matrix(volatile u32 *h,u32 object,u32 context,u32 settings) {
@@ -388,9 +390,12 @@ __attribute__((used)) void grkit_export_picture_shot(const PictureSet *set,u8 *o
     info_word(info,GRKIT_SHOT_INFO_KNOWN,known);
     for(i=0;i<size;++i) out[i]=info[i];
 }
+static void flush_chroma(const Plane *p) {
+    PICTURE_CACHE_FLUSH(p->c,p->pitch*(p->half ? p->height>>1 : p->height));
+}
 static void flush(const Plane *p) {
     PICTURE_CACHE_FLUSH(p->y,p->pitch*p->height);
-    PICTURE_CACHE_FLUSH(p->c,p->pitch*(p->half ? p->height>>1 : p->height));
+    flush_chroma(p);
 }
 
 static u32 aspect_native(void) { return PICTURE_NATIVE_ASPECT(); }
@@ -863,7 +868,7 @@ static void encode_shot(volatile u32 *h,u32 message,const u32 *canvas) {
     else set.mono=native_monochrome(WORD(config,0x34));
     /* The color of the effect first: selective color of its record. */
     selective=selective_wanted(&set);
-    any=selective;
+    any=0;
     /* The value of each filter. A filter does not run at 0, or while a soft
        Off stops its module. The Rough grain of a look replaces the grain of
        CORE.GRAIN, as in the native stage. */
@@ -875,7 +880,7 @@ static void encode_shot(volatile u32 *h,u32 message,const u32 *canvas) {
 #endif
         any|=values[i];
     }
-    if(!any) return;
+    if(!selective && !any) return;
     for(i=0;i<4;++i) {
         u32 seen=0;
         if(!plane_of(WORD(config,0x3c+i*4),WORD(config,0x4c+i*4),&p)) continue;
@@ -897,7 +902,9 @@ static void encode_shot(volatile u32 *h,u32 message,const u32 *canvas) {
 #else
     (void)canvas;
 #endif
-    for(i=0;i<set.count;++i) flush(&set.planes[i]);
+    /* Selective color only touches CbCr, so skip flushing Y when no module
+       filter runs. */
+    for(i=0;i<set.count;++i) { if(any) flush(&set.planes[i]); else flush_chroma(&set.planes[i]); }
     if(selective) selective_encode(&set);
     /* The module filters follow the color of the effect, in stage order. */
     for(i=0;i<filters;++i) if(values[i]) {
@@ -905,7 +912,7 @@ static void encode_shot(volatile u32 *h,u32 message,const u32 *canvas) {
         MODULE_APPLY(MODULE_FILTER(h,i)[0],&set,values[i]);
         profile_end_module(h,start,MODULE_FILTER(h,i)[0],GRKIT_PROFILE_FILTER);
     }
-    for(i=0;i<set.count;++i) flush(&set.planes[i]);
+    for(i=0;i<set.count;++i) { if(any) flush(&set.planes[i]); else flush_chroma(&set.planes[i]); }
 }
 /* The encode of one shot, the module filters included. */
 void picture_encode(u32 process,u32 message) {
@@ -982,9 +989,7 @@ void grain_noise(u32 buffer,u32 size,u32 pitch,u32 height) {
     /* Film-like: the Grain module draws the grain, and the native stage
        blends neutral noise (with no amplitude, grain_amplitude). */
     if(grain_module_film(h)) {
-        u8 *plane=GRAIN_MAP(buffer);
-        u32 i;
-        for(i=0;i<size;++i) plane[i]=128;
+        grain_fill_neutral(GRAIN_MAP(buffer),size);
         return;
     }
     low=GRAIN_COUNTER(&high);
