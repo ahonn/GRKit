@@ -123,6 +123,7 @@ export const es: DocsContent = {
   pages: {
     install: {
       title: 'Instalar GRKit',
+      searchTitle: 'Cómo instalar GRKit en una RICOH GR',
       lead: 'Escribe GRKit en una tarjeta de memoria y activa los scripts SD, algo que solo hay que hacer una vez.',
       keywords: 'setup new card reader chrome edge zip download manual safari firefox sd_root first start mode set command script enable adj before you start supported firmware format starts normally complete turns off version about grkit check version instalar instalación configurar tarjeta nueva lector de tarjetas descargar primer arranque activar scripts sd antes de empezar firmware compatible formatear arranca con normalidad se apaga versión acerca de grkit comprobar versión',
       blocks: [
@@ -285,6 +286,7 @@ export const es: DocsContent = {
     },
     cameras: {
       title: 'Cámaras compatibles',
+      searchTitle: 'Modelos RICOH GR y firmware compatibles',
       lead: 'GRKit funciona con estas cámaras y versiones de firmware.',
       keywords: 'versión firmware gr iii iiix iv hdf monochrome mono blanco y negro compatibilidad lut',
       blocks: [
@@ -337,6 +339,7 @@ export const es: DocsContent = {
     },
     'film-look': {
       title: 'Film Look',
+      searchTitle: 'Looks de película y LUT para RICOH GR III, IIIx y IV',
       lead: 'Looks de película con previsualización en directo, además de tus propias LUT y ajustes preestablecidos de Lightroom.',
       keywords: 'lut cube xmp preset portra tri-x importar control de imagen',
       blocks: [
@@ -357,6 +360,7 @@ export const es: DocsContent = {
     },
     'partial-color': {
       title: 'Conservar color',
+      searchTitle: 'Color parcial en la RICOH GR',
       lead: 'Un look de película en blanco y negro conserva un color y el resto de la foto queda en blanco y negro.',
       keywords: 'partial color conservar color color parcial blanco y negro monocromo rojo naranja amarillo verde azul morado tri-x base de color estándar intenso película positiva',
       blocks: [
@@ -387,6 +391,7 @@ export const es: DocsContent = {
     },
     composition: {
       title: 'Encuadre, Recorte y Guías',
+      searchTitle: 'XPan, 16:9 y otras proporciones y recortes en la RICOH GR',
       lead: 'Dispara con otra proporción o distancia focal, o añade líneas de composición.',
       keywords: 'framing xpan proporción relación de aspecto formato de imagen 2.35 16:9 4:3 5:4 7:6 1:1 3:4 máscara medio formato recorte distancia focal 35mm 40mm 50mm 70mm zoom solo encuadre guías cuadrícula tercios centro áurea diagonales espiral simetría dinámica',
       blocks: [
@@ -405,6 +410,7 @@ export const es: DocsContent = {
     },
     effects: {
       title: 'Efectos de foto',
+      searchTitle: 'Fecha, glow, borde y grano en la RICOH GR',
       lead: 'Impresión de fecha, Glow, Borde y Grano. Todos están en ADJ › GRK.',
       keywords: 'sello fecha imprint gr1s clásico tipografía posición resplandor bloom halación luces altas rojo naranja dorado grano ruido intensidad tamaño borde marco blanco negro instantáneo polaroid',
       blocks: [
@@ -419,6 +425,7 @@ export const es: DocsContent = {
     },
     recipes: {
       title: 'Recetas',
+      searchTitle: 'Recetas de película para la RICOH GR en un solo paso',
       lead: 'Guarda un look con los ajustes de la cámara y cambia a él en un solo paso.',
       keywords: 'receta guardar preset look ajustes aplicar deshacer renombrar borrar',
       blocks: [
@@ -435,6 +442,7 @@ export const es: DocsContent = {
     },
     'mode-dial': {
       title: 'Dial de modos y U1–U3',
+      searchTitle: 'Guardar looks de película en U1–U3 de la RICOH GR',
       lead: 'Activa o desactiva GRKit en cada posición del dial y guarda un look en U1, U2 o U3.',
       keywords: 'modo de usuario cuadro u1 u2 u3 cargar guardar ajustes actuales dial de modo p av tv m sn',
       blocks: [
@@ -448,6 +456,7 @@ export const es: DocsContent = {
     },
     raw: {
       title: 'Revelado RAW',
+      searchTitle: 'Revelado RAW en la cámara con GRKit en la RICOH GR',
       lead: 'GRKit no modifica los datos en bruto. Revela un DNG en la cámara con los ajustes de GRKit.',
       keywords: 'dng raw revelado lightroom xmp sin recortar',
       blocks: [
@@ -577,6 +586,7 @@ export const es: DocsContent = {
     },
     'date-imprint': {
       title: 'Impresión de fecha',
+      searchTitle: 'Fecha impresa en las fotos de la RICOH GR',
       lead: 'Imprime la fecha en cada foto, como el respaldo de datos de una cámara de película.',
       keywords: 'date stamp imprint time clock data back font classic gr1s gr ii position upright vertical fecha sello hora reloj respaldo de datos fuente clásica posición orientación',
       blocks: [
@@ -594,6 +604,7 @@ export const es: DocsContent = {
     },
     glow: {
       title: 'Glow',
+      searchTitle: 'Bloom y halación en la RICOH GR',
       lead: 'Bloom y Halation añaden luz alrededor de las zonas claras de la foto.',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter resplandor halación luces altas rojo naranja dorado blanco escarlata muy baja filtro difusor',
       blocks: [
@@ -611,6 +622,7 @@ export const es: DocsContent = {
     },
     border: {
       title: 'Borde',
+      searchTitle: 'Bordes blancos o negros en las fotos de la RICOH GR',
       lead: 'Un borde blanco o negro alrededor de cada foto, sin perder ni un píxel de la imagen.',
       keywords: 'border frame white black thin wide instant polaroid mat borde marco blanco negro fino ancho instantáneo',
       blocks: [
@@ -627,6 +639,7 @@ export const es: DocsContent = {
     },
     grain: {
       title: 'Grano',
+      searchTitle: 'Grano de película en la RICOH GR',
       lead: 'Grano de película con cuatro intensidades y cuatro tamaños, con el estilo propio de la cámara o con un estilo de película.',
       keywords: 'grain noise film grain strength size auto iso style system print slide spektrafilm grano ruido grano de película intensidad tamaño estilo sistema copia en papel diapositiva',
       blocks: [

@@ -87,7 +87,7 @@ async function edgeWorker(headers, apkPath) {
 
 const template = readFileSync(join(dist, 'index.html'), 'utf8');
 const manifest = JSON.parse(readFileSync(join(dist, '.vite', 'manifest.json'), 'utf8'));
-const { render, APK_PATH, DOCS_SITE_PAGES, LANGUAGES, LANGUAGE_PATHS, STRINGS, VERSION, pageText } = await renderer();
+const { render, APK_PATH, DOCS_SITE_PAGES, LANGUAGES, LANGUAGE_PATHS, STRINGS, VERSION, docTrail, pageText } = await renderer();
 const codes = LANGUAGES.map((language) => language.code);
 const pageUrl = (code, page = 'home') => `${SITE}${pageText(code, page).path}`;
 
@@ -122,6 +122,7 @@ function pageModules(code, page) {
 }
 
 const isSharePage = (page) => page === 'recipe' || page === 'filmlook';
+const isDocsPage = (page) => page === 'docs' || page.startsWith('docs/');
 
 /**
  * The chunks of `page` and the chunks that they import. The page script imports them only after
@@ -166,8 +167,41 @@ function structuredData(code) {
       },
     ],
   };
-  // A JSON-LD block ends at `</script>`, so `<` never appears as itself.
-  return JSON.stringify(data).replaceAll('<', '\\u003c');
+  return jsonLd(data);
+}
+
+/** A JSON-LD block ends at `</script>`, so `<` never appears as itself. */
+const jsonLd = (data) => JSON.stringify(data).replaceAll('<', '\\u003c');
+
+/**
+ * The structured data of a docs page: its place under the docs, and for a doc, the article. Search
+ * results can show the trail in place of the address.
+ */
+function docsStructuredData(code, page) {
+  const trail = docTrail(code, page);
+  const breadcrumbs = {
+    '@type': 'BreadcrumbList',
+    itemListElement: trail.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: `${SITE}${item.path}`,
+    })),
+  };
+  const graph = [breadcrumbs];
+  if (page !== 'docs') {
+    const text = pageText(code, page);
+    graph.push({
+      '@type': 'TechArticle',
+      headline: trail.at(-1).name,
+      description: text.description,
+      url: pageUrl(code, page),
+      inLanguage: code,
+      isPartOf: { '@id': `${SITE}/#website` },
+      about: { '@type': 'SoftwareApplication', name: 'GRKit' },
+    });
+  }
+  return jsonLd({ '@context': 'https://schema.org', '@graph': graph });
 }
 
 /** The HTML of `page` in `code`, with its title, description, address, and other languages. */
@@ -189,6 +223,7 @@ function htmlPage(code, { page, index, share = false }) {
     ...codes.map((other) => `<link rel="alternate" hreflang="${other}" href="${pageUrl(other, page)}" />`),
     ...(index ? [`<link rel="alternate" hreflang="x-default" href="${pageUrl('en', page)}" />`] : []),
     ...(page === 'home' ? [`<script type="application/ld+json">${structuredData(code)}</script>`] : []),
+    ...(isDocsPage(page) ? [`<script type="application/ld+json">${docsStructuredData(code, page)}</script>`] : []),
     ...pageChunks(code, page).map((file) => `<link rel="modulepreload" crossorigin href="/${file}" />`),
   ].join('\n    ');
   html = replaceOne(html, /<\/head>/, `  ${head}\n  </head>`);

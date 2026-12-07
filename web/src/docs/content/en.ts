@@ -123,6 +123,7 @@ export const en: DocsContent = {
   pages: {
     install: {
       title: 'Install GRKit',
+      searchTitle: 'How to install GRKit on a RICOH GR',
       lead: 'Write GRKit to a memory card, then turn on SD scripts once.',
       keywords: 'setup new card reader chrome edge zip download manual safari firefox sd_root first start mode set command script enable adj before you start supported firmware format starts normally complete turns off version about grkit check version',
       blocks: [
@@ -378,6 +379,7 @@ export const en: DocsContent = {
     },
     cameras: {
       title: 'Supported cameras',
+      searchTitle: 'Supported RICOH GR models and firmware',
       lead: 'GRKit runs on these cameras and firmware versions.',
       keywords: 'firmware version gr iii iiix iv hdf monochrome mono black and white compatibility lut',
       blocks: [
@@ -430,6 +432,7 @@ export const en: DocsContent = {
     },
     'film-look': {
       title: 'Film Look',
+      searchTitle: 'Film looks and LUTs for RICOH GR III, IIIx, and IV',
       lead: 'Film looks with a live preview, plus your own LUTs and Lightroom presets.',
       keywords: 'lut cube xmp preset portra tri-x import image control',
       blocks: [
@@ -450,6 +453,7 @@ export const en: DocsContent = {
     },
     'partial-color': {
       title: 'Partial Color',
+      searchTitle: 'Partial color on RICOH GR',
       lead: 'A black-and-white film look keeps one color, and the rest of the photo stays black and white.',
       keywords: 'partial color keep color color splash selective color black and white monochrome red orange yellow green blue purple tri-x base vivid positive film',
       blocks: [
@@ -480,6 +484,7 @@ export const en: DocsContent = {
     },
     composition: {
       title: 'Framing, Crop, and Guides',
+      searchTitle: 'XPan, 16:9, and other ratios and crops on RICOH GR',
       lead: 'Shoot in another ratio or focal length, or add composition lines.',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry',
       blocks: [
@@ -498,6 +503,7 @@ export const en: DocsContent = {
     },
     effects: {
       title: 'Photo effects',
+      searchTitle: 'Date stamp, glow, border, and grain on RICOH GR',
       lead: 'Date Imprint, Glow, Border, and Grain. Find each one in ADJ › GRK.',
       keywords: 'effect effects jpeg photo',
       blocks: [
@@ -512,6 +518,7 @@ export const en: DocsContent = {
     },
     'date-imprint': {
       title: 'Date Imprint',
+      searchTitle: 'Date stamp on RICOH GR photos',
       lead: 'Print the date on each photo, as a film data back does.',
       keywords: 'date stamp imprint time clock data back font classic gr1s gr ii position upright vertical',
       blocks: [
@@ -529,6 +536,7 @@ export const en: DocsContent = {
     },
     glow: {
       title: 'Glow',
+      searchTitle: 'Bloom and halation on RICOH GR',
       lead: 'Bloom and Halation add light around the bright areas of a photo.',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter',
       blocks: [
@@ -546,6 +554,7 @@ export const en: DocsContent = {
     },
     border: {
       title: 'Border',
+      searchTitle: 'White or black photo borders on RICOH GR',
       lead: 'A white or black border around each photo. The photo keeps every pixel.',
       keywords: 'border frame white black thin wide instant polaroid mat',
       blocks: [
@@ -562,6 +571,7 @@ export const en: DocsContent = {
     },
     grain: {
       title: 'Grain',
+      searchTitle: 'Film grain on RICOH GR',
       lead: 'Film grain in four strengths and four sizes, in the camera style or in a film style.',
       keywords: 'grain noise film grain strength size auto iso style system print slide spektrafilm',
       blocks: [
@@ -581,6 +591,7 @@ export const en: DocsContent = {
     },
     recipes: {
       title: 'Recipes',
+      searchTitle: 'Film recipes on RICOH GR, applied in one step',
       lead: 'Save a look with its camera settings and switch to it in one step.',
       keywords: 'save preset look settings apply undo rename delete',
       blocks: [
@@ -597,6 +608,7 @@ export const en: DocsContent = {
     },
     'mode-dial': {
       title: 'Mode dial and U1–U3',
+      searchTitle: 'Save film looks to U1–U3 on RICOH GR',
       lead: 'Turn GRKit on or off at each dial position, and save a look to U1, U2, or U3.',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn',
       blocks: [
@@ -610,6 +622,7 @@ export const en: DocsContent = {
     },
     raw: {
       title: 'RAW development',
+      searchTitle: 'In-camera RAW development with GRKit on RICOH GR',
       lead: 'GRKit does not change the raw data. Develop a DNG in the camera with GRKit settings.',
       keywords: 'dng raw development lightroom xmp uncropped',
       blocks: [

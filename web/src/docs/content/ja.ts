@@ -123,6 +123,7 @@ export const ja: DocsContent = {
   pages: {
     install: {
       title: 'GRKit をインストール',
+      searchTitle: 'RICOH GR に GRKit をインストールする方法',
       lead: 'GRKit をメモリーカードに書き込み、最初に一度だけ SD スクリプトをオンにします。',
       keywords: 'setup new card reader chrome edge zip download manual safari firefox sd_root first start mode set command script enable adj before you start supported firmware format starts normally complete turns off version about grkit check version インストール セットアップ 導入 カードリーダー ダウンロード 手動 最初の起動 スクリプト 有効 対応ファームウェア フォーマット 通常どおり起動 バージョン GRKit について',
       blocks: [
@@ -285,6 +286,7 @@ export const ja: DocsContent = {
     },
     cameras: {
       title: '対応カメラ',
+      searchTitle: 'GRKit の対応機種とファームウェア（RICOH GR）',
       lead: 'GRKit は次のカメラとファームウェアのバージョンで動作します。',
       keywords: 'firmware version gr iii iiix iv hdf monochrome mono black and white compatibility lut 対応機種 対応カメラ ファームウェア バージョン 互換性 モノクローム 白黒',
       blocks: [
@@ -337,6 +339,7 @@ export const ja: DocsContent = {
     },
     'film-look': {
       title: 'フィルムルック',
+      searchTitle: 'RICOH GR III・IIIx・IV でフィルム風の色と LUT',
       lead: 'ライブプレビュー付きのフィルムルックに加え、自分の LUT や Lightroom プリセットも使えます。',
       keywords: 'lut cube xmp preset portra tri-x import image control フィルムルック プリセット 読み込み イメージコントロール',
       blocks: [
@@ -357,6 +360,7 @@ export const ja: DocsContent = {
     },
     'partial-color': {
       title: 'パートカラー',
+      searchTitle: 'RICOH GR でパートカラー',
       lead: 'モノクロのフィルムルックで一色だけを残し、ほかはモノクロのままにします。',
       keywords: 'partial color パートカラー モノクロ 白黒 レッド オレンジ イエロー グリーン ブルー パープル tri-x パートカラーの色 スタンダード ビビッド ポジフィルム調',
       blocks: [
@@ -387,6 +391,7 @@ export const ja: DocsContent = {
     },
     composition: {
       title: 'フレーミング、クロップ、構図ガイド',
+      searchTitle: 'RICOH GR で XPan・16:9 などの比率とクロップ',
       lead: '別の比率や焦点距離で撮影したり、構図の線を追加したりできます。',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry フレーミング アスペクト比 比率 マスク ハーフ クロップ 焦点距離 切り抜き ズーム 枠のみ 構図ガイド グリッド 9分割 画面中央 黄金比 対角線 黄金螺旋 ダイナミックシンメトリー',
       blocks: [
@@ -405,6 +410,7 @@ export const ja: DocsContent = {
     },
     effects: {
       title: '写真の効果',
+      searchTitle: 'RICOH GR で日付入れ・グロー・枠・粒状感',
       lead: '日付入れ撮影、グロー、ボーダー、粒状感の 4 つで、いずれも ADJ › GRK から設定します。',
       keywords: 'date stamp imprint gr1s classic font position glow bloom halation highlight red orange gold grain noise strength size border frame white black instant polaroid 日付 日付入れ 写し込み 書体 位置 グロー ブルーム ハレーション ハイライト レッド オレンジ ゴールド 粒状感 粒子 ノイズ 強度 サイズ ボーダー 枠 フチ 白 黒 インスタント ポラロイド',
       blocks: [
@@ -419,6 +425,7 @@ export const ja: DocsContent = {
     },
     recipes: {
       title: 'レシピ',
+      searchTitle: 'RICOH GR のフィルムレシピをワンステップで切り替え',
       lead: 'ルックとカメラの設定を保存し、ワンステップで切り替えられます。',
       keywords: 'save preset look settings apply undo rename delete レシピ 保存 プリセット 適用 元に戻す 名称変更 消去',
       blocks: [
@@ -435,6 +442,7 @@ export const ja: DocsContent = {
     },
     'mode-dial': {
       title: 'モードダイヤルと U1〜U3',
+      searchTitle: 'RICOH GR の U1〜U3 にフィルムルックを保存',
       lead: 'ダイヤルの位置ごとに GRKit をオン・オフでき、U1、U2、U3 にルックを保存できます。',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn モードダイヤル USER モード ユーザーモード 現在の設定を保存',
       blocks: [
@@ -448,6 +456,7 @@ export const ja: DocsContent = {
     },
     raw: {
       title: 'RAW 現像',
+      searchTitle: 'GRKit の設定で RICOH GR のカメラ内 RAW 現像',
       lead: 'GRKit は RAW 画像を変更しません。GRKit の設定を使って、カメラ内で DNG を現像します。',
       keywords: 'dng raw development lightroom xmp uncropped RAW 現像 カメラ内現像 クロップなし',
       blocks: [
@@ -577,6 +586,7 @@ export const ja: DocsContent = {
     },
     'date-imprint': {
       title: '日付入れ撮影',
+      searchTitle: 'RICOH GR の写真に日付を入れる',
       lead: 'フィルムカメラのデータバックのように、写真に日付を写し込みます。',
       keywords: 'date stamp imprint time clock data back font classic gr1s gr ii position upright vertical 日付 日付入れ 写し込み 時刻 時計 データバック 書体 クラシック 位置 正位置 縦位置',
       blocks: [
@@ -594,6 +604,7 @@ export const ja: DocsContent = {
     },
     glow: {
       title: 'グロー',
+      searchTitle: 'RICOH GR でブルームとハレーション',
       lead: 'ブルームとハレーションで、写真の明るい部分のまわりに光を加えます。',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter グロー ブルーム ハレーション ハイライト 光 レッド オレンジ ゴールド ホワイト スカーレット 特弱 ソフトフィルター',
       blocks: [
@@ -611,6 +622,7 @@ export const ja: DocsContent = {
     },
     border: {
       title: 'ボーダー',
+      searchTitle: 'RICOH GR の写真に白枠・黒枠を付ける',
       lead: '写真のまわりに白または黒の枠を付けます。元の写真の画素はすべて残ります。',
       keywords: 'border frame white black thin wide instant polaroid mat ボーダー 枠 フチ 白 黒 細い 太い インスタント ポラロイド',
       blocks: [
@@ -627,6 +639,7 @@ export const ja: DocsContent = {
     },
     grain: {
       title: '粒状感',
+      searchTitle: 'RICOH GR でフィルムの粒状感',
       lead: 'フィルムの粒子を 4 段階の強度と 4 段階のサイズで加えます。粒子のスタイルは、カメラ本来のものかフィルムのものから選べます。',
       keywords: 'grain noise film grain strength size auto iso style system print slide spektrafilm 粒状感 粒子 フィルム粒子 ノイズ 強度 サイズ オート スタイル システム プリント リバーサル',
       blocks: [

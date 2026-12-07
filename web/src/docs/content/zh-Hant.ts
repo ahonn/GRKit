@@ -123,6 +123,7 @@ export const zhHant: DocsContent = {
   pages: {
     install: {
       title: '安裝 GRKit',
+      searchTitle: '如何在理光 GR 安裝 GRKit',
       lead: '把 GRKit 寫入記憶卡，再開啟一次 SD 腳本。',
       keywords: 'setup new card reader chrome edge zip download manual safari firefox sd_root first start mode set command script enable adj before you start supported firmware format starts normally complete turns off version about grkit check version 安裝 新手 讀卡機 記憶卡 SD 卡 寫入 下載 手動安裝 手動 複製 壓縮檔 第一次開機 首次開機 按住 MENU SD 腳本 載入 開始之前 支援的韌體 格式化 正常開機 自動關機 完成 版本 關於 GRKit 查看版本',
       blocks: [
@@ -285,6 +286,7 @@ export const zhHant: DocsContent = {
     },
     cameras: {
       title: '支援的相機',
+      searchTitle: 'GRKit 支援的理光 GR 機型與韌體',
       lead: 'GRKit 可在這些相機和韌體版本上執行。',
       keywords: 'firmware version gr iii iiix iv hdf monochrome mono black and white compatibility lut 韌體 版本 支援 相容 機型 黑白 單色',
       blocks: [
@@ -337,6 +339,7 @@ export const zhHant: DocsContent = {
     },
     'film-look': {
       title: '底片風格',
+      searchTitle: '理光 GR III、IIIx、IV 底片濾鏡與 LUT',
       lead: '可實時預覽的底片風格，還能加入你自己的 LUT 和 Lightroom 預設集。',
       keywords: 'lut cube xmp preset portra tri-x import image control 底片風格 底片模擬 濾鏡 預設集 匯入 影像控制',
       blocks: [
@@ -357,6 +360,7 @@ export const zhHant: DocsContent = {
     },
     'partial-color': {
       title: '局部色彩',
+      searchTitle: '理光 GR 局部色彩（留色）',
       lead: '黑白底片風格只保留一種顏色，畫面其餘部分維持黑白。',
       keywords: 'partial color 局部色彩 保留顏色 部分色彩 黑白 單色 紅 橙 黃 綠 藍 紫 tri-x 局部色彩風格 標準 鮮豔 正片',
       blocks: [
@@ -387,6 +391,7 @@ export const zhHant: DocsContent = {
     },
     composition: {
       title: '構圖比例、裁切與輔助線',
+      searchTitle: '理光 GR 的 XPan 寬幅、16:9 等比例與裁切',
       lead: '以其他比例或焦距拍攝，或加上構圖線。',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry 構圖比例 畫面比例 遮罩 寬景 半格 裁切 焦距 變焦 僅顯示取景框 僅輔助構圖 輔助線 格線 三分法 中心 黃金分割 黃金螺旋 對角線 動態對稱',
       blocks: [
@@ -405,6 +410,7 @@ export const zhHant: DocsContent = {
     },
     effects: {
       title: '照片效果',
+      searchTitle: '理光 GR 照片加日期、光暈、邊框與顆粒',
       lead: '加印日期、光暈、邊框和粒紋感，都在 ADJ › GRK 中。',
       keywords: 'date stamp imprint gr1s classic font position glow bloom halation highlight red orange gold grain noise strength size border frame white black instant polaroid 加印日期 日期 浮水印 字體 位置 經典 光暈 柔光 底片光暈 高光 紅色 橙色 金色 粒紋感 粒紋 顆粒 雜訊 強度 大小 邊框 相框 白色 黑色 拍立得',
       blocks: [
@@ -419,6 +425,7 @@ export const zhHant: DocsContent = {
     },
     recipes: {
       title: '配方',
+      searchTitle: '理光 GR 底片配方，一步切換',
       lead: '把風格和相機設定一起儲存，一步切換。',
       keywords: 'save preset look settings apply undo rename delete 配方 儲存 預設 風格 設定 套用 復原 重命名 刪除',
       blocks: [
@@ -435,6 +442,7 @@ export const zhHant: DocsContent = {
     },
     'mode-dial': {
       title: '模式轉盤與 U1–U3',
+      searchTitle: '把底片風格存到理光 GR 的 U1–U3',
       lead: '在每個轉盤位置開啟或關閉 GRKit，並把風格儲存到 U1、U2 或 U3。',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn 模式轉盤 USER 模式 使用者模式 儲存目前設定',
       blocks: [
@@ -448,6 +456,7 @@ export const zhHant: DocsContent = {
     },
     raw: {
       title: 'RAW 處理',
+      searchTitle: '用 GRKit 設定在理光 GR 機內處理 RAW',
       lead: 'GRKit 不會修改原始資料。在相機中用 GRKit 設定處理 DNG。',
       keywords: 'dng raw development lightroom xmp uncropped RAW 處理 RAW 顯影 機內顯影 RAW 不裁切',
       blocks: [
@@ -577,6 +586,7 @@ export const zhHant: DocsContent = {
     },
     'date-imprint': {
       title: '加印日期',
+      searchTitle: '理光 GR 照片加印日期',
       lead: '像底片相機的資料後背一樣，在每張照片印上日期。',
       keywords: 'date stamp imprint time clock data back font classic gr1s gr ii position upright vertical 日期 加印 時間 時鐘 資料後背 字體 經典 位置 擺正 直拍',
       blocks: [
@@ -594,6 +604,7 @@ export const zhHant: DocsContent = {
     },
     glow: {
       title: '光暈',
+      searchTitle: '理光 GR 柔光與底片光暈',
       lead: '柔光和底片光暈會在照片亮部周圍加上一層光。',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter 光暈 柔光 底片光暈 高光 紅色 橙色 金色 白色 猩紅色 特弱 柔光鏡',
       blocks: [
@@ -611,6 +622,7 @@ export const zhHant: DocsContent = {
     },
     border: {
       title: '邊框',
+      searchTitle: '理光 GR 照片加白邊或黑邊',
       lead: '在每張照片外圍加上白色或黑色邊框，不會裁掉任何像素。',
       keywords: 'border frame white black thin wide instant polaroid mat 邊框 白邊 黑邊 細 寬 拍立得',
       blocks: [
@@ -627,6 +639,7 @@ export const zhHant: DocsContent = {
     },
     grain: {
       title: '粒紋感',
+      searchTitle: '理光 GR 底片顆粒',
       lead: '四種強度、四種大小的底片顆粒，可選相機內建或底片風格的顆粒。',
       keywords: 'grain noise film grain strength size auto iso style system print slide spektrafilm 粒紋 粒紋感 顆粒 底片顆粒 雜訊 強度 大小 自動 風格 系統 相紙 正片',
       blocks: [

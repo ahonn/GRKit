@@ -861,6 +861,16 @@ label.download[aria-disabled='true'] {
   padding: 0 8px;
 }
 
+/* A feature title that opens its doc. It reads as a title, and on hover as a link. */
+.doc-title-link {
+  text-decoration: none;
+}
+
+.doc-title-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* A link that looks like a choice button. On hover it keeps the ink of the buttons, not the
    accent of links. */
 .landing-link-button {

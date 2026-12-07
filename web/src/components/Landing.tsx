@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Handle, HandleRoot, Item, Provider, Root } from 'react-compare-slider/components';
 import { useReactCompareSlider } from 'react-compare-slider/hooks';
 import { sentences, type Language, type Strings } from '../i18n';
-import { fastbootPath, installPath, resourcesPath } from '../languagePage';
+import type { DocSlug } from '../docs/pages';
+import { fastbootPath, installPath, pagePath, resourcesPath } from '../languagePage';
 import { REPOSITORY } from '../links';
 import { PRESETS } from '../generated/recipes';
 import { RECIPE_STRINGS } from '../recipeStrings';
@@ -59,7 +60,9 @@ export function Landing({ strings, language, canWrite }: Props) {
       </section>
 
       <section className="section" aria-labelledby="landing-framing">
-        <h2 id="landing-framing">{strings.moduleNames.framing}</h2>
+        <h2 id="landing-framing">
+          <DocLink language={language} doc="composition" hash="framing">{strings.moduleNames.framing}</DocLink>
+        </h2>
         <div className="section-body">
           <p className="landing-text">{t.framingText}</p>
           <Framing strings={strings} />
@@ -71,12 +74,12 @@ export function Landing({ strings, language, canWrite }: Props) {
         <div className="section-body">
           <div className="landing-details">
             {/* Two to a row, each row one kind: the frame of the photo, the film texture, then the rest. */}
-            <CropDetail strings={strings} />
-            <BorderDetail strings={strings} />
-            <GlowDetail strings={strings} />
-            <GrainDetail strings={strings} />
-            <PartialColorDetail strings={strings} />
-            <DateDetail strings={strings} />
+            <CropDetail strings={strings} language={language} />
+            <BorderDetail strings={strings} language={language} />
+            <GlowDetail strings={strings} language={language} />
+            <GrainDetail strings={strings} language={language} />
+            <PartialColorDetail strings={strings} language={language} />
+            <DateDetail strings={strings} language={language} />
           </div>
           {/* LUT import is not an effect of the photo, so it is a row under the cards. */}
           <LutDetail strings={strings} language={language} />
@@ -84,7 +87,9 @@ export function Landing({ strings, language, canWrite }: Props) {
       </section>
 
       <section className="section" aria-labelledby="landing-recipes">
-        <h2 id="landing-recipes">{strings.moduleNames.recipes}</h2>
+        <h2 id="landing-recipes">
+          <DocLink language={language} doc="recipes">{strings.moduleNames.recipes}</DocLink>
+        </h2>
         <div className="section-body">
           <p className="landing-text">{t.recipesText}</p>
           <Recipes strings={strings} language={language} />
@@ -344,7 +349,7 @@ function Framing({ strings }: { strings: Strings }) {
 }
 
 /** Crop: the photo at 28 mm, or its center at a longer focal length, as the camera records it. */
-function CropDetail({ strings }: { strings: Strings }) {
+function CropDetail({ strings, language }: { strings: Strings; language: Language }) {
   const t = strings.landing;
   const [index, setIndex] = useState(3);
   const focal = LANDING_CROPS[index]!;
@@ -363,7 +368,9 @@ function CropDetail({ strings }: { strings: Strings }) {
         <span className="tag">{focal} mm</span>
       </div>
       <figcaption>
-        <h3>{strings.moduleNames.crop}</h3>
+        <h3>
+          <DocLink language={language} doc="composition" hash="crop">{strings.moduleNames.crop}</DocLink>
+        </h3>
         <p>{t.cropText}</p>
         <Choices
           labels={LANDING_CROPS.map((value) => `${value} mm`)}
@@ -378,7 +385,7 @@ function CropDetail({ strings }: { strings: Strings }) {
 }
 
 /** Border: the whole 3:2 photo inside the white border of the style. */
-function BorderDetail({ strings }: { strings: Strings }) {
+function BorderDetail({ strings, language }: { strings: Strings; language: Language }) {
   const t = strings.landing;
   const [style, setStyle] = useState(2);
   const { side, bottom } = LANDING_BORDERS[style]!;
@@ -403,7 +410,9 @@ function BorderDetail({ strings }: { strings: Strings }) {
         </div>
       </div>
       <figcaption>
-        <h3>{strings.moduleNames.border}</h3>
+        <h3>
+          <DocLink language={language} doc="border">{strings.moduleNames.border}</DocLink>
+        </h3>
         <p>{t.borderText}</p>
         <Choices labels={t.borderStyles} value={style} onChange={setStyle} label={strings.moduleNames.border} />
         <p className="note"><Credit photo="kitchen" /></p>
@@ -478,7 +487,7 @@ function Recipes({ strings, language }: { strings: Strings; language: Language }
 
 const DATE_LOOKS = ['classic', 'gr1s', 'gr2'] as const;
 
-function DateDetail({ strings }: { strings: Strings }) {
+function DateDetail({ strings, language }: { strings: Strings; language: Language }) {
   const t = strings.landing;
   const [look, setLook] = useState(0);
   return (
@@ -494,7 +503,9 @@ function DateDetail({ strings }: { strings: Strings }) {
         />
       </div>
       <figcaption>
-        <h3>{strings.moduleNames.dateStamp}</h3>
+        <h3>
+          <DocLink language={language} doc="date-imprint">{strings.moduleNames.dateStamp}</DocLink>
+        </h3>
         <p>{t.dateText}</p>
         <Choices labels={t.dateLooks} value={look} onChange={setLook} label={strings.moduleNames.dateStamp} />
         <p className="note"><Credit photo="tram" /></p>
@@ -503,7 +514,7 @@ function DateDetail({ strings }: { strings: Strings }) {
   );
 }
 
-function GlowDetail({ strings }: { strings: Strings }) {
+function GlowDetail({ strings, language }: { strings: Strings; language: Language }) {
   const t = strings.landing;
   // 0 Off, 1 Bloom, 2 Halation, each at the Medium strength.
   const [kind, setKind] = useState(1);
@@ -521,7 +532,9 @@ function GlowDetail({ strings }: { strings: Strings }) {
         />
       </div>
       <figcaption>
-        <h3>{strings.moduleNames.glow}</h3>
+        <h3>
+          <DocLink language={language} doc="glow">{strings.moduleNames.glow}</DocLink>
+        </h3>
         <p>{t.glowText}</p>
         <Choices labels={t.glowKinds} value={kind} onChange={setKind} label={strings.moduleNames.glow} />
         <p className="note"><Credit photo="street" /></p>
@@ -530,7 +543,7 @@ function GlowDetail({ strings }: { strings: Strings }) {
   );
 }
 
-function GrainDetail({ strings }: { strings: Strings }) {
+function GrainDetail({ strings, language }: { strings: Strings; language: Language }) {
   const t = strings.landing;
   // 1 Weak to 4 Extra Strong.
   const [level, setLevel] = useState(2);
@@ -547,7 +560,9 @@ function GrainDetail({ strings }: { strings: Strings }) {
         />
       </div>
       <figcaption>
-        <h3>{strings.moduleNames.grain}</h3>
+        <h3>
+          <DocLink language={language} doc="grain">{strings.moduleNames.grain}</DocLink>
+        </h3>
         <p>{t.grainText}</p>
         <Choices
           labels={t.grainLevels}
@@ -565,7 +580,7 @@ function GrainDetail({ strings }: { strings: Strings }) {
 const PARTIAL_COLORS = ['off', 'red', 'yellow'] as const;
 
 /** Partial Color: the Havana photo that the camera recorded with Tri-X 400 and each kept color. */
-function PartialColorDetail({ strings }: { strings: Strings }) {
+function PartialColorDetail({ strings, language }: { strings: Strings; language: Language }) {
   const t = strings.landing;
   const [title, text] = t.partial;
   // Yellow keeps the car in front.
@@ -583,7 +598,9 @@ function PartialColorDetail({ strings }: { strings: Strings }) {
         />
       </div>
       <figcaption>
-        <h3>{title}</h3>
+        <h3>
+          <DocLink language={language} doc="partial-color">{title}</DocLink>
+        </h3>
         <p>{text}</p>
         <Choices labels={t.partialColors} value={color} onChange={setColor} label={title} />
         <p className="note"><Credit photo="havana" /></p>
@@ -650,7 +667,9 @@ function LutDetail({ strings, language }: { strings: Strings; language: Language
         <span className="tag">LUT</span>
       </div>
       <figcaption>
-        <h3>{title}</h3>
+        <h3>
+          <DocLink language={language} doc="film-look">{title}</DocLink>
+        </h3>
         <p>{text}</p>
         {/* A link in the place where the other cards have their choices, styled as one of them. */}
         <div className="landing-choices">
@@ -663,5 +682,17 @@ function LutDetail({ strings, language }: { strings: Strings; language: Language
         </p>
       </figcaption>
     </figure>
+  );
+}
+
+/**
+ * The title of a feature as a link to its doc. Search engines find the docs through these links,
+ * and a reader can open the details of the feature.
+ */
+function DocLink({ language, doc, hash, children }: { language: Language; doc: DocSlug; hash?: string; children: string }) {
+  return (
+    <a className="doc-title-link" href={`${pagePath(language, `docs/${doc}`)}${hash ? `#${hash}` : ''}`}>
+      {children}
+    </a>
   );
 }

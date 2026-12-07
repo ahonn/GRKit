@@ -9,5 +9,6 @@ export function docPageText(language: Language, page: DocsSitePage, content: Doc
   const path = pagePath(language, page);
   if (!slug) return { title: `${STRINGS[language].docsLink} · GRKit`, description: content.home.lead, path };
   const doc = content.pages[slug];
-  return { title: `${doc.title} · GRKit ${STRINGS[language].docsLink}`, description: doc.lead, path };
+  const title = doc.searchTitle ? `${doc.searchTitle} · GRKit` : `${doc.title} · GRKit ${STRINGS[language].docsLink}`;
+  return { title, description: doc.lead, path };
 }

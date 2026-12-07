@@ -123,6 +123,7 @@ export const zhHans: DocsContent = {
   pages: {
     install: {
       title: '安装 GRKit',
+      searchTitle: '如何在理光 GR 上安装 GRKit',
       lead: '把 GRKit 写入存储卡，然后打开一次 SD 脚本功能。',
       keywords: 'setup new card reader chrome edge zip download manual safari firefox sd_root first start mode set command script enable adj 安装 首次 新卡 读卡器 写卡 下载 手动 压缩包 复制 首次开机 第一次 SD 脚本 加载 开始之前 支持的固件 格式化 正常开机 自动关机 完成 版本 关于 GRKit 查看版本 按住 menu',
       blocks: [
@@ -378,6 +379,7 @@ export const zhHans: DocsContent = {
     },
     cameras: {
       title: '支持的相机',
+      searchTitle: 'GRKit 支持的理光 GR 机型和固件',
       lead: 'GRKit 可在这些相机和固件版本上运行。',
       keywords: 'firmware version gr iii iiix iv hdf monochrome mono black and white compatibility lut 固件 版本 支持 机型 兼容 单色 黑白',
       blocks: [
@@ -430,6 +432,7 @@ export const zhHans: DocsContent = {
     },
     'film-look': {
       title: '胶片风格',
+      searchTitle: '理光 GR III、IIIx、IV 胶片滤镜和 LUT',
       lead: '可实时预览的胶片风格，也能使用你自己的 LUT 和 Lightroom 预设。',
       keywords: 'lut cube xmp preset portra tri-x import image control 胶片风格 预设 导入 影像控制',
       blocks: [
@@ -450,6 +453,7 @@ export const zhHans: DocsContent = {
     },
     'partial-color': {
       title: '局部色彩',
+      searchTitle: '理光 GR 局部色彩（留色）',
       lead: '黑白胶片风格只保留一种颜色，画面其余部分保持黑白。',
       keywords: 'partial color 局部色彩 保留颜色 黑白 单色 红 橙 黄 绿 蓝 紫 tri-x 局部色彩风格 标准 鲜艳 正片',
       blocks: [
@@ -480,6 +484,7 @@ export const zhHans: DocsContent = {
     },
     composition: {
       title: '画幅、裁切和辅助线',
+      searchTitle: '理光 GR 的 XPan 宽幅、16:9 等画幅与裁切',
       lead: '用其他比例或焦距拍摄，或添加构图线。',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry 画幅 比例 遮罩 半格 宽画幅 裁切 焦距 变焦 仅显示取景框 仅辅助构图 辅助线 构图 三分法 中心 黄金分割 对角线 黄金螺线 动态对称',
       blocks: [
@@ -498,6 +503,7 @@ export const zhHans: DocsContent = {
     },
     effects: {
       title: '照片效果',
+      searchTitle: '理光 GR 照片加日期、光晕、边框和颗粒',
       lead: '包括加印日期、光晕、边框和颗粒感，均在 ADJ › GRK 中设置。',
       keywords: 'effect effects jpeg photo 效果 照片效果',
       blocks: [
@@ -512,6 +518,7 @@ export const zhHans: DocsContent = {
     },
     'date-imprint': {
       title: '加印日期',
+      searchTitle: '理光 GR 照片加印日期',
       lead: '像胶片相机的数据后背一样，在每张照片上印上日期。',
       keywords: 'date stamp imprint time clock data back font classic gr1s gr ii position upright vertical 日期 加印 时间 时钟 数据后背 字体 经典 位置 摆正 竖拍',
       blocks: [
@@ -529,6 +536,7 @@ export const zhHans: DocsContent = {
     },
     glow: {
       title: '光晕',
+      searchTitle: '理光 GR 柔光和胶片光晕',
       lead: '柔光和胶片光晕会在照片亮部周围加上一层光。',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter 光晕 柔光 胶片光晕 高光 红色 橙色 金色 白色 猩红色 特弱 柔光镜',
       blocks: [
@@ -546,6 +554,7 @@ export const zhHans: DocsContent = {
     },
     border: {
       title: '边框',
+      searchTitle: '理光 GR 照片加白边或黑边',
       lead: '在每张照片外围加上白边或黑边，不裁掉任何像素。',
       keywords: 'border frame white black thin wide instant polaroid mat 边框 白边 黑边 细 宽 拍立得',
       blocks: [
@@ -562,6 +571,7 @@ export const zhHans: DocsContent = {
     },
     grain: {
       title: '颗粒感',
+      searchTitle: '理光 GR 胶片颗粒',
       lead: '胶片颗粒有四档强度和四种大小，可选相机自带的颗粒或仿胶片的颗粒。',
       keywords: 'grain noise film grain strength size auto iso style system print slide spektrafilm 颗粒 颗粒感 胶片颗粒 噪点 强度 大小 自动 风格 系统 相纸 正片',
       blocks: [
@@ -581,6 +591,7 @@ export const zhHans: DocsContent = {
     },
     recipes: {
       title: '配方',
+      searchTitle: '理光 GR 胶片配方，一步切换',
       lead: '把风格和相机设定存成配方，一步切换。',
       keywords: 'save preset look settings apply undo rename delete 配方 保存 预设 风格 设置 应用 撤销 重命名 删除',
       blocks: [
@@ -597,6 +608,7 @@ export const zhHans: DocsContent = {
     },
     'mode-dial': {
       title: '模式转盘和 U1–U3',
+      searchTitle: '把胶片风格存到理光 GR 的 U1–U3',
       lead: '在每个转盘位置开启或关闭 GRKit，并把风格保存到 U1、U2 或 U3。',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn 模式转盘 USER 模式 用户模式 保存当前设置',
       blocks: [
@@ -610,6 +622,7 @@ export const zhHans: DocsContent = {
     },
     raw: {
       title: 'RAW 处理',
+      searchTitle: '用 GRKit 设置在理光 GR 机内处理 RAW',
       lead: 'GRKit 不会修改原始数据。在相机内用 GRKit 设置处理 DNG。',
       keywords: 'dng raw development lightroom xmp uncropped RAW 处理 显影 机内显影 不裁切',
       blocks: [

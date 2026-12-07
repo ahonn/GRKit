@@ -23,6 +23,11 @@ export type DocBlock =
 
 export interface DocText {
   title: string;
+  /**
+   * The title in search results and browser tabs, in the words that people search with, such as
+   * "Date stamp on RICOH GR photos". Without it, the page title is `title`.
+   */
+  searchTitle?: string;
   /** The first line of the page, also its search result text. */
   lead: string;
   /** Other words that a reader may search for this page. */

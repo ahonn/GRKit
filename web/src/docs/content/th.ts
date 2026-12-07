@@ -123,6 +123,7 @@ export const th: DocsContent = {
   pages: {
     install: {
       title: 'ติดตั้ง GRKit',
+      searchTitle: 'วิธีติดตั้ง GRKit บนกล้อง RICOH GR',
       lead: 'เขียน GRKit ลงการ์ด แล้วเปิด SD scripts ครั้งเดียว',
       keywords: 'setup new card reader chrome edge zip download manual safari firefox sd_root first start mode set command script enable adj before you start supported firmware format starts normally complete turns off version about grkit check version ติดตั้ง เริ่มต้น การ์ดใหม่ เครื่องอ่านการ์ด ดาวน์โหลด เปิดเครื่องครั้งแรก เฟิร์มแวร์ที่รองรับ ฟอร์แมต เปิดตามปกติ ปิดเอง เวอร์ชัน เช็กเวอร์ชัน',
       blocks: [
@@ -285,6 +286,7 @@ export const th: DocsContent = {
     },
     cameras: {
       title: 'กล้องที่รองรับ',
+      searchTitle: 'รุ่นกล้อง RICOH GR และเฟิร์มแวร์ที่รองรับ',
       lead: 'GRKit ใช้งานได้กับกล้องและเวอร์ชันเฟิร์มแวร์เหล่านี้',
       keywords: 'เวอร์ชันเฟิร์มแวร์ GR III GR IIIx GR IV HDF ขาวดำ โมโน โทนขาวดำ ความเข้ากันได้ LUT',
       blocks: [
@@ -337,6 +339,7 @@ export const th: DocsContent = {
     },
     'film-look': {
       title: 'Film Look',
+      searchTitle: 'ฟิล์มลุคและ LUT สำหรับ RICOH GR III, IIIx และ IV',
       lead: 'ดูพรีวิวฟิล์มลุคแบบเรียลไทม์ และใช้ LUT กับพรีเซ็ต Lightroom ของคุณเองได้',
       keywords: 'lut cube xmp preset portra tri-x import image control พรีเซ็ต นำเข้า ฟิล์มลุค',
       blocks: [
@@ -357,6 +360,7 @@ export const th: DocsContent = {
     },
     'partial-color': {
       title: 'Partial Color',
+      searchTitle: 'Partial Color บนกล้อง RICOH GR',
       lead: 'ฟิล์มลุคขาวดำที่เก็บสีที่เลือกไว้หนึ่งสี ส่วนที่เหลือของภาพเป็นขาวดำ',
       keywords: 'partial color keep color color splash selective color black and white monochrome red orange yellow green blue purple tri-x base vivid positive film ขาวดำ ดูดสี',
       blocks: [
@@ -387,6 +391,7 @@ export const th: DocsContent = {
     },
     composition: {
       title: 'การจัดเฟรม การครอบตัด และเส้นช่วยจัดองค์ประกอบ',
+      searchTitle: 'อัตราส่วน XPan, 16:9 และการครอบตัดบน RICOH GR',
       lead: 'ถ่ายด้วยอัตราส่วนภาพหรือทางยาวโฟกัสแบบอื่น หรือเพิ่มเส้นช่วยจัดองค์ประกอบ',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry จัดเฟรม อัตราส่วนภาพ ครอบตัด ทางยาวโฟกัส เส้นช่วยจัดองค์ประกอบ กริด กฎสามส่วน จุดตัดเก้าช่อง',
       blocks: [
@@ -405,6 +410,7 @@ export const th: DocsContent = {
     },
     effects: {
       title: 'เอฟเฟกต์ภาพถ่าย',
+      searchTitle: 'ใส่วันที่ Glow ขอบภาพ และเกรนบน RICOH GR',
       lead: 'Date Imprint, Glow, Border และ Grain ตั้งค่าแต่ละตัวได้ที่ ADJ › GRK',
       keywords: 'วันที่ ประทับวันที่ GR1s Classic ฟอนต์ ตำแหน่ง Glow Bloom Halation ไฮไลต์ สีแดง สีส้ม สีทอง Scarlet สีแดงอมส้ม Grain Noise ความแรง ขนาด Border กรอบสีขาว กรอบสีดำ Instant Polaroid',
       blocks: [
@@ -419,6 +425,7 @@ export const th: DocsContent = {
     },
     recipes: {
       title: 'สูตรสี',
+      searchTitle: 'สูตรสีฟิล์มสำหรับ RICOH GR สลับได้ในขั้นตอนเดียว',
       lead: 'บันทึกฟิล์มลุคพร้อมการตั้งค่ากล้อง แล้วสลับใช้งานได้ในขั้นตอนเดียว',
       keywords: 'บันทึก พรีเซ็ต ฟิล์มลุค สูตรสี การตั้งค่า ใช้งาน ย้อนกลับ เปลี่ยนชื่อ ลบ',
       blocks: [
@@ -435,6 +442,7 @@ export const th: DocsContent = {
     },
     'mode-dial': {
       title: 'แป้นหมุนโหมดและ U1–U3',
+      searchTitle: 'บันทึกฟิล์มลุคลง U1–U3 ของ RICOH GR',
       lead: 'เปิดหรือปิด GRKit แยกตามตำแหน่งบนแป้นหมุน และบันทึกลุคลงใน U1, U2 หรือ U3',
       keywords: 'โหมดผู้ใช้ กล่องบันทึกโหมด u1 u2 u3 เรียกใช้ บันทึกการตั้งค่าปัจจุบัน p av tv m sn',
       blocks: [
@@ -448,6 +456,7 @@ export const th: DocsContent = {
     },
     raw: {
       title: 'การล้าง RAW ในกล้อง',
+      searchTitle: 'ล้าง RAW ในกล้อง RICOH GR ด้วยการตั้งค่า GRKit',
       lead: 'GRKit ไม่เปลี่ยนข้อมูล RAW ล้างไฟล์ DNG ในกล้องได้โดยใช้การตั้งค่าของ GRKit',
       keywords: 'DNG RAW การล้าง RAW Lightroom XMP ไม่ครอป',
       blocks: [
@@ -577,6 +586,7 @@ export const th: DocsContent = {
     },
     'date-imprint': {
       title: 'Date Imprint',
+      searchTitle: 'ใส่วันที่บนภาพถ่ายจาก RICOH GR',
       lead: 'พิมพ์วันที่ลงบนทุกภาพ แบบเดียวกับฝาหลังพิมพ์วันที่ของกล้องฟิล์ม',
       keywords: 'date stamp imprint time clock data back font classic gr1s gr ii position upright vertical วันที่ ประทับวันที่ เวลา นาฬิกา ฟอนต์ ตำแหน่ง ภาพแนวตั้ง',
       blocks: [
@@ -594,6 +604,7 @@ export const th: DocsContent = {
     },
     glow: {
       title: 'Glow',
+      searchTitle: 'Bloom และ Halation บน RICOH GR',
       lead: 'Bloom และ Halation เพิ่มแสงรอบส่วนสว่างของภาพ',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter แสงฟุ้ง ไฮไลต์ สีแดง สีส้ม สีทอง สีขาว สีแดงอมส้ม',
       blocks: [
@@ -611,6 +622,7 @@ export const th: DocsContent = {
     },
     border: {
       title: 'Border',
+      searchTitle: 'ขอบขาวหรือขอบดำรอบภาพจาก RICOH GR',
       lead: 'ขอบสีขาวหรือสีดำรอบทุกภาพ โดยไม่เสียพิกเซลของภาพไปเลย',
       keywords: 'border frame white black thin wide instant polaroid mat ขอบ กรอบ สีขาว สีดำ',
       blocks: [
@@ -627,6 +639,7 @@ export const th: DocsContent = {
     },
     grain: {
       title: 'Grain',
+      searchTitle: 'เกรนฟิล์มบน RICOH GR',
       lead: 'เกรนฟิล์ม 4 ระดับความแรง 4 ขนาด เลือกได้ทั้งสไตล์กล้องและสไตล์ฟิล์ม',
       keywords: 'grain noise film grain strength size auto iso style system print slide spektrafilm เกรน เกรนฟิล์ม นอยส์ ความแรง ขนาด',
       blocks: [

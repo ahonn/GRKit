@@ -17,10 +17,10 @@ import { ko } from './docs/content/ko';
 import { zhHans } from './docs/content/zh-Hans';
 import { zhHant } from './docs/content/zh-Hant';
 import { docPageText } from './docs/meta';
-import { DOCS_SITE_PAGES, type DocsSitePage } from './docs/pages';
+import { DOCS_SITE_PAGES, docSlug, type DocsSitePage } from './docs/pages';
 import type { DocsContent } from './docs/types';
-import { pageText as sitePageText, type Language } from './i18n';
-import type { Page } from './languagePage';
+import { pageText as sitePageText, STRINGS, type Language } from './i18n';
+import { docsPath, pagePath, type Page } from './languagePage';
 
 export { LANGUAGES, STRINGS } from './i18n';
 export { LANGUAGE_PATHS } from './languagePage';
@@ -34,6 +34,21 @@ const isDocs = (page: Page): page is DocsSitePage => page === 'docs' || page.sta
 /** The title, the description, and the address of `page`, with the text of a doc. */
 export function pageText(language: Language, page: Page) {
   return isDocs(page) ? docPageText(language, page, DOCS[language]) : sitePageText(language, page);
+}
+
+/**
+ * The pages above a doc, from the home page down to the doc, each with its name and path. Search
+ * results show this trail under the title. Null for a page that is not in the docs.
+ */
+export function docTrail(language: Language, page: Page): { name: string; path: string }[] | null {
+  if (!isDocs(page)) return null;
+  const trail = [
+    { name: 'GRKit', path: pagePath(language, 'home') },
+    { name: STRINGS[language].docsLink, path: docsPath(language) },
+  ];
+  const slug = docSlug(page);
+  if (slug) trail.push({ name: DOCS[language].pages[slug].title, path: pagePath(language, page) });
+  return trail;
 }
 
 export const VERSION = __GRKIT_VERSION__;

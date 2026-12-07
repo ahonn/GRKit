@@ -123,6 +123,7 @@ export const ko: DocsContent = {
   pages: {
     install: {
       title: 'GRKit 설치',
+      searchTitle: '리코 GR에 GRKit 설치하는 방법',
       lead: 'GRKit을 메모리 카드에 기록하고, 처음 한 번만 SD 스크립트를 켜면 됩니다.',
       keywords: 'setup new card reader chrome edge zip download manual safari firefox sd_root first start mode set command script enable adj before you start supported firmware format starts normally complete turns off version about grkit check version 설치 처음 새 카드 카드 리더기 기록 다운로드 수동 복사 처음 시작 SD 스크립트 시작하기 전에 지원 펌웨어 포맷 평소처럼 시작 완료 전원 꺼짐 버전 GRKit 정보 버전 확인',
       blocks: [
@@ -285,6 +286,7 @@ export const ko: DocsContent = {
     },
     cameras: {
       title: '지원 카메라',
+      searchTitle: 'GRKit 지원 리코 GR 기종과 펌웨어',
       lead: 'GRKit은 다음 카메라와 펌웨어 버전에서 실행됩니다.',
       keywords: 'firmware version gr iii iiix iv hdf monochrome mono black and white compatibility lut 펌웨어 버전 모노크롬 흑백 호환 지원 기종',
       blocks: [
@@ -337,6 +339,7 @@ export const ko: DocsContent = {
     },
     'film-look': {
       title: '필름 룩',
+      searchTitle: '리코 GR III·IIIx·IV 필름 룩과 LUT',
       lead: '라이브 미리 보기가 되는 필름 룩에 가지고 있는 LUT와 Lightroom 프리셋을 더할 수 있습니다.',
       keywords: 'lut cube xmp preset portra tri-x import image control 필름 룩 프리셋 가져오기 화상 컨트롤 라이트룸',
       blocks: [
@@ -357,6 +360,7 @@ export const ko: DocsContent = {
     },
     'partial-color': {
       title: '파트 컬러',
+      searchTitle: '리코 GR 파트 컬러',
       lead: '흑백 필름 룩에서 한 가지 색만 남기고 나머지는 흑백으로 둡니다.',
       keywords: 'partial color 파트 컬러 흑백 모노크롬 빨강 주황 노랑 초록 파랑 보라 tri-x 파트 컬러 색상 스탠다드 비비드 포지티브 필름',
       blocks: [
@@ -387,6 +391,7 @@ export const ko: DocsContent = {
     },
     composition: {
       title: '프레이밍, 크롭, 구도 가이드',
+      searchTitle: '리코 GR XPan·16:9 비율과 크롭',
       lead: '다른 비율이나 초점 거리로 촬영하거나 구도 선을 더합니다.',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry 프레이밍 비율 화상비율 마스크 하프 프레임 크롭 초점 거리 줌 프레임만 구도 가이드 격자 9분할 화면 중앙 황금비 대각선 황금 나선 동적 대칭',
       blocks: [
@@ -405,6 +410,7 @@ export const ko: DocsContent = {
     },
     effects: {
       title: '사진 효과',
+      searchTitle: '리코 GR 날짜 각인, 글로우, 테두리, 입자감',
       lead: '날짜 각인, 글로우, 테두리, 입자감 효과는 모두 ADJ › GRK에서 설정합니다.',
       keywords: 'date stamp imprint gr1s classic font position glow bloom halation highlight red orange gold grain noise strength size border frame white black instant polaroid 날짜 각인 스탬프 클래식 글꼴 위치 글로우 블룸 헐레이션 하이라이트 빨강 주황 금색 입자감 필름 그레인 노이즈 강도 크기 테두리 프레임 흰색 검정 인스턴트 폴라로이드',
       blocks: [
@@ -419,6 +425,7 @@ export const ko: DocsContent = {
     },
     recipes: {
       title: '레시피',
+      searchTitle: '리코 GR 필름 레시피를 한 번에 적용',
       lead: '룩과 카메라 설정을 저장하고 한 번에 전환합니다.',
       keywords: 'save preset look settings apply undo rename delete 레시피 저장 프리셋 룩 설정 적용 실행 취소 이름 변경 삭제',
       blocks: [
@@ -435,6 +442,7 @@ export const ko: DocsContent = {
     },
     'mode-dial': {
       title: '모드 다이얼과 U1–U3',
+      searchTitle: '리코 GR U1–U3에 필름 룩 저장',
       lead: '다이얼 위치마다 GRKit을 켜거나 끄고, 룩을 U1, U2, U3에 저장합니다.',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn 모드 다이얼 USER모드 사용자 모드 현재 설정 저장',
       blocks: [
@@ -448,6 +456,7 @@ export const ko: DocsContent = {
     },
     raw: {
       title: 'RAW 현상',
+      searchTitle: 'GRKit 설정으로 리코 GR 카메라 내 RAW 현상',
       lead: 'GRKit은 RAW 데이터를 바꾸지 않습니다. GRKit 설정으로 카메라에서 DNG를 현상합니다.',
       keywords: 'dng raw development lightroom xmp uncropped RAW 현상 라이트룸 크롭 없음',
       blocks: [
@@ -577,6 +586,7 @@ export const ko: DocsContent = {
     },
     'date-imprint': {
       title: '날짜 각인',
+      searchTitle: '리코 GR 사진에 날짜 넣기',
       lead: '필름 카메라의 데이터 백처럼 사진마다 날짜를 찍습니다.',
       keywords: 'date stamp imprint time clock data back font classic gr1s gr ii position upright vertical 날짜 각인 시간 시계 데이터 백 글꼴 클래식 위치 정방향 세로',
       blocks: [
@@ -594,6 +604,7 @@ export const ko: DocsContent = {
     },
     glow: {
       title: '글로우',
+      searchTitle: '리코 GR 블룸과 헐레이션',
       lead: '블룸과 헐레이션으로 사진의 밝은 부분 주위에 빛을 더합니다.',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter 글로우 블룸 헐레이션 하이라이트 빛 빨강 주황 금색 흰색 주홍 매우 약 소프트 필터',
       blocks: [
@@ -611,6 +622,7 @@ export const ko: DocsContent = {
     },
     border: {
       title: '테두리',
+      searchTitle: '리코 GR 사진에 흰색·검정 테두리 넣기',
       lead: '사진 둘레에 흰색 또는 검정 테두리를 넣습니다. 사진은 잘리지 않고 모든 픽셀이 그대로 남습니다.',
       keywords: 'border frame white black thin wide instant polaroid mat 테두리 프레임 흰색 검정 얇게 넓게 인스턴트 폴라로이드',
       blocks: [
@@ -627,6 +639,7 @@ export const ko: DocsContent = {
     },
     grain: {
       title: '입자감',
+      searchTitle: '리코 GR 필름 입자감',
       lead: '네 가지 강도와 네 가지 크기의 필름 입자를 카메라 스타일 또는 필름 스타일로 더합니다.',
       keywords: 'grain noise film grain strength size auto iso style system print slide spektrafilm 입자감 입자 필름 그레인 노이즈 강도 크기 자동 스타일 시스템 인화 슬라이드',
       blocks: [
