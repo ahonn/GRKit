@@ -82,11 +82,17 @@ module_gamma_dirty:
     // saturation) and the YCbCr matrix (+7, the post matrix) on the next
     // update: their stages have already run. This hook runs only for
     // ImageTuningLiveview.
+    // A record change also forgets the gamma key (.Lgamma_cached). The
+    // parametric curve of some native types (such as Cinema in the Image
+    // Control preview of ADJ) fills the gamma table without GAMMA_BUILT, so
+    // after it the key of the record would still match and skip the upload.
     ldr r1, =GRKIT_HEADER_REFERENCE
     ldr r2, [r1, #GRKIT_HOST_LIVE_RECORD]
     str r0, [r1, #GRKIT_HOST_LIVE_RECORD]
     subs r2, r2, r0
     movne r2, #1
+    movne r12, #0
+    strne r12, [r1, #GRKIT_HOST_GAMMA_KEY]
     ldr r12, [r1, #GRKIT_HOST_PARAMETER_CHANGES]
     ldr lr, [r1, #GRKIT_HOST_LIVE_PARAMETER_CHANGES]
     str r12, [r1, #GRKIT_HOST_LIVE_PARAMETER_CHANGES]
