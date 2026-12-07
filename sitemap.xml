@@ -8,6 +8,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/"/>
   </url>
   <url>
@@ -18,6 +19,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/"/>
   </url>
   <url>
@@ -28,6 +30,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/"/>
   </url>
   <url>
@@ -38,6 +41,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/"/>
   </url>
   <url>
@@ -48,6 +52,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/"/>
   </url>
   <url>
@@ -58,6 +63,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/"/>
   </url>
   <url>
@@ -68,6 +85,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/install/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/install/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/install/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/install/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/install/"/>
   </url>
   <url>
@@ -78,6 +96,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/install/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/install/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/install/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/install/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/install/"/>
   </url>
   <url>
@@ -88,6 +107,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/install/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/install/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/install/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/install/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/install/"/>
   </url>
   <url>
@@ -98,6 +118,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/install/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/install/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/install/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/install/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/install/"/>
   </url>
   <url>
@@ -108,6 +129,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/install/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/install/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/install/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/install/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/install/"/>
   </url>
   <url>
@@ -118,6 +140,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/install/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/install/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/install/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/install/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/install/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/install/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/install/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/install/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/install/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/install/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/install/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/install/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/install/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/install/"/>
   </url>
   <url>
@@ -128,6 +162,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/app/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/app/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/app/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/app/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/app/"/>
   </url>
   <url>
@@ -138,6 +173,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/app/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/app/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/app/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/app/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/app/"/>
   </url>
   <url>
@@ -148,6 +184,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/app/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/app/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/app/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/app/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/app/"/>
   </url>
   <url>
@@ -158,6 +195,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/app/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/app/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/app/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/app/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/app/"/>
   </url>
   <url>
@@ -168,6 +206,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/app/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/app/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/app/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/app/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/app/"/>
   </url>
   <url>
@@ -178,6 +217,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/app/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/app/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/app/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/app/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/app/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/app/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/app/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/app/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/app/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/app/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/app/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/app/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/app/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/app/"/>
   </url>
   <url>
@@ -188,6 +239,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/"/>
   </url>
   <url>
@@ -198,6 +250,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/"/>
   </url>
   <url>
@@ -208,6 +261,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/"/>
   </url>
   <url>
@@ -218,6 +272,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/"/>
   </url>
   <url>
@@ -228,6 +283,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/"/>
   </url>
   <url>
@@ -238,6 +294,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/"/>
   </url>
   <url>
@@ -248,6 +316,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/install/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/install/"/>
   </url>
   <url>
@@ -258,6 +327,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/install/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/install/"/>
   </url>
   <url>
@@ -268,6 +338,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/install/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/install/"/>
   </url>
   <url>
@@ -278,6 +349,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/install/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/install/"/>
   </url>
   <url>
@@ -288,6 +360,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/install/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/install/"/>
   </url>
   <url>
@@ -298,6 +371,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/install/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/install/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/install/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/install/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/install/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/install/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/install/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/install/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/install/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/install/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/install/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/install/"/>
   </url>
   <url>
@@ -308,6 +393,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/update/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/update/"/>
   </url>
   <url>
@@ -318,6 +404,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/update/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/update/"/>
   </url>
   <url>
@@ -328,6 +415,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/update/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/update/"/>
   </url>
   <url>
@@ -338,6 +426,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/update/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/update/"/>
   </url>
   <url>
@@ -348,6 +437,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/update/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/update/"/>
   </url>
   <url>
@@ -358,6 +448,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/update/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/update/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/update/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/update/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/update/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/update/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/update/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/update/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/update/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/update/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/update/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/update/"/>
   </url>
   <url>
@@ -368,6 +470,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/app/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/app/"/>
   </url>
   <url>
@@ -378,6 +481,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/app/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/app/"/>
   </url>
   <url>
@@ -388,6 +492,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/app/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/app/"/>
   </url>
   <url>
@@ -398,6 +503,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/app/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/app/"/>
   </url>
   <url>
@@ -408,6 +514,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/app/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/app/"/>
   </url>
   <url>
@@ -418,6 +525,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/app/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/app/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/app/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/app/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/app/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/app/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/app/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/app/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/app/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/app/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/app/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/app/"/>
   </url>
   <url>
@@ -428,6 +547,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/grk-not-showing/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/grk-not-showing/"/>
   </url>
   <url>
@@ -438,6 +558,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/grk-not-showing/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/grk-not-showing/"/>
   </url>
   <url>
@@ -448,6 +569,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/grk-not-showing/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/grk-not-showing/"/>
   </url>
   <url>
@@ -458,6 +580,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/grk-not-showing/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/grk-not-showing/"/>
   </url>
   <url>
@@ -468,6 +591,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/grk-not-showing/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/grk-not-showing/"/>
   </url>
   <url>
@@ -478,7 +602,173 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/grk-not-showing/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/grk-not-showing/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/grk-not-showing/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/grk-not-showing/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/grk-not-showing/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/grk-not-showing/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/grk-not-showing/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/grk-not-showing/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/grk-not-showing/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/grk-not-showing/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/grk-not-showing/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/grk-not-showing/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/docs/write-errors/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/write-errors/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hans/docs/write-errors/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/write-errors/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hant/docs/write-errors/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/write-errors/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ja/docs/write-errors/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/write-errors/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ko/docs/write-errors/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/write-errors/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/es/docs/write-errors/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/write-errors/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/write-errors/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/write-errors/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/write-errors/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/docs/app-connection/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/app-connection/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hans/docs/app-connection/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/app-connection/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hant/docs/app-connection/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/app-connection/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ja/docs/app-connection/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/app-connection/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ko/docs/app-connection/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/app-connection/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/es/docs/app-connection/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/app-connection/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/app-connection/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/app-connection/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/app-connection/"/>
   </url>
   <url>
     <loc>https://grkit.app/docs/recovery/</loc>
@@ -488,6 +778,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/recovery/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/recovery/"/>
   </url>
   <url>
@@ -498,6 +789,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/recovery/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/recovery/"/>
   </url>
   <url>
@@ -508,6 +800,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/recovery/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/recovery/"/>
   </url>
   <url>
@@ -518,6 +811,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/recovery/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/recovery/"/>
   </url>
   <url>
@@ -528,6 +822,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/recovery/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/recovery/"/>
   </url>
   <url>
@@ -538,6 +833,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/recovery/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/recovery/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/recovery/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/recovery/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/recovery/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/recovery/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/recovery/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/recovery/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/recovery/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/recovery/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/recovery/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/recovery/"/>
   </url>
   <url>
@@ -548,6 +855,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/faq/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/faq/"/>
   </url>
   <url>
@@ -558,6 +866,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/faq/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/faq/"/>
   </url>
   <url>
@@ -568,6 +877,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/faq/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/faq/"/>
   </url>
   <url>
@@ -578,6 +888,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/faq/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/faq/"/>
   </url>
   <url>
@@ -588,6 +899,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/faq/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/faq/"/>
   </url>
   <url>
@@ -598,7 +910,96 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/faq/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/faq/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/faq/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/faq/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/faq/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/faq/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/faq/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/faq/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/faq/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/faq/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/faq/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/faq/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/docs/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/report/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hans/docs/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/report/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hant/docs/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/report/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ja/docs/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/report/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ko/docs/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/report/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/es/docs/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/report/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/report/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/report/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/report/"/>
   </url>
   <url>
     <loc>https://grkit.app/docs/cameras/</loc>
@@ -608,6 +1009,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/cameras/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/cameras/"/>
   </url>
   <url>
@@ -618,6 +1020,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/cameras/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/cameras/"/>
   </url>
   <url>
@@ -628,6 +1031,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/cameras/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/cameras/"/>
   </url>
   <url>
@@ -638,6 +1042,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/cameras/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/cameras/"/>
   </url>
   <url>
@@ -648,6 +1053,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/cameras/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/cameras/"/>
   </url>
   <url>
@@ -658,6 +1064,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/cameras/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/cameras/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/cameras/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/cameras/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/cameras/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/cameras/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/cameras/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/cameras/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/cameras/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/cameras/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/cameras/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/cameras/"/>
   </url>
   <url>
@@ -668,6 +1086,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/fast-start/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/fast-start/"/>
   </url>
   <url>
@@ -678,6 +1097,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/fast-start/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/fast-start/"/>
   </url>
   <url>
@@ -688,6 +1108,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/fast-start/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/fast-start/"/>
   </url>
   <url>
@@ -698,6 +1119,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/fast-start/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/fast-start/"/>
   </url>
   <url>
@@ -708,6 +1130,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/fast-start/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/fast-start/"/>
   </url>
   <url>
@@ -718,6 +1141,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/fast-start/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/fast-start/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/fast-start/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/fast-start/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/fast-start/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/fast-start/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/fast-start/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/fast-start/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/fast-start/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/fast-start/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/fast-start/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/fast-start/"/>
   </url>
   <url>
@@ -728,6 +1163,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/firmware-dump/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/firmware-dump/"/>
   </url>
   <url>
@@ -738,6 +1174,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/firmware-dump/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/firmware-dump/"/>
   </url>
   <url>
@@ -748,6 +1185,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/firmware-dump/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/firmware-dump/"/>
   </url>
   <url>
@@ -758,6 +1196,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/firmware-dump/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/firmware-dump/"/>
   </url>
   <url>
@@ -768,6 +1207,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/firmware-dump/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/firmware-dump/"/>
   </url>
   <url>
@@ -778,6 +1218,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/firmware-dump/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/firmware-dump/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/firmware-dump/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/firmware-dump/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/firmware-dump/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/firmware-dump/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/firmware-dump/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/firmware-dump/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/firmware-dump/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/firmware-dump/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/firmware-dump/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/firmware-dump/"/>
   </url>
   <url>
@@ -788,6 +1240,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/film-look/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/film-look/"/>
   </url>
   <url>
@@ -798,6 +1251,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/film-look/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/film-look/"/>
   </url>
   <url>
@@ -808,6 +1262,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/film-look/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/film-look/"/>
   </url>
   <url>
@@ -818,6 +1273,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/film-look/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/film-look/"/>
   </url>
   <url>
@@ -828,6 +1284,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/film-look/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/film-look/"/>
   </url>
   <url>
@@ -838,6 +1295,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/film-look/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/film-look/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/film-look/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/film-look/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/film-look/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/film-look/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/film-look/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/film-look/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/film-look/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/film-look/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/film-look/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/film-look/"/>
   </url>
   <url>
@@ -848,6 +1317,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/partial-color/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/partial-color/"/>
   </url>
   <url>
@@ -858,6 +1328,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/partial-color/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/partial-color/"/>
   </url>
   <url>
@@ -868,6 +1339,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/partial-color/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/partial-color/"/>
   </url>
   <url>
@@ -878,6 +1350,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/partial-color/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/partial-color/"/>
   </url>
   <url>
@@ -888,6 +1361,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/partial-color/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/partial-color/"/>
   </url>
   <url>
@@ -898,6 +1372,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/partial-color/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/partial-color/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/partial-color/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/partial-color/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/partial-color/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/partial-color/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/partial-color/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/partial-color/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/partial-color/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/partial-color/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/partial-color/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/partial-color/"/>
   </url>
   <url>
@@ -908,6 +1394,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/composition/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/composition/"/>
   </url>
   <url>
@@ -918,6 +1405,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/composition/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/composition/"/>
   </url>
   <url>
@@ -928,6 +1416,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/composition/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/composition/"/>
   </url>
   <url>
@@ -938,6 +1427,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/composition/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/composition/"/>
   </url>
   <url>
@@ -948,6 +1438,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/composition/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/composition/"/>
   </url>
   <url>
@@ -958,6 +1449,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/composition/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/composition/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/composition/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/composition/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/composition/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/composition/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/composition/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/composition/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/composition/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/composition/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/composition/"/>
   </url>
   <url>
@@ -968,6 +1471,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/effects/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/effects/"/>
   </url>
   <url>
@@ -978,6 +1482,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/effects/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/effects/"/>
   </url>
   <url>
@@ -988,6 +1493,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/effects/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/effects/"/>
   </url>
   <url>
@@ -998,6 +1504,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/effects/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/effects/"/>
   </url>
   <url>
@@ -1008,6 +1515,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/effects/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/effects/"/>
   </url>
   <url>
@@ -1018,7 +1526,327 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/effects/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/effects/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/effects/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/effects/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/effects/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/effects/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/effects/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/effects/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/effects/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/effects/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/effects/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/effects/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/docs/date-imprint/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/date-imprint/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hans/docs/date-imprint/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/date-imprint/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hant/docs/date-imprint/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/date-imprint/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ja/docs/date-imprint/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/date-imprint/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ko/docs/date-imprint/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/date-imprint/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/es/docs/date-imprint/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/date-imprint/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/date-imprint/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/date-imprint/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/date-imprint/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/docs/glow/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/glow/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hans/docs/glow/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/glow/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hant/docs/glow/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/glow/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ja/docs/glow/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/glow/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ko/docs/glow/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/glow/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/es/docs/glow/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/glow/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/glow/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/glow/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/glow/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/docs/border/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/border/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hans/docs/border/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/border/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hant/docs/border/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/border/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ja/docs/border/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/border/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ko/docs/border/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/border/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/es/docs/border/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/border/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/border/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/border/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/border/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/docs/grain/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/grain/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hans/docs/grain/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/grain/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hant/docs/grain/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/grain/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ja/docs/grain/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/grain/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ko/docs/grain/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/grain/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/es/docs/grain/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/grain/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/grain/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/grain/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/grain/"/>
   </url>
   <url>
     <loc>https://grkit.app/docs/recipes/</loc>
@@ -1028,6 +1856,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/recipes/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/recipes/"/>
   </url>
   <url>
@@ -1038,6 +1867,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/recipes/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/recipes/"/>
   </url>
   <url>
@@ -1048,6 +1878,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/recipes/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/recipes/"/>
   </url>
   <url>
@@ -1058,6 +1889,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/recipes/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/recipes/"/>
   </url>
   <url>
@@ -1068,6 +1900,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/recipes/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/recipes/"/>
   </url>
   <url>
@@ -1078,6 +1911,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/recipes/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/recipes/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/recipes/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/recipes/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/recipes/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/recipes/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/recipes/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/recipes/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/recipes/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/recipes/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/recipes/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/recipes/"/>
   </url>
   <url>
@@ -1088,6 +1933,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/mode-dial/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/mode-dial/"/>
   </url>
   <url>
@@ -1098,6 +1944,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/mode-dial/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/mode-dial/"/>
   </url>
   <url>
@@ -1108,6 +1955,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/mode-dial/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/mode-dial/"/>
   </url>
   <url>
@@ -1118,6 +1966,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/mode-dial/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/mode-dial/"/>
   </url>
   <url>
@@ -1128,6 +1977,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/mode-dial/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/mode-dial/"/>
   </url>
   <url>
@@ -1138,6 +1988,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/mode-dial/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/mode-dial/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/mode-dial/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/mode-dial/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/mode-dial/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/mode-dial/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/mode-dial/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/mode-dial/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/mode-dial/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/mode-dial/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/mode-dial/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/mode-dial/"/>
   </url>
   <url>
@@ -1148,6 +2010,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/raw/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/raw/"/>
   </url>
   <url>
@@ -1158,6 +2021,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/raw/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/raw/"/>
   </url>
   <url>
@@ -1168,6 +2032,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/raw/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/raw/"/>
   </url>
   <url>
@@ -1178,6 +2043,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/raw/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/raw/"/>
   </url>
   <url>
@@ -1188,6 +2054,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/raw/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/raw/"/>
   </url>
   <url>
@@ -1198,6 +2065,18 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/raw/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/raw/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/raw/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/raw/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/raw/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/raw/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/raw/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/raw/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/raw/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/raw/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/raw/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/raw/"/>
   </url>
   <url>
@@ -1208,6 +2087,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/settings/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/settings/"/>
   </url>
   <url>
@@ -1218,6 +2098,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/settings/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/settings/"/>
   </url>
   <url>
@@ -1228,6 +2109,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/settings/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/settings/"/>
   </url>
   <url>
@@ -1238,6 +2120,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/settings/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/settings/"/>
   </url>
   <url>
@@ -1248,6 +2131,7 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/settings/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/settings/"/>
   </url>
   <url>
@@ -1258,6 +2142,95 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/settings/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/settings/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/settings/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/settings/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/settings/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/settings/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/settings/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/settings/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/settings/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/settings/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/settings/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/settings/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/docs/screen-icons/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/screen-icons/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hans/docs/screen-icons/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/screen-icons/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hant/docs/screen-icons/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/screen-icons/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ja/docs/screen-icons/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/screen-icons/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ko/docs/screen-icons/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/screen-icons/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/es/docs/screen-icons/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/screen-icons/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/screen-icons/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/screen-icons/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/screen-icons/"/>
   </url>
 </urlset>

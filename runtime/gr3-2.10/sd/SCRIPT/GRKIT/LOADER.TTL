@@ -72,9 +72,9 @@ sendln 'lcmd_resp on'
 sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/SCAN.SH'
 filesearch 'C:\SCRIPT\GRKIT\PLAN.BIN'
 if result != 0 goto plan_ready
-mpause 200
+mpause 50
 attempts = attempts + 1
-if attempts < 150 goto scan
+if attempts < 480 goto scan
 goto reject
 :plan_ready
 failure = 61
@@ -111,7 +111,7 @@ if modulewords < 0 goto reject
 if modulewords > 65536 goto reject
 if moduletiles < 0 goto reject
 if moduletiles > 128 goto reject
-expected = 2156 + count * 1088
+expected = 2157 + count * 1088
 if words != expected goto reject
 expectedchunks = (count + moduletiles + 65) / 40
 if chunks != expectedchunks goto reject

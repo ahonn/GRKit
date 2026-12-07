@@ -61,7 +61,7 @@
       "size": 8704
     },
     "effects/gr3-2.10/15CBF375.GRF": {
-      "sha256": "a0dce0123e90ce5eef8692e16ea3c40798dd8ac0e678f4a93a7942854ccec03a",
+      "sha256": "68c860949a0d1a89e742b01bb4904c84f41b097a32c2fbff2a3750a2f3dedbbd",
       "size": 8704
     },
     "effects/gr3-2.10/1A6C379C.GRF": {
@@ -69,7 +69,7 @@
       "size": 8192
     },
     "effects/gr3-2.10/21B5CEFB.GRF": {
-      "sha256": "5d179ee3739e6f2f06ca8c49a941a7e2594302942c95674bb49ae858dce3d88a",
+      "sha256": "0067a5dd80b552681cd10648d8d837924289026477cab52a7bc1f5ce48fd57cc",
       "size": 8704
     },
     "effects/gr3-2.10/27435164.GRF": {
@@ -81,7 +81,7 @@
       "size": 8192
     },
     "effects/gr3-2.10/44CB239D.GRF": {
-      "sha256": "707ef57fd832a773a2e859d022f3bd32359e22cbaf9418aea55320eb3c02b91e",
+      "sha256": "9528ea493ac9f39ed3394c5aef009b78265cdaa17e93fd8be05eb7fbabe1df8a",
       "size": 8704
     },
     "effects/gr3-2.10/4701C39C.GRF": {
@@ -89,7 +89,7 @@
       "size": 8704
     },
     "effects/gr3-2.10/4DA2498D.GRF": {
-      "sha256": "9c6ad1c3222b692be0aea5a01799c58bd591def10083e7240ae42dede2f080ad",
+      "sha256": "ac7f5309c60605cc1e19f170c581276f2ad387adcea48121e737baba04295df2",
       "size": 8704
     },
     "effects/gr3-2.10/4FD728BA.GRF": {
@@ -97,11 +97,19 @@
       "size": 8704
     },
     "effects/gr3-2.10/5A7357F7.GRF": {
-      "sha256": "e66c9ffdcbb7b55571d5354d5626b251d9bf93f59e0e3c7879300fa4d7200cbb",
+      "sha256": "851179c939a93f196ba318fa86344ee4ba1764dfa57a171563e0812caf2428ca",
       "size": 8704
     },
     "effects/gr3-2.10/5B455793.GRF": {
-      "sha256": "522191cf128e24db4137b50748d9f426c8a64fa3e6f26fbcfa303e7f89935fe3",
+      "sha256": "040b24a1bb80583f3f223b6a85dc06698d90b2bd24f012928ed63a5cd9aa4068",
+      "size": 8704
+    },
+    "effects/gr3-2.10/5EB3A531.GRF": {
+      "sha256": "71ad7b028b6e48cf17c600e4f6ec260ce0d12cef0b538aa966e323d539c8ee78",
+      "size": 8704
+    },
+    "effects/gr3-2.10/61189FF2.GRF": {
+      "sha256": "715dbda1fd7548f43952e49ce1f57843fef6c68c6d8aedb40c075f6579e9cd71",
       "size": 8704
     },
     "effects/gr3-2.10/63F7A4C5.GRF": {
@@ -117,7 +125,11 @@
       "size": 8704
     },
     "effects/gr3-2.10/757FA5E1.GRF": {
-      "sha256": "f232024b36d2a2fe77c226ada0fa5edf9ade10f2c3f578ddaa78e96fd1e5e30d",
+      "sha256": "f7fa2631bacc4c8222bfda46215d7ce40beb6fe450feb9d45b985cf8ab6c0806",
+      "size": 8704
+    },
+    "effects/gr3-2.10/76BC537B.GRF": {
+      "sha256": "6e553416ced69f79b1b6ebb96a68dac23fc648d3536c07292146e283324609fd",
       "size": 8704
     },
     "effects/gr3-2.10/7F4E7702.GRF": {
@@ -129,15 +141,23 @@
       "size": 8192
     },
     "effects/gr3-2.10/8E250E7E.GRF": {
-      "sha256": "885ac512ab9e30eae941a41feaaf37a8a7b4c77b87f3bf14a1a901a0c87bb030",
+      "sha256": "89d6eff6b8356f1ae768b2ed14370194ddc5a50e7f36dfd634fd1f4c6d61b4fa",
       "size": 8704
     },
     "effects/gr3-2.10/8E5B19FF.GRF": {
-      "sha256": "1483f08f6038fb392a9757a29dd673d1a4a503c5bc94e869ab62803ab914a206",
+      "sha256": "47e70dd404f446f864edf44be8b1c8c50d387df136a8acff76f040304c9f2e4d",
+      "size": 8704
+    },
+    "effects/gr3-2.10/8EC9196D.GRF": {
+      "sha256": "ab21808873a96b4268d38e68d28d54fa52dcef8e5e5c70cd34c73cf8429ddc9a",
       "size": 8704
     },
     "effects/gr3-2.10/918DB663.GRF": {
-      "sha256": "0db94f7f5ca58e5dbd850012a8c10468291fadbb691384337768882ab4030496",
+      "sha256": "2497fba6649de3535ac4729f634b45b759030f06c01810acd45297835b8eb257",
+      "size": 8704
+    },
+    "effects/gr3-2.10/9C41857C.GRF": {
+      "sha256": "328dfc22108a324009e9181e4c75ccaca9286e85137a58b97fca1459504a4c12",
       "size": 8704
     },
     "effects/gr3-2.10/A98CE47F.GRF": {
@@ -145,11 +165,11 @@
       "size": 8704
     },
     "effects/gr3-2.10/A997599A.GRF": {
-      "sha256": "63bf873b051c6740a27a5e82b87185092c9cd242553157114965e3e92ce56ca3",
+      "sha256": "fa6bc282bd51782a561277dde6ecc7d0456264f51892e50697dfdcc01abef881",
       "size": 8704
     },
     "effects/gr3-2.10/B1FF1844.GRF": {
-      "sha256": "0a1bd7a728597a38ef6c126f3f44c97422ba0051623a251e9e85fd98b82b8ad0",
+      "sha256": "198818bc39f90518f2b7cd94ed37b6206b730de9f5a83505f3b489b6a6b02d6a",
       "size": 8704
     },
     "effects/gr3-2.10/B61ADBF2.GRF": {
@@ -161,20 +181,24 @@
       "size": 8192
     },
     "effects/gr3-2.10/D14ED7FE.GRF": {
-      "sha256": "817a570fe4eb7f31e1424df8acf59ddf5b27c9242cef65f117b4897c87cbbea2",
+      "sha256": "0a3b29e0dbd3be83d41c453475526cdbf530eda1e5cabf533cc3ac21e6aea685",
       "size": 8704
     },
     "effects/gr3-2.10/D8268B84.GRF": {
       "sha256": "bcfbad4e5899b62ed347acd3b1c43c4dd4837916d7cad929bdd8c6c11eff0299",
       "size": 8192
     },
+    "effects/gr3-2.10/E271430D.GRF": {
+      "sha256": "cf62d516bdd2aadd9e5700850aaf6deb52e5271d99ecb839656cc8a8150c4361",
+      "size": 8704
+    },
     "effects/gr3-2.10/E587917C.GRF": {
-      "sha256": "2198639aa328e43b76d4eb3f1c4e489845a0f7fda32b8900888357beca3b1e13",
+      "sha256": "a73653157876c3a29947fc2924dcea0e69e3643518e75bf9affc3cfea1a6cb56",
       "size": 8704
     },
     "effects/gr3-2.10/catalog.json": {
-      "sha256": "c6f36310c93a6f667f049a5a60429289d23df75be62aaa12d8ea45b0f5cd0c53",
-      "size": 275856
+      "sha256": "1eca0234c724a8a45b3db95e07e2846be849233003549354351931c60c147076",
+      "size": 331215
     },
     "effects/gr3-2.10/preview/aerocolor-iv-v1.lut": {
       "sha256": "012bc4e7c918cbdcfd259931cb7f993bee316f021f5fb44480de82dfa11c516a",
@@ -232,12 +256,24 @@
       "sha256": "37652add5a7672faec88717831337c1d8269195509bc6271adb7629894474d31",
       "size": 107811
     },
+    "effects/gr3-2.10/preview/portra-160-endura-v1.lut": {
+      "sha256": "950ae1d195f5ed9610f86c3d09edd1d24233dbe6791aa4af82ec9fcb965dc150",
+      "size": 107811
+    },
     "effects/gr3-2.10/preview/portra-160-vc-v1.lut": {
       "sha256": "e4ce4e4ca123c4aead43ecb34a08e8a9dd29c9fa288ac04a5367f70b56fb7a57",
       "size": 107811
     },
     "effects/gr3-2.10/preview/portra-400-endura-v1.lut": {
       "sha256": "9d474f9bf56c288d71971baa9f9c00c8225a82c9aff089d19ad404a4d0996400",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/portra-800-endura-v1.lut": {
+      "sha256": "09064a79f25aac367af4cd644a9d050410871bcaabe048a598e7dd08bd0e3a23",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/portra-800-push1-v1.lut": {
+      "sha256": "e6cad320d524661984727386b2e136a744ee63471b14ead49966a1bbcc87f298",
       "size": 107811
     },
     "effects/gr3-2.10/preview/portra-800-push2-v1.lut": {
@@ -280,12 +316,24 @@
       "sha256": "f6de35ab707076bbfa00c5d8bb27aa05870423d9e8b5fad8eff7bcc4f965d02c",
       "size": 107811
     },
+    "effects/gr3-2.10/preview/verita-200d-2383-v1.lut": {
+      "sha256": "d907b8f4192dc8e43fedb0dc700b4fd2164cf934da5f6fe553a294e157a6d3a6",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/vision3-200t-2393-v1.lut": {
+      "sha256": "d432994642f45a29d9e3ef78f0c1ee86db63a0549278eb0311066259c0c55313",
+      "size": 107811
+    },
     "effects/gr3-2.10/preview/vision3-250d-2383-v1.lut": {
       "sha256": "e12f6831187defbf1edc236e9e9c66577cf8d10ea1349bbc4d054123f928cd38",
       "size": 107811
     },
     "effects/gr3-2.10/preview/vision3-500t-supra-v1.lut": {
       "sha256": "458375271ff6393ed5eeca4e75234ef29b36416d8497958169a10bec3089c219",
+      "size": 107811
+    },
+    "effects/gr3-2.10/preview/vision3-50d-2383-v1.lut": {
+      "sha256": "dc82c16867bcdd5517a644bae2668c194f6c15b051f5fa3797393bdaab7859eb",
       "size": 107811
     },
     "effects/gr3-2.10/preview/vista-200-v1.lut": {
@@ -309,7 +357,7 @@
       "size": 8704
     },
     "effects/gr3-2.21/15CBF375.GRF": {
-      "sha256": "a0dce0123e90ce5eef8692e16ea3c40798dd8ac0e678f4a93a7942854ccec03a",
+      "sha256": "68c860949a0d1a89e742b01bb4904c84f41b097a32c2fbff2a3750a2f3dedbbd",
       "size": 8704
     },
     "effects/gr3-2.21/1A6C379C.GRF": {
@@ -317,7 +365,7 @@
       "size": 8192
     },
     "effects/gr3-2.21/21B5CEFB.GRF": {
-      "sha256": "5d179ee3739e6f2f06ca8c49a941a7e2594302942c95674bb49ae858dce3d88a",
+      "sha256": "0067a5dd80b552681cd10648d8d837924289026477cab52a7bc1f5ce48fd57cc",
       "size": 8704
     },
     "effects/gr3-2.21/27435164.GRF": {
@@ -329,7 +377,7 @@
       "size": 8192
     },
     "effects/gr3-2.21/44CB239D.GRF": {
-      "sha256": "707ef57fd832a773a2e859d022f3bd32359e22cbaf9418aea55320eb3c02b91e",
+      "sha256": "9528ea493ac9f39ed3394c5aef009b78265cdaa17e93fd8be05eb7fbabe1df8a",
       "size": 8704
     },
     "effects/gr3-2.21/4701C39C.GRF": {
@@ -337,7 +385,7 @@
       "size": 8704
     },
     "effects/gr3-2.21/4DA2498D.GRF": {
-      "sha256": "9c6ad1c3222b692be0aea5a01799c58bd591def10083e7240ae42dede2f080ad",
+      "sha256": "ac7f5309c60605cc1e19f170c581276f2ad387adcea48121e737baba04295df2",
       "size": 8704
     },
     "effects/gr3-2.21/4FD728BA.GRF": {
@@ -345,11 +393,19 @@
       "size": 8704
     },
     "effects/gr3-2.21/5A7357F7.GRF": {
-      "sha256": "e66c9ffdcbb7b55571d5354d5626b251d9bf93f59e0e3c7879300fa4d7200cbb",
+      "sha256": "851179c939a93f196ba318fa86344ee4ba1764dfa57a171563e0812caf2428ca",
       "size": 8704
     },
     "effects/gr3-2.21/5B455793.GRF": {
-      "sha256": "522191cf128e24db4137b50748d9f426c8a64fa3e6f26fbcfa303e7f89935fe3",
+      "sha256": "040b24a1bb80583f3f223b6a85dc06698d90b2bd24f012928ed63a5cd9aa4068",
+      "size": 8704
+    },
+    "effects/gr3-2.21/5EB3A531.GRF": {
+      "sha256": "71ad7b028b6e48cf17c600e4f6ec260ce0d12cef0b538aa966e323d539c8ee78",
+      "size": 8704
+    },
+    "effects/gr3-2.21/61189FF2.GRF": {
+      "sha256": "715dbda1fd7548f43952e49ce1f57843fef6c68c6d8aedb40c075f6579e9cd71",
       "size": 8704
     },
     "effects/gr3-2.21/63F7A4C5.GRF": {
@@ -365,7 +421,11 @@
       "size": 8704
     },
     "effects/gr3-2.21/757FA5E1.GRF": {
-      "sha256": "f232024b36d2a2fe77c226ada0fa5edf9ade10f2c3f578ddaa78e96fd1e5e30d",
+      "sha256": "f7fa2631bacc4c8222bfda46215d7ce40beb6fe450feb9d45b985cf8ab6c0806",
+      "size": 8704
+    },
+    "effects/gr3-2.21/76BC537B.GRF": {
+      "sha256": "6e553416ced69f79b1b6ebb96a68dac23fc648d3536c07292146e283324609fd",
       "size": 8704
     },
     "effects/gr3-2.21/7F4E7702.GRF": {
@@ -377,15 +437,23 @@
       "size": 8192
     },
     "effects/gr3-2.21/8E250E7E.GRF": {
-      "sha256": "885ac512ab9e30eae941a41feaaf37a8a7b4c77b87f3bf14a1a901a0c87bb030",
+      "sha256": "89d6eff6b8356f1ae768b2ed14370194ddc5a50e7f36dfd634fd1f4c6d61b4fa",
       "size": 8704
     },
     "effects/gr3-2.21/8E5B19FF.GRF": {
-      "sha256": "1483f08f6038fb392a9757a29dd673d1a4a503c5bc94e869ab62803ab914a206",
+      "sha256": "47e70dd404f446f864edf44be8b1c8c50d387df136a8acff76f040304c9f2e4d",
+      "size": 8704
+    },
+    "effects/gr3-2.21/8EC9196D.GRF": {
+      "sha256": "ab21808873a96b4268d38e68d28d54fa52dcef8e5e5c70cd34c73cf8429ddc9a",
       "size": 8704
     },
     "effects/gr3-2.21/918DB663.GRF": {
-      "sha256": "0db94f7f5ca58e5dbd850012a8c10468291fadbb691384337768882ab4030496",
+      "sha256": "2497fba6649de3535ac4729f634b45b759030f06c01810acd45297835b8eb257",
+      "size": 8704
+    },
+    "effects/gr3-2.21/9C41857C.GRF": {
+      "sha256": "328dfc22108a324009e9181e4c75ccaca9286e85137a58b97fca1459504a4c12",
       "size": 8704
     },
     "effects/gr3-2.21/A98CE47F.GRF": {
@@ -393,11 +461,11 @@
       "size": 8704
     },
     "effects/gr3-2.21/A997599A.GRF": {
-      "sha256": "63bf873b051c6740a27a5e82b87185092c9cd242553157114965e3e92ce56ca3",
+      "sha256": "fa6bc282bd51782a561277dde6ecc7d0456264f51892e50697dfdcc01abef881",
       "size": 8704
     },
     "effects/gr3-2.21/B1FF1844.GRF": {
-      "sha256": "0a1bd7a728597a38ef6c126f3f44c97422ba0051623a251e9e85fd98b82b8ad0",
+      "sha256": "198818bc39f90518f2b7cd94ed37b6206b730de9f5a83505f3b489b6a6b02d6a",
       "size": 8704
     },
     "effects/gr3-2.21/B61ADBF2.GRF": {
@@ -409,20 +477,24 @@
       "size": 8192
     },
     "effects/gr3-2.21/D14ED7FE.GRF": {
-      "sha256": "817a570fe4eb7f31e1424df8acf59ddf5b27c9242cef65f117b4897c87cbbea2",
+      "sha256": "0a3b29e0dbd3be83d41c453475526cdbf530eda1e5cabf533cc3ac21e6aea685",
       "size": 8704
     },
     "effects/gr3-2.21/D8268B84.GRF": {
       "sha256": "bcfbad4e5899b62ed347acd3b1c43c4dd4837916d7cad929bdd8c6c11eff0299",
       "size": 8192
     },
+    "effects/gr3-2.21/E271430D.GRF": {
+      "sha256": "cf62d516bdd2aadd9e5700850aaf6deb52e5271d99ecb839656cc8a8150c4361",
+      "size": 8704
+    },
     "effects/gr3-2.21/E587917C.GRF": {
-      "sha256": "2198639aa328e43b76d4eb3f1c4e489845a0f7fda32b8900888357beca3b1e13",
+      "sha256": "a73653157876c3a29947fc2924dcea0e69e3643518e75bf9affc3cfea1a6cb56",
       "size": 8704
     },
     "effects/gr3-2.21/catalog.json": {
-      "sha256": "9d32c2358ed29e70452c32cdeed18fd1444ba431fa73d9ac660582814f27335a",
-      "size": 275856
+      "sha256": "e8f69e22a873d5ed37b8a5c10efc26f729886d7a323b731b5268e4bc4d59afc2",
+      "size": 331215
     },
     "effects/gr3-2.21/preview/aerocolor-iv-v1.lut": {
       "sha256": "012bc4e7c918cbdcfd259931cb7f993bee316f021f5fb44480de82dfa11c516a",
@@ -480,12 +552,24 @@
       "sha256": "37652add5a7672faec88717831337c1d8269195509bc6271adb7629894474d31",
       "size": 107811
     },
+    "effects/gr3-2.21/preview/portra-160-endura-v1.lut": {
+      "sha256": "950ae1d195f5ed9610f86c3d09edd1d24233dbe6791aa4af82ec9fcb965dc150",
+      "size": 107811
+    },
     "effects/gr3-2.21/preview/portra-160-vc-v1.lut": {
       "sha256": "e4ce4e4ca123c4aead43ecb34a08e8a9dd29c9fa288ac04a5367f70b56fb7a57",
       "size": 107811
     },
     "effects/gr3-2.21/preview/portra-400-endura-v1.lut": {
       "sha256": "9d474f9bf56c288d71971baa9f9c00c8225a82c9aff089d19ad404a4d0996400",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/portra-800-endura-v1.lut": {
+      "sha256": "09064a79f25aac367af4cd644a9d050410871bcaabe048a598e7dd08bd0e3a23",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/portra-800-push1-v1.lut": {
+      "sha256": "e6cad320d524661984727386b2e136a744ee63471b14ead49966a1bbcc87f298",
       "size": 107811
     },
     "effects/gr3-2.21/preview/portra-800-push2-v1.lut": {
@@ -528,12 +612,24 @@
       "sha256": "f6de35ab707076bbfa00c5d8bb27aa05870423d9e8b5fad8eff7bcc4f965d02c",
       "size": 107811
     },
+    "effects/gr3-2.21/preview/verita-200d-2383-v1.lut": {
+      "sha256": "d907b8f4192dc8e43fedb0dc700b4fd2164cf934da5f6fe553a294e157a6d3a6",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/vision3-200t-2393-v1.lut": {
+      "sha256": "d432994642f45a29d9e3ef78f0c1ee86db63a0549278eb0311066259c0c55313",
+      "size": 107811
+    },
     "effects/gr3-2.21/preview/vision3-250d-2383-v1.lut": {
       "sha256": "e12f6831187defbf1edc236e9e9c66577cf8d10ea1349bbc4d054123f928cd38",
       "size": 107811
     },
     "effects/gr3-2.21/preview/vision3-500t-supra-v1.lut": {
       "sha256": "458375271ff6393ed5eeca4e75234ef29b36416d8497958169a10bec3089c219",
+      "size": 107811
+    },
+    "effects/gr3-2.21/preview/vision3-50d-2383-v1.lut": {
+      "sha256": "dc82c16867bcdd5517a644bae2668c194f6c15b051f5fa3797393bdaab7859eb",
       "size": 107811
     },
     "effects/gr3-2.21/preview/vista-200-v1.lut": {
@@ -557,7 +653,7 @@
       "size": 8704
     },
     "effects/gr4-1.11/15CBF375.GRF": {
-      "sha256": "a0dce0123e90ce5eef8692e16ea3c40798dd8ac0e678f4a93a7942854ccec03a",
+      "sha256": "68c860949a0d1a89e742b01bb4904c84f41b097a32c2fbff2a3750a2f3dedbbd",
       "size": 8704
     },
     "effects/gr4-1.11/1A6C379C.GRF": {
@@ -565,7 +661,7 @@
       "size": 8192
     },
     "effects/gr4-1.11/21B5CEFB.GRF": {
-      "sha256": "5d179ee3739e6f2f06ca8c49a941a7e2594302942c95674bb49ae858dce3d88a",
+      "sha256": "0067a5dd80b552681cd10648d8d837924289026477cab52a7bc1f5ce48fd57cc",
       "size": 8704
     },
     "effects/gr4-1.11/27435164.GRF": {
@@ -577,7 +673,7 @@
       "size": 8192
     },
     "effects/gr4-1.11/44CB239D.GRF": {
-      "sha256": "707ef57fd832a773a2e859d022f3bd32359e22cbaf9418aea55320eb3c02b91e",
+      "sha256": "9528ea493ac9f39ed3394c5aef009b78265cdaa17e93fd8be05eb7fbabe1df8a",
       "size": 8704
     },
     "effects/gr4-1.11/4701C39C.GRF": {
@@ -585,7 +681,7 @@
       "size": 8704
     },
     "effects/gr4-1.11/4DA2498D.GRF": {
-      "sha256": "9c6ad1c3222b692be0aea5a01799c58bd591def10083e7240ae42dede2f080ad",
+      "sha256": "ac7f5309c60605cc1e19f170c581276f2ad387adcea48121e737baba04295df2",
       "size": 8704
     },
     "effects/gr4-1.11/4FD728BA.GRF": {
@@ -593,11 +689,19 @@
       "size": 8704
     },
     "effects/gr4-1.11/5A7357F7.GRF": {
-      "sha256": "e66c9ffdcbb7b55571d5354d5626b251d9bf93f59e0e3c7879300fa4d7200cbb",
+      "sha256": "851179c939a93f196ba318fa86344ee4ba1764dfa57a171563e0812caf2428ca",
       "size": 8704
     },
     "effects/gr4-1.11/5B455793.GRF": {
-      "sha256": "522191cf128e24db4137b50748d9f426c8a64fa3e6f26fbcfa303e7f89935fe3",
+      "sha256": "040b24a1bb80583f3f223b6a85dc06698d90b2bd24f012928ed63a5cd9aa4068",
+      "size": 8704
+    },
+    "effects/gr4-1.11/5EB3A531.GRF": {
+      "sha256": "71ad7b028b6e48cf17c600e4f6ec260ce0d12cef0b538aa966e323d539c8ee78",
+      "size": 8704
+    },
+    "effects/gr4-1.11/61189FF2.GRF": {
+      "sha256": "715dbda1fd7548f43952e49ce1f57843fef6c68c6d8aedb40c075f6579e9cd71",
       "size": 8704
     },
     "effects/gr4-1.11/63F7A4C5.GRF": {
@@ -613,7 +717,11 @@
       "size": 8704
     },
     "effects/gr4-1.11/757FA5E1.GRF": {
-      "sha256": "f232024b36d2a2fe77c226ada0fa5edf9ade10f2c3f578ddaa78e96fd1e5e30d",
+      "sha256": "f7fa2631bacc4c8222bfda46215d7ce40beb6fe450feb9d45b985cf8ab6c0806",
+      "size": 8704
+    },
+    "effects/gr4-1.11/76BC537B.GRF": {
+      "sha256": "6e553416ced69f79b1b6ebb96a68dac23fc648d3536c07292146e283324609fd",
       "size": 8704
     },
     "effects/gr4-1.11/7F4E7702.GRF": {
@@ -625,15 +733,23 @@
       "size": 8192
     },
     "effects/gr4-1.11/8E250E7E.GRF": {
-      "sha256": "885ac512ab9e30eae941a41feaaf37a8a7b4c77b87f3bf14a1a901a0c87bb030",
+      "sha256": "89d6eff6b8356f1ae768b2ed14370194ddc5a50e7f36dfd634fd1f4c6d61b4fa",
       "size": 8704
     },
     "effects/gr4-1.11/8E5B19FF.GRF": {
-      "sha256": "1483f08f6038fb392a9757a29dd673d1a4a503c5bc94e869ab62803ab914a206",
+      "sha256": "47e70dd404f446f864edf44be8b1c8c50d387df136a8acff76f040304c9f2e4d",
+      "size": 8704
+    },
+    "effects/gr4-1.11/8EC9196D.GRF": {
+      "sha256": "ab21808873a96b4268d38e68d28d54fa52dcef8e5e5c70cd34c73cf8429ddc9a",
       "size": 8704
     },
     "effects/gr4-1.11/918DB663.GRF": {
-      "sha256": "0db94f7f5ca58e5dbd850012a8c10468291fadbb691384337768882ab4030496",
+      "sha256": "2497fba6649de3535ac4729f634b45b759030f06c01810acd45297835b8eb257",
+      "size": 8704
+    },
+    "effects/gr4-1.11/9C41857C.GRF": {
+      "sha256": "328dfc22108a324009e9181e4c75ccaca9286e85137a58b97fca1459504a4c12",
       "size": 8704
     },
     "effects/gr4-1.11/A98CE47F.GRF": {
@@ -641,11 +757,11 @@
       "size": 8704
     },
     "effects/gr4-1.11/A997599A.GRF": {
-      "sha256": "63bf873b051c6740a27a5e82b87185092c9cd242553157114965e3e92ce56ca3",
+      "sha256": "fa6bc282bd51782a561277dde6ecc7d0456264f51892e50697dfdcc01abef881",
       "size": 8704
     },
     "effects/gr4-1.11/B1FF1844.GRF": {
-      "sha256": "0a1bd7a728597a38ef6c126f3f44c97422ba0051623a251e9e85fd98b82b8ad0",
+      "sha256": "198818bc39f90518f2b7cd94ed37b6206b730de9f5a83505f3b489b6a6b02d6a",
       "size": 8704
     },
     "effects/gr4-1.11/B61ADBF2.GRF": {
@@ -657,20 +773,24 @@
       "size": 8192
     },
     "effects/gr4-1.11/D14ED7FE.GRF": {
-      "sha256": "817a570fe4eb7f31e1424df8acf59ddf5b27c9242cef65f117b4897c87cbbea2",
+      "sha256": "0a3b29e0dbd3be83d41c453475526cdbf530eda1e5cabf533cc3ac21e6aea685",
       "size": 8704
     },
     "effects/gr4-1.11/D8268B84.GRF": {
       "sha256": "bcfbad4e5899b62ed347acd3b1c43c4dd4837916d7cad929bdd8c6c11eff0299",
       "size": 8192
     },
+    "effects/gr4-1.11/E271430D.GRF": {
+      "sha256": "cf62d516bdd2aadd9e5700850aaf6deb52e5271d99ecb839656cc8a8150c4361",
+      "size": 8704
+    },
     "effects/gr4-1.11/E587917C.GRF": {
-      "sha256": "2198639aa328e43b76d4eb3f1c4e489845a0f7fda32b8900888357beca3b1e13",
+      "sha256": "a73653157876c3a29947fc2924dcea0e69e3643518e75bf9affc3cfea1a6cb56",
       "size": 8704
     },
     "effects/gr4-1.11/catalog.json": {
-      "sha256": "47781db35acf519ba6275e142cece097b5d75d20d4b63f62f906a9a234a358f5",
-      "size": 275856
+      "sha256": "163cb8c51d39ad0b212263b483b5ea1c23c91778e37ab8bd966523fa1c1baacb",
+      "size": 331215
     },
     "effects/gr4-1.11/preview/aerocolor-iv-v1.lut": {
       "sha256": "012bc4e7c918cbdcfd259931cb7f993bee316f021f5fb44480de82dfa11c516a",
@@ -728,12 +848,24 @@
       "sha256": "37652add5a7672faec88717831337c1d8269195509bc6271adb7629894474d31",
       "size": 107811
     },
+    "effects/gr4-1.11/preview/portra-160-endura-v1.lut": {
+      "sha256": "950ae1d195f5ed9610f86c3d09edd1d24233dbe6791aa4af82ec9fcb965dc150",
+      "size": 107811
+    },
     "effects/gr4-1.11/preview/portra-160-vc-v1.lut": {
       "sha256": "e4ce4e4ca123c4aead43ecb34a08e8a9dd29c9fa288ac04a5367f70b56fb7a57",
       "size": 107811
     },
     "effects/gr4-1.11/preview/portra-400-endura-v1.lut": {
       "sha256": "9d474f9bf56c288d71971baa9f9c00c8225a82c9aff089d19ad404a4d0996400",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/portra-800-endura-v1.lut": {
+      "sha256": "09064a79f25aac367af4cd644a9d050410871bcaabe048a598e7dd08bd0e3a23",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/portra-800-push1-v1.lut": {
+      "sha256": "e6cad320d524661984727386b2e136a744ee63471b14ead49966a1bbcc87f298",
       "size": 107811
     },
     "effects/gr4-1.11/preview/portra-800-push2-v1.lut": {
@@ -776,12 +908,24 @@
       "sha256": "f6de35ab707076bbfa00c5d8bb27aa05870423d9e8b5fad8eff7bcc4f965d02c",
       "size": 107811
     },
+    "effects/gr4-1.11/preview/verita-200d-2383-v1.lut": {
+      "sha256": "d907b8f4192dc8e43fedb0dc700b4fd2164cf934da5f6fe553a294e157a6d3a6",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/vision3-200t-2393-v1.lut": {
+      "sha256": "d432994642f45a29d9e3ef78f0c1ee86db63a0549278eb0311066259c0c55313",
+      "size": 107811
+    },
     "effects/gr4-1.11/preview/vision3-250d-2383-v1.lut": {
       "sha256": "e12f6831187defbf1edc236e9e9c66577cf8d10ea1349bbc4d054123f928cd38",
       "size": 107811
     },
     "effects/gr4-1.11/preview/vision3-500t-supra-v1.lut": {
       "sha256": "458375271ff6393ed5eeca4e75234ef29b36416d8497958169a10bec3089c219",
+      "size": 107811
+    },
+    "effects/gr4-1.11/preview/vision3-50d-2383-v1.lut": {
+      "sha256": "dc82c16867bcdd5517a644bae2668c194f6c15b051f5fa3797393bdaab7859eb",
       "size": 107811
     },
     "effects/gr4-1.11/preview/vista-200-v1.lut": {
@@ -805,7 +949,7 @@
       "size": 8704
     },
     "effects/gr4-1.20-0528/15CBF375.GRF": {
-      "sha256": "a0dce0123e90ce5eef8692e16ea3c40798dd8ac0e678f4a93a7942854ccec03a",
+      "sha256": "68c860949a0d1a89e742b01bb4904c84f41b097a32c2fbff2a3750a2f3dedbbd",
       "size": 8704
     },
     "effects/gr4-1.20-0528/1A6C379C.GRF": {
@@ -813,7 +957,7 @@
       "size": 8192
     },
     "effects/gr4-1.20-0528/21B5CEFB.GRF": {
-      "sha256": "5d179ee3739e6f2f06ca8c49a941a7e2594302942c95674bb49ae858dce3d88a",
+      "sha256": "0067a5dd80b552681cd10648d8d837924289026477cab52a7bc1f5ce48fd57cc",
       "size": 8704
     },
     "effects/gr4-1.20-0528/27435164.GRF": {
@@ -825,7 +969,7 @@
       "size": 8192
     },
     "effects/gr4-1.20-0528/44CB239D.GRF": {
-      "sha256": "707ef57fd832a773a2e859d022f3bd32359e22cbaf9418aea55320eb3c02b91e",
+      "sha256": "9528ea493ac9f39ed3394c5aef009b78265cdaa17e93fd8be05eb7fbabe1df8a",
       "size": 8704
     },
     "effects/gr4-1.20-0528/4701C39C.GRF": {
@@ -833,7 +977,7 @@
       "size": 8704
     },
     "effects/gr4-1.20-0528/4DA2498D.GRF": {
-      "sha256": "9c6ad1c3222b692be0aea5a01799c58bd591def10083e7240ae42dede2f080ad",
+      "sha256": "ac7f5309c60605cc1e19f170c581276f2ad387adcea48121e737baba04295df2",
       "size": 8704
     },
     "effects/gr4-1.20-0528/4FD728BA.GRF": {
@@ -841,11 +985,19 @@
       "size": 8704
     },
     "effects/gr4-1.20-0528/5A7357F7.GRF": {
-      "sha256": "e66c9ffdcbb7b55571d5354d5626b251d9bf93f59e0e3c7879300fa4d7200cbb",
+      "sha256": "851179c939a93f196ba318fa86344ee4ba1764dfa57a171563e0812caf2428ca",
       "size": 8704
     },
     "effects/gr4-1.20-0528/5B455793.GRF": {
-      "sha256": "522191cf128e24db4137b50748d9f426c8a64fa3e6f26fbcfa303e7f89935fe3",
+      "sha256": "040b24a1bb80583f3f223b6a85dc06698d90b2bd24f012928ed63a5cd9aa4068",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/5EB3A531.GRF": {
+      "sha256": "71ad7b028b6e48cf17c600e4f6ec260ce0d12cef0b538aa966e323d539c8ee78",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/61189FF2.GRF": {
+      "sha256": "715dbda1fd7548f43952e49ce1f57843fef6c68c6d8aedb40c075f6579e9cd71",
       "size": 8704
     },
     "effects/gr4-1.20-0528/63F7A4C5.GRF": {
@@ -861,7 +1013,11 @@
       "size": 8704
     },
     "effects/gr4-1.20-0528/757FA5E1.GRF": {
-      "sha256": "f232024b36d2a2fe77c226ada0fa5edf9ade10f2c3f578ddaa78e96fd1e5e30d",
+      "sha256": "f7fa2631bacc4c8222bfda46215d7ce40beb6fe450feb9d45b985cf8ab6c0806",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/76BC537B.GRF": {
+      "sha256": "6e553416ced69f79b1b6ebb96a68dac23fc648d3536c07292146e283324609fd",
       "size": 8704
     },
     "effects/gr4-1.20-0528/7F4E7702.GRF": {
@@ -873,15 +1029,23 @@
       "size": 8192
     },
     "effects/gr4-1.20-0528/8E250E7E.GRF": {
-      "sha256": "885ac512ab9e30eae941a41feaaf37a8a7b4c77b87f3bf14a1a901a0c87bb030",
+      "sha256": "89d6eff6b8356f1ae768b2ed14370194ddc5a50e7f36dfd634fd1f4c6d61b4fa",
       "size": 8704
     },
     "effects/gr4-1.20-0528/8E5B19FF.GRF": {
-      "sha256": "1483f08f6038fb392a9757a29dd673d1a4a503c5bc94e869ab62803ab914a206",
+      "sha256": "47e70dd404f446f864edf44be8b1c8c50d387df136a8acff76f040304c9f2e4d",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/8EC9196D.GRF": {
+      "sha256": "ab21808873a96b4268d38e68d28d54fa52dcef8e5e5c70cd34c73cf8429ddc9a",
       "size": 8704
     },
     "effects/gr4-1.20-0528/918DB663.GRF": {
-      "sha256": "0db94f7f5ca58e5dbd850012a8c10468291fadbb691384337768882ab4030496",
+      "sha256": "2497fba6649de3535ac4729f634b45b759030f06c01810acd45297835b8eb257",
+      "size": 8704
+    },
+    "effects/gr4-1.20-0528/9C41857C.GRF": {
+      "sha256": "328dfc22108a324009e9181e4c75ccaca9286e85137a58b97fca1459504a4c12",
       "size": 8704
     },
     "effects/gr4-1.20-0528/A98CE47F.GRF": {
@@ -889,11 +1053,11 @@
       "size": 8704
     },
     "effects/gr4-1.20-0528/A997599A.GRF": {
-      "sha256": "63bf873b051c6740a27a5e82b87185092c9cd242553157114965e3e92ce56ca3",
+      "sha256": "fa6bc282bd51782a561277dde6ecc7d0456264f51892e50697dfdcc01abef881",
       "size": 8704
     },
     "effects/gr4-1.20-0528/B1FF1844.GRF": {
-      "sha256": "0a1bd7a728597a38ef6c126f3f44c97422ba0051623a251e9e85fd98b82b8ad0",
+      "sha256": "198818bc39f90518f2b7cd94ed37b6206b730de9f5a83505f3b489b6a6b02d6a",
       "size": 8704
     },
     "effects/gr4-1.20-0528/B61ADBF2.GRF": {
@@ -905,20 +1069,24 @@
       "size": 8192
     },
     "effects/gr4-1.20-0528/D14ED7FE.GRF": {
-      "sha256": "817a570fe4eb7f31e1424df8acf59ddf5b27c9242cef65f117b4897c87cbbea2",
+      "sha256": "0a3b29e0dbd3be83d41c453475526cdbf530eda1e5cabf533cc3ac21e6aea685",
       "size": 8704
     },
     "effects/gr4-1.20-0528/D8268B84.GRF": {
       "sha256": "bcfbad4e5899b62ed347acd3b1c43c4dd4837916d7cad929bdd8c6c11eff0299",
       "size": 8192
     },
+    "effects/gr4-1.20-0528/E271430D.GRF": {
+      "sha256": "cf62d516bdd2aadd9e5700850aaf6deb52e5271d99ecb839656cc8a8150c4361",
+      "size": 8704
+    },
     "effects/gr4-1.20-0528/E587917C.GRF": {
-      "sha256": "2198639aa328e43b76d4eb3f1c4e489845a0f7fda32b8900888357beca3b1e13",
+      "sha256": "a73653157876c3a29947fc2924dcea0e69e3643518e75bf9affc3cfea1a6cb56",
       "size": 8704
     },
     "effects/gr4-1.20-0528/catalog.json": {
-      "sha256": "3b9af4929fc34a9e99d59184afb9f58b75fe00ea8d5ef13897bce7f2c9ff1aed",
-      "size": 275861
+      "sha256": "35186b224dbbb6f581653c55ed69df16742e36a091687635c773675678662a35",
+      "size": 331220
     },
     "effects/gr4-1.20-0528/preview/aerocolor-iv-v1.lut": {
       "sha256": "012bc4e7c918cbdcfd259931cb7f993bee316f021f5fb44480de82dfa11c516a",
@@ -976,12 +1144,24 @@
       "sha256": "37652add5a7672faec88717831337c1d8269195509bc6271adb7629894474d31",
       "size": 107811
     },
+    "effects/gr4-1.20-0528/preview/portra-160-endura-v1.lut": {
+      "sha256": "950ae1d195f5ed9610f86c3d09edd1d24233dbe6791aa4af82ec9fcb965dc150",
+      "size": 107811
+    },
     "effects/gr4-1.20-0528/preview/portra-160-vc-v1.lut": {
       "sha256": "e4ce4e4ca123c4aead43ecb34a08e8a9dd29c9fa288ac04a5367f70b56fb7a57",
       "size": 107811
     },
     "effects/gr4-1.20-0528/preview/portra-400-endura-v1.lut": {
       "sha256": "9d474f9bf56c288d71971baa9f9c00c8225a82c9aff089d19ad404a4d0996400",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/portra-800-endura-v1.lut": {
+      "sha256": "09064a79f25aac367af4cd644a9d050410871bcaabe048a598e7dd08bd0e3a23",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/portra-800-push1-v1.lut": {
+      "sha256": "e6cad320d524661984727386b2e136a744ee63471b14ead49966a1bbcc87f298",
       "size": 107811
     },
     "effects/gr4-1.20-0528/preview/portra-800-push2-v1.lut": {
@@ -1024,12 +1204,24 @@
       "sha256": "f6de35ab707076bbfa00c5d8bb27aa05870423d9e8b5fad8eff7bcc4f965d02c",
       "size": 107811
     },
+    "effects/gr4-1.20-0528/preview/verita-200d-2383-v1.lut": {
+      "sha256": "d907b8f4192dc8e43fedb0dc700b4fd2164cf934da5f6fe553a294e157a6d3a6",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/vision3-200t-2393-v1.lut": {
+      "sha256": "d432994642f45a29d9e3ef78f0c1ee86db63a0549278eb0311066259c0c55313",
+      "size": 107811
+    },
     "effects/gr4-1.20-0528/preview/vision3-250d-2383-v1.lut": {
       "sha256": "e12f6831187defbf1edc236e9e9c66577cf8d10ea1349bbc4d054123f928cd38",
       "size": 107811
     },
     "effects/gr4-1.20-0528/preview/vision3-500t-supra-v1.lut": {
       "sha256": "458375271ff6393ed5eeca4e75234ef29b36416d8497958169a10bec3089c219",
+      "size": 107811
+    },
+    "effects/gr4-1.20-0528/preview/vision3-50d-2383-v1.lut": {
+      "sha256": "dc82c16867bcdd5517a644bae2668c194f6c15b051f5fa3797393bdaab7859eb",
       "size": 107811
     },
     "effects/gr4-1.20-0528/preview/vista-200-v1.lut": {
@@ -1053,7 +1245,7 @@
       "size": 8704
     },
     "effects/gr4-1.20/15CBF375.GRF": {
-      "sha256": "a0dce0123e90ce5eef8692e16ea3c40798dd8ac0e678f4a93a7942854ccec03a",
+      "sha256": "68c860949a0d1a89e742b01bb4904c84f41b097a32c2fbff2a3750a2f3dedbbd",
       "size": 8704
     },
     "effects/gr4-1.20/1A6C379C.GRF": {
@@ -1061,7 +1253,7 @@
       "size": 8192
     },
     "effects/gr4-1.20/21B5CEFB.GRF": {
-      "sha256": "5d179ee3739e6f2f06ca8c49a941a7e2594302942c95674bb49ae858dce3d88a",
+      "sha256": "0067a5dd80b552681cd10648d8d837924289026477cab52a7bc1f5ce48fd57cc",
       "size": 8704
     },
     "effects/gr4-1.20/27435164.GRF": {
@@ -1073,7 +1265,7 @@
       "size": 8192
     },
     "effects/gr4-1.20/44CB239D.GRF": {
-      "sha256": "707ef57fd832a773a2e859d022f3bd32359e22cbaf9418aea55320eb3c02b91e",
+      "sha256": "9528ea493ac9f39ed3394c5aef009b78265cdaa17e93fd8be05eb7fbabe1df8a",
       "size": 8704
     },
     "effects/gr4-1.20/4701C39C.GRF": {
@@ -1081,7 +1273,7 @@
       "size": 8704
     },
     "effects/gr4-1.20/4DA2498D.GRF": {
-      "sha256": "9c6ad1c3222b692be0aea5a01799c58bd591def10083e7240ae42dede2f080ad",
+      "sha256": "ac7f5309c60605cc1e19f170c581276f2ad387adcea48121e737baba04295df2",
       "size": 8704
     },
     "effects/gr4-1.20/4FD728BA.GRF": {
@@ -1089,11 +1281,19 @@
       "size": 8704
     },
     "effects/gr4-1.20/5A7357F7.GRF": {
-      "sha256": "e66c9ffdcbb7b55571d5354d5626b251d9bf93f59e0e3c7879300fa4d7200cbb",
+      "sha256": "851179c939a93f196ba318fa86344ee4ba1764dfa57a171563e0812caf2428ca",
       "size": 8704
     },
     "effects/gr4-1.20/5B455793.GRF": {
-      "sha256": "522191cf128e24db4137b50748d9f426c8a64fa3e6f26fbcfa303e7f89935fe3",
+      "sha256": "040b24a1bb80583f3f223b6a85dc06698d90b2bd24f012928ed63a5cd9aa4068",
+      "size": 8704
+    },
+    "effects/gr4-1.20/5EB3A531.GRF": {
+      "sha256": "71ad7b028b6e48cf17c600e4f6ec260ce0d12cef0b538aa966e323d539c8ee78",
+      "size": 8704
+    },
+    "effects/gr4-1.20/61189FF2.GRF": {
+      "sha256": "715dbda1fd7548f43952e49ce1f57843fef6c68c6d8aedb40c075f6579e9cd71",
       "size": 8704
     },
     "effects/gr4-1.20/63F7A4C5.GRF": {
@@ -1109,7 +1309,11 @@
       "size": 8704
     },
     "effects/gr4-1.20/757FA5E1.GRF": {
-      "sha256": "f232024b36d2a2fe77c226ada0fa5edf9ade10f2c3f578ddaa78e96fd1e5e30d",
+      "sha256": "f7fa2631bacc4c8222bfda46215d7ce40beb6fe450feb9d45b985cf8ab6c0806",
+      "size": 8704
+    },
+    "effects/gr4-1.20/76BC537B.GRF": {
+      "sha256": "6e553416ced69f79b1b6ebb96a68dac23fc648d3536c07292146e283324609fd",
       "size": 8704
     },
     "effects/gr4-1.20/7F4E7702.GRF": {
@@ -1121,15 +1325,23 @@
       "size": 8192
     },
     "effects/gr4-1.20/8E250E7E.GRF": {
-      "sha256": "885ac512ab9e30eae941a41feaaf37a8a7b4c77b87f3bf14a1a901a0c87bb030",
+      "sha256": "89d6eff6b8356f1ae768b2ed14370194ddc5a50e7f36dfd634fd1f4c6d61b4fa",
       "size": 8704
     },
     "effects/gr4-1.20/8E5B19FF.GRF": {
-      "sha256": "1483f08f6038fb392a9757a29dd673d1a4a503c5bc94e869ab62803ab914a206",
+      "sha256": "47e70dd404f446f864edf44be8b1c8c50d387df136a8acff76f040304c9f2e4d",
+      "size": 8704
+    },
+    "effects/gr4-1.20/8EC9196D.GRF": {
+      "sha256": "ab21808873a96b4268d38e68d28d54fa52dcef8e5e5c70cd34c73cf8429ddc9a",
       "size": 8704
     },
     "effects/gr4-1.20/918DB663.GRF": {
-      "sha256": "0db94f7f5ca58e5dbd850012a8c10468291fadbb691384337768882ab4030496",
+      "sha256": "2497fba6649de3535ac4729f634b45b759030f06c01810acd45297835b8eb257",
+      "size": 8704
+    },
+    "effects/gr4-1.20/9C41857C.GRF": {
+      "sha256": "328dfc22108a324009e9181e4c75ccaca9286e85137a58b97fca1459504a4c12",
       "size": 8704
     },
     "effects/gr4-1.20/A98CE47F.GRF": {
@@ -1137,11 +1349,11 @@
       "size": 8704
     },
     "effects/gr4-1.20/A997599A.GRF": {
-      "sha256": "63bf873b051c6740a27a5e82b87185092c9cd242553157114965e3e92ce56ca3",
+      "sha256": "fa6bc282bd51782a561277dde6ecc7d0456264f51892e50697dfdcc01abef881",
       "size": 8704
     },
     "effects/gr4-1.20/B1FF1844.GRF": {
-      "sha256": "0a1bd7a728597a38ef6c126f3f44c97422ba0051623a251e9e85fd98b82b8ad0",
+      "sha256": "198818bc39f90518f2b7cd94ed37b6206b730de9f5a83505f3b489b6a6b02d6a",
       "size": 8704
     },
     "effects/gr4-1.20/B61ADBF2.GRF": {
@@ -1153,20 +1365,24 @@
       "size": 8192
     },
     "effects/gr4-1.20/D14ED7FE.GRF": {
-      "sha256": "817a570fe4eb7f31e1424df8acf59ddf5b27c9242cef65f117b4897c87cbbea2",
+      "sha256": "0a3b29e0dbd3be83d41c453475526cdbf530eda1e5cabf533cc3ac21e6aea685",
       "size": 8704
     },
     "effects/gr4-1.20/D8268B84.GRF": {
       "sha256": "bcfbad4e5899b62ed347acd3b1c43c4dd4837916d7cad929bdd8c6c11eff0299",
       "size": 8192
     },
+    "effects/gr4-1.20/E271430D.GRF": {
+      "sha256": "cf62d516bdd2aadd9e5700850aaf6deb52e5271d99ecb839656cc8a8150c4361",
+      "size": 8704
+    },
     "effects/gr4-1.20/E587917C.GRF": {
-      "sha256": "2198639aa328e43b76d4eb3f1c4e489845a0f7fda32b8900888357beca3b1e13",
+      "sha256": "a73653157876c3a29947fc2924dcea0e69e3643518e75bf9affc3cfea1a6cb56",
       "size": 8704
     },
     "effects/gr4-1.20/catalog.json": {
-      "sha256": "3f18237489babc910259dbedb4481c39adb263c6681698a6f2f99719a19abc0f",
-      "size": 275856
+      "sha256": "cf7b7678c24d720213e67ecdea24c7128b46000b36cd7a44cf2f17d6e8913257",
+      "size": 331215
     },
     "effects/gr4-1.20/preview/aerocolor-iv-v1.lut": {
       "sha256": "012bc4e7c918cbdcfd259931cb7f993bee316f021f5fb44480de82dfa11c516a",
@@ -1224,12 +1440,24 @@
       "sha256": "37652add5a7672faec88717831337c1d8269195509bc6271adb7629894474d31",
       "size": 107811
     },
+    "effects/gr4-1.20/preview/portra-160-endura-v1.lut": {
+      "sha256": "950ae1d195f5ed9610f86c3d09edd1d24233dbe6791aa4af82ec9fcb965dc150",
+      "size": 107811
+    },
     "effects/gr4-1.20/preview/portra-160-vc-v1.lut": {
       "sha256": "e4ce4e4ca123c4aead43ecb34a08e8a9dd29c9fa288ac04a5367f70b56fb7a57",
       "size": 107811
     },
     "effects/gr4-1.20/preview/portra-400-endura-v1.lut": {
       "sha256": "9d474f9bf56c288d71971baa9f9c00c8225a82c9aff089d19ad404a4d0996400",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/portra-800-endura-v1.lut": {
+      "sha256": "09064a79f25aac367af4cd644a9d050410871bcaabe048a598e7dd08bd0e3a23",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/portra-800-push1-v1.lut": {
+      "sha256": "e6cad320d524661984727386b2e136a744ee63471b14ead49966a1bbcc87f298",
       "size": 107811
     },
     "effects/gr4-1.20/preview/portra-800-push2-v1.lut": {
@@ -1272,12 +1500,24 @@
       "sha256": "f6de35ab707076bbfa00c5d8bb27aa05870423d9e8b5fad8eff7bcc4f965d02c",
       "size": 107811
     },
+    "effects/gr4-1.20/preview/verita-200d-2383-v1.lut": {
+      "sha256": "d907b8f4192dc8e43fedb0dc700b4fd2164cf934da5f6fe553a294e157a6d3a6",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/vision3-200t-2393-v1.lut": {
+      "sha256": "d432994642f45a29d9e3ef78f0c1ee86db63a0549278eb0311066259c0c55313",
+      "size": 107811
+    },
     "effects/gr4-1.20/preview/vision3-250d-2383-v1.lut": {
       "sha256": "e12f6831187defbf1edc236e9e9c66577cf8d10ea1349bbc4d054123f928cd38",
       "size": 107811
     },
     "effects/gr4-1.20/preview/vision3-500t-supra-v1.lut": {
       "sha256": "458375271ff6393ed5eeca4e75234ef29b36416d8497958169a10bec3089c219",
+      "size": 107811
+    },
+    "effects/gr4-1.20/preview/vision3-50d-2383-v1.lut": {
+      "sha256": "dc82c16867bcdd5517a644bae2668c194f6c15b051f5fa3797393bdaab7859eb",
       "size": 107811
     },
     "effects/gr4-1.20/preview/vista-200-v1.lut": {
@@ -1301,7 +1541,7 @@
       "size": 8704
     },
     "effects/gr4-1.21/15CBF375.GRF": {
-      "sha256": "a0dce0123e90ce5eef8692e16ea3c40798dd8ac0e678f4a93a7942854ccec03a",
+      "sha256": "68c860949a0d1a89e742b01bb4904c84f41b097a32c2fbff2a3750a2f3dedbbd",
       "size": 8704
     },
     "effects/gr4-1.21/1A6C379C.GRF": {
@@ -1309,7 +1549,7 @@
       "size": 8192
     },
     "effects/gr4-1.21/21B5CEFB.GRF": {
-      "sha256": "5d179ee3739e6f2f06ca8c49a941a7e2594302942c95674bb49ae858dce3d88a",
+      "sha256": "0067a5dd80b552681cd10648d8d837924289026477cab52a7bc1f5ce48fd57cc",
       "size": 8704
     },
     "effects/gr4-1.21/27435164.GRF": {
@@ -1321,7 +1561,7 @@
       "size": 8192
     },
     "effects/gr4-1.21/44CB239D.GRF": {
-      "sha256": "707ef57fd832a773a2e859d022f3bd32359e22cbaf9418aea55320eb3c02b91e",
+      "sha256": "9528ea493ac9f39ed3394c5aef009b78265cdaa17e93fd8be05eb7fbabe1df8a",
       "size": 8704
     },
     "effects/gr4-1.21/4701C39C.GRF": {
@@ -1329,7 +1569,7 @@
       "size": 8704
     },
     "effects/gr4-1.21/4DA2498D.GRF": {
-      "sha256": "9c6ad1c3222b692be0aea5a01799c58bd591def10083e7240ae42dede2f080ad",
+      "sha256": "ac7f5309c60605cc1e19f170c581276f2ad387adcea48121e737baba04295df2",
       "size": 8704
     },
     "effects/gr4-1.21/4FD728BA.GRF": {
@@ -1337,11 +1577,19 @@
       "size": 8704
     },
     "effects/gr4-1.21/5A7357F7.GRF": {
-      "sha256": "e66c9ffdcbb7b55571d5354d5626b251d9bf93f59e0e3c7879300fa4d7200cbb",
+      "sha256": "851179c939a93f196ba318fa86344ee4ba1764dfa57a171563e0812caf2428ca",
       "size": 8704
     },
     "effects/gr4-1.21/5B455793.GRF": {
-      "sha256": "522191cf128e24db4137b50748d9f426c8a64fa3e6f26fbcfa303e7f89935fe3",
+      "sha256": "040b24a1bb80583f3f223b6a85dc06698d90b2bd24f012928ed63a5cd9aa4068",
+      "size": 8704
+    },
+    "effects/gr4-1.21/5EB3A531.GRF": {
+      "sha256": "71ad7b028b6e48cf17c600e4f6ec260ce0d12cef0b538aa966e323d539c8ee78",
+      "size": 8704
+    },
+    "effects/gr4-1.21/61189FF2.GRF": {
+      "sha256": "715dbda1fd7548f43952e49ce1f57843fef6c68c6d8aedb40c075f6579e9cd71",
       "size": 8704
     },
     "effects/gr4-1.21/63F7A4C5.GRF": {
@@ -1357,7 +1605,11 @@
       "size": 8704
     },
     "effects/gr4-1.21/757FA5E1.GRF": {
-      "sha256": "f232024b36d2a2fe77c226ada0fa5edf9ade10f2c3f578ddaa78e96fd1e5e30d",
+      "sha256": "f7fa2631bacc4c8222bfda46215d7ce40beb6fe450feb9d45b985cf8ab6c0806",
+      "size": 8704
+    },
+    "effects/gr4-1.21/76BC537B.GRF": {
+      "sha256": "6e553416ced69f79b1b6ebb96a68dac23fc648d3536c07292146e283324609fd",
       "size": 8704
     },
     "effects/gr4-1.21/7F4E7702.GRF": {
@@ -1369,15 +1621,23 @@
       "size": 8192
     },
     "effects/gr4-1.21/8E250E7E.GRF": {
-      "sha256": "885ac512ab9e30eae941a41feaaf37a8a7b4c77b87f3bf14a1a901a0c87bb030",
+      "sha256": "89d6eff6b8356f1ae768b2ed14370194ddc5a50e7f36dfd634fd1f4c6d61b4fa",
       "size": 8704
     },
     "effects/gr4-1.21/8E5B19FF.GRF": {
-      "sha256": "1483f08f6038fb392a9757a29dd673d1a4a503c5bc94e869ab62803ab914a206",
+      "sha256": "47e70dd404f446f864edf44be8b1c8c50d387df136a8acff76f040304c9f2e4d",
+      "size": 8704
+    },
+    "effects/gr4-1.21/8EC9196D.GRF": {
+      "sha256": "ab21808873a96b4268d38e68d28d54fa52dcef8e5e5c70cd34c73cf8429ddc9a",
       "size": 8704
     },
     "effects/gr4-1.21/918DB663.GRF": {
-      "sha256": "0db94f7f5ca58e5dbd850012a8c10468291fadbb691384337768882ab4030496",
+      "sha256": "2497fba6649de3535ac4729f634b45b759030f06c01810acd45297835b8eb257",
+      "size": 8704
+    },
+    "effects/gr4-1.21/9C41857C.GRF": {
+      "sha256": "328dfc22108a324009e9181e4c75ccaca9286e85137a58b97fca1459504a4c12",
       "size": 8704
     },
     "effects/gr4-1.21/A98CE47F.GRF": {
@@ -1385,11 +1645,11 @@
       "size": 8704
     },
     "effects/gr4-1.21/A997599A.GRF": {
-      "sha256": "63bf873b051c6740a27a5e82b87185092c9cd242553157114965e3e92ce56ca3",
+      "sha256": "fa6bc282bd51782a561277dde6ecc7d0456264f51892e50697dfdcc01abef881",
       "size": 8704
     },
     "effects/gr4-1.21/B1FF1844.GRF": {
-      "sha256": "0a1bd7a728597a38ef6c126f3f44c97422ba0051623a251e9e85fd98b82b8ad0",
+      "sha256": "198818bc39f90518f2b7cd94ed37b6206b730de9f5a83505f3b489b6a6b02d6a",
       "size": 8704
     },
     "effects/gr4-1.21/B61ADBF2.GRF": {
@@ -1401,20 +1661,24 @@
       "size": 8192
     },
     "effects/gr4-1.21/D14ED7FE.GRF": {
-      "sha256": "817a570fe4eb7f31e1424df8acf59ddf5b27c9242cef65f117b4897c87cbbea2",
+      "sha256": "0a3b29e0dbd3be83d41c453475526cdbf530eda1e5cabf533cc3ac21e6aea685",
       "size": 8704
     },
     "effects/gr4-1.21/D8268B84.GRF": {
       "sha256": "bcfbad4e5899b62ed347acd3b1c43c4dd4837916d7cad929bdd8c6c11eff0299",
       "size": 8192
     },
+    "effects/gr4-1.21/E271430D.GRF": {
+      "sha256": "cf62d516bdd2aadd9e5700850aaf6deb52e5271d99ecb839656cc8a8150c4361",
+      "size": 8704
+    },
     "effects/gr4-1.21/E587917C.GRF": {
-      "sha256": "2198639aa328e43b76d4eb3f1c4e489845a0f7fda32b8900888357beca3b1e13",
+      "sha256": "a73653157876c3a29947fc2924dcea0e69e3643518e75bf9affc3cfea1a6cb56",
       "size": 8704
     },
     "effects/gr4-1.21/catalog.json": {
-      "sha256": "5bce27e9ee9f1a971ccb47fa862a751e8c041605f2334a10fe3259ab6e11b00a",
-      "size": 275856
+      "sha256": "094be6c5e23381780588607b7af86dc734b5077a0bbf303bae3021ebf84cb79e",
+      "size": 331215
     },
     "effects/gr4-1.21/preview/aerocolor-iv-v1.lut": {
       "sha256": "012bc4e7c918cbdcfd259931cb7f993bee316f021f5fb44480de82dfa11c516a",
@@ -1472,12 +1736,24 @@
       "sha256": "37652add5a7672faec88717831337c1d8269195509bc6271adb7629894474d31",
       "size": 107811
     },
+    "effects/gr4-1.21/preview/portra-160-endura-v1.lut": {
+      "sha256": "950ae1d195f5ed9610f86c3d09edd1d24233dbe6791aa4af82ec9fcb965dc150",
+      "size": 107811
+    },
     "effects/gr4-1.21/preview/portra-160-vc-v1.lut": {
       "sha256": "e4ce4e4ca123c4aead43ecb34a08e8a9dd29c9fa288ac04a5367f70b56fb7a57",
       "size": 107811
     },
     "effects/gr4-1.21/preview/portra-400-endura-v1.lut": {
       "sha256": "9d474f9bf56c288d71971baa9f9c00c8225a82c9aff089d19ad404a4d0996400",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/portra-800-endura-v1.lut": {
+      "sha256": "09064a79f25aac367af4cd644a9d050410871bcaabe048a598e7dd08bd0e3a23",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/portra-800-push1-v1.lut": {
+      "sha256": "e6cad320d524661984727386b2e136a744ee63471b14ead49966a1bbcc87f298",
       "size": 107811
     },
     "effects/gr4-1.21/preview/portra-800-push2-v1.lut": {
@@ -1520,12 +1796,24 @@
       "sha256": "f6de35ab707076bbfa00c5d8bb27aa05870423d9e8b5fad8eff7bcc4f965d02c",
       "size": 107811
     },
+    "effects/gr4-1.21/preview/verita-200d-2383-v1.lut": {
+      "sha256": "d907b8f4192dc8e43fedb0dc700b4fd2164cf934da5f6fe553a294e157a6d3a6",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/vision3-200t-2393-v1.lut": {
+      "sha256": "d432994642f45a29d9e3ef78f0c1ee86db63a0549278eb0311066259c0c55313",
+      "size": 107811
+    },
     "effects/gr4-1.21/preview/vision3-250d-2383-v1.lut": {
       "sha256": "e12f6831187defbf1edc236e9e9c66577cf8d10ea1349bbc4d054123f928cd38",
       "size": 107811
     },
     "effects/gr4-1.21/preview/vision3-500t-supra-v1.lut": {
       "sha256": "458375271ff6393ed5eeca4e75234ef29b36416d8497958169a10bec3089c219",
+      "size": 107811
+    },
+    "effects/gr4-1.21/preview/vision3-50d-2383-v1.lut": {
+      "sha256": "dc82c16867bcdd5517a644bae2668c194f6c15b051f5fa3797393bdaab7859eb",
       "size": 107811
     },
     "effects/gr4-1.21/preview/vista-200-v1.lut": {
@@ -1613,500 +1901,500 @@
       "size": 144179
     },
     "modules/BORDER.GRM": {
-      "sha256": "32511b70ec4c624fb2fcb484250df3a2d8112498eb9a140666ae42e67f2fff71",
+      "sha256": "d52c3cd7c42bc5c08b962af28aa4d1738fac62114759ac5a1dd6a331a768dbd0",
       "size": 47484
     },
     "modules/CROP.GRM": {
-      "sha256": "99e45c2119f1509bd6902e3afcebed9df46df8b339b28c8db1139161a1b37fdc",
+      "sha256": "3be750898e68479fb7e8d9646debd9cc92fc7a47d099c745b3217811d359bb40",
       "size": 61480
     },
     "modules/DATE.GRM": {
-      "sha256": "be0e068a7ad9a12e0caf627dc936bf9916d75905e76cdc5dd183ffa3c45bd634",
+      "sha256": "7499d43b35b03f752190eab4218833d83250b5d2c909be2abc9ef4d765513716",
       "size": 55556
     },
     "modules/FILMLOOK.GRM": {
-      "sha256": "c0ee2380f9cbffc45295ee8b6432cf3e9d85b30ed66033492090df038d9444ef",
+      "sha256": "3ee55772791e3f591e1ee440c0bb0022e83ce8b88f9c6d4554c382ce70c953de",
       "size": 6824
     },
     "modules/FRAMING.GRM": {
-      "sha256": "a990b92f003422db0b59926abd12ebb818455c5598b63eca29d1d2709bc2552f",
+      "sha256": "23eb213705c15ba139af4d02de3b376f3b4644de5ba58de091194e8b8e49ac71",
       "size": 63556
     },
     "modules/GLOW.GRM": {
-      "sha256": "efd96c75f2f4af36b353d23e59551aacfa96be93f1f16923c5a0b8f79ccf90a2",
-      "size": 146340
+      "sha256": "9a26c58a84e8450db075ccd32aef903b47a4531079595e20d75690db3189d155",
+      "size": 146988
     },
     "modules/GRAIN.GRM": {
-      "sha256": "8b76a48e63f513830165ccbcf3acdcf2a447d43bdcef9da3116db06e959cc1d6",
-      "size": 74476
+      "sha256": "90d53438ce6f8cb5fcd0863c0f07add6af1f54997bfdc64983253df138e1fdcc",
+      "size": 74872
     },
     "modules/GUIDES.GRM": {
-      "sha256": "268ff8aae9ed3b894f88bce87277a2857ebe6467a779f822ede4f76046a9c79b",
+      "sha256": "e4eb694bb970ee5da5559c4e0c4f397fe287af71da7eb4e9919e1e93068ea9d6",
       "size": 60056
     },
     "modules/RECIPES.GRM": {
-      "sha256": "847b17f28cb860723a51e70f39f582b38924d4d39cb999de2c76cf48a3746d8a",
+      "sha256": "dc7f1016882fef00d96f02df1c8ceb27c6307b706ab52ee97e9ada545ecf8244",
       "size": 25924
     },
     "release/gr3/RELEASE.JSON": {
-      "sha256": "a545f496a5c706ad111ce141f711e794b7774c9c8bb393c28dfffb321bae026b",
-      "size": 12302
+      "sha256": "8388758acbb5d066e9ca457e7976ecab377a204282bf8937761e4d9e9594d9d5",
+      "size": 14301
     },
     "release/gr3/RELEASE.SIG": {
-      "sha256": "8d2ca2188918b3a9276b4a65c2b4bf56dd81e6f89428d8246b8749c60ca834d3",
+      "sha256": "324a30e3749957e41206de3f0b9a2bb16e54833ae37b5d86e18eb50b53ac8e75",
       "size": 129
     },
     "release/gr3/sd/SCRIPT/GRKIT/CORE1.BIN": {
-      "sha256": "22aeecfd074d7b058388abdcffe8357908bcdedc3c96e27eadaba2c5aa5179db",
-      "size": 792528
+      "sha256": "0fe7fcd94ce6c6250eac66faed7552a07bdfef545554d58d2d34dc19a187470d",
+      "size": 799400
     },
     "release/gr3/sd/SCRIPT/GRKIT/CORE2.BIN": {
-      "sha256": "64ce9c1221e2160b3c73e07dc314fe9228662d62b80620a09b24c94e6a2dfe1b",
-      "size": 792572
+      "sha256": "3df3f607aaa77712d3667111e97afd67ff926f7d32b7ad5f620dd5860bb35033",
+      "size": 799040
     },
     "release/gr3/sd/SCRIPT/GRKIT/F588210.BIN": {
-      "sha256": "dce80f19b9ad0f9dce0df09873c26557408a63bb506d2333ab3a04e6cc016bdd",
-      "size": 718252
+      "sha256": "b12935c1dc8a05d5af51a6697458bf64ebfcff5ba0a8bdfea4d34ab6b7736938",
+      "size": 725680
     },
     "release/gr3/sd/SCRIPT/GRKIT/F588220.BIN": {
-      "sha256": "5e2c807a49788863cd4b45721647fdf30e58d52331655d1a3af215050248fcca",
-      "size": 718252
+      "sha256": "a51bf45028ec15e85911f18503d060b3718fb433a40038900dd200216fc5912e",
+      "size": 725680
     },
     "release/gr3/sd/SCRIPT/GRKIT/F588221.BIN": {
-      "sha256": "b77b4b9958ac528a2bfb9d4a4f90cb3b788725fcebd109838b7c603b64eeb489",
-      "size": 718088
+      "sha256": "c1f01d64f19b98ff9720245078090a3bbb8c344a345a4d4ba1e1842e80467828",
+      "size": 725840
     },
     "release/gr3/sd/SCRIPT/GRKIT/I588210.BIN": {
-      "sha256": "b4ea7479bbfe91bab605a7209dbe72b7c0893606baf043519ed4869ff2dc5c45",
+      "sha256": "3fa14f950424cb2cb913fdee304aa94df956d62e18d7d9b6a4bfeb869b4313e2",
       "size": 1024
     },
     "release/gr3/sd/SCRIPT/GRKIT/I588220.BIN": {
-      "sha256": "6df59772f341de39db6fef70806786c218357297a56d9a10fc15a158c147e8b7",
+      "sha256": "5a3a8ac2ef00f06c4254f2b790e401ec5883cc5d0362b308ea62c8e4c3f7c7a6",
       "size": 1024
     },
     "release/gr3/sd/SCRIPT/GRKIT/I588221.BIN": {
-      "sha256": "b4303a1b136e8d0e712a1cd9be7428c1b44bce4cb3c144223fe34f70519fae29",
+      "sha256": "62a396b4c757c3d3c91291fec15c11acf50b99474073436783252d39da75bc62",
       "size": 1024
     },
     "release/gr3/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "7076f3a74a62e08dbb3496cee665d8878a305afc6163ad541690d47ad3cffd54",
-      "size": 959
+      "sha256": "1ee32651e2378f847707c476d3ac1e8f27ce5ff802846a5fa7517a3784c466d7",
+      "size": 1220
     },
     "release/gr3/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "ac5fdf8a44c36e206731f4b13d737cf48125006121798b72c3d6c2c7ae8e35e9",
-      "size": 9500
+      "sha256": "0e5f429388a78e5795b0ef06e24926f94f0e36a322d0431529bd82ec484474aa",
+      "size": 9499
     },
     "release/gr3/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "32176cb0a69ffe020fcc32222d2cf69cba8e061548593eb1e8b579341ba1708c",
-      "size": 33591
+      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
+      "size": 35207
     },
     "release/gr3/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "191e222b0e6d204301f06ae3df988f181ed92e748a06be9d530fdd72bc301f46",
-      "size": 1537
+      "sha256": "303cfb1d8fe95f6052884ce21cd749c7646daff92a3abf8f262d04c944fcda7b",
+      "size": 1438
     },
     "release/gr3/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "98e74fe60a29432c1a26f4cc755aecb81d51b5723dff304e222c0dfedfc23c17",
-      "size": 1825196
+      "sha256": "2125bdade79070a1d805d7d4b80852d2bdd910898e7e3a6a7fd3c6e21f96e014",
+      "size": 1955828
     },
     "release/gr3/sd/SCRIPT/STARTUP.TTL": {
       "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
       "size": 308
     },
     "release/gr3x/RELEASE.JSON": {
-      "sha256": "f1ca3e04211d7d3886550b6c6bf46f0c17606d067bffcc46e66f67007b749473",
-      "size": 12303
+      "sha256": "d0653e1e558dbf56490e68fcb3d1484868eaac7ce5faf43b37f15294131a8a78",
+      "size": 14302
     },
     "release/gr3x/RELEASE.SIG": {
-      "sha256": "c1787634354ec0c269c7b34487bddf22d92fe823262d3ed3e3adac3d6437622c",
+      "sha256": "773f8482156289350e4e92eb9e47d57dba1493a77239a7f6875ba2c084da8608",
       "size": 129
     },
     "release/gr3x/sd/SCRIPT/GRKIT/CORE1.BIN": {
-      "sha256": "22aeecfd074d7b058388abdcffe8357908bcdedc3c96e27eadaba2c5aa5179db",
-      "size": 792528
+      "sha256": "0fe7fcd94ce6c6250eac66faed7552a07bdfef545554d58d2d34dc19a187470d",
+      "size": 799400
     },
     "release/gr3x/sd/SCRIPT/GRKIT/CORE2.BIN": {
-      "sha256": "64ce9c1221e2160b3c73e07dc314fe9228662d62b80620a09b24c94e6a2dfe1b",
-      "size": 792572
+      "sha256": "3df3f607aaa77712d3667111e97afd67ff926f7d32b7ad5f620dd5860bb35033",
+      "size": 799040
     },
     "release/gr3x/sd/SCRIPT/GRKIT/F609160.BIN": {
-      "sha256": "32c260d62d805b42e7bcfc05b3e74c1200f588befb4090200b8773014eba557e",
-      "size": 718252
+      "sha256": "d3caee4a516286f5924f992158e0f2922ff53fe4d47f4d5a6131d75b5246a14e",
+      "size": 725680
     },
     "release/gr3x/sd/SCRIPT/GRKIT/F609170.BIN": {
-      "sha256": "af0f452a2b5ae92c23966d6f5ed4d9ec4c14398abac3b62a0cfae3bfe5651dec",
-      "size": 718252
+      "sha256": "a9e75597fcd2353b12308b186c5b03559770e7c897d833b4e700be5a553a4c58",
+      "size": 725680
     },
     "release/gr3x/sd/SCRIPT/GRKIT/F609171.BIN": {
-      "sha256": "33b5bdf69ad3496a0abf1babb5746ada3dbcf57aa9b36c9ac2d729bf55278cff",
-      "size": 718088
+      "sha256": "39593647c41bb2b1e472566a48378e703b36246cfa0d9941e626b50d893c3e0b",
+      "size": 725840
     },
     "release/gr3x/sd/SCRIPT/GRKIT/I609160.BIN": {
-      "sha256": "4f3706157edfc445e3a518e64e665fdf51dc6e20d2856cee5c795a19c16096ed",
+      "sha256": "755d601d7ed4f1dd519fdc81b3192c1257e0760744f92a1667672f7b70a9fe4c",
       "size": 1024
     },
     "release/gr3x/sd/SCRIPT/GRKIT/I609170.BIN": {
-      "sha256": "b66b9cc7f798c12e419ae5570382f7ecf08caad00a6296b9d2b04b2e619774cf",
+      "sha256": "647b4e0ff77feb4d452a12e801017bbf9e73d2c537cb5ce1eade4d0ff6fe18b3",
       "size": 1024
     },
     "release/gr3x/sd/SCRIPT/GRKIT/I609171.BIN": {
-      "sha256": "10f45e9f910dc97323330aa32173bc103fcff09e295af0ff3965f420f955d3c7",
+      "sha256": "2abe3e2d84b0067408137c075b3a8729f73dc7ff82eda34c51f33861108118c9",
       "size": 1024
     },
     "release/gr3x/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "7076f3a74a62e08dbb3496cee665d8878a305afc6163ad541690d47ad3cffd54",
-      "size": 959
+      "sha256": "1ee32651e2378f847707c476d3ac1e8f27ce5ff802846a5fa7517a3784c466d7",
+      "size": 1220
     },
     "release/gr3x/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "f6733021acf47a16d4640d04ac098613959c6543da095f42e5c059864a86b2db",
-      "size": 9500
+      "sha256": "5bc89134c406a8943a94d8b15d3c95ec1d11409279f37901a33317d7751f18f9",
+      "size": 9499
     },
     "release/gr3x/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "32176cb0a69ffe020fcc32222d2cf69cba8e061548593eb1e8b579341ba1708c",
-      "size": 33591
+      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
+      "size": 35207
     },
     "release/gr3x/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "191e222b0e6d204301f06ae3df988f181ed92e748a06be9d530fdd72bc301f46",
-      "size": 1537
+      "sha256": "303cfb1d8fe95f6052884ce21cd749c7646daff92a3abf8f262d04c944fcda7b",
+      "size": 1438
     },
     "release/gr3x/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "98e74fe60a29432c1a26f4cc755aecb81d51b5723dff304e222c0dfedfc23c17",
-      "size": 1825196
+      "sha256": "2125bdade79070a1d805d7d4b80852d2bdd910898e7e3a6a7fd3c6e21f96e014",
+      "size": 1955828
     },
     "release/gr3x/sd/SCRIPT/STARTUP.TTL": {
       "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
       "size": 308
     },
     "release/gr4/RELEASE.JSON": {
-      "sha256": "8f4a3366169bd27a4e7dcef53c60708ea322501abecdc3521281d15205631643",
-      "size": 12498
+      "sha256": "66e155c2aada826ee5c58c6e7c0ce4d2f154122c182c86d24e5f7f62d2085b89",
+      "size": 14497
     },
     "release/gr4/RELEASE.SIG": {
-      "sha256": "10b085867e1de627736b71438decba5dc63c47fb447e405d2ee1963c833b9fec",
+      "sha256": "8bf3d16d027cfd60aa1f152e8ab43dc860e2431b72b76273af8f89968cbcefc3",
       "size": 129
     },
     "release/gr4/sd/SCRIPT/GRKIT/CORE1.BIN": {
-      "sha256": "cfcede377b889e95b6f363ebdeef13b487df8555d689fef80579481c3310a4b1",
-      "size": 733204
+      "sha256": "331007857122bd1f647e678995c0d24f40f2aee4f394d5f040cbb7be07f2cf38",
+      "size": 739412
     },
     "release/gr4/sd/SCRIPT/GRKIT/CORE2.BIN": {
-      "sha256": "543c98c02d06ad125ccf2084e1ed9073a5e4acbf28cd6ead1cbc391688920a39",
-      "size": 743252
+      "sha256": "b79f6c878c598b1ecf0af33138e60440be35cf4f047ebf4b67b4a519292c635a",
+      "size": 749448
     },
     "release/gr4/sd/SCRIPT/GRKIT/CORE3.BIN": {
-      "sha256": "d51e66fcbe685cf3ba7f40498dd6d1a5618fa7809bdd9906bf7bf3f72401dba4",
-      "size": 736044
+      "sha256": "41b532899139de41f9d0c09f50c4ca1c463a31da4eda04e54ce116f37148d70d",
+      "size": 742244
     },
     "release/gr4/sd/SCRIPT/GRKIT/CORE4.BIN": {
-      "sha256": "ec823c5f6b98c159e4b6f74a309083359bccce792d6b3064227e14b2cc4761d9",
-      "size": 743240
+      "sha256": "cf3d10ca45068e1de22897143e62244512150b84a2da2389a2e79f996d7d6732",
+      "size": 749436
     },
     "release/gr4/sd/SCRIPT/GRKIT/F636111.BIN": {
-      "sha256": "ec41ba3c48514dcc3496f867623ac0075e45186ad55b727572989a0cc8f29dc3",
-      "size": 660024
+      "sha256": "be53eeb33ed85b022c510593e759a166ea81ff7fcdd79173d7ea3b4e1f1c379c",
+      "size": 666688
     },
     "release/gr4/sd/SCRIPT/GRKIT/F636120.BIN": {
-      "sha256": "3d6e75971e849b6cc685c06c51e87642e20a4de92cafa37b0e83ed03f73b4fba",
-      "size": 670088
+      "sha256": "721810ac9339340d4bdb9eaa06761a1139aad8500920103497ce6a1f57877da1",
+      "size": 676736
     },
     "release/gr4/sd/SCRIPT/GRKIT/F636121.BIN": {
-      "sha256": "d07e4d489974f38432dc8e95ab5d61ea9ae79e33687fdf4ca0904280e8b8c23f",
-      "size": 670080
+      "sha256": "c14d3c30442e4f495fdab530ed4a46bad6ca936342abb9c90aed2301683c3c57",
+      "size": 676736
     },
     "release/gr4/sd/SCRIPT/GRKIT/I636111.BIN": {
-      "sha256": "db4b1cc010f7e108917c75de6c612971efbf508cdfe5b9c1dabcf23229c813f5",
+      "sha256": "50afabbe7c402a9e56f4182f8f9c228519302d90a9e69ef3332693551cfb5726",
       "size": 1024
     },
     "release/gr4/sd/SCRIPT/GRKIT/I636120.BIN": {
-      "sha256": "de7ba30ae9befa13c8a44dcf9555888068e3856c9a37f5d83d575030f8efdefd",
+      "sha256": "a4e18e2757f26db085e5d17bebdf4b7324c747422936c89a85b545aff759d52c",
       "size": 1024
     },
     "release/gr4/sd/SCRIPT/GRKIT/I636121.BIN": {
-      "sha256": "00c0c77315ee2656a72f5866505a8cd4d36102f1961c11eb781d57901749b876",
+      "sha256": "09dd2f964a09cab1b422eb6083df03adb62ad7fa312f677fb8fb81d504191a08",
       "size": 1024
     },
     "release/gr4/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "5d7436c409ecd98904fe8e336ef90c859d58ae6cda3f4415f0595f41fb2e0d44",
-      "size": 1019
+      "sha256": "9c624959a1720b78999fc873b167c8388bbfea88063f5222f60f1e902c6ec7f8",
+      "size": 1280
     },
     "release/gr4/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "fb696d55ac6f1a0b7afbe186cc4392cbf84ba37eb7280322182d24f674598222",
-      "size": 9500
+      "sha256": "6c295cf2ea86b547011553fdb98bb5f19af758ca6ab786a33f4f3d604acaadf5",
+      "size": 9499
     },
     "release/gr4/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "32176cb0a69ffe020fcc32222d2cf69cba8e061548593eb1e8b579341ba1708c",
-      "size": 33591
+      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
+      "size": 35207
     },
     "release/gr4/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "963b4768dad53dc0983b83c66fae12c136aa35e30a04da4180c430cac6abc41d",
-      "size": 1557
+      "sha256": "c211df93bd2cff254dabcbcc14f56f22d44e05854f024d5fe5fd406570c1504a",
+      "size": 1458
     },
     "release/gr4/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "98e74fe60a29432c1a26f4cc755aecb81d51b5723dff304e222c0dfedfc23c17",
-      "size": 1825196
+      "sha256": "2125bdade79070a1d805d7d4b80852d2bdd910898e7e3a6a7fd3c6e21f96e014",
+      "size": 1955828
     },
     "release/gr4/sd/SCRIPT/STARTUP.TTL": {
       "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
       "size": 308
     },
     "runtime/gr3-2.10/build.json": {
-      "sha256": "a0fb2c7d151dfa15c1981b16a2d3c47a8d35c36d0ea538bd94c2d5c24917107e",
-      "size": 30042
+      "sha256": "3fc87d54e9e3470d1cd6180581df85fc2e7c5dd21a2a51bba2bf27843cd596a3",
+      "size": 30357
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/CORE.BIN": {
-      "sha256": "22aeecfd074d7b058388abdcffe8357908bcdedc3c96e27eadaba2c5aa5179db",
-      "size": 792528
+      "sha256": "0fe7fcd94ce6c6250eac66faed7552a07bdfef545554d58d2d34dc19a187470d",
+      "size": 799400
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/F588210.BIN": {
-      "sha256": "dce80f19b9ad0f9dce0df09873c26557408a63bb506d2333ab3a04e6cc016bdd",
-      "size": 718252
+      "sha256": "b12935c1dc8a05d5af51a6697458bf64ebfcff5ba0a8bdfea4d34ab6b7736938",
+      "size": 725680
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/F588220.BIN": {
-      "sha256": "5e2c807a49788863cd4b45721647fdf30e58d52331655d1a3af215050248fcca",
-      "size": 718252
+      "sha256": "a51bf45028ec15e85911f18503d060b3718fb433a40038900dd200216fc5912e",
+      "size": 725680
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/F609160.BIN": {
-      "sha256": "32c260d62d805b42e7bcfc05b3e74c1200f588befb4090200b8773014eba557e",
-      "size": 718252
+      "sha256": "d3caee4a516286f5924f992158e0f2922ff53fe4d47f4d5a6131d75b5246a14e",
+      "size": 725680
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/F609170.BIN": {
-      "sha256": "af0f452a2b5ae92c23966d6f5ed4d9ec4c14398abac3b62a0cfae3bfe5651dec",
-      "size": 718252
+      "sha256": "a9e75597fcd2353b12308b186c5b03559770e7c897d833b4e700be5a553a4c58",
+      "size": 725680
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/I588210.BIN": {
-      "sha256": "b4ea7479bbfe91bab605a7209dbe72b7c0893606baf043519ed4869ff2dc5c45",
+      "sha256": "3fa14f950424cb2cb913fdee304aa94df956d62e18d7d9b6a4bfeb869b4313e2",
       "size": 1024
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/I588220.BIN": {
-      "sha256": "6df59772f341de39db6fef70806786c218357297a56d9a10fc15a158c147e8b7",
+      "sha256": "5a3a8ac2ef00f06c4254f2b790e401ec5883cc5d0362b308ea62c8e4c3f7c7a6",
       "size": 1024
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/I609160.BIN": {
-      "sha256": "4f3706157edfc445e3a518e64e665fdf51dc6e20d2856cee5c795a19c16096ed",
+      "sha256": "755d601d7ed4f1dd519fdc81b3192c1257e0760744f92a1667672f7b70a9fe4c",
       "size": 1024
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/I609170.BIN": {
-      "sha256": "b66b9cc7f798c12e419ae5570382f7ecf08caad00a6296b9d2b04b2e619774cf",
+      "sha256": "647b4e0ff77feb4d452a12e801017bbf9e73d2c537cb5ce1eade4d0ff6fe18b3",
       "size": 1024
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "ff903eb0cb283147a013990bbdd0178edd014e9fcb382f9dbbe601754e5b2041",
-      "size": 265
+      "sha256": "a940a00fb7918224c39aa53c021120990576bbc258e3ce676fdf44dcca50caa0",
+      "size": 526
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "e21491426b3bbd93cdcd4785d3514c1773f05e71fbc49b6ff656ee6826a9eb9c",
-      "size": 9867
+      "sha256": "54a4ce9a5c355a027e660a2ed84f44dfbbe970d92737ca58f5e1e1dd48e56d8f",
+      "size": 9866
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "32176cb0a69ffe020fcc32222d2cf69cba8e061548593eb1e8b579341ba1708c",
-      "size": 33591
+      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
+      "size": 35207
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "eeeeb3d99ad029695ac83f0581c2aec81751056daab7b56b53855cc609c46669",
-      "size": 1462
+      "sha256": "7a5c9ff6b57ce5e6fc728d8c87448a08350fe4a5ae2565c7eccdcd2e1dc18ab0",
+      "size": 1363
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "98e74fe60a29432c1a26f4cc755aecb81d51b5723dff304e222c0dfedfc23c17",
-      "size": 1825196
+      "sha256": "2125bdade79070a1d805d7d4b80852d2bdd910898e7e3a6a7fd3c6e21f96e014",
+      "size": 1955828
     },
     "runtime/gr3-2.10/sd/SCRIPT/STARTUP.TTL": {
       "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
       "size": 308
     },
     "runtime/gr3-2.21/build.json": {
-      "sha256": "159e2c452493873cf0bb31e4f0fe09490f9f39cbb760174831b9cb029b6cf315",
-      "size": 29406
+      "sha256": "099ae22f7d175d2307df0b7a7396d6dd3db459d09cef7c7d231d702ef6d3cedc",
+      "size": 29721
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/CORE.BIN": {
-      "sha256": "64ce9c1221e2160b3c73e07dc314fe9228662d62b80620a09b24c94e6a2dfe1b",
-      "size": 792572
+      "sha256": "3df3f607aaa77712d3667111e97afd67ff926f7d32b7ad5f620dd5860bb35033",
+      "size": 799040
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/F588221.BIN": {
-      "sha256": "b77b4b9958ac528a2bfb9d4a4f90cb3b788725fcebd109838b7c603b64eeb489",
-      "size": 718088
+      "sha256": "c1f01d64f19b98ff9720245078090a3bbb8c344a345a4d4ba1e1842e80467828",
+      "size": 725840
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/F609171.BIN": {
-      "sha256": "33b5bdf69ad3496a0abf1babb5746ada3dbcf57aa9b36c9ac2d729bf55278cff",
-      "size": 718088
+      "sha256": "39593647c41bb2b1e472566a48378e703b36246cfa0d9941e626b50d893c3e0b",
+      "size": 725840
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/I588221.BIN": {
-      "sha256": "b4303a1b136e8d0e712a1cd9be7428c1b44bce4cb3c144223fe34f70519fae29",
+      "sha256": "62a396b4c757c3d3c91291fec15c11acf50b99474073436783252d39da75bc62",
       "size": 1024
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/I609171.BIN": {
-      "sha256": "10f45e9f910dc97323330aa32173bc103fcff09e295af0ff3965f420f955d3c7",
+      "sha256": "2abe3e2d84b0067408137c075b3a8729f73dc7ff82eda34c51f33861108118c9",
       "size": 1024
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "ff903eb0cb283147a013990bbdd0178edd014e9fcb382f9dbbe601754e5b2041",
-      "size": 265
+      "sha256": "a940a00fb7918224c39aa53c021120990576bbc258e3ce676fdf44dcca50caa0",
+      "size": 526
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "65ecc5d92e816b7dd7c04924f41cf71283126c94696340018c0892544362b44a",
-      "size": 9133
+      "sha256": "25633dec0e5f9d37021a596cb23eb91237daee4e1c25715f3e313537d20bbee8",
+      "size": 9132
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "32176cb0a69ffe020fcc32222d2cf69cba8e061548593eb1e8b579341ba1708c",
-      "size": 33591
+      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
+      "size": 35207
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "eeeeb3d99ad029695ac83f0581c2aec81751056daab7b56b53855cc609c46669",
-      "size": 1462
+      "sha256": "7a5c9ff6b57ce5e6fc728d8c87448a08350fe4a5ae2565c7eccdcd2e1dc18ab0",
+      "size": 1363
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "98e74fe60a29432c1a26f4cc755aecb81d51b5723dff304e222c0dfedfc23c17",
-      "size": 1825196
+      "sha256": "2125bdade79070a1d805d7d4b80852d2bdd910898e7e3a6a7fd3c6e21f96e014",
+      "size": 1955828
     },
     "runtime/gr3-2.21/sd/SCRIPT/STARTUP.TTL": {
       "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
       "size": 308
     },
     "runtime/gr4-1.11/build.json": {
-      "sha256": "5b966980b14223b955143bfecf9d3ec97897fa92054b198f428adbbf0770ff09",
-      "size": 29088
+      "sha256": "61be03657b10a7f8f9db7441d6d991f07067c6d96ee28d9858dd811a9b1f1f8b",
+      "size": 29403
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/CORE.BIN": {
-      "sha256": "cfcede377b889e95b6f363ebdeef13b487df8555d689fef80579481c3310a4b1",
-      "size": 733204
+      "sha256": "331007857122bd1f647e678995c0d24f40f2aee4f394d5f040cbb7be07f2cf38",
+      "size": 739412
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/F636111.BIN": {
-      "sha256": "ec41ba3c48514dcc3496f867623ac0075e45186ad55b727572989a0cc8f29dc3",
-      "size": 660024
+      "sha256": "be53eeb33ed85b022c510593e759a166ea81ff7fcdd79173d7ea3b4e1f1c379c",
+      "size": 666688
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/I636111.BIN": {
-      "sha256": "db4b1cc010f7e108917c75de6c612971efbf508cdfe5b9c1dabcf23229c813f5",
+      "sha256": "50afabbe7c402a9e56f4182f8f9c228519302d90a9e69ef3332693551cfb5726",
       "size": 1024
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "ff903eb0cb283147a013990bbdd0178edd014e9fcb382f9dbbe601754e5b2041",
-      "size": 265
+      "sha256": "a940a00fb7918224c39aa53c021120990576bbc258e3ce676fdf44dcca50caa0",
+      "size": 526
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "cc11a7eb0eff0abf272742b77e9738e38a1c4af09241ed43208d5e69c5d73a89",
-      "size": 8766
+      "sha256": "fcb124d7e410f0e342529391d85f6d5a81e182d8700c57d26db259c7fb7ececa",
+      "size": 8765
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "32176cb0a69ffe020fcc32222d2cf69cba8e061548593eb1e8b579341ba1708c",
-      "size": 33591
+      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
+      "size": 35207
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "eeeeb3d99ad029695ac83f0581c2aec81751056daab7b56b53855cc609c46669",
-      "size": 1462
+      "sha256": "7a5c9ff6b57ce5e6fc728d8c87448a08350fe4a5ae2565c7eccdcd2e1dc18ab0",
+      "size": 1363
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "98e74fe60a29432c1a26f4cc755aecb81d51b5723dff304e222c0dfedfc23c17",
-      "size": 1825196
+      "sha256": "2125bdade79070a1d805d7d4b80852d2bdd910898e7e3a6a7fd3c6e21f96e014",
+      "size": 1955828
     },
     "runtime/gr4-1.11/sd/SCRIPT/STARTUP.TTL": {
       "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
       "size": 308
     },
     "runtime/gr4-1.20-0528/build.json": {
-      "sha256": "be427307fecf4d3d5da90143c4bc0720451b86874cd02353ae454bd003d651fe",
-      "size": 28775
+      "sha256": "f7c2bb4f42be12aa4cae826591eb8a4d4357254cf29558b98350201acea8b520",
+      "size": 29090
     },
     "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/CORE.BIN": {
-      "sha256": "d51e66fcbe685cf3ba7f40498dd6d1a5618fa7809bdd9906bf7bf3f72401dba4",
-      "size": 736044
+      "sha256": "41b532899139de41f9d0c09f50c4ca1c463a31da4eda04e54ce116f37148d70d",
+      "size": 742244
     },
     "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "ff903eb0cb283147a013990bbdd0178edd014e9fcb382f9dbbe601754e5b2041",
-      "size": 265
+      "sha256": "a940a00fb7918224c39aa53c021120990576bbc258e3ce676fdf44dcca50caa0",
+      "size": 526
     },
     "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "8d238cc12824e3a1caa46fae18312297f8b805bd2745a42f09656290ddaed60a",
-      "size": 4188
+      "sha256": "3a7a5dfec0c39aa64f21af7001292c14b496a9678bd29addd4732ffcd5439df0",
+      "size": 4187
     },
     "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "32176cb0a69ffe020fcc32222d2cf69cba8e061548593eb1e8b579341ba1708c",
-      "size": 33591
+      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
+      "size": 35207
     },
     "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "eeeeb3d99ad029695ac83f0581c2aec81751056daab7b56b53855cc609c46669",
-      "size": 1462
+      "sha256": "7a5c9ff6b57ce5e6fc728d8c87448a08350fe4a5ae2565c7eccdcd2e1dc18ab0",
+      "size": 1363
     },
     "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "98e74fe60a29432c1a26f4cc755aecb81d51b5723dff304e222c0dfedfc23c17",
-      "size": 1825196
+      "sha256": "2125bdade79070a1d805d7d4b80852d2bdd910898e7e3a6a7fd3c6e21f96e014",
+      "size": 1955828
     },
     "runtime/gr4-1.20-0528/sd/SCRIPT/STARTUP.TTL": {
       "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
       "size": 308
     },
     "runtime/gr4-1.20/build.json": {
-      "sha256": "2e6e7ab06b715046887f55ab7991c72a8cba1b48e192460f14e68d44eb2b1ead",
-      "size": 29088
+      "sha256": "413f4193dbdfd27673c3701bbdfe60815560db3850041dad0dc57b9713cbf0e6",
+      "size": 29403
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/CORE.BIN": {
-      "sha256": "543c98c02d06ad125ccf2084e1ed9073a5e4acbf28cd6ead1cbc391688920a39",
-      "size": 743252
+      "sha256": "b79f6c878c598b1ecf0af33138e60440be35cf4f047ebf4b67b4a519292c635a",
+      "size": 749448
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/F636120.BIN": {
-      "sha256": "3d6e75971e849b6cc685c06c51e87642e20a4de92cafa37b0e83ed03f73b4fba",
-      "size": 670088
+      "sha256": "721810ac9339340d4bdb9eaa06761a1139aad8500920103497ce6a1f57877da1",
+      "size": 676736
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/I636120.BIN": {
-      "sha256": "de7ba30ae9befa13c8a44dcf9555888068e3856c9a37f5d83d575030f8efdefd",
+      "sha256": "a4e18e2757f26db085e5d17bebdf4b7324c747422936c89a85b545aff759d52c",
       "size": 1024
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "ff903eb0cb283147a013990bbdd0178edd014e9fcb382f9dbbe601754e5b2041",
-      "size": 265
+      "sha256": "a940a00fb7918224c39aa53c021120990576bbc258e3ce676fdf44dcca50caa0",
+      "size": 526
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "0d444a0617dabd21c7966100d8f87293d4fb8292260d191add1406bb4ed4f4cf",
-      "size": 8766
+      "sha256": "539bc174f162e2269acf6df967e343dcbd6d5743067c76c5b60bffb4674f6ea2",
+      "size": 8765
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "32176cb0a69ffe020fcc32222d2cf69cba8e061548593eb1e8b579341ba1708c",
-      "size": 33591
+      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
+      "size": 35207
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "eeeeb3d99ad029695ac83f0581c2aec81751056daab7b56b53855cc609c46669",
-      "size": 1462
+      "sha256": "7a5c9ff6b57ce5e6fc728d8c87448a08350fe4a5ae2565c7eccdcd2e1dc18ab0",
+      "size": 1363
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "98e74fe60a29432c1a26f4cc755aecb81d51b5723dff304e222c0dfedfc23c17",
-      "size": 1825196
+      "sha256": "2125bdade79070a1d805d7d4b80852d2bdd910898e7e3a6a7fd3c6e21f96e014",
+      "size": 1955828
     },
     "runtime/gr4-1.20/sd/SCRIPT/STARTUP.TTL": {
       "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
       "size": 308
     },
     "runtime/gr4-1.21/build.json": {
-      "sha256": "372843e6b25d4f46fc6624ce69f620d52a359eca2edaf5e255ff7f69bd99e4a9",
-      "size": 29088
+      "sha256": "0cda64d6040eea70c7fff054e4c837191c34a899b7598a4df534b4e1bfc869ec",
+      "size": 29403
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/CORE.BIN": {
-      "sha256": "ec823c5f6b98c159e4b6f74a309083359bccce792d6b3064227e14b2cc4761d9",
-      "size": 743240
+      "sha256": "cf3d10ca45068e1de22897143e62244512150b84a2da2389a2e79f996d7d6732",
+      "size": 749436
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/F636121.BIN": {
-      "sha256": "d07e4d489974f38432dc8e95ab5d61ea9ae79e33687fdf4ca0904280e8b8c23f",
-      "size": 670080
+      "sha256": "c14d3c30442e4f495fdab530ed4a46bad6ca936342abb9c90aed2301683c3c57",
+      "size": 676736
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/I636121.BIN": {
-      "sha256": "00c0c77315ee2656a72f5866505a8cd4d36102f1961c11eb781d57901749b876",
+      "sha256": "09dd2f964a09cab1b422eb6083df03adb62ad7fa312f677fb8fb81d504191a08",
       "size": 1024
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "ff903eb0cb283147a013990bbdd0178edd014e9fcb382f9dbbe601754e5b2041",
-      "size": 265
+      "sha256": "a940a00fb7918224c39aa53c021120990576bbc258e3ce676fdf44dcca50caa0",
+      "size": 526
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "5cec874a8210bbea83fc863849117b6a1d9a6ed7ea072695082eca11f88d09a6",
-      "size": 8766
+      "sha256": "e05754d8d1de6715e9313f56fdce9e649b5d22a73fc70b852a930094a263a958",
+      "size": 8765
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "32176cb0a69ffe020fcc32222d2cf69cba8e061548593eb1e8b579341ba1708c",
-      "size": 33591
+      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
+      "size": 35207
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "eeeeb3d99ad029695ac83f0581c2aec81751056daab7b56b53855cc609c46669",
-      "size": 1462
+      "sha256": "7a5c9ff6b57ce5e6fc728d8c87448a08350fe4a5ae2565c7eccdcd2e1dc18ab0",
+      "size": 1363
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "98e74fe60a29432c1a26f4cc755aecb81d51b5723dff304e222c0dfedfc23c17",
-      "size": 1825196
+      "sha256": "2125bdade79070a1d805d7d4b80852d2bdd910898e7e3a6a7fd3c6e21f96e014",
+      "size": 1955828
     },
     "runtime/gr4-1.21/sd/SCRIPT/STARTUP.TTL": {
       "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
@@ -2219,6 +2507,24 @@
   "notes": [
     {
       "items": [
+        "Keep the Film Look in the live view after ADJ shows a Cinema or Hi-Contrast B&W Image Control.",
+        "Keep answering the phone app while the card is slow.",
+        "Make the Battery Percentage digits larger and ringed in the charge color, and show the full title of value pages such as Strength of Grain.",
+        "Start faster on cameras with many Film Looks, with or without the fast-boot firmware, and do less work while live view is idle.",
+        "Turn on Follow Film on the Film Look page to set the grain and halation of a look's film when you choose the look.",
+        "Replace the Film-like grain style with Print and Slide, add a Scarlet halation color, redder than Orange, and keep them in recipes.",
+        "Stop deleted Film Looks from coming back, also after an update, and keep your recipes when the camera cannot read its recipe file.",
+        "After an update over Wi-Fi, update the Film Looks of the earlier GRKit, with their names and covers, instead of showing an unknown source.",
+        "Let the mode dial follow a user mode that you change on the camera, and apply a position that you turn to during startup.",
+        "Keep settings, recipes, the mode dial, Film Looks, and the shutdown picture intact when the power fails while they are being saved.",
+        "Stop saving a recipe when you cancel naming it on the camera.",
+        "Add six Film Looks from spektrafilm: Portra 160, Portra 800, Portra 800 +1, Vision3 50D, Vision3 200T on Vision Premier 2393, and Verita 200D.",
+        "Install only the version shown on the Update row, and ask again when a newer version replaces it."
+      ],
+      "version": "1.7.3"
+    },
+    {
+      "items": [
         "The battery icon of Battery Percentage fills its inside in white by the charge and shows black digits, so a full battery no longer looks empty.",
         "Bloom and Halation of Glow have Extra Weak, about half of Weak, listed before Weak.",
         "The values of a user mode on the Mode Dial page list Save Current Settings last, after On, Off, and the snapshot, so it no longer reads as a question.",
@@ -2321,21 +2627,6 @@
         "ADJ previews the recipe under the cursor in the live view, and Undo restores every camera setting that a recipe changed."
       ],
       "version": "1.6.1"
-    },
-    {
-      "items": [
-        "ADJ Order, now in GRKit Settings, can give up to four modules their own entry in the ADJ toolbar before GRKit, or hide a module from ADJ while it keeps working.",
-        "The new Border module adds a thin, wide, or instant-style white or black border around each photo and keeps the full photo.",
-        "The new Crop module crops photos to 35, 40, 50, or 70 mm, with a live view and a crop badge to match.",
-        "Distance Unit in GRKit Settings of the GRKit section of MENU shows the Snap focus distances and the manual focus scale in meters or in feet.",
-        "Enable at Start in GRKit Settings of the GRKit section of MENU decides whether GRKit is on after each start: On, Off, or Keep Last.",
-        "The GRKit section of MENU shows GRKit Settings, with Mode Dial and ADJ Order, right after Enable GRKit, then Recipes and the other modules, and MENU returns to the row that you came from.",
-        "U1, U2, and U3 of the mode dial can save your camera and GRKit settings together, and P/Av/Tv/M can run without GRKit; set them up in MENU.",
-        "View on the page of a recipe in MENU shows its settings with icons, ADJ shows them at the left of the live view while the cursor is on the recipe, and the tile of each recipe in ADJ shows the abbreviation of its name.",
-        "Recipes save a look on the camera, or bring recipes from the site, and switch Film Look or Image Control, grain, glow, white balance, the correction and exposure settings, and the border in one step in ADJ, with Undo; MENU lists, applies, renames, and deletes them.",
-        "Shared settings now save while a U1, U2, or U3 snapshot is active. Temporary edits in that snapshot remain separate."
-      ],
-      "version": "1.6.0"
     }
   ],
   "presets": [
@@ -3434,5 +3725,5 @@
       }
     }
   ],
-  "version": "1.7.2"
+  "version": "1.7.3"
 }

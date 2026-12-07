@@ -16,11 +16,23 @@ var DOCS_SITE_PAGES = ["docs", ...[
 		group: "fix"
 	},
 	{
+		slug: "write-errors",
+		group: "fix"
+	},
+	{
+		slug: "app-connection",
+		group: "fix"
+	},
+	{
 		slug: "recovery",
 		group: "fix"
 	},
 	{
 		slug: "faq",
+		group: "fix"
+	},
+	{
+		slug: "report",
 		group: "fix"
 	},
 	{
@@ -52,6 +64,22 @@ var DOCS_SITE_PAGES = ["docs", ...[
 		group: "features"
 	},
 	{
+		slug: "date-imprint",
+		group: "features"
+	},
+	{
+		slug: "glow",
+		group: "features"
+	},
+	{
+		slug: "border",
+		group: "features"
+	},
+	{
+		slug: "grain",
+		group: "features"
+	},
+	{
 		slug: "recipes",
 		group: "features"
 	},
@@ -66,6 +94,10 @@ var DOCS_SITE_PAGES = ["docs", ...[
 	{
 		slug: "settings",
 		group: "features"
+	},
+	{
+		slug: "screen-icons",
+		group: "features"
 	}
 ].map((page) => `docs/${page.slug}`)];
 //#endregion
@@ -77,7 +109,8 @@ var LANGUAGE_PATHS = {
 	"zh-Hant": "/zh-hant/",
 	ja: "/ja/",
 	ko: "/ko/",
-	es: "/es/"
+	es: "/es/",
+	th: "/th/"
 };
 /** The cookie that keeps the language that the visitor chose. The edge worker reads it. */
 var LANGUAGE_COOKIE = "grkit_language";
@@ -107,6 +140,7 @@ function matchLanguage(tags, country) {
 		if (lower === "ja" || lower.startsWith("ja-")) return "ja";
 		if (lower === "ko" || lower.startsWith("ko-")) return "ko";
 		if (lower === "es" || lower.startsWith("es-")) return "es";
+		if (lower === "th" || lower.startsWith("th-")) return "th";
 		if (lower === "en" || lower.startsWith("en-")) return "en";
 	}
 	return "en";
