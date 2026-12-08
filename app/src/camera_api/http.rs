@@ -35,7 +35,11 @@ impl ReleasePackage for SiteRelease {
 
     fn prefetch(&self, progress: Box<dyn Fn(f32)>) -> Fut<Result<(), String>> {
         let release = self.0.clone();
-        Box::pin(async move { release::prefetch(&release, progress).await })
+        Box::pin(async move {
+            release::prefetch(&release, progress)
+                .await
+                .map_err(|error| error.to_string())
+        })
     }
 
     fn cached(&self) -> bool {

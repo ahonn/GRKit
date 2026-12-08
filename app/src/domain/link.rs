@@ -75,6 +75,9 @@ pub enum LinkError {
     CardNotReady,
     /// Camera has no GRKit service or an older version than 1.7.0.
     NeedsGrkit,
+    /// The service of a camera that ran GRKit 1.7.0 or later before does
+    /// not answer: it starts slowly, it stopped, or GRKit left the card.
+    GrkitNotResponding,
     /// The camera's GRKit speaks a newer service protocol than this app.
     AppTooOld,
     /// Unexpected HTTP or transport failure.
@@ -98,7 +101,7 @@ pub enum ErrorAction {
 
 /// Every error that a code names alone (all but `Http`), for
 /// [`LinkError::from_code`].
-const CODED: [LinkError; 27] = [
+const CODED: [LinkError; 28] = [
     LinkError::NotNearby,
     LinkError::Busy,
     LinkError::Cancelled,
@@ -125,6 +128,7 @@ const CODED: [LinkError; 27] = [
     LinkError::VerifyFailed,
     LinkError::CardNotReady,
     LinkError::NeedsGrkit,
+    LinkError::GrkitNotResponding,
     LinkError::AppTooOld,
 ];
 
@@ -158,6 +162,7 @@ impl LinkError {
             LinkError::VerifyFailed => "verify-failed",
             LinkError::CardNotReady => "card-not-ready",
             LinkError::NeedsGrkit => "needs-grkit",
+            LinkError::GrkitNotResponding => "grkit-not-responding",
             LinkError::AppTooOld => "app-too-old",
             LinkError::Http(_) => "http",
         }
@@ -173,9 +178,7 @@ impl LinkError {
     pub fn copy(&self) -> (&'static str, &'static str, ErrorAction) {
         use ErrorAction::*;
         match self {
-            LinkError::BleConnectFailed | LinkError::ConnectionLost => {
-                ("conn.ble_failed.title", "conn.ble_failed.body", Retry)
-            }
+            LinkError::BleConnectFailed => ("conn.ble_failed.title", "conn.ble_failed.body", Retry),
             LinkError::BleAuthentication | LinkError::PairingFailed => {
                 ("conn.ble_auth.title", "conn.ble_auth.body", Retry)
             }
@@ -229,9 +232,11 @@ impl LinkError {
                 Retry,
             ),
             LinkError::NeedsGrkit => ("cam.no_grkit_title", "cam.no_grkit_body", Retry),
+            LinkError::GrkitNotResponding => ("conn.grkit_down.title", "conn.verify.body", Retry),
             LinkError::AppTooOld => ("conn.app_old.title", "conn.app_old.body", None),
-            LinkError::Http(_) => ("conn.unsupported.title", "conn.unsupported.body", None),
-            LinkError::Busy | LinkError::Cancelled => {
+            LinkError::Http(_) => ("conn.unsupported.title", "conn.unsupported.body", Retry),
+            // A link lost with no more specific cause names no part to fix.
+            LinkError::ConnectionLost | LinkError::Busy | LinkError::Cancelled => {
                 ("conn.unknown.title", "conn.unknown.body", Retry)
             }
         }
@@ -258,6 +263,17 @@ impl LinkError {
             | LinkError::WifiJoinTimeout
             | LinkError::WifiJoinRejected => Some(ConnectStep::Wifi),
             _ => Some(ConnectStep::Version),
+        }
+    }
+
+    /// The error that `self` means at `step`, where it ended the connect: a
+    /// link lost with no more specific cause names the step it was lost in.
+    pub fn at_step(self, step: ConnectStep) -> LinkError {
+        match (self, step) {
+            (LinkError::ConnectionLost, ConnectStep::Bluetooth) => LinkError::BleConnectFailed,
+            (LinkError::ConnectionLost, ConnectStep::Wifi) => LinkError::WifiJoinFailed,
+            (LinkError::ConnectionLost, ConnectStep::Version) => LinkError::VerifyFailed,
+            (error, _) => error,
         }
     }
 
@@ -337,6 +353,19 @@ mod tests {
             assert_eq!(action(error), ErrorAction::Retry);
         }
         assert_eq!(action(LinkError::NotGrCamera), ErrorAction::None);
+        assert_eq!(action(LinkError::Http("x".into())), ErrorAction::Retry);
+    }
+
+    #[test]
+    fn a_lost_link_names_the_step_it_was_lost_in() {
+        let lost = |step| LinkError::ConnectionLost.at_step(step);
+        assert_eq!(lost(ConnectStep::Bluetooth), LinkError::BleConnectFailed);
+        assert_eq!(lost(ConnectStep::Wifi), LinkError::WifiJoinFailed);
+        assert_eq!(lost(ConnectStep::Version), LinkError::VerifyFailed);
+        assert_eq!(
+            LinkError::NotPaired.at_step(ConnectStep::Wifi),
+            LinkError::NotPaired
+        );
     }
 
     #[test]
@@ -372,6 +401,7 @@ mod tests {
             LinkError::LocalNetworkDenied,
             LinkError::BleTimeout,
             LinkError::NeedsGrkit,
+            LinkError::GrkitNotResponding,
         ] {
             assert!(!error.is_auto_retryable(), "{error:?}");
         }

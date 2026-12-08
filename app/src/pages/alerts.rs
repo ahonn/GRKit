@@ -6,7 +6,7 @@
 use nsh_base::alert_dialog;
 use nsh_core::prelude::*;
 
-use crate::domain::{LookError, recipes::RecipeError};
+use crate::domain::{LookError, SiteFailure, recipes::RecipeError, share::ShareError};
 use crate::store::{Alert, AlertRequest, AppState, HudState, HudTask, Notice, Tab};
 use crate::strings::tr;
 
@@ -60,7 +60,7 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
             .to_string();
             // The body says what to do; the detail is for the log only.
             if let LookError::Service(detail) = error {
-                log::warn!("Film Look change failed: {detail}");
+                app_warn!("Film Look change failed: {detail}");
             }
             (
                 tr(title, &[]),
@@ -71,7 +71,7 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
         Alert::Module(error) => {
             let (title, body) = error.keys();
             if let Some(detail) = error.detail() {
-                log::warn!("Module change failed: {detail}");
+                app_warn!("Module change failed: {detail}");
             }
             (tr(title, &[]), tr(body, &[]), tr("looks.ok", &[]))
         }
@@ -91,7 +91,7 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
                 _ => None,
             };
             if let Some(detail) = detail {
-                log::warn!("Recipe change failed: {detail}");
+                app_warn!("Recipe change failed: {detail}");
             }
             (
                 tr(title, &[]),
@@ -102,7 +102,7 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
         Alert::Setting(error) => {
             let (_, body) = error.keys();
             if let Some(detail) = error.detail() {
-                log::warn!("Setting change failed: {detail}");
+                app_warn!("Setting change failed: {detail}");
             }
             (
                 tr("grkit.save_failed", &[]),
@@ -112,12 +112,22 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
         }
         Alert::Share(error) => {
             let (title, body) = error.keys();
-            (tr(title, &[]), tr(body, &[]), tr("looks.ok", &[]))
+            let body = if *error == ShareError::Offline {
+                app.site_failure_body(SiteFailure::NoAnswer)
+            } else {
+                tr(body, &[])
+            };
+            (tr(title, &[]), body, tr("looks.ok", &[]))
         }
         Alert::ShareRights => (
             tr("share.rights_title", &[]),
             tr("share.rights_body", &[]),
             tr("share.button", &[]),
+        ),
+        Alert::LogsExportFailed => (
+            tr("diag.export_failed_title", &[]),
+            tr("diag.export_failed_body", &[]),
+            tr("looks.ok", &[]),
         ),
         // The pages offer Connect Camera, not the update's Reconnect.
         Alert::ManualRestart => (
@@ -154,15 +164,19 @@ fn show_notice(app: AppState, toasts: crate::ui::Toasts, notice: Notice) {
         }
         Notice::RecipeUndoing => tr("recipes.undoing", &[]),
         Notice::RecipeUndone => tr("recipes.undone", &[]),
-        Notice::RecipeAdded { name } => tr("recipes.added", &[("name", name)]),
-        Notice::ShareAdded { name, restart } => tr(
-            if *restart {
-                "share.added_restart"
-            } else {
-                "share.added"
-            },
-            &[("name", name)],
-        ),
+        Notice::RecipeAdded { name, restart } | Notice::ShareAdded { name, restart }
+            if *restart =>
+        {
+            // The Look it added works after a restart: the toast offers it.
+            toasts.show_action(
+                tr("share.added_restart", &[("name", name)]),
+                tr("looks.restart_confirm", &[]),
+                move || crate::pages::looks::confirm_restart(app),
+            );
+            return;
+        }
+        Notice::RecipeAdded { name, .. } => tr("recipes.added", &[("name", name)]),
+        Notice::ShareAdded { name, .. } => tr("share.added", &[("name", name)]),
         Notice::LinkCopied => tr("share.copied", &[]),
         Notice::PhoneSaved { name, new } => tr(
             if *new {

@@ -164,9 +164,11 @@ fn on_camera(app: AppState, editing: bool, part: Signal<Part>) -> AnyElement {
         view()
             .gap(px(ROW_GAP))
             .child(dynamic(move || {
-                app.looks_error().map(|_| {
-                    refresh_notice(app.looks_refreshing(), move || app.refresh_looks())
-                        .into_element()
+                app.looks_error().map(|error| {
+                    refresh_notice(app.looks_refreshing(), Some(error.keys().1), move || {
+                        app.refresh_looks()
+                    })
+                    .into_element()
                 })
             }))
             .child(pending.then(|| restart_banner(app, &snapshot.looks, editable)))
@@ -405,7 +407,7 @@ const RESTART_LISTED: usize = 5;
 /// New and changed Looks wait: the camera reads its Look files when it
 /// starts. The notice lists each change, and Restart Camera turns the camera
 /// off and on, then connects again.
-fn restart_banner(app: AppState, looks: &[Look], enabled: bool) -> impl IntoElement {
+pub(crate) fn restart_banner(app: AppState, looks: &[Look], enabled: bool) -> impl IntoElement {
     let pending: Vec<&Look> = looks.iter().filter(|look| look.pending.is_some()).collect();
     let title = match pending.len() {
         1 => tr("looks.restart_one", &[]),
@@ -467,7 +469,7 @@ fn pending_change(look: &Look) -> String {
     }
 }
 
-fn confirm_restart(app: AppState) {
+pub(crate) fn confirm_restart(app: AppState) {
     spawn(async move {
         let answer = alert_dialog()
             .title(tr("looks.restart_confirm_title", &[]))

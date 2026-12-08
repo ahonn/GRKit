@@ -295,7 +295,7 @@ impl AppState {
                         self.run(async move { self.ensure_catalog().await });
                     }
                     Err(error) => {
-                        log::warn!("Could not read Looks: {error:?}");
+                        app_warn!("Could not read Looks: {error:?}");
                         self.looks.error.set(Some(error));
                     }
                 }

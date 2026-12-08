@@ -18,30 +18,47 @@
 //! - `platform`: Bluetooth / Wi-Fi bridges (iOS / Android) or desktop stubs,
 //!   and the HTTP clients
 //! - `strings`: UI text from `locales/app.yml` in the system language
+//! - `diag`: the log files that Export Diagnostic Logs gives
 
 #![allow(clippy::clone_on_copy)]
 
-/// Logs a connection step. On Android through `log` to logcat (NSH's
-/// logger keeps info there: `adb logcat -s nsh`). Elsewhere to stderr,
-/// which `devicectl --console` and Xcode show, because NSH's logger keeps
-/// only warnings and errors in packaged builds there.
+/// Logs a connection step, and keeps it for Export Diagnostic Logs
+/// (`diag`). On Android through `log` to logcat (NSH's logger keeps info
+/// there: `adb logcat -s nsh`). Elsewhere to stderr, which
+/// `devicectl --console` and Xcode show, because NSH's logger keeps only
+/// warnings and errors in packaged builds there.
 #[cfg(target_os = "android")]
 macro_rules! app_info {
-    ($($arg:tt)*) => {
-        log::info!(target: "grkit", "{}", format_args!($($arg)*))
-    };
+    ($($arg:tt)*) => {{
+        let line = format!($($arg)*);
+        $crate::diag::record(&line);
+        log::info!(target: "grkit", "{line}")
+    }};
 }
 
 #[cfg(not(target_os = "android"))]
 macro_rules! app_info {
-    ($($arg:tt)*) => {
-        eprintln!("GRKit {}", format_args!($($arg)*))
-    };
+    ($($arg:tt)*) => {{
+        let line = format!($($arg)*);
+        $crate::diag::record(&line);
+        eprintln!("GRKit {line}")
+    }};
+}
+
+/// Logs a warning through `log`, and keeps it for Export Diagnostic Logs
+/// (`diag`).
+macro_rules! app_warn {
+    ($($arg:tt)*) => {{
+        let line = format!($($arg)*);
+        $crate::diag::record(&format!("warn: {line}"));
+        log::warn!("{line}")
+    }};
 }
 
 mod camera_api;
 #[cfg(demo)]
 pub mod dev;
+mod diag;
 pub mod domain;
 mod link;
 mod pages;

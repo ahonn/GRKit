@@ -474,4 +474,7 @@ fn a_check_that_a_reconnect_overtakes_runs_again() {
     app.wait_for_within("Couldn’t check for updates", WAIT)
         .unwrap();
     app.wait_for_within("role:button[Try Again]", WAIT).unwrap();
+    // The site answered with an error: no advice about cellular data.
+    app.wait_for_within("grkit.app isn’t responding. Try again later.", WAIT)
+        .unwrap();
 }

@@ -77,7 +77,7 @@ pub fn open(base: &str) -> ChangeStream {
         });
     // A thread that did not start drops its sender, which ends the stream.
     if let Err(error) = spawned {
-        log::warn!("Could not start the change stream: {error}");
+        app_warn!("Could not start the change stream: {error}");
     }
     ChangeStream { events: rx, stop }
 }

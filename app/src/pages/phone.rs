@@ -11,7 +11,8 @@ use nsh_core::prelude::*;
 
 use crate::domain::library::{Item, Kind};
 use crate::pages::kit::{
-    Count, HERO_TILE, Inset, ROW_GAP, page_body, page_rest, page_top, section, section_counted,
+    Count, HERO_TILE, Inset, ROW_GAP, offline_card, page_body, page_rest, page_top, section,
+    section_counted,
 };
 use crate::pages::share::{Actions, line_name, shared_view};
 use crate::store::{AppState, RecipeAction, RecipeKey, Route, ShareTarget, Tab};
@@ -96,7 +97,20 @@ pub(crate) fn offline_looks(app: AppState) -> AnyElement {
             .action(tr("looks.connect", &[]), move || connect(app))
             .into_element();
     };
-    phone
+    with_offline_card(app, phone)
+}
+
+/// The phone's items under a card that says the saved camera is not
+/// connected: a loss keeps the person on the tab, so the tab says it.
+fn with_offline_card(app: AppState, content: AnyElement) -> AnyElement {
+    if app.remembered().is_none() {
+        return content;
+    }
+    view()
+        .gap(px(ROW_GAP))
+        .child(offline_card(app, None))
+        .child(content)
+        .into_element()
 }
 
 fn connect(app: AppState) {
@@ -246,7 +260,7 @@ pub(crate) fn offline_recipes(app: AppState, expanded: Signal<bool>) -> AnyEleme
             .action(tr("looks.connect", &[]), move || connect(app))
             .into_element();
     }
-    view().gap(px(ROW_GAP)).children(phone).into_element()
+    with_offline_card(app, view().gap(px(ROW_GAP)).children(phone).into_element())
 }
 
 // --- The page of an item ---------------------------------------------------------

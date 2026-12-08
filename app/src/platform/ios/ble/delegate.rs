@@ -117,7 +117,7 @@ define_class!(
             let message = error
                 .map(|e| e.localizedDescription().to_string())
                 .unwrap_or_else(|| "connect failed".into());
-            log::warn!("BLE connect failed {}: {message}", short_id(&id));
+            app_warn!("BLE connect failed {}: {message}", short_id(&id));
             emit(BleEvent::ConnectFailed {
                 peripheral_id: id,
                 fault: error.map_or(BleFault::Failed, BleFault::of),
@@ -132,7 +132,7 @@ define_class!(
             _error: Option<&NSError>,
         ) {
             let id = uuid_string(peripheral);
-            log::warn!("BLE disconnected {}", short_id(&id));
+            app_warn!("BLE disconnected {}", short_id(&id));
             if let Some(tx) = shared().disconnect_tx.lock().unwrap().as_ref() {
                 let _ = tx.try_send(id.clone());
             }
@@ -255,7 +255,7 @@ fn emit_ble_error(
     message: &str,
     fault: BleFault,
 ) {
-    log::warn!(
+    app_warn!(
         "BLE GATT error {}{}: {message}",
         short_id(peripheral_id),
         characteristic.map(|c| format!("/{c}")).unwrap_or_default()

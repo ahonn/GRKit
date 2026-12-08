@@ -209,7 +209,8 @@ pub async fn connect_camera(
 
 /// Await `attempt`, within `deadline` of foreground time when one is given.
 /// At the deadline, `end` says so and the attempt is dropped; the step it was
-/// on (`last`) names the timeout.
+/// on (`last`) names the timeout, and names a link lost with no more
+/// specific cause ([`LinkError::at_step`]).
 pub(crate) async fn within<T>(
     deadline: Option<Duration>,
     end: &AttemptEnd,
@@ -217,11 +218,12 @@ pub(crate) async fn within<T>(
     attempt: impl std::future::Future<Output = Result<T, LinkError>>,
 ) -> Result<T, LinkError> {
     use futures_util::future::{Either, select};
+    let named = |result: Result<T, LinkError>| result.map_err(|error| error.at_step(last.get()));
     let Some(deadline) = deadline else {
-        return attempt.await;
+        return named(attempt.await);
     };
     match select(Box::pin(attempt), Box::pin(foreground_deadline(deadline))).await {
-        Either::Left((result, _)) => result,
+        Either::Left((result, _)) => named(result),
         Either::Right((_, attempt)) => {
             end.time_out();
             drop(attempt);

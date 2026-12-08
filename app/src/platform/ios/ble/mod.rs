@@ -143,7 +143,7 @@ fn record_central_state(state: CBManagerState) {
     );
     BT_UNAVAILABLE.store(unavailable, Ordering::SeqCst);
     if unavailable {
-        log::warn!("BLE central unavailable (state={state:?})");
+        app_warn!("BLE central unavailable (state={state:?})");
     }
 }
 
@@ -285,7 +285,7 @@ fn retrieve_remembered(peripheral_id: &str) {
     let Some(uuid) =
         NSUUID::initWithUUIDString(NSUUID::alloc(), &NSString::from_str(peripheral_id))
     else {
-        log::warn!(
+        app_warn!(
             "BLE remembered id is not a UUID: {}",
             short_id(peripheral_id)
         );

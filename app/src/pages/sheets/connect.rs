@@ -15,7 +15,7 @@ use crate::strings::tr;
 use crate::ui::ty::text;
 use crate::ui::{
     StepState, activity_indicator, camera_art, connection_button, secondary_button,
-    sheet_primary_button, token,
+    secondary_button_loading, sheet_primary_button, token,
 };
 
 /// Whether Add Camera shows its one camera as a card.
@@ -104,10 +104,13 @@ pub(super) fn nearby(app: AppState) -> impl IntoElement {
             .w_full()
             .gap_5()
             .child(art_box(model))
-            .child(
-                (!saved)
-                    .then(|| pairing_hint("cam.first_time_device", pairing_path_key(picked), true)),
-            )
+            .child((!saved).then(|| {
+                pairing_hint(
+                    "cam.first_time_device",
+                    tr(pairing_path_key(picked), &[]),
+                    true,
+                )
+            }))
             .child(
                 view()
                     .w_full()
@@ -124,26 +127,50 @@ pub(super) fn nearby(app: AppState) -> impl IntoElement {
 }
 
 /// The pairing guide: a lead-in and the camera menu path in bold.
-fn pairing_hint(lead: &'static str, path: &'static str, centered: bool) -> impl IntoElement {
-    let align = |t: Text| if centered { t.text_center() } else { t };
+/// The pairing path of each model, a line each: for a camera whose model
+/// the phone does not know yet.
+pub(crate) fn pairing_paths() -> String {
+    [("GR III / IIIx", "cam.path_gr3"), ("GR IV", "cam.path_gr4")]
+        .map(|(model, path)| {
+            tr(
+                "cam.path_line",
+                &[("model", model), ("path", &tr(path, &[]))],
+            )
+        })
+        .join("\n")
+}
+
+/// Footnote words of the connect sheets: `strong` in the text color, else
+/// muted.
+fn footnote(words: String, strong: bool, centered: bool) -> Text {
+    let words = text(words)
+        .text_size(px(crate::ui::ty::FOOTNOTE))
+        .line_height(px(18.0));
+    let words = if strong {
+        words
+            .font_weight(FontWeight::SEMIBOLD)
+            .text_color(move || theme().foreground)
+    } else {
+        words.text_color(move || theme().muted_foreground)
+    };
+    if centered { words.text_center() } else { words }
+}
+
+/// Before the first camera, iOS asks for local network access as a connect
+/// starts, before the Bluetooth prompts: the sheet says so first.
+fn local_network_note(app: AppState, centered: bool) -> Option<Text> {
+    (cfg!(target_os = "ios") && app.remembered().is_none())
+        .then(|| footnote(tr("cam.local_network_note", &[]), false, centered))
+}
+
+fn pairing_hint(lead: &'static str, path: String, centered: bool) -> impl IntoElement {
     view()
         .w_full()
         .gap(px(2.0))
         .px(px(if centered { 0.0 } else { 6.0 }))
         .when(centered, |v| v.items_center())
-        .child(align(
-            text(tr(lead, &[]))
-                .text_size(px(crate::ui::ty::FOOTNOTE))
-                .line_height(px(18.0))
-                .text_color(move || theme().muted_foreground),
-        ))
-        .child(align(
-            text(tr(path, &[]))
-                .text_size(px(crate::ui::ty::FOOTNOTE))
-                .line_height(px(18.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(move || theme().foreground),
-        ))
+        .child(footnote(tr(lead, &[]), false, centered))
+        .child(footnote(path, true, centered))
 }
 
 fn power_label(on: bool) -> String {
@@ -262,9 +289,27 @@ pub(super) fn scan(app: AppState) -> impl IntoElement {
                             ),
                     ),
             )
-            .child(pairing_hint("cam.first_time", "cam.path_common", false)),
+            .child(app.scan_slow().then(scan_help))
+            .child(pairing_hint("cam.first_time", pairing_paths(), false))
+            .child(local_network_note(app, false).map(|note| note.px(px(6.0)))),
     )
     .into_element()
+}
+
+/// After a while with no camera in the list: what keeps one from showing.
+fn scan_help() -> impl IntoElement {
+    view()
+        .w_full()
+        .gap(px(2.0))
+        .px(px(6.0))
+        .child(footnote(tr("scan.help_title", &[]), true, false))
+        .children(["scan.help_on", "scan.help_apps"].map(|key| {
+            footnote(
+                tr("scan.help_item", &[("item", &tr(key, &[]))]),
+                false,
+                false,
+            )
+        }))
 }
 
 /// The one camera Add Camera found, offered for a single tap.
@@ -287,9 +332,10 @@ fn device_card(app: AppState, cam: crate::domain::NearbyCamera) -> impl IntoElem
             .child(art_box(model))
             .child(pairing_hint(
                 "cam.first_time_device",
-                model.pairing_path_key(),
+                tr(model.pairing_path_key(), &[]),
                 true,
             ))
+            .child(local_network_note(app, true))
             .child(connection_button(tr("nearby.connect", &[]), move || {
                 app.select_nearby(id.clone())
             })),
@@ -393,10 +439,18 @@ pub(super) fn connect_error_sheet(app: AppState, error: LinkError) -> impl IntoE
     let settings = matches!(action, ErrorAction::Settings | ErrorAction::RetryOrSettings);
     let open_settings = move || app.open_app_settings();
     let no_grkit = error == LinkError::NeedsGrkit;
+    // GRKit was on the card: a restart is the fix, an install the fallback.
+    let grkit_down = error == LinkError::GrkitNotResponding;
     let app_old = error == LinkError::AppTooOld;
     // After a Wi-Fi switch the primary button already retries, so Detect
-    // would repeat it.
-    let detect = !no_grkit && !app_old && action != ErrorAction::RetryAfterSwitch;
+    // would repeat it. With GRKit missing or down the phone is on the camera
+    // Wi-Fi already.
+    let detect = !no_grkit && !grkit_down && !app_old && action != ErrorAction::RetryAfterSwitch;
+    let open_install = || {
+        spawn(async {
+            let _ = open_url(crate::store::docs_url("install")).await;
+        });
+    };
     // The steps, dimmed and cut at the one that failed.
     let steps = error.failed_step().map(|failed| {
         let copy = step_copy(app, model);
@@ -425,11 +479,13 @@ pub(super) fn connect_error_sheet(app: AppState, error: LinkError) -> impl IntoE
             .w_full()
             .gap_4()
             .child(steps)
-            .child(
-                error
-                    .needs_pairing()
-                    .then(|| pairing_hint("cam.first_time_device", pairing_path_key(model), false)),
-            )
+            .child(error.needs_pairing().then(|| {
+                pairing_hint(
+                    "cam.first_time_device",
+                    tr(pairing_path_key(model), &[]),
+                    false,
+                )
+            }))
             .child(gr4_wifi.then(|| {
                 text(tr("cam.step_wifi_slow", &[]))
                     .text_size(px(crate::ui::ty::FOOTNOTE))
@@ -448,12 +504,8 @@ pub(super) fn connect_error_sheet(app: AppState, error: LinkError) -> impl IntoE
                         })
                         .into_element()
                     } else if no_grkit {
-                        sheet_primary_button(tr("cam.install_guide", &[]), || {
-                            spawn(async {
-                                let _ = open_url(crate::store::INSTALL_URL).await;
-                            });
-                        })
-                        .into_element()
+                        sheet_primary_button(tr("cam.install_guide", &[]), open_install)
+                            .into_element()
                     } else if retry {
                         sheet_primary_button(tr(retry_label, &[]), {
                             let app = app.clone();
@@ -473,15 +525,30 @@ pub(super) fn connect_error_sheet(app: AppState, error: LinkError) -> impl IntoE
                         })
                     }))
                     .child(
+                        grkit_down
+                            .then(|| secondary_button(tr("cam.install_guide", &[]), open_install)),
+                    )
+                    .child(
                         (retry && settings && !no_grkit).then(|| {
                             secondary_button(tr("conn.open_settings", &[]), open_settings)
                         }),
                     )
                     .child(detect.then(|| {
-                        secondary_button(tr("cam.detect", &[]), move || {
-                            app.dismiss_connect_error();
-                            app.detect_now();
+                        secondary_button(tr("cam.detect", &[]), {
+                            let app = app.clone();
+                            move || {
+                                app.dismiss_connect_error();
+                                app.detect_now();
+                            }
                         })
+                    }))
+                    .child(dynamic(move || {
+                        let error = error.clone();
+                        secondary_button_loading(
+                            tr("diag.export", &[]),
+                            app.exporting_logs(),
+                            move || app.export_logs(Some(error.clone())),
+                        )
                     })),
             ),
     )

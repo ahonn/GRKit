@@ -111,6 +111,10 @@ pub struct Camera {
     pub recipes: Vec<Value>,
     /// The camera takes a Look file with a film.
     pub film_looks: bool,
+    /// The GRKit version in props; `None` as when the service cannot read it.
+    pub grkit_version: Option<&'static str>,
+    /// The camera went away: every request fails without an answer.
+    pub gone: bool,
 }
 
 pub fn definition(id: &str) -> Value {
@@ -159,6 +163,8 @@ impl Camera {
             font_scale: 1.0,
             recipes: Vec::new(),
             film_looks: true,
+            grkit_version: Some("1.7.0"),
+            gone: false,
         }
     }
 
@@ -329,6 +335,12 @@ pub fn start_phone_with(
     let shared = camera.clone();
     let handler = StubRoute::Handler(Arc::new(move |request, reply| {
         let mut camera = shared.lock().unwrap();
+        if camera.gone {
+            let mut lost = StubResponse::default();
+            lost.error = Some("The camera is gone".into());
+            reply.send(lost);
+            return;
+        }
         let url = request
             .url
             .strip_prefix("http://camera.test")
@@ -355,7 +367,7 @@ pub fn start_phone_with(
                         firmware_version: Some("2.21".into()),
                     }),
                     grkit: props::PropsGrkit {
-                        version: Some("1.7.0".into()),
+                        version: camera.grkit_version.map(Into::into),
                     },
                     storage: Some(props::PropsStorage {
                         state: Some("ready".into()),

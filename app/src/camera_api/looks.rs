@@ -74,7 +74,7 @@ fn store(hash: &str, bytes: &[u8]) {
         fs::rename(temporary, dir.join(format!("{hash}.grf")))
     };
     if let Err(error) = save() {
-        log::warn!("Could not cache a Look: {error}");
+        app_warn!("Could not cache a Look: {error}");
     }
 }
 
@@ -277,7 +277,7 @@ async fn preview_table_at(
             .map_or(Ok(()), fs::create_dir_all)
             .and_then(|_| fs::write(&file, &bytes));
         if let Err(error) = saved {
-            log::warn!("Could not cache a preview: {error}");
+            app_warn!("Could not cache a preview: {error}");
         }
     }
     Ok(bytes)

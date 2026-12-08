@@ -38,11 +38,11 @@ home.step_on:
   ja: "カメラの電源を入れる"
   ko: "카메라 켜기"
 home.step_pair:
-  en: "On the camera, choose %{path}"
-  zh-Hans: "在相机上选择%{path}"
-  zh-Hant: "在相機上選擇%{path}"
-  ja: "カメラで%{path}を選択"
-  ko: "카메라에서 %{path} 선택"
+  en: "On the camera, choose:\n%{path}"
+  zh-Hans: "在相机上选择：\n%{path}"
+  zh-Hant: "在相機上選擇：\n%{path}"
+  ja: "カメラで次を選択：\n%{path}"
+  ko: "카메라에서 다음을 선택:\n%{path}"
 home.step_add:
   en: "Come back here and tap Add Camera"
   zh-Hans: "回到这里，点「添加相机」"
@@ -93,6 +93,30 @@ scan.looking:
   zh-Hant: "正在尋找相機"
   ja: "カメラを探しています"
   ko: "카메라를 찾는 중"
+scan.help_title:
+  en: "Camera not showing up?"
+  zh-Hans: "找不到相机？"
+  zh-Hant: "找不到相機？"
+  ja: "カメラが表示されませんか？"
+  ko: "카메라가 보이지 않나요?"
+scan.help_on:
+  en: "Turn on the camera and keep it near the phone."
+  zh-Hans: "打开相机，并放在手机旁边。"
+  zh-Hant: "開啟相機，並放在手機旁邊。"
+  ja: "カメラの電源を入れて、スマートフォンの近くに置いてください。"
+  ko: "카메라를 켜고 휴대폰 가까이에 두세요."
+scan.help_apps:
+  en: "Close other apps that connect to the camera, such as GR WORLD."
+  zh-Hans: "关闭其他连接相机的 App，例如 GR WORLD。"
+  zh-Hant: "關閉其他連接相機的 App，例如 GR WORLD。"
+  ja: "GR WORLD など、カメラに接続するほかのアプリを閉じてください。"
+  ko: "GR WORLD 등 카메라에 연결하는 다른 앱을 닫으세요."
+scan.help_item:
+  en: "• %{item}"
+  zh-Hans: "• %{item}"
+  zh-Hant: "• %{item}"
+  ja: "・%{item}"
+  ko: "• %{item}"
 scan.nearby_off:
   en: Standby
   zh-Hans: 待机
@@ -1558,11 +1582,11 @@ conn.ble_stale.body:
   ja: "「設定」→「Bluetooth」でこのカメラの横の「ⓘ」をタップし、「このデバイスの登録を解除」を選択してください。その後、カメラでもう一度ペアリングしてください。"
   ko: "설정 → Bluetooth에서 이 카메라 옆의 ⓘ를 탭하고 ‘이 기기 지우기’를 선택하세요. 그런 다음 카메라에서 다시 페어링하세요."
 conn.ble_timeout.title:
-  en: "Camera Not Responding"
-  zh-Hans: "相机无响应"
-  zh-Hant: "相機沒有回應"
-  ja: "カメラが応答しません"
-  ko: "카메라가 응답하지 않음"
+  en: "Camera Not Found"
+  zh-Hans: "找不到相机"
+  zh-Hant: "找不到相機"
+  ja: "カメラが見つかりません"
+  ko: "카메라를 찾을 수 없음"
 conn.ble_timeout.body:
   en: "Turn the camera on and keep it close by."
   zh-Hans: "请打开相机电源并放在附近。"
@@ -1683,6 +1707,12 @@ conn.verify.body:
   zh-Hant: "請將相機重新開機，然後重試。"
   ja: "カメラを再起動してから、再試行してください。"
   ko: "카메라를 재시작한 후 다시 시도하세요."
+conn.grkit_down.title:
+  en: "GRKit Not Responding"
+  zh-Hans: "GRKit 没有响应"
+  zh-Hant: "GRKit 沒有回應"
+  ja: "GRKit が応答しません"
+  ko: "GRKit이 응답하지 않음"
 conn.local_network.title:
   en: "Local Network Access Off"
   zh-Hans: "本地网络权限已关闭"
@@ -1827,6 +1857,24 @@ cam.help:
   zh-Hant: "說明與意見回饋"
   ja: "ヘルプとフィードバック"
   ko: "도움말 및 피드백"
+diag.export:
+  en: "Export Diagnostic Logs"
+  zh-Hans: "导出诊断日志"
+  zh-Hant: "匯出診斷記錄"
+  ja: "診断ログを書き出す"
+  ko: "진단 로그 내보내기"
+diag.export_failed_title:
+  en: "Couldn’t Export Diagnostic Logs"
+  zh-Hans: "无法导出诊断日志"
+  zh-Hant: "無法匯出診斷記錄"
+  ja: "診断ログを書き出せません"
+  ko: "진단 로그를 내보낼 수 없음"
+diag.export_failed_body:
+  en: "Try again."
+  zh-Hans: "请再试一次。"
+  zh-Hant: "請再試一次。"
+  ja: "もう一度お試しください。"
+  ko: "다시 시도하세요."
 cam.disconnect:
   en: "Disconnect"
   zh-Hans: "断开连接"
@@ -1911,6 +1959,18 @@ cam.path_gr4:
   zh-Hant: "「無線通訊設定」→「配對」→「執行配對」"
   ja: "「無線通信設定」→「ペアリング」→「ペアリング実行」"
   ko: "‘무선 통신 설정’ → ‘페어링’ → ‘페어링 실행’"
+cam.path_line:
+  en: "%{model}: %{path}"
+  zh-Hans: "%{model}：%{path}"
+  zh-Hant: "%{model}：%{path}"
+  ja: "%{model}：%{path}"
+  ko: "%{model}: %{path}"
+cam.local_network_note:
+  en: "On the first connection, iOS asks to find devices on your local network. Tap Allow."
+  zh-Hans: "首次连接时，iOS 会请求查找本地网络上的设备，请点「允许」。"
+  zh-Hant: "首次連線時，iOS 會要求尋找區域網路上的裝置，請點一下「允許」。"
+  ja: "初めて接続するとき、iOS がローカルネットワーク上のデバイスを探す許可を求めます。「許可」をタップしてください。"
+  ko: "처음 연결할 때 iOS가 로컬 네트워크의 기기 찾기를 요청합니다. ‘허용’을 탭하세요."
 cam.step_pair:
   en: "Pair with Camera"
   zh-Hans: "与相机配对"
@@ -2494,6 +2554,18 @@ error.cellular_body:
   zh-Hant: "連著相機 Wi‑Fi 時，請開啟行動數據後再試。"
   ja: "カメラの Wi‑Fi に接続中は、モバイルデータ通信をオンにしてもう一度お試しください。"
   ko: "카메라 Wi‑Fi에 연결된 동안에는 셀룰러 데이터를 켜고 다시 시도하세요."
+error.offline_body:
+  en: "Check the phone’s internet connection and try again."
+  zh-Hans: "请检查手机的网络连接，然后再试。"
+  zh-Hant: "請檢查手機的網路連線，然後再試。"
+  ja: "スマートフォンのインターネット接続を確認して、もう一度お試しください。"
+  ko: "휴대폰의 인터넷 연결을 확인하고 다시 시도하세요."
+error.site_body:
+  en: "grkit.app isn’t responding. Try again later."
+  zh-Hans: "grkit.app 暂时无法访问，请稍后再试。"
+  zh-Hant: "grkit.app 暫時無法連線，請稍後再試。"
+  ja: "grkit.app に接続できません。しばらくしてからもう一度お試しください。"
+  ko: "grkit.app에 연결할 수 없습니다. 잠시 후 다시 시도하세요."
 error.release_changed_body:
   en: "The update on offer changed. Check for updates and try again."
   zh-Hans: "可更新的版本有变化。请重新检查更新后再试。"

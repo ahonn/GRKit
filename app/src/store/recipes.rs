@@ -300,7 +300,7 @@ impl AppState {
                         self.save_snapshot(Kind::Recipes, &body);
                     }
                     Err(error) => {
-                        log::warn!("Could not read recipes: {error:?}");
+                        app_warn!("Could not read recipes: {error:?}");
                         self.recipes.error.set(Some(error));
                     }
                 }
@@ -529,6 +529,12 @@ impl AppState {
         if !self.claim_recipe(&work) {
             return;
         }
+        // A Look that the camera lacks goes on it too, and works after a
+        // restart.
+        let restart = preset
+            .effect
+            .as_deref()
+            .is_some_and(|id| self.look(id).is_none());
         self.spawn_task(async move {
             let looked = async {
                 match preset.effect.as_deref() {
@@ -548,7 +554,7 @@ impl AppState {
             }
             if self.send_recipe_change(work, RecipeChange::Add(id)).await {
                 let name = preset.recipe.name.clone();
-                self.notify(Notice::RecipeAdded { name });
+                self.notify(Notice::RecipeAdded { name, restart });
             }
         });
     }

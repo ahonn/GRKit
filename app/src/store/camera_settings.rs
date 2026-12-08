@@ -146,7 +146,7 @@ impl AppState {
                 }
                 Ok(Some(settings)) => store.settings.set(SettingsRead::Ready(settings)),
                 Ok(None) => store.settings.set(SettingsRead::Unsupported),
-                Err(error) => log::warn!("Could not read the GRKit settings: {error:?}"),
+                Err(error) => app_warn!("Could not read the GRKit settings: {error:?}"),
             },
         );
     }
@@ -254,7 +254,7 @@ impl AppState {
         let store = self.camera_settings;
         self.read_in_session(store.picture_read, store.slot, read, move |read, _| {
             store.picture.set(read.unwrap_or_else(|error| {
-                log::warn!("Could not read the shutdown picture: {error:?}");
+                app_warn!("Could not read the shutdown picture: {error:?}");
                 PictureRead::Failed
             }));
         });
@@ -326,7 +326,7 @@ impl AppState {
             match photo.picture(crop) {
                 Ok(jpeg) => Some(jpeg),
                 Err(error) => {
-                    log::warn!("Could not make the picture: {error}");
+                    app_warn!("Could not make the picture: {error}");
                     self.notify(Notice::PictureFailed);
                     return;
                 }

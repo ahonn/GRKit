@@ -90,7 +90,7 @@ pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, String> {
             && look.file[..8].bytes().all(|b| b.is_ascii_hexdigit());
         let valid = grkit_core::effects::valid_id(&look.id) && valid_file;
         if !valid {
-            log::warn!("Left out the catalog entry {}", look.id);
+            app_warn!("Left out the catalog entry {}", look.id);
         }
         valid
     });

@@ -36,7 +36,7 @@ impl ModuleCache {
 
     fn write(&self, path: &Path, bytes: &[u8]) {
         if let Err(error) = write_atomic(path, bytes) {
-            log::warn!("Could not cache module data: {error}");
+            app_warn!("Could not cache module data: {error}");
         }
     }
 

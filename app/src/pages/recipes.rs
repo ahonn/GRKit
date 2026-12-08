@@ -184,7 +184,9 @@ fn on_camera(
         // The notice takes a row only when there is one.
         .child(app.recipes_error().is_some().then(|| {
             dynamic(move || {
-                refresh_notice(app.recipes_loading(), move || app.refresh_recipes()).into_element()
+                let body = app.recipes_error().map(|error| error.keys().1);
+                refresh_notice(app.recipes_loading(), body, move || app.refresh_recipes())
+                    .into_element()
             })
         }))
         .child(control)

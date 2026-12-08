@@ -276,7 +276,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // L22 — that connect failed.
     DemoScreen {
         id: "L22",
-        key_text: "Camera Not Responding",
+        key_text: "Camera Not Found",
         alert: false,
         seed: |seed| {
             let app = seed.app;

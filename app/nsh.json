@@ -33,7 +33,8 @@
       ]
     },
     "picker": true,
-    "clipboard": true
+    "clipboard": true,
+    "share": true
   },
   "ios": {
     "infoPlist": {

@@ -40,7 +40,7 @@ pub(crate) async fn service_ready() -> bool {
     match service_get(routes::PROPS, REQUEST_TIMEOUT).await {
         Ok(response) => classify_props(response.status(), &response.text()) == Probe::Reachable,
         Err(e) => {
-            log::warn!("HTTP props unreachable: {e:?}");
+            app_warn!("HTTP props unreachable: {e:?}");
             false
         }
     }
@@ -75,11 +75,11 @@ pub async fn read_package_within(
     }
     let text = response.text();
     let props = parse_props(&text).map_err(|e| {
-        log::warn!("HTTP props parse failed len={} err={e}", text.len());
+        app_warn!("HTTP props parse failed len={} err={e}", text.len());
         LinkError::Http(format!("props body ({} bytes): {e}", text.len()))
     })?;
     let Some(version) = props.grkit.version.as_deref().filter(|v| !v.is_empty()) else {
-        log::warn!(
+        app_warn!(
             "HTTP props without a GRKit version: {}",
             text.chars().take(600).collect::<String>()
         );
@@ -199,8 +199,8 @@ pub(crate) async fn leave_ble_startup() {
                 app_info!("camera switched to playback (attempt {attempt})");
                 return;
             }
-            Ok(response) => log::warn!("playback switch HTTP {}", response.status()),
-            Err(e) => log::warn!("playback switch failed: {e}"),
+            Ok(response) => app_warn!("playback switch HTTP {}", response.status()),
+            Err(e) => app_warn!("playback switch failed: {e}"),
         }
         timer(PLAYBACK_SWITCH_RETRY).await;
     }

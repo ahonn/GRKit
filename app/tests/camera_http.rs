@@ -79,3 +79,17 @@ fn the_more_menu_turns_the_camera_off_after_a_confirm() {
     app.wait_for_gone("label:/^Updates/", WAIT).unwrap();
     assert_eq!(count(&network, "POST", "/v1/device/finish"), 1);
 }
+
+#[test]
+fn a_camera_that_ran_grkit_asks_for_a_restart_not_an_install() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let environment = TestEnvironment::new();
+    let (mut app, camera, _network) = start_phone(&environment, Camera::new());
+    app.wait_for_within("label:More", WAIT).unwrap();
+    app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
+    app.press("label:More").unwrap();
+    app.wait_for_within("role:button[Connect]", WAIT).unwrap();
+    camera.lock().unwrap().grkit_version = None;
+    app.press("role:button[Connect] >> nth=0").unwrap();
+    app.wait_for_within("GRKit Not Responding", WAIT).unwrap();
+}

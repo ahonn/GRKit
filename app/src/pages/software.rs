@@ -6,7 +6,7 @@ use nsh_core::prelude::*;
 use crate::ui::ty::text;
 
 use crate::domain::release_notes::{FOLDED_ITEMS, fold, history, items_of};
-use crate::domain::{ReleaseProblem, UpdateKind};
+use crate::domain::{ReleaseProblem, SiteFailure, UpdateKind};
 use crate::store::{
     AppState, RELEASES_URL, ReleaseState, Route, SavedCheck, SavedDownload, SavedRelease,
     app_store_url,
@@ -68,6 +68,10 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
     // A version the phone knows stays while it checks again or fails to.
     let checking = app.release_checking();
     let failed = app.release_problem().is_some();
+    let failure_body = || match app.release_problem() {
+        Some(ReleaseProblem::Network(failure)) => app.site_failure_body(failure),
+        _ => app.site_failure_body(SiteFailure::NoAnswer),
+    };
     let update_button = move || {
         button(
             tr("software.update", &[]),
@@ -114,7 +118,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
             )
         },
         ReleaseState::UpToDate => VersionCard {
-            caption: failed.then(|| tr("error.cellular_body", &[])),
+            caption: failed.then(failure_body),
             // Check for Updates, or Try Again after a failed check, as a
             // button across the page under the card: at the row's end it
             // took half the card and pushed the version onto more lines. It
@@ -150,7 +154,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
         // The first check: a bar holds the line's place (`update_card`).
         ReleaseState::Checking => card(&installed, String::new()),
         ReleaseState::Problem(problem) => match problem {
-            ReleaseProblem::Network => VersionCard {
+            ReleaseProblem::Network(failure) => VersionCard {
                 pill: Some(
                     button(
                         tr("error.try_again", &[]),
@@ -160,7 +164,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                     )
                     .into_element(),
                 ),
-                caption: Some(tr("error.cellular_body", &[])),
+                caption: Some(app.site_failure_body(*failure)),
                 ..card(&installed, tr("software.check_failed", &[]))
             },
             ReleaseProblem::FirmwareTooOld { required } => VersionCard {

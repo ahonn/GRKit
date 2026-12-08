@@ -5,7 +5,8 @@ use nsh_core::prelude::*;
 use super::DemoScreen;
 use crate::dev::fake::FakeConfig;
 use crate::domain::{
-    JournalState, LinkError, ReleaseProblem, RestartStep, UpdateError, UpdateKind, UpdatePhase,
+    JournalState, LinkError, ReleaseProblem, RestartStep, SiteFailure, UpdateError, UpdateKind,
+    UpdatePhase,
 };
 use crate::store::{Route, Sheet, Tab};
 
@@ -132,7 +133,9 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         id: "U3",
         key_text: "Couldn’t check for updates",
         alert: false,
-        seed: |seed| seed.software_with(Some(ReleaseProblem::Network), false),
+        seed: |seed| {
+            seed.software_with(Some(ReleaseProblem::Network(SiteFailure::NoAnswer)), false)
+        },
     },
     // U4 — Updates, the camera firmware is too old.
     DemoScreen {
@@ -255,7 +258,12 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         id: "U12",
         key_text: "Couldn’t Download the Update",
         alert: false,
-        seed: |seed| seed.update_error(UpdateError::Download(String::new())),
+        seed: |seed| {
+            seed.update_error(UpdateError::Download(crate::strings::tr(
+                "error.cellular_body",
+                &[],
+            )))
+        },
     },
     // U13 — The camera refused the package.
     DemoScreen {

@@ -237,7 +237,7 @@ impl AppState {
                 then(self);
             }
             Err(error) => {
-                log::warn!("Could not save to the phone: {error:#}");
+                app_warn!("Could not save to the phone: {error:#}");
                 self.notify(Notice::PhoneSaveFailed);
             }
         }
@@ -362,7 +362,7 @@ impl AppState {
             });
         match saved {
             Ok(_) => self.reload_items(),
-            Err(error) => log::warn!("Could not keep the import on the phone: {error:#}"),
+            Err(error) => app_warn!("Could not keep the import on the phone: {error:#}"),
         }
     }
 
@@ -392,7 +392,7 @@ impl AppState {
                 true
             }
             Err(error) => {
-                log::warn!("Could not rename {id}: {error:#}");
+                app_warn!("Could not rename {id}: {error:#}");
                 false
             }
         }
@@ -410,7 +410,7 @@ impl AppState {
                 true
             }
             Err(error) => {
-                log::warn!("Could not change the cover of {id}: {error:#}");
+                app_warn!("Could not change the cover of {id}: {error:#}");
                 false
             }
         }
@@ -435,7 +435,7 @@ impl AppState {
         match library::delete(&root, id) {
             Ok(()) => self.reload_items(),
             Err(error) => {
-                log::warn!("Could not delete {id}: {error:#}");
+                app_warn!("Could not delete {id}: {error:#}");
                 self.notify(Notice::PhoneDeleteFailed);
             }
         }
@@ -496,7 +496,7 @@ impl AppState {
         let time = now();
         match snapshot::write(&root, &camera.peripheral_id, kind, body, time) {
             Ok(()) => self.phone.snapshot_saved.set(Some(time)),
-            Err(error) => log::warn!("Could not save the camera snapshot: {error:#}"),
+            Err(error) => app_warn!("Could not save the camera snapshot: {error:#}"),
         }
     }
 }

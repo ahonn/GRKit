@@ -285,8 +285,8 @@ impl AppState {
     /// The camera is gone. Keep its nearby prompt away for this power-on and
     /// give up the Bluetooth link the connect kept: a camera on an open link
     /// does not advertise, so the nearby watch could not see it power on
-    /// again. A loss the user did not cause is reported, camera pages close,
-    /// and one silent connect tries the network.
+    /// again. Pages that need the camera close, and after a loss the user
+    /// did not cause one silent connect tries the network.
     fn link_down(self, reason: DownReason) {
         app_info!("camera link down: {reason:?}");
         // A change under way is cut off; the session's end frees its slot.
@@ -307,57 +307,37 @@ impl AppState {
         // A restart for changed Looks or by the phone for an update keeps
         // the page, and connects when it ends.
         if self.camera_restarting.get() || phone_restart {
-            self.connect.return_tab.set(None);
             return;
         }
-        // The person restarts the camera for an update: back to the camera
-        // tab, without the loss toast; the update reconnects when the camera
-        // is back.
-        if self.update_restart_pending() {
-            self.connect.return_tab.set(None);
-            self.leave_camera_pages(false);
-            return;
-        }
-        if !reason.unexpected() {
-            self.connect.return_tab.set(None);
-            self.leave_camera_pages(false);
+        // The person restarts the camera for an update, without the loss
+        // toast; the update reconnects when the camera is back.
+        if self.update_restart_pending() || !reason.unexpected() {
+            self.leave_camera_pages();
             return;
         }
         // A change the loss cut off says it was not saved; a plain loss
-        // shows on the Camera tab only. A change that failed for this loss
-        // before the link went down already told it.
+        // shows on the Camera tab and in the cards of the other tabs. A
+        // change that failed for this loss before the link went down
+        // already told it.
         self.tell_loss(cut);
-        self.leave_camera_pages(true);
+        self.leave_camera_pages();
         if lifecycle() == Lifecycle::Active {
             self.auto_connect(AutoTrigger::UnexpectedDrop);
         }
     }
 
-    /// Close pages that need the camera. The Looks and Recipes tabs go back to the
-    /// camera tab, where the reconnect is, and the Modules page and the GRKit
-    /// Settings pages close. With `restore`, a reconnect opens the tab again.
-    fn leave_camera_pages(self, restore: bool) {
-        // The status already says disconnected, so `tab()` reads Camera here.
-        let tab = self.tab.get();
-        if tab != Tab::Camera {
-            self.connect.return_tab.set(restore.then_some(tab));
-            self.set_tab(Tab::Camera);
-        }
-        self.pop_to(Tab::Looks, 0);
-        self.pop_to(Tab::Recipes, 0);
+    /// Close the pages that need the camera, from the first one up. The
+    /// person stays on the tab: the Looks and Recipes tabs show what the
+    /// phone keeps, and the pages of the phone's items, a share and an
+    /// import stay open.
+    fn leave_camera_pages(self) {
         self.close_modules_page();
-        if let Some(depth) = (0..super::MAX_DEPTH).find(|depth| {
-            matches!(
-                self.route_at(Tab::Settings, *depth),
-                Some(
-                    Route::ShootingSettings
-                        | Route::DisplaySettings
-                        | Route::ShutdownScreen
-                        | Route::ShutdownCrop
-                )
-            )
-        }) {
-            self.pop_to(Tab::Settings, depth);
+        for tab in [Tab::Looks, Tab::Recipes, Tab::Settings] {
+            if let Some(depth) = (0..super::MAX_DEPTH)
+                .find(|depth| self.route_at(tab, *depth).is_some_and(|r| r.needs_camera()))
+            {
+                self.pop_to(tab, depth);
+            }
         }
     }
 

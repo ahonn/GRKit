@@ -227,7 +227,10 @@ fn empty_home(app: AppState) -> impl IntoElement {
                 tr("home.steps_title", &[]),
                 vec![
                     tr("home.step_on", &[]),
-                    tr("home.step_pair", &[("path", &tr("cam.path_common", &[]))]),
+                    tr(
+                        "home.step_pair",
+                        &[("path", &crate::pages::sheets::connect::pairing_paths())],
+                    ),
                     tr("home.step_add", &[]),
                 ],
             ))
@@ -415,16 +418,31 @@ fn connected(app: AppState) -> impl IntoElement {
                 .pb(px(TAB_BAR_CLEARANCE))
                 // Each part has its own dynamic: a list that finishes
                 // loading must not redraw another part under a finger.
+                .child(dynamic(move || restart_card(app)))
                 .child(dynamic(move || current_card(app)))
                 .child(dynamic(move || grkit_card(app))),
         )
+}
+
+/// Changes of the Looks that wait for a restart, as the Film Looks tab
+/// lists them: a share or a preset may have added one from another tab.
+fn restart_card(app: AppState) -> Option<AnyElement> {
+    let snapshot = app.looks_snapshot()?;
+    snapshot
+        .looks
+        .iter()
+        .any(|look| look.pending.is_some())
+        .then(|| {
+            let enabled = app.looks_blocked().is_none();
+            crate::pages::looks::restart_banner(app, &snapshot.looks, enabled).into_element()
+        })
 }
 
 /// The words of a release problem, as Updates says it.
 pub(crate) fn problem_line(problem: &ReleaseProblem) -> String {
     tr(
         match problem {
-            ReleaseProblem::Network => "software.check_failed",
+            ReleaseProblem::Network(_) => "software.check_failed",
             ReleaseProblem::FirmwareTooOld { .. } => "software.firmware_old",
             ReleaseProblem::FirmwareTooNew => "software.firmware_new",
             ReleaseProblem::AppTooOld => "software.app_old",

@@ -101,7 +101,7 @@ fn on_camera(app: AppState, editing: bool) -> AnyElement {
         return match rows {
             Some(rows) => view()
                 .gap(px(ROW_GAP))
-                .child(offline_card(app))
+                .child(offline_card(app, Some("looks.offline_body")))
                 .child(browse_list(app, rows, false))
                 .into_element(),
             None => no_camera(app, "modules.no_camera_body").into_element(),
@@ -122,8 +122,11 @@ fn on_camera(app: AppState, editing: bool) -> AnyElement {
         return empty_state(glyph::SLIDERS, tr("modules.empty_title", &[])).into_element();
     }
     let notice = dynamic(move || {
-        app.modules_error().map(|_| {
-            refresh_notice(app.modules_loading(), move || app.refresh_modules()).into_element()
+        app.modules_error().map(|error| {
+            refresh_notice(app.modules_loading(), Some(error.keys().1), move || {
+                app.refresh_modules()
+            })
+            .into_element()
         })
     });
     let content = if editing && can_edit(app) {

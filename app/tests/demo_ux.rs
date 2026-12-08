@@ -188,3 +188,38 @@ fn a_disconnect_closes_the_grkit_settings_pages() {
     app.press("role:button[Settings]").unwrap();
     app.wait_for_within("About", WAIT).unwrap();
 }
+
+#[test]
+fn export_diagnostic_logs_shares_a_file_that_names_the_error() {
+    let _guard = lock_demo();
+    set_demo(None);
+    unsafe {
+        env::set_var("GRKIT_DEMO_SCREEN", "A22");
+    }
+    let data = env::temp_dir().join(format!("grkit-demo-logs-{}", std::process::id()));
+    let mut config = EngineConfig::new(Root::of::<App>().translations(grkit_app::translations()));
+    config.environment.os = Os::Web;
+    config.environment.share = true;
+    config.data_dir = Some(data.clone());
+    let mut app = Headless::start(config).unwrap();
+    let shown = app.wait_for("GRKit Not Responding");
+    unsafe {
+        env::remove_var("GRKIT_DEMO_SCREEN");
+    }
+    shown.unwrap();
+    app.press("Export Diagnostic Logs").unwrap();
+    app.wait_until("the share sheet", WAIT, |screen| {
+        !screen.shares().is_empty()
+    })
+    .unwrap();
+    let file = &app.screen().shares()[0].files[0];
+    let text = std::fs::read_to_string(file).unwrap();
+    assert!(text.starts_with("GRKit app "), "{text}");
+    assert!(
+        text.contains("\nError: grkit-not-responding at Version\nLog (UTC):\n"),
+        "{text}"
+    );
+    // The lines of the app's start are in the log.
+    assert!(text.lines().count() > 3, "{text}");
+    let _ = std::fs::remove_dir_all(data);
+}

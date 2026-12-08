@@ -150,12 +150,21 @@ pub fn update_step(phase: &UpdatePhase) -> UpdateStep {
     }
 }
 
+/// Why grkit.app gave the phone nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SiteFailure {
+    /// No answer: the phone has no Internet, or the request timed out.
+    NoAnswer,
+    /// The site answered with an error, or with a file that did not check.
+    Refused,
+}
+
 /// Why the phone cannot offer an update: what the Updates page
 /// says.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ReleaseProblem {
-    /// The release site did not answer (no internet on the phone).
-    Network,
+    /// The release site gave nothing.
+    Network(SiteFailure),
     /// The camera needs newer firmware; `required` is the newest the app
     /// supports.
     FirmwareTooOld { required: String },

@@ -345,7 +345,7 @@ pub async fn network_snapshot() -> NetworkSnapshot {
             address: value["address"].as_str().and_then(|a| a.parse().ok()),
         },
         Err(error) => {
-            log::warn!("Network snapshot failed: {error}");
+            app_warn!("Network snapshot failed: {error}");
             super::link_support::network_snapshot()
         }
     }
@@ -410,7 +410,7 @@ fn link_error(error: BridgeError) -> LinkError {
         return LinkError::ConnectionLost;
     };
     LinkError::from_code(&code).unwrap_or_else(|| {
-        log::warn!("Unknown bridge error: {code}");
+        app_warn!("Unknown bridge error: {code}");
         LinkError::ConnectionLost
     })
 }
@@ -651,7 +651,7 @@ pub async fn connect_camera(
 /// Open this app's details page in Android settings.
 pub async fn open_app_settings() {
     if let Err(error) = call("settings", json!({}), Duration::from_secs(5)).await {
-        log::warn!("Could not open app settings: {error}");
+        app_warn!("Could not open app settings: {error}");
     }
 }
 

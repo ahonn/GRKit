@@ -123,12 +123,26 @@ fn a_disconnected_camera_shows_only_the_phones_looks() {
     app.press("role:button[Camera]").unwrap();
     app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
     app.press("label:More").unwrap();
-    app.wait_for_gone("label:/^Updates/", WAIT).unwrap();
+    // The saved camera keeps its Updates row: the page says it is not
+    // connected.
+    app.wait_for_within("Not Connected", WAIT).unwrap();
     app.wait_for_within("role:button[Connect]", WAIT).unwrap();
     // The Film Looks tab stays, without the Film Looks that the phone last read.
     app.press("role:button[Film Looks]").unwrap();
     app.wait_for_within("No Local Film Looks", WAIT).unwrap();
     app.wait_for_gone("Not in Camera Menu", WAIT).unwrap();
+}
+
+#[test]
+fn a_lost_camera_keeps_the_film_looks_tab() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let environment = TestEnvironment::new();
+    let (mut app, camera, _network) = start_phone(&environment, Camera::new());
+    open_looks(&mut app);
+    camera.lock().unwrap().gone = true;
+    // The tab shows what the phone keeps, not the camera tab.
+    app.wait_for_within("No Local Film Looks", Duration::from_secs(40))
+        .unwrap();
 }
 
 #[test]

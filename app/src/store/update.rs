@@ -13,13 +13,16 @@ use crate::camera_api::DownloadError;
 use crate::domain::link_health::DownReason;
 use crate::domain::{
     CameraModel, CameraStatus, JournalState, LinkError, PeripheralId, ReleaseProblem, RestartStep,
-    UpdateError, UpdateIntent, UpdateKind, UpdateObservation, UpdatePhase, card_shortfall,
-    observe_update, package_to_models,
+    SiteFailure, UpdateError, UpdateIntent, UpdateKind, UpdateObservation, UpdatePhase,
+    card_shortfall, observe_update, package_to_models,
 };
 
 /// How long the phone waits for a camera it turned off to advertise again
 /// before it asks the person to restart the camera.
 const STANDBY_WAIT: Duration = Duration::from_secs(15);
+/// How long the service of a camera that has just installed an update may
+/// take to start, past the connect's own wait.
+const FIRST_START_WAIT: Duration = Duration::from_secs(30);
 
 /// The package assembled for an update, kept for a send again: it holds
 /// the modules of the camera it was made for, so it serves only that camera
@@ -346,10 +349,9 @@ impl AppState {
             return;
         }
         let Some(target) = package.available else {
-            self.fail_update(UpdateError::Download(crate::strings::tr(
-                "error.cellular_body",
-                &[],
-            )));
+            self.fail_update(UpdateError::Download(
+                self.site_failure_body(SiteFailure::NoAnswer),
+            ));
             return;
         };
         let intent = UpdateIntent {
@@ -417,7 +419,7 @@ impl AppState {
         }
         let release = self
             .offered_release()
-            .ok_or_else(|| UpdateError::Download(crate::strings::tr("error.cellular_body", &[])))?;
+            .ok_or_else(|| UpdateError::Download(self.site_failure_body(SiteFailure::NoAnswer)))?;
         if release.version != intent.target {
             return Err(UpdateError::Download(crate::strings::tr(
                 "error.release_changed_body",
@@ -443,10 +445,10 @@ impl AppState {
         {
             futures_util::future::Either::Left((result, _)) => {
                 let body = result.map_err(|error| {
-                    log::warn!("Release download failed: {error}");
+                    app_warn!("Release download failed: {error}");
                     match error {
-                        DownloadError::Network(_) => {
-                            UpdateError::Download(crate::strings::tr("error.cellular_body", &[]))
+                        DownloadError::Network(error) => {
+                            UpdateError::Download(self.site_failure_body(error.failure()))
                         }
                         DownloadError::ModuleNotKept(id) => UpdateError::ModuleNotKept(id),
                         DownloadError::Package(_) => UpdateError::PackageInvalid,
@@ -654,8 +656,40 @@ impl AppState {
 
     /// Wake and join the camera of `intent` again. A camera whose confirmed
     /// update left GRKit off answers without the service: that update did
-    /// not install.
+    /// not install. The first start after an install takes longer, so the
+    /// service gets `FIRST_START_WAIT` and one more connect first.
     async fn rejoin_for_update(self, intent: &UpdateIntent) -> bool {
+        let mut waited = false;
+        loop {
+            match self.rejoin_once(intent).await {
+                Err(LinkError::NeedsGrkit) if intent.confirmed && !waited => {
+                    app_info!("update reconnect: no service yet; wait for the first start");
+                    waited = true;
+                    timer(FIRST_START_WAIT).await;
+                    if self.update_cancelling() {
+                        return false;
+                    }
+                }
+                Err(LinkError::NeedsGrkit) if intent.confirmed => {
+                    self.update.phase.set(UpdatePhase::Idle);
+                    self.sheet.set(Some(Sheet::InstallFailed));
+                    return false;
+                }
+                Err(error) => {
+                    app_info!("update reconnect failed: {error:?}");
+                    self.update
+                        .phase
+                        .set(UpdatePhase::ManualRestart { kind: intent.kind });
+                    return false;
+                }
+                Ok(()) => return true,
+            }
+        }
+    }
+
+    /// One wake and join of the camera of `intent`; the session starts on
+    /// success.
+    async fn rejoin_once(self, intent: &UpdateIntent) -> Result<(), LinkError> {
         let model = self
             .remembered()
             .map(|r| r.model)
@@ -670,24 +704,9 @@ impl AppState {
         let connect =
             self.link()
                 .connect(&intent.camera_id, model, options, None, Box::new(|_| {}));
-        match connect.await {
-            Ok(connected) => {
-                self.adopt_update_reconnect(&intent.camera_id, connected, options);
-                true
-            }
-            Err(LinkError::NeedsGrkit) if intent.confirmed => {
-                self.update.phase.set(UpdatePhase::Idle);
-                self.sheet.set(Some(Sheet::InstallFailed));
-                false
-            }
-            Err(error) => {
-                app_info!("update reconnect failed: {error:?}");
-                self.update
-                    .phase
-                    .set(UpdatePhase::ManualRestart { kind: intent.kind });
-                false
-            }
-        }
+        let connected = connect.await?;
+        self.adopt_update_reconnect(&intent.camera_id, connected, options);
+        Ok(())
     }
 
     async fn monitor_update(self, mut intent: UpdateIntent) {

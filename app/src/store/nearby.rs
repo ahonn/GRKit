@@ -12,6 +12,9 @@ use super::{AppState, Sheet};
 use crate::domain::nearby_watch::{AdvertisedPower, PRUNE_INTERVAL_MS};
 use crate::domain::{CameraModel, LinkError, NearbyCamera, PeripheralId};
 
+/// How long Add Camera looks before it says what can keep a camera away.
+const SCAN_HINT_AFTER: Duration = Duration::from_secs(15);
+
 impl AppState {
     /// The cameras nearby: those the link lists, else the scan's.
     pub fn nearby_cameras(self) -> Vec<NearbyCamera> {
@@ -204,6 +207,31 @@ impl AppState {
         self.resume_nearby_watch(true);
         self.connect.scan_list_pinned.set(false);
         self.set_sheet(Some(Sheet::Scan));
+        self.connect.scan_slow.set(false);
+        let opened = self.connect.scan_opened.with(|n| {
+            n.set(n.get() + 1);
+            n.get()
+        });
+        spawn(async move {
+            timer(SCAN_HINT_AFTER).await;
+            if self.connect.scan_opened.with(|n| n.get()) == opened
+                && self.sheet() == Some(Sheet::Scan)
+            {
+                self.connect.scan_slow.set(true);
+            }
+        });
+    }
+
+    /// Add Camera has looked for a while (demo screens).
+    #[cfg(demo)]
+    pub(crate) fn seed_scan_slow(self) {
+        self.connect.scan_slow.set(true);
+    }
+
+    /// Add Camera has found no camera for [`SCAN_HINT_AFTER`]: its list
+    /// says what keeps a camera from showing.
+    pub fn scan_slow(self) -> bool {
+        self.connect.scan_slow.get() && self.nearby_cameras().is_empty()
     }
 
     /// Add Camera shows the camera list even when it has one camera.

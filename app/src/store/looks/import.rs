@@ -249,7 +249,7 @@ impl AppState {
                     self.hide_import_hud();
                 }
                 Some(Err(error)) => {
-                    log::warn!("Import failed: {error:#}");
+                    app_warn!("Import failed: {error:#}");
                     self.fail_draft(LookError::ImportFailed(error.to_string()));
                 }
                 None => self.fail_draft(LookError::ImportFailed(String::new())),

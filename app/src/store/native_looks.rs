@@ -280,7 +280,7 @@ impl AppState {
                 }
                 other => {
                     if let Some(Err(error)) = other {
-                        log::warn!("Could not read the firmware file: {error}");
+                        app_warn!("Could not read the firmware file: {error}");
                     }
                     self.notify(Notice::FirmwareWrong(firmware));
                 }

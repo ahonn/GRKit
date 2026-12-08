@@ -27,6 +27,8 @@ pub enum Alert {
     /// Whether the person has the right to share an imported Look: its
     /// action confirms.
     ShareRights,
+    /// Export Diagnostic Logs could not write or share the file.
+    LogsExportFailed,
 }
 
 impl Alert {
@@ -36,7 +38,10 @@ impl Alert {
             Alert::Look(error) => *error == LookError::ConnectionLost,
             Alert::Recipe(error) => error.is_transport(),
             Alert::Module(error) | Alert::Setting(error) => error.is_transport(),
-            Alert::ManualRestart | Alert::Share(_) | Alert::ShareRights => false,
+            Alert::ManualRestart
+            | Alert::Share(_)
+            | Alert::ShareRights
+            | Alert::LogsExportFailed => false,
         }
     }
 }
@@ -64,8 +69,11 @@ pub enum Notice {
     },
     RecipeUndoing,
     RecipeUndone,
+    /// A preset was added; `restart`: the Film Look that it put on the
+    /// camera works after the camera starts again.
     RecipeAdded {
         name: String,
+        restart: bool,
     },
     /// A share was added; `restart`: its Film Look works after the camera
     /// starts again.

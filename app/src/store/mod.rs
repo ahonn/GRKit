@@ -24,6 +24,7 @@ mod resource;
 mod saved_release;
 mod session;
 mod share;
+mod support;
 mod update;
 
 pub use alerts::{Alert, AlertRequest, HudState, HudTask, Notice};
@@ -62,6 +63,17 @@ pub const APP_STORE_ID: &str = "6839017720";
 pub const PRIVACY_URL: &str = "https://grkit.app/app/privacy/";
 /// The site, which installs GRKit on a memory card.
 pub const INSTALL_URL: &str = "https://grkit.app/";
+/// The site's page `docs/<page>` in the app's language.
+pub fn docs_url(page: &str) -> String {
+    let language = match crate::strings::app_language() {
+        "zh-Hans" => "zh-hans/",
+        "zh-Hant" => "zh-hant/",
+        "ja" => "ja/",
+        "ko" => "ko/",
+        _ => "",
+    };
+    format!("https://grkit.app/{language}docs/{page}/")
+}
 /// The public feedback board.
 pub const HELP_URL: &str = "https://grkit.userjot.com";
 /// GR Snap: its App Store page on iOS, its site elsewhere.
@@ -132,6 +144,38 @@ pub enum Route {
     PhoneItem(String),
     /// The cover of a Look item of the phone.
     PhoneCover(String),
+}
+
+impl Route {
+    /// The page shows or changes what is on the camera: it closes when the
+    /// camera goes. Updates closes on its own terms (`close_software_pages`).
+    pub fn needs_camera(&self) -> bool {
+        match self {
+            Route::LookDetail(_)
+            | Route::LookCover(_)
+            | Route::LookAdd
+            | Route::LookUnlock(_)
+            | Route::RecipeDetail(_)
+            | Route::RecipePresets
+            | Route::RecipePreset(_)
+            | Route::Modules
+            | Route::ModuleDetail(_)
+            | Route::ModuleOptions(_)
+            | Route::ShootingSettings
+            | Route::DisplaySettings
+            | Route::ShutdownScreen
+            | Route::ShutdownCrop => true,
+            Route::SoftwareUpdate
+            | Route::ReleaseHistory
+            | Route::SavedCameras
+            | Route::LookImport
+            | Route::LookImportCover
+            | Route::SharedLink
+            | Route::RecipeText
+            | Route::PhoneItem(_)
+            | Route::PhoneCover(_) => false,
+        }
+    }
 }
 
 /// Modal sheets over the camera tab.
@@ -212,6 +256,8 @@ pub struct AppState {
     camera_restarting: Signal<bool>,
     /// The connect and the link (`connect`).
     connect: connect::ConnectStore,
+    /// An export of the log waits for its share sheet (`support`).
+    exporting_logs: Signal<bool>,
 }
 
 impl AppState {
@@ -223,6 +269,9 @@ impl AppState {
         link: Rc<dyn CameraLink>,
         records: Rc<PhoneRecords>,
     ) -> Self {
+        if let Some(dir) = data_dir() {
+            crate::diag::open(&dir);
+        }
         let fixed_camera = link.fixed_camera().is_some();
         let saved = records.saved_cameras();
         let app = Self {
@@ -258,6 +307,7 @@ impl AppState {
             name_draft: signal(None),
 
             connect: connect::ConnectStore::new(fixed_camera),
+            exporting_logs: signal(false),
         };
         app.watch_share_links();
         app.load_phone();
@@ -560,7 +610,7 @@ pub fn link_error_body(error: &LinkError, model: Option<CameraModel>) -> String 
     match error {
         // The diagnostic is for the log, not the person.
         LinkError::Http(msg) => {
-            log::warn!("Camera HTTP failed: {msg}");
+            app_warn!("Camera HTTP failed: {msg}");
             tr(body, &[])
         }
         LinkError::BleAuthentication

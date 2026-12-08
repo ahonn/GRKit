@@ -17,10 +17,21 @@ use nsh_core::{
     prelude::{data_dir, fetch},
 };
 
-use crate::domain::{CameraModel, PackageResponse, ReleaseProblem, firmware_problem};
+use super::site::SiteError;
+use crate::domain::{CameraModel, PackageResponse, ReleaseProblem, SiteFailure, firmware_problem};
 
 const INDEX_LIMIT: usize = 2 * 1024 * 1024;
-const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(45);
+/// The release index. It is small, and a check must not wait long before
+/// it uses the cached one.
+const INDEX_TIMEOUT: Duration = Duration::from_secs(15);
+/// A release file may take this long, plus a second for each
+/// [`SLOW_BYTES_PER_SECOND`] of its size: a slow network still finishes.
+const FILE_TIMEOUT: Duration = Duration::from_secs(30);
+const SLOW_BYTES_PER_SECOND: u64 = 32 * 1024;
+/// The waits before each new try of a request that got no answer or a
+/// passing error. Files that arrived stay in the cache, so a new try of the
+/// whole download starts where it stopped.
+const RETRY_WAITS: [Duration; 2] = [Duration::from_secs(1), Duration::from_secs(3)];
 const CACHE_LIMIT: u64 = 128 * 1024 * 1024;
 
 /// Development keys come only from the debuggable Android host. Normal builds,
@@ -105,7 +116,7 @@ fn cached_file(dir: &Path, info: &FileInfo) -> Option<Vec<u8>> {
         .open(&path)
         .and_then(|file| file.set_modified(std::time::SystemTime::now()))
     {
-        log::warn!("Could not mark a cached release file as used: {error}");
+        app_warn!("Could not mark a cached release file as used: {error}");
     }
     Some(bytes)
 }
@@ -135,7 +146,7 @@ fn prune_cache(dir: &Path, incoming: u64, limit: u64) -> std::io::Result<()> {
         // A file that stays only makes the cache larger for a while.
         match fs::remove_file(&path) {
             Ok(()) => total = total.saturating_sub(size),
-            Err(error) => log::warn!("Could not prune {}: {error}", path.display()),
+            Err(error) => app_warn!("Could not prune {}: {error}", path.display()),
         }
     }
     Ok(())
@@ -158,7 +169,7 @@ fn cache_write(dir: &Path, name: &str, bytes: &[u8]) {
         Ok(())
     };
     if let Err(error) = save() {
-        log::warn!("Could not cache release file: {error}");
+        app_warn!("Could not cache release file: {error}");
     }
 }
 
@@ -171,9 +182,9 @@ pub struct Release {
     pub presets: Vec<grkit_core::release_index::IndexPreset>,
     /// Upper estimate of the release files, before applying camera selections.
     pub bytes: u64,
-    /// Read from the cache because the site did not answer: an update it
-    /// offers is real, but it cannot say that none is newer.
-    pub offline: bool,
+    /// Read from the cache because the site gave nothing, and why: an
+    /// update it offers is real, but it cannot say that none is newer.
+    pub offline: Option<SiteFailure>,
     base: String,
     index: Index,
     camera: &'static camera::Camera,
@@ -217,43 +228,85 @@ fn checked_path(path: &str) -> Result<(), String> {
     Ok(())
 }
 
-async fn get(base: &str, path: &str, limit: usize) -> Result<Vec<u8>, String> {
-    checked_path(path)?;
+/// One request for the file at `path`.
+async fn get_once(
+    base: &str,
+    path: &str,
+    limit: usize,
+    timeout: Duration,
+) -> Result<Vec<u8>, SiteError> {
+    checked_path(path).map_err(SiteError::Invalid)?;
     let mut request =
         HttpRequest::get(format!("{base}/{path}")).header("Cache-Control", "no-cache, no-store");
     request.follow_redirects = false;
-    let response = crate::platform::with_timeout(fetch(request), DOWNLOAD_TIMEOUT)
+    let response = crate::platform::with_timeout(fetch(request), timeout)
         .await
-        .ok_or_else(|| format!("Timed out downloading {path}"))??;
+        .ok_or_else(|| SiteError::Offline(format!("Timed out downloading {path}")))?
+        .map_err(|error| SiteError::Offline(format!("{error}: {path}")))?;
     if !response.ok() {
-        return Err(format!(
-            "Release download HTTP {}: {path}",
-            response.status()
-        ));
+        app_warn!("Release download HTTP {}: {path}", response.status());
+        return Err(SiteError::Status(response.status()));
     }
     if response.body.len() > limit {
-        return Err(format!("Release file exceeds its size limit: {path}"));
+        return Err(SiteError::Invalid(format!(
+            "Release file exceeds its size limit: {path}"
+        )));
     }
     Ok(response.body)
 }
 
-async fn indexed_file(base: &str, index: &Index, path: &str) -> Result<Vec<u8>, String> {
+/// Whether a new try can get what this failure did not.
+fn passing(error: &SiteError) -> bool {
+    match error {
+        SiteError::Offline(_) => true,
+        SiteError::Status(status) => matches!(status, 408 | 429) || *status >= 500,
+        SiteError::Invalid(_) => false,
+    }
+}
+
+/// The file at `path`, tried again after [`RETRY_WAITS`] while it fails in
+/// a way that can pass.
+async fn get(
+    base: &str,
+    path: &str,
+    limit: usize,
+    timeout: Duration,
+) -> Result<Vec<u8>, SiteError> {
+    let mut waits = RETRY_WAITS.iter();
+    loop {
+        match get_once(base, path, limit, timeout).await {
+            Err(error) if passing(&error) => {
+                let Some(wait) = waits.next() else {
+                    return Err(error);
+                };
+                app_warn!("Release download failed, trying again: {error}");
+                nsh_core::prelude::timer(*wait).await;
+            }
+            result => return result,
+        }
+    }
+}
+
+async fn indexed_file(base: &str, index: &Index, path: &str) -> Result<Vec<u8>, SiteError> {
     let info = index
         .files
         .get(path)
-        .ok_or_else(|| format!("Release has no file: {path}"))?;
+        .ok_or_else(|| SiteError::Invalid(format!("Release has no file: {path}")))?;
     if info.size > packaging::MAX_FILE_SIZE as u64 {
-        return Err(format!("Release file is too large: {path}"));
+        return Err(SiteError::Invalid(format!(
+            "Release file is too large: {path}"
+        )));
     }
     let cache = cache_dir();
     if let Some(bytes) = cache.as_ref().and_then(|dir| cached_file(dir, info)) {
         return Ok(bytes);
     }
-    let bytes = get(base, path, info.size as usize).await?;
+    let timeout = FILE_TIMEOUT + Duration::from_secs(info.size / SLOW_BYTES_PER_SECOND);
+    let bytes = get(base, path, info.size as usize, timeout).await?;
     if !valid_file(&bytes, info) {
-        return Err(format!(
+        return Err(SiteError::Invalid(format!(
             "Release file failed integrity verification: {path}"
-        ));
+        )));
     }
     if let Some(dir) = cache {
         cache_write(&dir, &format!("{}.bin", info.sha256), &bytes);
@@ -277,7 +330,7 @@ pub async fn latest(
     let release = latest_for(camera, online)
         .await
         .map_err(|(problem, detail)| {
-            log::warn!("Release check failed: {detail}");
+            app_warn!("Release check failed: {detail}");
             problem
         })?;
     // The signed release names its firmware, so a new one needs no new app.
@@ -288,7 +341,7 @@ pub async fn latest(
         .map(String::as_str)
         .collect();
     if let Some(problem) = firmware_problem(&supported, firmware.unwrap_or_default()) {
-        log::warn!("Unsupported {} firmware: {firmware:?}", camera.name);
+        app_warn!("Unsupported {} firmware: {firmware:?}", camera.name);
         return Err(problem);
     }
     Ok(release)
@@ -296,8 +349,13 @@ pub async fn latest(
 
 type Problem = (ReleaseProblem, String);
 
+/// A failure of the release metadata itself: the site's fault.
 fn network(detail: String) -> Problem {
-    (ReleaseProblem::Network, detail)
+    (ReleaseProblem::Network(SiteFailure::Refused), detail)
+}
+
+fn site(error: SiteError) -> Problem {
+    (ReleaseProblem::Network(error.failure()), error.to_string())
 }
 
 fn newer_app(detail: String) -> Problem {
@@ -315,17 +373,14 @@ async fn latest_for(camera: &'static camera::Camera, online: bool) -> Result<Rel
     );
     // A stale authenticated release is usable offline; checking for a newer
     // release must not stall every attempt on the camera's isolated network.
+    // One try: without the Internet a new try only holds the check longer,
+    // and the cached index serves meanwhile.
     let fetched = if online {
-        crate::platform::with_timeout(
-            get(&base, "release/index.json", INDEX_LIMIT),
-            Duration::from_secs(8),
-        )
-        .await
-        .unwrap_or_else(|| Err("Release index request timed out".into()))
+        get_once(&base, "release/index.json", INDEX_LIMIT, INDEX_TIMEOUT).await
     } else {
-        Err("Release index not requested".into())
+        Err(SiteError::Offline("Release index not requested".into()))
     };
-    let offline = fetched.is_err();
+    let offline = fetched.as_ref().err().map(SiteError::failure);
     let index_bytes = match fetched {
         Ok(bytes) => bytes,
         Err(error) => {
@@ -337,7 +392,7 @@ async fn latest_for(camera: &'static camera::Camera, online: bool) -> Result<Rel
                     log::info!("Using cached release metadata: {error}");
                     bytes
                 }
-                None => return Err(network(error)),
+                None => return Err(site(error)),
             }
         }
     };
@@ -351,10 +406,10 @@ async fn latest_for(camera: &'static camera::Camera, online: bool) -> Result<Rel
         .ok_or_else(|| network(format!("No release for {}", camera.name)))?;
     let statement_bytes = indexed_file(&base, &index, &entry.statement)
         .await
-        .map_err(network)?;
+        .map_err(site)?;
     let signature = indexed_file(&base, &index, &entry.signature)
         .await
-        .map_err(network)?;
+        .map_err(site)?;
     let statement = release::verify(&statement_bytes, &signature, &keys)
         .map_err(|error| network(error.to_string()))?;
     if statement.camera != camera || statement.version != index.version {
@@ -419,7 +474,7 @@ fn names(value: &Option<serde_json::Value>, field: &str) -> Result<Vec<String>, 
 #[derive(Debug, PartialEq, Eq)]
 pub enum DownloadError {
     /// A file of the release could not be fetched or did not match.
-    Network(String),
+    Network(SiteError),
     /// The camera has a module that the release does not have.
     ModuleNotKept(String),
     /// The release files do not make a valid package.
@@ -429,9 +484,8 @@ pub enum DownloadError {
 impl std::fmt::Display for DownloadError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            DownloadError::Network(message) | DownloadError::Package(message) => {
-                f.write_str(message)
-            }
+            DownloadError::Network(error) => write!(f, "{error}"),
+            DownloadError::Package(message) => f.write_str(message),
             DownloadError::ModuleNotKept(id) => write!(f, "The release has no module {id}"),
         }
     }
@@ -499,7 +553,7 @@ pub fn cached(release: &Release) -> bool {
 /// Download the files of [`prefetch_paths`] into the cache, so that a later
 /// [`download`] assembles the update without the site. Progress reports
 /// completed file bytes.
-pub async fn prefetch(release: &Release, on_progress: impl Fn(f32)) -> Result<(), String> {
+pub async fn prefetch(release: &Release, on_progress: impl Fn(f32)) -> Result<(), SiteError> {
     let paths = prefetch_paths(release);
     let total: u64 = paths
         .iter()
@@ -675,7 +729,7 @@ mod tests {
             notes: Vec::new(),
             presets: Vec::new(),
             bytes: 2,
-            offline: false,
+            offline: None,
             base: "https://example.test".into(),
             index,
             camera: &camera::GR3,

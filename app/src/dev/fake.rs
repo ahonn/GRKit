@@ -75,6 +75,8 @@ pub struct FakeConfig {
     pub fail: DemoFail,
     /// What a card-full error says is missing.
     pub card_full_bytes: u64,
+    /// The camera is out of the phone's reach: Add Camera finds nothing.
+    pub away: bool,
 }
 
 impl Default for FakeConfig {
@@ -88,6 +90,7 @@ impl Default for FakeConfig {
             package_bytes: 4_700_000,
             fail: DemoFail::None,
             card_full_bytes: 12 * 1024 * 1024,
+            away: false,
         }
     }
 }
@@ -531,7 +534,7 @@ impl CameraApi for FakeCamera {
             notes: demo_notes(),
             presets: IndexPreset::all(&Default::default()),
             bytes: config.package_bytes,
-            offline: false,
+            offline: None,
             modules: Vec::new(),
             package: Rc::new(FakeRelease {
                 version: config.available,

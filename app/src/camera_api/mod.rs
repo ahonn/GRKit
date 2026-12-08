@@ -76,9 +76,9 @@ pub struct ReleaseOffer {
     pub presets: Vec<IndexPreset>,
     /// Upper estimate of the release files, before camera selections.
     pub bytes: u64,
-    /// Read from the cache because the site did not answer: an update it
-    /// offers is real, but it cannot say that none is newer.
-    pub offline: bool,
+    /// Read from the cache because the site gave nothing, and why: an
+    /// update it offers is real, but it cannot say that none is newer.
+    pub offline: Option<crate::domain::SiteFailure>,
     /// The official modules that this release signs, by ID.
     pub modules: Vec<(String, ModuleInfo)>,
     /// Assembles the update package of this release.

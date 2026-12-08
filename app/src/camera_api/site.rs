@@ -6,6 +6,8 @@ use std::{fmt, time::Duration};
 
 use nsh_core::{platform::HttpRequest, prelude::fetch};
 
+use crate::domain::SiteFailure;
+
 const TIMEOUT: Duration = Duration::from_secs(15);
 
 /// The base URL of the release site: in a development build (`cfg(demo)`),
@@ -31,6 +33,16 @@ pub enum SiteError {
     /// The file is not what the catalog says: too large, another digest,
     /// or another form.
     Invalid(String),
+}
+
+impl SiteError {
+    /// Whether the site answered at all.
+    pub fn failure(&self) -> SiteFailure {
+        match self {
+            SiteError::Offline(_) => SiteFailure::NoAnswer,
+            SiteError::Status(_) | SiteError::Invalid(_) => SiteFailure::Refused,
+        }
+    }
 }
 
 impl fmt::Display for SiteError {

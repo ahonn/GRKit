@@ -11,7 +11,7 @@ use std::{
 use nsh_core::prelude::*;
 
 use super::session::{SessionEvent, now_ms};
-use super::{AppState, Sheet, Tab};
+use super::{AppState, Sheet};
 use crate::domain::auto_connect::{self, AutoTrigger, LEASE_DEBOUNCE, LeaseWatch, Reach};
 use crate::domain::connect_policy::OUTER_TIMEOUT;
 use crate::domain::link_health::{LinkHealth, LinkState};
@@ -57,6 +57,10 @@ pub(super) struct ConnectStore {
     pub(super) attempt_kind: Signal<AttemptKind>,
     /// The user disconnected: no silent connect until the user connects again.
     pub(super) auto_suppressed: Signal<bool>,
+    /// Add Camera has looked for a while and found no camera; moves on with
+    /// each opening of the list, so that an earlier one's wait ends nothing.
+    pub(super) scan_slow: Signal<bool>,
+    pub(super) scan_opened: Stored<Cell<u64>>,
     /// The user went back from the one camera found to the camera list.
     pub(super) scan_list_pinned: Signal<bool>,
     /// Camera leases seen while disconnected.
@@ -67,8 +71,6 @@ pub(super) struct ConnectStore {
     /// How far up from the bottom of the content the Connect page's buttons
     /// reach, so notices show above them.
     pub(super) connect_foot: Signal<f32>,
-    /// The tab a lost link moved the user from, restored after a reconnect.
-    pub(super) return_tab: Signal<Option<Tab>>,
     /// When the change stream last got a frame; `None` while it is closed.
     pub(super) stream_heard: Stored<Cell<Option<Instant>>>,
 }
@@ -89,11 +91,12 @@ impl ConnectStore {
             attempt_kind: signal(AttemptKind::Device),
             auto_suppressed: signal(false),
             scan_list_pinned: signal(false),
+            scan_slow: signal(false),
+            scan_opened: stored(Cell::new(0)),
             lease: stored(RefCell::new(LeaseWatch::new())),
             health: stored(RefCell::new(LinkHealth::default())),
             link_state: signal(LinkState::Idle),
             connect_foot: signal(0.0),
-            return_tab: signal(None),
             stream_heard: stored(Cell::new(None)),
         }
     }
@@ -192,14 +195,14 @@ impl AppState {
         let mut cams = self.saved.get();
         crate::domain::remove_saved(&mut cams, peripheral_id);
         if let Err(error) = self.records().forget(peripheral_id) {
-            log::warn!("Could not save the cameras: {error}");
+            app_warn!("Could not save the cameras: {error}");
         }
         self.saved.set(cams);
     }
 
     fn store_saved(self, cams: Vec<RememberedCamera>) {
         if let Err(error) = self.records().save_cameras(&cams) {
-            log::warn!("Could not save the cameras: {error}");
+            app_warn!("Could not save the cameras: {error}");
         }
         self.saved.set(cams);
     }
@@ -454,6 +457,8 @@ impl AppState {
                     self.connect.attempt.set(ConnectAttempt::Idle);
                 }
                 Err(error) => {
+                    let error = self.known_grkit(&peripheral_id, error);
+                    app_info!("connect failed: {}", error.code());
                     let retryable = error.is_auto_retryable();
                     self.sheet.set(Some(Sheet::ConnectError(error)));
                     self.connect.attempt.set(ConnectAttempt::Idle);
@@ -463,6 +468,18 @@ impl AppState {
                 }
             }
         });
+    }
+
+    /// `error` for the camera `id`. A camera that this phone saw run GRKit
+    /// and that now answers without its service has GRKit on the card: the
+    /// service starts slowly or stopped, which a restart fixes, not an
+    /// install.
+    fn known_grkit(self, id: &PeripheralId, error: LinkError) -> LinkError {
+        if error == LinkError::NeedsGrkit && self.records().seen_version(id).is_some() {
+            LinkError::GrkitNotResponding
+        } else {
+            error
+        }
     }
 
     /// The link's connect (the Bluetooth wake and Wi-Fi join), bounded by
@@ -554,13 +571,6 @@ impl AppState {
         self.note_installed_version(&camera_id, &installed);
         // Each part of the store starts its own reads.
         self.session_event(SessionEvent::Started);
-        if let Some(tab) = self.connect.return_tab.get() {
-            self.connect.return_tab.set(None);
-            // Only from where the reconnect left the user.
-            if self.tab() == Tab::Camera && tab != Tab::Camera {
-                self.set_tab(tab);
-            }
-        }
     }
 
     /// The camera an update restarted is back: start its session as any

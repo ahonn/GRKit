@@ -30,7 +30,7 @@ pub fn settings_root(app: AppState) -> impl IntoElement {
                         .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                         .child(dynamic(move || camera_section(app)))
                         .child(dynamic(move || super::grkit_settings::grkit_section(app)))
-                        .child(about_section())
+                        .child(about_section(app))
                         .child(
                             list_section([gr_snap_row()]).header(tr("settings.more_maker", &[])),
                         ),
@@ -39,7 +39,7 @@ pub fn settings_root(app: AppState) -> impl IntoElement {
 }
 
 /// The app's version and the pages about it outside the app.
-fn about_section() -> impl IntoElement {
+fn about_section(app: AppState) -> impl IntoElement {
     let open = |url: &'static str| {
         move || {
             spawn(async move {
@@ -50,6 +50,8 @@ fn about_section() -> impl IntoElement {
     let mut rows = vec![
         list_row(tr("settings.version", &[])).value(APP_VERSION),
         list_row(tr("cam.help", &[])).external(open(HELP_URL)),
+        // For a report of a camera that does not connect or work.
+        list_row(tr("diag.export", &[])).press(move || app.export_logs(None)),
     ];
     // The stores rate an app on iOS only from inside it.
     if !cfg!(target_os = "android") {

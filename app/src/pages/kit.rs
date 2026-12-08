@@ -181,9 +181,34 @@ pub(crate) fn section_counted(
         .child(note.map(list_note))
 }
 
+/// The bodies of a failed read that say why it failed and what to do. The
+/// others speak of a change, which a read is not.
+const READ_BODIES: &[&str] = &[
+    "looks.error.lost_body",
+    "looks.error.not_ready_body",
+    "looks.error.camera_body",
+    "looks.error.grkit_old_body",
+    "looks.error.pending_body",
+    "service.error.lost_body",
+    "service.error.not_ready_body",
+    "service.error.camera_body",
+    "service.error.grkit_old_body",
+    "service.error.pending_body",
+];
+
 /// The last read of a list failed; the list below is the one read before.
-pub(crate) fn refresh_notice(loading: bool, on_retry: impl Fn() + 'static) -> impl IntoElement {
-    notice_card(tr("looks.refresh_failed", &[])).action(
+/// `body`: the body key of the error, said under the title when it fits a
+/// read.
+pub(crate) fn refresh_notice(
+    loading: bool,
+    body: Option<&'static str>,
+    on_retry: impl Fn() + 'static,
+) -> impl IntoElement {
+    let mut card = notice_card(tr("looks.refresh_failed", &[]));
+    if let Some(body) = body.filter(|body| READ_BODIES.contains(body)) {
+        card = card.subtitle(tr(body, &[]));
+    }
+    card.action(
         button(
             tr("looks.retry", &[]),
             ButtonKind::Tinted,
@@ -194,22 +219,25 @@ pub(crate) fn refresh_notice(loading: bool, on_retry: impl Fn() + 'static) -> im
     )
 }
 
-/// Not connected, and the list below is the last one read: Connect.
-pub(crate) fn offline_card(app: AppState) -> impl IntoElement {
-    notice_card(tr("looks.offline_title", &[]))
-        .subtitle(tr("looks.offline_body", &[]))
-        .action(dynamic(move || {
-            button(
-                tr("looks.connect", &[]),
-                ButtonKind::Tinted,
-                ButtonSize::Small,
-                move || {
-                    app.set_tab(Tab::Camera);
-                    app.connect_saved();
-                },
-            )
-            .loading(app.camera_restarting())
-        }))
+/// Not connected: Connect. `body`: what the list below is, when it is the
+/// last one read and not what the phone keeps.
+pub(crate) fn offline_card(app: AppState, body: Option<&str>) -> impl IntoElement {
+    let mut card = notice_card(tr("looks.offline_title", &[]));
+    if let Some(body) = body {
+        card = card.subtitle(tr(body, &[]));
+    }
+    card.action(dynamic(move || {
+        button(
+            tr("looks.connect", &[]),
+            ButtonKind::Tinted,
+            ButtonSize::Small,
+            move || {
+                app.set_tab(Tab::Camera);
+                app.connect_saved();
+            },
+        )
+        .loading(app.camera_restarting() || app.auto_connecting())
+    }))
 }
 
 /// No camera connected and no list read before: what the page shows once

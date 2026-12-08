@@ -41,6 +41,19 @@ impl CameraLink for HttpOnlyLink {
         Some(DEV_CAMERA.into())
     }
 
+    /// No Bluetooth reports a loss, but the senders stay open: the link
+    /// check probes the service as it does on a phone.
+    fn watch(
+        &self,
+        disconnects: async_channel::Sender<String>,
+        network_loss: async_channel::Sender<()>,
+    ) {
+        nsh_core::prelude::spawn(async move {
+            let _open = (disconnects, network_loss);
+            std::future::pending::<()>().await
+        });
+    }
+
     fn connect(
         &self,
         _camera: &str,

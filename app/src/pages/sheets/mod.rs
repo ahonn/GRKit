@@ -4,7 +4,7 @@
 //! overlays present it: a native sheet on iOS (`native`), and a sheet that
 //! the app draws elsewhere (`drawn`).
 
-mod connect;
+pub(crate) mod connect;
 #[cfg(not(target_os = "ios"))]
 mod drawn;
 #[cfg(target_os = "ios")]

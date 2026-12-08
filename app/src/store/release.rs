@@ -9,7 +9,7 @@ use nsh_core::prelude::*;
 use super::AppState;
 use crate::camera_api::ReleaseOffer;
 use crate::domain::release_notes::VersionNotes;
-use crate::domain::{ReleaseProblem, version_at_least};
+use crate::domain::{ReleaseProblem, SiteFailure, version_at_least};
 
 /// The release check, kept in the app state (`Copy` handles). Only this
 /// module reads and writes it; the rest of the store asks `AppState`.
@@ -59,6 +59,19 @@ impl AppState {
     }
 
     /// Why the phone cannot offer an update, after a failed check.
+    /// What the person can do when grkit.app gave nothing: on the camera's
+    /// Wi-Fi, the phone reaches the site over cellular data only.
+    pub fn site_failure_body(self, failure: SiteFailure) -> String {
+        crate::strings::tr(
+            match failure {
+                SiteFailure::Refused => "error.site_body",
+                SiteFailure::NoAnswer if self.camera_online() => "error.cellular_body",
+                SiteFailure::NoAnswer => "error.offline_body",
+            },
+            &[],
+        )
+    }
+
     pub fn release_problem(self) -> Option<ReleaseProblem> {
         self.release.problem.get()
     }
@@ -103,9 +116,10 @@ impl AppState {
             Some(_) => ReleaseState::UpToDate,
             None if self.release_checking() => ReleaseState::Checking,
             // No answer and no check under way: another try is offered.
-            None => {
-                ReleaseState::Problem(self.release_problem().unwrap_or(ReleaseProblem::Network))
-            }
+            None => ReleaseState::Problem(
+                self.release_problem()
+                    .unwrap_or(ReleaseProblem::Network(SiteFailure::NoAnswer)),
+            ),
         }
     }
 
@@ -160,8 +174,10 @@ impl AppState {
                         self.release.presets.set(release.presets.clone());
                         // The cached release still offers its update, but
                         // the check itself failed.
-                        if release.offline {
-                            self.release.problem.set(Some(ReleaseProblem::Network));
+                        if let Some(failure) = release.offline {
+                            self.release
+                                .problem
+                                .set(Some(ReleaseProblem::Network(failure)));
                         }
                         self.release.release.set(Some(release));
                     }

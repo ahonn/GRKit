@@ -353,7 +353,7 @@ impl AppState {
                     });
                 }
                 Err(error) => {
-                    log::warn!("Could not read modules: {error:?}");
+                    app_warn!("Could not read modules: {error:?}");
                     self.modules.error.set(Some(error));
                 }
             },

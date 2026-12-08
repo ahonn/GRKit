@@ -93,7 +93,7 @@ impl From<ServiceError> for UpdateError {
             }) => UpdateError::CardFull { bytes_needed },
             // The body says what to do; the detail is for the log only.
             error => {
-                log::warn!("Update request failed: {error}");
+                app_warn!("Update request failed: {error}");
                 UpdateError::Service(crate::strings::tr(error.keys().1, &[]))
             }
         }

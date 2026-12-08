@@ -60,7 +60,7 @@ static ASK: OnceLock<Mutex<AskState>> = OnceLock::new();
 /// soft failure; the flow probes before it shows an error.
 pub async fn join(creds: &WifiCredentials, name: &str, force: bool) -> Result<Join, LinkError> {
     if force && !reassociate_settled(&creds.ssid).await {
-        log::warn!("Wi-Fi reassociation did not settle");
+        app_warn!("Wi-Fi reassociation did not settle");
         return Ok(Join::SoftFailed(LinkError::WifiJoinFailed));
     }
     match join_once(creds, name).await {
@@ -82,7 +82,7 @@ async fn join_once(creds: &WifiCredentials, name: &str) -> Result<(), LinkError>
     let result = join_hotspot_configuration(creds).await;
     match &result {
         Ok(()) => app_info!("Wi-Fi join via HotspotConfiguration ok"),
-        Err(e) => log::warn!("Wi-Fi join failed: {e:?}"),
+        Err(e) => app_warn!("Wi-Fi join failed: {e:?}"),
     }
     result
 }
@@ -176,7 +176,7 @@ async fn wait_join(
 
 async fn join_accessory_setup(creds: &WifiCredentials, name: &str) -> Result<(), LinkError> {
     if lifecycle() != Lifecycle::Active {
-        log::warn!("Wi-Fi accessory setup needs the foreground");
+        app_warn!("Wi-Fi accessory setup needs the foreground");
         return Err(LinkError::WifiJoinRejected);
     }
     ensure_ask_activated().await?;
@@ -217,7 +217,7 @@ async fn join_accessory_setup(creds: &WifiCredentials, name: &str) -> Result<(),
     let authorization_limit = async {
         timer(ASK_AUTHORIZATION_LIMIT).await;
         if pending_is(false) {
-            log::warn!("Wi-Fi accessory authorization timed out");
+            app_warn!("Wi-Fi accessory authorization timed out");
             return Err(LinkError::WifiJoinRejected);
         }
         std::future::pending().await
@@ -433,7 +433,7 @@ fn picker_error(error: &NSError) -> LinkError {
     if accessory_error && error.code() == ASErrorCode::UserCancelled.0 {
         return LinkError::Cancelled;
     }
-    log::warn!("Wi-Fi accessory picker failed: {domain} {}", error.code());
+    app_warn!("Wi-Fi accessory picker failed: {domain} {}", error.code());
     LinkError::WifiJoinRejected
 }
 
@@ -504,7 +504,7 @@ fn map_hotspot_error(error: *mut NSError) -> Result<(), LinkError> {
     let error = unsafe { &*error };
     let domain = error.domain().to_string();
     if domain != unsafe { NEHotspotConfigurationErrorDomain }.to_string() {
-        log::warn!("Wi-Fi join error {domain} {}", error.code());
+        app_warn!("Wi-Fi join error {domain} {}", error.code());
         return Err(LinkError::WifiJoinFailed);
     }
     match E(error.code()) {

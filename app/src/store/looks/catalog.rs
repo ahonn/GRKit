@@ -265,7 +265,7 @@ impl AppState {
                 ));
             }
             Err(CatalogProblem::Offline(error)) => {
-                log::warn!("Could not load the Look catalog: {error}");
+                app_warn!("Could not load the Look catalog: {error}");
                 self.looks
                     .catalog
                     .error

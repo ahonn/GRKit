@@ -126,10 +126,7 @@ fn update_copy(
 pub(crate) fn update_error_copy(app: AppState, error: &UpdateError) -> (String, String) {
     match error {
         UpdateError::Service(message) => (tr("error.service_title", &[]), message.clone()),
-        UpdateError::Download(_) => (
-            tr("error.download_title", &[]),
-            tr("error.cellular_body", &[]),
-        ),
+        UpdateError::Download(body) => (tr("error.download_title", &[]), body.clone()),
         UpdateError::ModuleNotKept(id) => (
             tr("error.module_title", &[]),
             tr("error.module_body", &[("module", &app.module_title(id))]),

@@ -134,7 +134,7 @@ pub async fn connect(
     attempt.succeeded = result.is_ok();
     match &result {
         Ok(_) => app_info!("connect ok {}", short_id(peripheral_id)),
-        Err(e) => log::warn!("connect failed {}: {e:?}", short_id(peripheral_id)),
+        Err(e) => app_warn!("connect failed {}: {e:?}", short_id(peripheral_id)),
     }
     result
 }

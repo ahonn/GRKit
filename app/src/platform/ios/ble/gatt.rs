@@ -54,7 +54,7 @@ pub async fn ble_setup(
     rx.succeeded = result.is_ok();
     match &result {
         Ok(_) => app_info!("BLE setup ok {}", short_id(peripheral_id)),
-        Err(e) => log::warn!("BLE setup failed {}: {e:?}", short_id(peripheral_id)),
+        Err(e) => app_warn!("BLE setup failed {}: {e:?}", short_id(peripheral_id)),
     }
     result
 }
@@ -192,7 +192,7 @@ async fn connect_with_retries(
         if timeout_retry {
             timeouts += 1;
         }
-        log::warn!(
+        app_warn!(
             "BLE connect attempt {attempt} failed {}: {error:?}",
             short_id(peripheral_id)
         );

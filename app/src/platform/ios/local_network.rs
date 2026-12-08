@@ -101,7 +101,7 @@ fn resolve(verdict: &Verdict, access: LocalNetworkAccess) {
 /// the system prompt. Bounded by `CHECK_TIMEOUT`.
 pub async fn check_access() -> LocalNetworkAccess {
     if !service_declared() {
-        log::warn!("local network check skipped: {SERVICE_TYPE} is not in NSBonjourServices");
+        app_warn!("local network check skipped: {SERVICE_TYPE} is not in NSBonjourServices");
         return LocalNetworkAccess::Unknown;
     }
     let (tx, rx) = oneshot::channel();
@@ -115,7 +115,7 @@ pub async fn check_access() -> LocalNetworkAccess {
         let verdict = verdict.clone();
         RcBlock::new(move |state: u32, _error: NwObject| {
             if state == NW_LISTENER_STATE_FAILED {
-                log::warn!("local network listener failed");
+                app_warn!("local network listener failed");
                 resolve(&verdict, LocalNetworkAccess::Unknown);
             }
         })
@@ -166,7 +166,7 @@ pub async fn check_access() -> LocalNetworkAccess {
             std::ptr::null(),
         );
         if listener.is_null() || advertise.is_null() {
-            log::warn!("local network listener could not be created");
+            app_warn!("local network listener could not be created");
             for object in [listener, advertise] {
                 if !object.is_null() {
                     nw_release(object);
@@ -213,7 +213,7 @@ pub async fn check_access() -> LocalNetworkAccess {
         }
     }
     if access == LocalNetworkAccess::Denied {
-        log::warn!("local network access {access:?}");
+        app_warn!("local network access {access:?}");
     } else {
         app_info!("local network access {access:?}");
     }

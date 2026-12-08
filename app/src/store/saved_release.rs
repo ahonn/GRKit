@@ -218,7 +218,9 @@ impl AppState {
         self.saved_update.checking.set(true);
         self.run(async move {
             let result = check.await;
-            let answered = result.as_ref().is_ok_and(|release| !release.offline);
+            let answered = result
+                .as_ref()
+                .is_ok_and(|release| release.offline.is_none());
             if online && answered {
                 self.records().save_release_checked(&id);
             }
@@ -271,7 +273,7 @@ impl AppState {
                 };
                 let downloaded = release.package.prefetch(Box::new(progress)).await;
                 if let Err(error) = &downloaded {
-                    log::warn!("Release download ahead of a connect failed: {error}");
+                    app_warn!("Release download ahead of a connect failed: {error}");
                 }
                 self.set_saved_download(if downloaded.is_ok() {
                     SavedDownload::Ready

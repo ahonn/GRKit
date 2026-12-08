@@ -98,7 +98,7 @@ impl ShareError {
     /// String keys of the title and body (`strings.rs`).
     pub fn keys(&self) -> (&'static str, &'static str) {
         match self {
-            ShareError::Offline => ("share.error.offline_title", "error.cellular_body"),
+            ShareError::Offline => ("share.error.offline_title", "error.offline_body"),
             ShareError::Busy => ("share.error.busy_title", "share.error.busy_body"),
             ShareError::Unavailable => (
                 "share.error.unavailable_title",

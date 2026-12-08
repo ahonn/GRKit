@@ -58,6 +58,9 @@ impl CameraLink for SimulatedLink {
     }
 
     fn listed(&self) -> Option<Vec<NearbyCamera>> {
+        if self.camera.config().away {
+            return Some(Vec::new());
+        }
         Some(vec![NearbyCamera {
             peripheral_id: SIMULATED_ID.into(),
             model: self.model(),

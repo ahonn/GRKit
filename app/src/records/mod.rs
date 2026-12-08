@@ -305,7 +305,7 @@ impl PhoneRecords {
             .map_err(io::Error::other)
             .and_then(|bytes| self.store.write(name, &bytes));
         if let Err(error) = saved {
-            log::warn!("Could not save {name}: {error}");
+            app_warn!("Could not save {name}: {error}");
         }
     }
 
@@ -332,7 +332,7 @@ impl PhoneRecords {
             .map_err(io::Error::other)
             .and_then(|bytes| self.store.write(&name, &bytes));
         if let Err(error) = saved {
-            log::warn!("Could not save the module changes: {error}");
+            app_warn!("Could not save the module changes: {error}");
         }
     }
 
@@ -359,7 +359,7 @@ impl PhoneRecords {
             .map_err(io::Error::other)
             .and_then(|bytes| self.store.write(WARMUP, &bytes));
         if let Err(error) = saved {
-            log::warn!("Could not save connect warm-up: {error}");
+            app_warn!("Could not save connect warm-up: {error}");
         }
     }
 

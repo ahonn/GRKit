@@ -1,7 +1,7 @@
 //! The Camera tab: adding and connecting a camera, and the home page.
 
 use super::DemoScreen;
-use crate::domain::{LinkError, ReleaseProblem};
+use crate::domain::{LinkError, ReleaseProblem, SiteFailure};
 use crate::store::{Route, Sheet, Tab};
 
 pub(super) const SCREENS: &[DemoScreen] = &[
@@ -282,6 +282,49 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.set_sheet(None);
         },
     },
+    // A22 — a camera that ran GRKit answers without its service.
+    DemoScreen {
+        id: "A22",
+        key_text: "GRKit Not Responding",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.saved();
+            app.set_tab(Tab::Camera);
+            app.set_sheet(Some(Sheet::ConnectError(LinkError::GrkitNotResponding)));
+        },
+    },
+    // A23 — Add Camera finds nothing for a while: what keeps a camera away.
+    DemoScreen {
+        id: "A23",
+        key_text: "Camera not showing up?",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.disconnected();
+            seed.demo.configure(crate::dev::FakeConfig {
+                away: true,
+                ..crate::dev::FakeConfig::default()
+            });
+            app.set_tab(Tab::Camera);
+            app.set_sheet(Some(Sheet::Scan));
+            app.seed_scan_slow();
+        },
+    },
+    // A24 — connected, a Film Look waits for a restart: the camera tab says so.
+    DemoScreen {
+        id: "A24",
+        key_text: "1 Change Applies After Restart",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.demo
+                .edit_looks(|f| f.set_pending(crate::dev::fake_looks::DEMO_CUSTOM_ID));
+            seed.connected_up_to_date();
+            app.set_sheet(None);
+            app.set_tab(Tab::Camera);
+        },
+    },
     // H1 — Camera tab, connected, nothing read yet.
     DemoScreen {
         id: "H1",
@@ -321,7 +364,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             let app = seed.app;
             seed.connected_status();
             seed.package_without_release();
-            app.seed_release_check(false, Some(ReleaseProblem::Network));
+            app.seed_release_check(false, Some(ReleaseProblem::Network(SiteFailure::NoAnswer)));
             app.seed_modules_failed();
             app.seed_looks_failed();
             app.seed_recipes_failed();
