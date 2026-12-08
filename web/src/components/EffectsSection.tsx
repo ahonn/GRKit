@@ -23,6 +23,7 @@ import {
   type ImportedEffect,
 } from '../catalog';
 import { nativeText, type Language, type Strings } from '../i18n';
+import { pagePath } from '../languagePage';
 import { forget, prefetchTable, preview, type PreviewEffect, type Source } from '../preview/render';
 import { DEFAULT_SAMPLE } from '../preview/samples';
 import { PhotoLoader } from '../preview/raw';
@@ -306,6 +307,7 @@ export function ChangeBadge({
 
 export function EffectsSection({
   strings: t,
+  language,
   selection,
   onSelectionChange,
   imported,
@@ -846,6 +848,8 @@ export function EffectsSection({
               <button type="button" className="link-button" onClick={openImport}>
                 {t.importOpen}
               </button>
+              {' · '}
+              <a href={pagePath(language, 'docs/luts')}>{t.findLuts}</a>
             </p>
           )}
           {onCard && <p className="note">{t.effectsCardNote}</p>}

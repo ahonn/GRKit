@@ -18,6 +18,7 @@ export const DOC_PAGES = [
   { slug: 'firmware-dump', group: 'cameras' },
   { slug: 'film-look', group: 'features' },
   { slug: 'partial-color', group: 'features' },
+  { slug: 'luts', group: 'features' },
   { slug: 'composition', group: 'features' },
   { slug: 'effects', group: 'features' },
   { slug: 'date-imprint', group: 'features' },
