@@ -521,10 +521,10 @@ static void recipe_preview_follow(volatile u32 *h,u32 movie) {
     recipe_preview_show(h,e);
 }
 #ifdef CROP_NATIVE_BITS
-/* GR IV: a change of the camera's crop factor waits while the back end
-   makes a shot (runtime/crop.h: crop_busy). ADJ may not bind the live view
-   again after the shot, so an App-task timer tries again every
-   CROP_WAIT_MS until the change applies. */
+/* A change of the camera's crop factor waits during a half-press and, on
+   GR IV, while the back end makes a shot (runtime/crop.h: crop_wait). ADJ
+   may not bind the live view again after the shot, so an App-task timer
+   tries again every CROP_WAIT_MS until the change applies. */
 #ifndef CROP_WAIT_TIMER_START
 #define CROP_WAIT_TIMER_START(ms) ui_timer_start(ms)
 #endif
@@ -532,7 +532,7 @@ static void recipe_preview_follow(volatile u32 *h,u32 movie) {
 static void crop_follow(volatile u32 *h) {
     volatile u32 *timer;
     crop_sync(h);
-    if(!crop_busy(h)) return;
+    if(!crop_wait(h)) return;
     timer=services_word(h,SERVICES_CROP_TIMER);
     if(!timer[0]) timer[0]=CROP_WAIT_TIMER_START(CROP_WAIT_MS);
 }

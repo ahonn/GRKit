@@ -529,6 +529,10 @@
 #define DIAL_AE_APPLIED 0x13
 #define DIAL_AE_USER_MODE 0x14
 #define DIAL_POSITION() BYTE(DIAL_SWITCHES,DIAL_SWITCH_STATES+DIAL_SWITCH*8)
+/* The half-press of the shutter: switch SWITCH_S1 of the same switch model,
+   whose state is 2 while the switch is pressed and 1 when it is released. */
+#define SWITCH_S1 2
+#define SHUTTER_HALF_PRESSED() (BYTE(DIAL_SWITCHES,DIAL_SWITCH_STATES+SWITCH_S1*8)==2U)
 #define DIAL_NATIVE_SETTLED(position) \
     (BYTE(DIAL_AE_MODEL,DIAL_AE_APPLIED)==(position) && \
      BYTE(WORD(DIAL_USER_MODES,0),0)==BYTE(DIAL_AE_MODEL,DIAL_AE_USER_MODE))

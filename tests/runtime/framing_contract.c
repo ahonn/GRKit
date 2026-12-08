@@ -88,6 +88,10 @@ static volatile uint32_t *mapped_pixels(uint32_t address)
 #define FRAMING_CAPTURE_ASPECT() capture_aspect
 /* The native setter resends 0 through the property handler hook. */
 #define FRAMING_REQUEST_ASPECT() (++capture_requests, capture_aspect=framing_capture_request(0))
+/* The half-press of the shutter (family header). */
+#undef SHUTTER_HALF_PRESSED
+static uint32_t half_pressed;
+#define SHUTTER_HALF_PRESSED() (half_pressed)
 static uint32_t display_mode;
 #define FRAMING_DISPLAY_MODE() display_mode
 #define FRAMING_PLAYBACK_METADATA() TEST_METADATA
@@ -1172,6 +1176,30 @@ static void crop_follows_the_adj_preview(void)
     framing_bind(TEST_OWNER);
     assert(native_crop_bits == 0x3f800000U && !header[GRKIT_HOST_CROP_NATIVE/4]);
 }
+/* A half-press holds the changes that wait for the capture task: the
+   capture aspect request, the camera's crop factor, and the tries of the
+   live factor. The first bind after the release makes them. */
+static void changes_wait_for_the_half_press(void)
+{
+    reset();
+    add_crop_layer();
+    native_crop_bits = 0x3f800000U;
+    native_crop_sets = 0;
+    capture_aspect = 0;
+    capture_requests = 0;
+    header[GRKIT_HOST_CROP/4] = 3;
+    half_pressed = 1;
+    for (u32 second = 100; second < 110; ++second) {
+        local_second = second;
+        framing_bind(TEST_OWNER);
+    }
+    assert(capture_requests == 0 && capture_aspect == 0);
+    assert(native_crop_sets == 0 && native_crop_bits == 0x3f800000U);
+    half_pressed = 0;
+    framing_bind(TEST_OWNER);
+    assert(capture_requests == 1 && capture_aspect == capture_ids[1]);
+    assert(native_crop_sets != 0 && native_crop_bits == crop_factors[3]);
+}
 #ifdef FW_QUEUE_COMPLETE
 /* GR IV: while the back end makes a shot, a highlighted crop keeps the
    camera's factor, also after the queue completion; the bind after the
@@ -1621,6 +1649,7 @@ int main(void)
     crop_badges_replace_the_camera_badge();
     crop_sets_the_camera_factor();
     crop_follows_the_adj_preview();
+    changes_wait_for_the_half_press();
 #ifdef FW_QUEUE_COMPLETE
     crop_waits_for_the_shot();
 #endif

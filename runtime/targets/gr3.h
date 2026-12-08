@@ -608,6 +608,11 @@
 #define DIAL_SWITCH 38
 #define DIAL_CODE_U1 10U
 #define DIAL_POSITION() BYTE(DIAL_SWITCHES,DIAL_SWITCH_STATES+DIAL_SWITCH*8)
+/* The half-press of the shutter: switch SWITCH_S1 of the same switch model,
+   whose state is 2 while the switch is pressed and 1 when it is released
+   (S2, the full press, is switch 3). */
+#define SWITCH_S1 2
+#define SHUTTER_HALF_PRESSED() (BYTE(DIAL_SWITCHES,DIAL_SWITCH_STATES+SWITCH_S1*8)==2U)
 #define DIAL_NATIVE_SETTLED(position) \
     ((BYTE(WORD(DIAL_SETTINGS,0),0)!=0)==((u32)((position)-DIAL_CODE_U1)<3U))
 /* The native slots of the user modes (runtime/mode_dial.h) are the six

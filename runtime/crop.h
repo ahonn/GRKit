@@ -251,6 +251,19 @@ static __attribute__((unused)) u32 crop_camera(volatile u32 *h) {
 #else
 #define crop_busy(h) 0U
 #endif
+/* Whether a change of the camera's crop factor or a request of the capture
+   aspect waits: while the back end makes a shot (crop_busy), and while the
+   shutter is half-pressed. The camera focuses then and changes the sensor
+   drive of the live view, and the setters of the firmware wait for the
+   capture task without a time limit, so a change then could block the App
+   task. The next bind of the live view after the release applies the
+   change (runtime/framing.c: bind_canvas); a change that the menu makes
+   waits for the release in the same way (runtime/modules.h: crop_follow).
+   A shot during a half-press held since before the change takes the
+   camera's previous settings. */
+static __attribute__((unused)) u32 crop_wait(volatile u32 *h) {
+    return SHUTTER_HALF_PRESSED() || crop_busy(h);
+}
 #ifdef CROP_NATIVE_BITS
 /* Whether the camera knows the crop factor `bits`: Off, 35 mm, or 50 mm. */
 static __attribute__((unused)) u32 crop_native_known(u32 bits) {
@@ -265,10 +278,10 @@ static __attribute__((unused)) u32 crop_native_known(u32 bits) {
    the camera's crop button stepped from one to 0. The live view reads its
    factor again only when the camera's factor changes, so a new live factor
    with the same camera factor sets another factor of the camera first.
-   While the back end makes a shot (crop_busy), nothing changes. */
+   While a change waits (crop_wait), nothing changes. */
 static __attribute__((unused)) void crop_sync(volatile u32 *h) {
     u32 crop, want, owned, now, view, live, before, target;
-    if(crop_busy(h)) return;
+    if(crop_wait(h)) return;
     crop=crop_capture(h);
     want=crop ? crop_factors[crop_live_values[crop]] : 0;
     owned=h[GRKIT_HOST_CROP_NATIVE/4];
