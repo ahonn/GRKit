@@ -41,7 +41,7 @@ The core stores each value from 0 to `values` - 1. Value 0 is Off for a page, a 
 
 To add a value to a setting, add it as the last value. Then give the setting an `order` to list the new value between the others. The old values keep their numbers, so saved values, recipes, and photos stay valid.
 
-Only the first row of a page or of a group child shows an `order`. A setting with an `order` cannot be a later row.
+Each row of a page shows the `order` of its setting: in ADJ, in MENU, and in the app. A used setting has no `order`.
 
 A `color_only` setting keeps its value on GR IV Monochrome, but its rows do not show there. It cannot be the first row of a page or of a group child.
 

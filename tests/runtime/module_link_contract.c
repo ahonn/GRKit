@@ -20,9 +20,9 @@ enum {
     USES = 36,       /* one name pointer */
     USE_NAME = 37,   /* "?CORE.ASPECT" */
     PAGE = 41,       /* {size, kind, setting, flags, title, summaries, labels, rows, setting rows, settings,
-                        children, icon, fn value, fn setting, order} */
+                        children, icon, fn value, fn setting, order, row orders} */
     /* Each text list has one pointer for each language (L). */
-    TITLE = 56,                     /* L text pointers */
+    TITLE = 57,                     /* L text pointers */
     SUMMARIES = TITLE + GRM_LANGUAGES,   /* 2 values x L */
     LABELS = SUMMARIES + 2 * GRM_LANGUAGES, /* 2 values x L */
     ROWS = LABELS + 2 * GRM_LANGUAGES,   /* {size, setting, label, values} x 2 */
@@ -537,6 +537,26 @@ int main(void)
         assert(registrations() == GRM_BAD_DESCRIPTOR);
         reset(); code_words[PAGE] = GRM_PAGE_ORDER; pointer(PAGE + 14, TILES, 0); bytes(TILES, swapped, 2);
         code_words[PAGE + 2] = GRM_USED; code_words[PAGE + 3] = GRM_CHOICE_CORE_ROWS; code_words[PAGE + 7] = 0;
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+    }
+    /* ABI 2.11: the order of a later settings row lists each value of its
+       setting of the module once. Row 0 takes the order of the page, and a
+       page without settings rows has no row orders. */
+    {
+        static const u8 rotated[3] = {2, 0, 1}, twice[3] = {2, 2, 1};
+        reset(); code_words[PAGE] = GRM_PAGE_ROW_ORDERS; code_words[PAGE + 8] = 2;
+        pointer(PAGE + 15, TILES, 0); pointer(TILES + 1, TILES + 2, 0); bytes(TILES + 2, rotated, 3);
+        assert(registrations() == 0 && page_count == 1);
+        bytes(TILES + 2, twice, 3);
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+        bytes(TILES + 2, rotated, 3); pointer(TILES, TILES + 2, 0);
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+        reset(); code_words[PAGE] = GRM_PAGE_ROW_ORDERS; code_words[PAGE + 8] = 2; code_words[ROWS + 5] = GRM_USED;
+        pointer(PAGE + 15, TILES, 0);
+        assert(registrations() == 0);
+        pointer(TILES + 1, TILES + 2, 0); bytes(TILES + 2, rotated, 3);
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+        reset(); code_words[PAGE] = GRM_PAGE_ROW_ORDERS; pointer(PAGE + 15, TILES, 0);
         assert(registrations() == GRM_BAD_DESCRIPTOR);
     }
     /* Filters: a stage of the core, a setting that the module has, and

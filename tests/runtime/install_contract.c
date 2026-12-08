@@ -371,6 +371,8 @@ struct spec {
     u32 module_flags;
     /* The Fn value and setting of a 56-byte page (ABI 2.5), or 0. */
     u32 fn_value, fn_setting;
+    /* ABI 2.11: the last settings row lists its values in its own order. */
+    u32 row_order;
 };
 static u32 code_words[GRM_MAX_SEGMENT / 4], code_count, relocations[256], relocation_count;
 static u32 emit(u32 value)
@@ -468,6 +470,15 @@ static u32 add_module(const char *folder, const char *file, const struct spec *s
         for (u32 r = 0; r < s->page_rows; ++r) {
             emit(GRM_ROW); emit(r ? s->rows[r] : s->page_setting); emit_pointer(texts, 0); emit_pointer(texts, 0);
         }
+        u32 orders = 0;
+        if (s->row_order) {
+            u32 order = emit(1); /* the bytes 1, 0 */
+            orders = code_count;
+            for (u32 r = 0; r < s->page_rows; ++r) {
+                if (r + 1 == s->page_rows) emit_pointer(order, 0);
+                else emit(0);
+            }
+        }
         page_at = emit(GRM_PAGE); emit(s->settings_page ? GRM_PAGE_SETTINGS : GRM_PAGE_CHOICE); emit(s->page_setting); emit(0);
         emit_pointer(texts, 0); emit_pointer(texts, 0); emit_pointer(texts, 0);
         emit(page_values); emit(s->page_rows); emit_pointer(row_list, 0);
@@ -480,6 +491,11 @@ static u32 add_module(const char *folder, const char *file, const struct spec *s
         if (s->fn_value) {
             code_words[page_at] = GRM_PAGE_FN;
             emit(s->fn_value); emit(s->fn_setting);
+        }
+        if (s->row_order) {
+            while (code_count < page_at + GRM_PAGE_ROW_ORDERS_AT / 4) emit(0);
+            code_words[page_at] = GRM_PAGE_ROW_ORDERS;
+            emit_pointer(orders, 0);
         }
         if (s->group_page) {
             child_at[0] = page_at;
@@ -955,13 +971,13 @@ static void install_settings_page(void)
     assert(word(rows + GRM_ROW_SETTING_AT) == 0 && word(rows + GRM_ROW + GRM_ROW_SETTING_AT) == 1);
 }
 /* On a monochrome camera a row of a color-only setting is left out, and the
-   rows after it move up. A color camera keeps every row. */
+   rows after it move up with their orders. A color camera keeps every row. */
 static void install_color_only_rows(void)
 {
     const struct spec module = {
         .id = "COLOR", .settings = {{"FIRST", 4, GRM_SETTING_SAVED}, {"TINT", 4, GRM_SETTING_SAVED | GRM_SETTING_COLOR_ONLY},
                                     {"LAST", 2, GRM_SETTING_SAVED}},
-        .page_rows = 3, .rows = {0, 1, 2}, .settings_page = 1,
+        .page_rows = 3, .rows = {0, 1, 2}, .settings_page = 1, .row_order = 1,
     };
     for (int monochrome = 0; monochrome < 2; ++monochrome) {
         reset();
@@ -972,6 +988,8 @@ static void install_color_only_rows(void)
         assert(word(page + GRM_PAGE_SETTING_ROWS_AT) == (monochrome ? 2U : 3U));
         assert(word(rows + GRM_ROW_SETTING_AT) == 0);
         assert(word(rows + GRM_ROW + GRM_ROW_SETTING_AT) == (monochrome ? 2U : 1U));
+        u32 orders = word(page + GRM_PAGE_ROW_ORDERS_AT), order = word(orders + 8);
+        assert(order && word(order) == 1 && !word(orders) && word(orders + 4) == (monochrome ? order : 0));
     }
     test_monochrome = 0;
 }

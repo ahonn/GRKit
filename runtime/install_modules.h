@@ -429,9 +429,11 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
            (runtime/modules.h): row 0 the page setting, the others settings of
            the module or used settings. A row of an optional used setting
            that no module has is left out, and so is a row of a color-only
-           setting on a monochrome camera. The rows after it move up. */
+           setting on a monochrome camera. The rows after it move up, each
+           with its order (ABI 2.11). */
         for (u32 k = 0; k < page_count; ++k) {
             u32 rows = word(pages[k].address + GRM_PAGE_SETTING_ROWS_AT), list = word(pages[k].address + GRM_PAGE_SETTINGS_AT), kept = 0;
+            u32 orders = word(pages[k].address) >= GRM_PAGE_ROW_ORDERS ? word(pages[k].address + GRM_PAGE_ROW_ORDERS_AT) : 0;
             if (pages[k].setting == GRM_NO_SETTING) continue;
             for (u32 r = 0; r < rows; ++r) {
                 u32 row = list + r * GRM_ROW, to = list + kept * GRM_ROW;
@@ -440,6 +442,7 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
                 if (r && monochrome && handle < setting_total && (setting_flags[handle] & GRM_SETTING_COLOR_ONLY)) continue;
                 for (u32 w = 0; to != row && w < GRM_ROW; w += 4) store(to + w, word(row + w));
                 store(to + GRM_ROW_SETTING_AT, handle);
+                if (orders && kept != r) store(orders + kept * 4, word(orders + r * 4));
                 ++kept;
             }
             if (kept != rows) store(pages[k].address + GRM_PAGE_SETTING_ROWS_AT, kept);

@@ -277,8 +277,9 @@ static CONTROL_FRAME u32 control_module_texts(volatile u32 *h,const u8 *payload,
         values=setting_rows(h,rows[i].handle);
         if(values>MENU_VALUES_MAX) values=MENU_VALUES_MAX;
         for(v=0;v<values;++v) {
-            /* The page setting lists its values in the order of the page. */
-            u32 value=!rows[i].row || rows[i].row==CONTROL_ROW_PAGE ? choice_order_value(h,v) : setting_row_value(h,rows[i].handle,v);
+            /* Each row lists its values in its order: the page setting in
+               that of the page, a later row in that of the row. */
+            u32 value=!rows[i].row || rows[i].row==CONTROL_ROW_PAGE ? choice_order_value(h,v) : settings_row_value(h,rows[i].row,v);
             if(!control_row_offers(h,&rows[i],value)) continue;
             control_text_record(&w,GRKIT_CONTROL_MODULE_RECORD_VALUE,value,0,control_value_text(h,&rows[i],value,language));
         }

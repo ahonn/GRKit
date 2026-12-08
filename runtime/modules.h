@@ -113,10 +113,15 @@ static u32 choice_orders(volatile u32 *h) {
    of a setting of its module has an order (runtime/module_link.h). */
 #define PAGE_ORDER GRM_PAGE_ORDER
 #define PAGE_ORDER_AT GRM_PAGE_ORDER_AT
-static u32 choice_order_value(volatile u32 *h,u32 i) {
-    u32 page=CHOICE_ENTRY(h)[0], order=PAGE_WORD(page,0)>=PAGE_ORDER ? PAGE_WORD(page,PAGE_ORDER_AT) : 0, at=order+i;
-    if(!order) return setting_row_value(h,CHOICE_ENTRY(h)[1],i);
+/* Byte i of an order. */
+static u32 order_value(u32 order,u32 i) {
+    u32 at=order+i;
     return PAGE_WORD(at&~3U,0)>>8U*(at&3U)&0xffU;
+}
+static u32 choice_order_value(volatile u32 *h,u32 i) {
+    u32 page=CHOICE_ENTRY(h)[0], order=PAGE_WORD(page,0)>=PAGE_ORDER ? PAGE_WORD(page,PAGE_ORDER_AT) : 0;
+    if(!order) return setting_row_value(h,CHOICE_ENTRY(h)[1],i);
+    return order_value(order,i);
 }
 /* The values of the setting of the open page that the camera offers, in
    the order of ADJ, and their number: the order of its values
@@ -263,12 +268,31 @@ static const u16 *choice_row_text(volatile u32 *h,u32 row,u32 field,u32 index) {
     if(crop) return crop;
     return MENU_TEXT(module_text(PAGE_WORD(choice_row(h,row),field),CHOICE_ENTRY(h)[3],index,menu_language()));
 }
+/* Value i of settings row `row` after the first, in the order of the row
+   (GrkitPage.row_orders, ABI 2.11), and the place of a value in it. A row
+   without an order lists its values in order. */
+#define PAGE_ROW_ORDERS GRM_PAGE_ROW_ORDERS
+#define PAGE_ROW_ORDERS_AT GRM_PAGE_ROW_ORDERS_AT
+static u32 settings_row_order(volatile u32 *h,u32 row) {
+    u32 page=CHOICE_ENTRY(h)[0], orders=PAGE_WORD(page,0)>=PAGE_ROW_ORDERS ? PAGE_WORD(page,PAGE_ROW_ORDERS_AT) : 0;
+    return orders ? PAGE_WORD(orders,row*4U) : 0;
+}
+static u32 settings_row_value(volatile u32 *h,u32 row,u32 i) {
+    u32 order=settings_row_order(h,row);
+    return order ? order_value(order,i) : setting_row_value(h,choice_row_handle(h,row),i);
+}
+static u32 settings_row_place(volatile u32 *h,u32 row,u32 value) {
+    u32 order=settings_row_order(h,row), n=setting_limit(h,choice_row_handle(h,row)), i;
+    if(!order) return value;
+    for(i=0;i<n;++i) if(order_value(order,i)==value) return i;
+    return 0;
+}
 #define CHOICE_SETTING(row) \
     static const u16 *choice_label_##row(volatile u32 *h) { return choice_row_text(h,row,ROW_LABEL,0); } \
     static u32 choice_values_##row(volatile u32 *h) { return setting_limit(h,choice_row_handle(h,row)); } \
-    static const u16 *choice_value_##row(volatile u32 *h,u32 value) { return choice_row_text(h,row,ROW_VALUES,value); } \
-    static u32 choice_get_##row(volatile u32 *h) { return setting_value(h,choice_row_handle(h,row)); } \
-    static void choice_set_##row(volatile u32 *h,u32 value) { setting_store(h,choice_row_handle(h,row),value); }
+    static const u16 *choice_value_##row(volatile u32 *h,u32 i) { return choice_row_text(h,row,ROW_VALUES,settings_row_value(h,row,i)); } \
+    static u32 choice_get_##row(volatile u32 *h) { return settings_row_place(h,row,setting_value(h,choice_row_handle(h,row))); } \
+    static void choice_set_##row(volatile u32 *h,u32 i) { setting_store(h,choice_row_handle(h,row),settings_row_value(h,row,i)); }
 static const u16 *choice_label_0(volatile u32 *h) { return choice_row_text(h,0,ROW_LABEL,0); }
 static const u16 *choice_value_0(volatile u32 *h,u32 row) {
     return choice_row_text(h,0,ROW_VALUES,choice_row_value(h,row));

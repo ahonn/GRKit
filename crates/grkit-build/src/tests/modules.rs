@@ -879,10 +879,11 @@ values = ["Off", "Weak", "Medium", "Strong"]
     Ok(())
 }
 
-/// `order` lists the values of the first row of a page in another order
-/// (`GrkitPage.order`): each value once, and only on the first row.
+/// `order` lists the values of a row in another order, each value once: the
+/// first row of a page with `GrkitPage.order`, a later row with
+/// `GrkitPage.row_orders`.
 #[test]
-fn setting_order_lists_the_first_row_in_its_order() -> Result<()> {
+fn setting_order_lists_a_row_in_its_order() -> Result<()> {
     let directory = tempfile::tempdir()?;
     let folder = template_folder(directory.path(), "ORDER")?;
     let manifest = r#"id = "ORDER"
@@ -936,8 +937,11 @@ values = ["Off", "Weak", "Medium", "Strong"]
             "settings = [\"SECOND\", \"FIRST\"]",
         ),
     )?;
-    let message = module::generate(&folder).unwrap_err().to_string();
-    assert!(message.contains("only be the first row"), "{message}");
+    let (_, code, _) = module::generate(&folder)?;
+    assert!(!code.contains("page_order"));
+    assert!(code.contains("static const u8 row_1_order[] = {0, 3, 1, 2};"));
+    assert!(code.contains("static const u8 *const row_orders[] = {0, row_1_order};"));
+    assert!(code.contains(".settings = page_settings, .row_orders = row_orders}"));
     Ok(())
 }
 

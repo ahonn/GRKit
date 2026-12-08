@@ -21,7 +21,7 @@ typedef signed int s32;
    equals that of the core and whose minor version is not larger. A minor
    version adds functions, registration types, or trailing descriptor fields. */
 #define GRKIT_ABI_MAJOR 2U
-#define GRKIT_ABI_MINOR 10U
+#define GRKIT_ABI_MINOR 11U
 #define GRKIT_ABI (GRKIT_ABI_MAJOR << 16 | GRKIT_ABI_MINOR)
 
 /* ---- overlay.layer -------------------------------------------------------- */
@@ -350,6 +350,12 @@ typedef struct GrkitPage {
        value of a setting stays its number, so a value added last can show
        between others. */
     const u8 *order;
+    /* Since ABI 2.11; optional. For each row of `settings`, the order of
+       the values of its setting in MENU and in the app, as `order` gives
+       for the page setting: the values of the setting, each once, or 0 for
+       the order of the values. Entry 0 is 0, and only a setting of this
+       module has an order. */
+    const u8 *const *row_orders;
 } GrkitPage;
 
 /* ---- picture.plane -------------------------------------------------------- */

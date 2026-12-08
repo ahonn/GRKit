@@ -279,10 +279,11 @@ pub struct SettingSpec {
     /// GR IV Monochrome leaves them out (`GRKIT_SETTING_COLOR_ONLY`).
     #[serde(default)]
     pub color_only: bool,
-    /// The order in which ADJ and MENU list the values, each value once, as
-    /// `[0, 4, 1, 2, 3]`: a value added last can show between the others
-    /// and keep its number. Only the first row of a page shows it
-    /// (`GrkitPage.order`, ABI 2.9).
+    /// The order in which ADJ, MENU, and the app list the values, each value
+    /// once, as `[0, 4, 1, 2, 3]`: a value added last can show between the
+    /// others and keep its number. The first row of a page shows it with
+    /// `GrkitPage.order` (ABI 2.9), a later row with `GrkitPage.row_orders`
+    /// (ABI 2.11).
     pub order: Option<Vec<u32>>,
 }
 
@@ -720,20 +721,6 @@ fn validate(m: &Manifest) -> Result<()> {
                 "Setting {name} is color_only, so it cannot be the first row of a page"
             );
         }
-        // The other rows list the values in their own order.
-        let later = page.settings.iter().skip(1).chain(
-            page.children
-                .iter()
-                .flat_map(|child| child.settings.iter().skip(1)),
-        );
-        for name in later {
-            ensure!(
-                !m.settings
-                    .iter()
-                    .any(|s| &s.key == name && s.order.is_some()),
-                "Setting {name} has an order, so it can only be the first row of a page"
-            );
-        }
     }
     for name in &m.uses {
         let full = name.strip_prefix('?').unwrap_or(name);
@@ -856,6 +843,9 @@ struct SettingRow {
     /// The C reference of the setting (`setting_reference`).
     reference: String,
     values: usize,
+    /// The order of the values of a later row (`GrkitPage.row_orders`).
+    /// The first row has the order of the page (`page_order`).
+    order: Option<Vec<u32>>,
 }
 
 /// An ADJ entry that opens its native settings directly, without a choice page.
@@ -1160,6 +1150,7 @@ fn setting_rows(
     );
     let mut rows = Vec::new();
     for (i, key) in page.settings.iter().enumerate() {
+        let mut order = None;
         let (reference, count) = if i == 0 {
             ensure!(
                 page.kind == PageKind::Settings || key == &page.setting,
@@ -1167,6 +1158,7 @@ fn setting_rows(
             );
             (setting.to_owned(), values)
         } else if let Some(index) = m.settings.iter().position(|s| &s.key == key) {
+            order.clone_from(&m.settings[index].order);
             (index.to_string(), m.settings[index].values as usize)
         } else {
             let (reference, _) = setting_reference(m, key).with_context(|| {
@@ -1183,6 +1175,7 @@ fn setting_rows(
             key: key.clone(),
             reference,
             values: count,
+            order,
         });
     }
     Ok(rows)
@@ -1353,10 +1346,33 @@ fn native_setting_tables(rows: &[SettingRow], prefix: &str, c: &mut String) -> R
         "static const GrkitSettingRow {prefix}page_settings[] = {{{}}};",
         entries.join(", ")
     )?;
-    Ok(format!(
+    let mut fields = format!(
         ", .setting_rows = {}, .settings = {prefix}page_settings",
         rows.len()
-    ))
+    );
+    if rows.iter().any(|row| row.order.is_some()) {
+        let mut orders = Vec::new();
+        for (r, row) in rows.iter().enumerate() {
+            let Some(order) = &row.order else {
+                orders.push("0".to_owned());
+                continue;
+            };
+            let values = order
+                .iter()
+                .map(u32::to_string)
+                .collect::<Vec<_>>()
+                .join(", ");
+            writeln!(c, "static const u8 {prefix}row_{r}_order[] = {{{values}}};")?;
+            orders.push(format!("{prefix}row_{r}_order"));
+        }
+        writeln!(
+            c,
+            "static const u8 *const {prefix}row_orders[] = {{{}}};",
+            orders.join(", ")
+        )?;
+        write!(fields, ", .row_orders = {prefix}row_orders")?;
+    }
+    Ok(fields)
 }
 
 /// A used setting may have a runtime-defined value count. The installer

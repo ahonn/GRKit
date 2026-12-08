@@ -2548,6 +2548,36 @@ static void direct_settings_have_independent_rows(void)
     assert(visible_modules(h) & (1U << DATE_MODULE));
     assert(settings_target(h, TEST_OBJECTS) == DATE_MODULE);
 }
+/* A later settings row lists its values in the order of the row
+   (GrkitPage.row_orders, ABI 2.11): Date Look as GR II, Classic, GR1s. The
+   page shows, marks, and stores the value of each place. */
+static void a_later_settings_row_lists_its_values_in_its_order(void)
+{
+    reset();
+    volatile u32 *h = test_header;
+    const u32 address = TEST_PAGE + DATE_MODULE * TEST_PAGE_SIZE, titles = address + 0x100, orders = titles + TEXT_LIST,
+              order = orders + 8;
+    /* The title list of the fixture starts at byte 56, where a longer page
+       has its orders: it moves, and the fields after the 40 bytes are 0. */
+    for (u32 language = 0; language < GRKIT_TEXT_LANGUAGES; ++language)
+        *page_at(titles + language * 4) = *page_at(address + PAGE_TITLES + language * 4);
+    *page_at(address + PAGE_TITLE) = titles;
+    for (u32 at = 40; at < PAGE_ROW_ORDERS; at += 4) *page_at(address + at) = 0;
+    *page_at(address) = PAGE_ROW_ORDERS;
+    *page_at(address + PAGE_ROW_ORDERS_AT) = orders;
+    *page_at(orders) = 0;
+    *page_at(orders + 4) = order;
+    *page_at(order) = 2U | 0U << 8 | 1U << 16;
+    const Setting *rows = menu_page(h, DATE_MODULE)->settings;
+    assert(rows[1].values(h) == 3 && same(rows[1].value_text(h, 0), "GR II") &&
+           same(rows[1].value_text(h, 1), "Classic") && same(rows[1].value_text(h, 2), "GR1s"));
+    DATE_LOOK = 0;
+    assert(rows[1].get(h) == 1);
+    rows[1].set(h, 0);
+    assert(DATE_LOOK == 2 && rows[1].get(h) == 0);
+    /* The first row keeps the order of its values. */
+    assert(same(rows[0].value_text(h, 1), "'YY M D"));
+}
 
 static void a_native_value_page_measures_its_own_title(void)
 {
@@ -7570,6 +7600,7 @@ int main(void)
     the_date_imprint_settings_page_reads_and_stores_values();
     a_native_value_page_measures_its_own_title();
     direct_settings_have_independent_rows();
+    a_later_settings_row_lists_its_values_in_its_order();
     the_adj_order_page_moves_modules();
     the_adj_order_page_has_a_row_for_each_module();
     options_hide_values_that_are_off_in_adj();
