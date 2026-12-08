@@ -33,7 +33,10 @@ pub mod transport;
 pub mod trust;
 pub mod update;
 
-use grkit_core::{card::LINUX_DATA_DIRECTORY, runtime::BOOT_LOG};
+use grkit_core::{
+    card::LINUX_DATA_DIRECTORY,
+    runtime::{BOOT_LOG, BOOT_MARK},
+};
 use serde_json::{json, Map, Value};
 use std::io::{self, Read};
 
@@ -236,10 +239,10 @@ pub fn parse(head: &[u8]) -> Option<Request> {
     })
 }
 
-/// `GET debug/diagnostics`: the service version, the Linux uptime, the boot
-/// log lines of this start, the addresses of the connection, the kernel's
-/// network, memory, and process files as text, and the effect files of the
-/// card.
+/// `GET debug/diagnostics`: the service version, the Linux uptime, how this
+/// start installed GRKit and the boot log lines of this start, the addresses
+/// of the connection, the kernel's network, memory, and process files as
+/// text, and the effect files of the card.
 pub fn diagnostics(env: &Env<'_>) -> api::Reply {
     let files = env.files;
     let mut body = diag(files, env.connection);
@@ -250,7 +253,11 @@ pub fn diagnostics(env: &Env<'_>) -> api::Reply {
         .parse::<f64>()
         .ok()));
     let log = files.read(&format!("{LINUX_DATA_DIRECTORY}/{BOOT_LOG}"));
-    body["boot"] = json!(log.as_deref().map(this_start));
+    let linux = files.read(BOOT_MARK).is_some();
+    let boot = log.as_deref().map(|log| this_start(log, linux));
+    body["start"] = start(linux, boot.as_deref());
+    body["boot"] =
+        json!(boot.map(|lines| lines[lines.len().saturating_sub(MAX_BOOT_LINES)..].to_vec()));
     let trusted = trust::installed_release(env.card.root(), env.card.release_keys())
         .map(|release| release.official_looks.into_values().collect())
         .unwrap_or_default();
@@ -261,17 +268,42 @@ pub fn diagnostics(env: &Env<'_>) -> api::Reply {
     api::Reply::json(200, body)
 }
 
-/// The boot log lines of this start: those after the last `load` line, which
-/// the first `SCAN.SH` of a power-on writes. At most `MAX_BOOT_LINES`, the
-/// last ones.
-fn this_start(log: &str) -> Vec<&str> {
+/// How this start installed GRKit: `fast` through the fast-boot files, or
+/// `linux` with the `fast-boot` line of the loader that tells why the start
+/// did not use them, or null when the loader wrote none.
+fn start(linux: bool, boot: Option<&[&str]>) -> Value {
+    if !linux {
+        return json!({ "path": "fast" });
+    }
+    let reason = boot
+        .unwrap_or_default()
+        .iter()
+        .rev()
+        .find_map(|line| line.strip_prefix(FAST_BOOT_PREFIX));
+    json!({ "path": "linux", "fastBoot": reason })
+}
+
+/// The `fast-boot` lines of the loader start with this word.
+const FAST_BOOT_PREFIX: &str = "fast-boot ";
+
+/// The boot log lines of this start. A start through Linux begins at the
+/// last `load` line, which the first `SCAN.SH` of a power-on writes, with
+/// the `fast-boot` lines that the loader wrote just before it. A start
+/// through the fast-boot files writes no line, so it has none.
+fn this_start(log: &str, linux: bool) -> Vec<&str> {
+    if !linux {
+        return Vec::new();
+    }
     let lines: Vec<&str> = log.lines().collect();
-    let first = lines
+    let load = lines
         .iter()
         .rposition(|line| line.split_whitespace().nth(1) == Some("load"))
         .unwrap_or(0);
-    let start = &lines[first..];
-    start[start.len().saturating_sub(MAX_BOOT_LINES)..].to_vec()
+    let first = lines[..load]
+        .iter()
+        .rposition(|line| !line.starts_with(FAST_BOOT_PREFIX))
+        .map_or(0, |last_other| last_other + 1);
+    lines[first..].to_vec()
 }
 
 fn diag(files: &dyn SystemFiles, connection: &Connection) -> Value {
@@ -380,6 +412,7 @@ mod tests {
     fn diagnostics_give_the_version_the_uptime_and_this_start() {
         let files = fake(&[
             ("/proc/uptime", "12.50 20.00\n"),
+            ("/tmp/grkit-boot", ""),
             (
                 "/media/storage1/GRKIT/BOOT.TXT",
                 "1.0 load\n1.1 scan 0\n2.0 load\n2.1 scan-start\n2.2 scan 0\n",
@@ -392,9 +425,64 @@ mod tests {
             body["boot"],
             json!(["2.0 load", "2.1 scan-start", "2.2 scan 0"])
         );
+        assert_eq!(body["start"], json!({"path": "linux", "fastBoot": null}));
         let empty = get(&fake(&[]));
         assert!(empty["uptime"].is_null());
         assert!(empty["boot"].is_null());
+    }
+
+    /// A start that fell back to Linux keeps the line that tells why.
+    #[test]
+    fn diagnostics_give_why_a_start_did_not_use_the_fast_boot_files() {
+        let files = fake(&[
+            ("/tmp/grkit-boot", ""),
+            (
+                "/media/storage1/GRKIT/BOOT.TXT",
+                "fast-boot scan 37, Linux used\n1.0 load\n1.1 scan 0\n\
+                 fast-boot install 39, Linux used\n2.0 load\n2.1 scan 0\n",
+            ),
+        ]);
+        let body = get(&files);
+        assert_eq!(
+            body["boot"],
+            json!(["fast-boot install 39, Linux used", "2.0 load", "2.1 scan 0"])
+        );
+        assert_eq!(
+            body["start"],
+            json!({"path": "linux", "fastBoot": "install 39, Linux used"})
+        );
+    }
+
+    /// The reason stays when the lines of the start pass `MAX_BOOT_LINES`.
+    #[test]
+    fn a_long_start_keeps_its_fast_boot_reason() {
+        let log: String = [
+            "fast-boot off: official firmware\n".to_owned(),
+            "0.0 load\n".to_owned(),
+        ]
+        .into_iter()
+        .chain((1..=80).map(|n| format!("{n}.0 step\n")))
+        .collect();
+        let files = fake(&[
+            ("/tmp/grkit-boot", ""),
+            ("/media/storage1/GRKIT/BOOT.TXT", &log),
+        ]);
+        let body = get(&files);
+        assert_eq!(body["boot"].as_array().unwrap().len(), MAX_BOOT_LINES);
+        assert_eq!(body["start"]["fastBoot"], "off: official firmware");
+    }
+
+    /// A start through the fast-boot files writes no boot line, so the lines
+    /// of an earlier start are not this start's.
+    #[test]
+    fn a_fast_start_has_no_boot_lines() {
+        let files = fake(&[(
+            "/media/storage1/GRKIT/BOOT.TXT",
+            "fast-boot scan 37, Linux used\n1.0 load\n1.1 scan 0\n",
+        )]);
+        let body = get(&files);
+        assert_eq!(body["boot"], json!([]));
+        assert_eq!(body["start"], json!({"path": "fast"}));
     }
 
     #[test]
@@ -402,7 +490,10 @@ mod tests {
         let log: String = std::iter::once("0.0 load\n".to_owned())
             .chain((1..=80).map(|n| format!("{n}.0 step\n")))
             .collect();
-        let files = fake(&[("/media/storage1/GRKIT/BOOT.TXT", &log)]);
+        let files = fake(&[
+            ("/tmp/grkit-boot", ""),
+            ("/media/storage1/GRKIT/BOOT.TXT", &log),
+        ]);
         let boot = get(&files)["boot"].clone();
         let boot = boot.as_array().unwrap();
         assert_eq!(boot.len(), MAX_BOOT_LINES);

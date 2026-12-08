@@ -64,8 +64,10 @@ pub const BOOT_LOG: &str = "BOOT.TXT";
 const BOOT_LOG_LINES: u32 = 400;
 /// The core file that installed at the last start, in the data folder.
 pub const CORE_CHOICE: &str = "CORE.TXT";
-/// The marker in RAM of the first SCAN.SH of a power-on.
-const BOOT_MARK: &str = "/tmp/grkit-boot";
+/// The marker in RAM of the first SCAN.SH of a power-on. Only a start that
+/// installs through Linux runs SCAN.SH, so a running service without it was
+/// installed by the fast-boot files.
+pub const BOOT_MARK: &str = "/tmp/grkit-boot";
 /// The marker in RAM of the first INSTALL.SH of a power-on, which trims the
 /// boot log after the install, so that the count of its lines does not delay
 /// the start.
