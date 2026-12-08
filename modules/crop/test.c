@@ -52,6 +52,16 @@ int main(void)
         assert(grkit_test_pixel(360, 107) == GRKIT_TEST_CLEAR && grkit_test_pixel(360, 373) == 0xffffffffU);
         assert(grkit_test_pixel(158, 240) == 0xffffffffU && grkit_test_pixel(159, 240) == 0xffffffffU);
         assert(grkit_test_pixel(160, 240) == GRKIT_TEST_CLEAR && grkit_test_pixel(560, 240) == 0xffffffffU);
+        /* Light and Darker: black at 25% and at 75% outside. */
+        grkit_test_settings[SETTING_MASK] = 3;
+        grkit_test_clear();
+        crop_mask(&s, 3);
+        assert(grkit_test_pixel(10, 10) == 0x40000000U && grkit_test_pixel(360, 240) == GRKIT_TEST_CLEAR);
+        grkit_test_settings[SETTING_MASK] = 4;
+        grkit_test_clear();
+        crop_mask(&s, 3);
+        assert(grkit_test_pixel(10, 10) == 0xbf000000U && grkit_test_pixel(360, 240) == GRKIT_TEST_CLEAR);
+        grkit_test_settings[SETTING_MASK] = 0;
     }
     return 0;
 }

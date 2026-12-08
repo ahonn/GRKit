@@ -12,11 +12,7 @@ values = ["Recortar", "Solo guías"]
 
 [settings.MASK]
 label = "Máscara"
-values = ["Oscura", "Negra", "Líneas de marco", "Personalizada"]
-
-[settings.TRANSPARENCY]
-label = "Transparencia"
-values = ["0%", "5%", "10%", "15%", "20%", "25%", "30%", "35%", "40%", "45%", "50%", "55%", "60%", "65%", "70%", "75%", "80%", "85%", "90%", "95%", "100%"]
+values = ["Oscura", "Negra", "Líneas de marco", "Clara", "Más oscura"]
 
 [settings.LABEL]
 label = "Mostrar icono"

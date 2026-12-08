@@ -1,5 +1,5 @@
 ---
-default: minor
+default: patch
 ---
 
-Add a custom Framing mask with adjustable transparency.
+Add Light and Darker masks to Framing and Crop.
