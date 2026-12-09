@@ -30,7 +30,7 @@ fn main() -> Result<()> {
     ensure!(args.len() == 1, USAGE);
     let mut nonce = [0; 16];
     std::fs::File::open("/dev/urandom")?.read_exact(&mut nonce)?;
-    let client = control::discover(Path::new(&args[0]))?;
+    let client = control::discover(Path::new(&args[0]), control::SERVICE_CORE_TIMEOUT)?;
     let mut backend = ControlBackend::new(client, nonce);
     let problem =
         |problem: grkit_serve::protocol::Problem| anyhow!("{:?}: {}", problem.code, problem.detail);

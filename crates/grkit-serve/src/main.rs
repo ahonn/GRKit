@@ -49,9 +49,10 @@ fn main() -> ExitCode {
     // A stop of SCAN.SH gives this argument when no service runs: the copy
     // only clears the mark of the service, with no socket.
     if std::env::args().nth(1).as_deref() == Some(grkit_core::runtime::SERVE_MARK_STOPPED) {
-        return match grkit_serve::control::discover(std::path::Path::new(
-            grkit_core::card::LINUX_CARD,
-        ))
+        return match grkit_serve::control::discover(
+            std::path::Path::new(grkit_core::card::LINUX_CARD),
+            grkit_serve::control::STOP_CORE_TIMEOUT,
+        )
         .and_then(|mut client| client.mark_service(false))
         {
             Ok(()) => ExitCode::SUCCESS,

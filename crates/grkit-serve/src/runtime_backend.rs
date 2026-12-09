@@ -31,6 +31,12 @@ pub trait RuntimeBackend: Send {
     fn exchange(&mut self, _command: u32, _payload: &[u8]) -> Result<(u32, Vec<u8>)> {
         Err(unavailable())
     }
+    /// Whether a command can go to the camera now, without a wait for the
+    /// discovery of the mailbox. A read that only asks what the camera
+    /// supports, as the props do, waits for no discovery.
+    fn ready(&mut self) -> bool {
+        true
+    }
 }
 
 /// A service without a camera: the tests of the other resources, and the
@@ -68,7 +74,10 @@ pub type LinuxBackend = ControlBackend<crate::control::MappedMailbox>;
 impl LinuxBackend {
     pub fn discover(root: &std::path::Path, nonce: [u8; 16]) -> anyhow::Result<Self> {
         anyhow::ensure!(nonce != [0; 16], "The HTTP boot nonce must be nonzero");
-        Ok(Self::new(crate::control::discover(root)?, nonce))
+        Ok(Self::new(
+            crate::control::discover(root, crate::control::SERVICE_CORE_TIMEOUT)?,
+            nonce,
+        ))
     }
 }
 impl<M: crate::control::MailboxIo> ControlBackend<M> {
@@ -157,10 +166,13 @@ pub struct LazyBackend<B> {
 }
 pub type LazyLinuxBackend = LazyBackend<LinuxBackend>;
 use std::time::Instant;
-/// The wait of a request for a discovery: longer than the run of one core
-/// (`control::DISCOVERY_TIMEOUT`).
+/// The wait of a request for a discovery: longer than the run of a core
+/// that answers. A slower discovery goes on, and a later request takes its
+/// mailbox.
 const DISCOVERY_WAIT: Duration = Duration::from_secs(3);
-const ABANDON_AFTER: Duration = Duration::from_secs(30);
+/// Longer than a discovery that waits for each core of a package
+/// (`control::SERVICE_CORE_TIMEOUT`).
+const ABANDON_AFTER: Duration = Duration::from_secs(90);
 const RETRY_AFTER: Duration = Duration::from_secs(2);
 
 impl LazyLinuxBackend {
@@ -183,6 +195,11 @@ impl<B: RuntimeBackend + 'static> LazyBackend<B> {
         }
     }
     fn session(&mut self) -> Result<&mut B> {
+        self.session_within(self.wait)
+    }
+    /// The session, after a wait of at most `wait` for a discovery, which
+    /// this starts when none runs.
+    fn session_within(&mut self, wait: Duration) -> Result<&mut B> {
         use std::sync::mpsc::RecvTimeoutError;
         if self.session.is_none() {
             if self
@@ -210,7 +227,7 @@ impl<B: RuntimeBackend + 'static> LazyBackend<B> {
                 self.pending = Some((answer, Instant::now()));
             }
             let (answer, _) = self.pending.as_ref().expect("pending discovery");
-            match answer.recv_timeout(self.wait) {
+            match answer.recv_timeout(wait) {
                 Ok(Ok(mut session)) => {
                     if self.mark == Some(true) {
                         let _ = session.announce(true);
@@ -248,6 +265,9 @@ impl<B: RuntimeBackend + 'static> RuntimeBackend for LazyBackend<B> {
     }
     fn exchange(&mut self, command: u32, payload: &[u8]) -> Result<(u32, Vec<u8>)> {
         self.session()?.exchange(command, payload)
+    }
+    fn ready(&mut self) -> bool {
+        self.session_within(Duration::ZERO).is_ok()
     }
 }
 
@@ -372,5 +392,26 @@ mod tests {
         while backend.session().is_err() {
             assert!(Instant::now() < deadline);
         }
+        assert!(backend.ready());
+    }
+
+    #[test]
+    fn a_read_of_what_the_camera_supports_waits_for_no_discovery() {
+        let release = std::sync::Arc::new(std::sync::Barrier::new(2));
+        let hang = std::sync::Arc::clone(&release);
+        let mut backend = LazyBackend::with_discovery(Duration::from_secs(10), move || {
+            hang.wait();
+            Ok(ControlBackend::new(
+                Client::new(Memory::new()).unwrap(),
+                [7; 16],
+            ))
+        });
+        let started = Instant::now();
+        assert!(!backend.ready());
+        assert!(!backend.ready());
+        assert!(started.elapsed() < Duration::from_secs(1));
+        release.wait();
+        assert!(backend.session().is_ok());
+        assert!(backend.ready());
     }
 }

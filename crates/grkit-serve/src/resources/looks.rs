@@ -399,9 +399,21 @@ pub(super) struct EffectName {
 impl Resources {
     /// The Looks state for /props, without a runtime command.
     pub fn runtime_properties(&self, card_id: &str) -> Value {
-        let verified = lock(&self.session)
-            .as_ref()
-            .is_some_and(|session| session.card_id == card_id && session.verified);
+        use std::sync::atomic::Ordering::Relaxed;
+        // A Looks request can hold the session for seconds, as while it
+        // writes the official Looks of a new release. The props answer the
+        // phone's checks of the link: they then give the state of their last
+        // read instead of a wait.
+        let verified = match crate::sync::try_lock(&self.session) {
+            Some(session) => {
+                let verified = session
+                    .as_ref()
+                    .is_some_and(|session| session.card_id == card_id && session.verified);
+                self.verified.store(verified, Relaxed);
+                verified
+            }
+            None => self.verified.load(Relaxed),
+        };
         json!({"state":if verified {"ready"} else {"unverified"},"busyReason":null,
             "capabilities":{"read":true,"write":true,"appliesAtRestart":["content","name","delete","covers","place"]}})
     }

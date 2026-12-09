@@ -2,13 +2,13 @@
 //! (runtime/control_mailbox.h), and the discovery of that mailbox.
 use anyhow::{bail, ensure, Context, Result};
 use grkit_core::abi::*;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{
     path::Path,
     time::{Duration, Instant},
 };
 
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Descriptor {
     pub header_address: u32,
@@ -256,15 +256,29 @@ impl<M: MailboxIo> Client<M> {
     }
 }
 
-/// Find the mailbox with a core of the package folder of the card. The card
-/// starts those cores at each power-on, so this runs no file that the camera
-/// did not already run.
+/// How long the service waits for one core to find the mailbox
+/// (`--control-info`). A core answers in tens of milliseconds, but it can
+/// take seconds to relocate a build that moved, and longer while the
+/// camera's Linux is busy; a kill does not end it sooner then. With a wait
+/// shorter than such a core, each discovery of the start ends before its
+/// core and the service never finds the mailbox. The service discovers on a
+/// thread of its own, so a request does not wait for this
+/// (`runtime_backend::LazyBackend`).
+pub const SERVICE_CORE_TIMEOUT: Duration = Duration::from_secs(15);
+/// How long the mark of a stopped service (`SERVE_MARK_STOPPED`) waits for
+/// one core: SCAN.SH waits for that mark.
+pub const STOP_CORE_TIMEOUT: Duration = Duration::from_secs(2);
+
+/// Find the mailbox: at the address that an earlier discovery of this start
+/// of the camera found, else with a core of the package folder of the card,
+/// which may run for `core_timeout`. The card starts those cores at each
+/// power-on, so this runs no file that the camera did not already run.
 #[cfg(all(target_os = "linux", target_arch = "arm"))]
-pub fn discover(root: &Path) -> Result<Client<MappedMailbox>> {
-    platform::discover(root)
+pub fn discover(root: &Path, core_timeout: Duration) -> Result<Client<MappedMailbox>> {
+    platform::discover(root, core_timeout)
 }
 #[cfg(not(all(target_os = "linux", target_arch = "arm")))]
-pub fn discover(_root: &Path) -> Result<Client<MappedMailbox>> {
+pub fn discover(_root: &Path, _core_timeout: Duration) -> Result<Client<MappedMailbox>> {
     bail!("Runtime control is available only on the camera's ARM Linux")
 }
 #[cfg(all(target_os = "linux", target_arch = "arm"))]
@@ -312,7 +326,11 @@ mod platform {
         thread,
         time::{Duration, Instant},
     };
-    const DISCOVERY_TIMEOUT: Duration = Duration::from_secs(2);
+    /// The mailbox that a discovery found, for the next service of this
+    /// start of the camera: the access point starts a service each time it
+    /// comes on. The mailbox stays at its address until the camera powers
+    /// off, which also clears /tmp. `Client::new` checks it again.
+    const FOUND: &str = "/tmp/grkit-control";
     /// How long a killed core may take to end before it counts as held.
     const KILL_WAIT: Duration = Duration::from_millis(200);
     const MAX_INSTALLERS: usize = 9;
@@ -470,7 +488,15 @@ mod platform {
             !ended
         });
     }
-    pub(super) fn discover(root: &Path) -> Result<Client<MappedMailbox>> {
+    pub(super) fn discover(root: &Path, core_timeout: Duration) -> Result<Client<MappedMailbox>> {
+        if let Some(descriptor) = found() {
+            match MappedMailbox::map(&descriptor, lock()?).and_then(Client::new) {
+                Ok(client) => return Ok(client),
+                Err(_) => {
+                    let _ = std::fs::remove_file(FOUND);
+                }
+            }
+        }
         reap_unreaped();
         ensure!(
             held_cores() < MAX_HELD_CORES,
@@ -518,9 +544,11 @@ mod platform {
             );
             let bytes = grkit_core::bounded::read_to_limit(file, MAX_BINARY as usize)
                 .context("Control installer is oversized")?;
-            match run_installer(&bytes) {
+            match run_installer(&bytes, core_timeout) {
                 Ok(descriptor) => {
-                    return Client::new(MappedMailbox::map(&descriptor, lock)?);
+                    let client = Client::new(MappedMailbox::map(&descriptor, lock)?)?;
+                    keep_found(&descriptor);
+                    return Ok(client);
                 }
                 Err(error) => failures.push(format!("{name}: {error:#}")),
             }
@@ -537,6 +565,35 @@ mod platform {
             }
         )
     }
+    /// The mailbox of `FOUND`, if it holds one.
+    fn found() -> Option<Descriptor> {
+        let file = OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
+            .open(FOUND)
+            .ok()?;
+        let bytes = grkit_core::bounded::read_to_limit(file, 4096).ok()?;
+        Descriptor::parse(&bytes).ok()
+    }
+    /// Keep the mailbox in `FOUND`. Without it, the next service runs a core
+    /// again.
+    fn keep_found(descriptor: &Descriptor) {
+        let next = format!("{FOUND}.new");
+        let written = serde_json::to_vec(descriptor).ok().and_then(|bytes| {
+            let _ = std::fs::remove_file(&next);
+            let mut file = OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
+                .open(&next)
+                .ok()?;
+            file.write_all(&bytes).ok()
+        });
+        if written.is_none() || std::fs::rename(&next, FOUND).is_err() {
+            let _ = std::fs::remove_file(&next);
+        }
+    }
     /// The core file that INSTALL.SH last installed with, from
     /// `GRKIT/CORE.TXT`. A start with the fast path does not write it.
     fn installed_core(root: &Path) -> Option<String> {
@@ -552,7 +609,7 @@ mod platform {
         let name = text.split_whitespace().next()?;
         installer_name(name).then(|| name.to_owned())
     }
-    fn run_installer(bytes: &[u8]) -> Result<Descriptor> {
+    fn run_installer(bytes: &[u8], timeout: Duration) -> Result<Descriptor> {
         // Execute the verified RAM copy, so replacing a card file after hashing
         // cannot replace the executable or keep the card executable mapped.
         let fd = unsafe { libc::memfd_create(c"grkit-control-info".as_ptr(), libc::MFD_CLOEXEC) };
@@ -581,7 +638,7 @@ mod platform {
             let _ = child.wait();
             bail!("Configure discovery output");
         }
-        let deadline = Instant::now() + DISCOVERY_TIMEOUT;
+        let deadline = Instant::now() + timeout;
         let mut output = Vec::new();
         let mut buffer = [0; 512];
         let result = loop {
@@ -924,6 +981,11 @@ pub(crate) mod tests {
             epoch: [0; 4],
         };
         descriptor.validate().unwrap();
+        // The service keeps a found mailbox in this form for the next one.
+        assert_eq!(
+            Descriptor::parse(&serde_json::to_vec(&descriptor).unwrap()).unwrap(),
+            descriptor
+        );
         let mut invalid = descriptor.clone();
         invalid.mailbox_version += 1;
         assert!(invalid.validate().is_err());

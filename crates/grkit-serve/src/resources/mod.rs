@@ -42,6 +42,9 @@ pub struct Resources {
     backend: Mutex<Box<dyn RuntimeBackend>>,
     session: Mutex<Option<looks::Session>>,
     modules: Mutex<modules::ModuleCache>,
+    /// Whether the props last found the Looks of the card verified, for the
+    /// props while a request holds the session (`runtime_properties`).
+    verified: std::sync::atomic::AtomicBool,
 }
 
 impl Resources {
@@ -50,6 +53,7 @@ impl Resources {
             backend: Mutex::new(backend),
             session: Mutex::new(None),
             modules: Mutex::default(),
+            verified: std::sync::atomic::AtomicBool::new(false),
         }
     }
 

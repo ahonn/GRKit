@@ -402,6 +402,10 @@ impl Resources {
         let Ok(mut backend) = try_lock(&self.backend) else {
             return false;
         };
+        // The props ask this: they wait for no discovery of the mailbox.
+        if !backend.ready() {
+            return false;
+        }
         let answer = match backend.exchange(CONTROL_MODULES_READ, &0u32.to_le_bytes()) {
             Ok((0, _)) => Some(true),
             Ok((CONTROL_UNSUPPORTED, _)) => Some(false),

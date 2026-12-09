@@ -25,12 +25,16 @@ use std::{
 const PEER_TIMEOUT: Duration = IDLE_TIMEOUT;
 /// How long a request waits while another one reads or writes the card.
 const CARD_WAIT: Duration = Duration::from_secs(3);
+/// How long the props wait for the card before they answer with what they
+/// last read (`Service::props_from_last_read`): longer than most requests
+/// hold it, well within the phone's wait for an answer.
+const PROPS_CARD_WAIT: Duration = Duration::from_millis(300);
 
-/// Waits for the card for at most `CARD_WAIT`. Concurrent requests of one
-/// client (for example a page that reads several resources) then queue
-/// instead of failing; a long write answers a retryable 503.
-fn lock_card(card_access: &Mutex<()>) -> Result<MutexGuard<'_, ()>, Reply> {
-    let deadline = Instant::now() + CARD_WAIT;
+/// Waits for the card for at most `wait`. Concurrent requests of one client
+/// (for example a page that reads several resources) then queue instead of
+/// failing; a long write answers a retryable 503.
+fn lock_card(card_access: &Mutex<()>, wait: Duration) -> Result<MutexGuard<'_, ()>, Reply> {
+    let deadline = Instant::now() + wait;
     loop {
         if let Some(guard) = crate::sync::try_lock(card_access) {
             return Ok(guard);
@@ -96,7 +100,7 @@ pub fn serve(
             // A change waits for one that is short, as for the card, and
             // else answers the same retryable 503: it did not start.
             let _upload = if request.method != "GET" || request.length > 0 {
-                match lock_card(upload) {
+                match lock_card(upload, CARD_WAIT) {
                     Ok(guard) => Some(guard),
                     Err(busy) => {
                         stream.write_all(&busy.to_bytes())?;
@@ -126,7 +130,7 @@ pub fn serve(
                 .get("expect")
                 .is_some_and(|value| value.eq_ignore_ascii_case("100-continue"));
             if rest > 0 {
-                let early = match lock_card(card_access) {
+                let early = match lock_card(card_access, CARD_WAIT) {
                     Ok(_guard) => service.precheck(&request, &env),
                     Err(busy) => Some(busy),
                 };
@@ -156,10 +160,20 @@ pub fn serve(
             }
             if route == Some(Route::Ping) {
                 service.handle(&request, &body, &env)
+            } else if route == Some(Route::Props) && request.method == "GET" {
+                match lock_card(card_access, PROPS_CARD_WAIT) {
+                    Ok(_guard) => service.handle(&request, &body, &env),
+                    Err(busy) => service.props_from_last_read(&env).unwrap_or_else(|| {
+                        match lock_card(card_access, CARD_WAIT - PROPS_CARD_WAIT) {
+                            Ok(_guard) => service.handle(&request, &body, &env),
+                            Err(_) => busy,
+                        }
+                    }),
+                }
             } else {
                 // The existing update journal cannot be read midway through
                 // staging, nor can cancellation race its writer.
-                match lock_card(card_access) {
+                match lock_card(card_access, CARD_WAIT) {
                     Ok(_guard) => service.handle(&request, &body, &env),
                     Err(busy) => busy,
                 }

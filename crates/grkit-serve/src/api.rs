@@ -128,6 +128,15 @@ pub struct Service {
     /// The recipe family of the camera, once its API answered: the model
     /// does not change while the service runs.
     family: std::sync::OnceLock<Option<grkit_core::recipes::Family>>,
+    /// What the last props read from the card (`props_from_last_read`).
+    card_props: std::sync::Mutex<Option<CardProps>>,
+}
+/// What the props read from the card.
+#[derive(Clone)]
+struct CardProps {
+    readable: bool,
+    version: Option<String>,
+    active: Option<SoftwareRequestSummary>,
 }
 impl Service {
     pub fn new(boot_id: String) -> Self {
@@ -146,6 +155,7 @@ impl Service {
             request_id: crate::identity::request_id,
             looks: crate::resources::Resources::new(backend),
             family: std::sync::OnceLock::new(),
+            card_props: std::sync::Mutex::new(None),
             boot_id,
         }
     }
@@ -277,7 +287,38 @@ impl Service {
     }
     fn props(&self, env: &Env<'_>) -> Reply {
         let card_id = self.current_card_id(env.card.root()).ok();
-        let readable = env.card.ensure_readable().is_ok();
+        let card = CardProps {
+            readable: env.card.ensure_readable().is_ok(),
+            version: env.card.package().ok().and_then(|package| package.version),
+            active: env
+                .card
+                .software_request()
+                .ok()
+                .flatten()
+                .filter(|request| {
+                    request.status == SoftwareStatus::Running
+                        && card_id.as_deref() == Some(&request.card_id)
+                })
+                .map(|request| software_summary(&request)),
+        };
+        *crate::sync::lock(&self.card_props) = Some(card.clone());
+        self.props_of(env, card_id, card)
+    }
+    /// The props while another request holds the card, with what the last
+    /// props read from it. The props answer the phone's checks of the link,
+    /// which a long read of the Looks would otherwise hold. None before a
+    /// props read the card.
+    pub fn props_from_last_read(&self, env: &Env<'_>) -> Option<Reply> {
+        let card = crate::sync::lock(&self.card_props).clone()?;
+        let card_id = self.current_card_id(env.card.root()).ok();
+        Some(self.props_of(env, card_id, card))
+    }
+    fn props_of(&self, env: &Env<'_>, card_id: Option<String>, card: CardProps) -> Reply {
+        let CardProps {
+            readable,
+            version,
+            active,
+        } = card;
         let runtime = match card_id.as_deref() {
             Some(id) => self.looks.runtime_properties(id),
             None => json!({"state":"unavailable","busyReason":"card_identity_unavailable"}),
@@ -287,16 +328,6 @@ impl Service {
             .and_then(|capabilities| serde_json::from_value(capabilities.clone()).ok())
             .unwrap_or_default();
         let camera = (env.device)().ok();
-        let active = env
-            .card
-            .software_request()
-            .ok()
-            .flatten()
-            .filter(|request| {
-                request.status == SoftwareStatus::Running
-                    && card_id.as_deref() == Some(&request.card_id)
-            })
-            .map(|request| software_summary(&request));
         let writable = readable && card_id.is_some();
         let module_settings = self.looks.module_settings();
         // The runtime that answers CONTROL_SETTINGS_READ also answers
@@ -322,9 +353,7 @@ impl Service {
                 model: Some(c.model.clone()),
                 firmware_version: Some(c.firmware.clone()),
             }),
-            grkit: PropsGrkit {
-                version: env.card.package().ok().and_then(|package| package.version),
-            },
+            grkit: PropsGrkit { version },
             storage: Some(PropsStorage {
                 state: Some(if readable { "ready" } else { "unavailable" }.to_owned()),
                 writable,
@@ -900,5 +929,17 @@ mod tests {
         );
         let ping = call(&service, &card, "GET", "/v1/ping", b"");
         assert_eq!(body(&ping), json!({"protocol":1,"bootId":"boot-test"}));
+    }
+
+    #[test]
+    fn props_answer_with_their_last_read_of_the_card_while_it_is_busy() {
+        let (_root, card) = card();
+        let service = service("boot-test");
+        // No read yet: the props wait for the card.
+        assert!(with_env(&card, |env| service.props_from_last_read(env)).is_none());
+        let read = body(&call(&service, &card, "GET", "/v1/props", b""));
+        let last = body(&with_env(&card, |env| service.props_from_last_read(env)).unwrap());
+        assert_eq!(last, read);
+        assert_eq!(last["grkit"]["version"], "1.6.2");
     }
 }
