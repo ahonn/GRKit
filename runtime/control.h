@@ -90,13 +90,14 @@ static u32 control_pending(volatile u32 *h) {
     CONTROL_INVALIDATE(&box->request,64);
     return box->request!=box->ready;
 }
-/* Copy the count of setting changes into the mailbox, where the service
-   watches it to tell the phone of a change made on the camera. The line
-   belongs to the App task: no request and no card read. */
+/* Copy the count of changes into the mailbox, where the service watches it
+   to tell the phone of a change made on the camera. A recipe saved, renamed,
+   moved, or deleted counts too: it changes no setting. The line belongs to
+   the App task: no request and no card read. */
 static void control_publish(volatile u32 *h) {
     if(!h[GRKIT_HOST_CONTROL_WORD/4]) return;
     volatile struct control_mailbox *box=(volatile struct control_mailbox *)SERVICES_MAP(SERVICES_CONTROL_ADDRESS(h[GRKIT_HOST_SERVICES/4]));
-    u32 changes=h[GRKIT_HOST_STATE_CHANGES/4];
+    u32 changes=h[GRKIT_HOST_STATE_CHANGES/4]+h[GRKIT_HOST_RECIPE_CHANGES/4];
     if(box->state_changes!=changes) { box->state_changes=changes; CONTROL_CLEAN(&box->magic,64); }
 }
 /* The poll of the mailbox, from the timer of the saved state

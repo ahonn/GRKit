@@ -51,8 +51,9 @@ static void control_clean(volatile void *address,u32 length) {
 
 struct control_mailbox {
     /* Runtime-owned descriptor. ATTACH installs epoch once per buffer.
-       state_changes is a copy of GRKIT_HOST_STATE_CHANGES that Linux can read:
-       the App task cleans this cache line when the count changes. */
+       state_changes is GRKIT_HOST_STATE_CHANGES plus GRKIT_HOST_RECIPE_CHANGES,
+       a copy that Linux can read: the App task cleans this cache line when
+       the count changes. */
     u32 magic, version, capacity, epoch[4], state_changes, descriptor_padding[8];
     /* Producer-owned request and release markers. Never wrap request IDs. */
     u32 request, release;

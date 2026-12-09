@@ -3351,7 +3351,7 @@ static void the_service_reads_and_sets_the_effect_choices(void)
     assert(look_command(GRKIT_CONTROL_LOOK_APPLY, words, 1, &length) == GRKIT_CONTROL_CHANGED);
     assert(look_command(GRKIT_CONTROL_LOOK_APPLY, words, 2, &length) == GRKIT_CONTROL_BAD_LENGTH);
     assert(look_command(99, 0, 0, &length) == GRKIT_CONTROL_UNSUPPORTED);
-    /* Each poll copies the count of setting changes into the mailbox, where
+    /* Each poll copies the count of changes into the mailbox, where
        the service reads it without a command. */
     volatile struct control_mailbox *box = (volatile struct control_mailbox *)SERVICES_MAP(SERVICES_CONTROL_ADDRESS(TEST_SERVICES));
     static const u32 epoch[4] = {0};
@@ -3364,6 +3364,11 @@ static void the_service_reads_and_sets_the_effect_choices(void)
     assert(box->state_changes == before);
     control_poll(h);
     assert(box->state_changes == before + 1 && box->state_changes == h[GRKIT_HOST_STATE_CHANGES / 4]);
+    /* A recipe saved, renamed, moved, or deleted on the camera changes no
+       setting, and counts too. */
+    GRKIT_RECIPES_CHANGED(h);
+    control_poll(h);
+    assert(box->state_changes == before + 2);
     h[GRKIT_HOST_CONTROL_WORD / 4] = 0;
 }
 

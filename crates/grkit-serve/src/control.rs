@@ -102,8 +102,9 @@ impl<M: MailboxIo> Client<M> {
         );
         Ok(Self { memory })
     }
-    /// The count of setting changes, which the App task keeps in its own
-    /// cache line and cleans to memory on each change. This side maps that
+    /// The count of changes made on the camera (settings and recipes), which
+    /// the App task keeps in its own cache line and cleans to memory on each
+    /// change. This side maps that
     /// line without a cache, so the read needs no `sync`.
     pub fn state_changes(&self) -> u32 {
         self.memory.read(CONTROL_STATE_CHANGES)
