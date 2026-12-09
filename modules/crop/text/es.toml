@@ -11,4 +11,4 @@ values = ["Recortar", "Solo marco", "Recortar + marco"]
 
 [settings.MASK]
 label = "Máscara"
-values = ["Oscura", "Negra", "Líneas de marco"]
+values = ["Oscura", "Negra", "Líneas de marco", "Clara", "Más oscura"]

@@ -12,7 +12,7 @@ values = ["裁切拍摄", "仅辅助构图"]
 
 [settings.MASK]
 label = "遮罩"
-values = ["暗色", "黑色", "边框线"]
+values = ["暗色", "黑色", "边框线", "较浅", "较暗"]
 
 [settings.LABEL]
 label = "图标显示"

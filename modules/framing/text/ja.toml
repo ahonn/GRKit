@@ -12,7 +12,7 @@ values = ["切り抜き", "構図ガイドのみ"]
 
 [settings.MASK]
 label = "マスク"
-values = ["ダーク", "ブラック", "枠線"]
+values = ["ダーク", "ブラック", "枠線", "薄め", "濃いめ"]
 
 [settings.LABEL]
 label = "アイコン表示"

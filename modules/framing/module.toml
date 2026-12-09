@@ -20,10 +20,13 @@ tiles = [
 uses = ["CORE.ASPECT", "CORE.ASPECT_MODE"]
 
 # The mask outside the framing area: 0 dark (black at 50%), 1 black, 2 frame
-# lines only.
+# lines only, 3 light (black at 25%), 4 darker (black at 75%). Light and
+# Darker came last, so saved values stay; MENU lists the masks from light to
+# black, then the frame lines.
 [[settings]]
 key = "MASK"
-values = 3
+values = 5
+order = [3, 0, 4, 1, 2]
 saved = true
 public = true
 

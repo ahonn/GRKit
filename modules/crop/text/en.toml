@@ -13,4 +13,4 @@ values = ["Crop", "Frame Only", "Crop + Frame"]
 
 [settings.MASK]
 label = "Mask"
-values = ["Dark", "Black", "Frame Lines"]
+values = ["Dark", "Black", "Frame Lines", "Light", "Darker"]
