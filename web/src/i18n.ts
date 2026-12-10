@@ -386,14 +386,15 @@ const en = {
   appPage: {
     /** The document title. */
     title: 'GRKit app for iPhone and Android',
-    description: 'Manage GRKit on your RICOH GR from your phone. App Store on iPhone, APK on Android.',
+    description: 'Manage GRKit on your RICOH GR from your phone. App Store on iPhone, Google Play on Android.',
     tagline: 'Manage GRKit on your RICOH GR',
     ios: 'Download on the App Store',
     iosNote: 'iOS 17 or later.',
-    android: 'Download APK',
-    androidNote: 'Android 10 or later. Allow the install when your phone asks.',
-    /** The Google Play button, which is not a link until the app is in the store. */
-    googlePlaySoon: 'Coming soon',
+    googlePlay: 'Get it on Google Play',
+    androidNote: 'Android 10 or later.',
+    /** Before the APK link, for phones without Google Play, with the space, if any, before the link. */
+    noGooglePlay: 'No Google Play? ',
+    apk: 'Download the APK',
     featuresTitle: 'What it does',
     /** The name and the text of each feature, in the order of the page. */
     features: {
@@ -1193,13 +1194,14 @@ const zhHans: Strings = {
   appLink: 'App',
   appPage: {
     title: 'GRKit App：iPhone 与 Android',
-    description: '用手机在 RICOH GR 上管理 GRKit。iPhone 在 App Store 下载，Android 下载 APK。',
+    description: '用手机在 RICOH GR 上管理 GRKit。iPhone 在 App Store 下载，Android 在 Google Play 下载。',
     tagline: '在 RICOH GR 上管理 GRKit',
     ios: '在 App Store 下载',
     iosNote: '需要 iOS 17 或更高版本。',
-    android: '下载 APK',
-    androidNote: '需要 Android 10 或更高版本。手机询问时允许安装。',
-    googlePlaySoon: '即将上架',
+    googlePlay: '下载应用，请到 Google Play',
+    androidNote: '需要 Android 10 或更高版本。',
+    noGooglePlay: '没有 Google Play？',
+    apk: '下载 APK',
     featuresTitle: '功能',
     features: {
       updates: ['更新', '检查 GRKit 新版本并发送到相机，在相机上确认即可。'],
@@ -1905,13 +1907,14 @@ const zhHant: Strings = {
   appLink: 'App',
   appPage: {
     title: 'GRKit App：iPhone 與 Android',
-    description: '用手機在 RICOH GR 上管理 GRKit。iPhone 在 App Store 下載，Android 下載 APK。',
+    description: '用手機在 RICOH GR 上管理 GRKit。iPhone 在 App Store 下載，Android 在 Google Play 下載。',
     tagline: '在 RICOH GR 上管理 GRKit',
     ios: '在 App Store 下載',
     iosNote: '需要 iOS 17 或更新版本。',
-    android: '下載 APK',
-    androidNote: '需要 Android 10 或更新版本。手機詢問時允許安裝。',
-    googlePlaySoon: '即將上架',
+    googlePlay: '前往 Google Play 下載',
+    androidNote: '需要 Android 10 或更新版本。',
+    noGooglePlay: '沒有 Google Play？',
+    apk: '下載 APK',
     featuresTitle: '功能',
     features: {
       updates: ['更新', '檢查 GRKit 新版本並傳送到相機，在相機上確認即可。'],
@@ -2622,13 +2625,14 @@ const ja: Strings = {
   appLink: 'アプリ',
   appPage: {
     title: 'GRKit アプリ（iPhone・Android）',
-    description: 'スマートフォンから RICOH GR の GRKit を管理。iPhone は App Store、Android は APK です。',
+    description: 'スマートフォンから RICOH GR の GRKit を管理。iPhone は App Store、Android は Google Play です。',
     tagline: 'RICOH GR の GRKit を管理',
     ios: 'App Store でダウンロード',
     iosNote: 'iOS 17 以降が必要です。',
-    android: 'APK をダウンロード',
-    androidNote: 'Android 10 以降が必要です。確認が表示されたらインストールを許可してください。',
-    googlePlaySoon: '近日公開',
+    googlePlay: 'Google Play で手に入れよう',
+    androidNote: 'Android 10 以降が必要です。',
+    noGooglePlay: 'Google Play がない場合は ',
+    apk: 'APK をダウンロード',
     featuresTitle: 'できること',
     features: {
       updates: ['アップデート', 'GRKit の新しいバージョンを確認してカメラに送ります。カメラで確定します。'],
@@ -3337,13 +3341,14 @@ const ko: Strings = {
   appLink: '앱',
   appPage: {
     title: 'GRKit 앱 (iPhone, Android)',
-    description: '휴대폰으로 RICOH GR의 GRKit을 관리합니다. iPhone은 App Store, Android는 APK입니다.',
+    description: '휴대폰으로 RICOH GR의 GRKit을 관리합니다. iPhone은 App Store, Android는 Google Play입니다.',
     tagline: 'RICOH GR의 GRKit 관리',
     ios: 'App Store에서 다운로드',
     iosNote: 'iOS 17 이상이 필요합니다.',
-    android: 'APK 다운로드',
-    androidNote: 'Android 10 이상이 필요합니다. 휴대폰에서 요청하면 설치를 허용하세요.',
-    googlePlaySoon: '출시 예정',
+    googlePlay: 'Google Play에서 다운로드',
+    androidNote: 'Android 10 이상이 필요합니다.',
+    noGooglePlay: 'Google Play가 없나요? ',
+    apk: 'APK 다운로드',
     featuresTitle: '기능',
     features: {
       updates: ['업데이트', 'GRKit 새 버전을 확인하고 카메라로 보냅니다. 카메라에서 확인하면 됩니다.'],
@@ -4106,14 +4111,14 @@ const es: Strings = {
   appPage: {
     /** The document title. */
     title: 'App de GRKit para iPhone y Android',
-    description: 'Gestiona GRKit en tu RICOH GR desde el móvil. App Store para iPhone, APK para Android.',
+    description: 'Gestiona GRKit en tu RICOH GR desde el móvil. App Store para iPhone, Google Play para Android.',
     tagline: 'Gestiona GRKit en tu RICOH GR',
     ios: 'Descargar en el App Store',
     iosNote: 'iOS 17 o posterior.',
-    android: 'Descargar APK',
-    androidNote: 'Android 10 o posterior. Permite la instalación cuando el móvil lo pida.',
-    /** The Google Play button, which is not a link until the app is in the store. */
-    googlePlaySoon: 'Próximamente',
+    googlePlay: 'Disponible en Google Play',
+    androidNote: 'Android 10 o posterior.',
+    noGooglePlay: '¿Sin Google Play? ',
+    apk: 'Descarga el APK',
     featuresTitle: 'Qué hace',
     /** The name and the text of each feature, in the order of the page. */
     features: {
@@ -4928,14 +4933,14 @@ const th: Strings = {
   appPage: {
     /** The document title. */
     title: 'แอป GRKit สำหรับ iPhone และ Android',
-    description: 'จัดการ GRKit บนกล้อง RICOH GR ของคุณจากมือถือ ดาวน์โหลดจาก App Store สำหรับ iPhone หรือดาวน์โหลด APK สำหรับ Android',
+    description: 'จัดการ GRKit บนกล้อง RICOH GR ของคุณจากมือถือ ดาวน์โหลดจาก App Store สำหรับ iPhone หรือ Google Play สำหรับ Android',
     tagline: 'จัดการ GRKit บนกล้อง RICOH GR ของคุณ',
     ios: 'ดาวน์โหลดจาก App Store',
     iosNote: 'iOS 17 ขึ้นไป',
-    android: 'ดาวน์โหลด APK',
-    androidNote: 'Android 10 ขึ้นไป อนุญาตให้ติดตั้งเมื่อมือถือถาม',
-    /** The Google Play button, which is not a link until the app is in the store. */
-    googlePlaySoon: 'เร็ว ๆ นี้',
+    googlePlay: 'ดาวน์โหลดจาก Google Play',
+    androidNote: 'Android 10 ขึ้นไป',
+    noGooglePlay: 'ไม่มี Google Play? ',
+    apk: 'ดาวน์โหลด APK',
     featuresTitle: 'แอปทำอะไรได้บ้าง',
     /** The name and the text of each feature, in the order of the page. */
     features: {
