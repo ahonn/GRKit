@@ -2,6 +2,8 @@
 //! and its cover in a corner, with the Look's name under it and a short
 //! caption or an Add button.
 
+use std::sync::Arc;
+
 use grkit_core::cover::Cover;
 use nsh_core::element::ImageSrc;
 use nsh_core::prelude::*;
@@ -64,6 +66,19 @@ pub struct CoverCell {
     /// The name in the middle, under a cover alone on its row.
     centered: bool,
     test_id: Option<String>,
+    /// The key the page it opens zooms from, on iOS: [`look_zoom`].
+    zoom: Option<Arc<str>>,
+}
+
+/// The shared element key of a Look's cell, which its page zooms in from
+/// and back into on iOS 18 and later (`ios_zoom_transition`).
+pub fn look_zoom(id: &str) -> Arc<str> {
+    format!("look:{id}").into()
+}
+
+/// The key of a phone item's cell, as [`look_zoom`].
+pub fn phone_zoom(id: &str) -> Arc<str> {
+    format!("phone:{id}").into()
 }
 
 /// A cell of the Look `name` with its cover.
@@ -79,6 +94,7 @@ pub fn cover_cell(cover: Cover, name: impl Into<String>) -> CoverCell {
         enabled: true,
         centered: false,
         test_id: None,
+        zoom: None,
     }
 }
 
@@ -153,6 +169,12 @@ impl CoverCell {
     /// Open the Look when the cover or name is pressed.
     pub fn open(mut self, open: impl Fn() + 'static) -> Self {
         self.open = Some(Box::new(open));
+        self
+    }
+
+    /// The page it opens zooms from its photo, keyed `key`.
+    pub fn zoom(mut self, key: Arc<str>) -> Self {
+        self.zoom = Some(key);
         self
     }
 
@@ -246,6 +268,7 @@ impl CoverCell {
             None => cover_fill(&self.cover, self.faded),
         };
         let frame = view()
+            .shared_element(self.zoom)
             .child(frame)
             .child(add.as_ref().map(|(_, adding, _)| add_mark(*adding)))
             .child(check.as_ref().map(|(on, _)| check_mark(*on)));

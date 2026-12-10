@@ -925,6 +925,18 @@ looks.delete_action:
   zh-Hant: "刪除"
   ja: "削除"
   ko: "삭제"
+looks.photo_reading:
+  en: "Reading the Original…"
+  zh-Hans: "正在读取原图…"
+  zh-Hant: "正在讀取原圖…"
+  ja: "元画像を読み込み中…"
+  ko: "원본을 읽는 중…"
+looks.photo_unreadable_title:
+  en: "Couldn’t Read the Original"
+  zh-Hans: "无法读取原图"
+  zh-Hant: "無法讀取原圖"
+  ja: "元画像を読み込めません"
+  ko: "원본을 읽을 수 없음"
 looks.ok:
   en: OK
   zh-Hans: 好
@@ -1249,6 +1261,12 @@ looks.move_to_camera_note:
   zh-Hant: "相機重新開機後出現在選單中。"
   ja: "カメラの再起動後にメニューに表示されます。"
   ko: "카메라를 재시작하면 메뉴에 나타납니다."
+looks.photos_section:
+  en: "Photos"
+  zh-Hans: "照片"
+  zh-Hant: "照片"
+  ja: "写真"
+  ko: "사진"
 looks.used_by_section:
   en: "Used by Recipes"
   zh-Hans: "用到它的配方"

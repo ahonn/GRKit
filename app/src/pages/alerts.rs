@@ -124,6 +124,11 @@ fn words(app: AppState, alert: &Alert) -> (String, String, String) {
             tr("share.rights_body", &[]),
             tr("share.button", &[]),
         ),
+        Alert::PhotoUnreadable => (
+            tr("looks.photo_unreadable_title", &[]),
+            tr("service.error.lost_body", &[]),
+            tr("looks.ok", &[]),
+        ),
         Alert::LogsExportFailed => (
             tr("diag.export_failed_title", &[]),
             tr("diag.export_failed_body", &[]),
@@ -215,6 +220,7 @@ pub fn hud_words(hud: HudState) -> crate::ui::Hud {
     let title = match &hud.task {
         HudTask::PreparingShare => tr("share.preparing", &[]),
         HudTask::OpeningShare => tr("share.opening", &[]),
+        HudTask::ReadingPhoto => tr("looks.photo_reading", &[]),
         HudTask::Importing { name } => tr("looks.import_progress_title", &[("name", name)]),
     };
     crate::ui::Hud {

@@ -65,6 +65,71 @@ fn the_camera_card_opens_the_look_in_use_on_its_tab() {
 }
 
 #[test]
+fn a_photo_in_the_grid_of_a_look_opens_on_its_own_page() {
+    let _guard = lock_demo();
+    set_demo(None);
+    unsafe {
+        env::set_var("GRKIT_DEMO_SCREEN", "L15");
+    }
+    let cache = env::temp_dir().join(format!("grkit-demo-photo-{}", std::process::id()));
+    let mut config = EngineConfig::new(Root::of::<App>().translations(grkit_app::translations()));
+    config.environment.os = Os::Web;
+    config.clock = Clock::manual(SystemTime::now());
+    config.ui_sets.push(nsh_extra::registry());
+    config.cache = CacheOptions::at(CacheLocation::Dir(cache.clone()));
+    let mut app = Headless::start(config).unwrap();
+    let shown = app.wait_for_within("role:button[R0000129.JPG]", WAIT);
+    unsafe {
+        env::remove_var("GRKIT_DEMO_SCREEN");
+    }
+    shown.unwrap();
+    app.press("role:button[R0000129.JPG]").unwrap();
+    app.wait_for_within("role:image[R0000129.JPG]", WAIT)
+        .unwrap();
+    // Share sends the original of the photo shown, as a file.
+    app.call_fake(
+        "nsh-extra/share",
+        "answer",
+        &[json!({ "action": "shared" })],
+    )
+    .unwrap();
+    app.press("role:button[Share]").unwrap();
+    let start = Instant::now();
+    let shares = loop {
+        let shares = app.call_fake("nsh-extra/share", "shares", &[]).unwrap();
+        if shares.as_array().is_some_and(|shares| !shares.is_empty()) {
+            break shares;
+        }
+        assert!(start.elapsed() < WAIT, "the photo was not shared");
+        app.wait(Duration::from_millis(100)).unwrap();
+    };
+    let file = shares[0]["files"][0].as_str().unwrap();
+    assert!(file.ends_with("R0000129.JPG"), "{file}");
+    assert!(std::fs::read(file).unwrap().starts_with(&[0xFF, 0xD8]));
+    let _ = std::fs::remove_dir_all(cache);
+}
+
+#[test]
+fn the_photo_grid_of_a_look_reads_more_as_the_page_scrolls_to_its_end() {
+    let _guard = lock_demo();
+    set_demo(None);
+    unsafe {
+        env::set_var("GRKIT_DEMO_SCREEN", "L15");
+    }
+    let mut app = start_phone();
+    let shown = app.wait_for_within("role:button[R0000119.JPG]", WAIT);
+    unsafe {
+        env::remove_var("GRKIT_DEMO_SCREEN");
+    }
+    shown.unwrap();
+    assert!(!app.screen().matches("role:button[R0000118.JPG]").unwrap());
+    app.scroll("role:button[R0000119.JPG]", nsh_core::Points(2000.0))
+        .unwrap();
+    app.wait_for_within("role:button[R0000118.JPG]", WAIT)
+        .unwrap();
+}
+
+#[test]
 fn a_pending_update_on_the_camera_tab_opens_software_update_under_its_steps() {
     let _guard = lock_demo();
     set_demo(None);

@@ -288,6 +288,7 @@ fn stored_section(app: AppState, looks: Vec<Look>) -> Option<AnyElement> {
         cover_cell(look.shown_cover(), look.name.clone())
             .photo(app.look_preview(&look.id).map(ImageSrc::from))
             .test_id(format!("stored:{}", look.id))
+            .zoom(crate::ui::look_zoom(&look.id))
             .open(move || app.push(Route::LookDetail(id.clone())))
     });
     Some(section(tr("looks.card_section", &[]), || false, grid, None).into_element())
@@ -309,7 +310,9 @@ pub(crate) fn look_grid(app: AppState, looks: Vec<Look>, mode: RowMode) -> AnyEl
         }
         if mode == RowMode::Browse {
             let id = look.id.clone();
-            cell = cell.open(move || app.push(Route::LookDetail(id.clone())));
+            cell = cell
+                .zoom(crate::ui::look_zoom(&id))
+                .open(move || app.push(Route::LookDetail(id.clone())));
         }
         cell
     });

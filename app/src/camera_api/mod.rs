@@ -18,6 +18,8 @@ mod client;
 mod http;
 mod looks;
 pub(crate) mod modules;
+mod original;
+mod photos;
 mod recipes;
 mod release;
 pub(crate) mod service;
@@ -26,7 +28,11 @@ mod site;
 mod transport;
 mod update;
 
-use std::rc::Rc;
+use std::{
+    path::PathBuf,
+    rc::Rc,
+    sync::{Arc, atomic::AtomicBool},
+};
 
 use grkit_core::release_index::{IndexPreset, ModuleInfo, VersionNotes};
 
@@ -161,6 +167,33 @@ pub trait CameraApi {
         cached: Option<ModuleCatalog>,
     ) -> Fut<Result<CatalogAnswer, ServiceError>>;
     fn module_state(&self) -> Fut<Result<ModulesState, ServiceError>>;
+    /// Up to `limit` photos of the card taken with the camera Look `id`,
+    /// newest first, from the photo after `before`; `None` when the
+    /// camera's GRKit does not list photos.
+    fn look_photos(
+        &self,
+        _id: &str,
+        _limit: usize,
+        _before: Option<String>,
+    ) -> Fut<Result<Option<grkit_protocol::photos::PhotosResponse>, ServiceError>> {
+        Box::pin(async { Ok(None) })
+    }
+    /// The JPEG preview of the photo at `path`; `None` when it is gone.
+    fn photo_preview(&self, _path: &str) -> Fut<Result<Option<Vec<u8>>, ServiceError>> {
+        Box::pin(async { Ok(None) })
+    }
+    /// Write the original file of the photo at `path` (`folder/file`) to
+    /// `dest`, telling `progress` the share received, from 0 to 1. A set
+    /// `stop` ends it with `Interrupted`; a failure leaves no file.
+    fn photo_original(
+        &self,
+        _path: &str,
+        _dest: PathBuf,
+        _progress: Rc<dyn Fn(f32)>,
+        _stop: Arc<AtomicBool>,
+    ) -> Fut<std::io::Result<()>> {
+        Box::pin(async { Err(std::io::ErrorKind::Unsupported.into()) })
+    }
     /// The icon tile of a module; `None` when it has none.
     fn module_icon(&self, id: &str) -> Fut<Result<Option<Vec<u8>>, ServiceError>>;
     fn change_modules(

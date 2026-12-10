@@ -332,7 +332,7 @@ impl AppState {
     /// import stay open.
     fn leave_camera_pages(self) {
         self.close_modules_page();
-        for tab in [Tab::Looks, Tab::Recipes, Tab::Settings] {
+        for tab in [Tab::Camera, Tab::Looks, Tab::Recipes, Tab::Settings] {
             if let Some(depth) = (0..super::MAX_DEPTH)
                 .find(|depth| self.route_at(tab, *depth).is_some_and(|r| r.needs_camera()))
             {

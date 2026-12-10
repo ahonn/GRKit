@@ -28,8 +28,7 @@ use crate::ui::{ButtonKind, ButtonSize, button, cover_thumb, list_row, list_sect
 /// person, or an imported Film Look. The page shows no author: a share names
 /// nobody.
 pub fn shared_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoElement {
-    // A shared Look shows its sample photo under the bar.
-    crate::ui::photo_page(move || matches!(app.incoming_share(), Some(Shared::Look(_))))
+    crate::ui::photo_page()
         .on_dismiss(move || {
             app.close_share();
             on_dismiss();
@@ -471,14 +470,11 @@ pub(crate) fn share_header_item(
     ]
 }
 
-/// Share in the header (Android): a spinner while the link is made. Over
-/// the page's photo (`over_photo`) the button has a container that reads
-/// on it.
+/// Share in the header (Android): a spinner while the link is made.
 pub(crate) fn share_header_button(
     app: AppState,
     key: ShareTarget,
     needs_camera: bool,
-    over_photo: bool,
     share: impl Fn() + 'static,
 ) -> Option<AnyElement> {
     if needs_camera && !app.camera_online() {
@@ -486,8 +482,6 @@ pub(crate) fn share_header_button(
     }
     let button = if app.share_working(&key) {
         crate::ui::header_busy(tr("share.button", &[]))
-    } else if over_photo {
-        crate::ui::header_photo_icon(SHARE_PATH, tr("share.button", &[]), share)
     } else {
         crate::ui::header_icon(SHARE_PATH, tr("share.button", &[]), true, share)
     };

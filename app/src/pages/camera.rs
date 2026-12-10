@@ -27,7 +27,7 @@ use crate::ui::{
 const PLUS: &str = "M12 5v14M5 12h14";
 
 /// Three dots: More.
-const MORE_PATH: &str = "M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0";
+pub(crate) const MORE_PATH: &str = "M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0";
 
 /// The camera tab: Connect while no camera is connected, then the camera.
 pub fn camera_root(app: AppState) -> impl IntoElement {
@@ -614,7 +614,8 @@ fn current_card(app: AppState) -> Option<AnyElement> {
                 let id = look.id.clone();
                 let mut hero = photo_hero(tr("cam.current_look", &[]), look.name.clone())
                     .cover(look.shown_cover())
-                    .open(move || open_detail(app, Tab::Looks, Route::LookDetail(id.clone())));
+                    .zoom(crate::ui::look_zoom(&look.id))
+                    .open(move || app.push(Route::LookDetail(id.clone())));
                 if let Some(photo) = app.look_preview(&look.id) {
                     hero = hero.photo(ImageSrc::from(photo));
                 }

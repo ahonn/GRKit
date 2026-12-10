@@ -42,6 +42,9 @@ pub struct PhotoHero {
     center: Option<AnyElement>,
     mark: HeroMark,
     open: Option<Box<dyn Fn()>>,
+    /// The key the page it opens zooms from, on iOS
+    /// ([`crate::ui::look_zoom`]).
+    zoom: Option<std::sync::Arc<str>>,
     test_id: Option<String>,
 }
 
@@ -54,6 +57,7 @@ pub fn photo_hero(kicker: impl Into<String>, title: impl Into<String>) -> PhotoH
         center: None,
         mark: HeroMark::None,
         open: None,
+        zoom: None,
         test_id: None,
     }
 }
@@ -97,6 +101,12 @@ impl PhotoHero {
         self
     }
 
+    /// The page it opens zooms from the card, keyed `key`.
+    pub fn zoom(mut self, key: std::sync::Arc<str>) -> Self {
+        self.zoom = Some(key);
+        self
+    }
+
     pub fn test_id(mut self, id: impl Into<String>) -> Self {
         self.test_id = Some(id.into());
         self
@@ -125,6 +135,7 @@ impl IntoElement for PhotoHero {
             }
         };
         let mut card = view()
+            .shared_element(self.zoom)
             .h(px(HERO_HEIGHT))
             .overflow_hidden()
             .bg(rgb(DARK_FILL))
@@ -276,6 +287,31 @@ pub fn overlay_button(
         .into_element()
 }
 
+/// `photo`, [`HEADER_PHOTO_HEIGHT`] tall at the top of a page scrolled by
+/// `scroll`: down by half of the page's offset, so that it moves up at half
+/// the page's speed; and, pulled past the top by `p`, scaled to
+/// `(H + p) / H` about its center and moved up by `p / 2`, so that it fills
+/// the page from its top.
+fn parallax(photo: View, scroll: AnimatedValue) -> View {
+    let h = HEADER_PHOTO_HEIGHT;
+    let shift = scroll.interpolate_with(
+        &[-h, 0.0, h],
+        AnimationOutput::Numbers(vec![-h / 2.0, 0.0, h / 2.0]),
+        Interpolation::extrapolate(Extrapolate::Extend),
+    );
+    let stretch = scroll.interpolate_with(
+        &[-h, 0.0],
+        AnimationOutput::Numbers(vec![2.0, 1.0]),
+        Interpolation {
+            extrapolate_left: Extrapolate::Extend,
+            ..Interpolation::default()
+        },
+    );
+    photo
+        .bind_transform(nsh_core::TransformKind::TranslateY, &shift)
+        .bind_transform(nsh_core::TransformKind::Scale, &stretch)
+}
+
 /// The top of a Look or recipe page: the photo with the Look across the
 /// page, the page's sheet over its foot with the cover across the sheet's
 /// edge, and the title. Build it with [`detail_header`].
@@ -286,6 +322,8 @@ pub struct DetailHeader {
     cover: Option<Cover>,
     chip: Option<AnyElement>,
     photo_button: Option<AnyElement>,
+    /// The scroll offset of the page it tops ([`Self::parallax`]).
+    scroll: Option<AnimatedValue>,
 }
 
 pub fn detail_header(title: impl Into<String>) -> DetailHeader {
@@ -296,6 +334,7 @@ pub fn detail_header(title: impl Into<String>) -> DetailHeader {
         cover: None,
         chip: None,
         photo_button: None,
+        scroll: None,
     }
 }
 
@@ -326,6 +365,17 @@ impl DetailHeader {
         self.photo_button = Some(button.into_element());
         self
     }
+
+    /// The photo follows `scroll`, the scroll offset of the page it tops
+    /// (`Scrollable::scroll_value`): it moves up at half the page's speed,
+    /// under the sheet, and a pull past the top stretches it from the top
+    /// of the page. On the UI thread, with no engine work per frame. What
+    /// follows the header on the page needs a fill, as the photo moves
+    /// down behind it.
+    pub fn parallax(mut self, scroll: AnimatedValue) -> Self {
+        self.scroll = Some(scroll);
+        self
+    }
 }
 
 impl IntoElement for DetailHeader {
@@ -338,26 +388,13 @@ impl IntoElement for DetailHeader {
                     .overflow_hidden()
                     .bg(rgb(DARK_FILL))
                     .test_id("detail-photo")
+                    .when_some(self.scroll, parallax)
                     .child(self.photo.map(|photo| {
                         image(photo)
                             .absolute()
                             .inset_0()
                             .object_fit(ResizeMode::Cover)
-                    }))
-                    // The status bar and the bar's glass buttons sit on the
-                    // photo's top: dark enough there for their white marks
-                    // on any photo, such as a bright sky.
-                    .child(
-                        view()
-                            .absolute()
-                            .left(px(0.0))
-                            .right(px(0.0))
-                            .top(px(0.0))
-                            .h(px(140.0))
-                            .bg_linear_to_b()
-                            .gradient_from(rgba(0x00000073))
-                            .gradient_to(rgba(0x00000000)),
-                    ),
+                    })),
             )
             .child(self.photo_button.map(|button| {
                 view()

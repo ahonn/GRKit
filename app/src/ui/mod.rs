@@ -45,7 +45,8 @@ pub use chip::{ChipTone, chip, row_chip, status_line};
 mod cover_grid;
 #[allow(unused_imports)]
 pub use cover_grid::{
-    CaptionTone, CoverCell, cover_cell, cover_grid, cover_grid_of, lazy_cover_grid,
+    CaptionTone, CoverCell, cover_cell, cover_grid, cover_grid_of, lazy_cover_grid, look_zoom,
+    phone_zoom,
 };
 
 #[allow(dead_code)]

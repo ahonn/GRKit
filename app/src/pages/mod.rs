@@ -13,6 +13,7 @@ mod module_pages;
 mod modules;
 mod page_scroll;
 pub(crate) mod phone;
+mod photo_viewer;
 pub(crate) mod recipe_pages;
 mod recipe_text;
 mod recipes;
@@ -33,7 +34,8 @@ pub use looks::looks_root;
 pub use module_pages::value_menu;
 pub use module_pages::{module_options_page, module_page};
 pub use modules::modules_page;
-pub use page_scroll::page_scroll;
+pub use page_scroll::{FollowedScroll, page_scroll};
+pub use photo_viewer::look_photo_page;
 pub use recipe_pages::{preset_page, presets_page, recipe_page};
 #[cfg(demo)]
 pub use recipes::confirm_delete_recipe;

@@ -65,14 +65,12 @@ pub fn recipe_page(app: AppState, id: u32, on_dismiss: impl Fn() + 'static) -> i
     let key = ShareTarget::Recipe(id);
     let android_key = key.clone();
     // The page shows the name under the tile, so the bar has no title.
-    crate::ui::photo_page(|| false)
+    crate::ui::photo_page()
         .header_right_items(move || {
             share_header_item(app, key.clone(), true, move || app.share_recipe(id))
         })
         .header_right(dynamic(move || {
-            share_header_button(app, android_key.clone(), true, false, move || {
-                app.share_recipe(id)
-            })
+            share_header_button(app, android_key.clone(), true, move || app.share_recipe(id))
         }))
         .on_dismiss(on_dismiss)
         .child(page_body(
@@ -415,7 +413,7 @@ fn preset_row(app: AppState, preset: PresetItem) -> ListRow {
 pub fn preset_page(app: AppState, id: String, on_dismiss: impl Fn() + 'static) -> impl IntoElement {
     let find = move |id: &str| app.recipe_presets().into_iter().find(|p| p.id == id);
     // The page shows the name under the tile, so the bar has no title.
-    crate::ui::photo_page(|| false)
+    crate::ui::photo_page()
         .on_dismiss(on_dismiss)
         .child(page_body(
             Inset::None,

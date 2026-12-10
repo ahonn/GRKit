@@ -118,6 +118,8 @@ pub struct Camera {
     pub grkit_version: Option<&'static str>,
     /// The camera went away: every request fails without an answer.
     pub gone: bool,
+    /// The Look of the one photo of the card, `100RICOH/R0000001.JPG`.
+    pub photo: Option<&'static str>,
 }
 
 pub fn definition(id: &str) -> Value {
@@ -168,6 +170,7 @@ impl Camera {
             film_looks: true,
             grkit_version: Some("1.7.0"),
             gone: false,
+            photo: None,
         }
     }
 
@@ -566,6 +569,23 @@ pub fn start_phone_with(
             },
             ("GET", ["", "v1", "params", "settings"]) => {
                 response(404, json!({"status": 404, "code": "not_found"}))
+            }
+            ("GET", ["", "v1", "photos"]) => {
+                let look = query.and_then(|q| q.split('&').find_map(|p| p.strip_prefix("look=")));
+                let photos = match camera.photo {
+                    Some(id) if look == Some(id) => {
+                        json!([{"path": "100RICOH/R0000001.JPG", "tone": 32768}])
+                    }
+                    _ => json!([]),
+                };
+                response(200, json!({"photos": photos, "next": null}))
+            }
+            ("GET", ["", "v1", "photos", "100RICOH", "R0000001.JPG", "preview"]) => {
+                let mut r = StubResponse::default();
+                r.status = 200;
+                // A 16x16 JPEG.
+                r.body = grkit_core::jpeg::encode(&[128; 16 * 16 * 3], 16, 16, 90).unwrap();
+                r
             }
             _ => panic!(
                 "unexpected camera request: {} {}",

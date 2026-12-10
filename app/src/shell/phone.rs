@@ -163,6 +163,9 @@ fn pushed(app: AppState, tab: Tab, depth: usize, route: Route) -> AnyElement {
         Route::Modules => modules_page(app, back).into_element(),
         Route::ReleaseHistory => release_history_page(app, back).into_element(),
         Route::LookDetail(id) => look_page(app, id, back).into_element(),
+        Route::LookPhoto { look, path } => {
+            crate::pages::look_photo_page(app, look, path, back).into_element()
+        }
         Route::LookCover(id) => cover_page(app, CoverTarget::Look(id), back).into_element(),
         Route::LookImportCover => cover_page(app, CoverTarget::Import, back).into_element(),
         Route::PhoneCover(id) => cover_page(app, CoverTarget::Phone(id), back).into_element(),

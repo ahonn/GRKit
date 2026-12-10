@@ -329,6 +329,28 @@ impl ReleasePackage for FakeRelease {
     }
 }
 
+/// Photos of the site's pages, as the photos taken with the Look in use:
+/// [`DEMO_PHOTO_COUNT`] of them, newest first, these seven in turn.
+const DEMO_PHOTOS: [&[u8]; 7] = [
+    include_bytes!("../../../web/public/landing/looks/portra-400.jpg"),
+    include_bytes!("../../../web/public/landing/bloom.jpg"),
+    include_bytes!("../../../web/public/landing/halation.jpg"),
+    include_bytes!("../../../web/public/landing/grain-2.jpg"),
+    include_bytes!("../../../web/public/landing/glow-off.jpg"),
+    include_bytes!("../../../web/public/landing/date-classic.jpg"),
+    include_bytes!("../../../web/public/landing/grain-3.jpg"),
+];
+
+/// More than one read of the grid (`store::looks::PHOTO_PAGE`), so that it
+/// reads more as it scrolls.
+const DEMO_PHOTO_COUNT: usize = 30;
+
+/// The path of the `index`th demo photo, newest first: R0000130 to
+/// R0000101.
+fn demo_photo_path(index: usize) -> String {
+    format!("100RICOH/R{:07}.JPG", 100 + DEMO_PHOTO_COUNT - index)
+}
+
 impl CameraApi for FakeCamera {
     fn read_package(
         &self,
@@ -465,6 +487,62 @@ impl CameraApi for FakeCamera {
 
     fn module_icon(&self, id: &str) -> Fut<Result<Option<Vec<u8>>, ServiceError>> {
         ready(Ok(fake_modules::demo_icon(id).map(<[u8]>::to_vec)))
+    }
+
+    /// The Look in use has the demo photos ([`DEMO_PHOTOS`]); the others
+    /// none.
+    fn look_photos(
+        &self,
+        id: &str,
+        limit: usize,
+        before: Option<String>,
+    ) -> Fut<Result<Option<grkit_protocol::photos::PhotosResponse>, ServiceError>> {
+        let in_use = self.0.borrow().looks.is_selected(id);
+        let start = before
+            .and_then(|at| (0..DEMO_PHOTO_COUNT).position(|i| demo_photo_path(i) == at))
+            .map_or(0, |at| at + 1);
+        let end = if in_use {
+            (start + limit).min(DEMO_PHOTO_COUNT)
+        } else {
+            start
+        };
+        let photos: Vec<_> = (start..end)
+            .map(|i| grkit_protocol::photos::Photo {
+                path: demo_photo_path(i),
+                tone: None,
+                orientation: None,
+            })
+            .collect();
+        let next = (end < DEMO_PHOTO_COUNT && end > start).then(|| demo_photo_path(end - 1));
+        ready(Ok(Some(grkit_protocol::photos::PhotosResponse {
+            photos,
+            next,
+        })))
+    }
+
+    fn photo_preview(&self, path: &str) -> Fut<Result<Option<Vec<u8>>, ServiceError>> {
+        let jpeg = (0..DEMO_PHOTO_COUNT)
+            .position(|i| demo_photo_path(i) == path)
+            .map(|i| DEMO_PHOTOS[i % DEMO_PHOTOS.len()].to_vec());
+        ready(Ok(jpeg))
+    }
+
+    /// The original is the demo photo of the preview.
+    fn photo_original(
+        &self,
+        path: &str,
+        dest: std::path::PathBuf,
+        progress: Rc<dyn Fn(f32)>,
+        _stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    ) -> Fut<std::io::Result<()>> {
+        let jpeg = (0..DEMO_PHOTO_COUNT)
+            .position(|i| demo_photo_path(i) == path)
+            .map(|i| DEMO_PHOTOS[i % DEMO_PHOTOS.len()]);
+        let result = match jpeg {
+            Some(jpeg) => std::fs::write(dest, jpeg).inspect(|()| progress(1.0)),
+            None => Err(std::io::ErrorKind::NotFound.into()),
+        };
+        ready(result)
     }
 
     fn change_modules(

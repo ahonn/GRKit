@@ -224,20 +224,13 @@ fn bar_style(s: nsh_core::element::StyleRefinement) -> nsh_core::element::StyleR
     }
 }
 
-/// A page whose top can be a photo ([`crate::ui::detail_header`]): while
-/// `over_photo`, the bar is see-through over the photo and its buttons are
-/// white. The bar has no title: the page shows it.
-pub fn photo_page(over_photo: impl Fn() -> bool + Clone + 'static) -> nsh_core::element::NavPage {
+/// A page whose top can be a photo ([`crate::ui::detail_header`]). Its bar
+/// is opaque, above the photo, so the page never scrolls under a
+/// see-through bar. Android's bar has no title: the page shows it.
+pub fn photo_page() -> nsh_core::element::NavPage {
     nsh_base::nav_page()
         .header_title(view())
-        .header_transparent(over_photo.clone())
-        .header_style_with(move |s| {
-            if over_photo() {
-                s.tint_color(rgb(0xFFFFFF))
-            } else {
-                bar_style(s)
-            }
-        })
+        .header_style_with(bar_style)
 }
 
 /// Floating sheet surface, with an opaque fill in light mode.
@@ -497,21 +490,6 @@ pub fn header_icon(
         )))
         .size(px(24.0)))
         .into_element()
-}
-
-/// A [`header_icon`] in a container of its own, for a header over a photo:
-/// Material 3's filled tonal icon button on Android, white in both
-/// appearances as the photo's own buttons. Elsewhere the plain header icon
-/// stands in for it.
-pub fn header_photo_icon(
-    path: &'static str,
-    label: String,
-    on_press: impl Fn() + 'static,
-) -> AnyElement {
-    if crate::ui::material::ANDROID {
-        return crate::ui::material::icon_button(path, label, true, true, on_press);
-    }
-    header_icon(path, label, true, on_press)
 }
 
 /// A title in a header, such as Edit.

@@ -141,6 +141,44 @@ impl CameraApi for HttpCamera {
         Box::pin(modules::state())
     }
 
+    fn look_photos(
+        &self,
+        id: &str,
+        limit: usize,
+        before: Option<String>,
+    ) -> Fut<Result<Option<grkit_protocol::photos::PhotosResponse>, ServiceError>> {
+        let id = id.to_owned();
+        Box::pin(async move { super::photos::of_look(&id, limit, before.as_deref()).await })
+    }
+
+    fn photo_preview(&self, path: &str) -> Fut<Result<Option<Vec<u8>>, ServiceError>> {
+        let path = path.to_owned();
+        Box::pin(async move { super::photos::preview(&path).await })
+    }
+
+    fn photo_original(
+        &self,
+        path: &str,
+        dest: std::path::PathBuf,
+        progress: std::rc::Rc<dyn Fn(f32)>,
+        stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    ) -> Fut<std::io::Result<()>> {
+        let url = format!("{}/{path}", super::original::photos_base());
+        let events = super::original::start(url, dest, stop);
+        Box::pin(async move {
+            while let Ok(event) = events.recv().await {
+                match event {
+                    super::original::Event::Received(received, Some(length)) if length > 0 => {
+                        progress((received as f32 / length as f32).min(1.0));
+                    }
+                    super::original::Event::Received(..) => {}
+                    super::original::Event::Done(result) => return result,
+                }
+            }
+            Err(std::io::ErrorKind::BrokenPipe.into())
+        })
+    }
+
     fn module_icon(&self, id: &str) -> Fut<Result<Option<Vec<u8>>, ServiceError>> {
         let id = id.to_owned();
         Box::pin(async move { modules::icon(&id).await })

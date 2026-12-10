@@ -1,12 +1,16 @@
 //! Share links (`domain::share`): sharing a recipe or an imported Look of the
 //! camera through the system share sheet, and adding a share that the person
 //! opened (a `grkit://` link of the site's share page, or a link that they
-//! paste) to the camera.
+//! paste) to the camera. Also the original file of one photo of the card,
+//! through the same sheet.
+
+use std::rc::Rc;
 
 use grkit_core::cover::Cover;
 use grkit_core::recipes::{Built, Family, TextRecipe, parse_text};
 use grkit_core::share::{Shared, SharedLook};
 use nsh_core::prelude::*;
+use nsh_extra::share::ShareRequest;
 
 use super::alerts::HudTask;
 use super::session::{SessionEvent, Surface};
@@ -20,6 +24,8 @@ use crate::platform::{self, ShareSheet};
 /// The file that records that the person confirmed the rights to share an
 /// imported Look, so the app asks once.
 const RIGHTS_FILE: &str = "share-rights-confirmed";
+/// The folder of the cache that holds the last original shared.
+const SHARED_PHOTOS: &str = "shared-photos";
 
 /// What is being shared.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -30,6 +36,8 @@ pub enum ShareTarget {
     Look(String),
     /// An item of the phone, by ID.
     PhoneItem(String),
+    /// The original of a photo of the card, by its path (`folder/file`).
+    Photo(String),
 }
 
 /// A recipe from copied text, while its page shows: the recipe of the text
@@ -115,6 +123,55 @@ impl AppState {
                 None => Err("no Look data".into()),
             },
         );
+    }
+
+    /// Share the original file of the photo at `path`: the camera sends it
+    /// to the phone first, one photo at a time, under a modal that shows the
+    /// progress and can stop it.
+    pub fn share_photo(self, path: String) {
+        if self.share.sharing.with(Option::is_some) {
+            return;
+        }
+        self.share
+            .sharing
+            .set(Some(ShareTarget::Photo(path.clone())));
+        self.run(async move {
+            let result = self.read_photo_original(&path).await;
+            self.share.sharing.set(None);
+            let shared = match result {
+                Ok(file) => nsh_extra::share::show(ShareRequest::new().file(file))
+                    .await
+                    .map(|_| ())
+                    .map_err(|error| error.to_string()),
+                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => Ok(()),
+                Err(error) => Err(error.to_string()),
+            };
+            if let Err(error) = shared {
+                app_warn!("Sharing the original of {path} failed: {error}");
+                self.alert(Alert::PhotoUnreadable);
+            }
+        });
+    }
+
+    /// The original of the photo at `path`, in a folder of the cache that
+    /// holds only the last one: a share target may still read it.
+    async fn read_photo_original(self, path: &str) -> std::io::Result<std::path::PathBuf> {
+        let dir = nsh_core::cache_dir()
+            .ok_or(std::io::ErrorKind::NotFound)?
+            .join(SHARED_PHOTOS);
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir)?;
+        let file = dir.join(path.rsplit('/').next().unwrap_or(path));
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let cancel = stop.clone();
+        let hud = Rc::new(self.show_hud_cancellable(HudTask::ReadingPhoto, move || {
+            cancel.store(true, std::sync::atomic::Ordering::Relaxed)
+        }));
+        let progress = Rc::new(move |share: f32| hud.progress(share));
+        self.api()
+            .photo_original(path, file.clone(), progress, stop)
+            .await
+            .map(|()| file)
     }
 
     pub(super) fn share_flow(
