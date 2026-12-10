@@ -73,6 +73,8 @@ struct Camera {
     journal: &'static str,
     /// The update request that waits on the camera.
     request_id: Option<String>,
+    /// The card is busy: the update resource answers 503.
+    update_busy: bool,
 }
 
 fn json_response(body: serde_json::Value) -> StubResponse {
@@ -153,6 +155,7 @@ fn camera() -> Camera {
         version: "1.7.0",
         journal: "none",
         request_id: None,
+        update_busy: false,
     }
 }
 
@@ -211,6 +214,12 @@ fn start_phone_with_delays(
             let mut missing = json_response(json!({"status": 404, "code": "not_found"}));
             missing.status = 404;
             reply.send(missing);
+            return;
+        }
+        if camera.update_busy && request.url == "http://camera.test/v1/update" {
+            let mut busy = json_response(json!({"status": 503, "code": "card_unavailable"}));
+            busy.status = 503;
+            reply.send(busy);
             return;
         }
         let body = match (request.method.as_str(), request.url.as_str()) {
@@ -338,6 +347,36 @@ fn an_update_whose_answer_was_lost_is_found_on_the_camera_and_completes() {
         .unwrap();
     // The phone read the update resource instead of sending again.
     assert_eq!(sent_packages(&network), 0);
+}
+
+#[test]
+fn a_confirmed_update_ends_when_the_props_name_its_version_and_the_card_is_busy() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let environment = TestEnvironment::new();
+    let (mut app, camera, _) = start_phone_after_a_lost_answer(&environment);
+    let to_confirm = "GRKit 1.8.0 Waiting to Confirm";
+    app.wait_for_within(to_confirm, WAIT).unwrap();
+    app.press(to_confirm).unwrap();
+    camera.lock().unwrap().journal = "confirmed";
+    app.wait_for_within("GRKit 1.8.0 Ready to Install", WAIT)
+        .unwrap();
+    // The camera starts on the new version, and its card stays busy.
+    {
+        let mut camera = camera.lock().unwrap();
+        camera.journal = "none";
+        camera.version = "1.8.0";
+        camera.request_id = None;
+        camera.update_busy = true;
+    }
+    app.press("Restart Camera").unwrap();
+    app.wait_for_within(
+        "Turn the camera off and on, then tap Reconnect.",
+        MANUAL_RESTART_WAIT,
+    )
+    .unwrap();
+    app.press("Reconnect").unwrap();
+    app.wait_for_within("GRKit 1.8.0 Is Installed", WAIT)
+        .unwrap();
 }
 
 #[test]

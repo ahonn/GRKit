@@ -833,6 +833,18 @@ impl AppState {
                 }
                 Err(_) => {
                     failures += 1;
+                    // The card of the first start after an install can stay
+                    // busy, and the update resource with it. A confirmed
+                    // update whose camera runs its version has installed.
+                    if failures >= 3
+                        && intent.confirmed
+                        && !intent.target.is_empty()
+                        && self.camera_runs(&intent.target).await
+                    {
+                        app_info!("update: no update resource; the props name the new version");
+                        self.update_installed(&intent, &intent.target).await;
+                        return;
+                    }
                     if failures >= 3 && !self.flow_phase().restarting() {
                         self.fail_update(UpdateError::ConnectionLost);
                         return;
@@ -861,6 +873,20 @@ impl AppState {
             }
             timer(Duration::from_secs(1)).await;
         }
+    }
+
+    /// Whether the props of the camera name GRKit `version`. The props need
+    /// neither the update resource nor GRKit's answer.
+    async fn camera_runs(self, version: &str) -> bool {
+        let model = self
+            .status
+            .get()
+            .map(|s| s.camera.model)
+            .unwrap_or(CameraModel::Gr3);
+        matches!(
+            self.within_session(self.api().read_package(model)).await,
+            Some(Ok((_, package))) if package.installed == version
+        )
     }
 
     /// The camera runs the update of `intent`, at `version` as it reports
