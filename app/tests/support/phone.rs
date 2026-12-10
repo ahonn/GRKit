@@ -14,8 +14,11 @@ use grkit_app::App;
 use grkit_core::cover::Cover;
 use grkit_protocol::looks::{self as wire, LookSource, PendingChange};
 use grkit_protocol::{props, recipes};
-use nsh_core::platform::{HttpBody, HttpRequest, Os};
-use nsh_engine::{EngineConfig, Root};
+use nsh_core::{
+    platform::{HttpBody, HttpRequest, Os},
+    time::Clock,
+};
+use nsh_engine::{CacheLocation, CacheOptions, EngineConfig, Root};
 use nsh_testing::{Headless, StubNetwork, StubResponse, StubRoute};
 use serde_json::{Value, json};
 
@@ -588,11 +591,16 @@ pub fn start_phone_with(
         "GET https://release.test/*".into(),
         StubRoute::Response(missing),
     ));
-    let network = Arc::new(StubNetwork::new(routes));
+    // A manual clock: the app's waits pass as fast as it gets through them,
+    // and a busy machine does not run the tests out of time.
+    let clock = Clock::manual(SystemTime::now());
+    let network = Arc::new(StubNetwork::new(routes).with_clock(clock.clone()));
     let mut config = EngineConfig::new(Root::of::<App>().translations(grkit_app::translations()));
+    config.clock = clock;
     config.environment.os = Os::Web;
     config.environment.font_scale = font_scale;
     config.data_dir = Some(environment.directory.clone());
+    config.cache = CacheOptions::at(CacheLocation::Dir(environment.directory.join("cache")));
     config.network = Some(network.clone());
     let app = Headless::start(config).unwrap();
     (app, camera, network)
@@ -601,8 +609,21 @@ pub fn start_phone_with(
 pub fn open_looks(app: &mut Headless) {
     // The camera card shows the versions once connected.
     app.wait_for_within("label:More", WAIT).unwrap();
+    wait_for_sheet_closed(app);
     app.press("role:button[Film Looks]").unwrap();
     app.wait_for_within("In Camera Menu", WAIT).unwrap();
+}
+
+/// Wait until no sheet is open or closing: a press on what a closing sheet
+/// still covers reaches the sheet, and the test fails it.
+pub fn wait_for_sheet_closed(app: &mut Headless) {
+    app.wait_until("the sheet to close", WAIT, |screen| {
+        !screen
+            .layout_nodes()
+            .iter()
+            .any(|node| matches!(node.kind, nsh_core::ViewKind::Modal))
+    })
+    .unwrap();
 }
 
 /// Let the app run until `done` holds, at most `WAIT`.

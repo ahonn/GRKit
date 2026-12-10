@@ -18,10 +18,11 @@ fn a_recipe_order_done_during_another_change_goes_after_it() {
     state.write_delay = Duration::from_millis(600);
     let (mut app, camera, network) = start_phone(&environment, state);
     app.wait_for_within("label:More", WAIT).unwrap();
+    wait_for_sheet_closed(&mut app);
     app.press("role:button[Recipes]").unwrap();
     app.wait_for_within("text:Gamma", WAIT).unwrap();
-    // The Looks tab's page stays behind this one, with its own Edit.
-    app.press("role:button[Edit] >> nth=1").unwrap();
+    // The Looks tab's page behind this one is hidden, and its Edit with it.
+    app.press("role:button[Edit]").unwrap();
     app.wait_for_within("Drag to move Gamma", WAIT).unwrap();
     app.drag(
         "label:Drag to move Gamma",
@@ -29,6 +30,7 @@ fn a_recipe_order_done_during_another_change_goes_after_it() {
             x: Points(0.0),
             y: Points(-128.0),
         },
+        nsh_testing::DragOptions::default(),
     )
     .unwrap();
     app.wait(Duration::from_millis(300)).unwrap();

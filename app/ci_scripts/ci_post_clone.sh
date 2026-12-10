@@ -16,7 +16,7 @@ APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$APP_DIR"
 
 # Keep it at the version of the nsh crates in Cargo.toml, as App Build does.
-NSH_VERSION=v0.6.0
+NSH_VERSION=v0.9.0
 
 # rust-toolchain.toml pins the channel and the iOS targets. scripts/xcode-build.sh
 # finds rustup and nsh in ~/.cargo/bin and ~/.local/bin.

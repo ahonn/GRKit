@@ -14,7 +14,7 @@ use grkit_protocol::{
     props::{Capabilities, PropsResponse},
     routes,
 };
-use nsh_core::prelude::data_dir;
+use nsh_core::{cache_dir as app_cache_dir, prelude::data_dir};
 use serde_json::json;
 
 use super::{
@@ -45,8 +45,17 @@ pub async fn list() -> Result<Fetched<LooksSnapshot>, LookError> {
     })
 }
 
+/// Looks, catalogs and preview tables, all of which the camera or the site
+/// gives again: in the app's cache directory, which the phones leave out of
+/// backups and may clear for space.
 fn cache_dir() -> Option<PathBuf> {
-    data_dir().map(|dir| dir.join("look-cache-v1"))
+    // App 1.2 and earlier kept it with the app's data, which is backed up.
+    if let Some(old) = data_dir().map(|dir| dir.join("look-cache-v1"))
+        && old.exists()
+    {
+        let _ = fs::remove_dir_all(old);
+    }
+    app_cache_dir().map(|dir| dir.join("look-cache-v1"))
 }
 
 fn checked_hash(hash: &str) -> bool {

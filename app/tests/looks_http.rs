@@ -259,6 +259,9 @@ fn an_official_look_comes_with_the_film_box_cover_of_the_card() {
     };
     for film_looks in [true, false] {
         let environment = TestEnvironment::new();
+        // App 1.2 kept the cache with the data; the app removes that copy.
+        let old_cache = environment.directory.join("look-cache-v1");
+        std::fs::create_dir_all(&old_cache).unwrap();
         let mut camera = Camera::new();
         // Color Looks have the film box cover, B&W Looks the gray one.
         camera.official_covers = "colorFilmBox";
@@ -277,6 +280,7 @@ fn an_official_look_comes_with_the_film_box_cover_of_the_card() {
         app.wait_for_within("Velvia 100", WAIT).unwrap();
         app.press("label:Add Velvia 100").unwrap();
         until(&mut app, || camera.lock().unwrap().looks.len() == 4);
+        assert!(!old_cache.exists());
         let film_box = Cover::from_json(&velvia["icon"]).unwrap().film_box();
         let puts = content_puts(&network, "velvia-100-v1");
         let [(Some(cover), body)] = puts.as_slice() else {
@@ -443,6 +447,7 @@ fn the_moves_of_edit_go_to_the_camera_as_one_order_on_done() {
             x: Points(0.0),
             y: Points(-128.0),
         },
+        nsh_testing::DragOptions::default(),
     )
     .unwrap();
     // The move shows at once; the camera hears of it on Done, once.
@@ -554,6 +559,7 @@ fn an_order_done_during_another_change_goes_after_it() {
             x: Points(0.0),
             y: Points(-128.0),
         },
+        nsh_testing::DragOptions::default(),
     )
     .unwrap();
     app.wait(Duration::from_millis(300)).unwrap();
@@ -622,6 +628,7 @@ fn a_drag_saves_the_order_at_a_large_text_size() {
             x: Points(0.0),
             y: Points(-600.0),
         },
+        nsh_testing::DragOptions::default(),
     )
     .unwrap();
     // The let-go row slides into its gap before the move counts.

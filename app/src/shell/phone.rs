@@ -202,6 +202,21 @@ fn tab_item(
     }
 }
 
+/// The filled form of a tab's SF Symbol, which iOS shows for the selected
+/// tab as its own apps do; `None` where the symbol has none (the Film Looks
+/// and Connect symbols) and on Android, whose drawables have no filled form.
+fn selected_symbol(symbol: &str) -> Option<&'static str> {
+    if !cfg!(target_os = "ios") {
+        return None;
+    }
+    match symbol {
+        "camera" => Some("camera.fill"),
+        "list.bullet.rectangle.portrait" => Some("list.bullet.rectangle.portrait.fill"),
+        "gearshape" => Some("gearshape.fill"),
+        _ => None,
+    }
+}
+
 fn tabs(
     visible: &[Tab],
     online: bool,
@@ -222,7 +237,13 @@ fn tabs(
             .items(
                 items
                     .iter()
-                    .map(|(_, key, symbol)| TabBarItem::new(tr(key, &[])).icon(*symbol))
+                    .map(|(_, key, symbol)| {
+                        let item = TabBarItem::new(tr(key, &[])).icon(*symbol);
+                        match selected_symbol(symbol) {
+                            Some(filled) => item.selected_icon(filled),
+                            None => item,
+                        }
+                    })
                     .collect::<Vec<_>>(),
             )
             .selected_index(selected)

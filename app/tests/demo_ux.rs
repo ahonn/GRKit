@@ -5,13 +5,17 @@
 use std::{
     env,
     sync::{Mutex, MutexGuard},
-    time::Duration,
+    time::{Duration, Instant, SystemTime},
 };
 
+mod support;
+
 use grkit_app::App;
-use nsh_core::platform::Os;
-use nsh_engine::{EngineConfig, Root};
+use nsh_core::{platform::Os, time::Clock};
+use nsh_engine::{CacheLocation, CacheOptions, EngineConfig, Root};
 use nsh_testing::Headless;
+use serde_json::json;
+use support::phone::wait_for_sheet_closed;
 
 const WAIT: Duration = Duration::from_secs(20);
 
@@ -29,6 +33,7 @@ fn lock_demo() -> MutexGuard<'static, ()> {
 fn start_phone() -> Headless {
     let mut config = EngineConfig::new(Root::of::<App>().translations(grkit_app::translations()));
     config.environment.os = Os::Web;
+    config.clock = Clock::manual(SystemTime::now());
     Headless::start(config).unwrap()
 }
 
@@ -91,6 +96,7 @@ fn demo_update_sheet_stays_open_and_closes_without_cancelling() {
     app.press(SHEET_CONNECT).unwrap();
 
     app.wait_for_within("GRKit 1.7.0 Available", WAIT).unwrap();
+    wait_for_sheet_closed(&mut app);
     app.press("GRKit 1.7.0 Available").unwrap();
     app.press("Update").unwrap();
 
@@ -121,6 +127,7 @@ fn demo_card_full_error() {
     app.press("Add Camera").unwrap();
     app.press(SHEET_CONNECT).unwrap();
     app.wait_for_within("GRKit 1.7.0 Available", WAIT).unwrap();
+    wait_for_sheet_closed(&mut app);
     app.press("GRKit 1.7.0 Available").unwrap();
     app.press("Update").unwrap();
     app.wait_for_within("Card Is Full", WAIT).unwrap();
@@ -176,6 +183,7 @@ fn a_disconnect_closes_the_grkit_settings_pages() {
     app.wait_for_within("Connect", WAIT).unwrap();
     app.press(SHEET_CONNECT).unwrap();
     app.wait_for_within("label:More", WAIT).unwrap();
+    wait_for_sheet_closed(&mut app);
     app.press("role:button[Settings]").unwrap();
     app.wait_for_within("Shooting Settings", WAIT).unwrap();
     app.press("Shooting Settings").unwrap();
@@ -199,20 +207,34 @@ fn export_diagnostic_logs_shares_a_file_that_names_the_error() {
     let data = env::temp_dir().join(format!("grkit-demo-logs-{}", std::process::id()));
     let mut config = EngineConfig::new(Root::of::<App>().translations(grkit_app::translations()));
     config.environment.os = Os::Web;
-    config.environment.share = true;
+    config.clock = Clock::manual(SystemTime::now());
+    config.ui_sets.push(nsh_extra::registry());
     config.data_dir = Some(data.clone());
+    config.cache = CacheOptions::at(CacheLocation::Dir(data.join("cache")));
     let mut app = Headless::start(config).unwrap();
     let shown = app.wait_for("GRKit Not Responding");
     unsafe {
         env::remove_var("GRKIT_DEMO_SCREEN");
     }
     shown.unwrap();
-    app.press("Export Diagnostic Logs").unwrap();
-    app.wait_until("the share sheet", WAIT, |screen| {
-        !screen.shares().is_empty()
-    })
+    // The fake share sheet records a share once the test says how it ends.
+    app.call_fake(
+        "nsh-extra/share",
+        "answer",
+        &[json!({ "action": "shared" })],
+    )
     .unwrap();
-    let file = &app.screen().shares()[0].files[0];
+    app.press("Export Diagnostic Logs").unwrap();
+    let start = Instant::now();
+    let shares = loop {
+        let shares = app.call_fake("nsh-extra/share", "shares", &[]).unwrap();
+        if shares.as_array().is_some_and(|shares| !shares.is_empty()) {
+            break shares;
+        }
+        assert!(start.elapsed() < WAIT, "the logs were not shared");
+        app.wait(Duration::from_millis(100)).unwrap();
+    };
+    let file = shares[0]["files"][0].as_str().unwrap();
     let text = std::fs::read_to_string(file).unwrap();
     assert!(text.starts_with("GRKit app "), "{text}");
     assert!(

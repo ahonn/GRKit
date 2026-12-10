@@ -9,8 +9,11 @@ use std::{
 };
 
 use grkit_app::App;
-use nsh_core::platform::{HttpBody, HttpRequest, Os};
-use nsh_engine::{EngineConfig, Root};
+use nsh_core::{
+    platform::{HttpBody, HttpRequest, Os},
+    time::Clock,
+};
+use nsh_engine::{CacheLocation, CacheOptions, EngineConfig, Root};
 use nsh_testing::{DialogAnswer, Headless, StubNetwork, StubResponse, StubRoute};
 use serde_json::{Value, json};
 
@@ -171,19 +174,25 @@ impl Phone {
         }));
         let mut missing = StubResponse::default();
         missing.status = 404;
-        let network = Arc::new(StubNetwork::new(vec![
-            ("GET http://camera.test/*".into(), handler.clone()),
-            ("PATCH http://camera.test/*".into(), handler.clone()),
-            ("POST http://camera.test/*".into(), handler),
-            (
-                "GET https://release.test/*".into(),
-                StubRoute::Response(missing),
-            ),
-        ]));
+        let clock = Clock::manual(SystemTime::now());
+        let network = Arc::new(
+            StubNetwork::new(vec![
+                ("GET http://camera.test/*".into(), handler.clone()),
+                ("PATCH http://camera.test/*".into(), handler.clone()),
+                ("POST http://camera.test/*".into(), handler),
+                (
+                    "GET https://release.test/*".into(),
+                    StubRoute::Response(missing),
+                ),
+            ])
+            .with_clock(clock.clone()),
+        );
         let mut config =
             EngineConfig::new(Root::of::<App>().translations(grkit_app::translations()));
+        config.clock = clock;
         config.environment.os = Os::Web;
         config.data_dir = Some(self.directory.clone());
+        config.cache = CacheOptions::at(CacheLocation::Dir(self.directory.join("cache")));
         config.network = Some(network.clone());
         let mut app = Headless::start(config).unwrap();
         app.wait_for_within("label:More", WAIT).unwrap();

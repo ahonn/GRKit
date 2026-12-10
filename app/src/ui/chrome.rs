@@ -178,7 +178,7 @@ pub fn held_menu(title: impl Into<SharedString>) -> nsh_base::AlertDialogOptions
 
 /// A page of the navigation stacks. Android's bar otherwise takes its colors
 /// from the activity's light theme, whatever the appearance.
-pub fn app_page() -> nsh_core::element::Screen {
+pub fn app_page() -> nsh_core::element::NavPage {
     nsh_base::nav_page().header_style_with(bar_style)
 }
 
@@ -192,7 +192,7 @@ pub trait PageTitle: Sized {
         T: IntoReactive<SharedString> + Clone + 'static;
 }
 
-impl PageTitle for nsh_core::element::Screen {
+impl PageTitle for nsh_core::element::NavPage {
     fn page_title<T>(self, title: T, _root: bool) -> Self
     where
         T: IntoReactive<SharedString> + Clone + 'static,
@@ -227,7 +227,7 @@ fn bar_style(s: nsh_core::element::StyleRefinement) -> nsh_core::element::StyleR
 /// A page whose top can be a photo ([`crate::ui::detail_header`]): while
 /// `over_photo`, the bar is see-through over the photo and its buttons are
 /// white. The bar has no title: the page shows it.
-pub fn photo_page(over_photo: impl Fn() -> bool + Clone + 'static) -> nsh_core::element::Screen {
+pub fn photo_page(over_photo: impl Fn() -> bool + Clone + 'static) -> nsh_core::element::NavPage {
     nsh_base::nav_page()
         .header_title(view())
         .header_transparent(over_photo.clone())

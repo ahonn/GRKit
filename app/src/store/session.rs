@@ -272,10 +272,8 @@ pub(crate) async fn off_thread<T: Send + 'static>(
     rx.recv().await.ok()
 }
 
-/// Milliseconds since 1970.
+/// Milliseconds since 1970 on the engine's clock: the system's, or a
+/// test's manual one.
 pub(crate) fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
+    nsh_core::time::unix_ms() as u64
 }

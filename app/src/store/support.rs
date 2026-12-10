@@ -3,7 +3,7 @@
 //! camera, and then gives the log (`diag`), the steps the connects took.
 
 use nsh_core::prelude::*;
-use nsh_core::share::ShareRequest;
+use nsh_extra::share::{ShareRequest, show as share};
 
 use crate::domain::LinkError;
 

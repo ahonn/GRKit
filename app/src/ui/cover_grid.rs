@@ -438,7 +438,7 @@ pub fn lazy_cover_grid(
     cell: impl Fn(usize) -> CoverCell + 'static,
 ) -> AnyElement {
     let cell = std::rc::Rc::new(cell);
-    virtual_list(count, move |at: Position| {
+    list(count, move |at: Position| {
         let cell = cell.clone();
         let index = at.index();
         dynamic(move || {

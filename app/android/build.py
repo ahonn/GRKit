@@ -77,12 +77,13 @@ def package_runtime(abi: str, release: bool, out: Path) -> Path:
 
 def nsh_java_sources() -> Path:
     """The java/ folder of the nsh-platform-android crate that the runtime
-    was built with: the version that the lock file of the root crates
-    `nsh package` generates pins, in Cargo's registry sources. The Java side
-    must match libnsh.so: they find each other by name over JNI."""
-    lock = ROOT / ".nsh/rust/Cargo.lock"
+    was built with: the version that the lock file of the workspace `nsh
+    package` generates (.nsh/rust-describe) pins, in Cargo's registry
+    sources. The Java side must match libnsh.so: they find each other by
+    name over JNI."""
+    lock = ROOT / ".nsh/rust-describe/Cargo.lock"
     if not lock.exists():
-        raise SystemExit("Run `nsh package --target android` first: .nsh/rust/Cargo.lock pins the runtime.")
+        raise SystemExit(f"Run `nsh package --target android` first: {lock.relative_to(ROOT)} pins the runtime.")
     packages = tomllib.loads(lock.read_text())["package"]
     versions = {p["version"] for p in packages if p["name"] == "nsh-platform-android"}
     if len(versions) != 1:

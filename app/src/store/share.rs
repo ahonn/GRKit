@@ -159,8 +159,11 @@ impl AppState {
                         image,
                     };
                     if !platform::share_sheet(sheet).await {
-                        set_clipboard(url);
-                        self.notify(Notice::LinkCopied);
+                        // The phones do not say whether the clipboard took
+                        // it: only a refusal goes without the notice.
+                        if set_clipboard_text(url).await != ClipboardWrite::Failed {
+                            self.notify(Notice::LinkCopied);
+                        }
                     }
                 }
                 Ok(None) => {}
@@ -233,7 +236,7 @@ impl AppState {
     /// Open the share of a link on the clipboard (Add from Link).
     pub fn paste_share(self) {
         self.run(async move {
-            match clipboard_string().await {
+            match clipboard_text().await {
                 text if link::find_link(&text).is_some() => self.receive_share(text),
                 _ => self.alert(Alert::Share(ShareError::NoLink)),
             }
@@ -245,7 +248,7 @@ impl AppState {
     /// from.
     pub fn paste_recipe(self) {
         self.run(async move {
-            let text = clipboard_string().await;
+            let text = clipboard_text().await;
             self.add_recipe_text(text);
         });
     }
