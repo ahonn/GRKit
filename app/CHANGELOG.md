@@ -1,3 +1,10 @@
+## 1.2.1 (2026-12-10)
+
+### Fixes
+
+- Finish an update once the camera runs the new version, ask for a restart instead of a reinstall when GRKit does not answer, and export diagnostic logs.
+- Keep the open tab when the camera drops, offer a restart after a Look is added, and explain network and scan failures.
+
 ## 1.2.0 (2026-12-06)
 
 ### Features
