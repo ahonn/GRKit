@@ -532,7 +532,8 @@ fn a_check_that_a_reconnect_overtakes_runs_again() {
     app.wait_for_within("label:More", WAIT).unwrap();
     app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
     app.press("label:More").unwrap();
-    app.wait_for_gone("label:/^Updates/", WAIT).unwrap();
+    // The saved camera can show Updates again once its check ends.
+    app.wait_for_within("Not Connected", WAIT).unwrap();
     // The saved camera's Connect; the Connect tab comes after it.
     app.press("role:button[Connect] >> nth=0").unwrap();
     app.wait_for_within("label:More", WAIT).unwrap();
