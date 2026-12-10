@@ -835,10 +835,13 @@ impl AppState {
                     failures += 1;
                     // The card of the first start after an install can stay
                     // busy, and the update resource with it. A confirmed
-                    // update whose camera runs its version has installed.
+                    // update whose camera runs its new version has
+                    // installed. An update of the modules alone keeps the
+                    // version, so the version does not tell.
                     if failures >= 3
                         && intent.confirmed
                         && !intent.target.is_empty()
+                        && intent.target != intent.baseline
                         && self.camera_runs(&intent.target).await
                     {
                         app_info!("update: no update resource; the props name the new version");
