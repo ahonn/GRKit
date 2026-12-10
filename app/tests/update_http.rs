@@ -380,6 +380,43 @@ fn a_confirmed_update_ends_when_the_props_name_its_version_and_the_card_is_busy(
 }
 
 #[test]
+fn a_connect_after_a_restart_by_hand_waits_for_grkit_to_start() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let environment = TestEnvironment::new();
+    let (mut app, camera, _) = start_phone_after_a_lost_answer(&environment);
+    let to_confirm = "GRKit 1.8.0 Waiting to Confirm";
+    app.wait_for_within(to_confirm, WAIT).unwrap();
+    app.press(to_confirm).unwrap();
+    camera.lock().unwrap().journal = "confirmed";
+    app.wait_for_within("GRKit 1.8.0 Ready to Install", WAIT)
+        .unwrap();
+    app.press("Restart Manually").unwrap();
+    // The camera tab's root, where the camera connects.
+    app.press("Camera").unwrap();
+    app.wait_for_within("label:More", WAIT).unwrap();
+    app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
+    app.press("label:More").unwrap();
+    app.wait_for_within("role:button[Connect]", WAIT).unwrap();
+    // The camera starts on the new version, and GRKit's service is not up
+    // yet when the camera tab connects.
+    {
+        let mut camera = camera.lock().unwrap();
+        camera.journal = "none";
+        camera.version = "";
+        camera.request_id = None;
+    }
+    app.press("role:button[Connect] >> nth=0").unwrap();
+    app.wait_for_within("Restarting the Camera", MANUAL_RESTART_WAIT)
+        .unwrap();
+    // The update waits for the service instead of saying it failed.
+    app.wait(Duration::from_secs(5)).unwrap();
+    app.wait_for_within("Restarting the Camera", WAIT).unwrap();
+    camera.lock().unwrap().version = "1.8.0";
+    app.wait_for_within("GRKit 1.8.0 Is Installed", MANUAL_RESTART_WAIT)
+        .unwrap();
+}
+
+#[test]
 fn a_confirmed_update_that_leaves_the_version_says_it_did_not_install() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let environment = TestEnvironment::new();

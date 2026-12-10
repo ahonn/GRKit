@@ -1035,6 +1035,22 @@ impl AppState {
         }
     }
 
+    /// The camera tab's connect after a restart by hand found no GRKit. The
+    /// first start after an install can take a while, so the update's own
+    /// reconnect, which waits for it, takes over. Whether it did: not when
+    /// no update waits on a restart by hand.
+    pub(super) fn reconnect_after_manual_restart(self) -> bool {
+        if !self.update_running() || !matches!(self.flow_phase(), UpdatePhase::ManualRestart { .. })
+        {
+            return false;
+        }
+        app_info!("connect: no service after a restart by hand; the update reconnects");
+        self.update.shown.set(true);
+        self.sheet.set(Some(Sheet::Restart));
+        self.reconnect_for_update();
+        true
+    }
+
     /// The restart is under way: it cannot be stopped or swiped away.
     pub fn update_restarting(self) -> bool {
         matches!(self.flow_phase(), UpdatePhase::Restarting { .. })

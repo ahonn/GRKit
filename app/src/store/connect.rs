@@ -453,8 +453,10 @@ impl AppState {
                     self.connect.attempt.set(ConnectAttempt::Idle);
                 }
                 Err(LinkError::NeedsGrkit) if self.update_confirmed_for(&peripheral_id) => {
-                    self.sheet.set(Some(Sheet::InstallFailed));
                     self.connect.attempt.set(ConnectAttempt::Idle);
+                    if !self.reconnect_after_manual_restart() {
+                        self.sheet.set(Some(Sheet::InstallFailed));
+                    }
                 }
                 Err(error) => {
                     let error = self.known_grkit(&peripheral_id, error);
