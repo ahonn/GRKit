@@ -227,12 +227,6 @@ error.try_again:
   zh-Hant: "重試"
   ja: "再試行"
   ko: "다시 시도"
-error.close:
-  en: Close
-  zh-Hans: 关闭
-  zh-Hant: "關閉"
-  ja: "閉じる"
-  ko: "닫기"
 
 settings.title:
   en: Settings
@@ -240,6 +234,18 @@ settings.title:
   zh-Hant: "設定"
   ja: "設定"
   ko: "설정"
+settings.support:
+  en: Support
+  zh-Hans: 支持
+  zh-Hant: "支援"
+  ja: "サポート"
+  ko: "지원"
+settings.feedback:
+  en: Feedback
+  zh-Hans: 反馈
+  zh-Hant: "意見回饋"
+  ja: "フィードバック"
+  ko: "피드백"
 settings.about:
   en: About
   zh-Hans: 关于
@@ -1851,12 +1857,6 @@ cam.settings_group:
   zh-Hant: "相機"
   ja: "カメラ"
   ko: "카메라"
-cam.help:
-  en: "Help & Feedback"
-  zh-Hans: "帮助与反馈"
-  zh-Hant: "說明與意見回饋"
-  ja: "ヘルプとフィードバック"
-  ko: "도움말 및 피드백"
 diag.export:
   en: "Export Diagnostic Logs"
   zh-Hans: "导出诊断日志"

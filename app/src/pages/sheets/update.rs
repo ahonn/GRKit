@@ -320,14 +320,10 @@ fn update_buttons(
                     None => sheet_primary_button(tr("looks.ok", &[]), move || app.dismiss_error())
                         .into_element(),
                 })
+                // The sheet's close button dismisses the error.
                 .child(app.has_pending_update().then(|| {
                     secondary_button(tr("error.cancel_pending", &[]), move || app.cancel_update())
                 }))
-                .child(
-                    primary_is_some(&error).then(|| {
-                        secondary_button(tr("error.close", &[]), move || app.dismiss_error())
-                    }),
-                )
                 .into_element(),
         );
     }
@@ -382,13 +378,6 @@ fn cancelling_row() -> impl IntoElement {
                 .font_weight(FontWeight::MEDIUM)
                 .text_color(move || theme().muted_foreground),
         )
-}
-
-fn primary_is_some(error: &UpdateError) -> bool {
-    !matches!(
-        error,
-        UpdateError::ModuleNotKept(_) | UpdateError::PackageInvalid
-    )
 }
 
 /// A confirmed update did not install: the camera runs without GRKit.

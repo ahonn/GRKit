@@ -5,14 +5,12 @@
 use nsh_core::prelude::*;
 use nsh_extra::share::{ShareRequest, show as share};
 
-use crate::domain::LinkError;
-
 use super::{APP_VERSION, Alert, AppState};
 
 impl AppState {
-    /// The head of the export: the app, the phone, the saved camera and
-    /// `error`.
-    fn diagnostics_header(self, error: Option<&LinkError>) -> String {
+    /// The head of the export: the app, the phone and the saved camera. A
+    /// failed connect is a line of the log (`connect failed: …`).
+    fn diagnostics_header(self) -> String {
         let (major, minor) = os_version();
         let mut lines = vec![format!(
             "GRKit app {APP_VERSION} · {} {major}.{minor} · {}",
@@ -20,12 +18,6 @@ impl AppState {
             crate::strings::app_language()
         )];
         lines.push(self.camera_details());
-        if let Some(error) = error {
-            let step = error
-                .failed_step()
-                .map_or(String::new(), |step| format!(" at {step:?}"));
-            lines.push(format!("Error: {}{step}", error.code()));
-        }
         lines.push("Log (UTC):".to_owned());
         lines.join("\n")
     }
@@ -35,16 +27,15 @@ impl AppState {
         self.exporting_logs.get()
     }
 
-    /// Write the log with the details of `error` to a file and open the
-    /// share sheet with it. An alert says when that fails: it shows over a
-    /// sheet, which a notice does not.
-    pub fn export_logs(self, error: Option<LinkError>) {
+    /// Write the log to a file and open the share sheet with it. An alert
+    /// says when that fails.
+    pub fn export_logs(self) {
         if self.exporting_logs.get_untracked() {
             return;
         }
         self.exporting_logs.set(true);
         self.spawn_task(async move {
-            let header = self.diagnostics_header(error.as_ref());
+            let header = self.diagnostics_header();
             let shared = match crate::diag::export(&header) {
                 Ok(path) => share(ShareRequest::new().title("GRKit diagnostics").file(path))
                     .await

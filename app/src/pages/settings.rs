@@ -1,17 +1,19 @@
 //! The Settings tab: the cameras, GRKit Settings of the connected camera,
-//! About, and More from the Maker (GR Snap).
+//! More from the Maker (GR Snap), Support and About.
 
 use nsh_base::alert_dialog;
 use nsh_core::prelude::*;
 
 use super::camera::saved_row;
 use crate::domain::look_preview;
-use crate::store::{APP_VERSION, AppState, GR_SNAP_URL, HELP_URL, PRIVACY_URL, Route, rate_url};
+use crate::store::{
+    APP_VERSION, AppState, GR_SNAP_URL, PRIVACY_URL, Route, SUPPORT_EMAIL, rate_url,
+};
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::{ListRow, camera_art, gr_snap_icon, list_row, list_section, token};
 
-/// The Settings tab: the cameras, About, and More from the Maker.
+/// The Settings tab: the cameras, More from the Maker, Support and About.
 /// Disconnect and turn off are on the camera card.
 pub fn settings_root(app: AppState) -> impl IntoElement {
     crate::ui::app_page()
@@ -30,16 +32,29 @@ pub fn settings_root(app: AppState) -> impl IntoElement {
                         .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                         .child(dynamic(move || camera_section(app)))
                         .child(dynamic(move || super::grkit_settings::grkit_section(app)))
-                        .child(about_section(app))
-                        .child(
-                            list_section([gr_snap_row()]).header(tr("settings.more_maker", &[])),
-                        ),
+                        .child(list_section([gr_snap_row()]).header(tr("settings.more_maker", &[])))
+                        .child(support_section(app))
+                        .child(about_section()),
                 ),
         )
 }
 
+/// The way to write for help, and the logs to send with a report of a
+/// camera that does not connect or work.
+fn support_section(app: AppState) -> impl IntoElement {
+    list_section([
+        list_row(tr("settings.feedback", &[])).external(|| {
+            spawn(async move {
+                let _ = open_url(format!("mailto:{SUPPORT_EMAIL}")).await;
+            });
+        }),
+        list_row(tr("diag.export", &[])).press(move || app.export_logs()),
+    ])
+    .header(tr("settings.support", &[]))
+}
+
 /// The app's version and the pages about it outside the app.
-fn about_section(app: AppState) -> impl IntoElement {
+fn about_section() -> impl IntoElement {
     let open = |url: &'static str| {
         move || {
             spawn(async move {
@@ -47,12 +62,7 @@ fn about_section(app: AppState) -> impl IntoElement {
             });
         }
     };
-    let mut rows = vec![
-        list_row(tr("settings.version", &[])).value(APP_VERSION),
-        list_row(tr("cam.help", &[])).external(open(HELP_URL)),
-        // For a report of a camera that does not connect or work.
-        list_row(tr("diag.export", &[])).press(move || app.export_logs(None)),
-    ];
+    let mut rows = vec![list_row(tr("settings.version", &[])).value(APP_VERSION)];
     // The stores rate an app on iOS only from inside it.
     if !cfg!(target_os = "android") {
         rows.push(list_row(tr("settings.rate", &[])).external(move || {

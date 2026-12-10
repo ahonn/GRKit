@@ -74,8 +74,8 @@ pub fn docs_url(page: &str) -> String {
     };
     format!("https://grkit.app/{language}docs/{page}/")
 }
-/// The public feedback board.
-pub const HELP_URL: &str = "https://grkit.userjot.com";
+/// Where a person writes for help.
+pub const SUPPORT_EMAIL: &str = "support@grkit.app";
 /// GR Snap: its App Store page on iOS, its site elsewhere.
 pub const GR_SNAP_URL: &str = if cfg!(target_os = "android") {
     "https://grsnap.app"
