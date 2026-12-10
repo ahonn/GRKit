@@ -1,3 +1,12 @@
+## 1.7.4 (2026-12-10)
+
+### Fixes
+
+- Keep the phone app connected and loading Film Looks and recipes when the camera starts slowly, such as right after a Wi-Fi update.
+- Apply a Crop or aspect ratio change when you release a half-pressed shutter, not while the camera focuses.
+- Add Light and Darker masks to Framing and Crop.
+- Show recipe changes made on the camera in the phone app right away.
+
 ## 1.7.3 (2026-12-07)
 
 ### Fixes
