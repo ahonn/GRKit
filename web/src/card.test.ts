@@ -546,4 +546,13 @@ describe('cardEffects', () => {
     await card.put('GRKIT/EFFECTS/AAAAAAAA.GRF', 'a');
     expect(cardEffects(await readCard(card))).toEqual(['GRKIT/EFFECTS/AAAAAAAA.GRF']);
   });
+
+  it('leaves out the library effects that the package list leaves out, as the camera does', async () => {
+    const card = new Folder('NO NAME');
+    await card.put('SCRIPT/GRKIT/LOADER.TTL', 'l');
+    await card.put('GRKIT/EFFECTS/AAAAAAAA.GRF', 'a');
+    await card.put('GRKIT/EFFECTS/BBBBBBBB.GRF', 'b');
+    await card.put('SCRIPT/GRKIT/PACKAGE.TXT', 'AAAAAAAA.GRF\n-bbbbbbbb.grf\nGUIDES.GRM\n');
+    expect(cardEffects(await readCard(card))).toEqual(['GRKIT/EFFECTS/AAAAAAAA.GRF']);
+  });
 });

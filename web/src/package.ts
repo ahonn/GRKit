@@ -2,6 +2,7 @@ import type { CardFile } from './card';
 import {
   dataUrl,
   effectUrl,
+  MAX_EFFECTS,
   type CatalogEffect,
   type Cover,
   type Effect,
@@ -22,7 +23,7 @@ import {
   type CoverScheme,
   type Customizations,
 } from './packageCovers';
-import { fetchFile, type Progress } from './transfer';
+import { fetchFile, TransferError, type Progress } from './transfer';
 import wasmUrl from './wasm/grkit_wasm_bg.wasm?url';
 
 /** One file that the package needs. A download keeps its bytes for later packages. */
@@ -88,8 +89,14 @@ const moduleUrl = (id: string) => dataUrl(`modules/${id}.GRM`);
  */
 async function releaseEvidence(camera: string): Promise<[Uint8Array, Uint8Array] | null> {
   const file = async (name: string) => {
-    const response = await fetch(dataUrl(`release/${camera}/${name}`));
-    return response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
+    const url = dataUrl(`release/${camera}/${name}`);
+    try {
+      const response = await fetch(url);
+      return response.ok ? new Uint8Array(await response.arrayBuffer()) : null;
+    } catch {
+      // A lost connection, as for the other files of the package.
+      throw new TransferError('network', url);
+    }
   };
   const [statement, signature] = await Promise.all([file('RELEASE.JSON'), file('RELEASE.SIG')]);
   return statement && signature ? [statement, signature] : null;
@@ -210,6 +217,17 @@ export async function coverPixels(cover: Cover): Promise<Uint8Array> {
 type Packager = InstanceType<Wasm['Package']>;
 
 /**
+ * A package with more effects than the camera loads (`MAX_EFFECTS`). The page lets the user check
+ * at most that many, but a card can hold more, and its effects become the selection.
+ */
+export class TooManyEffects extends Error {
+  constructor(readonly count: number) {
+    super(`The package has ${count} effects, more than ${MAX_EFFECTS}`);
+    this.name = 'TooManyEffects';
+  }
+}
+
+/**
  * Assembles the package in the browser from the published runtime of each build in `targets`, in
  * release order, and the selected effects, then passes the packager to `finish`. The builds of a
  * camera have the same effects, so the effects come from the first build.
@@ -242,6 +260,8 @@ async function assemble<T>(
   covers: Customizations = NO_CUSTOMIZATIONS,
   scheme: CoverScheme = 'gray',
 ): Promise<T> {
+  // The packager refuses them too, but only after the downloads, and with no count for the page.
+  if (effects.length > MAX_EFFECTS) throw new TooManyEffects(effects.length);
   const used = new Set<string>([wasmUrl]);
   const use = (url: string) => {
     used.add(url);

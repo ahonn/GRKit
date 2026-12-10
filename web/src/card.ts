@@ -390,12 +390,16 @@ const minus = (a: readonly string[], b: readonly string[]) => {
 };
 
 /**
- * The effect files that the card has now, as paths from the card root: the library, else the
+ * The effect files that the camera lists, as paths from the card root: the library, else the
  * effects of a package that the camera has not started and the effects of GRKit 1.2, which the
- * first power-on moves into the library.
+ * first power-on moves into the library. A library file that the package list leaves out (`-`)
+ * stays on the card, but the camera does not list it (`runtime/install_library.h`).
  */
 export function cardEffects(state: CardState): string[] {
-  if (state.library) return state.library.map((name) => `${LIBRARY}/${name}`);
+  if (state.library) {
+    const leftOut = upper(state.listed.filter((name) => name.startsWith('-')).map((name) => name.slice(1)));
+    return state.library.filter((name) => !leftOut.has(name.toUpperCase())).map((name) => `${LIBRARY}/${name}`);
+  }
   const listed = state.install === 'current' ? state.listed.filter(isEffectFile) : [];
   return [
     ...listed.map((name) => `${INBOX}/${name}`),

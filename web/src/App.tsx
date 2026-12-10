@@ -108,6 +108,7 @@ import {
   packageFilename,
   save,
   scriptsOffCardFiles,
+  TooManyEffects,
 } from './package';
 import { packageCard } from './packageCard';
 import { individualCover, nativeLook, type CoverScheme, type Customization, type Customizations } from './packageCovers';
@@ -130,7 +131,31 @@ type Build =
   | { state: 'idle' }
   | { state: 'building'; received: number; retrying: boolean }
   | { state: 'ready' }
-  | { state: 'failed' };
+  | { state: 'failed'; problem: PackageProblem };
+
+/**
+ * Why the page could not make a package: more effects than the camera loads, a site file that did
+ * not arrive, or another error, which a new page can fix when the site changed since it loaded.
+ */
+type PackageProblem = { kind: 'effects'; count: number } | { kind: 'network' } | { kind: 'other' };
+
+function packageProblem(error: unknown): PackageProblem {
+  if (error instanceof TooManyEffects) return { kind: 'effects', count: error.count };
+  if (error instanceof TransferError) return { kind: 'network' };
+  return { kind: 'other' };
+}
+
+/** The text of a package that the page could not make, for the ZIP or for a card write. */
+function packageErrorText(problem: PackageProblem, t: Strings, card: boolean): string {
+  switch (problem.kind) {
+    case 'effects':
+      return t.tooManyLooks(problem.count, MAX_EFFECTS);
+    case 'network':
+      return card ? t.cardDownloadError : t.buildError;
+    case 'other':
+      return card ? t.cardPrepareError : t.buildFailed;
+  }
+}
 
 /** Megabytes with one decimal, as the progress text shows them. */
 const megabytes = (bytes: number) => (bytes / 1_000_000).toFixed(1);
@@ -801,6 +826,8 @@ export function InstallPage({
     setRemoveMessage(null);
     setTaskArea('apply');
     setCardTask({ kind: 'preparing', received: 0 });
+    // Until the write starts, the card is as it was.
+    let writing = false;
     try {
       const checked = await checkedEffects();
       const effects = plan.includeEffects ? cardPackageEffects(checked) : [];
@@ -871,6 +898,7 @@ export function InstallPage({
       } else if (planned.shutdown === 'remove') {
         library.remove.push(SHUTDOWN_PICTURE);
       }
+      writing = true;
       await applyChanges(session.root, session.state, files, library, ({ written, total }) => {
         if (run !== cardRun.current) return;
         setCardTask(written < total ? { kind: 'writing', written, total } : { kind: 'finishing' });
@@ -903,9 +931,14 @@ export function InstallPage({
     } catch (error) {
       console.error(error);
       if (run === cardRun.current) {
-        // Only a site file that did not arrive is a download error. Other errors are the card's.
-        if (error instanceof TransferError) trackDownloadError(camera, 'card', appBrowser, error);
-        setApplyMessage({ tone: 'error', lines: cardErrorLines(error, t, true) });
+        // Before the write, an error of the File System Access API is the card's, and another
+        // error is the package's. During the write, each error is the card's.
+        const problem = !writing && !(error instanceof DOMException) ? packageProblem(error) : null;
+        if (problem) trackDownloadError(camera, 'card', appBrowser, error);
+        setApplyMessage({
+          tone: 'error',
+          lines: problem ? [packageErrorText(problem, t, true)] : cardErrorLines(error, t, writing),
+        });
       }
     } finally {
       if (run === cardRun.current) setCardTask({ kind: 'idle' });
@@ -946,7 +979,7 @@ export function InstallPage({
       console.error(error);
       if (run === buildRun.current) {
         trackDownloadError(camera, 'zip', appBrowser, error);
-        setBuild({ state: 'failed' });
+        setBuild({ state: 'failed', problem: packageProblem(error) });
       }
     }
   }
@@ -1339,7 +1372,9 @@ export function InstallPage({
                   {build.state === 'ready' && (
                     <TermsNote text={t.termsNoteReady} href={guideUrl('TERMS', language)} lead={t.ready} />
                   )}
-                  {build.state === 'failed' && <p className="status error">{t.buildError}</p>}
+                  {build.state === 'failed' && (
+                    <p className="status error">{packageErrorText(build.problem, t, false)}</p>
+                  )}
                 </div>
                 {build.state === 'ready' && packageLinks}
               </div>

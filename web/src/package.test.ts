@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { packageFilename } from './package';
+import { describe, expect, it, vi } from 'vitest';
+import { MAX_EFFECTS, type PackageEffect } from './catalog';
+import { buildPackage, packageFilename, TooManyEffects } from './package';
 
 describe('packageFilename', () => {
   it('names a download by the version, the camera, and the local time, with leading zeros', () => {
@@ -15,5 +16,16 @@ describe('packageFilename', () => {
     const time = new Date(2026, 10, 7, 9, 12);
     expect(packageFilename('1.4.4', 'GR IIIx / GR IIIx HDF', time)).toBe('GRKit-1.4.4-GR-IIIx-20261107-0912.zip');
     expect(packageFilename('1.4.4', 'GR IV / GR IV HDF', time)).toBe('GRKit-1.4.4-GR-IV-20261107-0912.zip');
+  });
+});
+
+describe('buildPackage', () => {
+  it('refuses more effects than the camera loads before it downloads a file', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    const effects = Array.from({ length: MAX_EFFECTS + 1 }, (_, i) => ({ id: `e${i}` }) as PackageEffect);
+    const build = buildPackage(['gr3-2.10'], 'gr3', effects, [], 'en', async () => null, () => {});
+    await expect(build).rejects.toEqual(new TooManyEffects(MAX_EFFECTS + 1));
+    expect(fetch).not.toHaveBeenCalled();
+    fetch.mockRestore();
   });
 });

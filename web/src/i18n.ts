@@ -363,6 +363,10 @@ const en = {
   retrying: 'The connection is unstable. Trying again…',
   ready: 'GRKit.zip is ready.',
   buildError: 'GRKit.zip cannot be prepared. Check the connection and try again.',
+  /** A package that the page could not make, not for the connection: the site may have changed since the page loaded. */
+  buildFailed: 'GRKit.zip cannot be prepared. Reload the page and try again, or report the problem.',
+  /** More film looks are checked than the camera loads, as after a card with more of them. */
+  tooManyLooks: (count: number, max: number) => `${count} film looks are selected. Select up to ${max}, then try again.`,
   trademarks:
     'GRKit is not affiliated with or endorsed by Ricoh, Kodak, Fujifilm, Ilford, or CineStill. Some camera, film, and paper names are trademarks of their owners.',
   licenses: 'Film look licenses',
@@ -768,6 +772,10 @@ const en = {
   /** After a first install write: the camera step, so it is on the success line, not only under Install. */
   cardDoneFirst: 'First time only: hold MENU while you turn the camera on, then wait until it turns itself off.',
   cardWriteError: "Couldn't write to the card.",
+  /** A card write whose package did not download. Nothing was written. */
+  cardDownloadError: "Couldn't download GRKit. Check the connection and try again.",
+  /** A card write whose package the page could not make, not for the connection. Nothing was written. */
+  cardPrepareError: "Couldn't prepare GRKit. Reload the page and try again, or report the problem.",
   cardPartial: "It may be only partly written, so don't use it in the camera yet. Connect it again and write again.",
   cardLocked: 'The card is locked. Slide the lock switch on its side to unlock, then connect again.',
   cardFull: 'The card is full. Free some space, then try again.',
@@ -1169,6 +1177,8 @@ const zhHans: Strings = {
   retrying: '网络不稳定，正在重试…',
   ready: 'GRKit.zip 已就绪。',
   buildError: '无法准备 GRKit.zip。请检查网络后重试。',
+  buildFailed: '无法准备 GRKit.zip。请刷新页面后重试，或反馈问题。',
+  tooManyLooks: (count, max) => `已选 ${count} 种胶片风格，最多可选 ${max} 种。请取消一些后重试。`,
   trademarks:
     'GRKit 与 Ricoh、Kodak、Fujifilm、Ilford、CineStill 无隶属关系，也未获其认可。部分相机、胶片和相纸名称是其所有者的商标。',
   licenses: '胶片风格许可',
@@ -1498,6 +1508,8 @@ const zhHans: Strings = {
   cardDone: '先推出存储卡，再拔出。',
   cardDoneFirst: '仅首次：按住 MENU 按钮开机，等待相机自动关机。',
   cardWriteError: '写入失败。',
+  cardDownloadError: '无法下载 GRKit。请检查网络后重试。',
+  cardPrepareError: '无法准备 GRKit。请刷新页面后重试，或反馈问题。',
   cardPartial: '存储卡可能只写了一半，先别放进相机。请重新连接，再写入一次。',
   cardLocked: '存储卡被锁定。把卡侧面的锁定开关拨到解锁位置，再重新连接。',
   cardFull: '存储卡空间不足。腾出一些空间后再试。',
@@ -1877,6 +1889,8 @@ const zhHant: Strings = {
   retrying: '網路不穩定，正在重試…',
   ready: 'GRKit.zip 已就緒。',
   buildError: '無法準備 GRKit.zip。請檢查網路後再試。',
+  buildFailed: '無法準備 GRKit.zip。請重新整理頁面後再試，或回報問題。',
+  tooManyLooks: (count, max) => `已選 ${count} 種底片風格，最多可選 ${max} 種。請取消一些後再試。`,
   trademarks:
     'GRKit 與 Ricoh、Kodak、Fujifilm、Ilford、CineStill 無關，也未獲得其認可。部分相機、底片與相紙名稱為其所有者的商標。',
   licenses: '底片風格授權',
@@ -2206,6 +2220,8 @@ const zhHant: Strings = {
   cardDone: '先退出記憶卡，再拔出。',
   cardDoneFirst: '僅首次：按住 MENU 按鈕開機，等待相機自動關機。',
   cardWriteError: '寫入失敗。',
+  cardDownloadError: '無法下載 GRKit。請檢查網路後再試。',
+  cardPrepareError: '無法準備 GRKit。請重新整理頁面後再試，或回報問題。',
   cardPartial: '記憶卡可能只寫了一半，先別放進相機。請重新連接，再寫入一次。',
   cardLocked: '記憶卡已鎖定。把卡側面的鎖定開關撥到解鎖位置，再重新連接。',
   cardFull: '記憶卡空間不足。騰出一些空間後再試。',
@@ -2590,6 +2606,8 @@ const ja: Strings = {
   retrying: '接続が不安定です。もう一度試しています…',
   ready: 'GRKit.zip の準備ができました。',
   buildError: 'GRKit.zip を準備できません。接続を確認して、もう一度お試しください。',
+  buildFailed: 'GRKit.zip を準備できません。ページを再読み込みしてもう一度お試しいただくか、不具合を報告してください。',
+  tooManyLooks: (count, max) => `${count} 個のフィルムルックが選択されています。${max} 個以下にして、もう一度お試しください。`,
   trademarks:
     'GRKit は Ricoh、Kodak、Fujifilm、Ilford、CineStill とは関係がなく、これらの企業の承認も受けていません。一部のカメラ、フィルム、印画紙の名称は、各所有者の商標です。',
   licenses: 'フィルムルックのライセンス',
@@ -2920,6 +2938,8 @@ const ja: Strings = {
   cardDone: 'パソコンで取り外しの操作をしてから、カードを抜いてください。',
   cardDoneFirst: '初回のみ：MENU ボタンを押したまま電源を入れ、電源が自動で切れるまで待ちます。',
   cardWriteError: '書き込めませんでした。',
+  cardDownloadError: 'GRKit をダウンロードできません。接続を確認して、もう一度お試しください。',
+  cardPrepareError: 'GRKit を準備できません。ページを再読み込みしてもう一度お試しいただくか、不具合を報告してください。',
   cardPartial: '途中までしか書き込まれていない可能性があります。まだカメラで使わず、接続し直してもう一度書き込んでください。',
   cardLocked: 'カードが書き込み禁止になっています。側面のスイッチをロック解除側にスライドしてから、接続し直してください。',
   cardFull: 'カードの空き容量が足りません。空きを作ってから、もう一度お試しください。',
@@ -3301,6 +3321,8 @@ const ko: Strings = {
   retrying: '연결이 불안정합니다. 다시 시도하는 중…',
   ready: 'GRKit.zip이 준비되었습니다.',
   buildError: 'GRKit.zip을 준비할 수 없습니다. 인터넷 연결을 확인하고 다시 시도하세요.',
+  buildFailed: 'GRKit.zip을 준비할 수 없습니다. 페이지를 새로고침하고 다시 시도하거나 문제를 신고하세요.',
+  tooManyLooks: (count, max) => `필름 룩 ${count}개가 선택되어 있습니다. ${max}개 이하로 줄이고 다시 시도하세요.`,
   trademarks:
     'GRKit은 Ricoh, Kodak, Fujifilm, Ilford, CineStill과 관련이 없으며 이들 회사의 승인을 받지 않았습니다. 일부 카메라, 필름, 인화지 이름은 각 소유자의 상표입니다.',
   licenses: '필름 룩 라이선스',
@@ -3649,6 +3671,8 @@ const ko: Strings = {
   cardDone: '카드를 안전하게 꺼낸 뒤 분리하세요.',
   cardDoneFirst: '처음 한 번만: MENU 버튼을 누른 채 전원을 켜고, 전원이 저절로 꺼질 때까지 기다립니다.',
   cardWriteError: '카드에 기록하지 못했습니다.',
+  cardDownloadError: 'GRKit을 다운로드하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.',
+  cardPrepareError: 'GRKit을 준비하지 못했습니다. 페이지를 새로고침하고 다시 시도하거나 문제를 신고하세요.',
   cardPartial: '일부만 기록되었을 수 있으니 아직 카메라에서 쓰지 마세요. 다시 연결해 다시 기록하세요.',
   cardLocked: '카드가 잠겨 있습니다. 카드 옆면의 잠금 스위치를 풀고 다시 연결하세요.',
   cardFull: '카드 공간이 부족합니다. 공간을 확보한 뒤 다시 시도하세요.',
@@ -4060,6 +4084,9 @@ const es: Strings = {
   retrying: 'La conexión es inestable. Reintentando…',
   ready: 'GRKit.zip está listo.',
   buildError: 'No se puede preparar GRKit.zip. Comprueba la conexión e inténtalo de nuevo.',
+  buildFailed: 'No se puede preparar GRKit.zip. Recarga la página e inténtalo de nuevo, o informa del problema.',
+  tooManyLooks: (count: number, max: number) =>
+    `Hay ${count} looks de película seleccionados. Selecciona ${max} como máximo e inténtalo de nuevo.`,
   trademarks:
     'GRKit no está afiliado ni avalado por Ricoh, Kodak, Fujifilm, Ilford ni CineStill. Algunos nombres de cámaras, películas y papeles son marcas comerciales de sus propietarios.',
   licenses: 'Licencias de los looks de película',
@@ -4464,6 +4491,8 @@ const es: Strings = {
   /** After a first install write: the camera step, so it is on the success line, not only under Install. */
   cardDoneFirst: 'Solo la primera vez: mantén pulsado MENU mientras enciendes la cámara y espera a que se apague sola.',
   cardWriteError: 'No se ha podido escribir en la tarjeta.',
+  cardDownloadError: 'No se ha podido descargar GRKit. Comprueba la conexión e inténtalo de nuevo.',
+  cardPrepareError: 'No se ha podido preparar GRKit. Recarga la página e inténtalo de nuevo, o informa del problema.',
   cardPartial: 'Puede que se haya escrito solo en parte, así que no la uses todavía en la cámara. Vuelve a conectarla y escribe de nuevo.',
   cardLocked: 'La tarjeta está bloqueada. Desliza el interruptor de bloqueo de su lateral para desbloquearla y vuelve a conectarla.',
   cardFull: 'La tarjeta está llena. Libera espacio e inténtalo de nuevo.',
@@ -4877,6 +4906,9 @@ const th: Strings = {
   retrying: 'การเชื่อมต่อไม่เสถียร กำลังลองใหม่…',
   ready: 'GRKit.zip พร้อมแล้ว',
   buildError: 'เตรียม GRKit.zip ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
+  buildFailed: 'เตรียม GRKit.zip ไม่ได้ โหลดหน้านี้ใหม่แล้วลองอีกครั้ง หรือแจ้งปัญหา',
+  tooManyLooks: (count: number, max: number) =>
+    `เลือกฟิล์มลุคไว้ ${count} แบบ เลือกได้สูงสุด ${max} แบบ ให้ยกเลิกบางแบบแล้วลองอีกครั้ง`,
   trademarks:
     'GRKit ไม่มีส่วนเกี่ยวข้องกับ Ricoh, Kodak, Fujifilm, Ilford หรือ CineStill และไม่ได้รับการรับรองจากบริษัทเหล่านี้ ชื่อกล้อง ฟิล์ม และกระดาษบางชื่อเป็นเครื่องหมายการค้าของเจ้าของแต่ละราย',
   licenses: 'สัญญาอนุญาตฟิล์มลุค',
@@ -5282,6 +5314,8 @@ const th: Strings = {
   /** After a first install write: the camera step, so it is on the success line, not only under Install. */
   cardDoneFirst: 'เฉพาะครั้งแรก: กดปุ่ม MENU ค้างไว้ขณะเปิดกล้อง แล้วรอให้กล้องปิดเอง',
   cardWriteError: 'เขียนลงการ์ดไม่ได้',
+  cardDownloadError: 'ดาวน์โหลด GRKit ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง',
+  cardPrepareError: 'เตรียม GRKit ไม่ได้ โหลดหน้านี้ใหม่แล้วลองอีกครั้ง หรือแจ้งปัญหา',
   cardPartial: 'ไฟล์อาจยังเขียนลงการ์ดไม่ครบ อย่าเพิ่งใส่การ์ดในกล้อง ให้เชื่อมต่อการ์ดอีกครั้งแล้วเขียนใหม่',
   cardLocked: 'การ์ดล็อกอยู่ ให้เลื่อนสวิตช์ด้านข้างการ์ดเพื่อปลดล็อก แล้วเชื่อมต่ออีกครั้ง',
   cardFull: 'การ์ดเต็ม ให้ลบไฟล์บางส่วนเพื่อเพิ่มพื้นที่ว่าง แล้วลองอีกครั้ง',

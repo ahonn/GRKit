@@ -4,6 +4,7 @@ import type { Input } from './import/names';
 import type { NativeProblem } from './import/native';
 import type { Language } from './i18n';
 import type { ModuleKey, ModulePlan } from './modules';
+import { TooManyEffects } from './package';
 import { TransferError } from './transfer';
 
 type Props = Record<string, string>;
@@ -62,17 +63,21 @@ function fileKind(url: string): string {
 /**
  * The properties of a package that the page could not make: the camera, `zip` or `card`, whether
  * the page runs in an app browser, and the cause. A file that did not arrive gives the reason
- * (`stall`, `network`, or the HTTP status) and its kind, never its URL.
+ * (`stall`, `network`, or the HTTP status) and its kind, never its URL. Another error gives only
+ * the name of its type, such as `RangeError`, never its message, which can name an import.
  */
 export function downloadErrorProps(camera: Camera, mode: 'zip' | 'card', appBrowser: boolean, error: unknown): Props {
   const props: Props = { camera: camera.key, mode, app: appBrowser ? 'yes' : 'no' };
   if (error instanceof TransferError) {
     props.reason = error.reason === 'status' ? String(error.status) : error.reason;
     props.file = fileKind(error.url);
+  } else if (error instanceof TooManyEffects) {
+    props.reason = 'effects';
   } else if (error instanceof Error && error.message.startsWith('Effect checksum mismatch')) {
     props.reason = 'checksum';
   } else {
     props.reason = 'other';
+    props.error = error instanceof Error ? error.name.slice(0, 40) : typeof error;
   }
   return props;
 }

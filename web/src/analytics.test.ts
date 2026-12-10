@@ -9,6 +9,7 @@ import {
 } from './analytics';
 import { CAMERAS } from './cameras';
 import { planModules, type ModuleKey } from './modules';
+import { TooManyEffects } from './package';
 import { TransferError } from './transfer';
 
 const camera = (key: string) => CAMERAS.find((item) => item.key === key)!;
@@ -72,14 +73,18 @@ describe('downloadErrorProps', () => {
     expect(props('https://grkit.app/guides/gr3/zh-Hans.pdf').file).toBe('guide');
   });
 
-  it('tells a checksum mismatch from other errors', () => {
+  it('tells a checksum mismatch and too many effects from other errors, which give only their type', () => {
     expect(downloadErrorProps(camera('gr3'), 'zip', false, new Error('Effect checksum mismatch: velvia'))).toEqual({
       camera: 'gr3',
       mode: 'zip',
       app: 'no',
       reason: 'checksum',
     });
-    expect(downloadErrorProps(camera('gr3'), 'zip', false, new Error('boom')).reason).toBe('other');
+    expect(downloadErrorProps(camera('gr3'), 'zip', false, new TooManyEffects(62)).reason).toBe('effects');
+    expect(downloadErrorProps(camera('gr3'), 'zip', false, new RangeError('lut-my-film'))).toMatchObject({
+      reason: 'other',
+      error: 'RangeError',
+    });
   });
 });
 
