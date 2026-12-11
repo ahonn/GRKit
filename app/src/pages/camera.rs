@@ -86,7 +86,7 @@ fn connecting_home() -> impl IntoElement {
                 .gap(px(24.0))
                 .pt_4()
                 .px_4()
-                .pb(px(TAB_BAR_CLEARANCE))
+                .pb(px(crate::ui::PAGE_FOOT))
                 .child(current_card_frame(
                     crate::ui::hero_skeleton(),
                     Some(crate::ui::cover_row_skeleton()),
@@ -415,7 +415,7 @@ fn connected(app: AppState) -> impl IntoElement {
                 .gap(px(24.0))
                 .pt_4()
                 .px_4()
-                .pb(px(TAB_BAR_CLEARANCE))
+                .pb(px(crate::ui::PAGE_FOOT))
                 // Each part has its own dynamic: a list that finishes
                 // loading must not redraw another part under a finger.
                 .child(dynamic(move || restart_card(app)))

@@ -224,7 +224,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                     .gap(px(24.0))
                     .px_4()
                     .pt_4()
-                    .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                    .pb(px(crate::ui::PAGE_FOOT))
                     .child(match pending_state(app) {
                         // An update on the camera: where it is and the one
                         // step the person takes next.
@@ -382,7 +382,7 @@ fn saved_content(app: AppState, release: SavedRelease, expanded: Signal<bool>) -
                 .gap(px(24.0))
                 .px_4()
                 .pt_4()
-                .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                .pb(px(crate::ui::PAGE_FOOT))
                 .child(
                     view()
                         .gap_2()
@@ -497,7 +497,7 @@ pub fn release_history_page(app: AppState, on_dismiss: impl Fn() + 'static) -> i
                         .gap_4()
                         .px_4()
                         .pt_4()
-                        .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                        .pb(px(crate::ui::PAGE_FOOT))
                         .children(versions.into_iter().map(|section| {
                             text_card()
                                 .gap_3()

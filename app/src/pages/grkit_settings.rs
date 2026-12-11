@@ -200,7 +200,7 @@ fn settings_page(
                     view()
                         .pt_4()
                         .px_4()
-                        .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                        .pb(px(crate::ui::PAGE_FOOT))
                         .child(dynamic(move || {
                             let rows = rows(app);
                             (!rows.is_empty()).then(|| {
@@ -265,7 +265,7 @@ pub fn shutdown_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl Int
                         .gap_5()
                         .pt_4()
                         .px_4()
-                        .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                        .pb(px(crate::ui::PAGE_FOOT))
                         .child(dynamic(move || {
                             app.shutdown_picture_sent()
                                 .then(|| sent_notice(tr("grkit.picture_sent", &[])))

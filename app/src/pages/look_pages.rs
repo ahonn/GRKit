@@ -149,7 +149,7 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
                     view()
                         .bg(move || token("list-background"))
                         .pt(px(24.0))
-                        .pb(px(TAB_BAR_CLEARANCE))
+                        .pb(px(crate::ui::PAGE_FOOT))
                         .gap(px(28.0))
                         .child(view().px_4().child(content))
                         // The photos run to the edges of the page.

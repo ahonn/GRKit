@@ -13,9 +13,9 @@ use crate::strings::tr;
 use crate::ui::setting_icons::setting_icon;
 use crate::ui::ty::text;
 use crate::ui::{
-    ButtonKind, ButtonSize, ChipTone, ListRow, TAB_BAR_CLEARANCE, button, empty_state, glyph,
-    header_buttons, header_icon, header_text, list_note, list_row, list_section, notice_card,
-    quiet_spinner, row_chip, token,
+    ButtonKind, ButtonSize, ChipTone, ListRow, button, empty_state, glyph, header_buttons,
+    header_icon, header_text, list_note, list_row, list_section, notice_card, quiet_spinner,
+    row_chip, token,
 };
 
 // --- The body of a page ------------------------------------------------------
@@ -34,7 +34,7 @@ pub(crate) enum Inset {
 /// data changes: only the content follows it, so a change does not move the
 /// page back to the top.
 pub(crate) fn page_body(inset: Inset, content: impl IntoElement) -> impl IntoElement {
-    let body = view().pb(px(TAB_BAR_CLEARANCE));
+    let body = view().pb(px(crate::ui::PAGE_FOOT));
     let body = match inset {
         Inset::None => body,
         Inset::List => body.px_4().pt_4().gap(px(24.0)),

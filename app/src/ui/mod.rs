@@ -87,6 +87,15 @@ pub const TAB_BAR_CLEARANCE: f32 = if cfg!(target_os = "android") {
     96.0
 };
 
+/// Room under the end of a scrolled page: over the floating tab bar on iOS
+/// ([`TAB_BAR_CLEARANCE`]), and a margin above Android's bar, so the last
+/// button or row does not touch it.
+pub const PAGE_FOOT: f32 = if cfg!(target_os = "android") {
+    24.0
+} else {
+    TAB_BAR_CLEARANCE
+};
+
 pub mod setting_icons;
 pub mod ty;
 

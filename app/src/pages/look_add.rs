@@ -28,7 +28,7 @@ pub fn add_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoElem
                     view()
                         .px_4()
                         .pt_4()
-                        .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                        .pb(px(crate::ui::PAGE_FOOT))
                         .gap(px(super::kit::ROW_GAP))
                         .child(dynamic(move || add_content(app))),
                 ),
@@ -268,7 +268,7 @@ pub fn unlock_page(
                     view()
                         .px_4()
                         .pt_4()
-                        .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                        .pb(px(crate::ui::PAGE_FOOT))
                         .gap_6()
                         .child(dynamic(move || unlock_content(app, firmware))),
                 ),

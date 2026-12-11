@@ -102,7 +102,7 @@ fn looks_content(app: AppState, part: Signal<Part>) -> impl IntoElement {
                     view()
                         .px_4()
                         .pt_4()
-                        .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                        .pb(px(crate::ui::PAGE_FOOT))
                         .gap(px(ROW_GAP))
                         .child(dynamic(move || {
                             on_camera(app, app.editing(EditList::Looks), part)

@@ -33,7 +33,7 @@ pub fn settings_root(app: AppState) -> impl IntoElement {
                         .gap(px(24.0))
                         .pt_4()
                         .px_4()
-                        .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                        .pb(px(crate::ui::PAGE_FOOT))
                         .child(dynamic(move || camera_section(app)))
                         .child(dynamic(move || super::grkit_settings::grkit_section(app)))
                         .child(dynamic(move || looks_section(app)))
@@ -199,7 +199,7 @@ pub fn saved_cameras_page(app: AppState, on_dismiss: impl Fn() + 'static) -> imp
                     view()
                         .pt_4()
                         .px_4()
-                        .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                        .pb(px(crate::ui::PAGE_FOOT))
                         .child(dynamic(move || {
                             let online = app.camera_online();
                             let rows = app.saved_cameras().into_iter().enumerate().map(
