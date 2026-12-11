@@ -56,6 +56,10 @@ var DOCS_SITE_PAGES = ["docs", ...[
 		group: "features"
 	},
 	{
+		slug: "luts",
+		group: "features"
+	},
+	{
 		slug: "composition",
 		group: "features"
 	},

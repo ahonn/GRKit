@@ -1,0 +1,164 @@
+filedelete 'C:\SCRIPT\GRKIT\PLAN.BIN'
+filedelete 'C:\SCRIPT\GRKIT\PLAN.TMP'
+filedelete 'C:\SCRIPT\GRKIT\INSTALL.OK'
+filedelete 'C:\SCRIPT\GRKIT\INSTALL.LCK'
+intdim ba 256
+fast = 0
+attempts = 0
+failure = 60
+call write_error
+filesearch 'C:\SCRIPT\GRKIT\PLAN.BIN'
+if result != 0 goto reject
+filesearch 'C:\SCRIPT\GRKIT\INSTALL.OK'
+if result != 0 goto reject
+mpause 2000
+sendln 'lcmd_resp on'
+:scan
+sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/SCAN.SH'
+filesearch 'C:\SCRIPT\GRKIT\PLAN.BIN'
+if result != 0 goto plan_ready
+mpause 50
+attempts = attempts + 1
+if attempts < 480 goto scan
+goto reject
+:plan_ready
+failure = 61
+fileopen fh 'C:\SCRIPT\GRKIT\PLAN.BIN' 0
+if fh < 0 goto reject
+call readword
+planmagic = value
+call readword
+count = value
+call readword
+words = value
+call readword
+chunks = value
+call readword
+call readword
+modulewords = value
+call readword
+moduletiles = value
+fileclose fh
+if planmagic != 827150919 goto reject
+if count < 0 goto reject
+if count > 50 goto reject
+if modulewords < 0 goto reject
+if modulewords > 65536 goto reject
+if moduletiles < 0 goto reject
+if moduletiles > 128 goto reject
+expected = 2157 + count * 1088
+if words != expected goto reject
+expectedchunks = (count + moduletiles + 65) / 40
+if chunks != expectedchunks goto reject
+intdim registry words
+if chunks <= 0 goto icons_ready
+items = count + moduletiles + 26 - 0
+if items > 40 items = 40
+iconwords = items * 1603
+intdim artwork0 iconwords
+if chunks <= 1 goto icons_ready
+items = count + moduletiles + 26 - 40
+if items > 40 items = 40
+iconwords = items * 1603
+intdim artwork1 iconwords
+if chunks <= 2 goto icons_ready
+items = count + moduletiles + 26 - 80
+if items > 40 items = 40
+iconwords = items * 1603
+intdim artwork2 iconwords
+if chunks <= 3 goto icons_ready
+items = count + moduletiles + 26 - 120
+if items > 40 items = 40
+iconwords = items * 1603
+intdim artwork3 iconwords
+if chunks <= 4 goto icons_ready
+items = count + moduletiles + 26 - 160
+if items > 40 items = 40
+iconwords = items * 1603
+intdim artwork4 iconwords
+if chunks <= 5 goto icons_ready
+items = count + moduletiles + 26 - 200
+if items > 40 items = 40
+iconwords = items * 1603
+intdim artwork5 iconwords
+:icons_ready
+if modulewords <= 0 goto modules_ready
+intdim modulecode modulewords
+:modules_ready
+intdim tailarea 37799
+intdim textarea 30336
+attempts = 0
+waits = 60
+if fast <> 0 waits = 300
+failure = 62
+call write_error
+:install
+if fast = 0 sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/INSTALL.SH'
+filesearch 'C:\SCRIPT\GRKIT\INSTALL.OK'
+if result != 0 goto installed
+call read_error
+if errorstatus = 62 goto install_wait
+if errorstatus != 0 goto reject
+:install_wait
+mpause 20
+if fast = 0 mpause 480
+attempts = attempts + 1
+if attempts > waits mpause 9500
+goto install
+:installed
+filedelete 'C:\SCRIPT\GRKIT\INSTALL.ERR'
+filesearch 'C:\SCRIPT\GRKIT\RESIDENT.TTL'
+if result = 0 end
+include 'C:\SCRIPT\GRKIT\RESIDENT.TTL'
+end
+:reject_close
+fileclose fh
+:reject
+call read_error
+if errorstatus = 0 goto reject_write
+if errorstatus = 60 goto reject_write
+if errorstatus = 62 goto reject_write
+goto reject_end
+:reject_write
+call write_error
+:reject_end
+dispstr 'GR_MODULE_LOADER_REJECTED'
+end
+:readword
+value = 0
+weight = 1
+for byteindex 0 3
+fileread fh 1 octet
+if result != 0 goto reject_close
+str2code bytevalue octet
+value = value + bytevalue * weight
+if byteindex < 3 weight = weight * 256
+next
+return
+:write_error
+filedelete 'C:\SCRIPT\GRKIT\INSTALL.ERR'
+filecreate efh 'C:\SCRIPT\GRKIT\INSTALL.ERR'
+if efh < 0 goto write_error_end
+int2str line failure
+filewriteln efh line
+int2str line attempts
+filewriteln efh line
+fileclose efh
+:write_error_end
+return
+:read_error
+errorstatus = 0
+fileopen efh 'C:\SCRIPT\GRKIT\INSTALL.ERR' 0
+if efh < 0 goto read_error_end
+fileread efh 1 octet
+if result != 0 goto read_error_close
+str2code bytevalue octet
+errorstatus = (bytevalue - 48) * 10
+fileread efh 1 octet
+if result != 0 goto read_error_close
+str2code bytevalue octet
+errorstatus = errorstatus + bytevalue - 48
+:read_error_close
+fileclose efh
+:read_error_end
+return

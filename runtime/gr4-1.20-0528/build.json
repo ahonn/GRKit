@@ -1,25 +1,25 @@
 {
   "code_memory": {
-    "available": 12422144,
+    "available": 12421888,
     "base": 1413492736,
-    "end": 1413641216,
+    "end": 1413641472,
     "limit": 1426063360,
-    "used": 148480
+    "used": 148736
   },
   "components": {
     "framing": {
-      "address": 1413598720,
-      "end": 1413640969,
-      "limit": 12464640,
-      "sha256": "fa0c4507c7d249c6982f1a18688fffc97c794df433b476eec9048cd0694c0351",
-      "size": 42249
+      "address": 1413599232,
+      "end": 1413641461,
+      "limit": 12464128,
+      "sha256": "48a9dcd2a6a9c67b7848206dce918804b2f7dc8bf391a721872f6e38e24756cf",
+      "size": 42229
     },
     "menu": {
       "address": 1413494784,
-      "end": 1413598618,
+      "end": 1413599018,
       "limit": 12568576,
-      "sha256": "f1354b138831784098ea48d4650d180d112415c88707956178b879ec3d25b8a2",
-      "size": 103834
+      "sha256": "01fcd8a945da4129da343a1ccfbd3101131a3ed23ce3ba7f72772972ae874e7f",
+      "size": 104234
     },
     "processing": {
       "address": 1413492992,
@@ -33,8 +33,8 @@
   "files": [
     {
       "path": "SCRIPT/GRKIT/CORE.BIN",
-      "sha256": "41b532899139de41f9d0c09f50c4ca1c463a31da4eda04e54ce116f37148d70d",
-      "size": 742244
+      "sha256": "534fbef37fd5a005d64d8562d169bb671f5602479090aadc8d6b105b57fe2da2",
+      "size": 743264
     },
     {
       "path": "SCRIPT/GRKIT/INSTALL.SH",
@@ -58,8 +58,8 @@
     },
     {
       "path": "SCRIPT/GRKIT/SERVE.BIN",
-      "sha256": "2125bdade79070a1d805d7d4b80852d2bdd910898e7e3a6a7fd3c6e21f96e014",
-      "size": 1955828
+      "sha256": "1c19fa1cd51902515d752c19f9a2d53c1fd8fda2693aa96d34428cab604287e2",
+      "size": 1962236
     },
     {
       "path": "SCRIPT/STARTUP.TTL",
@@ -68,7 +68,7 @@
     }
   ],
   "firmware_sha256": "dedeeb58ce8e0aee7522b699c1df3270b3601bc73b1a6cc31926c84a7516037b",
-  "generated_header_sha256": "7de64ff9102d5e3ba7e53a4bf953624508a91d32db7409895089bcda557fb54f",
+  "generated_header_sha256": "d58b2bef5f7c0bae63bbc3296755ba67757150b9d5b157ed25c2894f12ae2a77",
   "points": {
     "capture.aspect": 39,
     "capture.crop": 14,
@@ -87,8 +87,8 @@
   "source_dirty": null,
   "source_revision": null,
   "source_sha256": {
-    "Cargo.lock": "f0958e8fc0291a3486e96759e6566109123ed11598bcb01587ad0e5c98228f70",
-    "Cargo.toml": "db611f1e9edd95c036fc12a06770b43dbbac41560ac4ba574f8229463868b30e",
+    "Cargo.lock": "040b9a1eb3abc80d475fa258ccd6a6c4855c259378686808f013bc31379c4155",
+    "Cargo.toml": "42b8fa732d233f56a69f42c353d4ae366fa5cef2f29559d82702f81d45dce20b",
     "crates/grkit-build/Cargo.toml": "9a8c29261f78944ee9e1eed9ee46b8b39110ebce1881b09348308ae7da75b0c9",
     "crates/grkit-build/src/arm.rs": "26f455d1bdc7438219f6289a8c08a278eafc15e308dba56b3c95389a367be76d",
     "crates/grkit-build/src/arm/decode.rs": "02fb202954eeda15b9f84dbfc8056717ac39684881180167d989051d970177e9",
@@ -98,7 +98,7 @@
     "crates/grkit-build/src/firmware.rs": "300f9cd4b91f4f0a4f976b48655fe83d41a3eb2d7b6119a7885d3f5afebada44",
     "crates/grkit-build/src/lib.rs": "5e1f31fd85fd9d7eabf48f3cbb81a0c03652e96f06ddcda43e066ebc704d109a",
     "crates/grkit-build/src/loader.rs": "fa2a5ee8d061c35fe8a1a1ccf7d55b9d5b19fbdfde954a5b97bfc56c600df04e",
-    "crates/grkit-build/src/module.rs": "b5cd7ad3986b80469484b8c236ef6ba714688a61cc34e19eb7594bdc1e383e43",
+    "crates/grkit-build/src/module.rs": "c9b61c9dea1a835b8dca638344a53a15e6ac59407de1582df90dafe77ba316d7",
     "crates/grkit-build/src/port.rs": "e370e6f10f477ca0f6228428e0720e1922dbbc1b16f888c67dcd42f33ca931cc",
     "crates/grkit-build/src/relocation.rs": "53f41f9bd7e85112b982bb79bc40c9bbb5650cfe782816b8c2b5c1c010293616",
     "crates/grkit-build/src/target.rs": "2c665f48711244f0d02a1b77b95c559c1bc8f463f2db818ffe11e9e45dd34aae",
@@ -151,7 +151,7 @@
     "crates/grkit-core/src/goodbye.rs": "b884ef66d63430abd69aedee60d23813b2d6ca0e10fe01e98a92666e19ea3e95",
     "crates/grkit-core/src/gr2_looks.rs": "125ef494827bcbd9df8d41f1ae2488262fc64f316a5283e5ed7797295a79d9d6",
     "crates/grkit-core/src/gr4_looks.rs": "3da64724eba46bb20c46f277c28bf711a0e958f4bc493406a78c2bbc2e917193",
-    "crates/grkit-core/src/grm.rs": "c8457e8ad1e1bc6de84f36d1f6cc80fb798c45d330713329b4ec21357265f4c5",
+    "crates/grkit-core/src/grm.rs": "93b5285ffa26dd18f68136bb9679b3849c4bb33f1b34d20ac1a23a29d71b2d10",
     "crates/grkit-core/src/guide.rs": "019b1ce0e8cb256afea4c3676606e7b89916cdde3f9ceb6bd10feb2ed47f62c0",
     "crates/grkit-core/src/hue.rs": "a017fc75827af53500f842ec669d60c6d59010150cc09d633e817f14c297b245",
     "crates/grkit-core/src/imports.rs": "5ea61b7bc399034e59f6515f39257228ce69a95b253375dc901fae51b4c44453",
@@ -189,7 +189,7 @@
     "crates/grkit-core/src/release.rs": "6f39d14a23984856dc5b4c622956cd8c6a91b93487ff9caa53352ae07a2c4acb",
     "crates/grkit-core/src/release_index.rs": "20a2a68866ddf21a8f104432569d2c87fc68fcfc256aa5adedfb74fa7ff7e84b",
     "crates/grkit-core/src/runtime/fastboot.rs": "efaaa3c05e48f44cb1b02b256cccda078c2a9f44f35f6b65fa8713cece874926",
-    "crates/grkit-core/src/runtime/files.rs": "6e4f22ffaeee4a977b7699727cd75362b0c7294f20fb22b6d844a431eda51c9e",
+    "crates/grkit-core/src/runtime/files.rs": "5120c518e29bafeeaddccf1124e65809f99781f8bf47a5bcc452ed9334c19c1b",
     "crates/grkit-core/src/runtime/loader.rs": "8a5a802ebd2cf6618ac3e000553b6c0535320203baab887250863b5e818d910e",
     "crates/grkit-core/src/runtime/mod.rs": "d2bd91c123509aa292039951bc7a44683fe3c50761af2568191ab8c4cd39ca76",
     "crates/grkit-core/src/runtime/state.rs": "8392477d432597aa88549b29ab1daa42e56ed04b131cefc6c089a7ab1ec71cf1",
@@ -216,14 +216,14 @@
     "runtime/canvas.h": "8eb4d2ede9a88a0e77d8ec0eabf469a773c1fad10ffff319f0e3d674b949cd66",
     "runtime/canvas_shot.h": "c89fb94ff3e902ff60ff495771799538fe5ce9d1fad6a96182b9d3bf911cd54b",
     "runtime/catalog.h": "2acd0ddb0dad82d28e8a364e39744c170f4050ea09e1236f683c8f957c5db5e3",
-    "runtime/control.h": "11570bb5ebeb0f37c26081a19d00330cf9733d47a14be3c73e6b4285a10460dd",
+    "runtime/control.h": "8c67a44e47656ede63e51da69993c237df42e5069e70292a1ec432c628a477c2",
     "runtime/control_looks.h": "d5d9cc1b1e234a4dcfb2dc78569a35d591d30937e1eb694ec9305a8aa8d061e4",
-    "runtime/control_mailbox.h": "781297fc77af1de102a81fddeb6845a4118be4c755abe23bb8a90c1bdb50502c",
-    "runtime/control_modules.h": "3db1786d2dfd49b47388b0336a9ed234db689b40bf981a77d993ea67df128d50",
+    "runtime/control_mailbox.h": "4dfa75bc1fceb52cd156bb00e5d7ae40f514217fee42a7cf12ad24a0bfb8e55e",
+    "runtime/control_modules.h": "7d8684f41d85c6b4f74a6b8b5b18434896b280d146b2ffbb0137f188a9c08a15",
     "runtime/control_recipes.h": "957e3efb856eac7e256b3f7349f138926b27536e74c440fb8fccff1a1beedaa6",
     "runtime/core.h": "b575e5b444ed508915359980a5df67ee9a81086e3c2852b95e7b959937eed1ae",
     "runtime/crop.S": "a0818469877ac56338ec77959194cff40a425c757f708cd85d86ab48eda57dd8",
-    "runtime/crop.h": "2f07cbf41a708b9fbb3a793c1e4779ad08c47d7080694a40f8fc428d855fcfbf",
+    "runtime/crop.h": "4eded44d5857e0d1a3e1aaa5da653acb8de030032e39b4723cabea37608a6f05",
     "runtime/crop_queue.S": "5e7950f3a52f2fb61bdb0b9fa5e1fa1b8eb122c0517233ea6e7fc0aba335b4b8",
     "runtime/crop_queue.h": "91d237029d35dd32833994a72adf7e0e75791fddeaf8cddd52f67d26144dae20",
     "runtime/develop.h": "6ca49a969581e29abe9fb7e1d92d68009d768036608fea575084e515952c4e86",
@@ -251,17 +251,17 @@
     "runtime/firmware.h": "2e500473ad31aa9be73fa405de84ac0ec82cfcfd8dfeac64a1bf8310bd9043a4",
     "runtime/follow_film.h": "4da6269680e250cf4ee3b3f14af4d023bacac6b04df2b1e09d964a192af84dbe",
     "runtime/framing.S": "a694c961653ab7ed0ea7647794a067757a10f23798de1cb3215fd6b7f42aea62",
-    "runtime/framing.c": "3bf0a4f79c8c68cd7cfab50d1cbc953333070407466f1bb43755071ed508b970",
+    "runtime/framing.c": "d77a26fc5a1184d6fdd8bb5bd2a8e3bcbe22b328f3abe7c76b6c2322833876d0",
     "runtime/framing_ratios.h": "c12d1925002b641788ec12283a1d015f4d4ef3e6d80fce2543e6595866e4baba",
     "runtime/goodbye.h": "aace2517132dc67be59dde966cfbf24c7ef14c7adea3ac3c6c58398b055fc5ca",
     "runtime/grain_noise.h": "9198993d21670c1950b1662aa1b64f0abf98621ce5a020efca94df19281e6409",
     "runtime/grf.c": "264e59a6e967f8094b8870275111522e1e05ec3d838f41de07910cb57a367bc9",
     "runtime/grf.h": "fe7134c8ee2d00805e041aed8452b1df90a1444fac0e7a4078d63e5562567021",
-    "runtime/grm_format.h": "3d3aa217a153237a27ad9adb4a4f80c28d18e773bffb54f4c0a812968d9df5f6",
+    "runtime/grm_format.h": "0609b65a66d9b3e085c6c40aaa6951c4814c4495a04473d73ff126c8673095e7",
     "runtime/install_effects.h": "97c66fec84d8e1b31b9d3cfe4713d7a3c94f18600eb8939df9421f52404d2ff2",
     "runtime/install_io.h": "ae09ff45b91d01f069974799ac495389b1effa85df6a98231d448c586d797c2e",
     "runtime/install_library.h": "049eb64f48b21e79db6947c7a5c248a94aeed725e30d5175f90829436005457c",
-    "runtime/install_modules.h": "4cfa7062d352b28bc648512b40fcca75b075c2878ec7298cdd8fe8afe758cd2b",
+    "runtime/install_modules.h": "d1bd8d6aa8b2a3be5b815f62b82f296db6efda6fe4a97cf768ab2301132b762f",
     "runtime/install_plan.h": "d8305612d2400bc2d1fdf702d069cc3623d998a5b976f5b4b0310a6fa15beca6",
     "runtime/install_recipes.h": "4f23611bff043c1acc43d558d790dc3f11c0edde7a31014eba299788a8f94e55",
     "runtime/install_report.h": "d3b93cb4ea1be606b9891cf7d4e04828eedea82691eae6aab8607d20908e454f",
@@ -281,8 +281,8 @@
     "runtime/menu_update.h": "06d883df76cb0dd53e9ab876cba21215cb6af0bfd55b254ef8fcd95aeccdfe63",
     "runtime/mode_dial.h": "b5b7aba5027f83f7ad890620b3c027db0262cfe76cdd160527298bad8dd7023e",
     "runtime/module_icons.h": "a57b52adb2c730e0022bb895e95a86e81ae5e6a8254c35404792f36b4e791ddf",
-    "runtime/module_link.h": "0ab1ffbb3ced934d626044d4754214fc598dd116f32a815ff3f7de357a16fb03",
-    "runtime/modules.h": "1f502fb0c9e00e4f6326e15f7dc0c8aa4a0a4928677465deae79fa3932a15eb1",
+    "runtime/module_link.h": "0d76433322b1ec484e927bcbc85b42894e83ddf4e0088936b1b65a73821bc50d",
+    "runtime/modules.h": "f62f37f27be0388aa638644ee637be340102f16286760e18633c6f63ac9d72aa",
     "runtime/native.h": "720848c677e86210cfa9a65ee39b1534d668851ece4b5cfd6c0be40dcdf9ee49",
     "runtime/native_look.h": "4cbc31b02899e5faa8aace56371485fd22ab82becbc8adee2ed1c6846e543dca",
     "runtime/persist.h": "78bb087e43650733dc78603cc349e37e3715b4a7f16b4c8ec601a57f9b5357bb",
@@ -306,7 +306,7 @@
     "runtime/recipe_undo.h": "c4e8527df06b10ca5d6b2c2c66eebbb6ca5f2aafe6eaa596836a11b74a6db632",
     "runtime/recipes.h": "f4c6cd8b272bc7120a69a062ade27c7a0d4e18cd1dd8dac40881277132ccfc91",
     "runtime/relocation.h": "2c5f59df158f475d42b1b7a2811ab5b423b0027481a2eacdc79c668b56020891",
-    "runtime/sdk/grkit.h": "7d309798c2220a040f933e663336331282e9db742718761c094aae5f59ed63bd",
+    "runtime/sdk/grkit.h": "0f5859ae493435ed73ceb508c4893304384ef32e7e3361febc1df1beec84682b",
     "runtime/sdk/grkit_test.c": "6b9ddcc49e300a971e9cad85d2abe7d8d0d9509f1916fe854ff8b89534060b3d",
     "runtime/sdk/grkit_test.h": "7c4781f36c06f0e4a11b95fa25087470586caf2f6a0b5473520645c396d33cdd",
     "runtime/selective.h": "84a665e1ba29038dcb796e7af4683476abe8dfb22058de28c3a682ece0659ee9",
@@ -319,7 +319,7 @@
     "runtime/targets/gr3-2.10.h": "73b7d83f8b22ef1274dd7c2bf075dae219f371d63ab1f7776da107765c0c8bc8",
     "runtime/targets/gr3-2.21-native.h": "fc12bbed77f3ea5c24ae59e10911c1837d6218f705b106a7112d9df2d9ecc159",
     "runtime/targets/gr3-2.21.h": "1e22061084fe0768eeeacf9e65cefd1ec278fc60e17afca56dddd79514f57749",
-    "runtime/targets/gr3.h": "2a8c10943ed569fbc89bce0d28d6cad225c1379b61d947b330225cd354964585",
+    "runtime/targets/gr3.h": "a1a307a5554f05d30dc8a9de967d5457e0a177f7133a274ef04cd77c5e053e7e",
     "runtime/targets/gr4-1.11-native.h": "0d0a10159c22be0d80bade4a96c381236e74839d20bd5bdcb42af216560639ea",
     "runtime/targets/gr4-1.11.h": "3b5fd916f75f36986be73e32b60dbc2edaf07b1cefa1cd3685620a634c5ec2f9",
     "runtime/targets/gr4-1.20-0528-native.h": "8ecb39d02cf0ca1dce91849d2f468fc92561f22cd715fd7d13dd22af97cc1d95",
@@ -329,7 +329,7 @@
     "runtime/targets/gr4-1.21-native.h": "59628997e4e269154f9c38c199e595f16af5cd8bf8543ed750d0273001d982df",
     "runtime/targets/gr4-1.21.h": "3ca6a83749a71bf0c02522e1be19d1961b1a74aee6fddb27ea4823395c6280f5",
     "runtime/targets/gr4-processing.S": "dcdf347dffdd0b1f22a1cbf74d6f0fc1f968fecd5100722ef2de2aca5c92e467",
-    "runtime/targets/gr4.h": "ee7e3aebb3f826c2eb8fe920d1540b6011ecef785654a06b050b148ad762a6b5",
+    "runtime/targets/gr4.h": "7471176aeb5e11f56696b670960801a5c54fd6ac92685f109a202165709c464c",
     "runtime/tone.h": "16139ee04aebf537d7969cae9f6affae18173b3e1c78e92d99517d9b33d9ee2e",
     "runtime/tone_page.h": "96d559406e13f5b5b2d9231947a565b2a0668645eca4e917d4f4afb2bd1c859b",
     "runtime/toning.h": "d306105c52dd64e8d587e5583ffc6d08d46b75eeec56578bd7b903e767dcad14",
@@ -345,5 +345,5 @@
     "clang": "Ubuntu clang version 21.1.8 (++20251221032922+2078da43e25a-1~exp1~20251221153059.70)",
     "lld": "Ubuntu LLD 21.1.8 (compatible with GNU linkers)"
   },
-  "version": "1.7.3"
+  "version": "1.7.4"
 }

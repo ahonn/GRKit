@@ -1387,6 +1387,83 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/partial-color/"/>
   </url>
   <url>
+    <loc>https://grkit.app/docs/luts/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/luts/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hans/docs/luts/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/luts/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/zh-hant/docs/luts/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/luts/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ja/docs/luts/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/luts/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/ko/docs/luts/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/luts/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/es/docs/luts/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/luts/"/>
+  </url>
+  <url>
+    <loc>https://grkit.app/th/docs/luts/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://grkit.app/zh-hant/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://grkit.app/ja/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://grkit.app/ko/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://grkit.app/es/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="th" href="https://grkit.app/th/docs/luts/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://grkit.app/docs/luts/"/>
+  </url>
+  <url>
     <loc>https://grkit.app/docs/composition/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://grkit.app/docs/composition/"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://grkit.app/zh-hans/docs/composition/"/>
