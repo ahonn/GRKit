@@ -1,0 +1,9 @@
+title = "閃光燈"
+
+[settings."CORE.FLASH_COMP"]
+label = "閃光補償"
+values = ["±0.0", "+0.3", "+0.7", "+1.0", "-0.3", "-0.7", "-1.0", "-1.3", "-1.7", "-2.0"]
+
+[settings.ICON]
+label = "圖示顯示"
+values = ["開啟", "關閉"]

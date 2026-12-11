@@ -92,7 +92,8 @@ pub struct Statement {
 impl Statement {
     /// The statement for the package runtime of `camera` from the runtime of
     /// each of its builds, in release order, and the official module files
-    /// `modules`.
+    /// `modules` that the camera can install: a camera without the flash
+    /// exposure leaves out the Flash module.
     pub fn of_release(
         runtimes: &[VerifiedRuntime],
         modules: &[Vec<u8>],
@@ -115,6 +116,9 @@ impl Statement {
         let mut files = BTreeMap::new();
         for bytes in modules {
             let id = crate::grm::Module::decode(bytes)?.id;
+            if !crate::modules::installs_on(&id, camera) {
+                continue;
+            }
             ensure!(
                 files
                     .insert(format!("{id}.GRM"), packaging::sha256(bytes))

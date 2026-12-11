@@ -326,6 +326,11 @@ pub struct PageSpec {
     /// Fn on the row of one value of a choice page steps another setting
     /// (`GrkitPage.fn_value` and `fn_setting`, ABI 2.5).
     pub fn_cycle: Option<FnCycleSpec>,
+    /// The order of the values of the first row when it is a core setting,
+    /// which has no `[[settings]]` entry, each value once
+    /// (`GrkitPage.order`): a core setting whose value 0 is its default can
+    /// list its values from the lowest.
+    pub order: Option<Vec<u32>>,
 }
 
 /// Fn on the row of `value` in ADJ sets `setting` to its next value, and to
@@ -706,11 +711,21 @@ fn validate(m: &Manifest) -> Result<()> {
     // A page needs its first row on every camera.
     let color_only = |name: &str| m.settings.iter().any(|s| s.key == name && s.color_only);
     if let Some(page) = &m.page {
-        let first = match page.kind {
-            PageKind::Choice => Some(page.setting.as_str()),
-            PageKind::Settings => page.settings.first().map(String::as_str),
-            PageKind::Group => None,
-        };
+        let first = page_first(page);
+        if let Some(order) = &page.order {
+            let capability = first.and_then(|name| {
+                grkit_core::capabilities::CAPABILITIES
+                    .iter()
+                    .find(|capability| capability.name() == name)
+            });
+            let mut sorted = order.clone();
+            sorted.sort_unstable();
+            ensure!(
+                capability.is_some_and(|capability| capability.values as usize <= PAGE_ROWS
+                    && sorted.iter().copied().eq(0..capability.values)),
+                "The order of the page is for a first row of a core setting, and lists each of its values once"
+            );
+        }
         let children = page
             .children
             .iter()
@@ -936,6 +951,7 @@ fn group_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String) -
             children: Vec::new(),
             off_icon: None,
             fn_cycle: None,
+            order: None,
         };
         let rows = setting_rows(directory, m, &child_page, &setting, values)?;
         children.push((setting, values, rows));
@@ -1085,12 +1101,16 @@ fn choice_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String) 
 /// The order of the values of page setting `name` (`GrkitPage.order`), and
 /// the field that names it. Only a setting of the module has one.
 fn page_order(m: &Manifest, name: &str, table: &str, c: &mut String) -> Result<String> {
-    let Some(order) = m
+    let own = m
         .settings
         .iter()
         .find(|setting| setting.key == name)
-        .and_then(|setting| setting.order.as_ref())
-    else {
+        .and_then(|setting| setting.order.as_ref());
+    let first = m
+        .page
+        .as_ref()
+        .filter(|page| page_first(page) == Some(name));
+    let Some(order) = own.or(first.and_then(|page| page.order.as_ref())) else {
         return Ok(String::new());
     };
     let values = order
@@ -1100,6 +1120,15 @@ fn page_order(m: &Manifest, name: &str, table: &str, c: &mut String) -> Result<S
         .join(", ");
     writeln!(c, "static const u8 {table}[] = {{{values}}};")?;
     Ok(format!(", .order = {table}"))
+}
+
+/// The setting of the first row of a page, or None for a group.
+fn page_first(page: &PageSpec) -> Option<&str> {
+    match page.kind {
+        PageKind::Choice => Some(page.setting.as_str()),
+        PageKind::Settings => page.settings.first().map(String::as_str),
+        PageKind::Group => None,
+    }
 }
 
 /// The Fn fields of a choice page with `values` rows: the value of the row

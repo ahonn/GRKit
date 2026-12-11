@@ -9,7 +9,7 @@
 
 use crate::abi::{
     HOST_ADJ_OPEN, HOST_ASPECT_MODE, HOST_BORDER, HOST_BORDER_COLOR, HOST_CROP, HOST_CROP_MODE,
-    HOST_FRAME_RATIO, HOST_GRAIN, HOST_GRAIN_SIZE, HOST_MODULE, MODULE_PAGES_MAX,
+    HOST_FLASH_COMP, HOST_FRAME_RATIO, HOST_GRAIN, HOST_GRAIN_SIZE, HOST_MODULE, MODULE_PAGES_MAX,
 };
 
 /// An extension point: the firmware changes that a group of features needs.
@@ -49,10 +49,13 @@ pub enum Point {
     /// applies this point whenever it loads a module, so that each module
     /// records its settings, also without Film Look.
     PictureXmp,
+    /// The flash exposure of a shot with a flash on the hot shoe: the value
+    /// that sets the flash output (`runtime/flash.h`). GR IV only.
+    FlashExposure,
 }
 
 impl Point {
-    pub const ALL: [Point; 11] = [
+    pub const ALL: [Point; 12] = [
         Point::MenuPage,
         Point::Tuning,
         Point::ViewfinderOverlay,
@@ -64,6 +67,7 @@ impl Point {
         Point::ModeDial,
         Point::PictureCanvas,
         Point::PictureXmp,
+        Point::FlashExposure,
     ];
 
     pub fn name(self) -> &'static str {
@@ -79,6 +83,7 @@ impl Point {
             Point::ModeDial => "mode.dial",
             Point::PictureCanvas => "picture.canvas",
             Point::PictureXmp => "picture.xmp",
+            Point::FlashExposure => "flash.exposure",
         }
     }
 
@@ -133,7 +138,7 @@ impl Capability {
 }
 
 /// The capabilities in handle order.
-pub const CAPABILITIES: [Capability; 12] = [
+pub const CAPABILITIES: [Capability; 13] = [
     Capability {
         // The effect of still pictures and the live view: 0 Off, then effect
         // n - 1 of the installed effects (runtime/tone.h). The core gives
@@ -231,6 +236,15 @@ pub const CAPABILITIES: [Capability; 12] = [
         values: 2,
         state: State::Word(HOST_BORDER_COLOR),
         points: &[Point::PictureCanvas, Point::PictureEncode],
+    },
+    Capability {
+        // The flash compensation of a shot with a flash whose output the
+        // camera sets (runtime/flash.h), in steps of 1/3 EV: 0 is 0 EV, 1 to
+        // 3 are +1/3 to +1 EV, and 4 to 9 are -1/3 to -2 EV.
+        key: "FLASH_COMP",
+        values: 10,
+        state: State::Word(HOST_FLASH_COMP),
+        points: &[Point::FlashExposure],
     },
     Capability {
         // The camera recipes (runtime/recipes.h). The core gives the rows of

@@ -8,7 +8,7 @@ hasserve = 0
 running = 0
 servepolls = 0
 respon = 0
-cword = registry[1652]
+cword = registry[1656]
 if cword < 1 goto resident_serve
 if cword > modulewords - 1072 goto resident_serve
 filesearch 'C:\SCRIPT\GRKIT\SERVE.BIN'
@@ -23,7 +23,7 @@ if result <> 0 goto resident_updated
 filedelete 'C:\SCRIPT\GRKIT\COMMIT.VER'
 :resident_updated
 legacy = 0
-export = registry[1651]
+export = registry[1655]
 if modulewords <> 0 goto resident_export
 if export <> 0 goto resident_export
 legacy = 1
@@ -32,10 +32,10 @@ changes = 1
 if legacy <> 0 changes = registry[66]
 saved = changes
 last = changes
-rchanges = registry[997]
+rchanges = registry[998]
 rsaved = 0
 rchangeslast = rchanges
-dchanges = registry[1029]
+dchanges = registry[1030]
 dsaved = 0
 dchangeslast = dchanges
 filesearch 'C:\GRKIT\STATE.TXT'
@@ -48,11 +48,11 @@ profile = registry[68]
 if profile <> 0 goto profile_watch
 :watch
 mpause pausems
-svc = registry[2155] + registry[2152] + servepolls + 1 - updlooked
+svc = registry[2159] + registry[2156] + servepolls + 1 - updlooked
 if hasserve <> 0 running = modulecode[cword + 25]
 if running <> 0 svc = 1
 if svc <> 0 call poll_services
-hint = registry[66] + registry[997] + registry[1029]
+hint = registry[66] + registry[998] + registry[1030]
 if hint <> quiet idle = 60
 idle = idle + 1
 pausems = 3000
@@ -62,7 +62,7 @@ pausems = 2000
 idle = 0
 quiet = hint - 1
 call capture
-dchanges = registry[1029]
+dchanges = registry[1030]
 if dchanges <> dchangeslast goto watch_usermode_saved
 if dchanges = dsaved goto watch_usermode_saved
 dstamp = dchanges
@@ -80,7 +80,7 @@ last = changes
 if legacy <> 0 goto watch_state_saved
 call release_capture
 :watch_state_saved
-rchanges = registry[997]
+rchanges = registry[998]
 if rchanges <> rchangeslast goto watch_recipes_saved
 if rchanges = rsaved goto watch_recipes_saved
 rstamp = rchanges
@@ -162,13 +162,18 @@ filewriteln sfh '360900158'
 int2str line value10
 filewriteln sfh line
 :save_key10
+if value11 = 0 goto save_key11
+filewriteln sfh '609169099'
+int2str line value11
+filewriteln sfh line
+:save_key11
 pindex = 0
 :save_parameters
 if pindex >= pcount goto save_parameters_end
 if legacy <> 0 goto save_legacy_parameters
-pcode = modulecode[pbase + 16 + pindex * 3]
-pvalue = modulecode[pbase + 17 + pindex * 3]
-ptone = modulecode[pbase + 18 + pindex * 3]
+pcode = modulecode[pbase + 17 + pindex * 3]
+pvalue = modulecode[pbase + 18 + pindex * 3]
+ptone = modulecode[pbase + 19 + pindex * 3]
 goto save_parameter_values
 :save_legacy_parameters
 call legacy_parameters
@@ -196,8 +201,8 @@ goto save_parameters
 mindex = 0
 :save_modules
 if mindex >= mcount goto save_modules_end
-mid = modulecode[pbase + 167 + mindex * 2]
-mvalue = modulecode[pbase + 168 + mindex * 2]
+mid = modulecode[pbase + 168 + mindex * 2]
+mvalue = modulecode[pbase + 169 + mindex * 2]
 if mid <= 0 goto save_modules_next
 if mvalue < 0 goto save_modules_next
 int2str line mid
@@ -237,7 +242,7 @@ if sfh < 0 goto save_recipes_end
 rindex = 0
 :recipe_word
 if rindex >= 705 goto recipe_word_end
-rvalue = registry[292 + rindex]
+rvalue = registry[293 + rindex]
 if rvalue <= 0 goto recipe_word_next
 if rvalue > 536870911 goto recipe_word_next
 rkey = rindex % 6
@@ -265,7 +270,7 @@ rindex = rindex + 1
 goto recipe_word
 :recipe_word_end
 fileclose sfh
-if registry[997] <> rstamp goto save_recipes_end
+if registry[998] <> rstamp goto save_recipes_end
 filesearch 'C:\GRKIT\RECIPES.TMP'
 if result = 0 goto save_recipes_end
 filedelete 'C:\GRKIT\RECIPES.TXT'
@@ -293,14 +298,14 @@ filecreate sfh 'C:\GRKIT\USERMODE.TMP'
 if sfh < 0 goto save_usermode_end
 rindex = 0
 :set_word
-if rindex >= 621 goto set_word_end
-rvalue = registry[1030 + rindex]
+if rindex >= 624 goto set_word_end
+rvalue = registry[1031 + rindex]
 if rvalue <= 0 goto set_word_next
 if rvalue > 999999999 goto set_word_next
-rkey = rindex / 201
+rkey = rindex / 202
 rkey = rkey * 1000
 rkey = rkey + 992000000
-rslot = rindex % 201
+rslot = rindex % 202
 rkey = rkey + rslot
 int2str line rkey
 filewriteln sfh line
@@ -311,7 +316,7 @@ rindex = rindex + 1
 goto set_word
 :set_word_end
 fileclose sfh
-if registry[1029] <> dstamp goto save_usermode_end
+if registry[1030] <> dstamp goto save_usermode_end
 filesearch 'C:\GRKIT\USERMODE.TMP'
 if result = 0 goto save_usermode_end
 filedelete 'C:\GRKIT\USERMODE.TXT'
@@ -336,14 +341,15 @@ value7 = modulecode[pbase + 11]
 value8 = modulecode[pbase + 12]
 value9 = modulecode[pbase + 13]
 value10 = modulecode[pbase + 14]
+value11 = modulecode[pbase + 15]
 return
 :capture
 captured = 0
 if legacy <> 0 goto legacy_capture
-if modulewords < 487 return
-pbase = registry[1651]
+if modulewords < 488 return
+pbase = registry[1655]
 if pbase < 2 return
-pmax = modulewords - 487
+pmax = modulewords - 488
 if pbase > pmax return
 ticket = modulecode[pbase + 0]
 released = modulecode[pbase + 2]
@@ -362,10 +368,10 @@ attempts = attempts + 1
 goto capture_poll
 :capture_ready
 mpause 1
-pcount = modulecode[pbase + 15]
+pcount = modulecode[pbase + 16]
 if pcount < 0 goto capture_invalid
 if pcount > 50 goto capture_invalid
-mcount = modulecode[pbase + 166]
+mcount = modulecode[pbase + 167]
 if mcount < 0 goto capture_invalid
 if mcount > 160 goto capture_invalid
 changes = modulecode[pbase + 3]
@@ -396,7 +402,7 @@ rest = offset % 4352
 if rest <> 0 goto legacy_values
 index = offset / 4352
 if index >= pcount goto legacy_values
-value0 = registry[2157 + index * 1088 + 446] and 65535
+value0 = registry[2161 + index * 1088 + 446] and 65535
 :legacy_values
 value1 = registry[53]
 value2 = registry[12]
@@ -408,12 +414,13 @@ value7 = registry[279]
 value8 = registry[280]
 value9 = registry[290]
 value10 = registry[291]
+value11 = registry[292]
 return
 :legacy_parameters
-pcode = registry[2157 + pindex * 1088 + 446] and 32767
-pw0 = registry[2157 + pindex * 1088 + 459]
-pw1 = registry[2157 + pindex * 1088 + 460]
-pw2 = registry[2157 + pindex * 1088 + 461]
+pcode = registry[2161 + pindex * 1088 + 446] and 32767
+pw0 = registry[2161 + pindex * 1088 + 459]
+pw1 = registry[2161 + pindex * 1088 + 460]
+pw2 = registry[2161 + pindex * 1088 + 461]
 pvalue = 0
 pdigit = (pw2 >> 0) and 255
 if pdigit > 8 pdigit = 0
@@ -442,14 +449,14 @@ pvalue = pvalue * 9 + pdigit
 pdigit = (pw0 >> 0) and 255
 if pdigit > 8 pdigit = 0
 pvalue = pvalue * 9 + pdigit
-ptone = (registry[2157 + pindex * 1088 + 463] >> 16) and 255
+ptone = (registry[2161 + pindex * 1088 + 463] >> 16) and 255
 return
 :poll_services
 if hasserve <> 0 call serve
 call update_poll
 return
 :serve
-wlan = registry[2155]
+wlan = registry[2159]
 running = modulecode[cword + 25]
 if running <> 0 running = 1
 if running = wlan goto serve_settled
@@ -467,10 +474,10 @@ return
 servepolls = 0
 return
 :update_poll
-updstate = registry[2152]
+updstate = registry[2156]
 if updstate = 2 goto update_confirmed
 if updlooked = 0 goto update_count
-updwlan = registry[2155] + updstate
+updwlan = registry[2159] + updstate
 if updwlan = 0 return
 :update_count
 updatepolls = updatepolls + 1
@@ -484,27 +491,27 @@ if updstate <> 3 return
 filesearch 'C:\SCRIPT\GRKIT\COMMIT.TTL'
 if result <> 0 return
 :update_none
-registry[2152] = 0
+registry[2156] = 0
 return
 :update_waits
 if updstate = 1 return
 call update_version
 :update_waits_again
-registry[2153] = updversion
-registry[2152] = 1
-registry[2154] = 1
+registry[2157] = updversion
+registry[2156] = 1
+registry[2158] = 1
 registry[49] = 1
 return
 :update_confirmed
 filesearch 'C:\SCRIPT\GRKIT\COMMIT.REQ'
 if result = 0 goto update_renamed
 call update_version
-if updversion <> registry[2153] goto update_waits_again
+if updversion <> registry[2157] goto update_waits_again
 filerename 'C:\SCRIPT\GRKIT\COMMIT.REQ' 'C:\SCRIPT\GRKIT\COMMIT.TTL'
 :update_renamed
 filesearch 'C:\SCRIPT\GRKIT\COMMIT.TTL'
 if result = 0 goto update_none
-registry[2152] = 3
+registry[2156] = 3
 return
 :update_version
 updversion = 0
@@ -815,14 +822,14 @@ filewriteln pfh 'GRKit profile: for each period, the live-view frames; for each 
 fileclose pfh
 :profile_poll
 mpause 2000
-svc = registry[2155] + registry[2152] + servepolls + 1 - updlooked
+svc = registry[2159] + registry[2156] + servepolls + 1 - updlooked
 if hasserve <> 0 running = modulecode[cword + 25]
 if running <> 0 svc = 1
 if svc <> 0 call poll_services
 ppolls = ppolls + 1
 if ppolls >= 5 call profile_write
 call capture
-dchanges = registry[1029]
+dchanges = registry[1030]
 if dchanges <> dchangeslast goto profile_poll_usermode_saved
 if dchanges = dsaved goto profile_poll_usermode_saved
 dstamp = dchanges
@@ -840,7 +847,7 @@ last = changes
 if legacy <> 0 goto profile_poll_state_saved
 call release_capture
 :profile_poll_state_saved
-rchanges = registry[997]
+rchanges = registry[998]
 if rchanges <> rchangeslast goto profile_poll_recipes_saved
 if rchanges = rsaved goto profile_poll_recipes_saved
 rstamp = rchanges

@@ -1374,10 +1374,12 @@ fn package_viewfinder_capacity_is_checked_across_modules() {
     let valid = build(&[first.clone(), second]).unwrap();
     assert_eq!(valid.contents.modules, ["FIRST", "SECOND"]);
 
-    let second = indicator_module("SECOND", &[(2, 0); 4]);
+    // One status-row icon more than the core holds.
+    let capacity = format!("capacity of {}", grkit_core::abi::STATUS_ICONS_MAX);
+    let second = indicator_module("SECOND", &[(2, 0); grkit_core::abi::STATUS_ICONS_MAX - 2]);
     let error = build(&[first, second.clone()]).unwrap_err().to_string();
     assert!(
-        error.contains("capacity of 6") && error.contains("SECOND"),
+        error.contains(&capacity) && error.contains("SECOND"),
         "{error}"
     );
 
@@ -1388,7 +1390,7 @@ fn package_viewfinder_capacity_is_checked_across_modules() {
     assert!(verify_package(&bytes)
         .unwrap_err()
         .to_string()
-        .contains("capacity of 6"));
+        .contains(&capacity));
 }
 
 #[test]

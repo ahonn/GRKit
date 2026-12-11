@@ -18,6 +18,7 @@ export const MODULE_TITLES: {
     glow: 'Glow',
     border: 'Border',
     grain: 'Grain',
+    flash: 'Flash',
   },
   'zh-Hans': {
     recipes: '配方',
@@ -29,6 +30,7 @@ export const MODULE_TITLES: {
     glow: '光晕',
     border: '边框',
     grain: '颗粒感',
+    flash: '闪光灯',
   },
   'zh-Hant': {
     recipes: '配方',
@@ -40,6 +42,7 @@ export const MODULE_TITLES: {
     glow: '光暈',
     border: '邊框',
     grain: '粒紋感',
+    flash: '閃光燈',
   },
   ja: {
     recipes: 'レシピ',
@@ -51,6 +54,7 @@ export const MODULE_TITLES: {
     glow: 'グロー',
     border: 'ボーダー',
     grain: '粒状感',
+    flash: 'フラッシュ',
   },
   ko: {
     recipes: '레시피',
@@ -62,6 +66,7 @@ export const MODULE_TITLES: {
     glow: '글로우',
     border: '테두리',
     grain: '입자감',
+    flash: '플래시',
   },
   es: {
     recipes: 'Recetas',
@@ -73,5 +78,6 @@ export const MODULE_TITLES: {
     glow: 'Glow',
     border: 'Borde',
     grain: 'Grano',
+    flash: 'Flash',
   },
 };

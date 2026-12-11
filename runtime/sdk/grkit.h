@@ -21,7 +21,7 @@ typedef signed int s32;
    equals that of the core and whose minor version is not larger. A minor
    version adds functions, registration types, or trailing descriptor fields. */
 #define GRKIT_ABI_MAJOR 2U
-#define GRKIT_ABI_MINOR 11U
+#define GRKIT_ABI_MINOR 12U
 #define GRKIT_ABI (GRKIT_ABI_MAJOR << 16 | GRKIT_ABI_MINOR)
 
 /* ---- overlay.layer -------------------------------------------------------- */
@@ -156,6 +156,11 @@ void overlay_label(const Surface *s, u32 label, u32 left, u32 top);
                   the JPEG grows; plane filters see the picture without the
                   border. Since ABI 2.6.
      CORE.BORDER_COLOR  2 values: 0 white, 1 black. Since ABI 2.6.
+     CORE.FLASH_COMP  10 values: the flash compensation of a shot with a
+                  flash whose output the camera sets, in steps of 1/3 EV:
+                  0 is 0 EV, 1 to 3 are +1/3 to +1 EV, 4 to 9 are -1/3 to
+                  -2 EV. Only GR IV applies it; elsewhere the installer
+                  reports the point as unavailable. Since ABI 2.12.
      CORE.RECIPE  no value: the camera recipes, which hold and set the
                   other capabilities that loaded modules use. A page of
                   CORE.RECIPE gets its rows from the core. Since ABI 2.6. */
@@ -344,11 +349,11 @@ typedef struct GrkitPage {
        value 0 is Off. */
     u32 fn_value;
     u32 fn_setting;
-    /* Since ABI 2.9; optional, CHOICE and SETTINGS pages of a setting of this
-       module only. The order of the values of the page setting in ADJ and
-       MENU: `rows` values, each once, or 0 for the order of the values. The
-       value of a setting stays its number, so a value added last can show
-       between others. */
+    /* Since ABI 2.9; optional, CHOICE and SETTINGS pages only: of a setting
+       of this module, or since ABI 2.12 also of a used setting. The order of
+       the values of the page setting in ADJ and MENU: `rows` values, each
+       once, or 0 for the order of the values. The value of a setting stays
+       its number, so a value added last can show between others. */
     const u8 *order;
     /* Since ABI 2.11; optional. For each row of `settings`, the order of
        the values of its setting in MENU and in the app, as `order` gives

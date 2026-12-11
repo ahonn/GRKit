@@ -857,8 +857,13 @@ pub fn assemble_with(
         "A package holds at most {} modules",
         runtime::MODULES_MAX
     );
+    // The package leaves out a module that the camera cannot install, as the
+    // release statement of the camera does.
     for bytes in modules {
         let id = crate::grm::Module::decode(bytes)?.id;
+        if !crate::modules::installs_on(&id, camera) {
+            continue;
+        }
         let path = format!("SD_ROOT/{}/{id}.GRM", crate::grm::FOLDER);
         ensure!(
             contents.insert(path, bytes.clone()).is_none(),

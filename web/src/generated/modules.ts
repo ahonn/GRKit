@@ -13,6 +13,7 @@ export const OFFICIAL_MODULES = [
   { key: 'glow', id: 'GLOW', needsEffects: false },
   { key: 'border', id: 'BORDER', needsEffects: false },
   { key: 'grain', id: 'GRAIN', needsEffects: false },
+  { key: 'flash', id: 'FLASH', needsEffects: false },
 ] as const;
 
 export type ModuleKey = (typeof OFFICIAL_MODULES)[number]['key'];
@@ -21,5 +22,5 @@ export type ModuleKey = (typeof OFFICIAL_MODULES)[number]['key'];
 export const CAMERA_MODULES = {
   gr3: ['recipes', 'filmLook', 'framing', 'crop', 'guides', 'dateStamp', 'glow', 'border', 'grain'],
   gr3x: ['recipes', 'filmLook', 'framing', 'crop', 'guides', 'dateStamp', 'glow', 'border', 'grain'],
-  gr4: ['recipes', 'filmLook', 'framing', 'crop', 'guides', 'dateStamp', 'glow', 'border', 'grain'],
+  gr4: ['recipes', 'filmLook', 'framing', 'crop', 'guides', 'dateStamp', 'glow', 'border', 'grain', 'flash'],
 } as const satisfies Readonly<Record<string, readonly ModuleKey[]>>;

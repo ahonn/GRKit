@@ -338,11 +338,14 @@ fn package_roundtrip_and_output_ownership() {
     ];
     let packaged = success(&args);
     // Thirteen runtime, package list, and document entries (a core file for
-    // each GR III build), the official modules, then one per effect.
-    assert_eq!(
-        packaged["entries"],
-        13 + grkit_core::modules::OFFICIAL.len() + source_count()
-    );
+    // each GR III build), the official modules that GR III installs, then one
+    // per effect.
+    let modules = grkit_core::modules::OFFICIAL
+        .iter()
+        .filter(|module| grkit_core::modules::installs_on(module.id, &grkit_core::camera::GR3))
+        .count();
+    assert!(modules < grkit_core::modules::OFFICIAL.len());
+    assert_eq!(packaged["entries"], 13 + modules + source_count());
     assert_eq!(success(&["verify", text(&zip)])["effects"], source_count());
     let before = fs::read(&zip).unwrap();
     assert!(!run(&args).status.success());

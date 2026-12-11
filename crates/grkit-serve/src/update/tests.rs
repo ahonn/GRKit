@@ -136,7 +136,8 @@ fn an_update_of_the_same_version_removes_a_module() {
             let id = grkit_core::grm::Module::decode(&bytes).unwrap().id;
             (format!("{id}.GRM"), bytes)
         })
-        .filter(|(name, _)| name != "GLOW.GRM")
+        // GR III has no Flash module, which its statement does not sign.
+        .filter(|(name, _)| name != "GLOW.GRM" && name != "FLASH.GRM")
         .collect();
     let runtime = release::package_runtime_files(&runtimes, &camera::GR3).unwrap();
     let zip = release::assemble_update(&statement, &signature, &runtime, &kept).unwrap();

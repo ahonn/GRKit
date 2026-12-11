@@ -56,8 +56,9 @@ typedef unsigned int u32;
 #define POINT_PICTURE_XMP 0x400U
 static const char *const core_setting_names[] = {
     "CORE.TONE", "CORE.ASPECT", "CORE.GRAIN", "CORE.GRAIN_SIZE", "CORE.ASPECT_MODE", "CORE.ADJ",
-    "CORE.ADJ_MODULE", "CORE.CROP", "CORE.CROP_MODE", "CORE.BORDER", "CORE.BORDER_COLOR", "CORE.RECIPE"};
-static const u32 core_setting_points[] = {0x12, 0xc, 0x20, 0x40, 0xc, 0x0, 0x0, 0x84, 0x84, 0x210, 0x210, 0x0};
+    "CORE.ADJ_MODULE", "CORE.CROP", "CORE.CROP_MODE", "CORE.BORDER", "CORE.BORDER_COLOR", "CORE.FLASH_COMP",
+    "CORE.RECIPE"};
+static const u32 core_setting_points[] = {0x12, 0xc, 0x20, 0x40, 0xc, 0x0, 0x0, 0x84, 0x84, 0x210, 0x210, 0x800, 0x0};
 /* The tail of the core, and its one export, overlay_label. */
 #define TAIL 0x54000000U
 #define TAIL_SYMBOL 0U
@@ -1498,7 +1499,7 @@ static void indicators_reject_conflicts_overflow_and_used_value_ranges(void)
     struct spec row = {.id = "FIRST", .order = 1, .settings = {{"ON", 2, 0}},
         .indicator_count = 4, .indicator_tiles = 2};
     add_module(PACKAGE_MODULES_PATH, "FIRST.GRM", &row);
-    row.id = "SECOND"; row.order = 2; row.indicator_count = 3;
+    row.id = "SECOND"; row.order = 2; row.indicator_count = GRKIT_STATUS_ICONS_MAX - 3;
     add_module(PACKAGE_MODULES_PATH, "SECOND.GRM", &row);
     assert(install() == 0 && module_indicator_count == 4 && module_status[1] == GRM_NO_ROOM);
 

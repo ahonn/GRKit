@@ -211,7 +211,7 @@ pub const MODULE_LAYERS_MAX: usize = 16;
 pub const MODULE_FILTERS_MAX: usize = 8;
 /// The most registered viewfinder indicators and visible status-row cells.
 pub const INDICATORS_MAX: usize = 16;
-pub const STATUS_ICONS_MAX: usize = 6;
+pub const STATUS_ICONS_MAX: usize = 7;
 /// The camera recipes of `CORE.RECIPE` (runtime/recipes.h): the most recipes
 /// that the camera holds, the most of them that are on, the most undo steps,
 /// and the words of one recipe. The recipes that are on come first; the
@@ -617,6 +617,9 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     HOST_BORDER: 4;
     /// CORE.BORDER_COLOR: 0 white, 1 black.
     HOST_BORDER_COLOR: 4;
+    /// CORE.FLASH_COMP: the flash compensation in steps of 1/3 EV, 0 for
+    /// 0 EV (runtime/flash.h).
+    HOST_FLASH_COMP: 4;
     /// The recipes (runtime/recipes.h): RECIPE_WORDS words for each of the
     /// RECIPE_SLOTS recipes. A recipe whose word 0 is 0 is empty. The resident
     /// loader saves each word that is not 0 in the recipe file

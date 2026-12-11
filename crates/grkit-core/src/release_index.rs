@@ -810,12 +810,20 @@ mod tests {
     fn an_update_of_signed_files_verifies_and_a_changed_file_does_not() {
         let (site, statement, signature) = signed_site(&camera::GR3, "1.7.0");
         let mut runtime = site.packages["gr3"].clone();
-        let zip =
-            release::assemble_update(&statement, &signature, &runtime, &site.modules).unwrap();
+        // A phone takes the modules that the statement of the camera signs.
+        let signed = release::Statement::parse(&statement).unwrap().modules;
+        let mut modules = site.modules.clone();
+        modules.retain(|name, _| signed.contains_key(name));
+        assert!(
+            modules.len() < site.modules.len(),
+            "GR III has no Flash module"
+        );
+        let zip = release::assemble_update(&statement, &signature, &runtime, &modules).unwrap();
         let (update, _) = release::verify_update(&zip, &[testing::release_key()]).unwrap();
-        assert_eq!(update.modules.len(), site.modules.len());
-        runtime.values_mut().next().unwrap().push(0);
+        assert_eq!(update.modules.len(), modules.len());
         assert!(release::assemble_update(&statement, &signature, &runtime, &site.modules).is_err());
+        runtime.values_mut().next().unwrap().push(0);
+        assert!(release::assemble_update(&statement, &signature, &runtime, &modules).is_err());
     }
 
     #[test]

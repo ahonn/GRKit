@@ -41,7 +41,7 @@ The core stores each value from 0 to `values` - 1. Value 0 is Off for a page, a 
 
 To add a value to a setting, add it as the last value. Then give the setting an `order` to list the new value between the others. The old values keep their numbers, so saved values, recipes, and photos stay valid.
 
-Each row of a page shows the `order` of its setting: in ADJ, in MENU, and in the app. A used setting has no `order`.
+Each row of a page shows the `order` of its setting: in ADJ, in MENU, and in the app. A used setting has no `order`. When the first row of a page is a capability, the `order` of the page gives the order of its values, as `modules/flash` shows.
 
 A `color_only` setting keeps its value on GR IV Monochrome, but its rows do not show there. It cannot be the first row of a page or of a group child.
 
@@ -182,6 +182,7 @@ The values of each capability are in `crates/grkit-core/src/capabilities.rs` and
 - `CORE.CROP_MODE`: Frame Only shows the frame of the crop and does not crop photos. Crop + Frame crops photos, keeps focus and exposure inside the crop, and shows the frame in the uncropped live view.
 - `CORE.BORDER`: the picture keeps its pixels, and the JPEG grows by the border. When the camera has too little free memory, such as GR IV in a long burst, the border is as wide as fits. An in-camera RAW development adds the current border. DNG raw data and the live view have no border.
 - `CORE.GRAIN` and `CORE.GRAIN_SIZE`: the grain is in recorded pictures only. The live view and DNG files have no grain.
+- `CORE.FLASH_COMP`: only GR IV has it. It changes the flash output that the camera computes for a shot with a flash on the hot shoe. The exposure of the background does not change. A required use stops the module on other cameras; a package for them leaves out the official Flash module.
 
 ## Services
 

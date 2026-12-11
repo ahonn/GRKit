@@ -58,6 +58,9 @@ pub struct Camera {
     pub modeset: &'static str,
     /// True when the runtime has Image Control, so a package can have effects.
     pub effects: bool,
+    /// True when the runtime sets the flash exposure (`Point::FlashExposure`),
+    /// so a package can have the Flash module.
+    pub flash: bool,
 }
 
 pub const GR3: Camera = Camera {
@@ -80,6 +83,7 @@ pub const GR3: Camera = Camera {
     ],
     modeset: "00078350.588",
     effects: true,
+    flash: false,
 };
 
 pub const GR3X: Camera = Camera {
@@ -102,6 +106,7 @@ pub const GR3X: Camera = Camera {
     ],
     modeset: "00078490.609",
     effects: true,
+    flash: false,
 };
 
 pub const GR4: Camera = Camera {
@@ -129,6 +134,7 @@ pub const GR4: Camera = Camera {
     ],
     modeset: "00078560.636",
     effects: true,
+    flash: true,
 };
 
 pub const CAMERAS: [&Camera; 3] = [&GR3, &GR3X, &GR4];

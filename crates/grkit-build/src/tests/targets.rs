@@ -97,14 +97,17 @@ fn each_camera_offers_what_its_runtime_has() {
         );
         assert!(layout.sites.len() == target.family.hooks.len());
         // Each extension point has hooks: those of the capabilities, and
-        // those of the module pages, layers, and filters.
+        // those of the module pages, layers, and filters. The flash exposure
+        // has hooks only where the camera offers it.
         for point in grkit_core::capabilities::Point::ALL {
-            assert!(
+            let offered = point != grkit_core::capabilities::Point::FlashExposure || camera.flash;
+            assert_eq!(
                 target
                     .family
                     .hooks
                     .iter()
                     .any(|hook| hook.point_mask() & point.bit() != 0),
+                offered,
                 "{} {point:?}",
                 camera.id
             );

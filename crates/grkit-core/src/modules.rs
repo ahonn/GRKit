@@ -18,6 +18,9 @@ pub struct Official {
     /// The module shows only with effects (`CORE.TONE`), so the site adds the
     /// selected effects only with it.
     pub needs_effects: bool,
+    /// The module sets the flash exposure (`CORE.FLASH_COMP`), so only a
+    /// camera with `Camera::flash` can install it.
+    pub needs_flash: bool,
 }
 
 /// The official modules, in the default order of ADJ and MENU (the `order`
@@ -28,67 +31,91 @@ pub const OFFICIAL: &[Official] = &[
         folder: "recipes",
         key: "recipes",
         needs_effects: false,
+        needs_flash: false,
     },
     Official {
         id: "FILMLOOK",
         folder: "film-look",
         key: "filmLook",
         needs_effects: true,
+        needs_flash: false,
     },
     Official {
         id: "FRAMING",
         folder: "framing",
         key: "framing",
         needs_effects: false,
+        needs_flash: false,
     },
     Official {
         id: "CROP",
         folder: "crop",
         key: "crop",
         needs_effects: false,
+        needs_flash: false,
     },
     Official {
         id: "GUIDES",
         folder: "guides",
         key: "guides",
         needs_effects: false,
+        needs_flash: false,
     },
     Official {
         id: "DATE",
         folder: "date",
         key: "dateStamp",
         needs_effects: false,
+        needs_flash: false,
     },
     Official {
         id: "GLOW",
         folder: "glow",
         key: "glow",
         needs_effects: false,
+        needs_flash: false,
     },
     Official {
         id: "BORDER",
         folder: "border",
         key: "border",
         needs_effects: false,
+        needs_flash: false,
     },
     Official {
         id: "GRAIN",
         folder: "grain",
         key: "grain",
         needs_effects: false,
+        needs_flash: false,
+    },
+    Official {
+        id: "FLASH",
+        folder: "flash",
+        key: "flash",
+        needs_effects: false,
+        needs_flash: true,
     },
 ];
 
-// A person's module (`GRKIT/MODULES`) needs a place next to every official
-// module.
+// GRKit lists each official module. The MENU Customize tab has no room for
+// more module rows (runtime/menu_section.h), so the official modules can
+// take every place: a person's module (`GRKIT/MODULES`) then loads only in
+// the place of an official module that the card does not have.
 const _: () = assert!(
-    OFFICIAL.len() < MODULES_MAX,
-    "the official modules leave no place for a person's module"
+    OFFICIAL.len() <= MODULES_MAX,
+    "GRKit lists at most MODULES_MAX modules"
 );
 
 /// The official module of an ID.
 pub fn official(id: &str) -> Option<&'static Official> {
     OFFICIAL.iter().find(|module| module.id == id)
+}
+
+/// Whether `camera` can install the module of `id`: a module that is not
+/// official installs on each camera.
+pub fn installs_on(id: &str, camera: &camera::Camera) -> bool {
+    official(id).is_none_or(|module| camera.flash || !module.needs_flash)
 }
 
 /// `web/src/generated/modules.ts`: the official modules and the modules of
@@ -119,7 +146,9 @@ fn site_module() -> String {
     for camera in camera::CAMERAS {
         let keys: Vec<String> = OFFICIAL
             .iter()
-            .filter(|module| camera.effects || !module.needs_effects)
+            .filter(|module| {
+                (camera.effects || !module.needs_effects) && installs_on(module.id, camera)
+            })
             .map(|module| format!("'{}'", module.key))
             .collect();
         writeln!(out, "  {}: [{}],", camera.id, keys.join(", ")).unwrap();

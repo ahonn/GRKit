@@ -109,8 +109,8 @@ static u32 choice_orders(volatile u32 *h) {
 }
 /* Value i of the setting of the open page in the order of its values: the
    order of the page (GrkitPage.order, ABI 2.9), a byte for each value, or
-   the order of the setting (runtime/settings.h: setting_rows). Only a page
-   of a setting of its module has an order (runtime/module_link.h). */
+   the order of the setting (runtime/settings.h: setting_rows). A page of a
+   used setting has an order since ABI 2.12 (runtime/module_link.h). */
 #define PAGE_ORDER GRM_PAGE_ORDER
 #define PAGE_ORDER_AT GRM_PAGE_ORDER_AT
 /* Byte i of an order. */

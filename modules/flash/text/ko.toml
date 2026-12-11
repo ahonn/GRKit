@@ -1,0 +1,9 @@
+title = "플래시"
+
+[settings."CORE.FLASH_COMP"]
+label = "플래시 보정"
+values = ["±0.0", "+0.3", "+0.7", "+1.0", "-0.3", "-0.7", "-1.0", "-1.3", "-1.7", "-2.0"]
+
+[settings.ICON]
+label = "아이콘 표시"
+values = ["켜짐", "꺼짐"]
