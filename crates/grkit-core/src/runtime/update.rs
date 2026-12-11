@@ -5,9 +5,16 @@
 //! package to `card::UPDATE_FOLDER`, at their paths in the package folder,
 //! and `SCRIPT/STARTUP.TTL` there as `STARTUP.TTL`. Then it writes the
 //! journal (`journal`) as `card::JOURNAL_FILE`. The card cannot rename a
-//! folder or replace a file, so the journal moves the files one at a time:
-//! each file that a new file replaces, and each file that the new package
-//! does not have, to `card::BACKUP_FOLDER`, then each new file to its place.
+//! folder or replace a file, so the journal changes the files one at a time:
+//! it deletes each file that a new file replaces, and each file that the new
+//! package does not have, then moves each new file to its place.
+//!
+//! The journal never moves a file that the camera did not write. A computer
+//! writes a file of an exFAT card as one run of clusters, with no cluster
+//! chain in the FAT. The camera's exFAT driver drops the mark of such a run
+//! when it moves the file to another folder, so the file loses its data and
+//! the card needs a repair. The camera writes each new file with a chain, so
+//! the move of a new file keeps it whole.
 //!
 //! `SCRIPT/STARTUP.TTL` runs the journal before the loader
 //! (`startup_script`). Each step looks at the files before it moves one, so a
@@ -16,7 +23,7 @@
 //! place. While it remains, the startup script does not run the loader: the
 //! camera starts without GRKit until the update is complete.
 
-use crate::card::{BACKUP_FOLDER, JOURNAL_FILE, PACKAGE_FOLDER, STARTUP_FILE, UPDATE_FOLDER};
+use crate::card::{JOURNAL_FILE, PACKAGE_FOLDER, STARTUP_FILE, UPDATE_FOLDER};
 use anyhow::{ensure, Result};
 use std::collections::BTreeSet;
 
@@ -24,10 +31,10 @@ use std::collections::BTreeSet;
 /// `SCRIPT/STARTUP.TTL`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Change {
-    /// Put the new file in its place. The file that it replaces, if any,
-    /// goes to the backup folder.
+    /// Put the new file in its place, after a delete of the file that it
+    /// replaces, if any.
     Install(String),
-    /// Move the file to the backup folder: the new package does not have it.
+    /// Delete the file: the new package does not have it.
     Remove(String),
 }
 
@@ -39,10 +46,10 @@ impl Change {
     }
 }
 
-/// The paths of a card file in the update and the backup folders: a file of
-/// the package folder keeps its path in the folder, and the startup script
-/// is `STARTUP.TTL` in each.
-pub fn update_paths(path: &str) -> Result<(String, String)> {
+/// The path of a card file in the update folder: a file of the package
+/// folder keeps its path in the folder, and the startup script is
+/// `STARTUP.TTL` there.
+pub fn update_path(path: &str) -> Result<String> {
     let inner = if path == STARTUP_FILE {
         "STARTUP.TTL"
     } else {
@@ -55,10 +62,7 @@ pub fn update_paths(path: &str) -> Result<(String, String)> {
         format!("{PACKAGE_FOLDER}/{inner}") != JOURNAL_FILE,
         "The journal is not a file of the package"
     );
-    Ok((
-        format!("{UPDATE_FOLDER}/{inner}"),
-        format!("{BACKUP_FOLDER}/{inner}"),
-    ))
+    Ok(format!("{UPDATE_FOLDER}/{inner}"))
 }
 
 /// The card path `path` as the startup script names it, from the root of
@@ -81,45 +85,43 @@ pub fn journal(changes: &[Change]) -> Result<Vec<u8>> {
     for change in changes {
         let live = change.path();
         ensure!(seen.insert(live.to_owned()), "Two changes of {live}");
-        let (new, old) = update_paths(live)?;
-        folders.extend(folders_of(live).chain(folders_of(&old)));
-        steps.push((change, live, new, old));
+        let new = update_path(live)?;
+        folders.extend(folders_of(live));
+        steps.push((change, live, new));
     }
     let mut lines = Vec::new();
     for folder in folders {
         lines.push(format!("foldersearch '{}'", rtos(&folder)));
         lines.push(format!("if result = 0 foldercreate '{}'", rtos(&folder)));
     }
-    for (index, (change, live, new, old)) in steps.iter().enumerate() {
-        let (live, new, old) = (rtos(live), rtos(new), rtos(old));
+    for (index, (change, live, new)) in steps.iter().enumerate() {
+        let (live, new) = (rtos(live), rtos(new));
         let next = format!("update_{index}");
         match change {
-            // A new file not yet in its place: back up the file that it
-            // replaces, unless that is done, then move the new file.
+            // A new file not yet in its place: delete the file that it
+            // replaces, unless that is done, then move the new file. A stop
+            // between the two leaves the new file, so the next power-on
+            // moves it.
             Change::Install(_) => lines.extend([
                 format!("filesearch '{new}'"),
                 format!("if result = 0 goto {next}"),
-                format!("filesearch '{old}'"),
-                format!("if result <> 0 goto {next}_move"),
                 format!("filesearch '{live}'"),
                 format!("if result = 0 goto {next}_move"),
-                format!("filerename '{live}' '{old}'"),
+                format!("filedelete '{live}'"),
                 format!(":{next}_move"),
                 format!("filerename '{new}' '{live}'"),
             ]),
             Change::Remove(_) => lines.extend([
                 format!("filesearch '{live}'"),
                 format!("if result = 0 goto {next}"),
-                format!("filesearch '{old}'"),
-                format!("if result <> 0 goto {next}"),
-                format!("filerename '{live}' '{old}'"),
+                format!("filedelete '{live}'"),
             ]),
         }
         lines.push(format!(":{next}"));
     }
     // `filerename` gives the same result for success and failure, so the
     // journal looks at each file before it deletes itself.
-    for (change, live, new, _) in &steps {
+    for (change, live, new) in &steps {
         match change {
             Change::Install(_) => lines.push(format!("filesearch '{}'", rtos(new))),
             Change::Remove(_) => lines.push(format!("filesearch '{}'", rtos(live))),
@@ -168,20 +170,14 @@ mod tests {
     }
 
     #[test]
-    fn each_file_has_its_place_in_the_update_and_backup_folders() {
+    fn each_file_has_its_place_in_the_update_folder() {
         assert_eq!(
-            update_paths("SCRIPT/GRKIT/MODULES/GLOW.GRM").unwrap(),
-            (
-                "SCRIPT/GRKITNEW/MODULES/GLOW.GRM".into(),
-                "SCRIPT/GRKITOLD/MODULES/GLOW.GRM".into()
-            )
+            update_path("SCRIPT/GRKIT/MODULES/GLOW.GRM").unwrap(),
+            "SCRIPT/GRKITNEW/MODULES/GLOW.GRM"
         );
         assert_eq!(
-            update_paths("SCRIPT/STARTUP.TTL").unwrap(),
-            (
-                "SCRIPT/GRKITNEW/STARTUP.TTL".into(),
-                "SCRIPT/GRKITOLD/STARTUP.TTL".into()
-            )
+            update_path("SCRIPT/STARTUP.TTL").unwrap(),
+            "SCRIPT/GRKITNEW/STARTUP.TTL"
         );
         for path in [
             "SCRIPT/GRKIT/COMMIT.TTL",
@@ -189,32 +185,33 @@ mod tests {
             "SCRIPT/GRKIT",
             "SCRIPT/GRKITX/A",
         ] {
-            assert!(update_paths(path).is_err(), "{path}");
+            assert!(update_path(path).is_err(), "{path}");
         }
     }
 
     #[test]
-    fn the_journal_backs_up_and_moves_each_file_once() {
+    fn the_journal_deletes_the_old_files_and_moves_each_new_file_once() {
         let lines = text(&[
             Change::Install("SCRIPT/GRKIT/CORE1.BIN".into()),
             Change::Remove("SCRIPT/GRKIT/EFFECTS/A.GRF".into()),
         ]);
         let at = |line: &str| lines.iter().position(|l| l == line).unwrap();
-        // The folders of the files and their backups first.
-        assert!(at("foldersearch 'C:\\SCRIPT\\GRKITOLD\\EFFECTS'") < at(":update_0"));
+        // The folders of the files first.
+        assert!(at("foldersearch 'C:\\SCRIPT\\GRKIT\\EFFECTS'") < at(":update_0"));
         assert!(
             lines.contains(&"if result = 0 foldercreate 'C:\\SCRIPT\\GRKIT\\EFFECTS'".to_owned())
         );
+        // A file that a computer wrote loses its data when the camera moves
+        // it to another folder (exFAT), so the journal never moves an old file.
+        assert!(!lines.iter().any(|line| line.contains("GRKITOLD")));
         assert_eq!(
             lines[at("filesearch 'C:\\SCRIPT\\GRKITNEW\\CORE1.BIN'")..=at(":update_0")],
             [
                 "filesearch 'C:\\SCRIPT\\GRKITNEW\\CORE1.BIN'",
                 "if result = 0 goto update_0",
-                "filesearch 'C:\\SCRIPT\\GRKITOLD\\CORE1.BIN'",
-                "if result <> 0 goto update_0_move",
                 "filesearch 'C:\\SCRIPT\\GRKIT\\CORE1.BIN'",
                 "if result = 0 goto update_0_move",
-                "filerename 'C:\\SCRIPT\\GRKIT\\CORE1.BIN' 'C:\\SCRIPT\\GRKITOLD\\CORE1.BIN'",
+                "filedelete 'C:\\SCRIPT\\GRKIT\\CORE1.BIN'",
                 ":update_0_move",
                 "filerename 'C:\\SCRIPT\\GRKITNEW\\CORE1.BIN' 'C:\\SCRIPT\\GRKIT\\CORE1.BIN'",
                 ":update_0",
@@ -225,9 +222,7 @@ mod tests {
             [
                 "filesearch 'C:\\SCRIPT\\GRKIT\\EFFECTS\\A.GRF'",
                 "if result = 0 goto update_1",
-                "filesearch 'C:\\SCRIPT\\GRKITOLD\\EFFECTS\\A.GRF'",
-                "if result <> 0 goto update_1",
-                "filerename 'C:\\SCRIPT\\GRKIT\\EFFECTS\\A.GRF' 'C:\\SCRIPT\\GRKITOLD\\EFFECTS\\A.GRF'",
+                "filedelete 'C:\\SCRIPT\\GRKIT\\EFFECTS\\A.GRF'",
                 ":update_1",
             ]
         );

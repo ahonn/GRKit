@@ -13,7 +13,7 @@ use grkit_core::{
         REQUEST_FILE, SCAN_FILE, UPDATE_FOLDER, VERSION_FILE,
     },
     packaging, release, runtime,
-    runtime::update::update_paths,
+    runtime::update::update_path,
     testing, Files,
 };
 use std::{fs, io::Write};
@@ -309,8 +309,9 @@ fn a_succeeded_update_deletes_the_old_files_and_keeps_its_request() {
     let ctx = request_context();
     stage_request(&card, &package(&["second"]), &gr3(), &ctx).unwrap();
     run_journal(&card);
-    // The journal moved the files that the update replaced or removed.
-    assert!(files(&card, BACKUP_FOLDER).len() > 1);
+    // The journal deleted the files that the update replaced or removed: it
+    // moves no old file to the backup folder.
+    assert_eq!(files(&card, BACKUP_FOLDER), [BACKUP_RECORD]);
     let complete = card.software_request().unwrap().unwrap();
     assert_eq!(complete.status, SoftwareStatus::Succeeded);
     assert_eq!(files(&card, BACKUP_FOLDER), [BACKUP_RECORD]);
@@ -369,9 +370,9 @@ fn an_update_stages_only_the_files_that_change_and_keeps_the_looks() {
     assert_eq!(summary["state"], "waiting");
     assert_eq!(summary["camera"], "gr3");
     // The new core is staged; the same files are not.
-    let (core, _) = update_paths("SCRIPT/GRKIT/CORE1.BIN").unwrap();
+    let core = update_path("SCRIPT/GRKIT/CORE1.BIN").unwrap();
     assert!(read(&card, &core).is_some());
-    let (scan, _) = update_paths(SCAN_FILE).unwrap();
+    let scan = update_path(SCAN_FILE).unwrap();
     assert!(read(&card, &scan).is_none());
     // No Look of either package moves: the card keeps its Looks, and the
     // new list names them as the card's list does.
@@ -379,7 +380,7 @@ fn an_update_stages_only_the_files_that_change_and_keeps_the_looks() {
     assert!(!journal.contains("EFFECTS"), "{journal}");
     assert_eq!(summary["remove"], 0);
     // The list names the same modules and the card's Looks: it stays.
-    let (staged_list, _) = update_paths(PACKAGE_LIST).unwrap();
+    let staged_list = update_path(PACKAGE_LIST).unwrap();
     assert!(read(&card, &staged_list).is_none());
     assert!(read(&card, DRAFT_FILE).is_none());
     assert!(read(&card, JOURNAL_FILE).is_none());
@@ -537,11 +538,15 @@ fn only_a_package_that_a_release_key_signed_is_staged() {
 }
 
 /// Runs the journal on the card as the startup script does: each step
-/// that moves a file, in order.
+/// that deletes or moves a file, in order.
 fn run_journal(card: &Card) {
     let text = String::from_utf8(read(card, REQUEST_FILE).unwrap()).unwrap();
     let path = |name: &str| name.trim_start_matches("C:\\").replace('\\', "/");
     for line in text.lines() {
+        if let Some(rest) = line.strip_prefix("filedelete '") {
+            let _ = fs::remove_file(card.path(&path(rest.trim_end_matches('\''))));
+            continue;
+        }
         let Some(rest) = line.strip_prefix("filerename '") else {
             continue;
         };

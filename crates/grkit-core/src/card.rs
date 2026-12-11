@@ -27,10 +27,11 @@ pub const LINUX_CARD: &str = "/media/storage1";
 /// The startup script of the firmware, which runs the loader.
 pub const STARTUP_FILE: &str = "SCRIPT/STARTUP.TTL";
 /// An update over Wi-Fi (`runtime::update`): the new files wait in
-/// `UPDATE_FOLDER` at their paths in the package folder, and the files that
-/// they replace or remove go to `BACKUP_FOLDER`, because the card cannot
-/// replace a file. `JOURNAL_FILE` moves them at the next power-on, before the
-/// loader runs. The service deletes the old files after a successful update.
+/// `UPDATE_FOLDER` at their paths in the package folder. `JOURNAL_FILE`
+/// deletes the files that they replace or remove and moves them to their
+/// places at the next power-on, before the loader runs. `BACKUP_FOLDER` holds
+/// the record of the request; the journals of releases up to 1.7.4 moved the
+/// old files there, and the service deletes them after a successful update.
 pub const UPDATE_FOLDER: &str = concat!(package_folder!("/"), "NEW");
 pub const BACKUP_FOLDER: &str = concat!(package_folder!("/"), "OLD");
 pub const JOURNAL_FILE: &str = concat!(package_folder!("/"), "/COMMIT.TTL");

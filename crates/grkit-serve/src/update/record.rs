@@ -356,9 +356,10 @@ impl Card {
                     // holds a package that nobody confirmed: free its space
                     // now instead of at the next update.
                     let _ = self.clear(UPDATE_FOLDER, None);
-                    // The old folder holds the files that the update
-                    // replaced or removed, which have no later use. The
-                    // record of the request stays.
+                    // The journal of a release up to 1.7.4 moved the files
+                    // that the update replaced or removed to the old folder,
+                    // which have no later use. The record of the request
+                    // stays.
                     if request.status == SoftwareStatus::Succeeded {
                         let _ = self.clear(BACKUP_FOLDER, Some(BACKUP_RECORD));
                     }

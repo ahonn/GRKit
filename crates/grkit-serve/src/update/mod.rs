@@ -12,7 +12,11 @@
 //!
 //! The card has rules that the steps follow:
 //! - It cannot rename a folder or replace a file, so the service never
-//!   renames over a file, and the journal moves the files.
+//!   renames over a file, and the journal deletes each old file before it
+//!   moves the new one to its place.
+//! - On exFAT, a file that a computer wrote loses its data when the camera
+//!   moves it to another folder (`grkit_core::runtime::update`), so the
+//!   journal moves only the new files, which the camera wrote.
 //! - After Linux deletes a file in a folder, a new name in that folder may not
 //!   be found until the next power-on (GR IV). The service looks up each name
 //!   that it creates in a folder before it deletes a file there, and it never

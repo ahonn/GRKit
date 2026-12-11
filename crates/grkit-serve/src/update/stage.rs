@@ -18,7 +18,7 @@ use grkit_core::{
     },
     packaging::{in_effect_inbox, package_owned, PackageList},
     release,
-    runtime::update::{journal, update_paths, Change},
+    runtime::update::{journal, update_path, Change},
     Files,
 };
 use serde_json::{json, Value};
@@ -188,7 +188,7 @@ fn stage_inner(
             Change::Install(path) => Some(path),
             Change::Remove(_) => None,
         })
-        .map(|path| Ok((update_paths(path)?.0, &new[path])))
+        .map(|path| Ok((update_path(path)?, &new[path])))
         .collect::<Result<_>>()?;
     let bytes: u64 = staged.iter().map(|(_, data)| data.len() as u64).sum();
     if let Some(free) = device.free_bytes {
