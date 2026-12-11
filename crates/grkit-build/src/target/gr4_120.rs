@@ -370,6 +370,9 @@ const SITES: &[Site] = &[
     ("picture_dng_set", 0x5382a408, "0dc0a0e1"),
     // The end test of the list of sizes that the camera resizes for a phone.
     ("picture_transfer_size", 0x537d852c, "000052e3"),
+    // CORE.FLASH_COMP: the last add of the flash exposure in EV,
+    // `vadd.f32 s0, s16, s0`.
+    ("flash_exposure", 0x5369cf40, "000a38ee"),
 ];
 
 /// The stock instructions around the processing hooks.

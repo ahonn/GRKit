@@ -13,8 +13,8 @@ use crate::components::{
     b, bl, bl_shared, HookSpec,
     Part::{Framing, Menu, Processing},
     Point::{
-        CaptureAspect, CaptureCrop, MenuPage, ModeDial, PictureCanvas, PipelineGrain,
-        PipelineGrainSize, Tuning,
+        CaptureAspect, CaptureCrop, FlashExposure, MenuPage, ModeDial, PictureCanvas,
+        PipelineGrain, PipelineGrainSize, Tuning,
     },
 };
 
@@ -53,6 +53,7 @@ const GROUPS: &[&[HookSpec]] = &[
     common::GOODBYE,
     common::DNG_XMP,
     common::TRANSFER,
+    FLASH,
 ];
 
 /// Image Control processing (`runtime/targets/gr4-processing.S`): the BL to
@@ -75,6 +76,11 @@ const PROCESSING: &[HookSpec] = &[
     bl("module_gamma_flag", Processing, Tuning),
     bl("module_gamma_curves", Processing, Tuning),
 ];
+
+/// The last add of the function that computes the flash exposure of a shot
+/// in EV (`runtime/framing.S: flash_exposure`), which adds the flash
+/// compensation.
+const FLASH: &[HookSpec] = &[bl("flash_exposure", Framing, FlashExposure)];
 
 /// The queue completion of a crop shot (`runtime/crop_queue.S`): the release
 /// start of the back end, the entry of the event poster, and the release stop

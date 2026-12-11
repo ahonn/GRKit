@@ -10,6 +10,9 @@
 #if defined(FW_CAPTURE_ASPECT_GET) != defined(HOOK_FRAMING_LIVE_MODE)
 #error "FW_CAPTURE_ASPECT_GET and the framing_live_* hooks go together"
 #endif
+#if defined(FLASH_EXPOSURE_DISPLACED) != defined(HOOK_FLASH_EXPOSURE)
+#error "FLASH_EXPOSURE_DISPLACED and the flash_exposure hook go together"
+#endif
 .syntax unified
 .arm
 .text
@@ -460,6 +463,26 @@ crop_shot:
     bl crop_shot_copy
 1:  pop {r0-r3,r12,lr}
     CROP_SHOT_DISPLACED
+    bx lr
+.ltorg
+#endif
+#ifdef HOOK_FLASH_EXPOSURE
+/* Replaces the last add of the function that computes the flash exposure
+   of a shot in EV (s0): the EV of the flash compensation
+   (runtime/flash.h: flash_compensation) adds to its result. The function
+   returns after the add, so s15 is free. flash_compensation uses no VFP
+   register (soft float). */
+.fpu vfpv3
+.arm
+.global flash_exposure
+.type flash_exposure, %function
+flash_exposure:
+    push {r0-r3,r12,lr}
+    bl flash_compensation
+    vmov s15, r0
+    pop {r0-r3,r12,lr}
+    FLASH_EXPOSURE_DISPLACED
+    vadd.f32 s0, s0, s15
     bx lr
 .ltorg
 #endif

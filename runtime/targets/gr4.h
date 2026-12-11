@@ -482,6 +482,9 @@
 #define CROP_SHOT_COPY 0x4688
 /* The instruction that the shot hook displaces (runtime/framing.S). */
 #define CROP_SHOT_DISPLACED mov r1, r5
+/* The instruction that the flash exposure hook displaces: the last add of
+   the flash exposure in EV (runtime/framing.S: flash_exposure). */
+#define FLASH_EXPOSURE_DISPLACED vadd.f32 s0, s16, s0
 /* The queue completion of a crop shot (runtime/crop_queue.S). The back end
    of a shot: the byte that the release stop sets (CROP_BACKEND_RELEASED),
    the byte that the completion check requires to be zero, the owner of its

@@ -504,8 +504,10 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
             /* One row and one tile for each value. The installer checks the
                values of a used setting. */
             if (!(setting & GRM_USED) && rows != settings[setting].values) return GRM_BAD_DESCRIPTOR;
-            /* An order lists each value of a setting of the module once. */
-            if (order && ((setting & GRM_USED) || !grm_order(m, code, base, order, rows))) return GRM_BAD_DESCRIPTOR;
+            /* An order lists each row of the page once: each value of the
+               setting, also of a used one, whose values the installer
+               checks against the rows (ABI 2.12 for a used setting). */
+            if (order && !grm_order(m, code, base, order, rows)) return GRM_BAD_DESCRIPTOR;
             if (!rows || rows > GRM_PAGE_ROWS || (direct ? !tile_count : rows > tile_count) ||
                 !grm_texts(m, code, base, grm_word(page + GRM_PAGE_TITLE_AT), languages) ||
                 (!direct && (!grm_texts(m, code, base, grm_word(page + GRM_PAGE_SUMMARIES_AT), rows * languages) ||

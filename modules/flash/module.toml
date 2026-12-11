@@ -1,0 +1,32 @@
+# Flash: the flash compensation of a shot with a flash whose output the
+# camera sets (CORE.FLASH_COMP). The core adds the compensation to the flash
+# exposure that the camera computes, so the module needs no C code. Only a
+# camera with the flash exposure (GR IV) installs it.
+id = "FLASH"
+version = 1
+order = 55
+sources = []
+# Tile 0 is the module tile. Tile 1 is the viewfinder status icon.
+tiles = ["tiles/0-module.png", "tiles/vf-flash-comp.png"]
+# CORE.FLASH_COMP: 0 is 0 EV, 1 to 3 are +1/3 to +1 EV, 4 to 9 are -1/3 to
+# -2 EV.
+uses = ["CORE.FLASH_COMP"]
+
+# The viewfinder icon: 0 on, 1 off.
+[[settings]]
+key = "ICON"
+values = 2
+saved = true
+public = true
+
+[page]
+kind = "settings"
+settings = ["CORE.FLASH_COMP", "ICON"]
+# The compensation from +1 EV to -2 EV.
+order = [3, 2, 1, 0, 4, 5, 6, 7, 8, 9]
+
+[[indicators]]
+id = "flash_comp"
+placement = "status_row"
+enabled = { all = [{ setting = "CORE.FLASH_COMP", not_equals = 0 }, { setting = "ICON", equals = 0 }] }
+icon = { tile = 1 }
