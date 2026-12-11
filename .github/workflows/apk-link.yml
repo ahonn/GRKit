@@ -1,0 +1,61 @@
+name: APK Link
+
+# Keeps the site's APK link working. /app/GRKit.apk sends to GRKit.apk on the
+# prerelease app-latest (web/src/edge.ts), which App Build fills. If that file
+# is gone, as when someone deletes the release, this workflow puts the APK of
+# the newest app-v<version> release there again. To withdraw an APK, delete its
+# app-v<version> release too, or this workflow puts it back. The workflow then
+# follows the link on the site and fails if the download does not answer, so
+# the failure mail of a daily run tells of a broken link before a visitor does.
+on:
+  release:
+    types: [deleted]
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-link
+  cancel-in-progress: false
+
+jobs:
+  link:
+    if: github.event_name != 'release' || github.event.release.tag_name == 'app-latest'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Put the newest APK back on app-latest if it is gone
+        run: |
+          set -euo pipefail
+          if gh release view app-latest --json assets --jq '.assets[].name' 2>/dev/null | grep -qx GRKit.apk; then
+            echo "app-latest has GRKit.apk."
+            exit 0
+          fi
+          version=$(gh release list --exclude-drafts --limit 200 --json tagName --jq '.[].tagName' \
+            | sed -n 's/^app-v//p' | sort -V | tail -n 1)
+          if [ -z "$version" ]; then
+            echo "::error::No app-v<version> release has an APK for app-latest."
+            exit 1
+          fi
+          gh release download "app-v$version" --dir "$RUNNER_TEMP/apk" \
+            --pattern "GRKit-$version.apk" --pattern "GRKit-$version.apk.sha256"
+          (cd "$RUNNER_TEMP/apk" && shasum -a 256 --check "GRKit-$version.apk.sha256")
+          sh .github/scripts/app-latest.sh "$RUNNER_TEMP/apk/GRKit-$version.apk"
+          echo "::warning::app-latest had no GRKit.apk. It has the APK of app $version again."
+
+      - name: Follow the site's APK link
+        run: |
+          set -euo pipefail
+          curl --fail --head --location --silent --show-error --retry 3 --output /dev/null \
+            --write-out '%{http_code} %{url_effective}\n' https://grkit.app/app/GRKit.apk
