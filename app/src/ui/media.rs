@@ -35,10 +35,90 @@ enum HeroMark {
 
 /// The large card of what the camera uses: a photo with the Look, its
 /// cover, and a title over the photo's foot. Build it with [`photo_hero`].
+/// A photo that may change while it shows (`photo_with`).
+pub(crate) type PhotoSource = std::rc::Rc<dyn Fn() -> Option<ImageSrc>>;
+
+/// How long a new photo takes to fade in over the one before it.
+const PHOTO_FADE_MS: f32 = 250.0;
+
+/// The photo of a source over the whole of its frame ([`fading_photo`]).
+pub(crate) struct FadingPhoto {
+    pub element: AnyElement,
+    /// 1 while a photo shows, else 0; it fades with the first photo, for
+    /// what shows only over a photo.
+    pub presence: AnimatedValue,
+}
+
+/// The photo of `source` over the whole of its frame, cropped to fill it.
+/// A new photo fades in over the one before, which stays until the fade
+/// ends, so the frame does not flash empty between them; without a photo
+/// the frame's own fill shows.
+pub(crate) fn fading_photo(source: PhotoSource) -> FadingPhoto {
+    // Only a different photo starts a fade: the source also reads what
+    // changes while the photo stays.
+    let current = computed(move || source());
+    let first = untracked(|| current.get());
+    let presence = animated_value(if first.is_some() { 1.0 } else { 0.0 });
+    let under = signal(first.clone());
+    let over = signal(first);
+    let fade = animated_value(1.0);
+    effect(move || {
+        let now = current.get();
+        if untracked(|| over.get()) == now {
+            return;
+        }
+        let Some(photo) = now else {
+            presence.set(0.0);
+            under.set(None);
+            over.set(None);
+            return;
+        };
+        if untracked(|| over.with(Option::is_none)) {
+            presence.timing(1.0, PHOTO_FADE_MS, Easing::EaseOut);
+        }
+        // Clear first: the new photo comes in clear over the one before.
+        fade.set(0.0);
+        over.set(Some(photo.clone()));
+        let end = fade.timing(1.0, PHOTO_FADE_MS, Easing::EaseOut);
+        // A newer photo ends this run and this task with it.
+        spawn(async move {
+            if end.await {
+                under.set(Some(photo));
+            }
+        });
+    });
+    let layer = |photo: ImageSrc| {
+        image(photo)
+            .absolute()
+            .inset_0()
+            .object_fit(ResizeMode::Cover)
+    };
+    let element = view()
+        .absolute()
+        .inset_0()
+        .child(dynamic(move || under.get().map(layer)))
+        .child(dynamic(move || {
+            over.get().map(|photo| {
+                view()
+                    .absolute()
+                    .inset_0()
+                    .bind_opacity(&fade)
+                    .child(layer(photo))
+            })
+        }))
+        .into_element();
+    FadingPhoto { element, presence }
+}
+
+/// The photo of `source` over the whole of its frame ([`fading_photo`]).
+fn cover_photo(source: PhotoSource) -> AnyElement {
+    fading_photo(source).element
+}
+
 pub struct PhotoHero {
     kicker: String,
     title: String,
-    photo: Option<ImageSrc>,
+    photo: Option<PhotoSource>,
     center: Option<AnyElement>,
     mark: HeroMark,
     open: Option<Box<dyn Fn()>>,
@@ -64,8 +144,14 @@ pub fn photo_hero(kicker: impl Into<String>, title: impl Into<String>) -> PhotoH
 
 impl PhotoHero {
     /// The photo with the Look, across the card.
-    pub fn photo(mut self, photo: ImageSrc) -> Self {
-        self.photo = Some(photo);
+    pub fn photo(self, photo: ImageSrc) -> Self {
+        self.photo_with(move || Some(photo.clone()))
+    }
+
+    /// The photo that `photo` gives, across the card: it changes alone,
+    /// without the card made again.
+    pub fn photo_with(mut self, photo: impl Fn() -> Option<ImageSrc> + 'static) -> Self {
+        self.photo = Some(std::rc::Rc::new(photo));
         self
     }
 
@@ -141,12 +227,7 @@ impl IntoElement for PhotoHero {
             .bg(rgb(DARK_FILL))
             .label(label)
             .when_some(self.test_id.as_deref(), |v, id| v.test_id(id))
-            .child(self.photo.map(|photo| {
-                image(photo)
-                    .absolute()
-                    .inset_0()
-                    .object_fit(ResizeMode::Cover)
-            }))
+            .child(self.photo.map(cover_photo))
             .child(self.center.map(|center| {
                 view()
                     .absolute()
@@ -318,7 +399,7 @@ fn parallax(photo: View, scroll: AnimatedValue) -> View {
 pub struct DetailHeader {
     title: String,
     subtitle: Option<String>,
-    photo: Option<ImageSrc>,
+    photo: Option<PhotoSource>,
     cover: Option<Cover>,
     chip: Option<AnyElement>,
     photo_button: Option<AnyElement>,
@@ -344,8 +425,14 @@ impl DetailHeader {
         self
     }
 
-    pub fn photo(mut self, photo: ImageSrc) -> Self {
-        self.photo = Some(photo);
+    pub fn photo(self, photo: ImageSrc) -> Self {
+        self.photo_with(move || Some(photo.clone()))
+    }
+
+    /// The photo that `photo` gives: it changes alone, without the page
+    /// under the header made again.
+    pub fn photo_with(mut self, photo: impl Fn() -> Option<ImageSrc> + 'static) -> Self {
+        self.photo = Some(std::rc::Rc::new(photo));
         self
     }
 
@@ -389,12 +476,7 @@ impl IntoElement for DetailHeader {
                     .bg(rgb(DARK_FILL))
                     .test_id("detail-photo")
                     .when_some(self.scroll, parallax)
-                    .child(self.photo.map(|photo| {
-                        image(photo)
-                            .absolute()
-                            .inset_0()
-                            .object_fit(ResizeMode::Cover)
-                    })),
+                    .child(self.photo.map(cover_photo)),
             )
             .child(self.photo_button.map(|button| {
                 view()

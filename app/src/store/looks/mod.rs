@@ -1,11 +1,13 @@
 //! Film Looks of the connected camera: the list, changes, covers, the
-//! official catalog (`catalog`), the sample photos (`preview`), and imports
-//! (`import`). The camera is authoritative: every change ends with a fresh
+//! official catalog (`catalog`), the sample photos (`preview`), the photos
+//! of the card (`photo`), the picture over each Look (`picture`), and
+//! imports (`import`). The camera is authoritative: every change ends with a fresh
 //! read of its Looks, also after a failure.
 
 mod catalog;
 mod import;
 mod photo;
+mod picture;
 mod preview;
 
 use grkit_core::cover::Cover;
@@ -95,6 +97,8 @@ pub struct LooksStore {
     preview: preview::PreviewState,
     /// The photos of the card taken with each Look (`photo`).
     photo: photo::PhotoState,
+    /// The picture over each Look (`picture`).
+    picture: picture::PictureState,
     /// Held while a preview reads a Look file from the camera: one read at
     /// a time, so a card of many Looks does not load the camera.
     camera_reads: Stored<std::rc::Rc<futures_util::lock::Mutex<()>>>,
@@ -114,6 +118,7 @@ impl LooksStore {
             editing: signal(false),
             preview: preview::PreviewState::new(),
             photo: photo::PhotoState::new(),
+            picture: picture::PictureState::new(),
             camera_reads: stored(std::rc::Rc::new(futures_util::lock::Mutex::new(()))),
         }
     }

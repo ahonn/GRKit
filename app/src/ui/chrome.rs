@@ -572,6 +572,12 @@ pub fn header_busy(label: String) -> AnyElement {
         .into_element()
 }
 
+/// The fill of a selected segment: a neutral gray from the text color, not
+/// the brand's tint, so a choice between views does not read as an action.
+pub(crate) fn segment_fill() -> AdaptiveColor {
+    theme().foreground.opacity(0.12)
+}
+
 /// One segment: its title, whether it is selected, and its action.
 pub type Segment = (String, bool, Box<dyn Fn()>);
 
@@ -607,7 +613,7 @@ pub fn segmented(items: Vec<Segment>) -> impl IntoElement {
                     .when(index > 0, |v| {
                         v.border_l_1().border_l_color(move || theme().border)
                     })
-                    .when(selected, |v| v.bg(move || theme().accent))
+                    .when(selected, |v| v.bg(segment_fill))
                     .on_press(on_press)
                     .ripple(nsh_core::Ripple::default())
                     .text_color(move || theme().foreground)

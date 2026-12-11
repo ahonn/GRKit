@@ -110,6 +110,34 @@ fn a_photo_in_the_grid_of_a_look_opens_on_its_own_page() {
 }
 
 #[test]
+fn a_photo_becomes_its_looks_featured_photo() {
+    let _guard = lock_demo();
+    set_demo(None);
+    unsafe {
+        env::set_var("GRKIT_DEMO_SCREEN", "L15");
+    }
+    let mut app = start_phone();
+    let shown = app.wait_for_within("role:button[R0000129.JPG]", WAIT);
+    unsafe {
+        env::remove_var("GRKIT_DEMO_SCREEN");
+    }
+    shown.unwrap();
+    // My Photos is the default: the Look shows its latest photo.
+    app.wait_for_within("text:Latest Photo", WAIT).unwrap();
+    app.press("role:button[R0000129.JPG]").unwrap();
+    app.wait_for_within("role:image[R0000129.JPG]", WAIT)
+        .unwrap();
+    app.on_dialog(|_| nsh_testing::DialogAnswer::Press("Use as Featured Photo".into()));
+    app.press("label:More").unwrap();
+    app.wait_for_within("label:More", WAIT).unwrap();
+    app.back().unwrap();
+    app.wait_for_within("text:Chosen Photo", WAIT).unwrap();
+    app.on_dialog(|_| nsh_testing::DialogAnswer::Press("Latest Photo".into()));
+    app.press("text:Featured Photo").unwrap();
+    app.wait_for_within("text:Latest Photo", WAIT).unwrap();
+}
+
+#[test]
 fn the_photo_grid_of_a_look_reads_more_as_the_page_scrolls_to_its_end() {
     let _guard = lock_demo();
     set_demo(None);

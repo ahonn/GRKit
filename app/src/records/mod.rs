@@ -1,8 +1,8 @@
 //! What the phone keeps about cameras and for itself, in one place: the
 //! saved cameras, the update this phone sent and the versions it saw, the
 //! module changes that wait for an update and the module cache, the learned
-//! access point warm-up, the camera snapshots, and the collection's folder
-//! (`domain::library`).
+//! access point warm-up, the pictures over the Looks, the camera snapshots,
+//! and the collection's folder (`domain::library`).
 //!
 //! The small records are JSON files in the app's data directory, each
 //! replaced whole by [`write_atomic`]; the demo keeps them in memory, and
@@ -38,6 +38,9 @@ const RELEASE_CHECKS: &str = "release_checks.json";
 const WARMUP: &str = "connect-warmup.json";
 const MODULE_DRAFTS: &str = "module-drafts-v1";
 const MODULE_CACHE: &str = "module-cache-v1";
+const LOOK_PICTURES: &str = "look_pictures.json";
+const PICTURE_STYLE: &str = "look_picture_style.json";
+const CHOSEN_PICTURES: &str = "look-pictures-v1";
 
 /// Replace the file at `path` with `bytes` whole: written beside it, then
 /// renamed over it, so a reader never sees half of it.
@@ -131,6 +134,45 @@ enum SavedIn {
 struct Warmup {
     learned_ms: Option<u64>,
     last_connected_ms: Option<u64>,
+}
+
+/// The photo of the person's that shows over a Look on its page, the Looks
+/// tab and the camera tab in [`PictureStyle::Mine`], by Look ID: the ID
+/// names the same Look on each camera.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LookPicture {
+    pub shows: PictureSource,
+    /// The path on the card of the photo the person chose, if any. The
+    /// phone keeps its preview, so it shows without the camera; another
+    /// source keeps it for a later return.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chosen: Option<String>,
+}
+
+/// Which of the person's photos shows over a Look in [`PictureStyle::Mine`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PictureSource {
+    /// The photo the person chose.
+    Chosen,
+    /// The newest photo of the card taken with the Look; also a source an
+    /// older app kept.
+    #[default]
+    #[serde(other)]
+    Latest,
+}
+
+/// What shows over each Look, for all of them at once.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PictureStyle {
+    /// The same sample photo through each Look, to compare them.
+    Sample,
+    /// A photo the person took with each Look ([`LookPicture`]); a Look
+    /// without one shows its cover only. The default: a choice saved
+    /// before keeps its value.
+    #[default]
+    Mine,
 }
 
 /// What the phone keeps.
@@ -307,6 +349,55 @@ impl PhoneRecords {
         if let Err(error) = saved {
             app_warn!("Could not save {name}: {error}");
         }
+    }
+
+    // The pictures over the Looks.
+
+    /// The pictures that are not the default, by Look ID.
+    pub fn look_pictures(&self) -> BTreeMap<String, LookPicture> {
+        self.store.read_json(LOOK_PICTURES).unwrap_or_default()
+    }
+
+    pub fn save_look_picture(&self, look: &str, picture: &LookPicture) {
+        self.update_map(LOOK_PICTURES, |map: &mut BTreeMap<String, LookPicture>| {
+            let kept = *picture != LookPicture::default();
+            if map.get(look) == kept.then_some(picture) {
+                return false;
+            }
+            if kept {
+                map.insert(look.to_owned(), picture.clone());
+            } else {
+                map.remove(look);
+            }
+            true
+        });
+    }
+
+    /// What shows over the Looks.
+    pub fn picture_style(&self) -> PictureStyle {
+        self.store.read_json(PICTURE_STYLE).unwrap_or_default()
+    }
+
+    pub fn save_picture_style(&self, style: PictureStyle) {
+        let saved = serde_json::to_vec(&style)
+            .map_err(io::Error::other)
+            .and_then(|bytes| self.store.write(PICTURE_STYLE, &bytes));
+        if let Err(error) = saved {
+            app_warn!("Could not save {PICTURE_STYLE}: {error}");
+        }
+    }
+
+    fn chosen_name(look: &str) -> String {
+        format!("{CHOSEN_PICTURES}/{}.jpg", file_name(look))
+    }
+
+    /// The preview of the photo chosen for the Look `look`, a JPEG.
+    pub fn chosen_picture(&self, look: &str) -> Option<Vec<u8>> {
+        self.store.read(&Self::chosen_name(look))
+    }
+
+    pub fn save_chosen_picture(&self, look: &str, jpeg: &[u8]) -> io::Result<()> {
+        self.store.write(&Self::chosen_name(look), jpeg)
     }
 
     // Modules.

@@ -1,17 +1,21 @@
 //! The Settings tab: the cameras, GRKit Settings of the connected camera,
-//! More from the Maker (GR Snap), Support and About.
+//! the photos over the Film Looks, More from the Maker (GR Snap), Support
+//! and About.
 
 use nsh_base::alert_dialog;
 use nsh_core::prelude::*;
 
 use super::camera::saved_row;
 use crate::domain::look_preview;
+use crate::records::PictureStyle;
 use crate::store::{
     APP_VERSION, AppState, GR_SNAP_URL, PRIVACY_URL, Route, SUPPORT_EMAIL, rate_url,
 };
 use crate::strings::tr;
 use crate::ui::PageTitle;
-use crate::ui::{ListRow, camera_art, gr_snap_icon, list_row, list_section, token};
+use crate::ui::{
+    Choice, Choices, ListRow, camera_art, gr_snap_icon, list_row, list_section, token,
+};
 
 /// The Settings tab: the cameras, More from the Maker, Support and About.
 /// Disconnect and turn off are on the camera card.
@@ -32,11 +36,46 @@ pub fn settings_root(app: AppState) -> impl IntoElement {
                         .pb(px(crate::ui::TAB_BAR_CLEARANCE))
                         .child(dynamic(move || camera_section(app)))
                         .child(dynamic(move || super::grkit_settings::grkit_section(app)))
+                        .child(dynamic(move || looks_section(app)))
                         .child(list_section([gr_snap_row()]).header(tr("settings.more_maker", &[])))
                         .child(support_section(app))
                         .child(about_section()),
                 ),
         )
+}
+
+/// What shows over the Film Looks, for all of them: the sample photo
+/// through each, to compare them, or the person's own photos.
+fn looks_section(app: AppState) -> impl IntoElement {
+    let style = app.picture_style();
+    let label = |style| {
+        tr(
+            match style {
+                PictureStyle::Sample => "settings.look_photos_sample",
+                PictureStyle::Mine => "settings.look_photos_mine",
+            },
+            &[],
+        )
+    };
+    let key = |style| match style {
+        PictureStyle::Sample => "sample",
+        PictureStyle::Mine => "mine",
+    };
+    let styles = [PictureStyle::Sample, PictureStyle::Mine];
+    let choices = styles
+        .iter()
+        .map(|&each| Choice::new(key(each), label(each)).checked(each == style))
+        .collect();
+    let menu = Choices::new(tr("settings.look_photos", &[]), choices, move |chosen| {
+        if let Some(&each) = styles.iter().find(|&&each| key(each) == chosen) {
+            app.set_picture_style(each);
+        }
+    });
+    list_section([list_row(tr("settings.look_photos", &[]))
+        .value(label(style))
+        .menu(menu)])
+    .header(tr("looks.title", &[]))
+    .footer(tr("settings.look_photos_note", &[]))
 }
 
 /// The way to write for help, and the logs to send with a report of a

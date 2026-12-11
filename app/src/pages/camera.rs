@@ -616,9 +616,8 @@ fn current_card(app: AppState) -> Option<AnyElement> {
                     .cover(look.shown_cover())
                     .zoom(crate::ui::look_zoom(&look.id))
                     .open(move || app.push(Route::LookDetail(id.clone())));
-                if let Some(photo) = app.look_preview(&look.id) {
-                    hero = hero.photo(ImageSrc::from(photo));
-                }
+                let picture_id = look.id.clone();
+                hero = hero.photo_with(move || app.look_picture(&picture_id).map(ImageSrc::from));
                 hero.into_element()
             }
             // A recipe of the camera's own Image Control: its icon, and no Look.

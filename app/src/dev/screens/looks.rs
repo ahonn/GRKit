@@ -231,6 +231,18 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             });
         },
     },
+    // L35 — Looks with My Photos: a Look with photos shows its newest, the
+    // others their blurred cover.
+    DemoScreen {
+        id: "L35",
+        key_text: "In Camera Menu",
+        alert: false,
+        seed: |seed| {
+            seed.looks();
+            seed.app
+                .set_picture_style(crate::records::PictureStyle::Mine);
+        },
+    },
     // L17 — rename a Look: the system's name prompt over its page, which
     // a headless run does not show.
     DemoScreen {

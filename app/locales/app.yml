@@ -932,11 +932,59 @@ looks.photo_reading:
   ja: "元画像を読み込み中…"
   ko: "원본을 읽는 중…"
 looks.photo_unreadable_title:
-  en: "Couldn’t Read the Original"
-  zh-Hans: "无法读取原图"
-  zh-Hant: "無法讀取原圖"
-  ja: "元画像を読み込めません"
-  ko: "원본을 읽을 수 없음"
+  en: "Couldn’t Read the Photo"
+  zh-Hans: "无法读取照片"
+  zh-Hant: "無法讀取照片"
+  ja: "写真を読み込めません"
+  ko: "사진을 읽을 수 없음"
+looks.picture:
+  en: "Featured Photo"
+  zh-Hans: "代表照片"
+  zh-Hant: "代表照片"
+  ja: "代表写真"
+  ko: "대표 사진"
+looks.picture_latest:
+  en: "Latest Photo"
+  zh-Hans: "最新照片"
+  zh-Hant: "最新照片"
+  ja: "最新の写真"
+  ko: "최신 사진"
+looks.picture_chosen:
+  en: "Chosen Photo"
+  zh-Hans: "所选照片"
+  zh-Hant: "所選照片"
+  ja: "選んだ写真"
+  ko: "선택한 사진"
+looks.use_as_picture:
+  en: "Use as Featured Photo"
+  zh-Hans: "设为代表照片"
+  zh-Hant: "設為代表照片"
+  ja: "代表写真にする"
+  ko: "대표 사진으로 설정"
+settings.look_photos:
+  en: "Photos"
+  zh-Hans: "照片"
+  zh-Hant: "照片"
+  ja: "写真"
+  ko: "사진"
+settings.look_photos_sample:
+  en: "Sample Photo"
+  zh-Hans: "示例照片"
+  zh-Hant: "範例照片"
+  ja: "サンプル写真"
+  ko: "샘플 사진"
+settings.look_photos_mine:
+  en: "My Photos"
+  zh-Hans: "我拍的照片"
+  zh-Hant: "我拍的照片"
+  ja: "自分の写真"
+  ko: "내 사진"
+settings.look_photos_note:
+  en: "My Photos shows a photo taken with each Film Look."
+  zh-Hans: "我拍的照片：显示用该胶片风格拍摄的照片。"
+  zh-Hant: "我拍的照片：顯示用該底片風格拍攝的照片。"
+  ja: "自分の写真：各フィルムルックで撮った写真を表示します。"
+  ko: "내 사진: 각 필름 룩으로 찍은 사진을 보여 줍니다."
 looks.ok:
   en: OK
   zh-Hans: 好

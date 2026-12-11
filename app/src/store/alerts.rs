@@ -29,7 +29,8 @@ pub enum Alert {
     ShareRights,
     /// Export Diagnostic Logs could not write or share the file.
     LogsExportFailed,
-    /// The original of a photo could not be read from the camera or shared.
+    /// A photo could not be read from the camera: its original to share,
+    /// or its preview to keep as a Look's sample photo.
     PhotoUnreadable,
 }
 

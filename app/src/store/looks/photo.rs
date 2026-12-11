@@ -125,20 +125,7 @@ impl AppState {
             let path = photo.path.clone();
             let orientation = photo.orientation.unwrap_or(1);
             self.spawn_task(async move {
-                let reads = self.looks.camera_reads.with(|r| r.clone());
-                let jpeg = {
-                    let _one_at_a_time = reads.lock().await;
-                    self.api().photo_preview(&path).await
-                };
-                let jpeg = match jpeg {
-                    Ok(Some(jpeg)) if orientation <= 1 => Some(jpeg),
-                    Ok(Some(jpeg)) => off_thread(move || {
-                        crate::domain::shutdown_picture::upright_jpeg(&jpeg, orientation)
-                    })
-                    .await
-                    .flatten(),
-                    _ => None,
-                };
+                let jpeg = self.read_photo_preview(path, orientation).await;
                 let made = jpeg.map(|jpeg| crate::domain::images::data_uri("image/jpeg", &jpeg));
                 self.looks.photo.previews.update(|p| {
                     p.insert(key, made);
@@ -146,6 +133,29 @@ impl AppState {
             });
         }
         None
+    }
+
+    /// Read the preview of the photo at `path` from the camera, a JPEG
+    /// turned upright by `orientation`; `None` when it cannot be read.
+    pub(super) async fn read_photo_preview(
+        self,
+        path: String,
+        orientation: u16,
+    ) -> Option<Vec<u8>> {
+        let reads = self.looks.camera_reads.with(|r| r.clone());
+        let jpeg = {
+            let _one_at_a_time = reads.lock().await;
+            self.api().photo_preview(&path).await
+        };
+        match jpeg {
+            Ok(Some(jpeg)) if orientation <= 1 => Some(jpeg),
+            Ok(Some(jpeg)) => off_thread(move || {
+                crate::domain::shutdown_picture::upright_jpeg(&jpeg, orientation)
+            })
+            .await
+            .flatten(),
+            _ => None,
+        }
     }
 
     /// The key of the photos of the Look `id` for this camera start.

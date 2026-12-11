@@ -14,6 +14,7 @@ use grkit_core::{color::Encoding, fit::Grade};
 use crate::domain::looks::{MoveOff, NAME_MAX, Removal, RemovalPlace};
 use crate::domain::{Look, LookSource};
 use crate::pages::kit::{Inset, page_body};
+use crate::records::{PictureSource, PictureStyle};
 use crate::store::{AppState, ImportDraft, LookAction, Route, SaveTarget, ShareTarget};
 use crate::strings::tr;
 use crate::ui::{
@@ -21,7 +22,7 @@ use crate::ui::{
     detail_header, list_note, list_row, list_section, notice_card, photo_hero, system_switch,
     token,
 };
-use crate::ui::{PageTitle, TAB_BAR_CLEARANCE};
+use crate::ui::{Choice, Choices, PageTitle, TAB_BAR_CLEARANCE};
 
 /// The side of the cover in a settings row.
 pub(crate) const SMALL_COVER: f32 = 32.0;
@@ -136,9 +137,8 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
     if look.selected {
         header = header.chip(chip(tr("looks.in_use", &[]), ChipTone::Current));
     }
-    if let Some(photo) = app.look_preview(&look.id) {
-        header = header.photo(ImageSrc::from(photo));
-    }
+    let picture_id = look.id.clone();
+    header = header.photo_with(move || app.look_page_picture(&picture_id).map(ImageSrc::from));
 
     let page = |content: AnyElement| {
         view().flex_1().bg(move || token("list-background")).child(
@@ -181,7 +181,18 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
             view()
                 .gap(px(28.0))
                 .child(action)
-                .child(cover_row(app, &look, editable).map(|row| list_section([row])))
+                .child({
+                    // The picture row follows the photos and the choice
+                    // alone, without the page made again.
+                    let look = look.clone();
+                    dynamic(move || {
+                        let rows: Vec<ListRow> = cover_row(app, &look, editable)
+                            .into_iter()
+                            .chain(picture_row(app, &look))
+                            .collect();
+                        (!rows.is_empty()).then(|| list_section(rows))
+                    })
+                })
                 .child(used_by_section(app, &look.id))
                 .into_element(),
         );
@@ -189,17 +200,25 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
 
     // The camera shows or hides only a Look that it lists.
     let saving = app.look_working(&look.id, LookAction::Toggle);
-    let toggle_id = look.id.clone();
-    let mut settings = vec![
-        list_row(tr("looks.show_in_menu", &[])).trailing(system_switch(
-            look.enabled != saving,
-            tr("looks.show_in_menu", &[]),
-            editable && look.listed(),
-            saving,
-            move |on| app.set_look_enabled(toggle_id.clone(), on),
-        )),
-    ];
-    settings.extend(cover_row(app, &look, editable));
+    let settings_look = look.clone();
+    // The picture row follows the photos and the choice alone, without the
+    // page made again.
+    let settings = dynamic(move || {
+        let look = &settings_look;
+        let toggle_id = look.id.clone();
+        let mut settings = vec![
+            list_row(tr("looks.show_in_menu", &[])).trailing(system_switch(
+                look.enabled != saving,
+                tr("looks.show_in_menu", &[]),
+                editable && look.listed(),
+                saving,
+                move |on| app.set_look_enabled(toggle_id.clone(), on),
+            )),
+        ];
+        settings.extend(cover_row(app, look, editable));
+        settings.extend(picture_row(app, look));
+        list_section(settings)
+    });
     // The camera takes as its Film Look only a Look that its menu shows.
     // The Look in use keeps the button, done, so that the page holds still.
     let applying = app.look_working(&look.id, LookAction::Apply);
@@ -226,7 +245,7 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
         view()
             .gap(px(28.0))
             .child(apply)
-            .child(list_section(settings))
+            .child(settings)
             .into_element(),
     )
 }
@@ -249,6 +268,51 @@ fn cover_row(app: AppState, look: &Look, editable: bool) -> Option<ListRow> {
     } else {
         row
     })
+}
+
+/// Which of the person's photos shows over the Look when the Looks show
+/// them: its newest photo, or the photo chosen on a photo's page. A phone
+/// setting, so it needs no camera; shown once the camera lists photos, or
+/// with a chosen photo. Without one, the newest photo is the only choice.
+fn picture_row(app: AppState, look: &Look) -> Option<ListRow> {
+    if app.picture_style() != PictureStyle::Mine {
+        return None;
+    }
+    let picture = app.look_picture_choice(&look.id);
+    if app.look_photos(&look.id).is_none() && picture.chosen.is_none() {
+        return None;
+    }
+    let label = |source| {
+        tr(
+            match source {
+                PictureSource::Latest => "looks.picture_latest",
+                PictureSource::Chosen => "looks.picture_chosen",
+            },
+            &[],
+        )
+    };
+    let row = list_row(tr("looks.picture", &[]))
+        .value(label(picture.shows))
+        .busy(app.choosing_look_picture(&look.id));
+    if picture.chosen.is_none() {
+        return Some(row);
+    }
+    let key = |source| match source {
+        PictureSource::Latest => "latest",
+        PictureSource::Chosen => "chosen",
+    };
+    let sources = [PictureSource::Latest, PictureSource::Chosen];
+    let choices = sources
+        .iter()
+        .map(|&source| Choice::new(key(source), label(source)).checked(source == picture.shows))
+        .collect();
+    let id = look.id.clone();
+    let menu = Choices::new(tr("looks.picture", &[]), choices, move |chosen| {
+        if let Some(&source) = sources.iter().find(|&&source| key(source) == chosen) {
+            app.set_look_picture(&id, source);
+        }
+    });
+    Some(row.menu(menu))
 }
 
 /// One action of the More menu of a Look's page.
