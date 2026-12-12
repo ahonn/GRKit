@@ -4,7 +4,7 @@
 //! scrolls near its end.
 
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet},
 };
 
@@ -34,6 +34,9 @@ pub struct LookPhotos {
     pub failed: bool,
 }
 
+/// The camera start, and the path of the newest photo of its card.
+type Newest = (String, Option<String>);
+
 /// The photos, kept in the Looks state.
 #[derive(Clone, Copy)]
 pub(super) struct PhotoState {
@@ -48,6 +51,11 @@ pub(super) struct PhotoState {
     previews: Signal<BTreeMap<String, Option<String>>>,
     /// The previews asked for, so each is read once for each camera start.
     asked: Stored<RefCell<BTreeSet<String>>>,
+    /// The newest photo of the card at the last check: a newer one makes
+    /// the lists read again.
+    newest: Stored<RefCell<Option<Newest>>>,
+    /// Whether a check runs.
+    checking: Stored<Cell<bool>>,
 }
 
 impl PhotoState {
@@ -57,6 +65,8 @@ impl PhotoState {
             next: stored(RefCell::new(BTreeMap::new())),
             previews: signal(BTreeMap::new()),
             asked: stored(RefCell::new(BTreeSet::new())),
+            newest: stored(RefCell::new(None)),
+            checking: stored(Cell::new(false)),
         }
     }
 }
@@ -103,6 +113,65 @@ impl AppState {
         if ready {
             self.read_look_photos(key, id.to_owned());
         }
+    }
+
+    /// Read the photos of the Looks again when the card has a newer photo
+    /// than at the last check, as the camera does not tell when it takes
+    /// one; and a first read that failed. Each check reads one photo.
+    pub(crate) fn refresh_look_photos(self) {
+        let Some(boot_id) = self.photo_boot() else {
+            return;
+        };
+        let photo = self.looks.photo;
+        if photo.checking.with(|c| c.replace(true)) {
+            return;
+        }
+        self.spawn_task(async move {
+            let reads = self.looks.camera_reads.with(|r| r.clone());
+            let answer = {
+                let _one_at_a_time = reads.lock().await;
+                self.api().newest_photo().await
+            };
+            photo.checking.with(|c| c.set(false));
+            let newest = match answer {
+                Ok(Some(answer)) => answer.photos.first().map(|photo| photo.path.clone()),
+                // Without a listing nothing is read again; after a failure,
+                // the next check tries again.
+                Ok(None) | Err(_) => return,
+            };
+            let seen = (boot_id.clone(), newest);
+            let newer = photo
+                .newest
+                .with(|n| n.borrow_mut().replace(seen.clone()))
+                .is_none_or(|last| last != seen);
+            let prefix = format!("{boot_id}/");
+            // A list that is being read stays: its read goes on.
+            let stale = photo.lists.with(|l| {
+                l.iter()
+                    .filter(|(key, list)| {
+                        key.starts_with(&prefix)
+                            && list.as_ref().is_some_and(|list| {
+                                !list.loading && (newer || list.failed && list.photos.is_empty())
+                            })
+                    })
+                    .map(|(key, _)| key.clone())
+                    .collect::<Vec<_>>()
+            });
+            if stale.is_empty() {
+                return;
+            }
+            photo.next.with(|n| {
+                let mut n = n.borrow_mut();
+                for key in &stale {
+                    n.remove(key);
+                }
+            });
+            photo.lists.update(|l| {
+                for key in &stale {
+                    l.remove(key);
+                }
+            });
+        });
     }
 
     /// The preview of the photo `photo`, upright, as a JPEG `data:` URI,
@@ -160,10 +229,15 @@ impl AppState {
 
     /// The key of the photos of the Look `id` for this camera start.
     fn photo_key(self, id: &str) -> Option<String> {
+        Some(format!("{}/{id}", self.photo_boot()?))
+    }
+
+    /// The camera start that the photos are read for.
+    fn photo_boot(self) -> Option<String> {
         if !self.camera_online() {
             return None;
         }
-        Some(format!("{}/{id}", self.looks_snapshot()?.boot_id))
+        Some(self.looks_snapshot()?.boot_id)
     }
 
     /// Read photos of the Look `id` until a page is full, the card has no

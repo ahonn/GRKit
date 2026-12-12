@@ -242,7 +242,12 @@ impl AppState {
                 }
             }
             SessionEvent::Shown(Surface::Looks)
-            | SessionEvent::Pulled(Surface::Looks | Surface::Camera) => self.refresh_looks(),
+            | SessionEvent::Pulled(Surface::Looks | Surface::Camera) => {
+                self.refresh_looks();
+                self.refresh_look_photos();
+            }
+            // The camera tab shows a photo of the Look in use.
+            SessionEvent::Shown(Surface::Camera) => self.refresh_look_photos(),
             // Recipes and modules show the Looks they use.
             SessionEvent::Shown(Surface::Recipes | Surface::Modules)
                 if self.looks_snapshot().is_none() =>

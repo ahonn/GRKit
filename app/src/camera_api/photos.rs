@@ -22,7 +22,17 @@ pub async fn of_look(
     if let Some(before) = before {
         path.push_str(&format!("&before={before}"));
     }
-    match CLIENT.get(&path).await {
+    list(&path).await
+}
+
+/// The newest photo of the card, with any Look, in an answer of at most
+/// one photo; `None` when the camera's GRKit does not list photos.
+pub async fn newest() -> Result<Option<PhotosResponse>, ServiceError> {
+    list(&format!("{}?limit=1", routes::PHOTOS)).await
+}
+
+async fn list(path: &str) -> Result<Option<PhotosResponse>, ServiceError> {
+    match CLIENT.get(path).await {
         Ok(response) => decode(&response).map(Some),
         Err(error) if error.status() == Some(404) => Ok(None),
         Err(error) => Err(error),

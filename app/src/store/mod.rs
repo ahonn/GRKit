@@ -430,9 +430,10 @@ impl AppState {
         };
         self.tab.set(tab);
         match tab {
+            Tab::Camera => self.shown(Surface::Camera),
             Tab::Looks => self.shown(Surface::Looks),
             Tab::Recipes => self.shown(Surface::Recipes),
-            Tab::Camera | Tab::Settings => {}
+            Tab::Settings => {}
         }
     }
 
@@ -460,6 +461,10 @@ impl AppState {
     }
 
     pub fn push(self, route: Route) {
+        // A Look's page shows its photos, which the camera may have added to.
+        if matches!(route, Route::LookDetail(_)) {
+            self.refresh_look_photos();
+        }
         let tab = self.tab();
         self.stacks.update(|stacks| {
             let stack = &mut stacks[tab_index(tab)];

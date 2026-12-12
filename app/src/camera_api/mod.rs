@@ -178,6 +178,13 @@ pub trait CameraApi {
     ) -> Fut<Result<Option<grkit_protocol::photos::PhotosResponse>, ServiceError>> {
         Box::pin(async { Ok(None) })
     }
+    /// The newest photo of the card, with any Look, in an answer of at
+    /// most one photo; `None` when the camera's GRKit does not list photos.
+    fn newest_photo(
+        &self,
+    ) -> Fut<Result<Option<grkit_protocol::photos::PhotosResponse>, ServiceError>> {
+        Box::pin(async { Ok(None) })
+    }
     /// The JPEG preview of the photo at `path`; `None` when it is gone.
     fn photo_preview(&self, _path: &str) -> Fut<Result<Option<Vec<u8>>, ServiceError>> {
         Box::pin(async { Ok(None) })
