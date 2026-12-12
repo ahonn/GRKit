@@ -553,6 +553,7 @@ mod tests {
             boot_id: boot,
             card_id: Some("c".into()),
             root: std::path::Path::new("/"),
+            slot: grkit_core::runtime::update::Slot::Base,
             release_keys: &[],
             family: Some(Family::Gr3),
         };
@@ -684,6 +685,7 @@ mod tests {
             boot_id: "b",
             card_id: Some("c".into()),
             root: std::path::Path::new("/"),
+            slot: grkit_core::runtime::update::Slot::Base,
             release_keys: &[],
             family: Some(recipe.family),
         };

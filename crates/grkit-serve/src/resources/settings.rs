@@ -342,6 +342,7 @@ mod tests {
             boot_id: "boot",
             card_id: Some("card".into()),
             root,
+            slot: grkit_core::runtime::update::Slot::Base,
             release_keys: &[],
             family: None,
         };

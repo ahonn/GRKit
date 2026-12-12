@@ -71,7 +71,9 @@ static u32 count, size, icon_chunks;
    and the inbox of the package effects. GRKIT holds the data of the person:
    the state, the report, the effects library, and the modules that the
    person adds. A copy of a new package, by replace or by merge, therefore
-   keeps the data. */
+   keeps the data. An update over Wi-Fi has its own folder, with its core, its
+   modules, and its list of them (use_package_of); the effects, their list,
+   and the files of each start stay in the package folder. */
 static const char library_path[] = LIBRARY_PATH;
 static const char inbox_path[] = INBOX_PATH;
 static const char package_path[] = PACKAGE_PATH;
@@ -1306,6 +1308,7 @@ __attribute__((used)) void start(u32 *stack)
     u32 argc = stack[0]; char **argv = (char **)(stack + 1); int status = STATUS_USAGE;
 #endif
     enum install_mode mode = INSTALL_LAST;
+    if (argc) use_package_of(argv[0]);
     if (argc == 2 && text_equal(argv[1], "--known")) mode = INSTALL_KNOWN;
     else if (argc == 2 && text_equal(argv[1], "--try")) mode = INSTALL_TRY;
     int installing = argc == 2 && (mode != INSTALL_LAST || text_equal(argv[1], "--install"));

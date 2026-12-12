@@ -3,18 +3,18 @@
 
 use super::{
     card::JournalState,
-    stage::{fail_unstaged, version_file},
+    stage::{fail_unstaged, version_digits},
     *,
 };
 use grkit_core::{
     camera,
     card::{
-        BACKUP_FOLDER, BACKUP_RECORD, DRAFT_FILE, JOURNAL_FILE, PACKAGE_FOLDER, PACKAGE_LIST,
-        REQUEST_FILE, SCAN_FILE, UPDATE_FOLDER, VERSION_FILE,
+        LEGACY_BACKUP_FOLDER, LEGACY_UPDATE_FOLDER, PACKAGE_LIST, SCAN_FILE, SLOT_GOOD,
+        SLOT_REQUEST, SLOT_TRIES, SLOT_VERSION, STARTUP_FILE, UPDATE_RECORD,
     },
-    packaging, release, runtime,
-    runtime::update::update_path,
-    testing, Files,
+    packaging, release,
+    runtime::update::Slot,
+    testing,
 };
 use std::{fs, io::Write};
 
@@ -54,7 +54,40 @@ fn card_with(zip: &[u8]) -> (tempfile::TempDir, Card) {
 
 /// The card at `root`, which trusts the key of the tests.
 fn test_card(root: &std::path::Path) -> Card {
-    Card::with_keys(root, vec![testing::release_key()])
+    card_running(root, Slot::Base)
+}
+
+/// The card at `root` while it runs the folder `slot`.
+fn card_running(root: &std::path::Path, slot: Slot) -> Card {
+    Card::with_keys(root, slot, vec![testing::release_key()])
+}
+
+/// The marks of the slots A and B.
+fn marks(card: &Card) -> [Vec<String>; 2] {
+    Slot::UPDATES.map(|slot| card.marks(slot).unwrap())
+}
+
+fn rename_mark(card: &Card, slot: Slot, from: &str, to: &str) {
+    let path = |mark: &str| card.path(&format!("{}/{mark}", slot.folder()));
+    fs::rename(path(from), path(to)).unwrap();
+}
+
+/// Confirms the update that waits in `slot`, as the camera does.
+fn confirm(card: &Card, slot: Slot) {
+    rename_mark(card, slot, SLOT_REQUEST, SLOT_TRIES[0]);
+}
+
+/// The next start runs the confirmed update in `slot`, which installs
+/// (`grkit_core::runtime::update`).
+fn install(card: &Card, slot: Slot) -> Card {
+    rename_mark(card, slot, SLOT_TRIES[0], SLOT_GOOD);
+    let other = slot.update_target(|_| false);
+    let _ = fs::remove_file(card.path(&format!("{}/{SLOT_GOOD}", other.folder())));
+    card_running(card.root(), slot)
+}
+
+fn remove_request(card: &Card, slot: Slot) {
+    fs::remove_file(card.path(&format!("{}/{SLOT_REQUEST}", slot.folder()))).unwrap();
 }
 
 /// Changes the card file `path` on a computer.
@@ -94,13 +127,12 @@ fn request_survives_restart_and_success_requires_installed_hashes() {
             .request_id,
         request.request_id
     );
-    fs::rename(card.path(REQUEST_FILE), card.path(JOURNAL_FILE)).unwrap();
+    confirm(&card, Slot::A);
     assert_eq!(
         card.software_request().unwrap().unwrap().phase,
         SoftwarePhase::AwaitingRestart
     );
-    fs::rename(card.path(JOURNAL_FILE), card.path(REQUEST_FILE)).unwrap();
-    run_journal(&card);
+    let card = install(&card, Slot::A);
     let complete = card.software_request().unwrap().unwrap();
     assert_eq!(complete.status, SoftwareStatus::Succeeded);
     assert_eq!(
@@ -108,14 +140,18 @@ fn request_survives_restart_and_success_requires_installed_hashes() {
         SoftwareIdentity::of(&card.live_files().unwrap())
     );
     assert_eq!(
-        test_card(dir.path()).software_request().unwrap().unwrap(),
+        card_running(dir.path(), Slot::A)
+            .software_request()
+            .unwrap()
+            .unwrap(),
         complete
     );
-    assert!(!complete
+    // The phone reads the files at their paths in a package.
+    assert!(complete
         .expected
         .content_hashes
         .keys()
-        .any(|path| path.contains("COMMIT.")));
+        .all(|path| path == STARTUP_FILE || path.starts_with("SCRIPT/GRKIT/")));
 }
 
 #[test]
@@ -141,9 +177,8 @@ fn an_update_of_the_same_version_removes_a_module() {
     let runtime = release::package_runtime_files(&runtimes, &camera::GR3).unwrap();
     let zip = release::assemble_update(&statement, &signature, &runtime, &kept).unwrap();
     stage_request(&card, &zip, &gr3(), &request_context()).unwrap();
-    fs::rename(card.path(REQUEST_FILE), card.path(JOURNAL_FILE)).unwrap();
-    fs::rename(card.path(JOURNAL_FILE), card.path(REQUEST_FILE)).unwrap();
-    run_journal(&card);
+    confirm(&card, Slot::A);
+    let card = install(&card, Slot::A);
     assert_eq!(
         card.software_request().unwrap().unwrap().status,
         SoftwareStatus::Succeeded
@@ -154,11 +189,11 @@ fn an_update_of_the_same_version_removes_a_module() {
 }
 
 #[test]
-fn a_request_whose_journal_was_not_written_fails_as_unstaged() {
+fn a_request_whose_mark_was_not_written_fails_as_unstaged() {
     let (_dir, card) = card_with(&package(&["first"]));
     let request = stage_request(&card, &package(&["second"]), &gr3(), &request_context()).unwrap();
-    // As when the rename of the journal failed after the checkpoint.
-    fs::remove_file(card.path(REQUEST_FILE)).unwrap();
+    // As when the write of the mark failed after the record.
+    remove_request(&card, Slot::A);
     fail_unstaged(&card, &request.request_id);
     let failed = card.software_request().unwrap().unwrap();
     assert_eq!(failed.status, SoftwareStatus::Failed);
@@ -170,7 +205,7 @@ fn a_request_whose_journal_was_not_written_fails_as_unstaged() {
 }
 
 #[test]
-fn cancellation_is_targeted_durable_and_cannot_remove_a_confirmed_journal() {
+fn cancellation_is_targeted_durable_and_cannot_remove_a_confirmed_update() {
     let (dir, card) = card_with(&package(&["first"]));
     let ctx = request_context();
     stage_request(&card, &package(&["second"]), &gr3(), &ctx).unwrap();
@@ -178,10 +213,10 @@ fn cancellation_is_targeted_durable_and_cannot_remove_a_confirmed_journal() {
         .cancel_software_request("650e8400-e29b-41d4-a716-446655440000")
         .is_err());
     assert_eq!(card.state().unwrap(), JournalState::Waiting);
-    fs::rename(card.path(REQUEST_FILE), card.path(JOURNAL_FILE)).unwrap();
+    confirm(&card, Slot::A);
     assert!(card.cancel_software_request(&ctx.request_id).is_err());
-    assert!(card.path(JOURNAL_FILE).is_file());
-    fs::rename(card.path(JOURNAL_FILE), card.path(REQUEST_FILE)).unwrap();
+    assert_eq!(card.state().unwrap(), JournalState::Confirmed);
+    rename_mark(&card, Slot::A, SLOT_TRIES[0], SLOT_REQUEST);
     let cancelled = card.cancel_software_request(&ctx.request_id).unwrap();
     assert_eq!(cancelled.status, SoftwareStatus::Cancelled);
     assert_eq!(card.state().unwrap(), JournalState::None);
@@ -216,7 +251,7 @@ fn a_request_that_left_the_card_ends_from_the_software_of_the_card() {
     let mut ctx = request_context();
     stage_request(&card, &package(&["second"]), &gr3(), &ctx).unwrap();
     // The request leaves the card without an install.
-    fs::remove_file(card.path(REQUEST_FILE)).unwrap();
+    remove_request(&card, Slot::A);
     let removed = card.software_request().unwrap().unwrap();
     assert_eq!(removed.status, SoftwareStatus::Failed);
     assert_eq!(removed.error.as_deref(), Some(REQUEST_REMOVED));
@@ -229,7 +264,7 @@ fn a_request_that_left_the_card_ends_from_the_software_of_the_card() {
     // A computer wrote a signed release: the request ends.
     ctx.request_id = "650e8400-e29b-41d4-a716-446655440000".into();
     stage_request(&card, &package(&["third"]), &gr3(), &ctx).unwrap();
-    fs::remove_file(card.path(REQUEST_FILE)).unwrap();
+    remove_request(&card, Slot::A);
     change(&card, PACKAGE_LIST);
     let replaced = card.software_request().unwrap().unwrap();
     assert_eq!(replaced.status, SoftwareStatus::Failed);
@@ -237,7 +272,7 @@ fn a_request_that_left_the_card_ends_from_the_software_of_the_card() {
     // Software that no key signed is uncertain, and blocks updates.
     ctx.request_id = "750e8400-e29b-41d4-a716-446655440000".into();
     stage_request(&card, &package(&["fourth"]), &gr3(), &ctx).unwrap();
-    fs::remove_file(card.path(REQUEST_FILE)).unwrap();
+    remove_request(&card, Slot::A);
     change(&card, SCAN_FILE);
     let unknown = card.software_request().unwrap().unwrap();
     assert_eq!(unknown.status, SoftwareStatus::Running);
@@ -258,13 +293,13 @@ fn interrupted_cancellation_recovers_without_overwriting_the_record() {
     // A cancel that is sent again takes no other checkpoint.
     card.append_request(request).unwrap();
     assert_eq!(card.read_record_bytes().unwrap().unwrap(), once);
-    fs::remove_file(card.path(REQUEST_FILE)).unwrap();
+    remove_request(&card, Slot::A);
     let before = card.read_record_bytes().unwrap().unwrap();
     // A torn terminal checkpoint is ignored, then safely truncated when
     // recovery appends its verified terminal outcome.
     let mut file = fs::OpenOptions::new()
         .append(true)
-        .open(card.path(BACKUP_RECORD))
+        .open(card.path(UPDATE_RECORD))
         .unwrap();
     file.write_all(b"{\"request\":").unwrap();
     file.sync_all().unwrap();
@@ -280,7 +315,7 @@ fn interrupted_cancellation_recovers_without_overwriting_the_record() {
     // the length of a file, hides no state.
     let mut file = fs::OpenOptions::new()
         .append(true)
-        .open(card.path(BACKUP_RECORD))
+        .open(card.path(UPDATE_RECORD))
         .unwrap();
     file.write_all(b"{\"request\":\n").unwrap();
     drop(file);
@@ -291,34 +326,94 @@ fn interrupted_cancellation_recovers_without_overwriting_the_record() {
 }
 
 #[test]
-fn a_succeeded_update_deletes_the_old_files_and_keeps_its_request() {
-    fn files(card: &Card, folder: &str) -> Vec<String> {
-        let mut found = Vec::new();
-        for entry in fs::read_dir(card.path(folder)).unwrap() {
-            let entry = entry.unwrap();
-            let path = format!("{folder}/{}", entry.file_name().to_string_lossy());
-            if entry.file_type().unwrap().is_dir() {
-                found.extend(files(card, &path));
-            } else {
-                found.push(path);
+fn updates_alternate_between_the_slots_and_never_write_the_running_package() {
+    let files = |card: &Card, slot: Slot| {
+        let mut files = Vec::new();
+        for folder in [
+            slot.folder().to_owned(),
+            format!("{}/MODULES", slot.folder()),
+        ] {
+            for entry in fs::read_dir(card.path(&folder)).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_file() {
+                    files.push((path.clone(), fs::read(path).unwrap()));
+                }
             }
         }
-        found
+        files.sort();
+        files
+    };
+    let (dir, mut card) = card_with(&package(&["first"]));
+    let base = files(&card, Slot::Base);
+    let steps = [("second", Slot::A), ("third", Slot::B), ("fourth", Slot::A)];
+    for (n, (effect, target)) in steps.into_iter().enumerate() {
+        let running = (card.slot(), files(&card, card.slot()));
+        let mut ctx = request_context();
+        ctx.request_id = format!("{n}50e8400-e29b-41d4-a716-446655440000");
+        stage_request(&card, &package(&[effect]), &gr3(), &ctx).unwrap();
+        assert!(marks(&card)[target as usize - 1].contains(&SLOT_REQUEST.to_owned()));
+        assert_eq!(files(&card, running.0), running.1, "{effect}");
+        confirm(&card, target);
+        card = install(&card, target);
+        let request = card.software_request().unwrap().unwrap();
+        assert_eq!(request.status, SoftwareStatus::Succeeded, "{effect}");
+        assert_eq!(
+            card.package().unwrap().version.unwrap(),
+            format!("1.7.{}", n + 1)
+        );
     }
-    let (dir, card) = card_with(&package(&["first"]));
-    let ctx = request_context();
-    stage_request(&card, &package(&["second"]), &gr3(), &ctx).unwrap();
-    run_journal(&card);
-    // The journal deleted the files that the update replaced or removed: it
-    // moves no old file to the backup folder.
-    assert_eq!(files(&card, BACKUP_FOLDER), [BACKUP_RECORD]);
-    let complete = card.software_request().unwrap().unwrap();
-    assert_eq!(complete.status, SoftwareStatus::Succeeded);
-    assert_eq!(files(&card, BACKUP_FOLDER), [BACKUP_RECORD]);
+    assert_eq!(files(&card, Slot::Base), base);
+    drop(dir);
+}
+
+/// The update started three times and did not install, so the camera runs the
+/// earlier software: the request fails, and the next update uses the slot.
+#[test]
+fn an_update_that_does_not_install_fails_its_request() {
+    let (_dir, card) = card_with(&package(&["first"]));
+    stage_request(&card, &package(&["second"]), &gr3(), &request_context()).unwrap();
+    rename_mark(&card, Slot::A, SLOT_REQUEST, SLOT_TRIES[3]);
+    let failed = card.software_request().unwrap().unwrap();
+    assert_eq!(failed.status, SoftwareStatus::Failed);
+    assert_eq!(failed.error.as_deref(), Some(UPDATE_FAILED));
+    let mut next = request_context();
+    next.request_id = "650e8400-e29b-41d4-a716-446655440000".into();
+    stage_request(&card, &package(&["third"]), &gr3(), &next).unwrap();
+    assert_eq!(marks(&card)[0].len(), 2, "{:?}", marks(&card));
+    confirm(&card, Slot::A);
+    let card = install(&card, Slot::A);
     assert_eq!(
-        test_card(dir.path()).software_request().unwrap().unwrap(),
-        complete
+        card.software_request().unwrap().unwrap().status,
+        SoftwareStatus::Succeeded
     );
+}
+
+/// The first start of this release after an update of release 1.7.0 to 1.7.4,
+/// whose journal moved the files to the base.
+#[test]
+fn the_update_folder_of_an_earlier_update_becomes_empty() {
+    let (_dir, card) = card_with(&package(&["first"]));
+    stage_request(&card, &package(&["first"]), &gr3(), &request_context()).unwrap();
+    let mut request = card.software_request().unwrap().unwrap();
+    request.status = SoftwareStatus::Running;
+    request.phase = SoftwarePhase::AwaitingConfirmation;
+    request.cancellable = true;
+    card.append_request(request).unwrap();
+    let old = [
+        format!("{LEGACY_BACKUP_FOLDER}/CORE1.BIN"),
+        format!("{LEGACY_UPDATE_FOLDER}/MODULES/GRAIN.GRM"),
+    ];
+    for path in &old {
+        fs::create_dir_all(card.path(path).parent().unwrap()).unwrap();
+        fs::write(card.path(path), b"old").unwrap();
+    }
+    assert_eq!(
+        card.software_request().unwrap().unwrap().status,
+        SoftwareStatus::Succeeded
+    );
+    // The camera must not delete the files in the backup folder.
+    assert_eq!(read(&card, &old[0]).as_deref(), Some(&b"old"[..]));
+    assert!(read(&card, &old[1]).is_none());
 }
 
 #[test]
@@ -327,10 +422,11 @@ fn a_noop_request_succeeds_and_an_invalid_context_writes_nothing() {
     let mut invalid = request_context();
     invalid.request_id = "not-a-uuid".into();
     assert!(stage_request(&card, &package(&["second"]), &gr3(), &invalid).is_err());
-    assert!(!card.path(BACKUP_RECORD).exists());
+    assert!(!card.path(UPDATE_RECORD).exists());
     let next = package(&["second"]);
     stage_request(&card, &next, &gr3(), &request_context()).unwrap();
-    run_journal(&card);
+    confirm(&card, Slot::A);
+    let card = install(&card, Slot::A);
     let mut second = request_context();
     second.request_id = "650e8400-e29b-41d4-a716-446655440000".into();
     let noop = stage_request(&card, &next, &gr3(), &second).unwrap();
@@ -348,9 +444,9 @@ fn a_record_that_a_power_loss_cut_reads_as_no_request() {
     let (_dir, card) = card_with(&package(&["first"]));
     stage_request(&card, &package(&["second"]), &gr3(), &request_context()).unwrap();
     // The power went off while the service wrote the base line, before the
-    // journal.
-    fs::remove_file(card.path(REQUEST_FILE)).unwrap();
-    fs::write(card.path(BACKUP_RECORD), b"{\"request\":{\"requ").unwrap();
+    // mark.
+    remove_request(&card, Slot::A);
+    fs::write(card.path(UPDATE_RECORD), b"{\"request\":{\"requ").unwrap();
     assert_eq!(card.software_request().unwrap(), None);
     let mut next = request_context();
     next.request_id = "650e8400-e29b-41d4-a716-446655440000".into();
@@ -359,101 +455,66 @@ fn a_record_that_a_power_loss_cut_reads_as_no_request() {
 }
 
 #[test]
-fn an_update_stages_only_the_files_that_change_and_keeps_the_looks() {
+fn an_update_keeps_the_looks_and_the_files_of_the_base() {
     let (_dir, card) = card_with(&package(&["test-effect"]));
     // The card also leaves a Look out.
     let mut list = read(&card, PACKAGE_LIST).unwrap();
     list.extend_from_slice(b"-LEFT.GRF\n");
     fs::write(card.path(PACKAGE_LIST), &list).unwrap();
-    let next = package(&["other-effect"]);
-    let summary = stage(&card, &next, &gr3()).unwrap();
+    fs::write(card.path("SCRIPT/GRKIT/IMPORTS.BIN"), b"imports").unwrap();
+    let before = card.package().unwrap();
+    let summary = stage(&card, &package(&["other-effect"]), &gr3()).unwrap();
     assert_eq!(summary["state"], "waiting");
     assert_eq!(summary["camera"], "gr3");
-    // The new core is staged; the same files are not.
-    let core = update_path("SCRIPT/GRKIT/CORE1.BIN").unwrap();
-    assert!(read(&card, &core).is_some());
-    let scan = update_path(SCAN_FILE).unwrap();
-    assert!(read(&card, &scan).is_none());
-    // No Look of either package moves: the card keeps its Looks, and the
-    // new list names them as the card's list does.
-    let journal = String::from_utf8(read(&card, REQUEST_FILE).unwrap()).unwrap();
-    assert!(!journal.contains("EFFECTS"), "{journal}");
     assert_eq!(summary["remove"], 0);
-    // The list names the same modules and the card's Looks: it stays.
-    let staged_list = update_path(PACKAGE_LIST).unwrap();
-    assert!(read(&card, &staged_list).is_none());
-    assert!(read(&card, DRAFT_FILE).is_none());
-    assert!(read(&card, JOURNAL_FILE).is_none());
-    assert_eq!(card.state().unwrap(), JournalState::Waiting);
+    assert!(!card.path("SCRIPT/GRKITA/EFFECTS").exists());
+    assert!(!card.path("SCRIPT/GRKITA/FRESH.TXT").exists());
+    confirm(&card, Slot::A);
+    let card = install(&card, Slot::A);
+    let after = card.package().unwrap();
+    assert_eq!(after.version.as_deref(), Some("1.7.1"));
+    assert_eq!(after.modules, before.modules);
+    assert_eq!(after.effects, before.effects);
+    assert_eq!(after.left_out, ["LEFT.GRF"]);
+    assert_eq!(read(&card, PACKAGE_LIST).unwrap(), list);
+    assert_eq!(read(&card, "SCRIPT/GRKIT/IMPORTS.BIN").unwrap(), b"imports");
 }
 
 #[test]
-fn an_update_keeps_the_files_that_no_package_has() {
-    let (_dir, card) = card_with(&package(&["test-effect"]));
-    fs::write(card.path("SCRIPT/GRKIT/IMPORTS.BIN"), b"imports").unwrap();
-    stage(&card, &package(&["other-effect"]), &gr3()).unwrap();
-    let journal = String::from_utf8(read(&card, REQUEST_FILE).unwrap()).unwrap();
-    assert!(!journal.contains("IMPORTS.BIN"));
-}
-
-#[test]
-fn a_new_update_replaces_the_files_of_the_last_one() {
+fn a_package_of_the_running_version_removes_the_update_that_waits() {
     let (_dir, card) = card_with(&package(&["test-effect"]));
     stage(&card, &package(&["other-effect"]), &gr3()).unwrap();
-    // The same package as the card: no update waits.
     let summary = stage(&card, &package(&["test-effect"]), &gr3()).unwrap();
     assert_eq!(summary["state"], "none");
     assert_eq!(summary["install"], 0);
     assert_eq!(summary["remove"], 0);
     assert_eq!(card.state().unwrap(), JournalState::None);
-    let staged_effects =
-        fs::read_dir(card.path(&format!("{UPDATE_FOLDER}/EFFECTS"))).map_or(0, Iterator::count);
-    assert_eq!(staged_effects, 0);
 }
 
 #[test]
-fn an_update_empties_the_backup_folder_for_its_files() {
-    let (_dir, card) = card_with(&package(&["test-effect"]));
-    fs::create_dir_all(card.path(BACKUP_FOLDER)).unwrap();
-    fs::write(card.path(&format!("{BACKUP_FOLDER}/CORE1.BIN")), b"old").unwrap();
-    stage(&card, &package(&["other-effect"]), &gr3()).unwrap();
-    assert!(read(&card, &format!("{BACKUP_FOLDER}/CORE1.BIN")).is_none());
-}
-
-#[test]
-fn the_version_file_has_the_version_that_the_core_names() {
-    let core = |version: &str| {
-        let mut binary = testing::installer();
-        binary.extend_from_slice(format!("{}{version}\0", packaging::VERSION_MARKER).as_bytes());
-        runtime::package_runtime_files(&[&binary, &binary], runtime::ICON_STRIDE)
-    };
-    assert_eq!(version_file(&core("1.7.0")), b"010700");
-    assert_eq!(version_file(&core("12.3.45")), b"120345");
-    assert_eq!(version_file(&core("1.7")), b"000000");
-    assert_eq!(version_file(&core("100.0.0")), b"000000");
-    assert_eq!(version_file(&Files::new()), b"000000");
-    // A core file left by an earlier package does not name the version.
-    let mut left = core("1.7.0");
-    let mut old = testing::installer();
-    old.extend_from_slice(format!("{}1.6.2\0", packaging::VERSION_MARKER).as_bytes());
-    left.insert(format!("{PACKAGE_FOLDER}/CORE.BIN"), old);
-    assert_eq!(version_file(&left), b"010700");
+fn the_slot_has_the_version_of_its_update() {
+    assert_eq!(version_digits(Some("1.7.0")), b"010700");
+    assert_eq!(version_digits(Some("12.3.45")), b"120345");
+    for version in [Some("1.7"), Some("100.0.0"), None] {
+        assert_eq!(version_digits(version), b"000000");
+    }
     let (_dir, card) = card_with(&package(&["test-effect"]));
     stage(&card, &package(&["other-effect"]), &gr3()).unwrap();
-    assert_eq!(read(&card, VERSION_FILE).unwrap(), b"010701");
+    let version = format!("{}/{SLOT_VERSION}", Slot::A.folder());
+    assert_eq!(read(&card, &version).unwrap(), b"010701");
     card.cancel().unwrap();
-    assert!(read(&card, VERSION_FILE).is_none());
+    assert!(read(&card, &version).is_none());
 }
 
 #[test]
-fn a_cancel_removes_the_journal() {
+fn a_cancel_removes_the_update() {
     let (_dir, card) = card_with(&package(&["test-effect"]));
     stage(&card, &package(&["other-effect"]), &gr3()).unwrap();
     assert!(card.cancel().unwrap());
     assert_eq!(card.state().unwrap(), JournalState::None);
     // A confirmed update can be removed before the next power-on too.
     stage(&card, &package(&["other-effect"]), &gr3()).unwrap();
-    fs::rename(card.path(REQUEST_FILE), card.path(JOURNAL_FILE)).unwrap();
+    confirm(&card, Slot::A);
     assert_eq!(card.state().unwrap(), JournalState::Confirmed);
     assert!(card.cancel().unwrap());
     assert_eq!(card.state().unwrap(), JournalState::None);
@@ -505,7 +566,7 @@ fn a_package_that_is_not_valid_or_does_not_fit_changes_nothing() {
         "{error:#}"
     );
     assert_eq!(card.state().unwrap(), JournalState::None);
-    assert!(!card.path(UPDATE_FOLDER).exists());
+    assert!(!card.path(Slot::A.folder()).exists());
 }
 
 #[test]
@@ -515,7 +576,7 @@ fn only_a_package_that_a_release_key_signed_is_staged() {
     // Another key.
     let message = format!(
         "{:#}",
-        stage(&Card::new(card.root()), &next, &gr3()).unwrap_err()
+        stage(&Card::new(card.root(), Slot::Base), &next, &gr3()).unwrap_err()
     );
     assert!(message.contains("No GRKit release key"), "{message}");
     // No signature.
@@ -534,31 +595,7 @@ fn only_a_package_that_a_release_key_signed_is_staged() {
     let message = format!("{:#}", stage(&card, &unsigned, &gr3()).unwrap_err());
     assert!(message.contains("not signed"), "{message}");
     assert_eq!(card.state().unwrap(), JournalState::None);
-    assert!(!card.path(UPDATE_FOLDER).exists());
-}
-
-/// Runs the journal on the card as the startup script does: each step
-/// that deletes or moves a file, in order.
-fn run_journal(card: &Card) {
-    let text = String::from_utf8(read(card, REQUEST_FILE).unwrap()).unwrap();
-    let path = |name: &str| name.trim_start_matches("C:\\").replace('\\', "/");
-    for line in text.lines() {
-        if let Some(rest) = line.strip_prefix("filedelete '") {
-            let _ = fs::remove_file(card.path(&path(rest.trim_end_matches('\''))));
-            continue;
-        }
-        let Some(rest) = line.strip_prefix("filerename '") else {
-            continue;
-        };
-        let (from, to) = rest.trim_end_matches('\'').split_once("' '").unwrap();
-        let (from, to) = (card.path(&path(from)), card.path(&path(to)));
-        // The guards of the journal skip a step that is done.
-        if from.exists() && !to.exists() {
-            fs::create_dir_all(to.parent().unwrap()).unwrap();
-            fs::rename(from, to).unwrap();
-        }
-    }
-    fs::remove_file(card.path(REQUEST_FILE)).unwrap();
+    assert!(!card.path(Slot::A.folder()).exists());
 }
 
 #[test]
@@ -609,7 +646,7 @@ fn the_package_summary_follows_each_change_of_the_card() {
 #[test]
 fn a_missing_package_folder_is_not_ready() {
     let dir = tempfile::tempdir().unwrap();
-    let card = Card::new(dir.path());
+    let card = Card::new(dir.path(), Slot::Base);
     assert!(card_not_ready(&card.ensure_readable().unwrap_err()));
     assert!(card_not_ready(&card.state().unwrap_err()));
     assert!(card_not_ready(&card.package().unwrap_err()));

@@ -1,11 +1,11 @@
-//! The record of the software request (`BACKUP_RECORD`): a base line, which
+//! The record of the software request (`UPDATE_RECORD`): a base line, which
 //! the service writes when it stages an update, then a checkpoint for each
 //! later state of the request. A newline commits one checksummed JSON frame.
 
 use super::card::{Card, JournalState};
 use anyhow::{bail, ensure, Context, Result};
 use grkit_core::{
-    card::{BACKUP_FOLDER, BACKUP_RECORD, IMPORTS_FILE, JOURNAL_FILE, REQUEST_FILE, UPDATE_FOLDER},
+    card::{LEGACY_UPDATE_FOLDER, SLOT_REQUEST, SLOT_TRIES, SLOT_VERSION, UPDATE_RECORD},
     packaging, Files,
 };
 use serde::{Deserialize, Serialize};
@@ -17,11 +17,14 @@ const MAX_CHECKPOINTS: usize = 16;
 /// The request that waited for the confirmation on the camera left the card
 /// without an install, as when the card was changed on a computer.
 pub const REQUEST_REMOVED: &str = "request_removed";
-/// The journal of the request did not reach the card.
+/// The request did not reach the card.
 pub const STAGING_FAILED: &str = "staging_failed";
 /// The card holds another signed release than the one that the request
 /// expected, as when the card was written on a computer.
 pub const SOFTWARE_REPLACED: &str = "software_replaced";
+/// The update did not install in any of its starts, and the camera runs the
+/// software before it again (`grkit_core::runtime::update`).
+pub const UPDATE_FAILED: &str = "update_failed";
 
 /// A bounded signed-software identity. Staging metadata and user data are excluded.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -237,7 +240,7 @@ impl Record {
 
 impl Card {
     pub(super) fn read_record_bytes(&self) -> Result<Option<Vec<u8>>> {
-        let file = match fs::File::open(self.path(BACKUP_RECORD)) {
+        let file = match fs::File::open(self.path(UPDATE_RECORD)) {
             Ok(file) => file,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(error).context("Read the software transaction record"),
@@ -248,7 +251,7 @@ impl Card {
     }
 
     /// The record, or None without one. A record that does not parse while
-    /// no journal is on the card is a base line that a power loss cut while
+    /// no update waits is a base line that a power loss cut while
     /// the service staged an update: no request of it waits, so it reads as
     /// none, and the next update writes the record again.
     pub(super) fn read_record(&self) -> Result<Option<Record>> {
@@ -285,7 +288,7 @@ impl Card {
         frame.push(b'\n');
         let file = fs::OpenOptions::new()
             .append(true)
-            .open(self.path(BACKUP_RECORD))?;
+            .open(self.path(UPDATE_RECORD))?;
         file.set_len(complete_length as u64)?;
         file.sync_all()?;
         drop(file);
@@ -312,7 +315,7 @@ impl Card {
         );
         let mut file = fs::OpenOptions::new()
             .append(true)
-            .open(self.path(BACKUP_RECORD))?;
+            .open(self.path(UPDATE_RECORD))?;
         file.write_all(&frame)?;
         file.sync_all()?;
         drop(file);
@@ -329,7 +332,7 @@ impl Card {
     }
 
     /// Recover the current/latest request from durable software metadata. A
-    /// missing journal requires complete installed-identity verification. Once a
+    /// missing mark requires complete installed-identity verification. Once a
     /// terminal outcome is verified, append its checkpoint for later boots.
     pub fn software_request(&self) -> Result<Option<SoftwareRequest>> {
         self.ensure_readable()?;
@@ -349,20 +352,13 @@ impl Card {
                 request.cancellable = false;
             }
             JournalState::None => {
-                self.settle(&mut request, &self.live_files()?);
+                self.settle(&mut request, &self.live_files()?, self.update_failed()?);
                 if request.status != SoftwareStatus::Running {
                     self.append_request(request.clone())?;
-                    // No journal refers to the update folder any more. It
-                    // holds a package that nobody confirmed: free its space
-                    // now instead of at the next update.
-                    let _ = self.clear(UPDATE_FOLDER, None);
-                    // The journal of a release up to 1.7.4 moved the files
-                    // that the update replaced or removed to the old folder,
-                    // which have no later use. The record of the request
-                    // stays.
-                    if request.status == SoftwareStatus::Succeeded {
-                        let _ = self.clear(BACKUP_FOLDER, Some(BACKUP_RECORD));
-                    }
+                    // The files of an update of releases 1.7.0 to 1.7.4,
+                    // which have no later use: the loader repaired the base
+                    // before this service started.
+                    let _ = self.clear_legacy();
                 }
             }
         }
@@ -380,16 +376,26 @@ impl Card {
             )
     }
 
-    /// The outcome of a running request whose journal left the card, from
+    /// Deletes the files that the updates of releases 1.7.0 to 1.7.4 left in
+    /// the update folder. The old files of the package stay in the backup
+    /// folder: the camera must not delete them
+    /// (`grkit_core::runtime::update::repair_script`).
+    pub(super) fn clear_legacy(&self) -> Result<()> {
+        self.clear(LEGACY_UPDATE_FOLDER)
+    }
+
+    /// The outcome of a running request that no mark waits for, from
     /// the software `live` that the card holds. Software that is neither the
     /// old nor the new one, nor a signed release, stays uncertain.
-    fn settle(&self, request: &mut SoftwareRequest, live: &Files) {
+    fn settle(&self, request: &mut SoftwareRequest, live: &Files, update_failed: bool) {
         let actual = SoftwareIdentity::of(live);
         let unchanged = actual == request.before;
         if actual == request.expected {
             request.end(SoftwareStatus::Succeeded, None);
         } else if unchanged && request.phase == SoftwarePhase::Cancelling {
             request.end(SoftwareStatus::Cancelled, None);
+        } else if unchanged && update_failed {
+            request.end(SoftwareStatus::Failed, Some(UPDATE_FAILED));
         } else if unchanged && request.phase == SoftwarePhase::AwaitingConfirmation {
             // Nothing on the camera removes a request that waits: it left
             // the card some other way, and the installed software is
@@ -403,8 +409,9 @@ impl Card {
         }
     }
 
-    /// Cancel only the identified waiting transaction. Never unlink the RTOS's
-    /// confirmed journal, even if confirmation races this request.
+    /// Cancel only the identified waiting transaction. Never unlink the mark
+    /// of an update that the camera confirmed, even if the confirmation races
+    /// this request.
     pub fn cancel_software_request(&self, target_request_id: &str) -> Result<SoftwareRequest> {
         ensure!(
             crate::protocol::valid_request_id(target_request_id),
@@ -441,28 +448,28 @@ impl Card {
         // the request when the person confirms it. The delete of the request
         // and that rename are two operations of the RTOS on one name. When
         // the confirmation comes first, the delete fails, or the folder,
-        // which Linux reads from the RTOS each time, lists the journal after
+        // which Linux reads from the RTOS each time, lists the new name after
         // it.
         ensure!(
             self.state()? == JournalState::Waiting,
             "The camera already confirmed the software request"
         );
-        // The Looks can create the import library after this delete.
-        self.warm([IMPORTS_FILE]);
-        fs::remove_file(self.path(REQUEST_FILE))
-            .context("The camera may already have confirmed the software request")?;
-        ensure!(
-            !self.journal_files()?.contains(&JOURNAL_FILE),
-            "The camera already confirmed the software request"
-        );
+        for slot in self.other_slots() {
+            self.delete_marks(slot, &[SLOT_REQUEST])
+                .context("The camera may already have confirmed the software request")?;
+            ensure!(
+                !self.marks(slot)?.iter().any(|mark| mark == SLOT_TRIES[0]),
+                "The camera already confirmed the software request"
+            );
+            self.delete_marks(slot, &[SLOT_VERSION])?;
+        }
         if replaced {
             request.end(SoftwareStatus::Failed, Some(SOFTWARE_REPLACED));
         } else {
             request.end(SoftwareStatus::Cancelled, None);
         }
         self.append_request(request.clone())?;
-        // The staged content stays for the next update to reclaim. VERSION_FILE
-        // is harmless without a request and does not affect software identity.
+        // The files stay in the slot for the next update to replace.
         Ok(request)
     }
 }

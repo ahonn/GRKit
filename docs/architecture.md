@@ -36,7 +36,7 @@ The camera's file systems do not rename or delete files reliably. So the install
 
 ### Card layout
 
-A package holds only the package folder under `SCRIPT`. The data folder at the card root holds user data, and no package holds it. So a copy of a new package, by replace or by merge, keeps the user data. A package copies its effects and recipes into the user library once, so an item that a person deleted stays deleted. `crates/grkit-core/src/card.rs` names each folder and file.
+A package holds only the package folder `SCRIPT/GRKIT` and the startup script. An update over Wi-Fi is in a folder of its own, and the startup script selects the folder that a start runs ([wifi-service.md](wifi-service.md)). The data folder at the card root holds user data, and no package holds it. So a copy of a new package, by replace or by merge, keeps the user data. A package copies its effects and recipes into the user library once, so an item that a person deleted stays deleted. `crates/grkit-core/src/card.rs` names each folder and file.
 
 ### Report and safe mode
 

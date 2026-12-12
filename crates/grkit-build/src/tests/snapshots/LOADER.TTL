@@ -1,164 +1,222 @@
-filedelete 'C:\SCRIPT\GRKIT\PLAN.BIN'
-filedelete 'C:\SCRIPT\GRKIT\PLAN.TMP'
-filedelete 'C:\SCRIPT\GRKIT\INSTALL.OK'
-filedelete 'C:\SCRIPT\GRKIT\INSTALL.LCK'
-intdim ba 256
-fast = 0
-attempts = 0
-failure = 60
-call write_error
-filesearch 'C:\SCRIPT\GRKIT\PLAN.BIN'
-if result != 0 goto reject
-filesearch 'C:\SCRIPT\GRKIT\INSTALL.OK'
-if result != 0 goto reject
-mpause 2000
-sendln 'lcmd_resp on'
-:scan
-sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/SCAN.SH'
-filesearch 'C:\SCRIPT\GRKIT\PLAN.BIN'
-if result != 0 goto plan_ready
-mpause 50
-attempts = attempts + 1
-if attempts < 480 goto scan
-goto reject
-:plan_ready
-failure = 61
-fileopen fh 'C:\SCRIPT\GRKIT\PLAN.BIN' 0
-if fh < 0 goto reject
-call readword
-planmagic = value
-call readword
-count = value
-call readword
-words = value
-call readword
-chunks = value
-call readword
-call readword
-modulewords = value
-call readword
-moduletiles = value
-fileclose fh
-if planmagic != 827150919 goto reject
-if count < 0 goto reject
-if count > 50 goto reject
-if modulewords < 0 goto reject
-if modulewords > 65536 goto reject
-if moduletiles < 0 goto reject
-if moduletiles > 128 goto reject
-expected = 2157 + count * 1088
-if words != expected goto reject
-expectedchunks = (count + moduletiles + 65) / 40
-if chunks != expectedchunks goto reject
-intdim registry words
-if chunks <= 0 goto icons_ready
-items = count + moduletiles + 26 - 0
-if items > 40 items = 40
-iconwords = items * 1602
-intdim artwork0 iconwords
-if chunks <= 1 goto icons_ready
-items = count + moduletiles + 26 - 40
-if items > 40 items = 40
-iconwords = items * 1602
-intdim artwork1 iconwords
-if chunks <= 2 goto icons_ready
-items = count + moduletiles + 26 - 80
-if items > 40 items = 40
-iconwords = items * 1602
-intdim artwork2 iconwords
-if chunks <= 3 goto icons_ready
-items = count + moduletiles + 26 - 120
-if items > 40 items = 40
-iconwords = items * 1602
-intdim artwork3 iconwords
-if chunks <= 4 goto icons_ready
-items = count + moduletiles + 26 - 160
-if items > 40 items = 40
-iconwords = items * 1602
-intdim artwork4 iconwords
-if chunks <= 5 goto icons_ready
-items = count + moduletiles + 26 - 200
-if items > 40 items = 40
-iconwords = items * 1602
-intdim artwork5 iconwords
-:icons_ready
-if modulewords <= 0 goto modules_ready
-intdim modulecode modulewords
-:modules_ready
-intdim tailarea 37799
-intdim textarea 30336
-attempts = 0
-waits = 60
-if fast <> 0 waits = 300
-failure = 62
-call write_error
-:install
-if fast = 0 sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/INSTALL.SH'
-filesearch 'C:\SCRIPT\GRKIT\INSTALL.OK'
-if result != 0 goto installed
-call read_error
-if errorstatus = 62 goto install_wait
-if errorstatus != 0 goto reject
-:install_wait
-mpause 20
-if fast = 0 mpause 480
-attempts = attempts + 1
-if attempts > waits mpause 9500
-goto install
-:installed
-filedelete 'C:\SCRIPT\GRKIT\INSTALL.ERR'
-filesearch 'C:\SCRIPT\GRKIT\RESIDENT.TTL'
-if result = 0 end
-include 'C:\SCRIPT\GRKIT\RESIDENT.TTL'
+slot = 0
+filesearch 'C:\SCRIPT\GRKITOLD\RECORD.JSN'
+if result = 0 goto repaired
+filedelete 'C:\SCRIPT\GRKITA\TRY3'
+filedelete 'C:\SCRIPT\GRKITA\TRY2'
+filedelete 'C:\SCRIPT\GRKITA\TRY1'
+filedelete 'C:\SCRIPT\GRKITA\TRY0'
+filedelete 'C:\SCRIPT\GRKITA\GOOD'
+filedelete 'C:\SCRIPT\GRKITA\COMMIT.REQ'
+filedelete 'C:\SCRIPT\GRKITA\COMMIT.VER'
+filedelete 'C:\SCRIPT\GRKITB\TRY3'
+filedelete 'C:\SCRIPT\GRKITB\TRY2'
+filedelete 'C:\SCRIPT\GRKITB\TRY1'
+filedelete 'C:\SCRIPT\GRKITB\TRY0'
+filedelete 'C:\SCRIPT\GRKITB\GOOD'
+filedelete 'C:\SCRIPT\GRKITB\COMMIT.REQ'
+filedelete 'C:\SCRIPT\GRKITB\COMMIT.VER'
+foldersearch 'C:\SCRIPT\GRKITFIX'
+if result = 0 foldercreate 'C:\SCRIPT\GRKITFIX'
+filesearch 'C:\SCRIPT\GRKITFIX\R0'
+if result <> 0 goto back_0
+filerename 'C:\SCRIPT\GRKIT\START.TTL' 'C:\SCRIPT\GRKITFIX\R0'
+filesearch 'C:\SCRIPT\GRKITFIX\R0'
+if result = 0 goto next_0
+:back_0
+filedelete 'C:\SCRIPT\GRKIT\START.TTL'
+filecreate rfh 'C:\SCRIPT\GRKIT\START.TTL'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\START.TTL'
+filerename 'C:\SCRIPT\GRKITFIX\R0' 'C:\SCRIPT\GRKIT\START.TTL'
+:next_0
+filesearch 'C:\SCRIPT\GRKITFIX\R1'
+if result <> 0 goto back_1
+filesearch 'C:\SCRIPT\GRKITOLD\CORE.BIN'
+if result = 0 goto next_1
+filerename 'C:\SCRIPT\GRKIT\CORE.BIN' 'C:\SCRIPT\GRKITFIX\R1'
+filesearch 'C:\SCRIPT\GRKITFIX\R1'
+if result = 0 goto next_1
+:back_1
+filedelete 'C:\SCRIPT\GRKIT\CORE.BIN'
+filecreate rfh 'C:\SCRIPT\GRKIT\CORE.BIN'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\CORE.BIN'
+filerename 'C:\SCRIPT\GRKITFIX\R1' 'C:\SCRIPT\GRKIT\CORE.BIN'
+:next_1
+filesearch 'C:\SCRIPT\GRKITFIX\R2'
+if result <> 0 goto back_2
+filesearch 'C:\SCRIPT\GRKITOLD\SERVE.BIN'
+if result = 0 goto next_2
+filerename 'C:\SCRIPT\GRKIT\SERVE.BIN' 'C:\SCRIPT\GRKITFIX\R2'
+filesearch 'C:\SCRIPT\GRKITFIX\R2'
+if result = 0 goto next_2
+:back_2
+filedelete 'C:\SCRIPT\GRKIT\SERVE.BIN'
+filecreate rfh 'C:\SCRIPT\GRKIT\SERVE.BIN'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\SERVE.BIN'
+filerename 'C:\SCRIPT\GRKITFIX\R2' 'C:\SCRIPT\GRKIT\SERVE.BIN'
+:next_2
+filesearch 'C:\SCRIPT\GRKITFIX\R3'
+if result <> 0 goto back_3
+filesearch 'C:\SCRIPT\GRKITOLD\RESIDENT.TTL'
+if result = 0 goto next_3
+filerename 'C:\SCRIPT\GRKIT\RESIDENT.TTL' 'C:\SCRIPT\GRKITFIX\R3'
+filesearch 'C:\SCRIPT\GRKITFIX\R3'
+if result = 0 goto next_3
+:back_3
+filedelete 'C:\SCRIPT\GRKIT\RESIDENT.TTL'
+filecreate rfh 'C:\SCRIPT\GRKIT\RESIDENT.TTL'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\RESIDENT.TTL'
+filerename 'C:\SCRIPT\GRKITFIX\R3' 'C:\SCRIPT\GRKIT\RESIDENT.TTL'
+:next_3
+filesearch 'C:\SCRIPT\GRKITFIX\R4'
+if result <> 0 goto back_4
+filesearch 'C:\SCRIPT\GRKITOLD\RELEASE.JSN'
+if result = 0 goto next_4
+filerename 'C:\SCRIPT\GRKIT\RELEASE.JSN' 'C:\SCRIPT\GRKITFIX\R4'
+filesearch 'C:\SCRIPT\GRKITFIX\R4'
+if result = 0 goto next_4
+:back_4
+filedelete 'C:\SCRIPT\GRKIT\RELEASE.JSN'
+filecreate rfh 'C:\SCRIPT\GRKIT\RELEASE.JSN'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\RELEASE.JSN'
+filerename 'C:\SCRIPT\GRKITFIX\R4' 'C:\SCRIPT\GRKIT\RELEASE.JSN'
+:next_4
+filesearch 'C:\SCRIPT\GRKITFIX\R5'
+if result <> 0 goto back_5
+filesearch 'C:\SCRIPT\GRKITOLD\MODULES\RECIPES.GRM'
+if result = 0 goto next_5
+filerename 'C:\SCRIPT\GRKIT\MODULES\RECIPES.GRM' 'C:\SCRIPT\GRKITFIX\R5'
+filesearch 'C:\SCRIPT\GRKITFIX\R5'
+if result = 0 goto next_5
+:back_5
+filedelete 'C:\SCRIPT\GRKIT\MODULES\RECIPES.GRM'
+filecreate rfh 'C:\SCRIPT\GRKIT\MODULES\RECIPES.GRM'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\MODULES\RECIPES.GRM'
+filerename 'C:\SCRIPT\GRKITFIX\R5' 'C:\SCRIPT\GRKIT\MODULES\RECIPES.GRM'
+:next_5
+filesearch 'C:\SCRIPT\GRKITFIX\R6'
+if result <> 0 goto back_6
+filesearch 'C:\SCRIPT\GRKITOLD\MODULES\FILMLOOK.GRM'
+if result = 0 goto next_6
+filerename 'C:\SCRIPT\GRKIT\MODULES\FILMLOOK.GRM' 'C:\SCRIPT\GRKITFIX\R6'
+filesearch 'C:\SCRIPT\GRKITFIX\R6'
+if result = 0 goto next_6
+:back_6
+filedelete 'C:\SCRIPT\GRKIT\MODULES\FILMLOOK.GRM'
+filecreate rfh 'C:\SCRIPT\GRKIT\MODULES\FILMLOOK.GRM'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\MODULES\FILMLOOK.GRM'
+filerename 'C:\SCRIPT\GRKITFIX\R6' 'C:\SCRIPT\GRKIT\MODULES\FILMLOOK.GRM'
+:next_6
+filesearch 'C:\SCRIPT\GRKITFIX\R7'
+if result <> 0 goto back_7
+filesearch 'C:\SCRIPT\GRKITOLD\MODULES\FRAMING.GRM'
+if result = 0 goto next_7
+filerename 'C:\SCRIPT\GRKIT\MODULES\FRAMING.GRM' 'C:\SCRIPT\GRKITFIX\R7'
+filesearch 'C:\SCRIPT\GRKITFIX\R7'
+if result = 0 goto next_7
+:back_7
+filedelete 'C:\SCRIPT\GRKIT\MODULES\FRAMING.GRM'
+filecreate rfh 'C:\SCRIPT\GRKIT\MODULES\FRAMING.GRM'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\MODULES\FRAMING.GRM'
+filerename 'C:\SCRIPT\GRKITFIX\R7' 'C:\SCRIPT\GRKIT\MODULES\FRAMING.GRM'
+:next_7
+filesearch 'C:\SCRIPT\GRKITFIX\R8'
+if result <> 0 goto back_8
+filesearch 'C:\SCRIPT\GRKITOLD\MODULES\CROP.GRM'
+if result = 0 goto next_8
+filerename 'C:\SCRIPT\GRKIT\MODULES\CROP.GRM' 'C:\SCRIPT\GRKITFIX\R8'
+filesearch 'C:\SCRIPT\GRKITFIX\R8'
+if result = 0 goto next_8
+:back_8
+filedelete 'C:\SCRIPT\GRKIT\MODULES\CROP.GRM'
+filecreate rfh 'C:\SCRIPT\GRKIT\MODULES\CROP.GRM'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\MODULES\CROP.GRM'
+filerename 'C:\SCRIPT\GRKITFIX\R8' 'C:\SCRIPT\GRKIT\MODULES\CROP.GRM'
+:next_8
+filesearch 'C:\SCRIPT\GRKITFIX\R9'
+if result <> 0 goto back_9
+filesearch 'C:\SCRIPT\GRKITOLD\MODULES\GUIDES.GRM'
+if result = 0 goto next_9
+filerename 'C:\SCRIPT\GRKIT\MODULES\GUIDES.GRM' 'C:\SCRIPT\GRKITFIX\R9'
+filesearch 'C:\SCRIPT\GRKITFIX\R9'
+if result = 0 goto next_9
+:back_9
+filedelete 'C:\SCRIPT\GRKIT\MODULES\GUIDES.GRM'
+filecreate rfh 'C:\SCRIPT\GRKIT\MODULES\GUIDES.GRM'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\MODULES\GUIDES.GRM'
+filerename 'C:\SCRIPT\GRKITFIX\R9' 'C:\SCRIPT\GRKIT\MODULES\GUIDES.GRM'
+:next_9
+filesearch 'C:\SCRIPT\GRKITFIX\R10'
+if result <> 0 goto back_10
+filesearch 'C:\SCRIPT\GRKITOLD\MODULES\DATE.GRM'
+if result = 0 goto next_10
+filerename 'C:\SCRIPT\GRKIT\MODULES\DATE.GRM' 'C:\SCRIPT\GRKITFIX\R10'
+filesearch 'C:\SCRIPT\GRKITFIX\R10'
+if result = 0 goto next_10
+:back_10
+filedelete 'C:\SCRIPT\GRKIT\MODULES\DATE.GRM'
+filecreate rfh 'C:\SCRIPT\GRKIT\MODULES\DATE.GRM'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\MODULES\DATE.GRM'
+filerename 'C:\SCRIPT\GRKITFIX\R10' 'C:\SCRIPT\GRKIT\MODULES\DATE.GRM'
+:next_10
+filesearch 'C:\SCRIPT\GRKITFIX\R11'
+if result <> 0 goto back_11
+filesearch 'C:\SCRIPT\GRKITOLD\MODULES\GLOW.GRM'
+if result = 0 goto next_11
+filerename 'C:\SCRIPT\GRKIT\MODULES\GLOW.GRM' 'C:\SCRIPT\GRKITFIX\R11'
+filesearch 'C:\SCRIPT\GRKITFIX\R11'
+if result = 0 goto next_11
+:back_11
+filedelete 'C:\SCRIPT\GRKIT\MODULES\GLOW.GRM'
+filecreate rfh 'C:\SCRIPT\GRKIT\MODULES\GLOW.GRM'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\MODULES\GLOW.GRM'
+filerename 'C:\SCRIPT\GRKITFIX\R11' 'C:\SCRIPT\GRKIT\MODULES\GLOW.GRM'
+:next_11
+filesearch 'C:\SCRIPT\GRKITFIX\R12'
+if result <> 0 goto back_12
+filesearch 'C:\SCRIPT\GRKITOLD\MODULES\BORDER.GRM'
+if result = 0 goto next_12
+filerename 'C:\SCRIPT\GRKIT\MODULES\BORDER.GRM' 'C:\SCRIPT\GRKITFIX\R12'
+filesearch 'C:\SCRIPT\GRKITFIX\R12'
+if result = 0 goto next_12
+:back_12
+filedelete 'C:\SCRIPT\GRKIT\MODULES\BORDER.GRM'
+filecreate rfh 'C:\SCRIPT\GRKIT\MODULES\BORDER.GRM'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\MODULES\BORDER.GRM'
+filerename 'C:\SCRIPT\GRKITFIX\R12' 'C:\SCRIPT\GRKIT\MODULES\BORDER.GRM'
+:next_12
+filesearch 'C:\SCRIPT\GRKITFIX\R13'
+if result <> 0 goto back_13
+filesearch 'C:\SCRIPT\GRKITOLD\MODULES\GRAIN.GRM'
+if result = 0 goto next_13
+filerename 'C:\SCRIPT\GRKIT\MODULES\GRAIN.GRM' 'C:\SCRIPT\GRKITFIX\R13'
+filesearch 'C:\SCRIPT\GRKITFIX\R13'
+if result = 0 goto next_13
+:back_13
+filedelete 'C:\SCRIPT\GRKIT\MODULES\GRAIN.GRM'
+filecreate rfh 'C:\SCRIPT\GRKIT\MODULES\GRAIN.GRM'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\MODULES\GRAIN.GRM'
+filerename 'C:\SCRIPT\GRKITFIX\R13' 'C:\SCRIPT\GRKIT\MODULES\GRAIN.GRM'
+:next_13
+filedelete 'C:\GRKIT\UPDATE.JSN'
+filecreate rfh 'C:\GRKIT\UPDATE.JSN'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\GRKIT\UPDATE.JSN'
+filerename 'C:\SCRIPT\GRKITOLD\RECORD.JSN' 'C:\GRKIT\UPDATE.JSN'
+filedelete 'C:\SCRIPT\GRKITOLD\RECORD.JSN'
+:repaired
+include 'C:\SCRIPT\GRKIT\START.TTL'
 end
-:reject_close
-fileclose fh
-:reject
-call read_error
-if errorstatus = 0 goto reject_write
-if errorstatus = 60 goto reject_write
-if errorstatus = 62 goto reject_write
-goto reject_end
-:reject_write
-call write_error
-:reject_end
-dispstr 'GR_MODULE_LOADER_REJECTED'
-end
-:readword
-value = 0
-weight = 1
-for byteindex 0 3
-fileread fh 1 octet
-if result != 0 goto reject_close
-str2code bytevalue octet
-value = value + bytevalue * weight
-if byteindex < 3 weight = weight * 256
-next
-return
-:write_error
-filedelete 'C:\SCRIPT\GRKIT\INSTALL.ERR'
-filecreate efh 'C:\SCRIPT\GRKIT\INSTALL.ERR'
-if efh < 0 goto write_error_end
-int2str line failure
-filewriteln efh line
-int2str line attempts
-filewriteln efh line
-fileclose efh
-:write_error_end
-return
-:read_error
-errorstatus = 0
-fileopen efh 'C:\SCRIPT\GRKIT\INSTALL.ERR' 0
-if efh < 0 goto read_error_end
-fileread efh 1 octet
-if result != 0 goto read_error_close
-str2code bytevalue octet
-errorstatus = (bytevalue - 48) * 10
-fileread efh 1 octet
-if result != 0 goto read_error_close
-str2code bytevalue octet
-errorstatus = errorstatus + bytevalue - 48
-:read_error_close
-fileclose efh
-:read_error_end
-return

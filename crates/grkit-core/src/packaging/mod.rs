@@ -26,9 +26,10 @@ pub(crate) use list::package_list;
 use list::{effect_file_name, is_effect_path};
 pub use list::{in_effect_inbox, package_owned, PackageList};
 
-pub const RUNTIME_PATHS: [&str; 6] = [
+pub const RUNTIME_PATHS: [&str; 7] = [
     "SCRIPT/STARTUP.TTL",
     card::LOADER_FILE,
+    card::START_FILE,
     card::RESIDENT_FILE,
     card::CORE_FILE,
     card::SCAN_FILE,
@@ -326,6 +327,7 @@ pub(crate) fn package_runtime(
         card::INSTALL_FILE,
         card::SCAN_FILE,
         card::LOADER_FILE,
+        card::START_FILE,
     ];
     for runtime in runtimes {
         for (name, blob) in runtime.files() {
@@ -545,6 +547,10 @@ pub(crate) fn unique_effect_code(a: &str, b: &str) -> Result<()> {
 
 pub use crate::card::PACKAGE_LIST;
 
+/// The contents of `card::FRESH_FILE`, for a person who opens it.
+pub const FRESH_NOTE: &str =
+    "The camera deletes this file when it starts GRKit from this package.\n";
+
 /// The compiled effects of a package, each under its package filename (`effects::filename`),
 /// and the effects that the package leaves out.
 #[derive(Clone, Debug, Default)]
@@ -702,6 +708,7 @@ fn validate_package(contents: &Files, single_build: bool) -> Result<Contents> {
     mandatory.extend(activation.keys().map(|name| format!("SD_ROOT/{name}")));
     mandatory.extend(["LICENSES.md", "SHA256SUMS"].map(String::from));
     mandatory.insert(format!("SD_ROOT/{PACKAGE_LIST}"));
+    mandatory.insert(format!("SD_ROOT/{}", card::FRESH_FILE));
     ensure!(
         mandatory.iter().all(|name| contents.contains_key(name)),
         "Package is missing required files"
@@ -870,6 +877,12 @@ pub fn assemble_with(
     contents.insert(
         format!("SD_ROOT/{PACKAGE_LIST}"),
         package_list(listed.iter(), &effects.left_out),
+    );
+    // A computer writes this package, so the next start runs it and not an
+    // update over Wi-Fi that the card also has.
+    contents.insert(
+        format!("SD_ROOT/{}", card::FRESH_FILE),
+        FRESH_NOTE.as_bytes().to_vec(),
     );
     if let Some(bytes) = extras.recipes {
         contents.insert(format!("SD_ROOT/{RECIPES_PACKAGE_PATH}"), bytes.to_vec());

@@ -251,17 +251,20 @@ fn the_card_files_are_the_sd_root_of_the_package() {
     builder.add_effect(&effect("test-a")).unwrap();
     let card = builder.card_files().unwrap();
     // Each runtime file, the ModeSet files, the effect, each module, and the package list.
-    // The core file of the first build is CORE1.BIN, and the scripts select the build.
+    // The core file of the first build is CORE1.BIN, and the scripts name the core files.
     for path in files.keys() {
         match path.as_str() {
             "SCRIPT/GRKIT/CORE.BIN" => {
                 assert_eq!(card["SCRIPT/GRKIT/CORE1.BIN"], files[path])
             }
-            "SCRIPT/GRKIT/SCAN.SH" | "SCRIPT/GRKIT/INSTALL.SH" => assert!(card.contains_key(path)),
+            "SCRIPT/GRKIT/SCAN.SH" | "SCRIPT/GRKIT/INSTALL.SH" | "SCRIPT/GRKIT/LOADER.TTL" => {
+                assert!(card.contains_key(path))
+            }
             _ => assert_eq!(card[path], files[path], "{path}"),
         }
     }
     assert!(card.contains_key("SCRIPT/GRKIT/PACKAGE.TXT"));
+    assert!(card.contains_key("SCRIPT/GRKIT/FRESH.TXT"));
     assert!(card
         .keys()
         .any(|path| path.starts_with("SCRIPT/GRKIT/EFFECTS/")));

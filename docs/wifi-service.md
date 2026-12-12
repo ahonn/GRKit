@@ -58,9 +58,9 @@ A failed move or a power loss can leave the same file in both folders. The servi
 ## Software updates
 
 1. The app sends a signed package. The service checks the signature before it decompresses the other files. The signed statement must name this camera and its firmware.
-2. The service writes the files that change to the update folder of the card, and reads each one back. It writes the request last.
+2. The service writes the complete package to a folder that the camera does not run, and reads each file back. It writes the request last.
 3. The person confirms the update on the camera, in ADJ or in GRKit Settings of MENU ([`runtime/menu_update.h`](../runtime/menu_update.h)).
-4. The camera installs the update at its next start.
+4. The next start runs the update from its folder.
 
 While an update waits, the service rejects other changes with `software_pending`. The app can cancel the update until the person confirms it. A repeated cancel gives the same answer, so the app can send a cancel again.
 
@@ -68,7 +68,11 @@ If the answer to the upload does not arrive, the app reads the waiting request. 
 
 The service keeps a record of each request on the card. With it, the service reports the outcome after a restart or a power loss ([`crates/grkit-serve/src/update/`](../crates/grkit-serve/src/update/)).
 
-The update folder is `SCRIPT/GRKITNEW`. The install moves each new file from it to its place. Before it moves a file, the install moves the file that it replaces to `SCRIPT/GRKITOLD`. A file in `SCRIPT/GRKITOLD` tells a stopped install that this step is done, so the install continues after a power loss. It is not a copy for a rollback. After a successful install, the service deletes these files, and keeps the record of the request.
+Updates use two folders in turn, `SCRIPT/GRKITA` and `SCRIPT/GRKITB`. Only a computer writes `SCRIPT/GRKIT`. The camera never moves or replaces a file of the software that it runs, so a power loss during an update leaves that software complete. A new update gets three starts. If it does not install in one of them, the camera goes back to the software before it, and the service reports `update_failed`. [`crates/grkit-core/src/runtime/update.rs`](../crates/grkit-core/src/runtime/update.rs) gives the files that select the folder.
+
+A package from a computer replaces each update over Wi-Fi: it holds `FRESH.TXT`, and the next start then runs `SCRIPT/GRKIT`.
+
+Releases 1.7.0 to 1.7.4 moved the new files to `SCRIPT/GRKIT` instead. On an exFAT card, the camera then read some of them incorrectly. The first start of a later release repairs these files. The service and the site keep the files in `SCRIPT/GRKITOLD`, because to delete them can damage other files on the card.
 
 An update carries no Looks and does not change a Look file on the card. After the install, the service gives each official Look of an earlier release the colors of the new release (`effects/history.json`). The Look keeps its name, its cover, and its import details. The service does not change a file whose body no release had, or any file while an update waits.
 

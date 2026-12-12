@@ -2,7 +2,7 @@
  * Reads and writes GRKit on an SD card through the File System Access API.
  *
  * The card layout is the one of `docs/architecture.md` (Card layout): the package in
- * `SCRIPT/GRKIT`, the data folder `GRKIT` at the card root. The page writes a package as a merge
+ * `SCRIPT/GRKIT`, its updates over Wi-Fi in `SLOTS`, the data folder `GRKIT` at the card root. The page writes a package as a merge
  * copy of its `SD_ROOT` does, so the card keeps `GRKIT` and the `SCRIPT/PLUGINS` folder of
  * GRKit 1.2, which the first power-on of 1.3 migrates.
  *
@@ -36,6 +36,20 @@ export interface CardFile {
 }
 
 export const PACKAGE_LIST = 'SCRIPT/GRKIT/PACKAGE.TXT';
+const PACKAGE = 'SCRIPT/GRKIT';
+/** The folders of an update over Wi-Fi (`grkit_core::runtime::update`). The camera runs one with a `GOOD` file. */
+const SLOTS = ['SCRIPT/GRKITA', 'SCRIPT/GRKITB'];
+/** The next start runs `PACKAGE` instead of an update. Each package that a computer writes has this file. */
+const FRESH = 'SCRIPT/GRKIT/FRESH.TXT';
+/** The folders of the updates over Wi-Fi of GRKit 1.7.0 to 1.7.4. */
+const LEGACY_UPDATES = ['SCRIPT/GRKITNEW', 'SCRIPT/GRKITFIX'];
+/**
+ * The files that those updates replaced. On exFAT their cluster chains can lead into other files, so an install
+ * keeps them: to delete them can free the clusters of a photo.
+ */
+const LEGACY_BACKUP = 'SCRIPT/GRKITOLD';
+/** With this file, the next start repairs the files of `PACKAGE`, which such an update moved. */
+const LEGACY_RECORD = `${LEGACY_BACKUP}/RECORD.JSN`;
 const LOADER = 'SCRIPT/GRKIT/LOADER.TTL';
 const STARTUP = 'SCRIPT/STARTUP.TTL';
 const LEGACY = 'SCRIPT/PLUGINS';
@@ -67,9 +81,10 @@ export const SHUTDOWN_PICTURE = 'GRKIT/GOODBYE.JPG';
 /**
  * The files that a write puts on the card last, in this order. Until `STARTUP.TTL` changes, an
  * interrupted update from GRKit 1.2 leaves the old version to run. The package list names the
- * modules and effects of the new package only after their files are on the card.
+ * modules and effects of the new package only after their files are on the card. Until `FRESH` is
+ * there, an interrupted write leaves an update over Wi-Fi to run.
  */
-const LAST = [PACKAGE_LIST, STARTUP];
+const LAST = [PACKAGE_LIST, STARTUP, FRESH];
 /** The number of files that a write sends at the same time. Chrome checks each file at its close. */
 const PARALLEL = 6;
 
@@ -109,7 +124,7 @@ export interface CardState {
   version: string | null;
   /** The card has the folder of GRKit 1.2, `SCRIPT/PLUGINS`. */
   hasLegacy: boolean;
-  /** The effect and module files that the package list names. */
+  /** The effect files that the package list names, and the module files of the package that runs. */
   listed: readonly string[];
   /** The effect files of the effects library, or null when the library does not exist yet. */
   library: readonly string[] | null;
@@ -204,7 +219,15 @@ export async function readCard(root: CardDirectory): Promise<CardState> {
   const legacy = (await folder(root, LEGACY)) !== null;
   const library = await folder(root, LIBRARY);
   const report = await readText(root, REPORT);
-  const list = await readText(root, PACKAGE_LIST);
+  const running = await runningPackage(root);
+  const list = parseList((await readText(root, PACKAGE_LIST)) ?? '');
+  const listed =
+    running === PACKAGE
+      ? list
+      : [
+          ...list.filter((name) => !isModuleFile(name)),
+          ...parseList((await readText(root, `${running}/PACKAGE.TXT`)) ?? '').filter(isModuleFile),
+        ];
   return {
     name: root.name,
     isCardRoot:
@@ -212,9 +235,9 @@ export async function readCard(root: CardDirectory): Promise<CardState> {
       rootNames.every((name) => !visible(name) || SYSTEM_FOLDERS.has(name.toUpperCase())),
     install: hasLoader ? 'current' : legacy ? 'legacy' : 'none',
     report: report === null ? null : parseReport(report),
-    ...(await readInstallers(root)),
+    ...(await readInstallers(root, running)),
     hasLegacy: legacy,
-    listed: list === null ? [] : parseList(list),
+    listed,
     library: library && (await names(library)).filter((name) => visible(name) && isEffectFile(name)),
     legacyEffects: (await names(await folder(root, LEGACY_EFFECTS))).filter(
       (name) => visible(name) && isEffectFile(name),
@@ -230,11 +253,13 @@ export async function readCard(root: CardDirectory): Promise<CardState> {
   };
 }
 
-/** The installers of GRKit 1.3 (`CORE.BIN`, `CORE1.BIN`, ...) and of GRKit 1.2 (`INSTALL.BIN`, ...). */
-const INSTALLERS: readonly [string, RegExp][] = [
-  ['SCRIPT/GRKIT', /^CORE\d?\.BIN$/i],
-  ['SCRIPT/PLUGINS', /^INSTALL\d?\.BIN$/i],
-];
+/** The folder of the package that the next start runs: an update over Wi-Fi, or `PACKAGE`. */
+async function runningPackage(root: CardDirectory): Promise<string> {
+  if ((await readFile(root, FRESH)) === null) {
+    for (const slot of SLOTS) if ((await readFile(root, `${slot}/GOOD`)) !== null) return slot;
+  }
+  return PACKAGE;
+}
 
 /** The build markers of a binary: `GRKIT_TARGET=` and the build (`grkit_core::packaging`). */
 export function buildMarkers(bytes: Uint8Array): string[] {
@@ -248,10 +273,21 @@ export function versionMarker(bytes: Uint8Array): string | null {
   return /GRKit (\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)/.exec(text)?.[1] ?? null;
 }
 
-async function readInstallers(root: CardDirectory): Promise<{ builds: string[]; version: string | null }> {
+/**
+ * Reads the installers of GRKit 1.3 (`CORE.BIN`, `CORE1.BIN`, ...) in `running` and of GRKit 1.2
+ * (`INSTALL.BIN`, ...).
+ */
+async function readInstallers(
+  root: CardDirectory,
+  running: string,
+): Promise<{ builds: string[]; version: string | null }> {
+  const installers: [string, RegExp][] = [
+    [running, /^CORE\d?\.BIN$/i],
+    [LEGACY, /^INSTALL\d?\.BIN$/i],
+  ];
   const builds = new Set<string>();
   let version: string | null = null;
-  for (const [path, pattern] of INSTALLERS) {
+  for (const [path, pattern] of installers) {
     for (const name of (await names(await folder(root, path))).filter((item) => pattern.test(item))) {
       const bytes = await readFile(root, `${path}/${name}`);
       if (!bytes) continue;
@@ -520,8 +556,8 @@ export interface ApplyProgress {
  * effect files to delete (`cardEffects`). It writes only the files that differ. The ModeSet files
  * at the card root go only on a card without GRKit, because a card with GRKit has SD scripts on
  * already, or over the files that turned SD scripts off. Then it deletes the package files that
- * the new package list does not name, the removed effects, and the GRKit 1.2 folder once GRKit 1.3
- * has moved its effects.
+ * the new package list does not name, the removed effects, the updates over Wi-Fi, and the GRKit
+ * 1.2 folder once GRKit 1.3 has moved its effects.
  */
 export async function applyChanges(
   root: CardDirectory,
@@ -543,6 +579,9 @@ export async function applyChanges(
     if (!bytes || !equal(bytes, file.bytes)) differ.push(file);
   }
   onProgress({ written: 0, total: differ.length });
+  // Before the first write: the camera must not repair a file that a computer wrote.
+  await removeFile(root, LEGACY_RECORD);
+  await removeScripts(root, LEGACY_UPDATES);
   await writeFiles(root, differ, (written) => onProgress({ written, total: differ.length }));
 
   const remove: string[] = [];
@@ -559,11 +598,16 @@ export async function applyChanges(
   }
   remove.push(...library.remove);
   for (const path of remove) await removeFile(root, path);
-  if (cleansLegacy(state)) {
-    const scripts = await folder(root, 'SCRIPT');
-    if (scripts) await removeTree(scripts, 'PLUGINS');
-    await removeCompanions(root, [LEGACY]);
-  }
+  await removeScripts(root, SLOTS);
+  if (cleansLegacy(state)) await removeScripts(root, [LEGACY]);
+}
+
+/** Deletes the folders `paths` of `SCRIPT`, and their `._` files. */
+async function removeScripts(root: CardDirectory, paths: readonly string[]): Promise<void> {
+  const scripts = await folder(root, 'SCRIPT');
+  if (!scripts) return;
+  for (const path of paths) await removeTree(scripts, split(path).at(-1)!);
+  await removeCompanions(root, paths);
 }
 
 /**
@@ -597,18 +641,16 @@ function skipMissing(error: unknown) {
 const isOwnStartup = (text: string) => /SCRIPT\\(GRKIT|PLUGINS)\\/i.test(text);
 
 /**
- * Removes GRKit from the card: the package of GRKit 1.3, the folder of GRKit 1.2, and GRKit's own
- * `STARTUP.TTL`. Other files in `SCRIPT` stay, and the folder goes only when it is empty. With
+ * Removes GRKit from the card: the package of GRKit 1.3 and its updates over Wi-Fi, the folder of
+ * GRKit 1.2, and GRKit's own `STARTUP.TTL`. Other files in `SCRIPT` stay, and the folder goes only when it is empty. With
  * `data`, it also deletes the data folder `GRKIT`, which holds the settings and the effects.
  */
 export async function removeGrkit(root: CardDirectory, data: boolean): Promise<void> {
   const scripts = await folder(root, 'SCRIPT');
   if (scripts) {
-    await removeTree(scripts, 'GRKIT');
-    await removeTree(scripts, 'PLUGINS');
+    await removeScripts(root, [PACKAGE, ...SLOTS, ...LEGACY_UPDATES, LEGACY_BACKUP, LEGACY]);
     const startup = await readText(root, STARTUP);
     if (startup !== null && isOwnStartup(startup)) await removeFile(root, STARTUP);
-    await removeCompanions(root, ['SCRIPT/GRKIT', 'SCRIPT/PLUGINS']);
     if ((await names(scripts)).every((name) => name.startsWith('._'))) await removeTree(root, 'SCRIPT');
   }
   if (data) await removeTree(root, 'GRKIT');

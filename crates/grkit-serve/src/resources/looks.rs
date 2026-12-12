@@ -101,9 +101,10 @@ impl Session {
             .as_ref()
             .is_none_or(|session| session.card_id != card_id)
         {
-            let official = crate::trust::installed_release(context.root, context.release_keys)
-                .map(Official::of)
-                .unwrap_or_default();
+            let official =
+                crate::trust::installed_release(context.root, context.slot, context.release_keys)
+                    .map(Official::of)
+                    .unwrap_or_default();
             *session = Some(Session::new(card_id, files, official));
         }
         session.as_mut().expect("session")

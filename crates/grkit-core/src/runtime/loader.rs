@@ -13,7 +13,8 @@ use crate::abi::{
     PROFILE_SLOT_SIZE, UPDATE_CONFIRMED, UPDATE_READY, UPDATE_WAITING,
 };
 use crate::capabilities::{self, StateFile};
-use crate::card::{DATA_FOLDER, LINUX_DIRECTORY, RTOS_PACKAGE_FOLDER};
+use crate::card::{DATA_FOLDER, RTOS_PACKAGE_FOLDER, SLOT_REQUEST, SLOT_TRIES, SLOT_VERSION};
+use crate::runtime::update::{good_script, Slot};
 
 /// The resident loader reads the selections at this interval while active. It
 /// writes the state file when two reads in a row agree, so a change reaches
@@ -39,7 +40,7 @@ pub const STATE_IDLE_POLLS: u32 = 60;
 /// the card, which the camera may write pictures to at that time.
 pub const SERVE_POLLS: u32 = 30;
 /// The resident loader looks for an update over Wi-Fi that waits for its
-/// confirmation (`crate::card::REQUEST_FILE`) at every this many polls, about
+/// confirmation (`crate::card::SLOT_REQUEST`) at every this many polls, about
 /// 10 s, while the access point is on or an update shows: the look is a card
 /// lookup, while the confirmation is a header word that it reads at each poll
 /// (`update_script`).
@@ -117,7 +118,6 @@ pub fn loader_for(icon_stride: usize) -> Vec<u8> {
 pub fn loader_with(icon_stride: usize, fast: &[FastRelease]) -> Vec<u8> {
     let path = core_path;
     let (plan, done, failed) = (path("PLAN.BIN"), path("INSTALL.OK"), path("INSTALL.ERR"));
-    let resident = path(RESIDENT_NAME);
     let mut lines: Vec<String> = Vec::new();
     // The results of the last Linux steps, which the Linux steps of this
     // start must not find. write_error replaces INSTALL.ERR. A start through
@@ -163,14 +163,25 @@ pub fn loader_with(icon_stride: usize, fast: &[FastRelease]) -> Vec<u8> {
             lines.extend([
                 format!("if release <> {} goto {next}", release.number()),
                 format!("fastreason = {FAST_OFF_FILES}"),
-                format!("filesearch '{}'", release.rtos_path()),
-                format!("if result = 0 goto {next}"),
-                format!("filesearch '{}'", release.install_rtos_path()),
+            ]);
+            lines.extend(in_slot_folder(|slot| {
+                format!("filesearch '{}'", slot.rtos(&release.name()))
+            }));
+            lines.push(format!("if result = 0 goto {next}"));
+            lines.extend(in_slot_folder(|slot| {
+                format!("filesearch '{}'", slot.rtos(&release.install_name()))
+            }));
+            lines.extend([
                 format!("if result <> 0 fast = {}", release.number()),
                 format!(":{next}"),
             ]);
         }
-        lines.extend([":identified".into(), "if fast = 0 call fast_log".into()]);
+        lines.extend([
+            ":identified".into(),
+            // The fast-boot file of this folder (`fast_file`).
+            format!("fastfile = fast * {FAST_FILE_SLOTS} + slot"),
+            "if fast = 0 call fast_log".into(),
+        ]);
     }
     lines.extend([
         "attempts = 0".into(),
@@ -188,11 +199,13 @@ pub fn loader_with(icon_stride: usize, fast: &[FastRelease]) -> Vec<u8> {
             format!("ba[{FAST_STATUS_INDEX}] = {FAST_STATUS_NOT_READ}"),
         ]);
         for release in fast {
-            lines.push(format!(
-                "if fast = {} sendln 'SYS_memovr {} 0 call'",
-                release.number(),
-                release.rtos_path()
-            ));
+            lines.extend(Slot::ALL.map(|slot| {
+                format!(
+                    "if fastfile = {} sendln 'SYS_memovr {} 0 call'",
+                    fast_file(release, slot),
+                    slot.rtos(&release.name())
+                )
+            }));
         }
         // SCAN gives the plan header in the script array.
         lines.extend([
@@ -213,7 +226,11 @@ pub fn loader_with(icon_stride: usize, fast: &[FastRelease]) -> Vec<u8> {
         "sendln 'lcmd_resp on'".into(),
         // Early requests fail before Linux mounts the card (SCAN_POLL_MS).
         ":scan".into(),
-        format!("sendln 'lcmd sh {LINUX_DIRECTORY}/SCAN.SH'"),
+    ]);
+    lines.extend(in_slot_folder(|slot| {
+        format!("sendln 'lcmd sh {}/SCAN.SH'", slot.linux())
+    }));
+    lines.extend([
         format!("filesearch '{plan}'"),
         "if result != 0 goto plan_ready".into(),
         format!("mpause {SCAN_POLL_MS}"),
@@ -358,30 +375,24 @@ pub fn loader_with(icon_stride: usize, fast: &[FastRelease]) -> Vec<u8> {
         ":install".into(),
     ]);
     if !fast.is_empty() {
-        lines.push(format!("ba[{FAST_STATUS_INDEX}] = {FAST_STATUS_NOT_READ}"));
-    }
-    for release in fast {
-        lines.push(format!(
-            "if fast = {} sendln 'SYS_memovr {} 0 call'",
-            release.number(),
-            release.install_rtos_path()
-        ));
-    }
-    let failed_install = if fast.is_empty() {
-        "reject"
-    } else {
-        "install_failed"
-    };
-    lines.push(format!(
-        "if fast = 0 sendln 'lcmd sh {LINUX_DIRECTORY}/INSTALL.SH'"
-    ));
-    if !fast.is_empty() {
+        lines.extend([
+            "if fast = 0 goto install_linux".into(),
+            format!("ba[{FAST_STATUS_INDEX}] = {FAST_STATUS_NOT_READ}"),
+        ]);
+        for release in fast {
+            lines.extend(Slot::ALL.map(|slot| {
+                format!(
+                    "if fastfile = {} sendln 'SYS_memovr {} 0 call'",
+                    fast_file(release, slot),
+                    slot.rtos(&release.install_name())
+                )
+            }));
+        }
         // The status of the fast-boot INSTALL is in the script array. An
         // install file that did not run INSTALL fails as INSTALL does: the
         // file was not read or not run, or the memory of the fast-boot file
         // changed after SCAN.
         lines.extend([
-            "if fast = 0 goto install_linux".into(),
             format!("faststatus = ba[{FAST_STATUS_INDEX}]"),
             "if faststatus = 0 goto installed".into(),
             format!("if faststatus >= {FAST_STATUS_DATA_CHANGED} goto install_not_run"),
@@ -395,6 +406,14 @@ pub fn loader_with(icon_stride: usize, fast: &[FastRelease]) -> Vec<u8> {
             ":install_linux".into(),
         ]);
     }
+    let failed_install = if fast.is_empty() {
+        "reject"
+    } else {
+        "install_failed"
+    };
+    lines.extend(in_slot_folder(|slot| {
+        format!("sendln 'lcmd sh {}/INSTALL.SH'", slot.linux())
+    }));
     lines.extend([
         format!("filesearch '{done}'"),
         "if result != 0 goto installed".into(),
@@ -410,13 +429,24 @@ pub fn loader_with(icon_stride: usize, fast: &[FastRelease]) -> Vec<u8> {
         "goto install".into(),
         ":installed".into(),
         format!("filedelete '{failed}'"),
-        // Without the resident part, GRKit stays installed but saves no
-        // selection.
-        format!("filesearch '{resident}'"),
-        "if result = 0 end".into(),
-        format!("include '{resident}'"),
-        "end".into(),
     ]);
+    lines.extend(good_script());
+    // Without the resident part, GRKit stays installed but saves no
+    // selection.
+    lines.extend(in_slot_folder(|slot| {
+        format!("filesearch '{}'", slot.rtos(RESIDENT_NAME))
+    }));
+    lines.push("if result = 0 end".into());
+    for slot in Slot::ALL {
+        let next = format!("resident_not_{}", slot.number());
+        lines.extend([
+            format!("if slot <> {} goto {next}", slot.number()),
+            format!("include '{}'", slot.rtos(RESIDENT_NAME)),
+            "end".into(),
+            format!(":{next}"),
+        ]);
+    }
+    lines.push("end".into());
     if !fast.is_empty() {
         lines.extend([
             // A failed fast-boot INSTALL: run SCAN and INSTALL through Linux
@@ -687,28 +717,15 @@ fn state_script() -> Vec<String> {
         format!("cword = registry[{}]", HOST_CONTROL_WORD / 4),
         "if cword < 1 goto resident_serve".into(),
         format!("if cword > modulewords - {CONTROL_WORDS} goto resident_serve"),
-        format!("filesearch '{}'", core_path(serve_name())),
+    ]);
+    lines.extend(in_slot_folder(|slot| {
+        format!("filesearch '{}'", slot.rtos(serve_name()))
+    }));
+    lines.extend([
         "if result <> 0 hasserve = 1".into(),
         ":resident_serve".into(),
         "updatepolls = 0".into(),
         "updlooked = 0".into(),
-        // The version file of an update that installed at this start, with no
-        // update that waits, has done its work.
-        format!(
-            "filesearch '{}'",
-            core_path(file_name(crate::card::VERSION_FILE))
-        ),
-        "if result = 0 goto resident_updated".into(),
-        format!(
-            "filesearch '{}'",
-            core_path(file_name(crate::card::REQUEST_FILE))
-        ),
-        "if result <> 0 goto resident_updated".into(),
-        format!(
-            "filedelete '{}'",
-            core_path(file_name(crate::card::VERSION_FILE))
-        ),
-        ":resident_updated".into(),
         "legacy = 0".into(),
         format!("export = {}", word(HOST_PERSIST_WORD)),
         "if modulewords <> 0 goto resident_export".into(),
@@ -1120,8 +1137,10 @@ fn persist_entry(offset: usize, index: &str, width: usize, field: usize) -> Stri
 /// loader starts, so `lcmd_resp on` comes more than 1 s after the script
 /// starts (`loader`).
 fn serve_script() -> Vec<String> {
-    let scan = |argument: &str| format!("sendln 'lcmd sh {LINUX_DIRECTORY}/SCAN.SH {argument}'");
-    vec![
+    let scan = |argument: &str| {
+        in_slot_folder(|slot| format!("sendln 'lcmd sh {}/SCAN.SH {argument}'", slot.linux()))
+    };
+    let mut lines = vec![
         ":serve".into(),
         format!("wlan = registry[{}]", HOST_WLAN / 4),
         format!("running = modulecode[cword + {}]", CONTROL_SERVICE / 4),
@@ -1132,38 +1151,48 @@ fn serve_script() -> Vec<String> {
         "if respon = 0 sendln 'lcmd_resp on'".into(),
         "respon = 1".into(),
         "if wlan = 0 goto serve_stop".into(),
-        scan(SCAN_SERVE_ARGUMENT),
-        "return".into(),
-        ":serve_stop".into(),
-        scan(SCAN_STOP_ARGUMENT),
+    ];
+    lines.extend(scan(SCAN_SERVE_ARGUMENT));
+    lines.extend(["return".into(), ":serve_stop".into()]);
+    lines.extend(scan(SCAN_STOP_ARGUMENT));
+    lines.extend([
         "return".into(),
         ":serve_settled".into(),
         "servepolls = 0".into(),
         "return".into(),
-    ]
+    ]);
+    lines
 }
 
 /// The subroutine `update_poll`: an update over Wi-Fi (`runtime::update`). The
-/// service writes its journal as `card::REQUEST_FILE`. The subroutine sets
-/// GRKIT_HOST_UPDATE to UPDATE_WAITING while that file is there, so GRKit
+/// service marks its slot with `card::SLOT_REQUEST`. The subroutine sets
+/// GRKIT_HOST_UPDATE to UPDATE_WAITING while that mark is there, so GRKit
 /// Settings shows the Update row. After the confirmation there
-/// (UPDATE_CONFIRMED), it renames the file to `card::JOURNAL_FILE`, which the
-/// startup script runs at the next power-on, and sets UPDATE_READY. An update
-/// waits until the person confirms it or the service removes it; then it is
-/// no longer shown. The service can replace the request between two looks:
-/// the rename takes the request only when its version is the one that the
-/// person confirmed, else that update waits again with its own version, and
-/// the load cue tells it again in live view.
+/// (UPDATE_CONFIRMED), it renames the mark to the first of `card::SLOT_TRIES`,
+/// which the startup script takes at the next power-on, and sets
+/// UPDATE_READY. An update waits until the person confirms it or the service
+/// removes it; then it is no longer shown. The service can replace the request
+/// between two looks: the rename takes the request only when its version is
+/// the one that the person confirmed, else that update waits again with its
+/// own version, and the load cue tells it again in live view.
 fn update_script() -> Vec<String> {
-    let name = |path: &'static str| path.rsplit('/').next().unwrap();
-    let request = core_path(name(crate::card::REQUEST_FILE));
-    let journal = core_path(name(crate::card::JOURNAL_FILE));
-    let version = core_path(name(crate::card::VERSION_FILE));
     let word = format!("registry[{}]", HOST_UPDATE / 4);
     let version_word = format!("registry[{}]", HOST_UPDATE_VERSION / 4);
+    // The slot with a mark, or 0: at most one has it, and never the one that
+    // runs.
+    let find = |variable: &str, mark: &str| {
+        let mut lines = vec![format!("{variable} = 0")];
+        for slot in Slot::UPDATES {
+            lines.extend([
+                format!("filesearch '{}'", slot.rtos(mark)),
+                format!("if result <> 0 {variable} = {}", slot.number()),
+            ]);
+        }
+        lines
+    };
     // The interpreter takes an assignment to an array element only on a line
     // of its own, not after `if`, so the subroutine jumps to those lines.
-    vec![
+    let mut lines = vec![
         ":update_poll".into(),
         format!("updstate = {word}"),
         format!("if updstate = {UPDATE_CONFIRMED} goto update_confirmed"),
@@ -1178,13 +1207,17 @@ fn update_script() -> Vec<String> {
         format!("if updatepolls < {UPDATE_POLLS} return"),
         "updatepolls = 0".into(),
         "updlooked = 1".into(),
-        format!("filesearch '{request}'"),
-        "if result <> 0 goto update_waits".into(),
+    ];
+    lines.extend(find("updslot", SLOT_REQUEST));
+    lines.extend([
+        "if updslot <> 0 goto update_waits".into(),
         format!("if updstate = {UPDATE_WAITING} goto update_none"),
-        // A ready update whose journal the service removed is gone.
+        // A ready update whose mark the service removed is gone.
         format!("if updstate <> {UPDATE_READY} return"),
-        format!("filesearch '{journal}'"),
-        "if result <> 0 return".into(),
+    ]);
+    lines.extend(find("updready", SLOT_TRIES[0]));
+    lines.extend([
+        "if updready <> 0 return".into(),
         ":update_none".into(),
         format!("{word} = 0"),
         "return".into(),
@@ -1201,22 +1234,43 @@ fn update_script() -> Vec<String> {
         format!("registry[{}] = {CUE_PENDING}", HOST_LOAD_CUE / 4),
         "return".into(),
         ":update_confirmed".into(),
-        format!("filesearch '{request}'"),
-        "if result = 0 goto update_renamed".into(),
+    ]);
+    lines.extend(find("updslot", SLOT_REQUEST));
+    lines.extend([
+        "if updslot = 0 goto update_renamed".into(),
         "call update_version".into(),
         format!("if updversion <> {version_word} goto update_waits_again"),
-        format!("filerename '{request}' '{journal}'"),
-        ":update_renamed".into(),
-        format!("filesearch '{journal}'"),
-        "if result = 0 goto update_none".into(),
+    ]);
+    lines.extend(Slot::UPDATES.map(|slot| {
+        format!(
+            "if updslot = {} filerename '{}' '{}'",
+            slot.number(),
+            slot.rtos(SLOT_REQUEST),
+            slot.rtos(SLOT_TRIES[0])
+        )
+    }));
+    lines.push(":update_renamed".into());
+    lines.extend(find("updready", SLOT_TRIES[0]));
+    lines.extend([
+        "if updready = 0 goto update_none".into(),
         format!("{word} = {UPDATE_READY}"),
         "return".into(),
-        // The version file has six digits (`card::VERSION_FILE`). The
-        // interpreter reads a file one octet at a time, as `read_error` does.
+        // The version of the update in the slot `updslot`.
         ":update_version".into(),
         "updversion = 0".into(),
         "updpair = 0".into(),
-        format!("fileopen updfh '{version}' 0"),
+        "updfh = -1".into(),
+    ]);
+    lines.extend(Slot::UPDATES.map(|slot| {
+        format!(
+            "if updslot = {} fileopen updfh '{}' 0",
+            slot.number(),
+            slot.rtos(SLOT_VERSION)
+        )
+    }));
+    lines.extend([
+        // The version file has six digits (`card::SLOT_VERSION`). The
+        // interpreter reads a file one octet at a time, as `read_error` does.
         "if updfh < 0 goto update_version_end".into(),
         "for updindex 1 6".into(),
         "fileread updfh 1 octet".into(),
@@ -1236,7 +1290,8 @@ fn update_script() -> Vec<String> {
         "fileclose updfh".into(),
         ":update_version_end".into(),
         "return".into(),
-    ]
+    ]);
+    lines
 }
 
 /// Request a view on the App task. A timeout leaves the request outstanding
@@ -1463,11 +1518,6 @@ fn state_path(file: StateFile, extension: &str) -> String {
     format!("{DATA_FOLDER}\\{}.{extension}", file.stem())
 }
 
-/// The name of a card file of the package folder, after its folder.
-fn file_name(path: &'static str) -> &'static str {
-    path.rsplit('/').next().unwrap()
-}
-
 /// The name of the service file in the package folder (`crate::card::SERVE_FILE`).
 fn serve_name() -> &'static str {
     crate::card::SERVE_FILE
@@ -1476,7 +1526,21 @@ fn serve_name() -> &'static str {
         .expect("a file name")
 }
 
-/// The loader path of a file of the package folder.
+/// The line `line` for the folder that this start runs (`slot`).
+fn in_slot_folder(line: impl Fn(Slot) -> String) -> [String; 3] {
+    Slot::ALL.map(|slot| format!("if slot = {} {}", slot.number(), line(slot)))
+}
+
+/// The variable `fastfile` of the loader: the release number and the slot,
+/// because a line has one condition.
+const FAST_FILE_SLOTS: u32 = 10;
+
+fn fast_file(release: &FastRelease, slot: Slot) -> u32 {
+    release.number() * FAST_FILE_SLOTS + slot.number()
+}
+
+/// The path in the RTOS of a file of the base folder: the files of each start
+/// are there for every slot.
 pub(super) fn core_path(name: &str) -> String {
     format!("{RTOS_PACKAGE_FOLDER}\\{name}")
 }
@@ -1604,15 +1668,19 @@ mod tests {
             let lines: Vec<&str> = loader.split("\r\n").collect();
             let installed = lines.iter().position(|l| *l == ":installed").unwrap();
             assert_eq!(
-                lines[installed + 1..installed + 6],
-                [
-                    "filedelete 'C:\\SCRIPT\\GRKIT\\INSTALL.ERR'",
-                    "filesearch 'C:\\SCRIPT\\GRKIT\\RESIDENT.TTL'",
-                    "if result = 0 end",
-                    "include 'C:\\SCRIPT\\GRKIT\\RESIDENT.TTL'",
-                    "end",
-                ]
+                lines[installed + 1],
+                "filedelete 'C:\\SCRIPT\\GRKIT\\INSTALL.ERR'"
             );
+            for (slot, folder) in ["GRKIT", "GRKITA", "GRKITB"].iter().enumerate() {
+                let include = format!("include 'C:\\SCRIPT\\{folder}\\RESIDENT.TTL'");
+                let at = lines.iter().position(|l| *l == include).unwrap();
+                assert!(at > installed);
+                assert_eq!(
+                    lines[at - 1],
+                    format!("if slot <> {slot} goto resident_not_{slot}")
+                );
+                assert_eq!(lines[at + 1], "end");
+            }
             assert!(!lines.contains(&":resident"));
             assert!(!lines.contains(&":watch"));
         }
@@ -1632,7 +1700,6 @@ mod tests {
                 }
             }
         }
-        // The two parts together are smaller than one loader before the split.
         assert!(loader().len() < 12 * 1024, "{}", loader().len());
     }
 
@@ -1647,7 +1714,7 @@ mod tests {
         let checked = at(&script, "if result <> 0 hasserve = 1");
         assert_eq!(
             script[checked - 1],
-            "filesearch 'C:\\SCRIPT\\GRKIT\\SERVE.BIN'"
+            "if slot = 2 filesearch 'C:\\SCRIPT\\GRKITB\\SERVE.BIN'"
         );
         assert!(
             script[gate..checked]
@@ -1664,8 +1731,9 @@ mod tests {
         let serve = &script[at(&script, ":serve")..at(&script, ":serve_settled") + 3];
         let line = |text: &str| serve.iter().position(|line| line == text).unwrap();
         let resp = line("if respon = 0 sendln 'lcmd_resp on'");
-        let start = line("sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/SCAN.SH serve'");
-        let stop = line("sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/SCAN.SH stop'");
+        let start =
+            line("if slot = 1 sendln 'lcmd sh /media/storage1/SCRIPT/GRKITA/SCAN.SH serve'");
+        let stop = line("if slot = 1 sendln 'lcmd sh /media/storage1/SCRIPT/GRKITA/SCAN.SH stop'");
         assert!(
             line("if running = wlan goto serve_settled")
                 < line(&format!("if servepolls >= {SERVE_POLLS} return"))
@@ -1682,7 +1750,7 @@ mod tests {
     }
 
     /// The resident loader shows an update over Wi-Fi that waits, renames its
-    /// journal after the confirmation, and keeps an update that nobody
+    /// mark after the confirmation, and keeps an update that nobody
     /// confirmed. It looks at the card only at every UPDATE_POLLS polls, and
     /// reads the confirmation at each poll.
     #[test]
@@ -1709,7 +1777,7 @@ mod tests {
         );
         assert!(
             line(&format!("if updatepolls < {UPDATE_POLLS} return"))
-                < line("filesearch 'C:\\SCRIPT\\GRKIT\\COMMIT.REQ'")
+                < line("filesearch 'C:\\SCRIPT\\GRKITA\\COMMIT.REQ'")
         );
         // After the first look, the card only while the access point is on
         // or an update shows.
@@ -1732,50 +1800,40 @@ mod tests {
                 "return".into(),
             ]
         );
-        // At the start after an update installed, the version file goes.
-        let updated = at(&script, ":resident_updated");
-        assert!(updated < watch);
-        assert_eq!(
-            script[updated - 5..updated],
-            [
-                "filesearch 'C:\\SCRIPT\\GRKIT\\COMMIT.VER'".to_owned(),
-                "if result = 0 goto resident_updated".into(),
-                "filesearch 'C:\\SCRIPT\\GRKIT\\COMMIT.REQ'".into(),
-                "if result <> 0 goto resident_updated".into(),
-                "filedelete 'C:\\SCRIPT\\GRKIT\\COMMIT.VER'".into(),
-            ]
-        );
         // The version of the update, before the row shows.
         let version = line(":update_version");
         assert_eq!(
-            body[version + 3],
-            "fileopen updfh 'C:\\SCRIPT\\GRKIT\\COMMIT.VER' 0"
+            body[version + 4..version + 7],
+            [
+                "if updslot = 1 fileopen updfh 'C:\\SCRIPT\\GRKITA\\COMMIT.VER' 0",
+                "if updslot = 2 fileopen updfh 'C:\\SCRIPT\\GRKITB\\COMMIT.VER' 0",
+                "if updfh < 0 goto update_version_end",
+            ]
         );
         assert_eq!(body[line(":update_version_end") + 1], "return");
-        // After the confirmation, the journal runs at the next start: the
-        // request of the confirmed version only, else it waits again.
+        // After the confirmation, the next start tries the slot: the request
+        // of the confirmed version only, else it waits again.
         let confirmed = line(":update_confirmed");
         assert_eq!(
-            body[confirmed..confirmed + 11],
+            body[confirmed + 6..confirmed + 12],
             [
-                ":update_confirmed".to_owned(),
-                "filesearch 'C:\\SCRIPT\\GRKIT\\COMMIT.REQ'".into(),
-                "if result = 0 goto update_renamed".into(),
+                "if updslot = 0 goto update_renamed".to_owned(),
                 "call update_version".into(),
                 format!(
                     "if updversion <> registry[{}] goto update_waits_again",
                     HOST_UPDATE_VERSION / 4
                 ),
-                "filerename 'C:\\SCRIPT\\GRKIT\\COMMIT.REQ' 'C:\\SCRIPT\\GRKIT\\COMMIT.TTL'".into(),
+                "if updslot = 1 filerename 'C:\\SCRIPT\\GRKITA\\COMMIT.REQ' \
+                 'C:\\SCRIPT\\GRKITA\\TRY3'"
+                    .into(),
+                "if updslot = 2 filerename 'C:\\SCRIPT\\GRKITB\\COMMIT.REQ' \
+                 'C:\\SCRIPT\\GRKITB\\TRY3'"
+                    .into(),
                 ":update_renamed".into(),
-                "filesearch 'C:\\SCRIPT\\GRKIT\\COMMIT.TTL'".into(),
-                "if result = 0 goto update_none".into(),
-                format!("{word} = {UPDATE_READY}"),
-                "return".into(),
             ]
         );
-        assert!(crate::card::REQUEST_FILE.ends_with("/COMMIT.REQ"));
-        assert!(crate::card::JOURNAL_FILE.ends_with("/COMMIT.TTL"));
+        let ready = line(&format!("{word} = {UPDATE_READY}"));
+        assert_eq!(body[ready - 1], "if updready = 0 goto update_none");
     }
 
     /// The interpreter stops at a variable that has the name of a label
@@ -2031,8 +2089,8 @@ mod tests {
     }
 
     /// The state files are in the data folder, which holds the loader. Without
-    /// the folder, no save writes. The one other write renames the journal of
-    /// a confirmed update over Wi-Fi in the package folder (`update_script`).
+    /// the folder, no save writes. The one other write renames the mark of a
+    /// confirmed update over Wi-Fi in its slot (`update_script`).
     #[test]
     fn the_loader_saves_in_the_data_folder() {
         let script = state_script();
@@ -2046,12 +2104,9 @@ mod tests {
                 format!("if stateok = 0 goto save_{}_end", label(file))
             );
         }
-        let update = "filerename 'C:\\SCRIPT\\GRKIT\\COMMIT.REQ' 'C:\\SCRIPT\\GRKIT\\COMMIT.TTL'";
-        assert_eq!(script.iter().filter(|l| *l == update).count(), 1);
         let writes: Vec<_> = script
             .iter()
             .filter(|l| l.starts_with("filecreate") || l.starts_with("filerename"))
-            .filter(|l| *l != update)
             .collect();
         // Each save: the TMP of a cut save goes to TXT, the TMP, its rename.
         assert_eq!(writes.len(), 3 * StateFile::ALL.len());
@@ -2228,42 +2283,38 @@ mod tests {
                 && !line.starts_with("if fast")
             {
                 assert!(identify < index && index < identified, "{line}");
-                assert!(lines[index - 1].starts_with("filesearch "), "{line}");
+                assert!(lines[index - 1].contains(" filesearch "), "{line}");
             }
         }
         for (index, release) in releases.iter().enumerate() {
             let number = release.number();
-            let path = release.rtos_path();
-            let install = release.install_rtos_path();
-            // Both files of the release must be on the card.
+            let next = format!("if result = 0 goto next_release{}", index + 1);
+            // Both files of the release must be in the folder that runs.
             let set = at(&format!("if result <> 0 fast = {number}"));
-            assert_eq!(
-                lines[set - 5..set],
-                [
-                    format!("if release <> {number} goto next_release{}", index + 1),
-                    "fastreason = 4".into(),
-                    format!("filesearch '{path}'"),
-                    format!("if result = 0 goto next_release{}", index + 1),
-                    format!("filesearch '{install}'"),
-                ]
-            );
-            at(&format!(
-                "if fast = {number} sendln 'SYS_memovr {path} 0 call'"
-            ));
-            assert!(
-                at(":install")
-                    < at(&format!(
-                        "if fast = {number} sendln 'SYS_memovr {install} 0 call'"
+            assert_eq!(lines[set - 4], next);
+            for (slot, folder) in ["GRKIT", "GRKITA", "GRKITB"].iter().enumerate() {
+                let path = format!("C:\\SCRIPT\\{folder}\\{}", release.name());
+                let install = format!("C:\\SCRIPT\\{folder}\\{}", release.install_name());
+                assert_eq!(
+                    [lines[set - 7 + slot], lines[set - 3 + slot]],
+                    [&path, &install].map(|file| format!("if slot = {slot} filesearch '{file}'"))
+                );
+                let run = |file: &str| {
+                    at(&format!(
+                        "if fastfile = {number}{slot} sendln 'SYS_memovr {file} 0 call'"
                     ))
-            );
+                };
+                assert!(run(&path) < at(":install"));
+                assert!(run(&install) > at(":install"));
+            }
         }
         for line in lines.iter().filter(|l| l.contains("SYS_memovr")) {
-            assert!(line.starts_with("if fast "), "{line}");
+            assert!(line.starts_with("if fastfile "), "{line}");
         }
         // The status word is "not read" before the fast-boot file runs.
         let scan = at("if fast = 0 goto linux");
         assert_eq!(lines[scan + 1], "ba[254] = 999");
-        assert_eq!(lines[scan + 2 + releases.len()], "faststatus = ba[254]");
+        assert_eq!(lines[scan + 2 + releases.len() * 3], "faststatus = ba[254]");
         // A fast-boot SCAN without a plan notes its status and falls back to
         // Linux. Only the Linux steps write INSTALL.ERR before their requests.
         let linux = at(":linux");
@@ -2299,7 +2350,6 @@ mod tests {
             ]
         );
         assert!(lines[..linux].iter().all(|l| !l.starts_with("filedelete")));
-        assert!(at("if fast = 0 goto linux") < linux);
         assert_eq!(
             lines.iter().filter(|l| **l == "call write_error").count(),
             2
@@ -2323,7 +2373,6 @@ mod tests {
             ]
         );
         assert_eq!(lines[at(":plan_ready") + 2], "if fast <> 0 goto plan_fast");
-        at("if fast = 0 sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/INSTALL.SH'");
 
         // Without fast-boot files, the loader asks for no identity words and runs no
         // code from the card.
@@ -2396,11 +2445,14 @@ mod tests {
         // The fast-boot INSTALL gives its status in the script array: it
         // writes no INSTALL.OK, and the loader tries again after a not-ready
         // status.
-        let shell = at("if fast = 0 sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/INSTALL.SH'");
+        let install = at(":install");
         assert_eq!(
-            lines[shell + 1..shell + 13],
+            lines[install + 1..install + 3],
+            ["if fast = 0 goto install_linux", "ba[254] = 999"]
+        );
+        assert_eq!(
+            lines[install + 6..install + 20],
             [
-                "if fast = 0 goto install_linux",
                 "faststatus = ba[254]",
                 "if faststatus = 0 goto installed",
                 "if faststatus >= 996 goto install_not_run",
@@ -2411,10 +2463,12 @@ mod tests {
                 "errorstatus = faststatus",
                 "goto install_failed",
                 ":install_linux",
+                "if slot = 0 sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/INSTALL.SH'",
+                "if slot = 1 sendln 'lcmd sh /media/storage1/SCRIPT/GRKITA/INSTALL.SH'",
+                "if slot = 2 sendln 'lcmd sh /media/storage1/SCRIPT/GRKITB/INSTALL.SH'",
                 "filesearch 'C:\\SCRIPT\\GRKIT\\INSTALL.OK'",
             ]
         );
-        assert_eq!(lines[at(":install") + 1], "ba[254] = 999");
         at("if errorstatus != 0 goto install_failed");
         let not_run = at(":install_not_run");
         assert_eq!(
@@ -2471,7 +2525,7 @@ mod tests {
             .collect();
         assert_eq!(calls.len(), 3);
         assert_eq!(lines[calls[0]], "if fast = 0 call fast_log");
-        assert_eq!(lines[calls[0] - 1], ":identified");
+        assert_eq!(lines[calls[0] - 2], ":identified");
         for &call in &calls[1..] {
             assert_eq!(lines[call], "call fast_log");
             assert!(

@@ -308,6 +308,7 @@ impl Service {
             boot_id: &self.boot_id,
             card_id,
             root: env.card.root(),
+            slot: env.card.slot(),
             release_keys: env.card.release_keys(),
             family: self.family(env),
         }
@@ -581,6 +582,9 @@ fn software_summary(request: &SoftwareRequest) -> SoftwareRequestSummary {
         crate::update::REQUEST_REMOVED => "The request left the card without an install.",
         crate::update::STAGING_FAILED => "The update could not be written to the card.",
         crate::update::SOFTWARE_REPLACED => "The card holds another signed release.",
+        crate::update::UPDATE_FAILED => {
+            "The update did not start. The camera runs the software before it."
+        }
         _ => "The request failed.",
     };
     SoftwareRequestSummary {
@@ -678,7 +682,11 @@ mod tests {
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(path, bytes).unwrap();
         }
-        let card = crate::update::Card::with_keys(root.path(), vec![testing::release_key()]);
+        let card = crate::update::Card::with_keys(
+            root.path(),
+            grkit_core::runtime::update::Slot::Base,
+            vec![testing::release_key()],
+        );
         (root, card)
     }
     fn request(service: &Service, method: &str, path: &str, length: usize) -> Request {

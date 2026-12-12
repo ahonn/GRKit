@@ -1,11 +1,15 @@
 //! Verify the release evidence of the card: it names the official Looks.
 use anyhow::{ensure, Context, Result};
-use grkit_core::release::{self, Statement};
+use grkit_core::{
+    release::{self, Statement},
+    runtime::update::Slot,
+};
 use std::{fs, path::Path};
 
-pub fn installed_release(root: &Path, keys: &[[u8; 32]]) -> Result<Statement> {
+/// The release of the package in the folder `slot` of the card at `root`.
+pub fn installed_release(root: &Path, slot: Slot, keys: &[[u8; 32]]) -> Result<Statement> {
     let read = |path: &str, limit: usize| -> Result<Vec<u8>> {
-        let path = root.join(path);
+        let path = root.join(slot.path(path));
         ensure!(
             fs::symlink_metadata(&path)?.file_type().is_file(),
             "Release evidence must be a regular file"
@@ -35,10 +39,11 @@ mod tests {
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, bytes).unwrap();
         }
-        let release = installed_release(root.path(), &[testing::release_key()]).unwrap();
+        let release =
+            installed_release(root.path(), Slot::Base, &[testing::release_key()]).unwrap();
         assert!(!release.runtime.is_empty());
-        assert!(installed_release(root.path(), &release::OFFICIAL_KEYS).is_err());
+        assert!(installed_release(root.path(), Slot::Base, &release::OFFICIAL_KEYS).is_err());
         fs::write(root.path().join(release::CARD_SIGNATURE), b"invalid").unwrap();
-        assert!(installed_release(root.path(), &[testing::release_key()]).is_err());
+        assert!(installed_release(root.path(), Slot::Base, &[testing::release_key()]).is_err());
     }
 }

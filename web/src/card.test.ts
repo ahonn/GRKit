@@ -408,6 +408,32 @@ describe('applyChanges', () => {
     expect(await readCard(card)).toMatchObject({ library: ['CCCCCCCC.GRF'], listed: ['CCCCCCCC.GRF', 'DATE.GRM'] });
   });
 
+  it('reads the update over Wi-Fi that the camera runs, and replaces it', async () => {
+    const card = await current();
+    await card.put('SCRIPT/GRKIT/CORE.BIN', '\0GRKit 1.7.5\0');
+    await card.put('SCRIPT/GRKITA/CORE.BIN', '\0GRKit 1.7.6\0');
+    await card.put('SCRIPT/GRKITA/PACKAGE.TXT', 'BBBBBBBB.GRF\nDATE.GRM\n');
+    await card.put('SCRIPT/GRKITOLD/RECORD.JSN', '{}');
+    await card.put('SCRIPT/GRKITOLD/CORE.BIN', 'old');
+    expect((await readCard(card)).version).toBe('1.7.5');
+    await card.put('SCRIPT/GRKITA/GOOD', '');
+    const state = await readCard(card);
+    expect(state).toMatchObject({ version: '1.7.6', listed: ['AAAAAAAA.GRF', 'DATE.GRM'] });
+
+    card.log.length = 0;
+    const files = [
+      ...packageFiles(['GUIDES'], ['AAAAAAAA.GRF']),
+      { path: 'SCRIPT/GRKIT/FRESH.TXT', bytes: bytes('fresh') },
+    ];
+    await applyChanges(card, state, files, { add: [], remove: [] });
+    // Until the last file, the camera still runs the update.
+    expect(card.log.at(-1)).toBe('SCRIPT/GRKIT/FRESH.TXT');
+    const tree = card.tree();
+    expect(tree.filter((path) => path.startsWith('SCRIPT/GRKITA'))).toEqual([]);
+    expect(tree).toContain('SCRIPT/GRKITOLD/CORE.BIN');
+    expect(tree).not.toContain('SCRIPT/GRKITOLD/RECORD.JSN');
+  });
+
   it('updates GRKit 1.2 without the ModeSet files, and keeps SCRIPT/PLUGINS', async () => {
     const card = new Folder('NO NAME');
     await card.put('SCRIPT/STARTUP.TTL', 'old');
@@ -471,6 +497,7 @@ describe('removeGrkit', () => {
     await card.put('SCRIPT/PLUGINS/PLUGINS.TTL', 'old');
     await card.put('SCRIPT/STARTUP.TTL', "include 'C:\\SCRIPT\\GRKIT\\LOADER.TTL'\r\n");
     await card.put('SCRIPT/MINE.TTL', 'mine');
+    await card.put('SCRIPT/GRKITB/MODULES/DATE.GRM', 'date');
     await removeGrkit(card, false);
     const tree = card.tree();
     const scripts = tree.filter((path) => path.startsWith('SCRIPT/') && path !== 'SCRIPT/');

@@ -6,7 +6,11 @@
 
 use crate::{components::path, toolchain, Toolchain};
 use anyhow::{ensure, Context, Result};
-use grkit_core::{camera, runtime::FastRelease, Files};
+use grkit_core::{
+    camera,
+    runtime::{update::Slot, FastRelease},
+    Files,
+};
 use std::{fs, path::Path};
 
 /// The firmware releases with RTOS calls in `runtime/fastboot/targets/`, and
@@ -74,6 +78,13 @@ pub fn files(tools: &Toolchain, objects: &Path, runtime: &Path, target: &str) ->
     let installer = directory.join("installer.o");
     compile(&runtime.join("installer.c"), objects, &installer)?;
     let sources = runtime.join("fastboot");
+    let pack_folders = ["EFFECTS", "MODULES"]
+        .map(|name| format!("{}\\{name}", grkit_core::card::DATA_FOLDER))
+        .into_iter()
+        .chain(Slot::ALL.map(|slot| slot.rtos("MODULES")))
+        .map(|folder| format!("{folder:?}"))
+        .collect::<Vec<_>>()
+        .join(", ");
     for (release, calls) in releases {
         let name = release.name();
         let build = directory.join(name.trim_end_matches(".BIN"));
@@ -82,8 +93,8 @@ pub fn files(tools: &Toolchain, objects: &Path, runtime: &Path, target: &str) ->
         fs::write(
             build.join("fast.h"),
             format!(
-                "/* The path of this fast-boot file, which its head reads. */\n\
-                 #define FAST_PATH {:?}\n\
+                "/* The name of this fast-boot file (runtime::check_fast_file). */\n\
+                 #define FAST_NAME {:?}\n\
                  /* The status word of the head in the script array. */\n\
                  #define FAST_STATUS_INDEX {}\n\
                  /* The detail words of a changed status, before the status word. */\n\
@@ -100,8 +111,8 @@ pub fn files(tools: &Toolchain, objects: &Path, runtime: &Path, target: &str) ->
                  #define FAST_PLAN_FILE {:?}\n\
                  /* The pack of the effects and the modules of a start, and its folders. */\n\
                  #define FAST_PACK_FILE {:?}\n\
-                 #define FAST_PACK_FOLDERS {{{:?}, {:?}, {:?}}}\n",
-                release.rtos_path(),
+                 #define FAST_PACK_FOLDERS {{{}}}\n",
+                release.name(),
                 grkit_core::runtime::FAST_STATUS_INDEX,
                 grkit_core::runtime::FAST_DETAIL_INDEX,
                 grkit_core::runtime::FAST_STATUS_DATA_CHANGED,
@@ -115,9 +126,7 @@ pub fn files(tools: &Toolchain, objects: &Path, runtime: &Path, target: &str) ->
                 grkit_core::runtime::FAST_PLAN_WORDS,
                 grkit_core::card::LINUX_RAM_PLAN,
                 format!("{}\\CACHE.PAK", grkit_core::card::DATA_FOLDER),
-                format!("{}\\EFFECTS", grkit_core::card::DATA_FOLDER),
-                format!("{}\\MODULES", grkit_core::card::RTOS_PACKAGE_FOLDER),
-                format!("{}\\MODULES", grkit_core::card::DATA_FOLDER)
+                pack_folders
             ),
         )?;
         let (backend, head) = (build.join("backend.o"), build.join("head.o"));

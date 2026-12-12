@@ -2,6 +2,7 @@
 //! (`runtime/control.h`). The camera answers each command in one poll of its
 //! App task. The resources read the answers (`codec`, `camera_looks`).
 use crate::protocol::{Problem, ProblemCode};
+use grkit_core::runtime::update::Slot;
 use std::time::Duration;
 
 type Result<T> = std::result::Result<T, Problem>;
@@ -72,10 +73,10 @@ pub struct ControlBackend<M: crate::control::MailboxIo> {
 pub type LinuxBackend = ControlBackend<crate::control::MappedMailbox>;
 
 impl LinuxBackend {
-    pub fn discover(root: &std::path::Path, nonce: [u8; 16]) -> anyhow::Result<Self> {
+    pub fn discover(root: &std::path::Path, slot: Slot, nonce: [u8; 16]) -> anyhow::Result<Self> {
         anyhow::ensure!(nonce != [0; 16], "The HTTP boot nonce must be nonzero");
         Ok(Self::new(
-            crate::control::discover(root, crate::control::SERVICE_CORE_TIMEOUT)?,
+            crate::control::discover(root, slot, crate::control::SERVICE_CORE_TIMEOUT)?,
             nonce,
         ))
     }
@@ -176,8 +177,10 @@ const ABANDON_AFTER: Duration = Duration::from_secs(90);
 const RETRY_AFTER: Duration = Duration::from_secs(2);
 
 impl LazyLinuxBackend {
-    pub fn new(root: std::path::PathBuf, nonce: [u8; 16]) -> Self {
-        Self::with_discovery(DISCOVERY_WAIT, move || LinuxBackend::discover(&root, nonce))
+    pub fn new(root: std::path::PathBuf, slot: Slot, nonce: [u8; 16]) -> Self {
+        Self::with_discovery(DISCOVERY_WAIT, move || {
+            LinuxBackend::discover(&root, slot, nonce)
+        })
     }
 }
 impl<B: RuntimeBackend + 'static> LazyBackend<B> {

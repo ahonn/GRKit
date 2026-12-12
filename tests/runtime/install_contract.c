@@ -28,7 +28,8 @@ typedef unsigned int u32;
 #define HOST_ICON_COUNT 4U
 #define CARD "/card"
 #define INBOX_PATH CARD "/SCRIPT/GRKIT/EFFECTS"
-#define PACKAGE_PATH CARD "/SCRIPT/GRKIT/PACKAGE.TXT"
+#define PACKAGE_DIRECTORY CARD "/SCRIPT/GRKIT"
+#define PACKAGE_PATH PACKAGE_DIRECTORY "/PACKAGE.TXT"
 #define PACKAGE_MODULES_PATH CARD "/SCRIPT/GRKIT/MODULES"
 #define DATA_PATH CARD "/GRKIT"
 #define IMPORTED_PATH CARD "/GRKIT/IMPORTED.TXT"
@@ -647,6 +648,26 @@ static void modules_come_from_both_folders_in_header_order(void)
     static const char *const listed_files[] = {"A.GRM", "B.GRM", "D.GRM"};
     static const u32 listed_sources[] = {1, 0, 1};
     expect_modules(listed_files, listed_sources, 3);
+
+    /* A core file in the folder of an update takes the modules and their list
+       from there, and the effects from the list of the package folder. */
+    use_package_of(CARD "/SCRIPT/GRKIT/CORE1.BIN");
+    use_package_of(CARD "/SCRIPT/GRKITAB/CORE1.BIN");
+    use_package_of("/tmp/CORE1.BIN");
+    scan();
+    expect_modules(listed_files, listed_sources, 3);
+    remove_file(PACKAGE_PATH);
+    add_text(PACKAGE_PATH, "B.GRM\r\n1315C678.GRF\r\n");
+    add_text(CARD "/SCRIPT/GRKITA/PACKAGE.TXT", "E.GRM\r\n13A530FC.GRF\r\n");
+    add_module(CARD "/SCRIPT/GRKITA/MODULES", "E.GRM", &(struct spec){.id = "E", .order = 10});
+    use_package_of(CARD "/SCRIPT/GRKITA/CORE1.BIN");
+    scan();
+    static const char *const slot_files[] = {"A.GRM", "D.GRM", "E.GRM"};
+    static const u32 slot_sources[] = {1, 1, 0};
+    expect_modules(slot_files, slot_sources, 3);
+    assert(package_effect_count == 1 && package_effect("1315C678.GRF"));
+    strcpy(module_list_path, PACKAGE_PATH);
+    strcpy(package_modules_path, PACKAGE_MODULES_PATH);
 }
 static void more_modules_than_the_list_holds_are_counted(void)
 {

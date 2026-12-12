@@ -200,7 +200,10 @@ mod tests {
             let (mut stream, _) = listener.accept().unwrap();
             serve(
                 &mut stream,
-                &Card::new(grkit_core::card::LINUX_CARD),
+                &Card::new(
+                    grkit_core::card::LINUX_CARD,
+                    grkit_core::runtime::update::Slot::Base,
+                ),
                 &Mutex::new(()),
                 &worker_upload,
                 &Arc::new(Service::new("test".into())),
@@ -242,7 +245,10 @@ mod tests {
                 workers.push(thread::spawn(move || {
                     serve(
                         &mut stream,
-                        &Card::new(grkit_core::card::LINUX_CARD),
+                        &Card::new(
+                            grkit_core::card::LINUX_CARD,
+                            grkit_core::runtime::update::Slot::Base,
+                        ),
                         &card_access,
                         &upload,
                         &Arc::new(Service::new("test".into())),

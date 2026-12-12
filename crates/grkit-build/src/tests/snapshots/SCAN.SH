@@ -1,14 +1,14 @@
 case "$1" in
 serve)
-  if [ ! -e /tmp/grkit-serve ] && [ -e /media/storage1/SCRIPT/GRKIT/SERVE.BIN ]; then
+  if [ ! -e /tmp/grkit-serve ] && [ -e ${0%/*}/SERVE.BIN ]; then
     : >/tmp/grkit-serve
     (n=0
     while :; do
-      (cd / && exec /media/storage1/SCRIPT/GRKIT/SERVE.BIN) &
+      (cd / && exec ${0%/*}/SERVE.BIN) &
       echo $! >/tmp/grkit-serve
       wait $! && break
       n=$((n + 1))
-      if [ $n -gt 1 ]; then /media/storage1/SCRIPT/GRKIT/SERVE.BIN --mark-stopped; break; fi
+      if [ $n -gt 1 ]; then ${0%/*}/SERVE.BIN --mark-stopped; break; fi
       sleep 1
       [ -e /tmp/grkit-serve ] || break
     done
@@ -22,7 +22,7 @@ stop)
     :
   else
     rm -f /tmp/grkit-serve
-    [ -e /media/storage1/SCRIPT/GRKIT/SERVE.BIN ] && /media/storage1/SCRIPT/GRKIT/SERVE.BIN --mark-stopped
+    [ -e ${0%/*}/SERVE.BIN ] && ${0%/*}/SERVE.BIN --mark-stopped
   fi
   exit 0 ;;
 esac
@@ -32,7 +32,7 @@ if [ ! -e /tmp/grkit-boot ]; then
   read t _ </proc/uptime; echo "$t load" >>/media/storage1/GRKIT/BOOT.TXT
 fi
 read t _ </proc/uptime; echo "$t scan-start" >>/media/storage1/GRKIT/BOOT.TXT
-/media/storage1/SCRIPT/GRKIT/CORE.BIN --scan
+${0%/*}/CORE.BIN --scan
 status=$?
 read t _ </proc/uptime; echo "$t scan $status" >>/media/storage1/GRKIT/BOOT.TXT
 echo GR_MODULE_SCAN_EXIT_$status
