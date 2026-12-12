@@ -362,6 +362,9 @@ impl AppState {
         match sent {
             Sent::Answered(Ok(())) => true,
             Sent::Answered(Err(error)) => {
+                if !error.is_transport() {
+                    app_warn!("The camera refused a recipe change: {error:?}");
+                }
                 self.refresh_recipes();
                 self.change_failed(Alert::Recipe(error));
                 false

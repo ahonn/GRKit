@@ -3216,6 +3216,18 @@ recipes.error.unsupported_body:
   zh-Hant: "這台相機不支援這個配方的部分設定。"
   ja: "このカメラでは、このレシピの一部の設定を使えません。"
   ko: "이 카메라에서는 이 레시피의 일부 설정을 쓸 수 없습니다."
+recipes.error.invalid_title:
+  en: "Can’t Add This Recipe"
+  zh-Hans: "无法添加这个配方"
+  zh-Hant: "無法新增這個配方"
+  ja: "このレシピを追加できません"
+  ko: "이 레시피를 추가할 수 없음"
+recipes.error.invalid_body:
+  en: "This camera doesn’t have some values of this recipe."
+  zh-Hans: "这台相机没有这个配方中的部分数值。"
+  zh-Hant: "這台相機沒有這個配方中的部分數值。"
+  ja: "このカメラには、このレシピの一部の値がありません。"
+  ko: "이 카메라에는 이 레시피의 일부 값이 없습니다."
 service.error.lost_title:
   en: Camera Disconnected
   zh-Hans: 相机已断开
