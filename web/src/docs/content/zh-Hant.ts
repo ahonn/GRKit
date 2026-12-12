@@ -501,7 +501,7 @@ export const zhHant: DocsContent = {
       lead: 'GRKit 不會修改原始資料。在相機中用 GRKit 設定處理 DNG。',
       keywords: 'dng raw development lightroom xmp uncropped RAW 處理 RAW 顯影 機內顯影 RAW 不裁切',
       blocks: [
-        { kind: 'steps', items: ['在重播模式下開啟 DNG，開始 RAW 處理。', '要變更底片風格，開啟影像控制清單。', '要設定粒紋感、光暈、邊框或加印日期，開啟清單最後的 **GRK** 列。', '執行 RAW 處理。'] },
+        { kind: 'steps', items: ['在重播模式下開啟 DNG，開始 RAW 處理。', '要變更底片風格，開啟影像控制清單。', '要設定粒紋感、光暈、邊框或加印日期，開啟清單最後的 **GRK** 列。每個模組都會列出其設定，例如粒紋大小或底片光暈的顏色。', '執行 RAW 處理。'] },
         { kind: 'p', text: 'RAW 處理會從 DNG 記錄的 GRKit 設定開始。GRK 的數值只套用於這次 RAW 處理，構圖比例保持不變。' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: '在電腦上' },

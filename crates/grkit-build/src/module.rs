@@ -326,7 +326,18 @@ pub struct PageSpec {
     /// Fn on the row of one value of a choice page steps another setting
     /// (`GrkitPage.fn_value` and `fn_setting`, ABI 2.5).
     pub fn_cycle: Option<FnCycleSpec>,
+    /// The icons of the values of later rows of `settings` (`RowIcons`).
+    #[serde(default)]
+    pub row_icons: RowIcons,
 }
+
+/// The icons of the values of later settings rows in the GRKit list of an
+/// in-camera RAW development, which shows only icons
+/// (`GrkitPage.row_icons`, ABI 2.12): for a row by its setting, the tile of
+/// value 0, as `{ "CORE.GRAIN_SIZE" = 10 }`. Value n shows the tile n places
+/// after it, so the row needs a tile for each value. A later row without
+/// icons shows tile 0. The first row has the icons of the page.
+pub type RowIcons = std::collections::BTreeMap<String, u32>;
 
 /// Fn on the row of `value` in ADJ sets `setting` to its next value, and to
 /// 0 after the last one.
@@ -346,6 +357,9 @@ pub struct ChildPageSpec {
     /// value 0 is Off, and the others turn the child on.
     pub settings: Vec<String>,
     pub icon: Option<IconSpec>,
+    /// The icons of the values of later rows of `settings` (`RowIcons`).
+    #[serde(default)]
+    pub row_icons: RowIcons,
 }
 
 /// An ADJ child or viewfinder icon. Only one source is permitted.
@@ -801,8 +815,8 @@ fn setting_reference(m: &Manifest, name: &str) -> Result<(String, Option<usize>)
 fn core_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String) -> Result<()> {
     let (setting, _) = setting_reference(m, &page.setting)?;
     ensure!(
-        !page.off_row && page.settings.is_empty(),
-        "A page of {} has no off_row and no settings",
+        !page.off_row && page.settings.is_empty() && page.row_icons.is_empty(),
+        "A page of {} has no off_row, settings, or row_icons",
         page.setting
     );
     // The options turn the effects or the recipes on or off for ADJ.
@@ -846,6 +860,8 @@ struct SettingRow {
     /// The order of the values of a later row (`GrkitPage.row_orders`).
     /// The first row has the order of the page (`page_order`).
     order: Option<Vec<u32>>,
+    /// The tile of value 0 of a later row (`GrkitPage.row_icons`).
+    icon: Option<u32>,
 }
 
 /// An ADJ entry that opens its native settings directly, without a choice page.
@@ -887,6 +903,10 @@ fn group_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String) -
     ensure!(
         page.setting.is_empty() && page.settings.is_empty() && !page.off_row && !page.options,
         "A group page has no setting, settings, off_row, or options"
+    );
+    ensure!(
+        page.row_icons.is_empty(),
+        "A group page has no row_icons; a child has its own"
     );
     ensure!(
         (1..=4).contains(&page.children.len()),
@@ -936,6 +956,7 @@ fn group_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String) -
             children: Vec::new(),
             off_icon: None,
             fn_cycle: None,
+            row_icons: child.row_icons.clone(),
         };
         let rows = setting_rows(directory, m, &child_page, &setting, values)?;
         children.push((setting, values, rows));
@@ -1148,8 +1169,18 @@ fn setting_rows(
         "A page has at most {} rows of a native settings page",
         grkit_core::runtime::NATIVE_SETTING_ROWS
     );
+    for key in page.row_icons.keys() {
+        ensure!(
+            page.settings.iter().skip(1).any(|row| row == key),
+            "row_icons names {key}, which is not a later settings row of the page"
+        );
+    }
     let mut rows = Vec::new();
     for (i, key) in page.settings.iter().enumerate() {
+        ensure!(
+            !page.settings[..i].contains(key),
+            "A native settings page names {key} twice"
+        );
         let mut order = None;
         let (reference, count) = if i == 0 {
             ensure!(
@@ -1171,11 +1202,22 @@ fn setting_rows(
             "A native settings row has at most {} values",
             grkit_core::runtime::NATIVE_SETTING_VALUES
         );
+        // The first row has the icons of the page (runtime/module_link.h).
+        let icon = page.row_icons.get(key).copied().filter(|_| i > 0);
+        if let Some(first) = icon {
+            ensure!(
+                (first as usize)
+                    .checked_add(count)
+                    .is_some_and(|end| end <= m.tiles.len()),
+                "The icons of {key} need {count} tiles starting at {first}"
+            );
+        }
         rows.push(SettingRow {
             key: key.clone(),
             reference,
             values: count,
             order,
+            icon,
         });
     }
     Ok(rows)
@@ -1371,6 +1413,27 @@ fn native_setting_tables(rows: &[SettingRow], prefix: &str, c: &mut String) -> R
             orders.join(", ")
         )?;
         write!(fields, ", .row_orders = {prefix}row_orders")?;
+    }
+    if rows.iter().any(|row| row.icon.is_some()) {
+        let mut icons = Vec::new();
+        for (r, row) in rows.iter().enumerate() {
+            let Some(first) = row.icon else {
+                icons.push("0".to_owned());
+                continue;
+            };
+            writeln!(
+                c,
+                "static const GrkitIcon {prefix}row_{r}_icon = {{.size = sizeof(GrkitIcon), .kind = GRKIT_ICON_TILE, .setting = {}, .first_tile = {first}}};",
+                row.reference
+            )?;
+            icons.push(format!("&{prefix}row_{r}_icon"));
+        }
+        writeln!(
+            c,
+            "static const GrkitIcon *const {prefix}row_icons[] = {{{}}};",
+            icons.join(", ")
+        )?;
+        write!(fields, ", .row_icons = {prefix}row_icons")?;
     }
     Ok(fields)
 }

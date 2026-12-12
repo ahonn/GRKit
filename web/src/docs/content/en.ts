@@ -667,7 +667,7 @@ export const en: DocsContent = {
       lead: 'GRKit does not change the raw data. Develop a DNG in the camera with GRKit settings.',
       keywords: 'dng raw development lightroom xmp uncropped',
       blocks: [
-        { kind: 'steps', items: ['Open a DNG in the playback mode and start RAW development.', 'To change the film look, open the Image Control list.', 'To set Grain, Glow, Border, or Date Imprint, open the **GRK** row at the end of the list.', 'Run the development.'] },
+        { kind: 'steps', items: ['Open a DNG in the playback mode and start RAW development.', 'To change the film look, open the Image Control list.', 'To set Grain, Glow, Border, or Date Imprint, open the **GRK** row at the end of the list. A module lists its settings, such as the grain size or the halation color.', 'Run the development.'] },
         { kind: 'p', text: 'Development starts from the GRKit settings that the DNG records. The GRK values apply to that development only, and the Framing ratio stays.' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: 'On a computer' },

@@ -501,7 +501,7 @@ export const es: DocsContent = {
       lead: 'GRKit no modifica los datos en bruto. Revela un DNG en la cámara con los ajustes de GRKit.',
       keywords: 'dng raw revelado lightroom xmp sin recortar',
       blocks: [
-        { kind: 'steps', items: ['Abre un DNG en el modo de reproducción e inicia el revelado RAW.', 'Para cambiar el look de película, abre la lista de Control de imagen.', 'Para ajustar Grano, Glow, Borde o Impresión de fecha, abre la fila **GRK** al final de la lista.', 'Ejecuta el revelado.'] },
+        { kind: 'steps', items: ['Abre un DNG en el modo de reproducción e inicia el revelado RAW.', 'Para cambiar el look de película, abre la lista de Control de imagen.', 'Para ajustar Grano, Glow, Borde o Impresión de fecha, abre la fila **GRK** al final de la lista. Cada módulo muestra sus ajustes, como el tamaño del grano o el color de Halation.', 'Ejecuta el revelado.'] },
         { kind: 'p', text: 'El revelado parte de los ajustes de GRKit que registra el DNG. Los valores de GRK se aplican solo a ese revelado, y la proporción de Encuadre se mantiene.' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: 'En un ordenador' },

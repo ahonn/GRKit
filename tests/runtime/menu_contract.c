@@ -373,6 +373,11 @@ static unsigned test_shown_number(void)
    one byte for each parameter kind. */
 static uint8_t develop_model_set[17];
 #define DEVELOP_SET(kind) develop_model_set[(kind)]
+/* Whether a RAW development runs, for its copy of the settings
+   (runtime/develop_settings.h). Only the tests of the GRKit list of the
+   development turn it on. */
+static unsigned develop_copy_running;
+#define DEVELOP_COPY_RUNNING() (develop_copy_running)
 #include "menu.c"
 static u32 control_words[GRKIT_CONTROL_PAYLOAD_BYTES / 4];
 _Static_assert(SERVICES_SIZE <= sizeof(services_memory), "The test maps the services block");
@@ -691,6 +696,7 @@ static void reset(void)
     native_changes = native_applies = native_events = 0;
     factory_calls = factory_top = 0;
     test_language = test_movie = 0;
+    develop_copy_running = 0;
     assert(sizeof(menu_text_table) <= GRKIT_TEXT_SUMMARY);
     memcpy(text_arena, menu_text_table, sizeof(menu_text_table));
     test_header[GRKIT_HOST_COUNT / 4] = 5;
@@ -3878,6 +3884,414 @@ static void page_order_lists_values_in_its_order(void)
     choice_settings[0].set(h,1);
     assert(settings_memory[SETTINGS_ENTRY(0)+1]==2);
 }
+
+#ifdef DEVELOP_TOP_ROWS
+/* The GRKit list of a RAW development (runtime/menu.c: develop_list_step).
+   Its modules are Date Imprint, a page with the settings rows STYLE (1)
+   and LOOK (2), and the group of install_group_pages: First, whose second
+   row (15) is the switch of the icon of an indicator, so that First has one
+   setting that changes the picture, and Second, whose second row (17) is
+   the icon setting of an indicator. A development runs with a copy of the
+   settings. */
+#define DEVELOP_TEST_TOP 0x1234U
+static void develop_list_install(void)
+{
+    volatile u32 *h = test_header;
+    const u32 indicator = TEST_PAGE + 9 * TEST_PAGE_SIZE;
+    install_group_pages();
+    manage_memory[MANAGE_ENTRY(0) + 1] = TEST_PAGE + DATE_MODULE * TEST_PAGE_SIZE + PAGE_TITLES;
+    for (u32 i = 0; i < 2; ++i) {
+        const u32 descriptor = indicator + i * 128, conditions = descriptor + 32, icon = descriptor + 64;
+        PAGE_WORD(descriptor, 0) = GRM_INDICATOR; PAGE_WORD(descriptor, GRM_INDICATOR_PLACEMENT_AT) = 2;
+        PAGE_WORD(descriptor, GRM_INDICATOR_CONDITION_COUNT_AT) = 2;
+        PAGE_WORD(descriptor, GRM_INDICATOR_CONDITIONS_AT) = conditions;
+        PAGE_WORD(descriptor, GRM_INDICATOR_ICON_AT) = icon;
+        PAGE_WORD(conditions, GRM_CONDITION_SETTING_AT) = i ? 16 : 0;
+        PAGE_WORD(conditions, GRM_CONDITION_COMPARISON_AT) = GRM_CONDITION_NOT_EQUALS;
+        PAGE_WORD(conditions + GRM_CONDITION, GRM_CONDITION_SETTING_AT) = i ? 17 : 15;
+        PAGE_WORD(conditions + GRM_CONDITION, GRM_CONDITION_COMPARISON_AT) = GRM_CONDITION_EQUALS;
+        PAGE_WORD(icon, 0) = MODULE_ICON_SIZE; PAGE_WORD(icon, MODULE_ICON_KIND) = 1;
+        PAGE_WORD(icon, MODULE_ICON_SETTING) = i ? 17 : 0;
+        h[GRKIT_HOST_INDICATORS / 4 + i * 2] = descriptor;
+        h[GRKIT_HOST_INDICATORS / 4 + i * 2 + 1] = 0;
+    }
+    h[GRKIT_HOST_INDICATOR_COUNT / 4] = 2;
+    DATE_STYLE = 2; DATE_LOOK = 1;
+    settings_memory[SETTINGS_ENTRY(17) + 1] = 2;
+    develop_copy_running = 1;
+    develop_copy_start(h, (volatile u32 *)settings_memory);
+    develop_word(h, DEVELOP_COPY_MODULES)[0] = 0U | 2U << 8;
+    develop_word(h, DEVELOP_COPY_ROWS)[0] = 2;
+    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_MODULES;
+    develop_word(h, DEVELOP_COPY_TOP)[0] = DEVELOP_TEST_TOP;
+    develop_word(h, DEVELOP_COPY_CURSOR)[0] = 0;
+}
+/* OK on row `row` of the list, or MENU: the next step, which opens the list
+   again. */
+static void develop_ok(u32 row)
+{
+    develop_word(test_header, DEVELOP_COPY_CURSOR)[0] = row;
+    assert(develop_list_step(test_header, DEVELOP_TEST_TOP) == DEVELOP_TONE_LIST);
+    assert(develop_word(test_header, DEVELOP_COPY_CANCEL)[0] == DEVELOP_STEP);
+}
+static void develop_menu(void)
+{
+    assert(menu_develop_restored() == 0 && develop_word(test_header, DEVELOP_COPY_CANCEL)[0] == 1);
+    assert(develop_list_step(test_header, DEVELOP_TEST_TOP) == DEVELOP_TONE_LIST);
+    assert(develop_word(test_header, DEVELOP_COPY_CANCEL)[0] == DEVELOP_STEP);
+}
+/* The list shows `state` with the cursor on row `cursor`. */
+static int develop_shows(u32 state, u32 cursor)
+{
+    return develop_state(test_header) == state && develop_word(test_header, DEVELOP_COPY_CURSOR)[0] == cursor &&
+           develop_list_current(test_header) == cursor;
+}
+/* The subtitle of the highlighted row: `text`, or the label of a setting,
+   the separator, and the value. */
+static int develop_subtitle_is(const char *label, const char *value)
+{
+    volatile u32 at[2];
+    const u16 *separator = text(test_header, TEXT_SEPARATOR);
+    const u16 *out = MENU_TEXT(GRKIT_TEXT(test_header) + GRKIT_TEXT_GROUP_VALUE);
+    u32 n = 0;
+    develop_list_subtitle(test_header, at);
+    if (at[1] != (u32)(uintptr_t)out) return 0;
+    for (u32 i = 0; label[i]; ++i, ++n) if (out[n] != (u8)label[i]) return 0;
+    for (u32 i = 0; separator[i]; ++i, ++n) if (out[n] != separator[i]) return 0;
+    for (u32 i = 0; value[i]; ++i, ++n) if (out[n] != (u8)value[i]) return 0;
+    return !out[n] && at[0] == ((n + 1) | 0x100);
+}
+/* The subtitle is the text at `text` (descriptor). */
+static int develop_label_is(const u16 *label)
+{
+    volatile u32 at[2];
+    develop_list_subtitle(test_header, at);
+    return at[1] == (u32)(uintptr_t)label;
+}
+/* The copy of the development for `handle`. */
+#define DEVELOP_COPY(handle) develop_copy_setting(test_header, (handle))[0]
+/* The text of a settings row of page `slot`. */
+static const u16 *develop_row_text(u32 slot, u32 setting, u32 row)
+{
+    menu_page(test_header, slot);
+    return choice_settings[setting].value_text(test_header, row);
+}
+/* OK on a module shows the settings of its page that change the picture,
+   OK on a setting its values, and OK on a value sets it in the copy of the
+   development; then the settings show again with the cursor on the
+   setting. MENU goes one level back without a change. */
+static void the_development_list_sets_each_setting_of_a_page(void)
+{
+    volatile u32 *h = test_header;
+    u32 icon;
+    develop_list_install();
+    /* The modules: Date Imprint, then the group. */
+    assert(develop_list_rows(h) == 2 && develop_shows(DEVELOP_LIST_MODULES, 0));
+    assert(develop_list_title(h) == grkit_title);
+    assert(develop_label_is(manage_name(h, 0)));
+    /* The settings of Date Imprint: STYLE with the icon of its value, LOOK
+       with tile 0. The subtitle names the setting and its value. */
+    develop_ok(0);
+    assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 0) && develop_word(h, DEVELOP_COPY_MODULE_ROW)[0] == 0);
+    assert(develop_list_rows(h) == 2 && same(develop_list_title(h), "Date Imprint"));
+    assert(develop_list_icon(h, 0) == DATE_TILE(2) && develop_list_icon(h, 1) == DATE_TILE(0));
+    assert(develop_subtitle_is("Date Style", "'YY M D H:MM"));
+    develop_word(h, DEVELOP_COPY_CURSOR)[0] = 1;
+    assert(develop_subtitle_is("Date Look", "GR1s"));
+    /* The values of LOOK open on its value, with tile 0 on each row and the
+       label of the setting as the title. */
+    develop_ok(1);
+    assert(develop_shows(DEVELOP_LIST_VALUES + (1U << 8) + DATE_MODULE, 1));
+    assert(develop_list_rows(h) == 3 && same(develop_list_title(h), "Date Look"));
+    assert(develop_list_icon(h, 0) == DATE_TILE(0) && develop_list_icon(h, 2) == DATE_TILE(0));
+    assert(develop_label_is(develop_row_text(DATE_MODULE, 1, 1)));
+    develop_word(h, DEVELOP_COPY_CURSOR)[0] = 2;
+    assert(develop_label_is(develop_row_text(DATE_MODULE, 1, 2)));
+    /* OK on GR II sets it in the copy only, and the cursor returns to
+       LOOK. */
+    develop_ok(2);
+    assert(DEVELOP_COPY(2) == 2 && DATE_LOOK == 1);
+    assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 1));
+    assert(develop_subtitle_is("Date Look", "GR II"));
+    /* MENU on the values of LOOK returns to LOOK too. */
+    develop_ok(1);
+    develop_menu();
+    assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 1) && DEVELOP_COPY(2) == 2);
+    /* The values of STYLE are the rows of the page. MENU returns to STYLE
+       without a change. */
+    develop_ok(0);
+    assert(develop_shows(DEVELOP_LIST_VALUES + DATE_MODULE, 2));
+    assert(develop_list_rows(h) == 6 && same(develop_list_title(h), "Date Style"));
+    h[GRKIT_HOST_MENU_LEVEL / 4] = MENU_MODULE;
+    icon = menu_page(h, DATE_MODULE)->icon(h, 4);
+    h[GRKIT_HOST_MENU_LEVEL / 4] = 0;
+    assert(develop_list_icon(h, 4) == icon);
+    develop_word(h, DEVELOP_COPY_CURSOR)[0] = 4;
+    assert(develop_label_is(menu_page(h, DATE_MODULE)->label(h, 4)));
+    develop_menu();
+    assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 0) && DEVELOP_COPY(1) == 2);
+    /* OK on a style sets it. */
+    develop_ok(0);
+    develop_ok(4);
+    assert(DEVELOP_COPY(1) == 4 && DATE_STYLE == 2);
+    assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 0) && develop_list_icon(h, 0) == DATE_TILE(4));
+    /* MENU on the settings shows the modules, and MENU on the modules
+       returns to the development. */
+    develop_menu();
+    assert(develop_shows(DEVELOP_LIST_MODULES, 0));
+    assert(menu_develop_restored() == 0);
+    assert(develop_list_step(h, DEVELOP_TEST_TOP) == DEVELOP_TEST_TOP && develop_state(h) == DEVELOP_LIST_OFF);
+    /* The shooting settings stay. */
+    assert(DATE_STYLE == 2 && DATE_LOOK == 1);
+    develop_copy_running = 0;
+}
+
+/* A child shows the values of its first setting when it has one setting
+   that changes the picture, and its settings otherwise. The level before a
+   child is the children of its group, with the cursor on the child. */
+static void the_development_list_returns_to_the_child_of_a_group(void)
+{
+    volatile u32 *h = test_header;
+    develop_list_install();
+    develop_ok(1);
+    assert(develop_shows(DEVELOP_LIST_PAGE + GUIDES_MODULE, 0) && develop_word(h, DEVELOP_COPY_MODULE_ROW)[0] == 1);
+    assert(develop_list_rows(h) == 2 && same(develop_list_title(h), "Guides"));
+    assert(develop_label_is(menu_page(h, GUIDES_MODULE)->label(h, 0)));
+    /* A cursor past the children names none. */
+    develop_word(h, DEVELOP_COPY_CURSOR)[0] = 2;
+    assert(develop_label_is(no_text));
+    /* First: the switch of the icon (15) does not show, so OK shows the
+       values of its first setting. */
+    develop_ok(0);
+    assert(develop_shows(DEVELOP_LIST_VALUES + 5, 0));
+    assert(develop_list_rows(h) == 2 && same(develop_list_title(h), "First"));
+    develop_ok(1);
+    assert(DEVELOP_COPY(0) == 1 && settings_memory[SETTINGS_ENTRY(0) + 1] == 0 && DEVELOP_COPY(15) == 1);
+    assert(develop_shows(DEVELOP_LIST_PAGE + GUIDES_MODULE, 0));
+    /* MENU on the values of First shows the children too. */
+    develop_ok(0);
+    develop_menu();
+    assert(develop_shows(DEVELOP_LIST_PAGE + GUIDES_MODULE, 0) && DEVELOP_COPY(0) == 1);
+    /* Second: the icon setting of an indicator (17) shows. */
+    develop_ok(1);
+    assert(develop_shows(DEVELOP_LIST_PAGE + 6, 0) && develop_list_rows(h) == 2);
+    assert(same(develop_list_title(h), "Second"));
+    assert(develop_subtitle_is("Enable", "Off"));
+    develop_word(h, DEVELOP_COPY_CURSOR)[0] = 1;
+    assert(develop_subtitle_is("Strength", "Strong"));
+    develop_ok(1);
+    assert(develop_shows(DEVELOP_LIST_VALUES + (1U << 8) + 6, 2) && same(develop_list_title(h), "Strength"));
+    develop_ok(0);
+    assert(DEVELOP_COPY(17) == 0 && settings_memory[SETTINGS_ENTRY(17) + 1] == 2);
+    assert(develop_shows(DEVELOP_LIST_PAGE + 6, 1));
+    /* MENU on the settings of Second shows the children with the cursor on
+       Second, and MENU there the modules with the cursor on the group. */
+    develop_menu();
+    assert(develop_shows(DEVELOP_LIST_PAGE + GUIDES_MODULE, 1));
+    develop_menu();
+    assert(develop_shows(DEVELOP_LIST_MODULES, 1));
+    develop_copy_running = 0;
+}
+
+/* Only the rows that INSTALL kept show, and only the settings that the
+   development copies: a row of a setting that the development does not
+   copy would change the shooting setting. */
+static void the_development_list_shows_the_settings_that_it_copies(void)
+{
+    volatile u32 *h = test_header;
+    const u32 date = TEST_PAGE + DATE_MODULE * TEST_PAGE_SIZE, rows = PAGE_WORD(date, PAGE_SETTING_LIST);
+    develop_list_install();
+    /* A page whose second row INSTALL left out shows the values of its page
+       setting at once, and OK on a value returns to the modules. */
+    PAGE_WORD(date, PAGE_SETTING_ROWS) = 1;
+    develop_ok(0);
+    assert(develop_shows(DEVELOP_LIST_VALUES + DATE_MODULE, 2) && same(develop_list_title(h), "Date Imprint"));
+    develop_ok(3);
+    assert(DEVELOP_COPY(1) == 3 && DATE_STYLE == 2);
+    assert(develop_shows(DEVELOP_LIST_MODULES, 0));
+    /* A core setting that the development does not copy does not show. */
+    PAGE_WORD(date, PAGE_SETTING_ROWS) = 2;
+    PAGE_WORD(rows + ROW_SIZE, ROW_SETTING) = GRKIT_CORE_ASPECT;
+    develop_ok(0);
+    assert(develop_shows(DEVELOP_LIST_VALUES + DATE_MODULE, 3));
+    develop_menu();
+    assert(develop_shows(DEVELOP_LIST_MODULES, 0));
+    /* One that it copies shows. */
+    PAGE_WORD(rows + ROW_SIZE, ROW_SETTING) = GRKIT_CORE_GRAIN_SIZE;
+    develop_ok(0);
+    assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 0) && develop_list_rows(h) == 2);
+    develop_copy_running = 0;
+}
+
+/* A settings page of ADJ (GRKIT_PAGE_SETTINGS) has no labels: the list
+   shows its page setting as it shows that of a child of a group
+   (runtime/modules.h: child_module), with the value texts of its first
+   settings row and the icons of a child. The modules keep the icon of the
+   root of ADJ. */
+static void the_development_list_shows_a_settings_page_as_a_child(void)
+{
+    volatile u32 *h = test_header;
+    const u32 date = TEST_PAGE + DATE_MODULE * TEST_PAGE_SIZE;
+    develop_list_install();
+    *page_at(date + PAGE_KIND) = PAGE_SETTINGS;
+    *page_at(date + PAGE_FLAGS) = 0;
+    *page_at(date + PAGE_LABELS) = *page_at(date + PAGE_SUMMARIES) = 0;
+    assert(develop_list_icon(h, 0) == DATE_TILE(0));
+    develop_ok(0);
+    assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 0) && develop_list_rows(h) == 2);
+    assert(develop_subtitle_is("Date Style", "'YY M D H:MM") && develop_list_icon(h, 0) == DATE_TILE(0));
+    /* The values of STYLE: Off with the core Off icon, a value with tile 0. */
+    develop_ok(0);
+    assert(develop_shows(DEVELOP_LIST_VALUES + DATE_MODULE, 2) && develop_list_rows(h) == 6);
+    assert(develop_list_icon(h, 0) == GRKIT_ICON_OFF && develop_list_icon(h, 4) == DATE_TILE(0));
+    develop_word(h, DEVELOP_COPY_CURSOR)[0] = 4;
+    assert(develop_label_is(develop_row_text(DATE_MODULE, 0, 4)));
+    develop_ok(0);
+    assert(DEVELOP_COPY(1) == 0 && DATE_STYLE == 2);
+    assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 0) && develop_list_icon(h, 0) == GRKIT_ICON_OFF);
+    assert(develop_subtitle_is("Date Style", "Off"));
+    develop_copy_running = 0;
+}
+
+/* The indicator of a module that a soft Off stopped shows no icon, so its
+   conditions switch none: the switch of First (15) shows, and OK on First
+   shows its settings. */
+static void the_development_list_ignores_a_stopped_indicator(void)
+{
+    const u32 descriptor = TEST_PAGE + 9 * TEST_PAGE_SIZE;
+    develop_list_install();
+    services_memory[SERVICES_SUSPENDED / 4] = 1;
+    services_memory[(SERVICES_SUSPENDED + 4) / 4] = descriptor;
+    services_memory[(SERVICES_SUSPENDED + 8) / 4] = descriptor + 128;
+    develop_ok(1);
+    develop_ok(0);
+    assert(develop_shows(DEVELOP_LIST_PAGE + 5, 0) && develop_list_rows(test_header) == 2);
+    services_memory[SERVICES_SUSPENDED / 4] = 0;
+    develop_copy_running = 0;
+}
+
+/* A row that does not show leaves no gap: the rows after it map to their
+   own settings rows. Guides has STYLE (0), COLOR (15), OPACITY (16), and
+   DISP (17), and COLOR is the switch of the icon of an indicator. The
+   subtitle names a value that the options leave out of ADJ. */
+static void the_development_list_maps_rows_past_a_hidden_row(void)
+{
+    volatile u32 *h = test_header;
+    const u32 descriptor = TEST_PAGE + 9 * TEST_PAGE_SIZE, conditions = descriptor + 32, icon = descriptor + 64;
+    install_menu_pages();
+    PAGE_WORD(descriptor, 0) = GRM_INDICATOR;
+    PAGE_WORD(descriptor, GRM_INDICATOR_CONDITION_COUNT_AT) = 2;
+    PAGE_WORD(descriptor, GRM_INDICATOR_CONDITIONS_AT) = conditions;
+    PAGE_WORD(descriptor, GRM_INDICATOR_ICON_AT) = icon;
+    PAGE_WORD(conditions, GRM_CONDITION_SETTING_AT) = 0;
+    PAGE_WORD(conditions + GRM_CONDITION, GRM_CONDITION_SETTING_AT) = 15;
+    PAGE_WORD(icon, 0) = MODULE_ICON_SIZE; PAGE_WORD(icon, MODULE_ICON_SETTING) = 0;
+    h[GRKIT_HOST_INDICATORS / 4] = descriptor;
+    h[GRKIT_HOST_INDICATOR_COUNT / 4] = 1;
+    /* Golden Ratio (3) is off in ADJ, and it is the value of STYLE. */
+    GUIDE_STYLE = 3;
+    settings_memory[SETTINGS_ENTRY(11) + 1] = 1U << 3;
+    develop_copy_running = 1;
+    develop_copy_start(h, (volatile u32 *)settings_memory);
+    develop_word(h, DEVELOP_COPY_MODULES)[0] = 2;
+    develop_word(h, DEVELOP_COPY_ROWS)[0] = 1;
+    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_MODULES;
+    develop_word(h, DEVELOP_COPY_TOP)[0] = DEVELOP_TEST_TOP;
+    develop_word(h, DEVELOP_COPY_CURSOR)[0] = 0;
+    develop_ok(0);
+    assert(develop_shows(DEVELOP_LIST_PAGE + GUIDES_MODULE, 0) && develop_list_rows(h) == 3);
+    /* STYLE shows the icon of Golden Ratio, as its subtitle names it, and
+       not that of Off, the row that ADJ opens on. */
+    assert(develop_subtitle_is("Style", "Golden Ratio") && develop_list_icon(h, 0) == GUIDE_TILE(3));
+    assert(develop_list_icon(h, 1) == GUIDE_TILE(0) && develop_list_icon(h, 2) == GUIDE_TILE(0));
+    develop_word(h, DEVELOP_COPY_CURSOR)[0] = 2;
+    assert(develop_subtitle_is("Hide with DISP", "On"));
+    /* List row 1 is OPACITY. */
+    develop_ok(1);
+    assert(develop_shows(DEVELOP_LIST_VALUES + (2U << 8) + GUIDES_MODULE, 0) && same(develop_list_title(h), "Opacity"));
+    assert(develop_list_rows(h) == 2);
+    develop_ok(1);
+    assert(DEVELOP_COPY(16) == 1 && settings_memory[SETTINGS_ENTRY(16) + 1] == 0 && DEVELOP_COPY(15) == 0);
+    assert(develop_shows(DEVELOP_LIST_PAGE + GUIDES_MODULE, 1));
+    assert(develop_subtitle_is("Opacity", "100%"));
+    develop_copy_running = 0;
+}
+
+/* A later setting shows the icon of its value, and each of its values its
+   own icon (GrkitPage.row_icons, ABI 2.12): Date Look has the tiles 6 to 8
+   of Date Imprint, and lists its values as GR II, Classic, GR1s
+   (GrkitPage.row_orders), so the icon of a row is that of its value, not
+   of its place. Without icons the row shows tile 0. */
+static void the_development_list_shows_the_icon_of_each_value_of_a_row(void)
+{
+    volatile u32 *h = test_header;
+    const u32 address = TEST_PAGE + DATE_MODULE * TEST_PAGE_SIZE, titles = address + 0x380,
+              icons = titles + TEXT_LIST + 4, icon = icons + 8, orders = icon + MODULE_ICON_SIZE, order = orders + 8;
+    develop_list_install();
+    /* The title list of the fixture starts at byte 56, where a longer page
+       has its orders and icons: it moves, and the fields after the 40 bytes
+       are 0. */
+    assert(order + 4 <= address + TEST_PAGE_SIZE);
+    for (u32 language = 0; language < GRKIT_TEXT_LANGUAGES; ++language)
+        *page_at(titles + language * 4) = *page_at(address + PAGE_TITLES + language * 4);
+    *page_at(address + PAGE_TITLE) = titles;
+    manage_memory[MANAGE_ENTRY(0) + 1] = titles;
+    for (u32 at = 40; at < PAGE_ROW_ICONS; at += 4) *page_at(address + at) = 0;
+    *page_at(address) = PAGE_ROW_ICONS;
+    *page_at(address + PAGE_ROW_ORDERS_AT) = orders;
+    *page_at(orders) = 0;
+    *page_at(orders + 4) = order;
+    *page_at(order) = 2U | 0U << 8 | 1U << 16;
+    *page_at(address + PAGE_ROW_ICONS_AT) = icons;
+    *page_at(icons) = 0;
+    *page_at(icons + 4) = icon;
+    *page_at(icon) = MODULE_ICON_SIZE; *page_at(icon + MODULE_ICON_KIND) = 1;
+    *page_at(icon + MODULE_ICON_SETTING) = 2; *page_at(icon + MODULE_ICON_FIRST) = 6;
+    /* The settings: STYLE with the icon of the page, LOOK with that of
+       GR1s. */
+    develop_ok(0);
+    assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 0) && develop_list_rows(h) == 2);
+    assert(develop_list_icon(h, 0) == DATE_TILE(2) && develop_list_icon(h, 1) == DATE_TILE(6 + 1));
+    /* The values of LOOK in their order, each with its icon. */
+    develop_ok(1);
+    assert(develop_shows(DEVELOP_LIST_VALUES + (1U << 8) + DATE_MODULE, 2));
+    assert(develop_list_icon(h, 0) == DATE_TILE(6 + 2) && develop_list_icon(h, 1) == DATE_TILE(6 + 0) &&
+           develop_list_icon(h, 2) == DATE_TILE(6 + 1));
+    /* OK on GR II sets it in the copy, and LOOK shows its icon. */
+    develop_ok(0);
+    assert(DEVELOP_COPY(2) == 2 && DATE_LOOK == 1);
+    assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 1) && develop_list_icon(h, 1) == DATE_TILE(6 + 2));
+    /* An icon that names no setting, as INSTALL leaves the icon of a
+       missing optional setting, shows tile 0, and so does a row without
+       icons and a page of ABI 2.11, whose last word is not read. */
+    *page_at(icon + MODULE_ICON_KIND) = 0;
+    assert(develop_list_icon(h, 1) == DATE_TILE(0));
+    *page_at(icon + MODULE_ICON_KIND) = 1;
+    *page_at(icons + 4) = 0;
+    assert(develop_list_icon(h, 1) == DATE_TILE(0));
+    *page_at(icons + 4) = icon;
+    *page_at(address) = PAGE_ROW_ORDERS;
+    assert(develop_list_icon(h, 1) == DATE_TILE(0));
+    develop_ok(1);
+    assert(develop_list_icon(h, 0) == DATE_TILE(0) && develop_list_icon(h, 2) == DATE_TILE(0));
+    develop_copy_running = 0;
+}
+
+/* The subtitle of a setting holds its label and its value whole, past the
+   31 units that descriptor() takes. */
+static void the_development_list_names_a_setting_in_full(void)
+{
+    volatile u32 *h = test_header;
+    develop_list_install();
+    develop_ok(0);
+    menu_page(h, DATE_MODULE);
+    ascii((unsigned short *)(uintptr_t)choice_settings[1].label(h), "Posicion de fecha");
+    ascii((unsigned short *)(uintptr_t)choice_settings[1].value_text(h, 1), "Segun orientacion");
+    develop_word(h, DEVELOP_COPY_CURSOR)[0] = 1;
+    assert(develop_subtitle_is("Posicion de fecha", "Segun orientacion"));
+    develop_copy_running = 0;
+}
+#endif
 
 /* A choice page without an Off row shows its Off icon on row 0, as Grain
    shows its struck symbol. An Off row keeps the core Off icon, and the
@@ -7683,5 +8097,15 @@ int main(void)
     the_service_reads_and_sets_module_settings();
     the_service_places_the_modules();
     the_service_reads_and_sets_grkit_settings();
+#ifdef DEVELOP_TOP_ROWS
+    the_development_list_sets_each_setting_of_a_page();
+    the_development_list_returns_to_the_child_of_a_group();
+    the_development_list_shows_the_settings_that_it_copies();
+    the_development_list_names_a_setting_in_full();
+    the_development_list_shows_the_icon_of_each_value_of_a_row();
+    the_development_list_maps_rows_past_a_hidden_row();
+    the_development_list_shows_a_settings_page_as_a_child();
+    the_development_list_ignores_a_stopped_indicator();
+#endif
     return 0;
 }

@@ -501,7 +501,7 @@ export const ko: DocsContent = {
       lead: 'GRKit은 RAW 데이터를 바꾸지 않습니다. GRKit 설정으로 카메라에서 DNG를 현상합니다.',
       keywords: 'dng raw development lightroom xmp uncropped RAW 현상 라이트룸 크롭 없음',
       blocks: [
-        { kind: 'steps', items: ['재생 모드에서 DNG를 열고 RAW 현상을 시작합니다.', '필름 룩을 바꾸려면 화상 컨트롤 목록을 엽니다.', '입자감, 글로우, 테두리, 날짜 각인을 설정하려면 목록 끝의 **GRK** 행을 엽니다.', '현상을 실행합니다.'] },
+        { kind: 'steps', items: ['재생 모드에서 DNG를 열고 RAW 현상을 시작합니다.', '필름 룩을 바꾸려면 화상 컨트롤 목록을 엽니다.', '입자감, 글로우, 테두리, 날짜 각인을 설정하려면 목록 끝의 **GRK** 행을 엽니다. 각 모듈에는 입자 크기나 헐레이션 색상 같은 설정이 표시됩니다.', '현상을 실행합니다.'] },
         { kind: 'p', text: '현상은 DNG에 기록된 GRKit 설정에서 시작합니다. GRK 행의 값은 그 현상에만 적용되며 프레이밍 비율은 유지됩니다.' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: '컴퓨터에서' },

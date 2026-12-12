@@ -5,7 +5,9 @@ order = 45
 sources = ["glow.c", "glow_kernels.c"]
 # The module icon, the icons of each value of each effect in ADJ (Off,
 # Weak, Medium, Strong, and Extra Weak: tiles 1 to 10), then the icons of
-# each value but Off of each effect in the viewfinder (tiles 11 to 18).
+# each value but Off of each effect in the viewfinder (tiles 11 to 18), then
+# the icons of the halation colors in the GRKit list of a RAW development
+# (tiles 19 to 23).
 tiles = [
     "tiles/0-module.png",
     "tiles/off-bloom.png",
@@ -26,6 +28,11 @@ tiles = [
     "tiles/vf-halation-medium.png",
     "tiles/vf-halation-strong.png",
     "tiles/vf-halation-extra-weak.png",
+    "tiles/color-red.png",
+    "tiles/color-orange.png",
+    "tiles/color-gold.png",
+    "tiles/color-white.png",
+    "tiles/color-scarlet.png",
 ]
 
 # 0 Off, 1 Weak, 2 Medium, 3 Strong, 4 Extra Weak. Extra Weak came last,
@@ -80,6 +87,7 @@ icon = { setting = "BLOOM", first_tile = 1 }
 key = "HALATION"
 settings = ["HALATION", "HALATION_COLOR", "HALATION_ICON"]
 icon = { setting = "HALATION", first_tile = 6 }
+row_icons = { HALATION_COLOR = 19 }
 
 # Value n shows tile first_tile + n; value 0 does not show.
 [[indicators]]
