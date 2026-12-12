@@ -249,7 +249,7 @@ fn cancelling_connect_can_start_a_fresh_attempt() {
         .unwrap();
     app.press("Add Camera").unwrap();
     app.press(SHEET_CONNECT).unwrap();
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
 }
 
 #[test]
@@ -276,7 +276,7 @@ fn a_disconnect_closes_the_grkit_settings_pages() {
     app.press("Add Camera").unwrap();
     app.wait_for_within("Connect", WAIT).unwrap();
     app.press(SHEET_CONNECT).unwrap();
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
     wait_for_sheet_closed(&mut app);
     app.press("role:button[Settings]").unwrap();
     app.wait_for_within("Shooting Settings", WAIT).unwrap();
@@ -284,8 +284,8 @@ fn a_disconnect_closes_the_grkit_settings_pages() {
     app.wait_for_within("Uncropped RAW", WAIT).unwrap();
     app.press("role:button[Camera]").unwrap();
     app.on_dialog(|_| nsh_testing::DialogAnswer::Press("Disconnect".into()));
-    app.press("label:More").unwrap();
-    app.wait_for_gone("label:More", WAIT).unwrap();
+    app.press("label:Disconnect").unwrap();
+    app.wait_for_gone("label:Disconnect", WAIT).unwrap();
     // The tab is back at its root, not on a page without settings.
     app.press("role:button[Settings]").unwrap();
     app.wait_for_within("About", WAIT).unwrap();

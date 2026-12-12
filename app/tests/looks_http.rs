@@ -123,7 +123,7 @@ fn a_disconnected_camera_shows_only_the_phones_looks() {
     app.wait_for_within("Not in Camera Menu", WAIT).unwrap();
     app.press("role:button[Camera]").unwrap();
     app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
-    app.press("label:More").unwrap();
+    app.press("label:Disconnect").unwrap();
     // The saved camera keeps its Updates row: the page says it is not
     // connected.
     app.wait_for_within("Not Connected", WAIT).unwrap();
@@ -417,7 +417,7 @@ fn the_look_in_use_opens_over_the_camera_tab_and_closes_when_deleted() {
     let mut state = Camera::new();
     state.looks[0].used_by = 0;
     let (mut app, _camera, _network) = start_phone(&environment, state);
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
     wait_for_sheet_closed(&mut app);
     app.press("label:Current Film Look, Portra 400").unwrap();
     app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
@@ -426,7 +426,7 @@ fn the_look_in_use_opens_over_the_camera_tab_and_closes_when_deleted() {
     });
     app.wait_for_gone("Show in Camera Menu", WAIT).unwrap();
     // Back on the camera tab, which the page opened over.
-    assert!(app.screen().matches("label:More").unwrap());
+    assert!(app.screen().matches("label:Disconnect").unwrap());
     assert!(!app.screen().matches("In Camera Menu").unwrap());
 }
 
@@ -510,7 +510,7 @@ fn a_disconnect_ends_edit() {
     app.wait_for_within("role:button[Done]", WAIT).unwrap();
     app.press("role:button[Camera]").unwrap();
     app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
-    app.press("label:More").unwrap();
+    app.press("label:Disconnect").unwrap();
     app.wait_for_gone("label:/^Updates/", WAIT).unwrap();
     app.press("role:button[Connect] >> nth=0").unwrap();
     // The next connection opens the list in Browse.

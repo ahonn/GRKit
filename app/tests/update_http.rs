@@ -407,9 +407,9 @@ fn a_connect_after_a_restart_by_hand_waits_for_grkit_to_start() {
     app.press("Restart Manually").unwrap();
     // The camera tab's root, where the camera connects.
     app.press("Camera").unwrap();
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
     app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
-    app.press("label:More").unwrap();
+    app.press("label:Disconnect").unwrap();
     app.wait_for_within("role:button[Connect]", WAIT).unwrap();
     // The camera starts on the new version, and GRKit's service is not up
     // yet when the camera tab connects.
@@ -530,7 +530,7 @@ fn automatic_connection_starts_with_a_local_placeholder() {
     app.wait_for_gone("Add Your Camera", WAIT).unwrap();
     app.wait_for_gone("Connecting to RICOH GR III", WAIT)
         .unwrap();
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
 }
 
 #[test]
@@ -543,14 +543,14 @@ fn a_check_that_a_reconnect_overtakes_runs_again() {
         Duration::ZERO,
         Duration::from_millis(1500),
     );
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
     app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
-    app.press("label:More").unwrap();
+    app.press("label:Disconnect").unwrap();
     // The saved camera can show Updates again once its check ends.
     app.wait_for_within("Not Connected", WAIT).unwrap();
     // The saved camera's Connect; the Connect tab comes after it.
     app.press("role:button[Connect] >> nth=0").unwrap();
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
     for _ in 0..100 {
         if index_reads(&network) >= 2 {
             break;

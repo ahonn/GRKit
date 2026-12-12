@@ -195,7 +195,7 @@ impl Phone {
         config.cache = CacheOptions::at(CacheLocation::Dir(self.directory.join("cache")));
         config.network = Some(network.clone());
         let mut app = Headless::start(config).unwrap();
-        app.wait_for_within("label:More", WAIT).unwrap();
+        app.wait_for_within("label:Disconnect", WAIT).unwrap();
         // The Modules page opens from its row on the camera tab.
         // The camera tab draws its rows again once the Looks read ends.
         app.wait_for_within("Couldn’t read the Film Looks on the camera.", WAIT)

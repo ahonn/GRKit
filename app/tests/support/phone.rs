@@ -628,7 +628,7 @@ pub fn start_phone_with(
 
 pub fn open_looks(app: &mut Headless) {
     // The camera card shows the versions once connected.
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
     wait_for_sheet_closed(app);
     app.press("role:button[Film Looks]").unwrap();
     app.wait_for_within("In Camera Menu", WAIT).unwrap();

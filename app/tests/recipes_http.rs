@@ -17,7 +17,7 @@ fn a_recipe_order_done_during_another_change_goes_after_it() {
     state.recipes = vec![recipe(1, "Alpha"), recipe(2, "Beta"), recipe(3, "Gamma")];
     state.write_delay = Duration::from_millis(600);
     let (mut app, camera, network) = start_phone(&environment, state);
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
     wait_for_sheet_closed(&mut app);
     app.press("role:button[Recipes]").unwrap();
     app.wait_for_within("text:Gamma", WAIT).unwrap();
