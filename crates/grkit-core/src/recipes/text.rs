@@ -106,7 +106,11 @@ pub fn parse_text(text: &str) -> Vec<TextRecipe> {
         if line.is_empty() {
             continue;
         }
-        let Some((key, value)) = setting_line(line) else {
+        // A line that is a type's name alone sets the type, as a site
+        // gives it under the recipe's name ("Cinema (Yellow)").
+        let Some((key, value)) =
+            setting_line(line).or_else(|| type_known(line).map(|_| (Key::Type, line)))
+        else {
             words.push(line);
             continue;
         };
@@ -160,7 +164,7 @@ impl TextRecipe {
             (Some(value), Some(key)) => {
                 let parameter = native::parameter(key);
                 let labels = native::type_parameter_labels(native_family, image_type, parameter);
-                match labels.and_then(|labels| tone_value(&labels, value)) {
+                match labels.and_then(|labels| tone_value(key, &labels, value)) {
                     Some(stored) => stored,
                     None => {
                         skip(TextSetting::Tone, value.clone());
@@ -229,9 +233,17 @@ impl TextRecipe {
 
         let corrections = std::array::from_fn(|index| {
             let value = self.corrections[index].as_ref()?;
+            let value = match high_iso_part(value) {
+                Some((high_iso, rest)) if index == NOISE_REDUCTION => {
+                    // The camera has no Slow Shutter Speed NR in a recipe.
+                    skip(TextSetting::Other, rest.to_owned());
+                    high_iso
+                }
+                _ => value.as_str(),
+            };
             let stored = label_value(&native::CORRECTIONS[index].labels, value);
             if stored.is_none() {
-                skip(TextSetting::Correction(index), value.clone());
+                skip(TextSetting::Correction(index), value.to_owned());
             }
             stored
         });
@@ -341,6 +353,7 @@ const KEYS: &[(&str, Key)] = &[
     ("grainstrength", Key::Grain),
     ("grainsize", Key::GrainSize),
     ("filtereffect", Key::Filter),
+    ("bwfiltereffect", Key::Filter),
     ("filter", Key::Filter),
     ("whitebalance", Key::WhiteBalance),
     ("wb", Key::WhiteBalance),
@@ -354,9 +367,12 @@ const KEYS: &[(&str, Key)] = &[
     ("colortemperature", Key::Kelvin),
     ("kelvin", Key::Kelvin),
     ("highlightcorrection", Key::Correction(0)),
+    ("highlightdr", Key::Correction(0)),
     ("shadowcorrection", Key::Correction(1)),
+    ("shadowdr", Key::Correction(1)),
     ("peripheralilluminationcorrection", Key::Correction(2)),
     ("peripheralillumination", Key::Correction(2)),
+    ("peripheralillumcorr", Key::Correction(2)),
     ("highisonoisereduction", Key::Correction(3)),
     ("highisonr", Key::Correction(3)),
     ("noisereduction", Key::Correction(3)),
@@ -366,6 +382,7 @@ const KEYS: &[(&str, Key)] = &[
     ("autoisoupperlimit", Key::IsoLimit),
     ("isoautohighlimit", Key::IsoLimit),
     ("exposurecompensation", Key::Compensation),
+    ("exposurecomp", Key::Compensation),
     ("exposure", Key::Compensation),
     ("ev", Key::Compensation),
     ("hdrintensity", Key::HdrIntensity),
@@ -415,19 +432,25 @@ const MONOCHROME_TYPES: &[(&str, usize)] = &[
 const WHITE_BALANCES: &[(&str, usize)] = &[
     ("auto", 0),
     ("awb", 0),
+    ("autowb", 0),
     ("autowhitebalance", 0),
     ("multiauto", 1),
+    ("multiautowb", 1),
     ("multipatternauto", 1),
     ("multipatternawb", 1),
     ("autowarm", 2),
+    ("awbwarmthpriority", 2),
     ("autowhite", 3),
+    ("awbwhitepriority", 3),
     ("daylight", 4),
     ("shade", 5),
     ("cloudy", 6),
     ("fluorescentd", 7),
+    ("fluorescentdaylight", 7),
     ("fluorescentdaylightcolor", 7),
     ("fluorescentn", 8),
     ("fluorescentdaywhite", 8),
+    ("fluorescentdaylightwhite", 8),
     ("fluorescentw", 9),
     ("fluorescentcoolwhite", 9),
     ("fluorescentl", 10),
@@ -495,7 +518,7 @@ fn strip_notes(value: &str) -> &str {
 }
 
 /// A line that can name the next recipe: a short line, without the word
-/// "Recipe" at its end.
+/// "Recipe" or the camera ("Lanzarote - GR IV") at its end.
 fn name_line(line: &str) -> Option<String> {
     let line = line.trim().trim_end_matches([':', '：']).trim();
     let line = line
@@ -503,8 +526,29 @@ fn name_line(line: &str) -> Option<String> {
         .or_else(|| line.strip_suffix("recipe"))
         .unwrap_or(line)
         .trim();
+    let line = [" - ", " – ", " — "]
+        .iter()
+        .find_map(|dash| line.rsplit_once(dash))
+        .filter(|(_, camera)| is_camera(camera))
+        .map_or(line, |(name, _)| name.trim());
     let name = clean_name(line);
     (!name.is_empty() && line.chars().count() <= 32).then_some(name)
+}
+
+/// Whether `words` name a GR camera: "GR IV", "GR IIIx", "GR III HDF".
+fn is_camera(words: &str) -> bool {
+    let words = words.trim();
+    let Some(rest) = words
+        .strip_prefix("GR ")
+        .or_else(|| words.strip_prefix("gr "))
+    else {
+        return false;
+    };
+    let model = rest.split_whitespace().next().unwrap_or("");
+    !model.is_empty()
+        && model
+            .chars()
+            .all(|c| matches!(c, 'I' | 'V' | 'x' | 'i' | 'v'))
 }
 
 /// `text` as a name that the camera can draw: printable ASCII, at most
@@ -585,9 +629,14 @@ impl Draft {
                 None => unread(self.recipe(), TextSetting::Level(index)),
             },
             Key::Tone => self.recipe().tone = Some(shown.clone()),
-            Key::Grain => match grain_level(value) {
-                Some(level) => self.recipe().grain = Some(level),
-                None => unread(self.recipe(), TextSetting::Grain),
+            Key::Grain => match (size_and_intensity(value), grain_level(value)) {
+                (Some((size, level)), _) => {
+                    let recipe = self.recipe();
+                    recipe.grain = Some(level);
+                    recipe.grain_size = Some(size);
+                }
+                (None, Some(level)) => self.recipe().grain = Some(level),
+                (None, None) => unread(self.recipe(), TextSetting::Grain),
             },
             Key::GrainSize => match grain_size(value) {
                 Some(size) => self.recipe().grain_size = Some(size),
@@ -596,8 +645,9 @@ impl Draft {
             Key::Filter => self.recipe().filter_off = Some(is_off(value)),
             Key::WhiteBalance => {
                 let recipe = self.recipe();
-                let mode_text = value.split([',', '(', ';']).next().unwrap_or(value);
-                let mode = white_balance(mode_text);
+                let mode = white_balance(&mode_words(value)).or_else(|| {
+                    white_balance(value.split([',', '(', ';']).next().unwrap_or(value))
+                });
                 if let Some(kelvin) = kelvin(value) {
                     recipe.kelvin = Some(kelvin);
                 }
@@ -627,6 +677,8 @@ impl Draft {
             Key::Correction(index) => self.recipe().corrections[index] = Some(shown.clone()),
             Key::IsoLimit => match iso_limit(value) {
                 Some(limit) => self.recipe().iso_limit = Some(limit),
+                // Auto ISO with no upper limit: the camera's own.
+                None if matches!(self::key(value).as_str(), "auto" | "autoiso" | "isoauto") => {}
                 None => unread(self.recipe(), TextSetting::IsoLimit),
             },
             Key::Compensation => match compensation(value) {
@@ -671,14 +723,41 @@ fn is_off(value: &str) -> bool {
 }
 
 /// The native grain strength: 0 Off, 1 Low, 2 Mid, 3 High.
+/// The grain strength of `value`: 0 Off to 3 High. A number is the one the
+/// camera shows, 1 to 3, which is the strength on each camera.
 fn grain_level(value: &str) -> Option<u8> {
+    // "On (2/3)" does not say which number is the size.
+    if strip_notes(value) != value.trim() && value.contains('/') {
+        return None;
+    }
     match key(strip_notes(value)).as_str() {
         "off" | "none" | "0" => Some(0),
-        "low" | "weak" | "on" => Some(1),
-        "mid" | "medium" => Some(2),
-        "high" | "strong" => Some(3),
+        "low" | "weak" | "on" | "1" => Some(1),
+        "mid" | "medium" | "2" => Some(2),
+        "high" | "strong" | "3" => Some(3),
         _ => None,
     }
+}
+
+/// The grain of "Size 2 / Intensity 1" as the camera shows it, each 1 to 3:
+/// the size (stored as the number less 1) and the strength.
+fn size_and_intensity(value: &str) -> Option<(u8, u8)> {
+    let words: Vec<String> = strip_notes(value)
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_ascii_lowercase)
+        .collect();
+    let after = |names: &[&str]| {
+        let at = words
+            .iter()
+            .position(|word| names.contains(&word.as_str()))?;
+        words
+            .get(at + 1)?
+            .parse::<u8>()
+            .ok()
+            .filter(|n| (1..=3).contains(n))
+    };
+    Some((after(&["size"])? - 1, after(&["intensity", "strength"])?))
 }
 
 fn grain_word(level: u8) -> &'static str {
@@ -697,6 +776,18 @@ fn grain_size(value: &str) -> Option<u8> {
         "large" => Some(2),
         _ => None,
     }
+}
+
+/// The words of a white balance line before its first comma, without its
+/// shifts and temperature: "Fluorescent (Daylight) B1 M3" gives
+/// "Fluorescent (Daylight)".
+fn mode_words(value: &str) -> String {
+    let value = value.split([',', ';']).next().unwrap_or(value);
+    value
+        .split_whitespace()
+        .filter(|word| shift(word).is_none() && kelvin(word).is_none())
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 fn white_balance(value: &str) -> Option<usize> {
@@ -835,12 +926,58 @@ fn label_value(labels: &native::Labels, value: &str) -> Option<u8> {
         .map(|(_, stored)| stored as u8)
 }
 
-/// The stored value of the tone `value`: a level ("+2") of a level tone, or
-/// a label ("Sepia", "Mid").
-fn tone_value(labels: &native::Labels, value: &str) -> Option<u8> {
+/// The correction index of High-ISO Noise Reduction (`native::CORRECTIONS`).
+const NOISE_REDUCTION: usize = 3;
+
+/// The High-ISO part of a line that names the two GR IV Noise Reduction rows
+/// ("High-ISO Medium / Slow-SS On"), and the rest of the line.
+fn high_iso_part(value: &str) -> Option<(&str, &str)> {
+    let (first, rest) = value.split_once('/')?;
+    let lower = first.to_ascii_lowercase();
+    let at = lower.find("iso")?;
+    lower[..at]
+        .trim_end_matches(['-', ' '])
+        .ends_with("high")
+        .then(|| {
+            let word = first[at + 3..].trim();
+            (word, rest.trim())
+        })
+}
+
+/// The stored value of the tone `value`: a level ("+2") of a level tone, a
+/// label ("Sepia", "Mid"), or the number the camera shows for a Cinema tone.
+fn tone_value(key: &str, labels: &native::Labels, value: &str) -> Option<u8> {
     if labels.labels == native::LEVELS.labels {
         let level = level(value)?;
         return Some((level + 4) as u8);
+    }
+    // The camera shows Bleach Bypass toning as "--", "C", "W" (Normal, Cool,
+    // Warm), and "--" is its Off elsewhere.
+    if key == "ColorToneBleechBypass" {
+        let shown = match self::key(strip_notes(value)).as_str() {
+            "" | "off" => "Normal",
+            "c" => "Cool",
+            "w" => "Warm",
+            _ => value,
+        };
+        return label_value(labels, shown);
+    }
+    // The camera shows the Cross Processing tone as "B", "M", "Y", with a
+    // blue, a magenta and a yellow dot.
+    if key == "ColorToneCrossProcess" {
+        let shown = match self::key(strip_notes(value)).as_str() {
+            "b" | "blue" => "Basic",
+            "m" => "Magenta",
+            "y" => "Yellow",
+            _ => value,
+        };
+        return label_value(labels, shown);
+    }
+    // The camera shows a Cinema tone as 1 to 3: its stored value plus 1.
+    if key == "ColorToneCinema" {
+        if let Ok(shown @ 1..=3) = strip_notes(value).trim_start_matches('+').parse::<u8>() {
+            return Some(shown - 1);
+        }
     }
     if is_off(value) {
         if let Some(stored) = label_value(labels, "off") {
@@ -915,6 +1052,84 @@ Exposure Compensation: -1/3
                 value: "+1/3 to +2/3".into()
             }]
         );
+    }
+
+    /// A site's recipe: the type alone on a line under the name, which ends
+    /// with the camera.
+    #[test]
+    fn a_type_alone_on_a_line_sets_the_type() {
+        let text = "Lanzarote - GR IV\nCinema (Yellow)\n\nSaturation: 0\nHue: -1\n\
+            High/Low Key: +1\nContrast (Highlight): -2\n\
+            White Balance: AWB (Warmth Priority) A0 G0\n\nvia a site";
+        let recipes = parse_text(text);
+        assert_eq!(recipes.len(), 1);
+        assert_eq!(recipes[0].name, "Lanzarote");
+        let built = recipes[0].build(Family::Gr4).unwrap();
+        let Look::Native(look) = &built.recipe.look else {
+            panic!("a native look")
+        };
+        assert_eq!(native::TYPES[look.image_type].label, "CinemaYellow");
+        assert_eq!(look.levels[..5], [4, 3, 5, 4, 2]);
+    }
+
+    #[test]
+    fn numbers_are_read_as_the_camera_shows_them() {
+        let look = |text: &str, family| {
+            let built = parse_text(text)[0].build(family).unwrap();
+            assert!(built.unread.is_empty(), "{:?}", built.unread);
+            let Look::Native(look) = built.recipe.look else {
+                panic!("a native look")
+            };
+            look
+        };
+        let cinema = look(
+            "Cinema (Yellow)\nToning: 3\nGrain: Size 1 / Intensity 2",
+            Family::Gr4,
+        );
+        assert_eq!(
+            (cinema.tone, cinema.grain_strength, cinema.grain_size),
+            (2, 2, 0)
+        );
+        assert_eq!(look("Monotone\nGrain: 3", Family::Gr3).grain_strength, 3);
+
+        assert_eq!(look("Cross Processing\nToning: Y", Family::Gr3).tone, 2);
+        assert_eq!(look("Bleach Bypass\nToning: Off", Family::Gr3).tone, 1);
+        assert_eq!(look("Bleach Bypass\nToning: W", Family::Gr3).tone, 3);
+
+        let nr = parse_text("Standard\nNoise Reduction: High-ISO Medium / Slow-SS On")[0]
+            .build(Family::Gr4)
+            .unwrap();
+        assert_eq!(nr.recipe.corrections[3], Some(2));
+        assert_eq!(nr.unread.len(), 1);
+
+        let unclear = parse_text("Positive Film\nGrain: On (2/3)")[0]
+            .build(Family::Gr4)
+            .unwrap();
+        assert_eq!(unclear.unread.len(), 1);
+    }
+
+    #[test]
+    fn short_setting_names_are_read() {
+        let text = "Night Walk - GR III\nRetro\n\nSaturation: +1\n\
+            White Balance: Fluorescent (Daylight) B1 M3\nHighlight DR: On\n\
+            Shadow DR: Medium\nPeripheral Illum. Corr.: Off\nISO: Auto ISO\n\
+            Exposure comp: +0.3\n\nvia a site";
+        let built = parse_text(text)[0].build(Family::Gr3).unwrap();
+        assert!(built.unread.is_empty(), "{:?}", built.unread);
+        let wb = built.recipe.white_balance.unwrap();
+        assert_eq!((wb.mode, wb.shift_ba, wb.shift_gm), (7, 13, 17));
+        assert_eq!(built.recipe.corrections[..3], [Some(1), Some(2), Some(0)]);
+        assert_eq!(built.recipe.exposure.compensation, Some(1));
+
+        for (line, family, mode) in [
+            ("AWB (White Priority) A5 G1", Family::Gr4, 3),
+            ("Multi-Auto WB B5 G0", Family::Gr3, 1),
+            ("Fluorescent (Daylight White) A14 G8", Family::Gr3, 8),
+        ] {
+            let text = format!("Standard\nWhite Balance: {line}");
+            let built = parse_text(&text)[0].build(family).unwrap();
+            assert_eq!(built.recipe.white_balance.unwrap().mode, mode, "{line}");
+        }
     }
 
     #[test]
