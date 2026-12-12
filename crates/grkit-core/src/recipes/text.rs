@@ -159,8 +159,12 @@ impl TextRecipe {
         }
 
         let tone_key = keys.iter().find(|key| key.starts_with("ColorTone"));
+        // A tone that the text does not give, or that this reader cannot
+        // read, is the camera's own: some tones have no 0.
+        let unset = |key: &str| native::unset_value(native_family, image_type, key);
         let tone = match (&self.tone, tone_key) {
-            (None, _) => 0,
+            (None, Some(key)) => unset(key),
+            (None, None) => 0,
             (Some(value), Some(key)) => {
                 let parameter = native::parameter(key);
                 let labels = native::type_parameter_labels(native_family, image_type, parameter);
@@ -168,7 +172,7 @@ impl TextRecipe {
                     Some(stored) => stored,
                     None => {
                         skip(TextSetting::Tone, value.clone());
-                        0
+                        unset(key)
                     }
                 }
             }
@@ -263,11 +267,19 @@ impl TextRecipe {
                 image_type,
                 levels,
                 tone,
-                intensity: 0,
+                intensity: if keys.contains(&"HdrIntense") {
+                    unset("HdrIntense")
+                } else {
+                    0
+                },
                 filter,
                 grain_strength,
                 grain_size,
-                solarization: 0,
+                solarization: if keys.contains(&"SolarizationType") {
+                    unset("SolarizationType")
+                } else {
+                    0
+                },
             }),
             // The whole look: no GRKit Grain or Glow, as a preset.
             grain: Some(Grain { level: 0, size: 0 }),
@@ -1095,6 +1107,16 @@ Exposure Compensation: -1/3
         assert_eq!(look("Cross Processing\nToning: Y", Family::Gr3).tone, 2);
         assert_eq!(look("Bleach Bypass\nToning: Off", Family::Gr3).tone, 1);
         assert_eq!(look("Bleach Bypass\nToning: W", Family::Gr3).tone, 3);
+        // Without a toning line the tone is the camera's: Bleach Bypass has
+        // no 0, and a recipe with it does not go on the camera.
+        let bleach = parse_text("Bleach Bypass\nSaturation: -2")[0]
+            .build(Family::Gr4)
+            .unwrap();
+        let Look::Native(ref native) = bleach.recipe.look else {
+            panic!("a native look")
+        };
+        assert_eq!(native.tone, 1);
+        assert!(bleach.recipe.check().is_ok());
 
         let nr = parse_text("Standard\nNoise Reduction: High-ISO Medium / Slow-SS On")[0]
             .build(Family::Gr4)

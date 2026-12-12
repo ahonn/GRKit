@@ -384,6 +384,22 @@ pub fn type_parameter_labels(
         .or_else(|| parameter_labels(family, parameter))
 }
 
+/// The stored value of parameter `key` of type `image_type` that a recipe
+/// takes when it does not set it: the value labelled off where the
+/// parameter has one (a level is OFF at 4), else its first value. Not every
+/// parameter has an off or a 0: Bleach Bypass toning is Normal (1) to
+/// Warm (3).
+pub fn unset_value(family: Family, image_type: usize, key: &str) -> u8 {
+    let Some(labels) = type_parameter_labels(family, image_type, parameter(key)) else {
+        return 0;
+    };
+    let off = labels
+        .values()
+        .find(|(label, _)| label.eq_ignore_ascii_case("off"));
+    off.or_else(|| labels.values().next())
+        .map_or(0, |(_, stored)| stored as u8)
+}
+
 /// The setting names of the shifts of a white balance mode in a family.
 pub fn shift_names(family: Family, mode: usize) -> Option<[String; 2]> {
     let label = WHITE_BALANCE[mode].labels[family.index()]?;

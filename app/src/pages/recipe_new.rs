@@ -86,7 +86,7 @@ fn blank(family: Family) -> Recipe {
     Recipe {
         name: String::new(),
         family,
-        look: native_look(types(family).first().copied().unwrap_or(0)),
+        look: native_look(family, types(family).first().copied().unwrap_or(0)),
         grain: None,
         grain_style: None,
         grain_tone: None,
@@ -108,17 +108,31 @@ fn blank(family: Family) -> Recipe {
     }
 }
 
-/// Image Control type `image_type` with its levels at 0.
-fn native_look(image_type: usize) -> Look {
+/// Image Control type `image_type` with its levels at 0, and the
+/// settings that the page does not offer at the camera's values for them
+/// (`native::unset_value`).
+fn native_look(family: Family, image_type: usize) -> Look {
+    let keys = type_keys(family, image_type);
+    let value = |key: &str| {
+        if keys.contains(&key) {
+            native::unset_value(family.native(), image_type, key)
+        } else {
+            0
+        }
+    };
+    let tone = keys
+        .iter()
+        .find(|key| key.starts_with("ColorTone"))
+        .map_or(0, |key| value(key));
     Look::Native(NativeLook {
         image_type,
         levels: [4; LEVEL_COUNT],
-        tone: 0,
-        intensity: 0,
-        filter: 0,
+        tone,
+        intensity: value("HdrIntense"),
+        filter: value("FilterEffectCustom"),
         grain_strength: 0,
         grain_size: 0,
-        solarization: 0,
+        solarization: value("SolarizationType"),
     })
 }
 
@@ -490,7 +504,7 @@ fn look_row(
             };
             (look, Some(effect.to_owned()))
         } else if let Some(Ok(i)) = id.strip_prefix("type:").map(str::parse::<usize>) {
-            (native_look(i), None)
+            (native_look(family, i), None)
         } else {
             return;
         };

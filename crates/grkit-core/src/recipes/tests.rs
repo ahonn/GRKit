@@ -674,3 +674,54 @@ fn scarlet_is_orange_with_a_later_setting() {
     recipe.glow.as_mut().unwrap().halation_color = Some(5);
     assert!(recipe.check().is_err(), "Scarlet is the last color");
 }
+
+/// A setting that a recipe does not give takes a value that the camera
+/// has, in each type of each camera line: Bleach Bypass toning and HDR
+/// intensity have no 0.
+#[test]
+fn unset_settings_take_a_value_of_the_camera() {
+    for mut recipe in sample() {
+        let native_family = recipe.family.native();
+        for (image_type, t) in native::TYPES.iter().enumerate() {
+            let Some((_, keys)) = t.families[native_family as usize] else {
+                continue;
+            };
+            if t.monochrome != recipe.family.monochrome() {
+                continue;
+            }
+            let value = |key: &str| {
+                if keys.contains(&key) {
+                    native::unset_value(native_family, image_type, key)
+                } else {
+                    0
+                }
+            };
+            let tone = keys
+                .iter()
+                .find(|key| key.starts_with("ColorTone"))
+                .map_or(0, |key| value(key));
+            recipe.look = Look::Native(NativeLook {
+                image_type,
+                levels: [4; native::LEVEL_COUNT],
+                tone,
+                intensity: value("HdrIntense"),
+                filter: value("FilterEffectCustom"),
+                grain_strength: 0,
+                grain_size: 0,
+                solarization: value("SolarizationType"),
+            });
+            recipe
+                .check()
+                .unwrap_or_else(|e| panic!("{} on {:?}: {e}", t.label, recipe.family));
+        }
+    }
+    let gr4 = native::Family::Gr4;
+    assert_eq!(
+        native::unset_value(gr4, index("BleechBypass_GR"), "ColorToneBleechBypass"),
+        1
+    );
+    assert_eq!(
+        native::unset_value(gr4, index("Retro"), "ColorToneRetro"),
+        4
+    );
+}
