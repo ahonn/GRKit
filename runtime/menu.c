@@ -1851,23 +1851,36 @@ static u32 develop_list(u32 controller) { return WORD(controller,CONTROLLER_ID)=
    The GRKit row of the development (DEVELOP_TOP_ROWS) opens the Image
    Control list of the development as its GRKit list. A list of the
    development keeps the development as it is, which a MENU page would
-   start again from the DNG. The list shows each module of develop_names
-   that loaded and is on, with the icon of its value, as the root of ADJ
-   does. OK on a module shows the values of its page, and OK on a value
-   sets it for the development (runtime/develop_settings.h); then the
-   modules show again. A group shows its children, and OK on a child shows
-   its values. MENU on the values shows the modules again, and MENU on the
-   modules returns to the development. The native OK and MENU of the list
-   return to the development (develop_list_next), which opens the list
-   again for the next step (menu_develop_top_shown): each step is a
-   native return and a native open, as the controller history of the
-   development expects. A row gives the Image Control of the model
-   (menu_develop_category_answer), and MENU skips the native restore, so
-   the model keeps its values. */
+   start again from the DNG. The list has these levels:
+   - the modules: each module of develop_names that loaded and is on, with
+     the icon of its value, as the root of ADJ shows it;
+   - the children of a group, with the icon of the value of each;
+   - the settings of a page that change the picture (develop_row_shows),
+     for a page with two of them or more;
+   - the values of one setting.
+   OK on a module or a child shows its settings, or the values of its page
+   setting for a page with one such setting. OK on a setting shows its
+   values, and OK on a value sets it for the development
+   (runtime/develop_settings.h); then the level before the values shows
+   again, with the cursor on the setting, child, or module of the values.
+   MENU shows the level before without a change, and MENU on the modules
+   returns to the development. The level before a child is the children of
+   its group, as in ADJ. The rows show only icons; the subtitle names the
+   highlighted row. The native OK and MENU of the list return to the
+   development (develop_list_next), which opens the list again for the
+   next step (menu_develop_top_shown): each step is a native return and a
+   native open, as the controller history of the development expects. A
+   row gives the Image Control of the model (menu_develop_category_answer),
+   and MENU skips the native restore, so the model keeps its values. */
 #define DEVELOP_LIST_OFF 0U
 #define DEVELOP_LIST_MODULES 1U
-/* The values of module page n: DEVELOP_LIST_PAGE + n. */
+/* The children or the settings of module page n: DEVELOP_LIST_PAGE + n. */
 #define DEVELOP_LIST_PAGE 0x100U
+/* The values of settings row r of module page n:
+   DEVELOP_LIST_VALUES + (r << 8) + n. */
+#define DEVELOP_LIST_VALUES 0x1000U
+_Static_assert(GRKIT_MODULE_PAGES_MAX<=0x100U && SETTING_ROWS<=0x10U,
+    "A state of the GRKit list holds a page slot and a settings row");
 /* DEVELOP_COPY_CANCEL: 1 after MENU on the list, DEVELOP_STEP while the
    development opens the list again (menu_develop_top_shown). */
 #define DEVELOP_STEP 2U
@@ -1876,6 +1889,17 @@ static const char develop_names[DEVELOP_NAMES][8]={"GRAIN","GLOW","BORDER","DATE
 static volatile u32 *develop_word(volatile u32 *h,u32 at) { return services_word(h,SERVICES_DEVELOP+at); }
 static u32 develop_state(volatile u32 *h) {
     return h[GRKIT_HOST_SERVICES/4] ? develop_word(h,DEVELOP_COPY_LIST)[0] : DEVELOP_LIST_OFF;
+}
+/* The level of the list (DEVELOP_LIST_MODULES, DEVELOP_LIST_PAGE, or
+   DEVELOP_LIST_VALUES), with its page slot and its settings row. A slot
+   past the module pages shows the modules. */
+static u32 develop_view(volatile u32 *h,u32 *slot,u32 *setting) {
+    u32 state=develop_state(h), level=state>=DEVELOP_LIST_VALUES ? DEVELOP_LIST_VALUES :
+        state>=DEVELOP_LIST_PAGE ? DEVELOP_LIST_PAGE : DEVELOP_LIST_MODULES;
+    *slot=state&0xffU;
+    *setting=level==DEVELOP_LIST_VALUES ? (state-DEVELOP_LIST_VALUES)>>8 : 0;
+    if(*slot>=module_pages(h) || *setting>=SETTING_ROWS-1U) return DEVELOP_LIST_MODULES;
+    return level;
 }
 static u32 develop_grkit(volatile u32 *h,u32 controller) {
     return develop_list(controller) && develop_state(h)!=DEVELOP_LIST_OFF;
@@ -1905,16 +1929,22 @@ static void develop_refresh(volatile u32 *h) {
     develop_word(h,DEVELOP_COPY_ROWS)[0]=n;
 }
 /* The page that the list shows: the module page of a row of the modules,
-   or that of the values. The page code reads the selection of ADJ, which
-   develop_page_end gives back. */
+   or that of the children, the settings, or the values. The page code
+   reads the selection of ADJ, which develop_page_end gives back. Past the
+   modules, a settings page of ADJ (GRKIT_PAGE_SETTINGS) shows as a child
+   of a group (runtime/modules.h: child_module): the values of its first
+   setting, with their texts and icons, as the page has no labels of its
+   own. The modules show the icon of the root of ADJ. */
 typedef struct { u32 level, module, choice; } DevelopPage;
 static const MenuPage *develop_page(volatile u32 *h,u32 slot,u32 level,DevelopPage *saved) {
+    const MenuPage *page;
     saved->level=h[GRKIT_HOST_MENU_LEVEL/4];
     saved->module=h[GRKIT_HOST_MODULE/4];
     saved->choice=h[GRKIT_HOST_MODULE_CHOICE/4];
     h[GRKIT_HOST_MENU_LEVEL/4]=level;
     h[GRKIT_HOST_MODULE/4]=slot;
-    return menu_page(h,slot);
+    page=menu_page(h,slot);
+    return level==MENU_MODULE && page==&choice_settings_module && choice_direct(h) ? &child_module : page;
 }
 static void develop_page_end(volatile u32 *h,const DevelopPage *saved) {
     h[GRKIT_HOST_MENU_LEVEL/4]=saved->level;
@@ -1922,51 +1952,169 @@ static void develop_page_end(volatile u32 *h,const DevelopPage *saved) {
     h[GRKIT_HOST_MODULE_CHOICE/4]=saved->choice;
 }
 static u32 develop_slot(volatile u32 *h,u32 row) { return listed_page(h,develop_module(h,row)); }
+/* Whether settings row `row` of the page that menu_page selected changes
+   the picture, and so shows in the list. The first row, the page setting,
+   always shows. A later row shows if the development copies its setting,
+   as setting_store then changes the copy and not the shooting setting
+   (runtime/setting_store.h), and if it is no switch of a viewfinder icon:
+   a condition of an indicator that is not the setting of the icon of that
+   indicator (runtime/viewfinder_indicators.h), as the ICON setting of
+   Grain. The indicator of a module that a soft Off stopped shows no icon,
+   so it switches none. INSTALL gives the conditions and the icons absolute
+   handles (runtime/install_modules.h). */
+static u32 develop_row_shows(volatile u32 *h,u32 row) {
+    u32 handle, i, c, address, count, conditions, icon;
+    if(!row) return 1;
+    handle=choice_row_handle(h,row);
+    if(!develop_copy_setting(h,handle)) return 0;
+    for(i=0;i<viewfinder_indicators(h);++i) {
+        address=INDICATOR_ENTRY(h,i)[0];
+        if(!address || services_suspended(h,address) || INDICATOR_WORD(address,0)<GRM_INDICATOR) continue;
+        count=INDICATOR_WORD(address,GRM_INDICATOR_CONDITION_COUNT_AT);
+        conditions=INDICATOR_WORD(address,GRM_INDICATOR_CONDITIONS_AT);
+        icon=INDICATOR_WORD(address,GRM_INDICATOR_ICON_AT);
+        if(count>GRM_CONDITIONS_MAX || !conditions) continue;
+        if(icon && MODULE_ICON_WORD(icon,0)>=MODULE_ICON_SIZE && MODULE_ICON_WORD(icon,MODULE_ICON_SETTING)==handle) continue;
+        for(c=0;c<count;++c)
+            if(INDICATOR_WORD(conditions+c*GRM_CONDITION,GRM_CONDITION_SETTING_AT)==handle) return 0;
+    }
+    return 1;
+}
+/* The number of the settings rows of the selected page `page` before row
+   `before` that show (develop_row_shows), and the settings row of list row
+   `k`. The rows are those that INSTALL kept, as MENU counts them
+   (runtime/menu_listed.h: listed_base). A page without native settings
+   has its page setting only. */
+static u32 develop_shown(volatile u32 *h,const MenuPage *page,u32 before) {
+    u32 n=page->settings==choice_settings ? PAGE_WORD(CHOICE_ENTRY(h)[0],PAGE_SETTING_ROWS) : 1U, row, k=0;
+    if(n>SETTING_ROWS-1U) n=SETTING_ROWS-1U;
+    if(!n) n=1;
+    for(row=0;row<n && row<before;++row) k+=develop_row_shows(h,row);
+    return k;
+}
+static u32 develop_setting(volatile u32 *h,const MenuPage *page,u32 k) {
+    u32 row;
+    for(row=0;row<SETTING_ROWS-1U;++row)
+        if(develop_shown(h,page,row+1U)>k) return row;
+    return 0;
+}
+#define DEVELOP_SHOWN(h,page) develop_shown((h),(page),SETTING_ROWS)
+/* The number of values of settings row `setting` of the selected page:
+   the rows of the page for its page setting, which keep the order and the
+   options of ADJ, else the values of the settings page
+   (runtime/modules.h: choice_settings). */
+static u32 develop_values(volatile u32 *h,const MenuPage *page,u32 setting) {
+    return setting ? choice_settings[setting].values(h) : page->rows(h);
+}
 /* The rows of the list. */
 static u32 develop_list_rows(volatile u32 *h) {
-    u32 state=develop_state(h), n;
+    u32 slot, setting, level=develop_view(h,&slot,&setting), n;
+    const MenuPage *page;
     DevelopPage saved;
-    if(state<DEVELOP_LIST_PAGE) return develop_rows(h);
-    n=develop_page(h,state-DEVELOP_LIST_PAGE,MENU_MODULE,&saved)->rows(h);
+    if(level==DEVELOP_LIST_MODULES) return develop_rows(h);
+    page=develop_page(h,slot,MENU_MODULE,&saved);
+    if(level==DEVELOP_LIST_VALUES) n=develop_values(h,page,setting);
+    else n=page==&group_module ? page->rows(h) : DEVELOP_SHOWN(h,page);
     develop_page_end(h,&saved);
     return n;
 }
-/* The icon of row `row`. */
+/* The icon of row `row`. A setting shows the icon of its value, and so
+   does each value of a setting: the icon of the page for the page setting,
+   else the icon of the row (runtime/modules.h: settings_row_icon), which is
+   tile 0 of the module for a row without icons. The page setting shows the
+   icon of its value also for a value that the options of the page leave
+   out of ADJ, which has no row, as its subtitle shows its text
+   (develop_value_text). Only a choice page or a child has settings rows. */
 static u32 develop_list_icon(volatile u32 *h,u32 row) {
-    u32 state=develop_state(h), icon;
+    u32 slot, setting, level=develop_view(h,&slot,&setting), icon, value=0;
+    const MenuPage *page;
     DevelopPage saved;
-    if(state<DEVELOP_LIST_PAGE) icon=develop_page(h,develop_slot(h,row),MENU_ROOT,&saved)->icon(h,0);
-    else icon=develop_page(h,state-DEVELOP_LIST_PAGE,MENU_MODULE,&saved)->icon(h,row);
+    if(level==DEVELOP_LIST_MODULES) icon=develop_page(h,develop_slot(h,row),MENU_ROOT,&saved)->icon(h,0);
+    else {
+        page=develop_page(h,slot,MENU_MODULE,&saved);
+        if(level==DEVELOP_LIST_PAGE && page!=&group_module) {
+            setting=develop_setting(h,page,row);
+            value=setting ? setting_value(h,choice_row_handle(h,setting)) : choice_value(h);
+        }
+        else if(setting) value=settings_row_value(h,setting,row);
+        if(setting) icon=settings_row_icon(h,setting,value);
+        else if(level==DEVELOP_LIST_VALUES || page==&group_module) icon=page->icon(h,row);
+        else icon=page==&child_module ? child_value_icon(h,value) : choice_value_icon(h,value);
+    }
     develop_page_end(h,&saved);
     return icon;
 }
-/* The row that the list opens on. */
+/* The row that the list opens on: on the values, the row of the value. */
 static u32 develop_list_current(volatile u32 *h) {
-    u32 state=develop_state(h), row;
+    u32 slot, setting, row;
+    const MenuPage *page;
     DevelopPage saved;
-    if(state<DEVELOP_LIST_PAGE) return develop_word(h,DEVELOP_COPY_CURSOR)[0];
-    row=develop_page(h,state-DEVELOP_LIST_PAGE,MENU_MODULE,&saved)->committed(h);
+    if(develop_view(h,&slot,&setting)!=DEVELOP_LIST_VALUES) return develop_word(h,DEVELOP_COPY_CURSOR)[0];
+    page=develop_page(h,slot,MENU_MODULE,&saved);
+    row=setting ? choice_settings[setting].get(h) : page->committed(h);
     develop_page_end(h,&saved);
     return row;
 }
-/* The title of the list and the label of row `row`, for the subtitles. */
+/* The title of the list: the title of the page, or on the values of a
+   page with its settings, the label of the setting. */
 static const u16 *develop_list_title(volatile u32 *h) {
-    u32 state=develop_state(h);
+    u32 slot, setting, level=develop_view(h,&slot,&setting);
     const u16 *title;
+    const MenuPage *page;
     DevelopPage saved;
-    if(state<DEVELOP_LIST_PAGE) return grkit_title;
-    title=develop_page(h,state-DEVELOP_LIST_PAGE,MENU_MODULE,&saved)->title(h);
+    if(level==DEVELOP_LIST_MODULES) return grkit_title;
+    page=develop_page(h,slot,MENU_MODULE,&saved);
+    if(level==DEVELOP_LIST_VALUES && DEVELOP_SHOWN(h,page)>1U) title=choice_settings[setting].label(h);
+    else title=page->title(h);
     develop_page_end(h,&saved);
     return title;
 }
-static const u16 *develop_list_label(volatile u32 *h,u32 row) {
-    u32 state=develop_state(h);
-    const u16 *label;
+/* The text of the value of the page setting of the selected page, also of
+   a value that the options of the page leave out of ADJ, which has no row
+   (runtime/modules.h: choice_rows). */
+static const u16 *develop_value_text(volatile u32 *h,const MenuPage *page) {
+    u32 value=choice_value(h);
+    return page==&child_module ? choice_row_text(h,0,ROW_VALUES,value) : choice_text(h,PAGE_LABELS,value);
+}
+/* The subtitle of the list in the descriptor `at`: the label of the
+   highlighted row. A setting shows its label and its value, as the summary
+   of a group (runtime/modules.h: group_summary), in the value buffer of a
+   group, which no page of the development shows. Such a text can be longer
+   than descriptor() takes. The length of a descriptor stays below 0x100,
+   its flag. */
+#define DEVELOP_SUBTITLE_UNITS 0xfeU
+static void develop_list_subtitle(volatile u32 *h,volatile u32 *at) {
+    u32 slot, setting, level=develop_view(h,&slot,&setting), row=develop_word(h,DEVELOP_COPY_CURSOR)[0], n;
+    const u16 *label=no_text;
+    const MenuPage *page;
+    volatile u16 *out;
     DevelopPage saved;
-    if(state<DEVELOP_LIST_PAGE) return row<develop_rows(h) ? manage_name(h,develop_module(h,row)) : no_text;
-    label=develop_page(h,state-DEVELOP_LIST_PAGE,MENU_MODULE,&saved)->label(h,row);
+    if(level==DEVELOP_LIST_MODULES) {
+        descriptor(at,row<develop_rows(h) ? manage_name(h,develop_module(h,row)) : no_text);
+        return;
+    }
+    page=develop_page(h,slot,MENU_MODULE,&saved);
+    if(level==DEVELOP_LIST_VALUES) {
+        if(row<develop_values(h,page,setting)) label=setting ? choice_settings[setting].value_text(h,row) : page->label(h,row);
+    }
+    else if(page==&group_module) {
+        if(row<page->rows(h)) label=page->label(h,row);
+    }
+    else if(row<DEVELOP_SHOWN(h,page)) {
+        setting=develop_setting(h,page,row);
+        out=(volatile u16 *)MENU_TEXT(GRKIT_TEXT(h)+GRKIT_TEXT_GROUP_VALUE);
+        n=group_copy(out,0,choice_settings[setting].label(h));
+        n=group_copy(out,n,text(h,TEXT_SEPARATOR));
+        n=group_copy(out,n,setting ? choice_settings[setting].value_text(h,choice_settings[setting].get(h)) :
+            develop_value_text(h,page));
+        if(n>DEVELOP_SUBTITLE_UNITS) n=DEVELOP_SUBTITLE_UNITS;
+        out[n]=0;
+        develop_page_end(h,&saved);
+        at[0]=(n+1)|0x100; at[1]=(u32)out;
+        return;
+    }
     develop_page_end(h,&saved);
-    return label;
+    descriptor(at,label);
 }
 /* A change from the list (`controller`) to `id`: the return to the
    development, after which the list may open again for its next step
@@ -1992,44 +2140,69 @@ static u32 develop_list_next(volatile u32 *h,u32 controller,u32 id) {
     develop_title_reset(h);
     return id;
 }
+/* The next step of the list shows `state`, with the cursor on row
+   `cursor`, or on the values on the row of the value. */
+static u32 develop_go(volatile u32 *h,u32 state,u32 cursor) {
+    develop_word(h,DEVELOP_COPY_LIST)[0]=state;
+    develop_word(h,DEVELOP_COPY_CURSOR)[0]=cursor;
+    develop_word(h,DEVELOP_COPY_CURSOR)[0]=develop_list_current(h);
+    develop_word(h,DEVELOP_COPY_CANCEL)[0]=DEVELOP_STEP;
+    return DEVELOP_TONE_LIST;
+}
+/* The level that OK on module page `slot` shows: the children of a group,
+   the settings of a page with two settings or more that show, else the
+   values of the page setting. */
+static u32 develop_open(volatile u32 *h,u32 slot) {
+    DevelopPage saved;
+    const MenuPage *page=develop_page(h,slot,MENU_MODULE,&saved);
+    u32 state=page==&group_module || DEVELOP_SHOWN(h,page)>1U ? DEVELOP_LIST_PAGE+slot : DEVELOP_LIST_VALUES+slot;
+    develop_page_end(h,&saved);
+    return state;
+}
+/* The level before module page `slot`: the children of its group with the
+   cursor on it (runtime/modules.h: group_parent), else the modules with
+   the cursor on its module. */
+static u32 develop_back(volatile u32 *h,u32 slot) {
+    u32 row=0, parent=group_parent(h,slot,&row);
+    if(parent<module_pages(h)) return develop_go(h,DEVELOP_LIST_PAGE+parent,row);
+    return develop_go(h,DEVELOP_LIST_MODULES,develop_word(h,DEVELOP_COPY_MODULE_ROW)[0]);
+}
 /* The step of the list after its OK or MENU: DEVELOP_TONE_LIST when the
    list opens again, with DEVELOP_STEP in DEVELOP_COPY_CANCEL, or `top`
    when it ends. */
 static u32 develop_list_step(volatile u32 *h,u32 top) {
-    u32 state=develop_state(h), id=top, cancel, row, slot, child;
+    u32 slot, setting, level=develop_view(h,&slot,&setting), cancel, row, shown, next=DEVELOP_LIST_OFF, child=MODULE_TOTAL;
     const MenuPage *page;
     DevelopPage saved;
     cancel=develop_word(h,DEVELOP_COPY_CANCEL)[0]==1U;
     develop_word(h,DEVELOP_COPY_CANCEL)[0]=0;
     row=develop_word(h,DEVELOP_COPY_CURSOR)[0];
-    if(state<DEVELOP_LIST_PAGE) {
+    if(level==DEVELOP_LIST_MODULES) {
         if(cancel || row>=develop_rows(h)) {
             develop_word(h,DEVELOP_COPY_LIST)[0]=DEVELOP_LIST_OFF;
-            return id;
+            return top;
         }
-        develop_word(h,DEVELOP_COPY_LIST)[0]=DEVELOP_LIST_PAGE+develop_slot(h,row);
         develop_word(h,DEVELOP_COPY_MODULE_ROW)[0]=row;
-        develop_word(h,DEVELOP_COPY_CANCEL)[0]=DEVELOP_STEP;
-        return DEVELOP_TONE_LIST;
+        return develop_go(h,develop_open(h,develop_slot(h,row)),0);
     }
-    slot=state-DEVELOP_LIST_PAGE;
-    if(!cancel) {
-        page=develop_page(h,slot,MENU_MODULE,&saved);
-        child=page==&group_module ? group_child(h,row) : MODULE_TOTAL;
-        if(page!=&group_module) page->apply(h,row);
+    page=develop_page(h,slot,MENU_MODULE,&saved);
+    shown=DEVELOP_SHOWN(h,page);
+    if(level==DEVELOP_LIST_PAGE) {
+        /* OK on a child shows it, and OK on a setting its values. */
+        if(!cancel && page==&group_module) child=group_child(h,row);
+        else if(!cancel && row<shown) next=DEVELOP_LIST_VALUES+(develop_setting(h,page,row)<<8)+slot;
         develop_page_end(h,&saved);
-        if(child<module_pages(h)) {
-            develop_word(h,DEVELOP_COPY_LIST)[0]=DEVELOP_LIST_PAGE+child;
-            develop_word(h,DEVELOP_COPY_CURSOR)[0]=0;
-            develop_word(h,DEVELOP_COPY_CANCEL)[0]=DEVELOP_STEP;
-            return DEVELOP_TONE_LIST;
-        }
+        if(child<module_pages(h)) next=develop_open(h,child);
+        return next!=DEVELOP_LIST_OFF ? develop_go(h,next,0) : develop_back(h,slot);
     }
-    /* The modules show again, with the cursor on the module that opened. */
-    develop_word(h,DEVELOP_COPY_CURSOR)[0]=develop_word(h,DEVELOP_COPY_MODULE_ROW)[0];
-    develop_word(h,DEVELOP_COPY_LIST)[0]=DEVELOP_LIST_MODULES;
-    develop_word(h,DEVELOP_COPY_CANCEL)[0]=DEVELOP_STEP;
-    return DEVELOP_TONE_LIST;
+    /* OK on a value sets it. */
+    if(!cancel && row<develop_values(h,page,setting)) {
+        if(setting) choice_settings[setting].set(h,row);
+        else page->apply(h,row);
+    }
+    row=develop_shown(h,page,setting);
+    develop_page_end(h,&saved);
+    return shown>1U ? develop_go(h,DEVELOP_LIST_PAGE+slot,row) : develop_back(h,slot);
 }
 /* A GRKit row of a list of the development: `icon`, no text, no mark. */
 static u32 develop_fill(u32 view,u32 icon) {
@@ -2452,10 +2625,10 @@ A32_ENTRY u32 menu_develop_fn_answer(u32 controller) {
 A32_ENTRY u32 menu_develop_label(u32 model,u32 category,u32 value,u32 view) {
     volatile u32 *h=menu_header();
     u32 id=CALL3(FW_DEVELOP_TONE_TEXT)(model,category,value), i=develop_index(h);
-    /* The GRKit list shows the label of its highlighted row. */
+    /* The GRKit list shows its own subtitle (develop_list_subtitle). */
     if(develop_state(h)!=DEVELOP_LIST_OFF) {
         h[GRKIT_HOST_DEVELOP_TEXT/4]=id;
-        descriptor(h+GRKIT_HOST_DEVELOP_NAME/4,develop_list_label(h,develop_word(h,DEVELOP_COPY_CURSOR)[0]));
+        develop_list_subtitle(h,h+GRKIT_HOST_DEVELOP_NAME/4);
         CALL3(FW_STRING_VIEW_RESET)(view,0,0);
         return id;
     }

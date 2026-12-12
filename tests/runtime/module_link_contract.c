@@ -20,9 +20,9 @@ enum {
     USES = 36,       /* one name pointer */
     USE_NAME = 37,   /* "?CORE.ASPECT" */
     PAGE = 41,       /* {size, kind, setting, flags, title, summaries, labels, rows, setting rows, settings,
-                        children, icon, fn value, fn setting, order, row orders} */
+                        children, icon, fn value, fn setting, order, row orders, row icons} */
     /* Each text list has one pointer for each language (L). */
-    TITLE = 57,                     /* L text pointers */
+    TITLE = 58,                     /* L text pointers */
     SUMMARIES = TITLE + GRM_LANGUAGES,   /* 2 values x L */
     LABELS = SUMMARIES + 2 * GRM_LANGUAGES, /* 2 values x L */
     ROWS = LABELS + 2 * GRM_LANGUAGES,   /* {size, setting, label, values} x 2 */
@@ -557,6 +557,57 @@ int main(void)
         pointer(TILES + 1, TILES + 2, 0); bytes(TILES + 2, rotated, 3);
         assert(registrations() == GRM_BAD_DESCRIPTOR);
         reset(); code_words[PAGE] = GRM_PAGE_ROW_ORDERS; pointer(PAGE + 15, TILES, 0);
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+    }
+    /* ABI 2.12: the icons of a later settings row are a tile icon of its
+       setting, with a tile for each value. Row 0 has the icons of the page,
+       and a page without settings rows or of core rows has no row icons.
+       Three tiles follow the file, so the code of the tiles holds the list
+       {0, icon} and the icon. */
+    {
+        reset(); tiles_after_file(3); code_words[PAGE] = GRM_PAGE_ROW_ICONS; code_words[PAGE + 8] = 2;
+        pointer(PAGE + 16, TILES, 0); pointer(TILES + 1, TILES + 2, 0);
+        code_words[TILES + 2] = GRM_ICON; code_words[TILES + 3] = GRM_ICON_TILE; code_words[TILES + 4] = 1;
+        assert(registrations() == 0 && page_count == 1);
+        /* A page of ABI 2.11 ends before the icons: the word after it is
+           not read. Entry 0 of the list is not valid. */
+        code_words[TILES] = 1;
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+        code_words[PAGE] = GRM_PAGE_ROW_ORDERS;
+        assert(registrations() == 0 && page_count == 1);
+        code_words[PAGE] = GRM_PAGE_ROW_ICONS; code_words[TILES] = 0;
+        /* LOOK has 3 values: from tile 1, they need 4 tiles. */
+        code_words[TILES + 5] = 1;
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+        code_words[TILES + 5] = 0;
+        /* The icon of another setting, a fixed tile, and a label show the
+           same icon for each value. */
+        code_words[TILES + 4] = 0;
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+        code_words[TILES + 4] = GRM_NO_SETTING;
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+        code_words[TILES + 4] = 1; code_words[TILES + 3] = GRM_ICON_LABEL;
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+        code_words[TILES + 3] = GRM_ICON_TILE;
+        assert(registrations() == 0);
+        /* Row 0 has no icons. */
+        pointer(TILES, TILES + 2, 0);
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+        /* A row of a used setting: the installer checks its values. */
+        reset(); tiles_after_file(3); code_words[PAGE] = GRM_PAGE_ROW_ICONS; code_words[PAGE + 8] = 2;
+        code_words[ROWS + 5] = GRM_USED;
+        pointer(PAGE + 16, TILES, 0); pointer(TILES + 1, TILES + 2, 0);
+        code_words[TILES + 2] = GRM_ICON; code_words[TILES + 3] = GRM_ICON_TILE; code_words[TILES + 4] = GRM_USED;
+        assert(registrations() == 0);
+        code_words[TILES + 4] = 1;
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+        /* A page without settings rows, and a page of core rows. */
+        reset(); tiles_after_file(3); code_words[PAGE] = GRM_PAGE_ROW_ICONS; pointer(PAGE + 16, TILES, 0);
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+        reset(); tiles_after_file(3); code_words[PAGE] = GRM_PAGE_ROW_ICONS;
+        code_words[PAGE + 2] = GRM_USED; code_words[PAGE + 3] = GRM_CHOICE_CORE_ROWS; code_words[PAGE + 7] = 0;
+        assert(registrations() == 0);
+        pointer(PAGE + 16, TILES, 0);
         assert(registrations() == GRM_BAD_DESCRIPTOR);
     }
     /* Filters: a stage of the core, a setting that the module has, and

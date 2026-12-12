@@ -8,7 +8,8 @@ version = 1
 order = 48
 sources = []
 # Tile n shows style n. Tile 0 is the module tile, for Off at the root. Tiles
-# 4 to 6 are the viewfinder status icons of the styles.
+# 4 to 6 are the viewfinder status icons of the styles. Tiles 7 and 8 show
+# the colors in the GRKit list of a RAW development.
 tiles = [
     "tiles/0-module.png",
     "tiles/1-thin.png",
@@ -17,9 +18,12 @@ tiles = [
     "tiles/vf-thin.png",
     "tiles/vf-wide.png",
     "tiles/vf-instant.png",
+    "tiles/color-white.png",
+    "tiles/color-black.png",
 ]
 # CORE.BORDER: 0 Off, 1 Thin, 2 Wide, 3 Instant.
-# CORE.BORDER_COLOR: 0 white, 1 black. Only MENU sets it.
+# CORE.BORDER_COLOR: 0 white, 1 black. MENU sets it, and so does the GRK list
+# of a RAW development for that development.
 uses = ["CORE.BORDER", "CORE.BORDER_COLOR"]
 
 # The viewfinder icon: 0 on, 1 off.
@@ -34,6 +38,7 @@ setting = "CORE.BORDER"
 off_row = true
 # The style, the color, then the icon.
 settings = ["CORE.BORDER", "CORE.BORDER_COLOR", "ICON"]
+row_icons = { "CORE.BORDER_COLOR" = 7 }
 # The Options row in MENU turns each style on or off in ADJ.
 options = true
 

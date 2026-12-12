@@ -381,8 +381,8 @@
    list (runtime/menu.c: DEVELOP_LIST_*), the controller that the list
    returns to, the highlighted row, whether MENU left the list, the number
    of modules of the list, the modules, a byte each, the text descriptor of
-   its title, the row of the module whose values show, and the string view
-   of its title, or 0 before the list drew one, and the Framing ratio that
+   its title, the row of the module that the list opened, and the string
+   view of its title, or 0 before the list drew one, and the Framing ratio that
    the photo records, or 0 (runtime/photo_xmp.h: photo_xmp_apply); then the header
    words of the core settings, the value of each module setting, and the
    buffer of the record of a photo. */

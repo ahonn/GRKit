@@ -9,7 +9,8 @@ order = 50
 sources = ["grain.c"]
 # Tile n shows value n. Tile 0 is the module tile, for Off at the root.
 # Tile 9, the centered and struck symbol, shows the Off row, as for Bloom
-# and Halation.
+# and Halation. Tiles 10 to 13 show the sizes, and tiles 14 to 16 the
+# styles, in the GRKit list of a RAW development.
 tiles = [
     "tiles/0-module.png",
     "tiles/1-weak.png",
@@ -21,6 +22,13 @@ tiles = [
     "tiles/vf-3-strong.png",
     "tiles/vf-4-extra.png",
     "tiles/off.png",
+    "tiles/size-auto.png",
+    "tiles/size-small.png",
+    "tiles/size-medium.png",
+    "tiles/size-large.png",
+    "tiles/style-system.png",
+    "tiles/style-print.png",
+    "tiles/style-slide.png",
 ]
 # CORE.GRAIN: 0 Off, 1 weak, 2 medium, 3 strong, 4 extra strong.
 # CORE.GRAIN_SIZE: 0 Auto (by ISO), 1 small, 2 medium, 3 large.
@@ -51,6 +59,8 @@ setting = "CORE.GRAIN"
 off_icon = { tile = 9 }
 # The level, the size, the style, then the icon.
 settings = ["CORE.GRAIN", "CORE.GRAIN_SIZE", "STYLE", "ICON"]
+# The tile of value 0 of the size and of the style.
+row_icons = { "CORE.GRAIN_SIZE" = 10, STYLE = 14 }
 
 # The Print and Slide grain. The core calls it while CORE.GRAIN
 # is not Off, and it draws nothing in the System style. It runs before the date (mark).

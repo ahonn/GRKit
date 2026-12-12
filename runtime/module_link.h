@@ -456,8 +456,9 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
                 fn_setting = grm_word(page + GRM_PAGE_FN_SETTING_AT);
             }
             /* ABI 2.9: the order of the values of the page setting. ABI 2.11:
-               that of each settings row. */
-            u32 order = 0, row_orders = 0;
+               that of each settings row. ABI 2.12: the icons of the values
+               of each settings row. */
+            u32 order = 0, row_orders = 0, row_icons = 0;
             if (grm_word(page) >= GRM_PAGE_ORDER) {
                 if (!grm_code_at(m, code, base, impl, GRM_PAGE_ORDER)) return GRM_BAD_DESCRIPTOR;
                 order = grm_word(page + GRM_PAGE_ORDER_AT);
@@ -466,9 +467,13 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
                 if (!grm_code_at(m, code, base, impl, GRM_PAGE_ROW_ORDERS)) return GRM_BAD_DESCRIPTOR;
                 row_orders = grm_word(page + GRM_PAGE_ROW_ORDERS_AT);
             }
+            if (grm_word(page) >= GRM_PAGE_ROW_ICONS) {
+                if (!grm_code_at(m, code, base, impl, GRM_PAGE_ROW_ICONS)) return GRM_BAD_DESCRIPTOR;
+                row_icons = grm_word(page + GRM_PAGE_ROW_ICONS_AT);
+            }
             if (kind == GRM_PAGE_GROUP) {
                 u32 rows = grm_word(page + GRM_PAGE_ROWS_AT);
-                if (fn_value || order || row_orders) return GRM_BAD_DESCRIPTOR;
+                if (fn_value || order || row_orders || row_icons) return GRM_BAD_DESCRIPTOR;
                 if (grm_word(page) < GRM_GROUP_PAGE || !grm_code_at(m, code, base, impl, GRM_GROUP_PAGE) ||
                     grm_word(page + GRM_PAGE_SETTING_AT) != GRM_NO_SETTING || grm_word(page + GRM_PAGE_FLAGS_AT) ||
                     grm_word(page + GRM_PAGE_SETTING_ROWS_AT) || !rows || rows > GRM_PAGE_CHILDREN || rows + 1 > tile_count ||
@@ -494,7 +499,7 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
             /* The core gives the rows of a page of a used capability: the
                page has only its title. The installer checks the setting. */
             if (flags & GRM_CHOICE_CORE_ROWS) {
-                if (!(setting & GRM_USED) || rows || order || row_orders || grm_word(page + GRM_PAGE_SETTING_ROWS_AT) ||
+                if (!(setting & GRM_USED) || rows || order || row_orders || row_icons || grm_word(page + GRM_PAGE_SETTING_ROWS_AT) ||
                     !grm_texts(m, code, base, grm_word(page + GRM_PAGE_TITLE_AT), languages)) return GRM_BAD_DESCRIPTOR;
                 if (*page_count >= max) return GRM_NO_ROOM;
                 struct grm_page *p = pages + (*page_count)++;
@@ -513,10 +518,12 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
             /* The rows of a native settings page: settings of the module, the
                first the page setting, each with its label and value texts. */
             u32 setting_rows = grm_word(page + GRM_PAGE_SETTING_ROWS_AT);
-            if (row_orders && !setting_rows) return GRM_BAD_DESCRIPTOR;
+            if ((row_orders || row_icons) && !setting_rows) return GRM_BAD_DESCRIPTOR;
             if (setting_rows) {
                 const u8 *orders = row_orders ? grm_code_at(m, code, base, row_orders, setting_rows * 4) : 0;
-                if (row_orders && (!orders || grm_word(orders))) return GRM_BAD_DESCRIPTOR;
+                const u8 *icons = row_icons ? grm_code_at(m, code, base, row_icons, setting_rows * 4) : 0;
+                if ((row_orders && (!orders || grm_word(orders))) || (row_icons && (!icons || grm_word(icons))))
+                    return GRM_BAD_DESCRIPTOR;
                 const u8 *list = grm_code_at(m, code, base, grm_word(page + GRM_PAGE_SETTINGS_AT), setting_rows * GRM_ROW);
                 if (setting_rows > GRM_SETTING_ROWS || !list)
                     return GRM_BAD_DESCRIPTOR;
@@ -541,6 +548,15 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
                     /* The order of a later row: a setting of the module. */
                     u32 row_order = r && orders ? grm_word(orders + r * 4) : 0;
                     if (row_order && (used || !grm_order(m, code, base, row_order, values))) return GRM_BAD_DESCRIPTOR;
+                    /* The icons of a later row: a tile for each value of the
+                       setting of the row. The installer checks the values of
+                       a used setting. */
+                    u32 row_icon = r && icons ? grm_word(icons + r * 4) : 0;
+                    const u8 *icon = row_icon ? grm_code_at(m, code, base, row_icon, GRM_ICON) : 0;
+                    if (row_icon && (!grm_icon(m, code, base, row_icon, settings, setting_count, use_count, tile_count, 0) ||
+                                     grm_word(icon + GRM_ICON_KIND_AT) != GRM_ICON_TILE ||
+                                     grm_word(icon + GRM_ICON_SETTING_AT) != named))
+                        return GRM_BAD_DESCRIPTOR;
                 }
             }
             if (*page_count >= max) return GRM_NO_ROOM;

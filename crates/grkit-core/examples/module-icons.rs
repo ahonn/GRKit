@@ -1,4 +1,4 @@
-//! Reproduce the Glow, Grain, Date, Framing, Crop, Guides, and Border icons and the viewfinder status icons.
+//! Reproduce the Glow, Grain, Date, Framing, Crop, Guides, and Border icons, the icons of the values of their later settings rows, and the viewfinder status icons.
 //! Run from the repository root with `cargo run -p grkit-core --example module-icons`.
 use ab_glyph::{point, Font, FontRef, PxScale, ScaleFont};
 use anyhow::{ensure, Context, Result};
@@ -680,13 +680,46 @@ fn outlined(marks: &[u8]) -> Vec<u8> {
 // the formats that print the time. The text block centers on the list frame.
 // Capitals occupy rows 15..24 for one line, or 10..29 for two lines.
 fn date(order: &str, with_time: bool) -> Result<Vec<u8>> {
-    let mut pixels = list_tile();
-    if with_time {
-        draw_text(&mut pixels, order, 16.0, 20.0, 8.0, 20.0)?;
-        draw_text(&mut pixels, "HM", 12.0, 30.0, 22.0, 30.0)?;
-    } else {
-        draw_text(&mut pixels, order, 16.0, 25.0, 13.0, 25.0)?;
+    if !with_time {
+        return text_tile(order);
     }
+    let mut pixels = list_tile();
+    draw_text(&mut pixels, order, 16.0, 20.0, 8.0, 20.0)?;
+    draw_text(&mut pixels, "HM", 12.0, 30.0, 22.0, 30.0)?;
+    Ok(pixels)
+}
+
+// The values of the later settings rows (module.toml `row_icons`), for the
+// GRKit list of a RAW development, which shows only icons: the module, the
+// file, and the letter or the short word of each value, as a Date format.
+pub const ROW_TILES: [(&str, &str, &str); 19] = [
+    ("grain", "size-auto.png", "A"),
+    ("grain", "size-small.png", "S"),
+    ("grain", "size-medium.png", "M"),
+    ("grain", "size-large.png", "L"),
+    ("grain", "style-system.png", "SYS"),
+    ("grain", "style-print.png", "PRT"),
+    ("grain", "style-slide.png", "SLD"),
+    ("glow", "color-red.png", "R"),
+    ("glow", "color-orange.png", "O"),
+    ("glow", "color-gold.png", "G"),
+    ("glow", "color-white.png", "W"),
+    ("glow", "color-scarlet.png", "S"),
+    ("border", "color-white.png", "W"),
+    ("border", "color-black.png", "B"),
+    ("date", "look-classic.png", "C"),
+    ("date", "look-gr1s.png", "1s"),
+    ("date", "look-gr2.png", "II"),
+    ("date", "position-film.png", "F"),
+    ("date", "position-upright.png", "U"),
+];
+
+// One line of text, as a Date format without the time: a value that a letter
+// or a short word names (ROW_TILES). A round letter, such as S or O, ends one
+// row below the baseline.
+pub fn text_tile(label: &str) -> Result<Vec<u8>> {
+    let mut pixels = list_tile();
+    draw_text(&mut pixels, label, 16.0, 25.0, 13.0, 26.0)?;
     Ok(pixels)
 }
 
@@ -848,6 +881,12 @@ fn main() -> Result<()> {
         save(
             &modules.join("border/tiles").join(file),
             &border_tile(bands),
+        )?;
+    }
+    for (module, file, label) in ROW_TILES {
+        save(
+            &modules.join(module).join("tiles").join(file),
+            &text_tile(label)?,
         )?;
     }
     // Viewfinder status icons (module.toml `[[indicators]]`).

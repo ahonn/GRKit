@@ -5,6 +5,8 @@ version = 1
 order = 40
 sources = ["stamp.c"]
 # Tile n shows style n. Tile 0 is the module tile, for Off at the root.
+# Tiles 6 to 8 show the looks, and tiles 9 and 10 the positions, in the
+# GRKit list of a RAW development.
 tiles = [
     "tiles/0-module.png",
     "tiles/1-yy-m-d.png",
@@ -12,6 +14,11 @@ tiles = [
     "tiles/3-m-d-yy.png",
     "tiles/4-d-m-yy.png",
     "tiles/5-d-m-yy-time.png",
+    "tiles/look-classic.png",
+    "tiles/look-gr1s.png",
+    "tiles/look-gr2.png",
+    "tiles/position-film.png",
+    "tiles/position-upright.png",
 ]
 
 # 0 Off, 1 'YY M D, 2 'YY M D H:MM, 3 M D 'YY, 4 D M 'YY, 5 D M 'YY H:MM.
@@ -50,6 +57,8 @@ public = true
 setting = "STYLE"
 off_row = true
 settings = ["STYLE", "LOOK", "POSITION", "ICON"]
+# The tile of value 0 of the look and of the position.
+row_icons = { LOOK = 6, POSITION = 9 }
 # The Options row in MENU turns each style on or off in ADJ.
 options = true
 
