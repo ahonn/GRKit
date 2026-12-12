@@ -102,9 +102,11 @@ impl From<ServiceError> for UpdateError {
 
 /// Why the camera did not stage a package. A package that the camera checked
 /// and did not take, for its camera, firmware, or signature, is refused;
-/// the free space it needs stays a card-full error.
+/// the free space it needs stays a card-full error. A card that cannot be
+/// read or written is refused too, and only the log tells these apart.
 pub fn stage_error(error: ServiceError) -> UpdateError {
     if error.code() == Some(ProblemCode::SoftwareRequestRejected) {
+        app_warn!("The camera refused the update: {error}");
         return UpdateError::Refused;
     }
     error.into()
