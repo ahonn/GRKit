@@ -13,6 +13,7 @@ use crate::pages::kit::{
 use crate::pages::recipe_text::groups;
 use crate::pages::recipes::{confirm_delete_recipe, native_tile, recipe_summary, recipe_tile};
 use crate::pages::share::{share_header_button, share_header_item};
+use crate::store::Pasted;
 use crate::store::{
     AppState, Availability, LookAction, LookRef, RecipeAction, RecipeKey, Route, SaveTarget,
     ShareTarget,
@@ -20,8 +21,8 @@ use crate::store::{
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::{
-    ButtonKind, ButtonSize, ChipTone, ListRow, button, cover_thumb, list_row, list_section,
-    notice_card, row_chip, system_segmented, system_switch,
+    ButtonKind, ButtonSize, ChipTone, ListRow, TileTone, button, cover_thumb, glyph, icon_tile,
+    list_row, list_section, notice_card, row_chip, system_segmented, system_switch, token,
 };
 
 /// The Film Look of a recipe on the camera.
@@ -120,6 +121,7 @@ fn recipe_content(app: AppState, item: RecipeItem) -> impl IntoElement {
     });
     let (enabled, hidden) = (item.enabled, item.recipe.hidden);
     let open_look = recipe_look(app, &item).map(|look| look.id);
+    let fn_values = app.recipe_fn_values(&item.recipe, open_look.as_deref());
     let settings = settings_view(
         app,
         groups(
@@ -129,6 +131,7 @@ fn recipe_content(app: AppState, item: RecipeItem) -> impl IntoElement {
                 item.effect_name.clone(),
                 app.looks_available(),
             ),
+            fn_values,
         ),
         recipe_tile(app, &item, SETTING_ICON, false),
         open_look,
@@ -226,11 +229,16 @@ enum Filter {
     Mono,
 }
 
+/// Add Recipe: Paste, New Recipe, Find Recipes, then the presets of the
+/// site.
 pub fn presets_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoElement {
     let filter = signal(Filter::All);
     crate::ui::app_page()
-        .page_title(move || tr("recipes.presets_title", &[]), false)
-        .on_dismiss(on_dismiss)
+        .page_title(move || tr("recipes.add_recipe_title", &[]), false)
+        .on_dismiss(move || {
+            app.clear_pasted();
+            on_dismiss();
+        })
         .child(page_body(
             Inset::None,
             dynamic(move || view().px_4().pt_4().child(presets_content(app, filter))),
@@ -282,15 +290,136 @@ fn presets_content(app: AppState, filter: Signal<Filter>) -> impl IntoElement {
     let has_presets = !presets.is_empty();
     let rows = presets.into_iter().map(|preset| preset_row(app, preset));
     view()
-        .gap(px(16.0))
-        .child(crate::pages::look_add::link_row(
-            "share.from_clipboard",
-            "share.from_clipboard_recipe_sub",
+        .gap(px(crate::pages::kit::ROW_GAP))
+        .child(paste_card(app))
+        .child(list_section([
+            list_row(tr("recipes.new_recipe", &[]))
+                .subtitle(tr("recipes.new_recipe_sub", &[]))
+                .leading(icon_tile(glyph::SLIDERS, 32.0, TileTone::Tint))
+                .page(move || app.push(Route::RecipeNew)),
+            list_row(tr("recipes.find_recipes", &[]))
+                .subtitle(FIND_RECIPES_SITE)
+                .leading(icon_tile(glyph::RECIPE, 32.0, TileTone::Tint))
+                .external(|| open_page(format!("https://{FIND_RECIPES_SITE}"))),
+        ]))
+        .child(crate::pages::kit::section(
+            tr("recipes.presets_title", &[]),
+            || false,
+            view()
+                .gap(px(crate::pages::kit::ROW_GAP))
+                .child(chips)
+                .child(state)
+                .child(has_presets.then(|| list_section(rows))),
+            None,
+        ))
+}
+
+/// The site that Find Recipes opens.
+const FIND_RECIPES_SITE: &str = "ricohcookbook.com";
+
+fn open_page(url: String) {
+    spawn(async move {
+        let _ = open_url(url).await;
+    });
+}
+
+/// Paste, and what it found when it opened no recipe: the steps that copy
+/// the settings of a recipe site's page, or that it found nothing.
+fn paste_card(app: AppState) -> impl IntoElement {
+    let found: Option<AnyElement> = match app.pasted() {
+        None => None,
+        Some(Pasted::Nothing) => Some(
+            text(tr("recipes.paste_nothing", &[]))
+                .text_size(px(crate::ui::ty::FOOTNOTE))
+                .text_color(move || token("destructive-text"))
+                .into_element(),
+        ),
+        Some(Pasted::SiteLink { site, url }) => {
+            let copy = if site == FIND_RECIPES_SITE {
+                "recipes.site_step_cookbook"
+            } else {
+                "recipes.site_step_copy"
+            };
+            let steps = [tr(copy, &[]), tr("recipes.site_step_back", &[])];
+            let step = |n: usize, words: String| {
+                view()
+                    .flex_row()
+                    .items_start()
+                    .gap(px(10.0))
+                    .child(
+                        view()
+                            .size(px(22.0))
+                            .rounded_full()
+                            .items_center()
+                            .justify_center()
+                            .bg(move || token("tint"))
+                            .child(
+                                text(n.to_string())
+                                    .text_size(px(crate::ui::ty::CAPTION))
+                                    .font_weight(FontWeight::BOLD)
+                                    .text_color(rgb(0xFFFFFF)),
+                            ),
+                    )
+                    .child(
+                        text(words)
+                            .flex_1()
+                            .text_size(px(crate::ui::ty::SUBHEADLINE))
+                            .line_height(px(22.0)),
+                    )
+            };
+            Some(
+                view()
+                    .rounded(px(12.0))
+                    .p_3()
+                    .gap(px(10.0))
+                    .bg(move || token("list-background"))
+                    .child(
+                        text(site)
+                            .text_size(px(crate::ui::ty::SUBHEADLINE))
+                            .font_weight(FontWeight::SEMIBOLD),
+                    )
+                    .children(
+                        steps
+                            .into_iter()
+                            .enumerate()
+                            .map(|(i, words)| step(i + 1, words).into_element()),
+                    )
+                    .child(button(
+                        tr("recipes.open_page", &[]),
+                        ButtonKind::Tinted,
+                        ButtonSize::Medium,
+                        move || open_page(url.clone()),
+                    ))
+                    .into_element(),
+            )
+        }
+    };
+    view()
+        .rounded(px(crate::ui::SECTION_RADIUS))
+        .p_4()
+        .gap(px(12.0))
+        .bg(move || token("list-card"))
+        .child(
+            view()
+                .gap(px(4.0))
+                .child(
+                    text(tr("recipes.paste_title", &[]))
+                        .text_size(px(crate::ui::ty::HEADLINE))
+                        .font_weight(FontWeight::SEMIBOLD),
+                )
+                .child(
+                    text(tr("recipes.paste_body", &[]))
+                        .text_size(px(crate::ui::ty::FOOTNOTE))
+                        .text_color(move || token("list-secondary")),
+                ),
+        )
+        .child(button(
+            tr("recipes.paste", &[]),
+            ButtonKind::Primary,
+            ButtonSize::Medium,
             move || app.paste_recipe(),
         ))
-        .child(chips)
-        .child(state)
-        .child(has_presets.then(|| list_section(rows)))
+        .child(found)
 }
 
 /// How many rows hold the place of the presets while they are read first.
@@ -440,6 +569,7 @@ fn preset_content(app: AppState, preset: PresetItem) -> impl IntoElement {
         groups(
             &preset.recipe,
             look_row(&preset.recipe.look, look_name, true),
+            app.recipe_fn_values(&preset.recipe, look.as_ref().map(|l| l.id.as_str())),
         ),
         preset_tile(app, &preset, SETTING_ICON),
         look.map(|look| look.id),

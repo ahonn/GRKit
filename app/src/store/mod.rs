@@ -16,6 +16,7 @@ mod module_draft;
 mod modules;
 pub mod native_looks;
 mod nearby;
+mod new_recipe;
 mod phone;
 mod recipes;
 mod release;
@@ -33,6 +34,7 @@ pub use looks::{
     Availability, CatalogItem, ImportDraft, LookAction, LookKey, LookPhotos, LookRef, LooksStore,
 };
 pub use modules::{ModulePart, ModulesBlock, ModulesStore};
+pub use new_recipe::Pasted;
 pub use phone::{Part, SaveTarget};
 pub use recipes::{RecipeAction, RecipeKey, RecipesStore, native_type_name};
 pub use release::ReleaseState;
@@ -128,6 +130,8 @@ pub enum Route {
     RecipePresets,
     /// One preset, by ID.
     RecipePreset(String),
+    /// New Recipe: a recipe of settings that the person chooses.
+    RecipeNew,
     /// The modules of the camera, from the camera tab.
     Modules,
     /// One module of the camera, by ID.
@@ -167,6 +171,7 @@ impl Route {
             | Route::RecipeDetail(_)
             | Route::RecipePresets
             | Route::RecipePreset(_)
+            | Route::RecipeNew
             | Route::Modules
             | Route::ModuleDetail(_)
             | Route::ModuleOptions(_)

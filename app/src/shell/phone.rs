@@ -175,6 +175,7 @@ fn pushed(app: AppState, tab: Tab, depth: usize, route: Route) -> AnyElement {
         Route::RecipeDetail(id) => recipe_page(app, id, back).into_element(),
         Route::RecipePresets => presets_page(app, back).into_element(),
         Route::RecipePreset(id) => preset_page(app, id, back).into_element(),
+        Route::RecipeNew => crate::pages::new_recipe_page(app, back).into_element(),
         Route::ModuleDetail(id) => module_page(app, id, back).into_element(),
         Route::ModuleOptions(id) => module_options_page(app, id, back).into_element(),
         Route::ShootingSettings => grkit_settings::shooting_page(app, back).into_element(),

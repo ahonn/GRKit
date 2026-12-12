@@ -384,6 +384,7 @@ fn shared_recipe(
                 (!look_name.is_empty()).then(|| look_name.clone()),
                 true,
             ),
+            app.recipe_fn_values(&recipe, open_look.as_deref()),
         ),
         shared_tile(
             app,

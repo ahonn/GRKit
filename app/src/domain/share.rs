@@ -81,10 +81,6 @@ pub enum ShareError {
     Unreadable,
     /// The link comes from a newer GRKit.
     NeedsUpdate,
-    /// The clipboard holds no share link.
-    NoLink,
-    /// The clipboard holds no share link and no recipe text.
-    NoRecipe,
     /// The camera line has no Image Control type of a recipe text.
     TextNotOnCamera,
     /// A recipe text is made for the camera's model: no camera is known yet.
@@ -107,8 +103,6 @@ impl ShareError {
             ShareError::Removed => ("share.error.removed_title", "share.error.removed_body"),
             ShareError::Unreadable => ("share.error.invalid_title", "share.error.invalid_body"),
             ShareError::NeedsUpdate => ("share.error.update_title", "share.error.update_body"),
-            ShareError::NoLink => ("share.error.no_link_title", "share.error.no_link_body"),
-            ShareError::NoRecipe => ("share.error.no_recipe_title", "share.error.no_recipe_body"),
             ShareError::TextNotOnCamera => (
                 "share.error.text_camera_title",
                 "share.error.text_camera_body",

@@ -61,6 +61,8 @@ pub struct ShareStore {
     found: Signal<Vec<TextRecipe>>,
     /// What is being shared.
     sharing: Signal<Option<ShareTarget>>,
+    /// What the last Paste on Add Recipe found, when it opened nothing.
+    pub(super) pasted: Signal<Option<super::new_recipe::Pasted>>,
 }
 
 impl ShareStore {
@@ -70,6 +72,7 @@ impl ShareStore {
             text: signal(None),
             found: signal(Vec::new()),
             sharing: signal(None),
+            pasted: signal(None),
         }
     }
 }
@@ -290,19 +293,9 @@ impl AppState {
         });
     }
 
-    /// Open the share of a link on the clipboard (Add from Link).
-    pub fn paste_share(self) {
-        self.run(async move {
-            match clipboard_text().await {
-                text if link::find_link(&text).is_some() => self.receive_share(text),
-                _ => self.alert(Alert::Share(ShareError::NoLink)),
-            }
-        });
-    }
-
-    /// Add from Clipboard of the recipes: a share link, else the recipes of
-    /// copied text. One recipe opens its page; more open a list to choose
-    /// from.
+    /// Paste on Add Recipe: a share link, else the recipes of copied text.
+    /// One recipe opens its page; more open a list to choose from; else
+    /// [`AppState::pasted`] says what the text holds.
     pub fn paste_recipe(self) {
         self.run(async move {
             let text = clipboard_text().await;
@@ -310,15 +303,19 @@ impl AppState {
         });
     }
 
-    /// Add from Clipboard of `text`, the text on the clipboard.
+    /// Paste of `text`, the text on the clipboard.
     pub fn add_recipe_text(self, text: String) {
         if link::find_link(&text).is_some() {
             self.receive_share(text);
             return;
         }
         let mut found = parse_text(&text);
+        self.share.pasted.set(None);
         match found.len() {
-            0 => self.alert(Alert::Share(ShareError::NoRecipe)),
+            0 => self
+                .share
+                .pasted
+                .set(Some(super::new_recipe::Pasted::of(&text))),
             1 => self.open_text(found.remove(0)),
             _ => {
                 self.share.found.set(found);

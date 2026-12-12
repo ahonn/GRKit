@@ -57,15 +57,27 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.apply_recipe(2);
         },
     },
-    // R6 — Preset recipes.
+    // R6 — Add Recipe: Paste, New Recipe, Find Recipes and the presets.
     DemoScreen {
         id: "R6",
-        key_text: "Add from Clipboard",
+        key_text: "Paste a Recipe",
         alert: false,
         seed: |seed| {
             let app = seed.app;
             seed.recipes();
             app.open_recipe_presets();
+        },
+    },
+    // R15 — New Recipe.
+    DemoScreen {
+        id: "R15",
+        key_text: "Exposure Compensation",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.recipes();
+            app.open_recipe_presets();
+            app.push(Route::RecipeNew);
         },
     },
     // R7 — Preset that adds its Film Look.

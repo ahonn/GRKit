@@ -317,10 +317,10 @@ pub(crate) fn edit_header_buttons(
 /// The side of the icon at the start of a setting's row.
 pub(crate) const SETTING_ICON: f32 = 28.0;
 
-/// The settings of a recipe: a section of each group with the settings that
-/// the recipe sets, then one section that names the settings it leaves
-/// alone, turns off or sets to 0. `look_icon` draws the Film Look or Image
-/// Control type, and `open_look` opens the Film Look's page.
+/// The settings of a recipe: a section of each group with a row of each
+/// setting, the ones it leaves alone too, which a note under the last
+/// section names. `look_icon` draws the Film Look or Image Control type,
+/// and `open_look` opens the Film Look's page.
 pub(crate) fn settings_view(
     app: AppState,
     groups: Vec<Group>,
@@ -330,8 +330,7 @@ pub(crate) fn settings_view(
     settings_view_with(app, groups, look_icon, open_look, None)
 }
 
-/// [`settings_view`] with `extra`, a section before the one of the settings
-/// that the recipe leaves alone.
+/// [`settings_view`] with `extra`, a section after the settings.
 pub(crate) fn settings_view_with(
     app: AppState,
     groups: Vec<Group>,
@@ -340,68 +339,54 @@ pub(crate) fn settings_view_with(
     extra: Option<AnyElement>,
 ) -> Vec<AnyElement> {
     let mut look_icon = Some(look_icon);
-    let (mut keep, mut off, mut zero) = (Vec::new(), Vec::new(), Vec::new());
+    let kept = groups
+        .iter()
+        .any(|(_, settings)| settings.iter().any(|s| s.state == State::Keep));
+    let count = groups.len();
     let mut sections = Vec::new();
-    for (title, settings) in groups {
-        let mut rows = Vec::new();
-        for setting in settings {
-            match setting.state {
-                State::Keep => keep.push(setting.name),
-                State::Off => off.push(setting.name),
-                State::Zero => zero.push(setting.name),
-                State::Set => {
-                    let icon = match setting.icon {
-                        Icon::Look => look_icon.take(),
-                        Icon::Module(id) => Some(module_icon(app, id, &setting.name)),
-                        Icon::Glyph(icon) => Some(setting_icon(icon, SETTING_ICON - 4.0)),
-                    };
-                    let mut row = list_row(setting.name).value(setting.value);
-                    if let Some(icon) = icon {
-                        row = row.leading(
-                            view()
-                                .size(px(SETTING_ICON))
-                                .items_center()
-                                .justify_center()
-                                .child(icon),
-                        );
-                    }
-                    if setting.icon == Icon::Look
-                        && let Some(id) = open_look.clone()
-                    {
-                        row = row.page(move || app.push(Route::LookDetail(id.clone())));
-                    }
-                    rows.push(row);
+    for (n, (title, settings)) in groups.into_iter().enumerate() {
+        let rows: Vec<ListRow> = settings
+            .into_iter()
+            .map(|setting| {
+                let icon = match setting.icon {
+                    Icon::Look => look_icon.take(),
+                    Icon::Module(id) => Some(module_icon(app, id, &setting.name)),
+                    Icon::Glyph(icon) => Some(setting_icon(icon, SETTING_ICON - 4.0)),
+                };
+                let mut row = list_row(setting.name).value(setting.value);
+                if let Some(icon) = icon {
+                    row = row.leading(
+                        view()
+                            .size(px(SETTING_ICON))
+                            .items_center()
+                            .justify_center()
+                            .child(icon),
+                    );
                 }
-            }
+                if setting.icon == Icon::Look
+                    && let Some(id) = open_look.clone()
+                {
+                    row = row.page(move || app.push(Route::LookDetail(id.clone())));
+                }
+                row
+            })
+            .collect();
+        if rows.is_empty() {
+            continue;
         }
-        if !rows.is_empty() {
-            sections.push(list_section(rows).header(title).into_element());
+        let mut section = list_section(rows).header(title);
+        if kept && n + 1 == count {
+            section = section.footer(tr("recipes.kept_note", &[]));
         }
+        sections.push(section.into_element());
     }
-    let separator = tr("recipes.list_separator", &[]);
-    let unchanged: Vec<ListRow> = [
-        (tr("recipes.keep", &[]), keep.join(&separator)),
-        (tr("recipes.unchanged_off", &[]), off.join(&separator)),
-        (tr("recipes.unchanged_zero", &[]), zero.join(&separator)),
-    ]
-    .into_iter()
-    .filter(|(_, names)| !names.is_empty())
-    .map(|(title, names)| list_row(title).subtitle(names))
-    .collect();
     sections.extend(extra);
-    if !unchanged.is_empty() {
-        sections.push(
-            list_section(unchanged)
-                .header(tr("recipes.unchanged", &[]))
-                .into_element(),
-        );
-    }
     sections
 }
 
 /// The pixel icon of GRKit module `id` from the camera, else the initial of
 /// `name` on the module tile.
-fn module_icon(app: AppState, id: &str, name: &str) -> AnyElement {
+pub(crate) fn module_icon(app: AppState, id: &str, name: &str) -> AnyElement {
     let initial = name
         .chars()
         .next()
