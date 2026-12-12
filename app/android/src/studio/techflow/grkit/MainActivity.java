@@ -16,7 +16,8 @@ public final class MainActivity extends ComponentActivity {
     private static final float MAX_NATIVE_FONT_SCALE = 1.15f;
 
     private GrkitView view;
-    private static native void nativeInitialize(String cameraUrl, String releaseBase, String demoScreen, String releasePublicKey);
+    private static native void nativeInitialize(String cameraUrl, String releaseBase, String demoScreen, String releasePublicKey,
+            String storeUrl);
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -38,7 +39,7 @@ public final class MainActivity extends ComponentActivity {
         String demoScreen = development ? getIntent().getStringExtra("demo_screen") : null;
         if (demoScreen == null) demoScreen = BuildConfig.DEMO_SCREEN;
         nativeInitialize(BuildConfig.CAMERA_URL, BuildConfig.RELEASE_BASE, demoScreen,
-                development ? BuildConfig.RELEASE_PUBLIC_KEY : "");
+                development ? BuildConfig.RELEASE_PUBLIC_KEY : "", storeUrl());
         CameraBridge.initialize(this);
         view = new GrkitView(this);
         MaterialComponents.register(view, new ComposeHost(this));
@@ -47,6 +48,14 @@ public final class MainActivity extends ComponentActivity {
         view.runRustApp("nsh");
         // A grkit:// link of the site's share pages that launched the app.
         if (state == null) view.handleUrlSchemeIntent(getIntent());
+    }
+
+    /** Where this install gets its updates: Google Play, or the site for the APK. */
+    private String storeUrl() {
+        String installer = getPackageManager().getInstallerPackageName(getPackageName());
+        return "com.android.vending".equals(installer)
+                ? "https://play.google.com/store/apps/details?id=" + getPackageName()
+                : "https://grkit.app/app/";
     }
 
     @Override

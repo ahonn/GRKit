@@ -37,14 +37,16 @@ static DISCONNECTS: Mutex<Option<Sender<String>>> = Mutex::new(None);
 static NETWORK_LOSS: Mutex<Option<Sender<()>>> = Mutex::new(None);
 static UNAVAILABLE: AtomicBool = AtomicBool::new(false);
 
-/// The build settings that the host passes in (`MainActivity`): empty in a
-/// release APK, and the development hooks read only by a development build
-/// (`cfg(demo)`), as elsewhere.
+/// The settings that the host passes in (`MainActivity`). All but the store are
+/// empty in a release, and the development hooks are read only by a
+/// development build (`cfg(demo)`), as elsewhere.
 struct HostConfig {
     camera_url: String,
     release_base: String,
     demo_screen: String,
     release_public_key: String,
+    /// Where this install gets its updates: Google Play, or the site for the APK.
+    store_url: String,
 }
 
 pub fn config(name: &str) -> Option<String> {
@@ -55,6 +57,7 @@ pub fn config(name: &str) -> Option<String> {
         "GRKIT_DEMO_SCREEN" if cfg!(demo) => &config.demo_screen,
         // The host passes it to a debuggable build only.
         "GRKIT_RELEASE_PUBLIC_KEY" => &config.release_public_key,
+        "GRKIT_STORE_URL" => &config.store_url,
         _ => return None,
     };
     Some(value.clone()).filter(|v| !v.is_empty())
@@ -68,6 +71,7 @@ pub extern "system" fn Java_studio_techflow_grkit_MainActivity_nativeInitialize(
     release: JString,
     demo: JString,
     public_key: JString,
+    store: JString,
 ) {
     let result = (|| -> jni::errors::Result<()> {
         let config = HostConfig {
@@ -75,6 +79,7 @@ pub extern "system" fn Java_studio_techflow_grkit_MainActivity_nativeInitialize(
             release_base: env.get_string(&release)?.into(),
             demo_screen: env.get_string(&demo)?.into(),
             release_public_key: env.get_string(&public_key)?.into(),
+            store_url: env.get_string(&store)?.into(),
         };
         let class = env.find_class("studio/techflow/grkit/CameraBridge")?;
         let bridge = Bridge {

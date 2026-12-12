@@ -609,13 +609,11 @@ fn tab_index(tab: Tab) -> usize {
     }
 }
 
-/// The app's page in the platform's store.
+/// Where the person updates the app: the store that installed it, or
+/// the site for the Android APK, which no store updates.
 pub fn app_store_url() -> String {
-    if cfg!(target_os = "android") {
-        "https://play.google.com/store/apps/details?id=studio.techflow.grkit".into()
-    } else {
-        format!("https://apps.apple.com/app/id{APP_STORE_ID}")
-    }
+    crate::platform::host_config("GRKIT_STORE_URL")
+        .unwrap_or_else(|| format!("https://apps.apple.com/app/id{APP_STORE_ID}"))
 }
 
 /// Where the person rates the app: the App Store's review page, else the

@@ -2429,11 +2429,11 @@ app.store:
   ja: "App Store へ"
   ko: "App Store로 이동"
 android.app.store:
-  en: "Go to Google Play"
-  zh-Hans: "前往 Google Play"
-  zh-Hant: "前往 Google Play"
-  ja: "Google Play へ"
-  ko: "Google Play로 이동"
+  en: "Update the App"
+  zh-Hans: "更新 App"
+  zh-Hant: "更新 App"
+  ja: "アプリをアップデート"
+  ko: "앱 업데이트"
 cam.update_available:
   en: "%{name} Available"
   zh-Hans: "可更新至 %{name}"

@@ -209,7 +209,7 @@ def main():
     if args.install:
         adb = sdk / "platform-tools/adb"
         run(adb, "install", "--no-incremental", "-r", final)
-        run(adb, "shell", "am", "start", "-n", "studio.techflow.grkit/.MainActivity")
+        run(adb, "shell", "am", "start", "-n", "studio.techflow.grkit.android/studio.techflow.grkit.MainActivity")
     print(final)
 
 
