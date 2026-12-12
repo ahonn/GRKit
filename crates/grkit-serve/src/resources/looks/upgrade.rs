@@ -75,7 +75,7 @@ pub(super) fn run(
     }
     // The update that waits replaces the software at the next start: the
     // Looks wait for it.
-    let card = crate::update::Card::with_keys(root, context.release_keys.to_vec());
+    let card = crate::update::Card::with_keys(root, context.slot, context.release_keys.to_vec());
     if card.software_waits() {
         return finished;
     }

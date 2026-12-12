@@ -131,6 +131,7 @@ impl Fixture {
             boot_id: BOOT,
             card_id: Some(CARD.into()),
             root: self.root.path(),
+            slot: grkit_core::runtime::update::Slot::Base,
             release_keys: &keys,
             family: Some(grkit_core::recipes::Family::Gr3),
         };
@@ -1439,7 +1440,12 @@ fn upgrade_from(fixture: &Fixture, files: &[(&str, &[u8])], history: &[(&str, &[
         zip.write_all(&bytes).unwrap();
     }
     let bundle = zip.finish().unwrap().into_inner();
-    let statement = crate::trust::installed_release(root, &[testing::release_key()]).unwrap();
+    let statement = crate::trust::installed_release(
+        root,
+        grkit_core::runtime::update::Slot::Base,
+        &[testing::release_key()],
+    )
+    .unwrap();
     let official = Official::with_bundle(statement, Cow::Owned(bundle));
     let files = looks::scan(root).unwrap().files;
     *fixture.api.session.lock().unwrap() = Some(Session::new(CARD, &files, official));
@@ -1613,7 +1619,9 @@ fn a_look_whose_body_no_release_had_or_a_waiting_update_keeps_the_file() {
     let (alpha, beta) = (earlier(&new[0]), earlier(&new[1]));
     fs::write(file(root, "alpha"), &alpha).unwrap();
     fs::write(file(root, "beta"), &beta).unwrap();
-    let request = root.join(card::REQUEST_FILE);
+    let slot = root.join(card::SLOT_FOLDERS[0]);
+    fs::create_dir_all(&slot).unwrap();
+    let request = slot.join(card::SLOT_REQUEST);
     fs::write(&request, b"").unwrap();
     let official = [("alpha", &new[0][..]), ("beta", &new[1][..])];
     upgrade_from(&fixture, &official, &[("alpha", &alpha)]);

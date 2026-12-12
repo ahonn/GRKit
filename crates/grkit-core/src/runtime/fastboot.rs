@@ -28,7 +28,7 @@
 use anyhow::{ensure, Context, Result};
 
 use crate::camera::{Camera, CAMERAS};
-use crate::card::{PACKAGE_FOLDER, RTOS_PACKAGE_FOLDER};
+use crate::card::PACKAGE_FOLDER;
 use crate::Files;
 
 /// The identity words of a firmware build with the fast-boot loader, in the
@@ -204,11 +204,6 @@ impl FastRelease {
         format!("{PACKAGE_FOLDER}/{}", self.name())
     }
 
-    /// The path of the fast-boot file in the RTOS, which its head reads.
-    pub fn rtos_path(&self) -> String {
-        format!("{RTOS_PACKAGE_FOLDER}\\{}", self.name())
-    }
-
     /// The name of the install file (`install_file`), such as `I588210.BIN`.
     pub fn install_name(&self) -> String {
         format!("I{}.BIN", self.number())
@@ -217,11 +212,6 @@ impl FastRelease {
     /// The path of the install file in a package.
     pub fn install_path(&self) -> String {
         format!("{PACKAGE_FOLDER}/{}", self.install_name())
-    }
-
-    /// The path of the install file in the RTOS, which the loader calls.
-    pub fn install_rtos_path(&self) -> String {
-        format!("{RTOS_PACKAGE_FOLDER}\\{}", self.install_name())
     }
 
     /// The runtime build of the release: that of the first release of the
@@ -266,7 +256,7 @@ pub fn fast_files(files: &Files) -> Vec<(FastRelease, &Vec<u8>)> {
 }
 
 /// Checks a fast-boot file of `release`: it has the size of a head and a
-/// blob, its head names its own path, calls the scan vector, and has its
+/// blob, its head has its own name, calls the scan vector, and has its
 /// status word, and it names its runtime build.
 pub fn check_fast_file(release: &FastRelease, bytes: &[u8]) -> Result<()> {
     let name = release.name();
@@ -274,12 +264,11 @@ pub fn check_fast_file(release: &FastRelease, bytes: &[u8]) -> Result<()> {
         bytes.len() > FAST_HEAD_SIZE && bytes.len() <= FAST_MAX_SIZE,
         "{name} does not have the size of a fast-boot file"
     );
-    let path = release.rtos_path();
     ensure!(
         bytes[..FAST_HEAD_SIZE]
-            .windows(path.len())
-            .any(|part| part == path.as_bytes()),
-        "The head of {name} does not read {path}"
+            .windows(name.len())
+            .any(|part| part == name.as_bytes()),
+        "The head of {name} has another name"
     );
     install_file(bytes).with_context(|| format!("The head of {name}"))?;
     ensure!(
@@ -318,14 +307,9 @@ mod tests {
             assert_eq!(release.name(), name);
             assert_eq!(release.target(), target);
             assert_eq!(release.path(), format!("SCRIPT/GRKIT/{name}"));
-            assert_eq!(release.rtos_path(), format!("C:\\SCRIPT\\GRKIT\\{name}"));
             assert_eq!(FastRelease::of_path(&release.path()), Some(release));
             let install = name.replacen('F', "I", 1);
             assert_eq!(release.install_path(), format!("SCRIPT/GRKIT/{install}"));
-            assert_eq!(
-                release.install_rtos_path(),
-                format!("C:\\SCRIPT\\GRKIT\\{install}")
-            );
             assert_eq!(
                 FastRelease::of_install_path(&release.install_path()),
                 Some(release)

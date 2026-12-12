@@ -1169,11 +1169,11 @@ fn a_package_holds_the_core_file_of_each_build_of_its_camera() {
         "k=/media/storage1/GRKIT/CORE.TXT\n\
          last=; [ -e $k ] && read last _ <$k\n\
          status=48; used=\n\
-         case \" CORE1.BIN CORE2.BIN CORE3.BIN CORE4.BIN \" in *\" $last \"*) /media/storage1/SCRIPT/GRKIT/$last --known; status=$?; used=$last ;; esac\n\
+         case \" CORE1.BIN CORE2.BIN CORE3.BIN CORE4.BIN \" in *\" $last \"*) ${0%/*}/$last --known; status=$?; used=$last ;; esac\n\
          if [ $status = 48 ]; then\n\
          \x20 for core in CORE1.BIN CORE2.BIN CORE3.BIN CORE4.BIN; do\n\
          \x20   [ \"$core\" = \"$last\" ] && continue\n\
-         \x20   /media/storage1/SCRIPT/GRKIT/$core --known\n\
+         \x20   ${0%/*}/$core --known\n\
          \x20   status=$?; used=$core\n\
          \x20   case $status in 48) ;; *) break ;; esac\n\
          \x20 done\n\
@@ -1181,11 +1181,11 @@ fn a_package_holds_the_core_file_of_each_build_of_its_camera() {
          [ $status = 0 ] && [ \"$used\" != \"$last\" ] && echo $used >$k\n\
          case $status in 48)\n\
          \x20 for core in CORE1.BIN CORE2.BIN CORE3.BIN; do\n\
-         \x20   /media/storage1/SCRIPT/GRKIT/$core --try\n\
+         \x20   ${0%/*}/$core --try\n\
          \x20   status=$?\n\
          \x20   case $status in 47) ;; *) break ;; esac\n\
          \x20 done\n\
-         \x20 case $status in 47) /media/storage1/SCRIPT/GRKIT/CORE4.BIN --install; status=$? ;; esac\n\
+         \x20 case $status in 47) ${0%/*}/CORE4.BIN --install; status=$? ;; esac\n\
          \x20 ;;\n\
          esac\n",
     );
@@ -1194,8 +1194,8 @@ fn a_package_holds_the_core_file_of_each_build_of_its_camera() {
     wrapped(
         &files["SD_ROOT/SCRIPT/GRKIT/SCAN.SH"],
         "scan",
-        "for core in CORE2.BIN CORE3.BIN CORE4.BIN; do [ -e /media/storage1/SCRIPT/GRKIT/$core ]; done\n\
-         /media/storage1/SCRIPT/GRKIT/CORE1.BIN --scan\n\
+        "for core in CORE2.BIN CORE3.BIN CORE4.BIN; do [ -e ${0%/*}/$core ]; done\n\
+         ${0%/*}/CORE1.BIN --scan\n\
          status=$?\n",
     );
     // A GR III package has a core file for 2.10 and one for 2.21.
@@ -1203,8 +1203,8 @@ fn a_package_holds_the_core_file_of_each_build_of_its_camera() {
     wrapped(
         &gr3["SD_ROOT/SCRIPT/GRKIT/SCAN.SH"],
         "scan",
-        "for core in CORE2.BIN; do [ -e /media/storage1/SCRIPT/GRKIT/$core ]; done\n\
-         /media/storage1/SCRIPT/GRKIT/CORE1.BIN --scan\n\
+        "for core in CORE2.BIN; do [ -e ${0%/*}/$core ]; done\n\
+         ${0%/*}/CORE1.BIN --scan\n\
          status=$?\n",
     );
     for (path, target) in [
@@ -1588,7 +1588,7 @@ fn a_package_holds_the_fast_boot_files_of_its_camera() {
         assert_eq!(names(&bytes, "I"), installs, "{}", camera.name);
         let files = files_of(&bytes);
         assert!(!files.contains_key("SD_ROOT/SCRIPT/GRKIT/FRUN.BIN"));
-        let loader = String::from_utf8(files["SD_ROOT/SCRIPT/GRKIT/LOADER.TTL"].clone()).unwrap();
+        let loader = String::from_utf8(files["SD_ROOT/SCRIPT/GRKIT/START.TTL"].clone()).unwrap();
         for (name, install) in expected.iter().zip(&installs) {
             let fast = &files[&format!("SD_ROOT/SCRIPT/GRKIT/{name}")];
             assert_eq!(
@@ -1612,7 +1612,7 @@ fn a_package_holds_the_fast_boot_files_of_its_camera() {
                 && runtime::FastRelease::of_install_path(path).is_none()
         });
         assert!(validate_contents(&with_sums(plain.clone())).is_err());
-        let plain_loader = runtime::package_runtime_files(
+        let plain_files = runtime::package_runtime_files(
             &camera
                 .targets()
                 .iter()
@@ -1626,9 +1626,11 @@ fn a_package_holds_the_fast_boot_files_of_its_camera() {
                 })
                 .collect::<Vec<_>>(),
             runtime::icon_stride(camera.targets()[0]).unwrap(),
-        )[card_loader()]
-        .clone();
-        plain.insert(format!("SD_ROOT/{}", card_loader()), plain_loader);
+        );
+        // Both parts of the loader name the fast-boot files.
+        for path in [card_loader(), grkit_core::card::START_FILE] {
+            plain.insert(format!("SD_ROOT/{path}"), plain_files[path].clone());
+        }
         validate_contents(&with_sums(plain)).unwrap();
 
         // A fast-boot file of another camera, a missing install file, or
@@ -1826,7 +1828,7 @@ fn a_package_holds_the_service_of_its_runtimes() {
     assert_eq!(files_of(&bytes)["SD_ROOT/SCRIPT/GRKIT/SERVE.BIN"], program);
     // SCAN.SH starts the service, with or without it in the package.
     let scan = String::from_utf8(files_of(&bytes)["SD_ROOT/SCRIPT/GRKIT/SCAN.SH"].clone()).unwrap();
-    assert!(scan.contains("[ -e /media/storage1/SCRIPT/GRKIT/SERVE.BIN ]"));
+    assert!(scan.contains("[ -e ${0%/*}/SERVE.BIN ]"));
     assert_eq!(
         files_of(&package(&gr3_runtimes()).unwrap())["SD_ROOT/SCRIPT/GRKIT/SCAN.SH"],
         scan.as_bytes()

@@ -5,8 +5,8 @@
    PATH   a file on the card, such as C:\SCRIPT\APP\CODE.BIN (8.3 names)
    INDEX  a script array, by its number in the order of intdim (0 = first)
    call   any fourth argument: call the array with r0 = its address and
-          r1 = the bytes read, in the script task; the call returns to the
-          script
+          r1 = the bytes read, and r5 = the arguments of the command (r5[1]
+          is PATH), in the script task; the call returns to the script
 
    The command reads at most the size of the array. It does nothing when the
    index is not that of an array, the file is empty or missing, or the read
@@ -89,7 +89,7 @@ stub:
         blt     done
         mov     r0, r6
         mov     r1, r8
-        blx     r6
+        blx     r6                      @ r5 = argv, a part of the interface
 done:
         mov     r0, #0
         add     sp, sp, #76

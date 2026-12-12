@@ -739,12 +739,12 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// change makes the set again.
     HOST_CURVE_CHANGES: 4;
     /// An update over Wi-Fi (grkit_core::runtime::update): UPDATE_WAITING
-    /// while its journal waits for the confirmation on the camera, which the
-    /// resident loader sets; UPDATE_CONFIRMED after the confirmation in GRKit
-    /// Settings (runtime/menu_settings.h); UPDATE_READY after the resident
-    /// loader made the journal run at the next power-on; else 0.
+    /// while it waits for the confirmation on the camera, which the resident
+    /// loader sets; UPDATE_CONFIRMED after the confirmation in GRKit Settings
+    /// (runtime/menu_settings.h); UPDATE_READY after the resident loader made
+    /// the next start run it; else 0.
     HOST_UPDATE: 4;
-    /// The version of that update, from `card::VERSION_FILE`: major << 16,
+    /// The version of that update, from `card::SLOT_VERSION`: major << 16,
     /// minor << 8, and patch, or 0 when the package does not name it.
     HOST_UPDATE_VERSION: 4;
     /// The text of the load cue (GRKIT_HOST_LOAD_CUE): 0 for GRKit Loaded,

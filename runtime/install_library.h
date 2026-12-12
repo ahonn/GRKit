@@ -25,6 +25,8 @@ static char package_effects[NAMES_MAX][CATALOG_NAME_SIZE], package_modules[NAMES
 static char package_left_out[NAMES_MAX][CATALOG_NAME_SIZE];
 static u32 package_effect_count, package_module_count, package_left_out_count;
 static int package_listed;
+/* The list that names the modules (use_package_of). */
+static char module_list_path[sizeof(PACKAGE_PATH) + 1] = PACKAGE_PATH;
 static int same_name(const char *a, const char *b)
 {
     for(;;) {
@@ -42,12 +44,12 @@ static int module_file_name(const char *name, u32 n)
     for (u32 i = 0; i < 3; ++i) if ((name[n - 3 + i] & ~0x20) != "GRM"[i]) return 0;
     return 1;
 }
-static void read_package_list(void)
+/* The effects (`effects`) and the modules (`modules`) of the list `path`.
+   Returns whether the list is there. */
+static int read_list(const char *path, int effects, int modules)
 {
     static u8 text[PACKAGE_FILE_MAX];
-    package_effect_count = package_module_count = package_left_out_count = 0;
-    long have = read_text(package_path, text, sizeof(text));
-    package_listed = have >= 0;
+    long have = read_text(path, text, sizeof(text));
     for (long i = 0; i < have;) {
         while (i < have && text_space(text[i])) ++i;
         long start = i;
@@ -55,21 +57,31 @@ static void read_package_list(void)
         u32 n = (u32)(i - start);
         const char *name = (const char *)text + start;
         if (n && name[0] == '-') {
-            if (catalog_name(name + 1, n - 1) && package_left_out_count < NAMES_MAX) {
+            if (effects && catalog_name(name + 1, n - 1) && package_left_out_count < NAMES_MAX) {
                 copy((u8 *)package_left_out[package_left_out_count], text + start + 1, n - 1);
                 package_left_out[package_left_out_count++][n - 1] = 0;
             }
             continue;
         }
         if (!n || n >= CATALOG_NAME_SIZE) continue;
-        if (catalog_name(name, n) && package_effect_count < NAMES_MAX) {
+        if (effects && catalog_name(name, n) && package_effect_count < NAMES_MAX) {
             copy((u8 *)package_effects[package_effect_count], text + start, n);
             package_effects[package_effect_count++][n] = 0;
-        } else if (module_file_name(name, n) && package_module_count < NAMES_MAX) {
+        } else if (modules && module_file_name(name, n) && package_module_count < NAMES_MAX) {
             copy((u8 *)package_modules[package_module_count], text + start, n);
             package_modules[package_module_count++][n] = 0;
         }
     }
+    return have >= 0;
+}
+/* The effects of the package folder, and the modules of the folder of this
+   core file (use_package_of). */
+static void read_package_list(void)
+{
+    int one = text_equal(module_list_path, package_path);
+    package_effect_count = package_module_count = package_left_out_count = 0;
+    package_listed = read_list(package_path, 1, one);
+    if (!one) package_listed = read_list(module_list_path, 0, 1);
 }
 static int package_effect(const char *name)
 {

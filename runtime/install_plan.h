@@ -18,8 +18,22 @@
    each target. */
 #define MODULE_CODE_LIMIT 0x100000U
 static const char modules_path[] = MODULES_PATH;
-static const char package_modules_path[] = PACKAGE_MODULES_PATH;
+static char package_modules_path[sizeof(PACKAGE_MODULES_PATH) + 1] = PACKAGE_MODULES_PATH;
 _Static_assert(sizeof(package_modules_path) >= sizeof(modules_path), "The path buffer fits both folders");
+/* Take the modules and their list from the folder of `program`, the path of
+   this core file: the package folder, or that folder with one more letter
+   (grkit-core runtime::update::Slot). */
+static void use_package_of(const char *program)
+{
+    char folder[sizeof(PACKAGE_DIRECTORY) + 1];
+    u32 n = sizeof(PACKAGE_DIRECTORY) - 1;
+    if (length(program) < n + 2 || program[n] == '/' || program[n + 1] != '/') return;
+    for (u32 i = 0; i < n; ++i) if (program[i] != PACKAGE_DIRECTORY[i]) return;
+    copy((u8 *)folder, (const u8 *)program, n + 1);
+    folder[n + 1] = 0;
+    join(module_list_path, sizeof(module_list_path), folder, "PACKAGE.TXT");
+    join(package_modules_path, sizeof(package_modules_path), folder, "MODULES");
+}
 static char module_names[GRKIT_MODULES_MAX][CATALOG_NAME_SIZE];
 /* The listed modules, the usable ones (bit i), and what they need: script
    words for their data, and code bytes after the tail. */

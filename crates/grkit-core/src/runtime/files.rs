@@ -3,12 +3,13 @@
 //! off.
 
 use super::fastboot::{fast_files, install_file};
-use super::loader::{core_path, loader_with, resident};
+use super::loader::{loader_with, resident};
+use super::update::{repair_script, startup_script};
 use super::ICON_STRIDE;
 use crate::camera::Camera;
 use crate::card::{
-    INSTALL_FILE, LINUX_DATA_DIRECTORY, LINUX_DIRECTORY, LOADER_FILE, PACKAGE_FOLDER,
-    RESIDENT_FILE, SCAN_FILE, SERVE_FILE,
+    INSTALL_FILE, LINUX_DATA_DIRECTORY, LINUX_DIRECTORY, LOADER_FILE, MODULES_FOLDER,
+    PACKAGE_FOLDER, RESIDENT_FILE, SCAN_FILE, SERVE_FILE, START_FILE,
 };
 use crate::Files;
 
@@ -97,6 +98,10 @@ pub const SCAN_STOP_ARGUMENT: &str = "stop";
 /// installer, which SCAN.SH and INSTALL.SH run.
 pub use crate::card::CORE_FILE;
 
+/// The folder of a package script, which is that of the package that runs
+/// (`runtime::update`).
+const SCRIPT_FOLDER: &str = "${0%/*}";
+
 /// The most core files that a package holds: `CORE1.BIN` to `CORE9.BIN`, so
 /// each name stays 8.3.
 pub const MAX_CORE_FILES: usize = 9;
@@ -117,9 +122,13 @@ pub fn core_path_of(index: usize, count: usize) -> String {
 /// that the package uses.
 pub fn scanned_core(scan: &[u8]) -> Option<String> {
     let scan = std::str::from_utf8(scan).ok()?;
-    let prefix = format!("{LINUX_DIRECTORY}/");
+    // The scripts of releases up to 1.7.4 name the folder.
+    let prefixes = [format!("{SCRIPT_FOLDER}/"), format!("{LINUX_DIRECTORY}/")];
     scan.lines().find_map(|line| {
-        let name = line.strip_prefix(&prefix)?.strip_suffix(" --scan")?;
+        let name = prefixes
+            .iter()
+            .find_map(|prefix| line.strip_prefix(prefix))?
+            .strip_suffix(" --scan")?;
         (!name.is_empty() && !name.contains('/')).then(|| format!("{PACKAGE_FOLDER}/{name}"))
     })
 }
@@ -163,8 +172,6 @@ pub fn package_runtime_files_with(binaries: &[&[u8]], fast: &Files, icon_stride:
     assert_eq!(releases.len(), fast.len(), "only fast-boot files");
     let count = binaries.len();
     assert!((1..=MAX_CORE_FILES).contains(&count));
-    let target = core_path("LOADER.TTL");
-    let startup = super::update::startup_script(&target);
     let name = |index: usize| {
         core_path_of(index, count)
             .rsplit('/')
@@ -236,10 +243,7 @@ pub fn package_runtime_files_with(binaries: &[&[u8]], fast: &Files, icon_stride:
          \x20 : >{BOOT_MARK}\n\
          \x20 read t _ </proc/uptime; echo \"$t load\" >>{log}\n\
          fi\n",
-        serve = format_args!(
-            "{LINUX_DIRECTORY}/{}",
-            SERVE_FILE.rsplit('/').next().unwrap()
-        ),
+        serve = format_args!("{SCRIPT_FOLDER}/{}", SERVE_FILE.rsplit('/').next().unwrap()),
     );
     let trim = format!(
         "if [ ! -e {TRIM_MARK} ]; then\n\
@@ -250,13 +254,13 @@ pub fn package_runtime_files_with(binaries: &[&[u8]], fast: &Files, icon_stride:
         lines = BOOT_LOG_LINES,
         keep = BOOT_LOG_LINES * 3 / 4,
     );
-    let single = |mode: &str| format!("{LINUX_DIRECTORY}/{} --{mode}\nstatus=$?\n", name(0));
+    let single = |mode: &str| format!("{SCRIPT_FOLDER}/{} --{mode}\nstatus=$?\n", name(0));
     let names = |range: std::ops::Range<usize>| range.map(name).collect::<Vec<_>>().join(" ");
     let (scan, install) = match count {
         1 => (single("scan"), single("install")),
         count => (
             format!(
-                "for core in {}; do [ -e {LINUX_DIRECTORY}/$core ]; done\n{}",
+                "for core in {}; do [ -e {SCRIPT_FOLDER}/$core ]; done\n{}",
                 names(1..count),
                 single("scan")
             ),
@@ -264,11 +268,11 @@ pub fn package_runtime_files_with(binaries: &[&[u8]], fast: &Files, icon_stride:
                 "k={LINUX_DATA_DIRECTORY}/{CORE_CHOICE}\n\
                  last=; [ -e $k ] && read last _ <$k\n\
                  status={other}; used=\n\
-                 case \" {all} \" in *\" $last \"*) {LINUX_DIRECTORY}/$last --known; status=$?; used=$last ;; esac\n\
+                 case \" {all} \" in *\" $last \"*) {SCRIPT_FOLDER}/$last --known; status=$?; used=$last ;; esac\n\
                  if [ $status = {other} ]; then\n\
                  \x20 for core in {all}; do\n\
                  \x20   [ \"$core\" = \"$last\" ] && continue\n\
-                 \x20   {LINUX_DIRECTORY}/$core --known\n\
+                 \x20   {SCRIPT_FOLDER}/$core --known\n\
                  \x20   status=$?; used=$core\n\
                  \x20   case $status in {other}) ;; *) break ;; esac\n\
                  \x20 done\n\
@@ -276,11 +280,11 @@ pub fn package_runtime_files_with(binaries: &[&[u8]], fast: &Files, icon_stride:
                  [ $status = 0 ] && [ \"$used\" != \"$last\" ] && echo $used >$k\n\
                  case $status in {other})\n\
                  \x20 for core in {tried}; do\n\
-                 \x20   {LINUX_DIRECTORY}/$core --try\n\
+                 \x20   {SCRIPT_FOLDER}/$core --try\n\
                  \x20   status=$?\n\
                  \x20   case $status in {relocation}) ;; *) break ;; esac\n\
                  \x20 done\n\
-                 \x20 case $status in {relocation}) {LINUX_DIRECTORY}/{last} --install; status=$? ;; esac\n\
+                 \x20 case $status in {relocation}) {SCRIPT_FOLDER}/{last} --install; status=$? ;; esac\n\
                  \x20 ;;\n\
                  esac\n",
                 all = names(0..count),
@@ -291,9 +295,26 @@ pub fn package_runtime_files_with(binaries: &[&[u8]], fast: &Files, icon_stride:
             ),
         ),
     };
+    // The package files of several clusters, which the repair of an earlier
+    // update looks at.
+    let moved: Vec<String> = (0..count)
+        .map(|index| core_path_of(index, count))
+        .chain(releases.iter().map(|release| release.path()))
+        .chain([SERVE_FILE, RESIDENT_FILE, crate::release::CARD_STATEMENT].map(str::to_owned))
+        .chain(
+            crate::modules::OFFICIAL
+                .iter()
+                .map(|module| format!("{MODULES_FOLDER}/{}.GRM", module.id)),
+        )
+        .collect();
+    let loader = repair_script(moved.iter().map(String::as_str));
     let mut files = Files::from([
-        (crate::card::STARTUP_FILE.into(), startup.into_bytes()),
-        (LOADER_FILE.into(), loader_with(icon_stride, &releases)),
+        (
+            crate::card::STARTUP_FILE.into(),
+            startup_script().into_bytes(),
+        ),
+        (LOADER_FILE.into(), loader.into_bytes()),
+        (START_FILE.into(), loader_with(icon_stride, &releases)),
         (RESIDENT_FILE.into(), resident()),
         (SCAN_FILE.into(), wrapper(scan, "scan", &start, "")),
         (INSTALL_FILE.into(), wrapper(install, "install", "", &trim)),

@@ -1,11 +1,12 @@
-/* The head of a fast-boot file (SCRIPT/GRKIT/F<project><version>.BIN): its
-   first 1 KB, then the vector table and the blob (fast.ld).
+/* The head of a fast-boot file (F<project><version>.BIN in the folder of a
+   package): its first 1 KB, then the vector table and the blob (fast.ld).
 
    The loader script reads the first 1 KB of the file into its first script
-   array and calls it there with r0 = that array (SYS_memovr PATH 0 call).
-   The head reads the whole file to its link address, clears the BSS, makes
-   the code visible to instruction fetch, and calls the vector in its entry
-   word with r0 = the array. It does nothing if the file does not have the
+   array and calls it there with r0 = that array and r5 = the arguments of the
+   command (SYS_memovr PATH 0 call, fastboot/patch/stub.S). The head reads the
+   whole file at PATH to its link address, clears the BSS, makes the code
+   visible to instruction fetch, and calls the vector in its entry word with
+   r0 = the array and r1 = PATH. It does nothing if the file does not have the
    size of this build. The head runs from the script array, so it uses
    PC-relative addresses only, and absolute addresses from its literal pool.
 
@@ -43,15 +44,16 @@
         .section .head, "ax"
         .global fast_head
 fast_head:
-        push    {r4-r8, lr}
+        push    {r4-r10, lr}
         sub     sp, sp, #72             @ [sp] the read length, [sp+8] the file status
         mov     r7, r0                  @ the script array
+        ldr     r9, [r5, #4]            @ PATH
         mov     r0, #CODE_WRITABLE
         bl      code_access
         ldr     r0, code_pages
         cmp     r0, #0
         bne     resident
-        adr     r0, name
+        mov     r0, r9
         add     r1, sp, #8
         ldr     ip, =RT_FS_STAT_SIZE
         blx     ip
@@ -61,7 +63,7 @@ fast_head:
         ldr     r1, =(_edata - FAST_BASE)
         cmp     r0, r1
         bne     fail
-        adr     r0, name
+        mov     r0, r9
         mov     r1, #0                  @ read
         ldr     ip, =RT_BF_OPEN
         blx     ip
@@ -101,6 +103,7 @@ fast_head:
         isb
 call:
         mov     r0, r7
+        mov     r1, r9
         ldr     ip, fast_entry
         blx     ip
         b       done
@@ -141,13 +144,14 @@ resident:
         b       done
 fail:
         adr     r0, failed
+        mov     r1, r9
         ldr     ip, =RT_PRINTF
         blx     ip
 done:
         mov     r0, #CODE_READ_ONLY
         bl      code_access
         add     sp, sp, #72
-        pop     {r4-r8, pc}
+        pop     {r4-r10, pc}
 
 @ Set the access bits of each 1 MB section of the RTOS code region (0x53000000
 @ to 0x55000000) in the L1 table: r0 = CODE_WRITABLE or CODE_READ_ONLY. An
@@ -190,8 +194,9 @@ code_access:
         msr     cpsr_c, ip
         pop     {r4-r6, pc}
         .ltorg
-name:   .asciz FAST_PATH
-failed: .asciz "GRKit: the fast-boot file is not complete\n"
+/* The file name of this release, which the package check reads. */
+name:   .asciz FAST_NAME
+failed: .asciz "GRKit: %s is not complete\n"
         .balign 4
 /* The sum of each code page (runtime::FAST_SUMS_OFFSET), the number of
    pages, 0 in this file, which loads the file, and the page size as a

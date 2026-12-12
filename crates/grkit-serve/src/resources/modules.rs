@@ -70,7 +70,7 @@ struct ModuleView {
 
 impl ModuleView {
     fn of(context: &RequestContext<'_>) -> Self {
-        let package = fs::read(context.root.join(card::PACKAGE_LIST))
+        let package = fs::read(context.root.join(context.slot.path(card::PACKAGE_LIST)))
             .ok()
             .map(|list| {
                 grkit_core::packaging::PackageList::parse(&list)
@@ -790,6 +790,7 @@ mod tests {
             boot_id: "boot",
             card_id: Some("card".into()),
             root: std::path::Path::new("/"),
+            slot: grkit_core::runtime::update::Slot::Base,
             release_keys: &[],
             family: None,
         };

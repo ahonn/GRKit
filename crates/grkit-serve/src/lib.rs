@@ -256,11 +256,13 @@ pub fn diagnostics(env: &Env<'_>) -> api::Reply {
     let linux = files.read(BOOT_MARK).is_some();
     let boot = log.as_deref().map(|log| this_start(log, linux));
     body["start"] = start(linux, boot.as_deref());
+    body["slots"] = env.card.slots();
     body["boot"] =
         json!(boot.map(|lines| lines[lines.len().saturating_sub(MAX_BOOT_LINES)..].to_vec()));
-    let trusted = trust::installed_release(env.card.root(), env.card.release_keys())
-        .map(|release| release.official_looks.into_values().collect())
-        .unwrap_or_default();
+    let trusted =
+        trust::installed_release(env.card.root(), env.card.slot(), env.card.release_keys())
+            .map(|release| release.official_looks.into_values().collect())
+            .unwrap_or_default();
     body["lookLibrary"] = match looks::inventory(env.card.root(), &trusted) {
         Ok(inventory) => inventory,
         Err(error) => json!({"available": false, "detail": format!("{error:#}")}),
@@ -350,7 +352,7 @@ mod tests {
     /// folder and a camera that does not answer.
     fn get(files: &Fake) -> Value {
         let dir = tempfile::tempdir().unwrap();
-        let card = update::Card::new(dir.path());
+        let card = update::Card::new(dir.path(), grkit_core::runtime::update::Slot::Base);
         let reply = diagnostics(&Env {
             files,
             connection: &connection(),

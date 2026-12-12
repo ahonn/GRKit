@@ -345,7 +345,9 @@ pub fn check_files(entries: &Files, statement: &Statement) -> Result<Update> {
         if check_card_evidence(name, blob, entries)? {
             continue;
         }
-        if !path.starts_with("SCRIPT/") || path == crate::card::PACKAGE_LIST {
+        if !path.starts_with("SCRIPT/")
+            || [crate::card::PACKAGE_LIST, crate::card::FRESH_FILE].contains(&path)
+        {
             continue;
         }
         if let Some(hash) = statement.runtime.get(path) {

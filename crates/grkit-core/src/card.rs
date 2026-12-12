@@ -26,29 +26,48 @@ macro_rules! linux_card {
 pub const LINUX_CARD: &str = "/media/storage1";
 /// The startup script of the firmware, which runs the loader.
 pub const STARTUP_FILE: &str = "SCRIPT/STARTUP.TTL";
-/// An update over Wi-Fi (`runtime::update`): the new files wait in
-/// `UPDATE_FOLDER` at their paths in the package folder. `JOURNAL_FILE`
-/// deletes the files that they replace or remove and moves them to their
-/// places at the next power-on, before the loader runs. `BACKUP_FOLDER` holds
-/// the record of the request; the journals of releases up to 1.7.4 moved the
-/// old files there, and the service deletes them after a successful update.
-pub const UPDATE_FOLDER: &str = concat!(package_folder!("/"), "NEW");
-pub const BACKUP_FOLDER: &str = concat!(package_folder!("/"), "OLD");
-pub const JOURNAL_FILE: &str = concat!(package_folder!("/"), "/COMMIT.TTL");
-/// The record of the software request of the last update, in
-/// `BACKUP_FOLDER`. The service keeps it when it deletes the old files.
-pub const BACKUP_RECORD: &str = concat!(package_folder!("/"), "OLD/RECORD.JSN");
-/// The journal of an update that waits for the confirmation on the camera.
-/// The resident loader renames it to `JOURNAL_FILE` after the confirmation.
-pub const REQUEST_FILE: &str = concat!(package_folder!("/"), "/COMMIT.REQ");
-/// The version of the package of an update, as six digits: two each for the
-/// major, minor, and patch numbers, such as `010700` for 1.7.0. The service
-/// writes it before `REQUEST_FILE`. It stays after the install, and the
-/// resident loader deletes it at the next start.
-pub const VERSION_FILE: &str = concat!(package_folder!("/"), "/COMMIT.VER");
-/// The journal while the service writes it. The service renames it to
-/// `REQUEST_FILE` after it wrote all of it.
-pub const DRAFT_FILE: &str = concat!(package_folder!("/"), "/COMMIT.TMP");
+/// The folders of an update over Wi-Fi (`runtime::update`), in the order of
+/// `Slot`. A computer writes the package to `PACKAGE_FOLDER`, and only a
+/// computer. The service writes an update to the slot that does not run, so
+/// it never changes or moves a file that the camera may need to start.
+pub const SLOT_FOLDERS: [&str; 2] = [
+    concat!(package_folder!("/"), "A"),
+    concat!(package_folder!("/"), "B"),
+];
+/// The marks of a slot, in its folder. Each is a file whose name is the mark:
+/// its contents have no meaning. `runtime::update::startup_script` gives the
+/// rules.
+///
+/// The slot has an update that waits for the confirmation on the camera. The
+/// resident loader renames it to the first of `SLOT_TRIES`.
+pub const SLOT_REQUEST: &str = "COMMIT.REQ";
+/// The version of that update, as six digits: two each for the major, minor,
+/// and patch numbers, such as `010700` for 1.7.0. The service writes it
+/// before `SLOT_REQUEST`.
+pub const SLOT_VERSION: &str = "COMMIT.VER";
+/// The slot has a confirmed update that has not started yet, with the starts
+/// that remain: three, two, one, none.
+pub const SLOT_TRIES: [&str; 4] = ["TRY3", "TRY2", "TRY1", "TRY0"];
+/// The update in the slot installed at a start.
+pub const SLOT_GOOD: &str = "GOOD";
+/// A package that a computer writes has this file, and an update over Wi-Fi
+/// has not. The next start then clears the marks of both slots, runs
+/// `PACKAGE_FOLDER`, and deletes the file.
+pub const FRESH_FILE: &str = concat!(package_folder!("/"), "/FRESH.TXT");
+/// The record of the software request of the last update.
+pub const UPDATE_RECORD: &str = concat!(data_folder!(), "/UPDATE.JSN");
+
+/// The folders and the files of the updates of releases 1.7.0 to 1.7.4, which
+/// moved the new files from `LEGACY_UPDATE_FOLDER` to `PACKAGE_FOLDER` and
+/// the old ones to `LEGACY_BACKUP_FOLDER`. The first start after such an
+/// update repairs the files (`runtime::update::repair_script`).
+pub const LEGACY_UPDATE_FOLDER: &str = concat!(package_folder!("/"), "NEW");
+pub const LEGACY_BACKUP_FOLDER: &str = concat!(package_folder!("/"), "OLD");
+pub const LEGACY_RECORD: &str = concat!(package_folder!("/"), "OLD/RECORD.JSN");
+pub const LEGACY_JOURNAL_FILE: &str = concat!(package_folder!("/"), "/COMMIT.TTL");
+pub const LEGACY_REQUEST_FILE: &str = concat!(package_folder!("/"), "/COMMIT.REQ");
+/// The folder that a file of such an update is in during its repair.
+pub const REPAIR_FOLDER: &str = concat!(package_folder!("/"), "FIX");
 
 /// The package folder on the card: the loader, the core, the package list,
 /// the package modules in `MODULES`, and the inbox of the package effects in
@@ -82,7 +101,10 @@ pub const LINUX_RAM_PLAN: &str = "/tmp/grkit-plan.bin";
 
 /// The files of the package folder on the card.
 pub const LOADER_FILE: &str = concat!(package_folder!("/"), "/LOADER.TTL");
-/// The resident part of the loader, which `LOADER_FILE` includes after INSTALL
+/// The loader, which the startup script includes from the folder that a start
+/// runs (`runtime::update`); in the base folder, `LOADER_FILE` includes it.
+pub const START_FILE: &str = concat!(package_folder!("/"), "/START.TTL");
+/// The resident part of the loader, which `START_FILE` includes after INSTALL
 /// (`runtime::resident`).
 pub const RESIDENT_FILE: &str = concat!(package_folder!("/"), "/RESIDENT.TTL");
 pub const CORE_FILE: &str = concat!(package_folder!("/"), "/CORE.BIN");

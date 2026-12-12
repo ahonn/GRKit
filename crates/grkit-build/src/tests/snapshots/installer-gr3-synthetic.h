@@ -90,6 +90,7 @@ static const char rtos_cameras[] = "GR III\0GR III\0GR IIIx\0GR IIIx";
 #define DONE_PATH "/media/storage1/SCRIPT/GRKIT/INSTALL.OK"
 #define FAILED_PATH "/media/storage1/SCRIPT/GRKIT/INSTALL.ERR"
 #define INBOX_PATH "/media/storage1/SCRIPT/GRKIT/EFFECTS"
+#define PACKAGE_DIRECTORY "/media/storage1/SCRIPT/GRKIT"
 #define PACKAGE_PATH "/media/storage1/SCRIPT/GRKIT/PACKAGE.TXT"
 #define RECIPES_INBOX_PATH "/media/storage1/SCRIPT/GRKIT/RECIPES.BIN"
 #define DATA_PATH "/media/storage1/GRKIT"

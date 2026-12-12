@@ -1120,14 +1120,25 @@ static int data_changed(u32 *array)
     return 1;
 }
 
+/* The path of this file on Linux, from which the installer takes the folder
+   of its package. */
+static char program[DOS_SIZE + sizeof CARD_ROOT];
+/* "C:\A\B" -> "/media/storage1/A/B". */
+static void set_program(const char *dos)
+{
+    u32 n = 0;
+    for (; CARD_ROOT[n]; ++n) program[n] = CARD_ROOT[n];
+    if (slen(dos) >= DOS_SIZE || !prefix(dos, "C:\\")) { program[0] = 0; return; }
+    for (dos += 2; *dos; ++dos) program[n++] = *dos == '\\' ? '/' : *dos;
+    program[n] = 0;
+}
 /* The installer with one argument, as SCAN.SH and INSTALL.SH run it. The
    loader script reads the results from the card: PLAN.BIN after a scan,
    INSTALL.OK or INSTALL.ERR after an install. */
 static int run(const char *mode)
 {
     reset_files();
-    char name[] = "CORE.BIN";
-    char *argv[2] = {name, (char *)mode};
+    char *argv[2] = {program, (char *)mode};
     int s = grkit_install_entry(2, argv);
     reset_files();
     return s;
@@ -1215,9 +1226,10 @@ static int final_failure(int s)
            s != STATUS_SETTINGS_NOT_READY;
 }
 
-/* The sums are taken and checked on the stack of the script task, after the
-   call left the stack of this file. */
-__attribute__((used)) int rtos_fastboot_scan(u32 *ba)
+/* The entries of the head (head.S), with the script array and the path of the
+   file that the script named. The sums are taken and checked on the stack of
+   the script task, after the call left the stack of this file. */
+__attribute__((used)) int rtos_fastboot_scan(u32 *ba, const char *path)
 {
     if (on_stack(fast_off, ba, stack + STACK_SIZE)) {
         RLOG(0, 0, 0, 0, "GRKit: an earlier fast INSTALL of this file failed");
@@ -1225,11 +1237,12 @@ __attribute__((used)) int rtos_fastboot_scan(u32 *ba)
         return FAST_STATUS_OFF;
     }
     data_keep();
+    set_program(path);
     int s = on_stack(scan, ba, stack + STACK_SIZE);
     data_seal();
     return s;
 }
-__attribute__((used)) int rtos_fastboot_install(u32 *ba)
+__attribute__((used)) int rtos_fastboot_install(u32 *ba, const char *path)
 {
     if (data_changed(ba)) {
         RLOG(0, 0, 0, 0, "GRKit: the fast-boot data changed after SCAN");
@@ -1238,6 +1251,7 @@ __attribute__((used)) int rtos_fastboot_install(u32 *ba)
         return FAST_STATUS_DATA_CHANGED;
     }
     data_reset();
+    set_program(path);
     int s = on_stack(install, ba, stack + STACK_SIZE);
     /* After the install, so it does not delay it. Only a not-ready result
        returns for another INSTALL call, so only it seals the data again. */

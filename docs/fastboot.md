@@ -37,7 +37,7 @@ The official command prints the build information and does not change the array.
 
 - The command reads at most the size of the array.
 - After the read, it cleans the data cache and invalidates the instruction cache.
-- With a fourth argument, it calls the array as ARM code, with r0 = the address of the array and r1 = the bytes read. The code runs in the script task and returns to the script. The task can move to another core during the call.
+- With a fourth argument, it calls the array as ARM code, with r0 = the address of the array, r1 = the bytes read, and r5 = the address of the command arguments. Word 1 at r5 is the address of `PATH`. The code runs in the script task and returns to the script. The task can move to another core during the call.
 - Code that writes the RTOS code makes its sections writable for the call, and read-only again before it returns. `runtime/fastboot/head.S` shows how.
 - The command does nothing if the index is not that of an array, or if the file is empty, missing, or not read.
 

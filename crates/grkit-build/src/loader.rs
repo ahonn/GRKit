@@ -205,6 +205,7 @@ pub fn header(plan: &PatchPlan, body: &FirmwareImage, version: &str) -> Result<S
         ("DONE_PATH", LINUX_DIRECTORY, "/INSTALL.OK"),
         ("FAILED_PATH", LINUX_DIRECTORY, "/INSTALL.ERR"),
         ("INBOX_PATH", LINUX_DIRECTORY, "/EFFECTS"),
+        ("PACKAGE_DIRECTORY", LINUX_DIRECTORY, ""),
         ("PACKAGE_PATH", LINUX_DIRECTORY, "/PACKAGE.TXT"),
         ("RECIPES_INBOX_PATH", LINUX_DIRECTORY, "/RECIPES.BIN"),
         ("DATA_PATH", LINUX_DATA_DIRECTORY, ""),

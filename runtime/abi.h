@@ -706,13 +706,13 @@
    INSTALL. A softened curve set (`SOFT_CURVES`) keeps it, so that a change
    makes the set again. */
 #define GRKIT_HOST_CURVE_CHANGES 8604
-/* An update over Wi-Fi (grkit_core::runtime::update): UPDATE_WAITING while its
-   journal waits for the confirmation on the camera, which the resident loader
-   sets; UPDATE_CONFIRMED after the confirmation in GRKit Settings
+/* An update over Wi-Fi (grkit_core::runtime::update): UPDATE_WAITING while it
+   waits for the confirmation on the camera, which the resident loader sets;
+   UPDATE_CONFIRMED after the confirmation in GRKit Settings
    (runtime/menu_settings.h); UPDATE_READY after the resident loader made the
-   journal run at the next power-on; else 0. */
+   next start run it; else 0. */
 #define GRKIT_HOST_UPDATE 8608
-/* The version of that update, from `card::VERSION_FILE`: major << 16, minor <<
+/* The version of that update, from `card::SLOT_VERSION`: major << 16, minor <<
    8, and patch, or 0 when the package does not name it. */
 #define GRKIT_HOST_UPDATE_VERSION 8612
 /* The text of the load cue (GRKIT_HOST_LOAD_CUE): 0 for GRKit Loaded,

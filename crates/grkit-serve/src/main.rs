@@ -5,6 +5,7 @@
 //! service then runs a copy of itself from RAM (`run_from_ram`), so that no
 //! file on the card stays open while it runs.
 
+use grkit_core::runtime::update::Slot;
 use grkit_serve::{
     api::Service,
     connection,
@@ -34,7 +35,8 @@ use std::{
 /// The pause after a failed `accept`, so that a lasting failure (for example,
 /// no free file descriptor) does not keep the CPU busy.
 const ACCEPT_PAUSE: Duration = Duration::from_millis(500);
-/// The argument of the copy that runs from RAM.
+/// The argument of the copy that runs from RAM, before the path of the
+/// program on the card.
 const FROM_RAM: &str = grkit_core::runtime::SERVE_FROM_RAM;
 /// The service marks itself as running in its mailbox as it starts, so that
 /// the resident loader of the camera stops starting it
@@ -46,11 +48,13 @@ const ANNOUNCE_PAUSE: Duration = Duration::from_secs(2);
 const ANNOUNCE_TRIES: u32 = grkit_core::runtime::SERVE_POLLS;
 
 fn main() -> ExitCode {
+    let slot = Slot::of_program(&program());
     // A stop of SCAN.SH gives this argument when no service runs: the copy
     // only clears the mark of the service, with no socket.
     if std::env::args().nth(1).as_deref() == Some(grkit_core::runtime::SERVE_MARK_STOPPED) {
         return match grkit_serve::control::discover(
             std::path::Path::new(grkit_core::card::LINUX_CARD),
+            slot,
             grkit_serve::control::STOP_CORE_TIMEOUT,
         )
         .and_then(|mut client| client.mark_service(false))
@@ -84,12 +88,13 @@ fn main() -> ExitCode {
     }
     let backend = grkit_serve::runtime_backend::LazyLinuxBackend::new(
         std::path::PathBuf::from(grkit_core::card::LINUX_CARD),
+        slot,
         nonce,
     );
     let service = Arc::new(Service::with_runtime_backend(boot_id, Box::new(backend)));
     // One card for the service: it keeps the summary of its files between
     // requests (`Card::forget_summary`).
-    let card = Arc::new(Card::new(grkit_core::card::LINUX_CARD));
+    let card = Arc::new(Card::new(grkit_core::card::LINUX_CARD, slot));
     let card_access = Arc::new(Mutex::new(()));
     // No background work on the card: the card cannot change while the
     // service runs (removing it powers the camera off), so each request reads
@@ -230,6 +235,18 @@ fn stop_pending(_stop: Option<i32>) -> bool {
     false
 }
 
+/// The path of this program on the card: its folder is the one of the running
+/// package.
+fn program() -> String {
+    let mut args = std::env::args().skip(1);
+    if args.next().as_deref() == Some(FROM_RAM) {
+        return args.next().unwrap_or_default();
+    }
+    std::env::current_exe()
+        .map(|path| path.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
 /// Copies this program into a memory file and runs the copy in place of this
 /// process, with the same process ID. Returns only if a step fails.
 #[cfg(target_os = "linux")]
@@ -249,6 +266,7 @@ fn run_from_ram() -> io::Result<()> {
     Err(Command::new(format!("/proc/self/fd/{fd}"))
         .arg0("grkit-serve")
         .arg(FROM_RAM)
+        .arg(self::program())
         .exec())
 }
 

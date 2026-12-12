@@ -1,5 +1,5 @@
-//! Staging an update: check the package, write the files that change to the
-//! update folder, and write the journal.
+//! Staging an update: check the package, write its files to a slot that does
+//! not run, and mark the slot.
 
 use super::{
     card::{Card, JournalState},
@@ -13,23 +13,25 @@ use super::{
 use anyhow::{bail, ensure, Context, Result};
 use grkit_core::{
     card::{
-        BACKUP_FOLDER, BACKUP_RECORD, DRAFT_FILE, PACKAGE_FOLDER, PACKAGE_LIST, REQUEST_FILE,
-        STARTUP_FILE, UPDATE_FOLDER, VERSION_FILE,
+        LEGACY_UPDATE_FOLDER, PACKAGE_LIST, SLOT_GOOD, SLOT_REQUEST, SLOT_TRIES, SLOT_VERSION,
+        START_FILE, UPDATE_RECORD,
     },
     packaging::{in_effect_inbox, package_owned, PackageList},
     release,
-    runtime::update::{journal, update_path, Change},
+    runtime::update::in_slot,
     Files,
 };
 use serde_json::{json, Value};
-use std::fs;
 
 /// The largest package that the service takes. A release package has about
 /// 5 MB; the service keeps the package and its entries in memory while it
 /// checks them.
 pub const MAX_PACKAGE: usize = 16 * 1024 * 1024;
-/// The free space that the card keeps after the update folder.
+/// The free space that the card keeps after an update.
 const SPARE_BYTES: u64 = 4 * 1024 * 1024;
+/// The size of the usual cluster of a large card: a file takes whole
+/// clusters.
+const CLUSTER_BYTES: u64 = 128 * 1024;
 
 /// The card has no room for an update: it needs `bytes_needed` more free
 /// bytes. The service answers it as `card_full` with the count.
@@ -59,8 +61,8 @@ pub struct Device {
     pub serial_number: Option<String>,
 }
 
-/// Checks the package `zip` for `device`, writes its changes to the update
-/// folder, and writes the journal. Returns what the update does.
+/// Checks the package `zip` for `device`, writes its files to a slot that
+/// does not run, and marks it. Returns what the update does.
 pub fn stage(card: &Card, zip: &[u8], device: &Device) -> Result<Value> {
     stage_inner(card, zip, device, None)
 }
@@ -90,7 +92,7 @@ pub fn stage_request(
         .context("The software request was not retained")
 }
 
-/// A request whose journal never reached the card did not wait for a
+/// A request whose mark never reached the card did not wait for a
 /// confirmation: record its own failure, so that it does not read as one
 /// that left the card.
 pub(super) fn fail_unstaged(card: &Card, request_id: &str) {
@@ -124,22 +126,25 @@ fn stage_inner(
     let (update, files) =
         release::verify_update(zip, card.release_keys()).context("Check the package")?;
     check_camera(&update.statement, device)?;
-    // The package folder and the startup script; the update keeps the
-    // ModeSet files of the package off the card, as SD scripts are on.
-    // An update carries no Looks: the phone manages them on their own. The
-    // update leaves every Look file of the card as it is, and the new package
-    // list keeps the Looks that the card lists and leaves out. After the
-    // install, the new service gives the official Looks of an earlier
-    // release the colors of its own (`resources::looks::upgrade`).
-    let mut new: Files = files
+    // The files of a slot: the update keeps the ModeSet files of the package
+    // off the card, as SD scripts are on. An update carries no Looks: the
+    // phone manages them on their own, and they stay in the base with the
+    // list that names them. After the install, the new service gives the
+    // official Looks of an earlier release the colors of its own
+    // (`resources::looks::upgrade`).
+    let files: Files = files
         .into_iter()
-        .filter(|(path, _)| {
-            (path == STARTUP_FILE || path.starts_with(&format!("{PACKAGE_FOLDER}/")))
-                && !in_effect_inbox(path)
-        })
+        .filter(|(path, _)| in_slot(path))
         .collect();
-    let live = card.package_files().context(CardNotReady)?;
-    let live_startup = fs::read(card.path(STARTUP_FILE)).ok();
+    // The startup script of the card runs the loader of a slot. A release
+    // before the slots has none.
+    ensure!(
+        files.contains_key(START_FILE),
+        "The package is of a release before 1.7.5, which only a computer can install"
+    );
+    let live = card.live_files().context(CardNotReady)?;
+    // The running package after the update, as `Card::live_files` reads it.
+    let mut new = files.clone();
     if let Some(list) = new.get_mut(PACKAGE_LIST) {
         let card_list = live
             .get(PACKAGE_LIST)
@@ -149,32 +154,29 @@ fn stage_inner(
             .with_looks_of(&card_list)
             .to_bytes();
     }
-    let changes = changes(&live, &new, live_startup.as_deref());
-    let startup_path = STARTUP_FILE.to_owned();
+    let (installs, removes) = changes(&live, &new);
+    let unchanged = installs + removes == 0;
     let request = context.map(|context| SoftwareRequest {
         request_id: context.request_id.to_ascii_lowercase(),
         boot_id: context.boot_id.clone(),
         card_id: context.card_id.clone(),
-        status: if changes.is_empty() {
+        status: if unchanged {
             SoftwareStatus::Succeeded
         } else {
             SoftwareStatus::Running
         },
-        phase: if changes.is_empty() {
+        phase: if unchanged {
             SoftwarePhase::Completed
         } else {
             SoftwarePhase::AwaitingConfirmation
         },
-        cancellable: !changes.is_empty(),
+        cancellable: !unchanged,
         // The card after the update: the new package and the Looks it keeps.
         expected: SoftwareIdentity::of(
             new.iter()
                 .chain(live.iter().filter(|(path, _)| in_effect_inbox(path))),
         ),
-        before: SoftwareIdentity::of(
-            live.iter()
-                .chain(live_startup.as_ref().map(|bytes| (&startup_path, bytes))),
-        ),
+        before: SoftwareIdentity::of(&live),
         package_sha256: grkit_core::packaging::sha256(zip),
         error: None,
     });
@@ -182,26 +184,7 @@ fn stage_inner(
         request: request.clone(),
     }
     .to_bytes()?;
-    let staged: Vec<(String, &Vec<u8>)> = changes
-        .iter()
-        .filter_map(|change| match change {
-            Change::Install(path) => Some(path),
-            Change::Remove(_) => None,
-        })
-        .map(|path| Ok((update_path(path)?, &new[path])))
-        .collect::<Result<_>>()?;
-    let bytes: u64 = staged.iter().map(|(_, data)| data.len() as u64).sum();
-    if let Some(free) = device.free_bytes {
-        if free < bytes + SPARE_BYTES {
-            return Err(CardFull {
-                bytes_needed: bytes + SPARE_BYTES - free,
-            }
-            .into());
-        }
-    }
-    // A new update replaces an update that has not been installed.
-    card.cancel()?;
-    let summary = |state: JournalState, installs: usize| {
+    let summary = |state: JournalState, bytes: u64| {
         json!({
             "state": state,
             "camera": update.statement.camera.id,
@@ -209,44 +192,84 @@ fn stage_inner(
             "modules": update.modules,
             "effects": update.effect_ids.len(),
             "install": installs,
-            "remove": changes.len() - installs,
+            "remove": removes,
             "bytes": bytes,
         })
     };
-    if changes.is_empty() {
-        card.clear(UPDATE_FOLDER, None)?;
+    if unchanged {
+        // A new update replaces an update that has not been installed.
+        card.cancel()?;
         // The request ends at once: its record replaces the last one, so
         // that repeated updates without a change never fill the record.
         if request.is_some() {
-            card.write_checked(BACKUP_RECORD, &record)?;
+            card.write_checked(UPDATE_RECORD, &record)?;
         }
         return Ok(summary(JournalState::None, 0));
     }
-    card.forget_deleted(&[VERSION_FILE, DRAFT_FILE, REQUEST_FILE]);
-    card.warm(
-        staged
-            .iter()
-            .map(|(path, _)| path.as_str())
-            .chain([BACKUP_RECORD]),
-    );
-    card.clear(UPDATE_FOLDER, None)?;
-    card.clear(BACKUP_FOLDER, None)?;
+    // A slot whose update installed is the last choice (`Slot`).
+    let mut good = Vec::new();
+    for slot in card.other_slots() {
+        if card.marks(slot)?.iter().any(|mark| mark == SLOT_GOOD) {
+            good.push(slot);
+        }
+    }
+    let target = card.slot().update_target(|slot| good.contains(&slot));
+    let staged: Vec<(String, &Vec<u8>)> = files
+        .iter()
+        .map(|(path, bytes)| (target.path(path), bytes))
+        .collect();
+    let bytes: u64 = staged.iter().map(|(_, data)| data.len() as u64).sum();
+    if let Some(free) = device.free_bytes {
+        let needed = SPARE_BYTES
+            + staged
+                .iter()
+                .map(|(_, data)| (data.len() as u64).next_multiple_of(CLUSTER_BYTES))
+                .sum::<u64>();
+        let freed = card.size_of(target.folder()) + card.size_of(LEGACY_UPDATE_FOLDER);
+        if free + freed < needed {
+            return Err(CardFull {
+                bytes_needed: needed - free - freed,
+            }
+            .into());
+        }
+    }
+    let mark = |name: &str| format!("{}/{name}", target.folder());
+    let (request_mark, version_mark) = (mark(SLOT_REQUEST), mark(SLOT_VERSION));
+    card.forget_deleted([request_mark.as_str(), &version_mark]);
+    card.warm(staged.iter().map(|(path, _)| path.as_str()).chain([
+        request_mark.as_str(),
+        &version_mark,
+        UPDATE_RECORD,
+    ]));
+    // No start can choose the slot before a file of it changes: first the
+    // marks of an update that has not started, then those of one that did.
+    for slot in card.other_slots() {
+        card.delete_marks(slot, &[SLOT_REQUEST, SLOT_VERSION])?;
+        card.delete_marks(slot, &SLOT_TRIES)?;
+    }
+    card.delete_marks(target, &[SLOT_GOOD])?;
+    card.clear(target.folder())?;
+    card.clear_legacy()?;
     for (path, data) in &staged {
         card.write_checked(path, data)?;
     }
     // The record of the request is on the card before the camera can see the
-    // journal.
-    card.write_checked(BACKUP_RECORD, &record)?;
-    // The camera sees the journal only when it is complete, and runs it only
-    // after the confirmation on the camera. It reads the version first.
-    card.write_checked(VERSION_FILE, &version_file(&new))?;
-    card.write_checked(DRAFT_FILE, &journal(&changes)?)?;
-    fs::rename(card.path(DRAFT_FILE), card.path(REQUEST_FILE)).context("Write the journal")?;
+    // update.
+    card.write_checked(UPDATE_RECORD, &record)?;
+    // The camera asks for the confirmation as soon as it sees the request: it
+    // is the last file. The camera then reads the version.
+    card.write_checked(
+        &version_mark,
+        &version_digits(version_of(&files).as_deref()),
+    )?;
+    // It is empty: the camera renames it, and on exFAT a moved file with data
+    // has a flag that a computer reports.
+    card.write_checked(&request_mark, b"")?;
     ensure!(
         card.state()? == JournalState::Waiting,
-        "The journal is not on the card"
+        "The request is not on the card"
     );
-    Ok(summary(JournalState::Waiting, staged.len()))
+    Ok(summary(JournalState::Waiting, bytes))
 }
 
 /// Checks that the release `statement` is for the camera of `device`, and
@@ -271,36 +294,22 @@ fn check_camera(statement: &release::Statement, device: &Device) -> Result<()> {
     Ok(())
 }
 
-/// The changes from the package files on the card, `live`, to `new`: each
-/// new file that differs from the card, and each package file that the new
-/// package does not have. The startup script is a change only if it differs.
-fn changes(live: &Files, new: &Files, live_startup: Option<&[u8]>) -> Vec<Change> {
-    let mut changes = Vec::new();
-    for (path, bytes) in new {
-        let current = if path == STARTUP_FILE {
-            live_startup
-        } else {
-            live.get(path).map(Vec::as_slice)
-        };
-        if current != Some(bytes.as_slice()) {
-            changes.push(Change::Install(path.clone()));
-        }
-    }
-    for path in live.keys() {
-        if !new.contains_key(path) && package_owned(path) && !in_effect_inbox(path) {
-            changes.push(Change::Remove(path.clone()));
-        }
-    }
-    changes
+/// The number of package files that differ between the running package,
+/// `live`, and `new`, and of those that `new` does not have.
+fn changes(live: &Files, new: &Files) -> (usize, usize) {
+    let installs = new
+        .iter()
+        .filter(|(path, bytes)| live.get(*path) != Some(*bytes))
+        .count();
+    let removes = live
+        .keys()
+        .filter(|path| !new.contains_key(*path) && package_owned(path) && !in_effect_inbox(path))
+        .count();
+    (installs, removes)
 }
 
-/// The version file of the package files `files` (`card::VERSION_FILE`).
-pub(super) fn version_file(files: &Files) -> Vec<u8> {
-    version_digits(version_of(files).as_deref())
-}
-
-/// The version file of `version`: six digits, or zeros.
-fn version_digits(version: Option<&str>) -> Vec<u8> {
+/// `SLOT_VERSION` of `version`: six digits, or zeros.
+pub(super) fn version_digits(version: Option<&str>) -> Vec<u8> {
     let parts: Option<Vec<u32>> = version
         .map(|version| version.split('.').map(|part| part.parse().ok()).collect())
         .and_then(|parts: Option<Vec<u32>>| parts);

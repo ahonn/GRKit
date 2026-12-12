@@ -93,8 +93,11 @@ impl Card {
     /// file that SCAN.SH runs.
     fn package_identity(&self) -> Files {
         let mut files = Files::new();
-        for path in [PACKAGE_LIST, SCAN_FILE] {
-            if let Ok(bytes) = fs::read(self.path(path)) {
+        for (path, bytes) in [
+            (PACKAGE_LIST, self.package_list()),
+            (SCAN_FILE, self.read_package(SCAN_FILE)),
+        ] {
+            if let Ok(bytes) = bytes {
                 files.insert(path.to_owned(), bytes);
             }
         }
@@ -102,7 +105,7 @@ impl Card {
             .get(SCAN_FILE)
             .and_then(|scan| runtime::scanned_core(scan))
         {
-            if let Ok(bytes) = fs::read(self.path(&core)) {
+            if let Ok(bytes) = self.read_package(&core) {
                 files.insert(core, bytes);
             }
         }
@@ -117,12 +120,11 @@ impl Card {
             stamp.push((path, metadata.len(), metadata.modified().ok()));
             Ok(())
         })?;
-        if let Ok(metadata) = fs::metadata(self.path(STARTUP_FILE)) {
-            stamp.push((
-                STARTUP_FILE.to_owned(),
-                metadata.len(),
-                metadata.modified().ok(),
-            ));
+        // The list of the base also has the Looks of a slot.
+        for path in [STARTUP_FILE, PACKAGE_LIST] {
+            if let Ok(metadata) = fs::metadata(self.path(path)) {
+                stamp.push((path.to_owned(), metadata.len(), metadata.modified().ok()));
+            }
         }
         stamp.sort();
         Ok(stamp)

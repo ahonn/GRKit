@@ -1,7 +1,7 @@
 //! The Linux producer of the mailbox to the App task
 //! (runtime/control_mailbox.h), and the discovery of that mailbox.
 use anyhow::{bail, ensure, Context, Result};
-use grkit_core::abi::*;
+use grkit_core::{abi::*, runtime::update::Slot};
 use serde::{Deserialize, Serialize};
 use std::{
     path::Path,
@@ -271,15 +271,19 @@ pub const SERVICE_CORE_TIMEOUT: Duration = Duration::from_secs(15);
 pub const STOP_CORE_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// Find the mailbox: at the address that an earlier discovery of this start
-/// of the camera found, else with a core of the package folder of the card,
+/// of the camera found, else with a core of the folder `slot` of the card,
 /// which may run for `core_timeout`. The card starts those cores at each
 /// power-on, so this runs no file that the camera did not already run.
 #[cfg(all(target_os = "linux", target_arch = "arm"))]
-pub fn discover(root: &Path, core_timeout: Duration) -> Result<Client<MappedMailbox>> {
-    platform::discover(root, core_timeout)
+pub fn discover(root: &Path, slot: Slot, core_timeout: Duration) -> Result<Client<MappedMailbox>> {
+    platform::discover(root, slot, core_timeout)
 }
 #[cfg(not(all(target_os = "linux", target_arch = "arm")))]
-pub fn discover(_root: &Path, _core_timeout: Duration) -> Result<Client<MappedMailbox>> {
+pub fn discover(
+    _root: &Path,
+    _slot: Slot,
+    _core_timeout: Duration,
+) -> Result<Client<MappedMailbox>> {
     bail!("Runtime control is available only on the camera's ARM Linux")
 }
 #[cfg(all(target_os = "linux", target_arch = "arm"))]
@@ -489,7 +493,11 @@ mod platform {
             !ended
         });
     }
-    pub(super) fn discover(root: &Path, core_timeout: Duration) -> Result<Client<MappedMailbox>> {
+    pub(super) fn discover(
+        root: &Path,
+        slot: Slot,
+        core_timeout: Duration,
+    ) -> Result<Client<MappedMailbox>> {
         if let Some(descriptor) = found() {
             match MappedMailbox::map(&descriptor, lock()?).and_then(Client::new) {
                 Ok(client) => return Ok(client),
@@ -504,7 +512,7 @@ mod platform {
             "Earlier discovery cores have not ended"
         );
         let lock = lock()?;
-        let directory = root.join(grkit_core::card::PACKAGE_FOLDER);
+        let directory = root.join(slot.folder());
         let mut candidates = Vec::new();
         for (count, entry) in crate::directory::read(&directory)?.into_iter().enumerate() {
             ensure!(
