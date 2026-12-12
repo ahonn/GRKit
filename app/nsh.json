@@ -1,7 +1,7 @@
 {
   "name": "GRKit",
   "id": "studio.techflow.grkit",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "build": 1,
   "rust": ".",
   "root": "App",
