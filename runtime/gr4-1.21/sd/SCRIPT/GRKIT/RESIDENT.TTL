@@ -11,17 +11,13 @@ respon = 0
 cword = registry[1652]
 if cword < 1 goto resident_serve
 if cword > modulewords - 1072 goto resident_serve
-filesearch 'C:\SCRIPT\GRKIT\SERVE.BIN'
+if slot = 0 filesearch 'C:\SCRIPT\GRKIT\SERVE.BIN'
+if slot = 1 filesearch 'C:\SCRIPT\GRKITA\SERVE.BIN'
+if slot = 2 filesearch 'C:\SCRIPT\GRKITB\SERVE.BIN'
 if result <> 0 hasserve = 1
 :resident_serve
 updatepolls = 0
 updlooked = 0
-filesearch 'C:\SCRIPT\GRKIT\COMMIT.VER'
-if result = 0 goto resident_updated
-filesearch 'C:\SCRIPT\GRKIT\COMMIT.REQ'
-if result <> 0 goto resident_updated
-filedelete 'C:\SCRIPT\GRKIT\COMMIT.VER'
-:resident_updated
 legacy = 0
 export = registry[1651]
 if modulewords <> 0 goto resident_export
@@ -458,10 +454,14 @@ servepolls = servepolls + 1
 if respon = 0 sendln 'lcmd_resp on'
 respon = 1
 if wlan = 0 goto serve_stop
-sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/SCAN.SH serve'
+if slot = 0 sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/SCAN.SH serve'
+if slot = 1 sendln 'lcmd sh /media/storage1/SCRIPT/GRKITA/SCAN.SH serve'
+if slot = 2 sendln 'lcmd sh /media/storage1/SCRIPT/GRKITB/SCAN.SH serve'
 return
 :serve_stop
-sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/SCAN.SH stop'
+if slot = 0 sendln 'lcmd sh /media/storage1/SCRIPT/GRKIT/SCAN.SH stop'
+if slot = 1 sendln 'lcmd sh /media/storage1/SCRIPT/GRKITA/SCAN.SH stop'
+if slot = 2 sendln 'lcmd sh /media/storage1/SCRIPT/GRKITB/SCAN.SH stop'
 return
 :serve_settled
 servepolls = 0
@@ -477,12 +477,20 @@ updatepolls = updatepolls + 1
 if updatepolls < 5 return
 updatepolls = 0
 updlooked = 1
-filesearch 'C:\SCRIPT\GRKIT\COMMIT.REQ'
-if result <> 0 goto update_waits
+updslot = 0
+filesearch 'C:\SCRIPT\GRKITA\COMMIT.REQ'
+if result <> 0 updslot = 1
+filesearch 'C:\SCRIPT\GRKITB\COMMIT.REQ'
+if result <> 0 updslot = 2
+if updslot <> 0 goto update_waits
 if updstate = 1 goto update_none
 if updstate <> 3 return
-filesearch 'C:\SCRIPT\GRKIT\COMMIT.TTL'
-if result <> 0 return
+updready = 0
+filesearch 'C:\SCRIPT\GRKITA\TRY3'
+if result <> 0 updready = 1
+filesearch 'C:\SCRIPT\GRKITB\TRY3'
+if result <> 0 updready = 2
+if updready <> 0 return
 :update_none
 registry[2152] = 0
 return
@@ -496,20 +504,31 @@ registry[2154] = 1
 registry[49] = 1
 return
 :update_confirmed
-filesearch 'C:\SCRIPT\GRKIT\COMMIT.REQ'
-if result = 0 goto update_renamed
+updslot = 0
+filesearch 'C:\SCRIPT\GRKITA\COMMIT.REQ'
+if result <> 0 updslot = 1
+filesearch 'C:\SCRIPT\GRKITB\COMMIT.REQ'
+if result <> 0 updslot = 2
+if updslot = 0 goto update_renamed
 call update_version
 if updversion <> registry[2153] goto update_waits_again
-filerename 'C:\SCRIPT\GRKIT\COMMIT.REQ' 'C:\SCRIPT\GRKIT\COMMIT.TTL'
+if updslot = 1 filerename 'C:\SCRIPT\GRKITA\COMMIT.REQ' 'C:\SCRIPT\GRKITA\TRY3'
+if updslot = 2 filerename 'C:\SCRIPT\GRKITB\COMMIT.REQ' 'C:\SCRIPT\GRKITB\TRY3'
 :update_renamed
-filesearch 'C:\SCRIPT\GRKIT\COMMIT.TTL'
-if result = 0 goto update_none
+updready = 0
+filesearch 'C:\SCRIPT\GRKITA\TRY3'
+if result <> 0 updready = 1
+filesearch 'C:\SCRIPT\GRKITB\TRY3'
+if result <> 0 updready = 2
+if updready = 0 goto update_none
 registry[2152] = 3
 return
 :update_version
 updversion = 0
 updpair = 0
-fileopen updfh 'C:\SCRIPT\GRKIT\COMMIT.VER' 0
+updfh = -1
+if updslot = 1 fileopen updfh 'C:\SCRIPT\GRKITA\COMMIT.VER' 0
+if updslot = 2 fileopen updfh 'C:\SCRIPT\GRKITB\COMMIT.VER' 0
 if updfh < 0 goto update_version_end
 for updindex 1 6
 fileread updfh 1 octet

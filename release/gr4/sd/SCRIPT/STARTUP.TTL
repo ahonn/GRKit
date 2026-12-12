@@ -1,9 +1,103 @@
+slot = 0
+filesearch 'C:\SCRIPT\GRKIT\FRESH.TXT'
+if result = 0 goto earlier
+filedelete 'C:\SCRIPT\GRKITA\TRY3'
+filedelete 'C:\SCRIPT\GRKITA\TRY2'
+filedelete 'C:\SCRIPT\GRKITA\TRY1'
+filedelete 'C:\SCRIPT\GRKITA\TRY0'
+filedelete 'C:\SCRIPT\GRKITA\GOOD'
+filedelete 'C:\SCRIPT\GRKITA\COMMIT.REQ'
+filedelete 'C:\SCRIPT\GRKITA\COMMIT.VER'
+filedelete 'C:\SCRIPT\GRKITB\TRY3'
+filedelete 'C:\SCRIPT\GRKITB\TRY2'
+filedelete 'C:\SCRIPT\GRKITB\TRY1'
+filedelete 'C:\SCRIPT\GRKITB\TRY0'
+filedelete 'C:\SCRIPT\GRKITB\GOOD'
+filedelete 'C:\SCRIPT\GRKITB\COMMIT.REQ'
+filedelete 'C:\SCRIPT\GRKITB\COMMIT.VER'
+filedelete 'C:\SCRIPT\GRKIT\COMMIT.TTL'
+filedelete 'C:\SCRIPT\GRKIT\COMMIT.REQ'
+filedelete 'C:\SCRIPT\GRKITOLD\RECORD.JSN'
+filedelete 'C:\SCRIPT\GRKIT\FRESH.TXT'
+goto start
+:earlier
 filesearch 'C:\SCRIPT\GRKIT\COMMIT.TTL'
-if result = 0 goto update_done
+if result = 0 goto record
 include 'C:\SCRIPT\GRKIT\COMMIT.TTL'
 filesearch 'C:\SCRIPT\GRKIT\COMMIT.TTL'
-if result <> 0 goto done
-:update_done
+if result <> 0 end
+:record
+filesearch 'C:\SCRIPT\GRKITOLD\RECORD.JSN'
+if result <> 0 goto start
+filesearch 'C:\SCRIPT\GRKITA\TRY3'
+if result = 0 goto try_1_0
+filerename 'C:\SCRIPT\GRKITA\TRY3' 'C:\SCRIPT\GRKITA\TRY2'
+slot = 1
+goto start
+:try_1_0
+filesearch 'C:\SCRIPT\GRKITA\TRY2'
+if result = 0 goto try_1_1
+filerename 'C:\SCRIPT\GRKITA\TRY2' 'C:\SCRIPT\GRKITA\TRY1'
+slot = 1
+goto start
+:try_1_1
+filesearch 'C:\SCRIPT\GRKITA\TRY1'
+if result = 0 goto try_1_2
+filerename 'C:\SCRIPT\GRKITA\TRY1' 'C:\SCRIPT\GRKITA\TRY0'
+slot = 1
+goto start
+:try_1_2
+filesearch 'C:\SCRIPT\GRKITA\TRY0'
+if result = 0 goto try_1_3
+filesearch 'C:\SCRIPT\GRKITA\GOOD'
+if result = 0 goto try_1_3
+slot = 1
+goto start
+:try_1_3
+filesearch 'C:\SCRIPT\GRKITB\TRY3'
+if result = 0 goto try_2_0
+filerename 'C:\SCRIPT\GRKITB\TRY3' 'C:\SCRIPT\GRKITB\TRY2'
+slot = 2
+goto start
+:try_2_0
+filesearch 'C:\SCRIPT\GRKITB\TRY2'
+if result = 0 goto try_2_1
+filerename 'C:\SCRIPT\GRKITB\TRY2' 'C:\SCRIPT\GRKITB\TRY1'
+slot = 2
+goto start
+:try_2_1
+filesearch 'C:\SCRIPT\GRKITB\TRY1'
+if result = 0 goto try_2_2
+filerename 'C:\SCRIPT\GRKITB\TRY1' 'C:\SCRIPT\GRKITB\TRY0'
+slot = 2
+goto start
+:try_2_2
+filesearch 'C:\SCRIPT\GRKITB\TRY0'
+if result = 0 goto try_2_3
+filesearch 'C:\SCRIPT\GRKITB\GOOD'
+if result = 0 goto try_2_3
+slot = 2
+goto start
+:try_2_3
+filesearch 'C:\SCRIPT\GRKITA\GOOD'
+if result <> 0 slot = 1
+filesearch 'C:\SCRIPT\GRKITB\GOOD'
+if result <> 0 slot = 2
+:start
+if slot <> 1 goto not_1
+filesearch 'C:\SCRIPT\GRKITA\START.TTL'
+if result = 0 goto base
+include 'C:\SCRIPT\GRKITA\START.TTL'
+end
+:not_1
+if slot <> 2 goto not_2
+filesearch 'C:\SCRIPT\GRKITB\START.TTL'
+if result = 0 goto base
+include 'C:\SCRIPT\GRKITB\START.TTL'
+end
+:not_2
+:base
+slot = 0
 filesearch 'C:\SCRIPT\GRKIT\LOADER.TTL'
 if result = 0 goto done
 include 'C:\SCRIPT\GRKIT\LOADER.TTL'

@@ -1937,468 +1937,504 @@
       "size": 25928
     },
     "release/gr3/RELEASE.JSON": {
-      "sha256": "09b66ddba8fd915a7551a01a01ef2ab2e41a5a759a68863e6d81a64e8553e9bc",
-      "size": 14301
+      "sha256": "7b2c6a59574d8d93be4a28d2276cc13810ceac1f64f94d05350cc3732732cbb4",
+      "size": 14399
     },
     "release/gr3/RELEASE.SIG": {
-      "sha256": "bdaa1b955169c192205693ded68c2a4cfec4f4b8b1caa0686553a165cecd8617",
+      "sha256": "ea1c0e978d17ce462c6da62300fd0c7d013ed694e98dabf8c85fb8fd9702ae8d",
       "size": 129
     },
     "release/gr3/sd/SCRIPT/GRKIT/CORE1.BIN": {
-      "sha256": "e8a0602d06e20904e2b47e5692c51e9077a7f1812c91a5796088a3653f69f8e0",
-      "size": 800752
+      "sha256": "a658d180132ece877fec19ea671079e3d489f9c931434d0bb9d503f0be8ba134",
+      "size": 801472
     },
     "release/gr3/sd/SCRIPT/GRKIT/CORE2.BIN": {
-      "sha256": "1075f8f577e1813f0e4ee062077f6a80baf86610a210ac20a83527f2d79fb0f4",
-      "size": 800472
+      "sha256": "567243f44cd9057de8c43ab1a9490e4aee473ba54f4744ea7b0c411283dcc3fa",
+      "size": 801136
     },
     "release/gr3/sd/SCRIPT/GRKIT/F588210.BIN": {
-      "sha256": "7ba4c3f8a16e8293404b486c397eab0e33ab495f80d60029229f47a35ab48489",
-      "size": 726144
+      "sha256": "40982be960a6013effa88f1e54259d49987fdad30005c2ed809928e979e698ab",
+      "size": 727312
     },
     "release/gr3/sd/SCRIPT/GRKIT/F588220.BIN": {
-      "sha256": "15ef406c60872c4e49ddf660f06c9f3d290214a713e330685e0a9ee943776e42",
-      "size": 726144
+      "sha256": "3db647bac3a21de60e94aa745e5650fba4eee117c5f78853a56c247fc627f771",
+      "size": 727312
     },
     "release/gr3/sd/SCRIPT/GRKIT/F588221.BIN": {
-      "sha256": "4dffa3d97acddb172194a00c1aa4c1ec4315fe5d284dcfd791300bf479f8fb60",
-      "size": 726320
+      "sha256": "76f42d2b47f82cf7bb46f1bb51c0aa67b13d4b42bfd683f210fd7a0a830849f9",
+      "size": 727088
     },
     "release/gr3/sd/SCRIPT/GRKIT/I588210.BIN": {
-      "sha256": "faf85df07c50a98f00a0801262ce993c6df81ba481d3d933ae86d5d40a4a9a42",
+      "sha256": "11209b6d5f037c62da6070737a81c2392e4c881ed6c4e106de7b8106e33201f4",
       "size": 1024
     },
     "release/gr3/sd/SCRIPT/GRKIT/I588220.BIN": {
-      "sha256": "078617b0d89044f602a1c13e9d57efa087ca1a04c63a4056ae129e3e674ad2fc",
+      "sha256": "7240e9b246588c2b00d34b141b99cb55cc55d0f039e291c3cbe5a4bf215fe85f",
       "size": 1024
     },
     "release/gr3/sd/SCRIPT/GRKIT/I588221.BIN": {
-      "sha256": "1df2f43ad20f07982b9f1bfc0e43d14f806c1d9f8bf3efea1692dd84395819e6",
+      "sha256": "185846840f1ffb3e6f78df7c6d2328fffd22778d24ba97cbb64862798f2486a9",
       "size": 1024
     },
     "release/gr3/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "1ee32651e2378f847707c476d3ac1e8f27ce5ff802846a5fa7517a3784c466d7",
-      "size": 1220
+      "sha256": "d343d2f40d4112cb150f1a4439515c1758eca611b379c4bb4192d21df729e6c2",
+      "size": 1136
     },
     "release/gr3/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "0e5f429388a78e5795b0ef06e24926f94f0e36a322d0431529bd82ec484474aa",
-      "size": 9499
+      "sha256": "944dd7b43b562a8699dd08db02991b6b1c160e2c097ac91141f94bac769ccea1",
+      "size": 10419
     },
     "release/gr3/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
-      "size": 35207
+      "sha256": "4871f69f4f141fe1ba09de71d479f3d90527ce209e6d3b0872dbc91ecfff9353",
+      "size": 36045
     },
     "release/gr3/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "303cfb1d8fe95f6052884ce21cd749c7646daff92a3abf8f262d04c944fcda7b",
-      "size": 1438
+      "sha256": "b402eb7791b11af4c2b2464da0936e2526e74c0460f191e8712b53eee1ef3ea0",
+      "size": 1291
     },
     "release/gr3/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "1c19fa1cd51902515d752c19f9a2d53c1fd8fda2693aa96d34428cab604287e2",
-      "size": 1962236
+      "sha256": "3e4a11e10e12ac772101c70d371e7d566740b2f83c28c06568234cb0794db625",
+      "size": 1994348
+    },
+    "release/gr3/sd/SCRIPT/GRKIT/START.TTL": {
+      "sha256": "d033c0563b8b2745db64fa790630fe0f820003c18dfe9718e4d00559c36d1fa3",
+      "size": 13042
     },
     "release/gr3/sd/SCRIPT/STARTUP.TTL": {
-      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
-      "size": 308
+      "sha256": "c6f992e85d9e8b0ad7cacf51c7aa6c3565beb6f18da206b8a7eaf24f1272e4ec",
+      "size": 2844
     },
     "release/gr3x/RELEASE.JSON": {
-      "sha256": "e326979e90ae5e9b5a466368a2bc3a63051c9c97291bae7c72645f99fc79e676",
-      "size": 14302
+      "sha256": "b537f4e974997c031464659e749dcb7b252e4f4b1a62a7dc4b912361fb9398e6",
+      "size": 14400
     },
     "release/gr3x/RELEASE.SIG": {
-      "sha256": "d9de0d39203cf81c3b331d386140fef3b599df2bbdd6688b8187bc0326ede141",
+      "sha256": "486081f16f85dbc64c251a0fbc7f3f60197e0d38628c4f2a4b92cc84e1f28285",
       "size": 129
     },
     "release/gr3x/sd/SCRIPT/GRKIT/CORE1.BIN": {
-      "sha256": "e8a0602d06e20904e2b47e5692c51e9077a7f1812c91a5796088a3653f69f8e0",
-      "size": 800752
+      "sha256": "a658d180132ece877fec19ea671079e3d489f9c931434d0bb9d503f0be8ba134",
+      "size": 801472
     },
     "release/gr3x/sd/SCRIPT/GRKIT/CORE2.BIN": {
-      "sha256": "1075f8f577e1813f0e4ee062077f6a80baf86610a210ac20a83527f2d79fb0f4",
-      "size": 800472
+      "sha256": "567243f44cd9057de8c43ab1a9490e4aee473ba54f4744ea7b0c411283dcc3fa",
+      "size": 801136
     },
     "release/gr3x/sd/SCRIPT/GRKIT/F609160.BIN": {
-      "sha256": "5e97fb9a92558d03b935da54698b6c8af6dd9b190ce514adcea6210604b55751",
-      "size": 726144
+      "sha256": "d186a2ec199093dbc115c743e6f7e7c785d1712296a869d982f944ac12ee03dc",
+      "size": 727312
     },
     "release/gr3x/sd/SCRIPT/GRKIT/F609170.BIN": {
-      "sha256": "e893d3c77b29ea0f4d556ae34d22eb1015dd67e9def2a6b3050b0be2a114e14c",
-      "size": 726144
+      "sha256": "ab63d830dcb111e43949909a8aeef05fef96d3c2c6cef5ff5acdac93fc1c7623",
+      "size": 727312
     },
     "release/gr3x/sd/SCRIPT/GRKIT/F609171.BIN": {
-      "sha256": "1d5ec08e8a16090ebe7f14a94addee47aa79e6aa57abf236df6adf05a2961f40",
-      "size": 726320
+      "sha256": "36834bf1ebdc63d18c9091fce84f7380610ac908fe0d6bfd5e90be1dc7383645",
+      "size": 727088
     },
     "release/gr3x/sd/SCRIPT/GRKIT/I609160.BIN": {
-      "sha256": "04bd2c3f7428facaa5ea6049d21db82e2218d3d08744abb457984d5c1ca36333",
+      "sha256": "6195fb9e7040a482f4acc41fadded9cde9aff391aa19c2688047017efb4426b6",
       "size": 1024
     },
     "release/gr3x/sd/SCRIPT/GRKIT/I609170.BIN": {
-      "sha256": "a636413959ca5030abd99c29e74a408869b363ce759014110a865213bd12143b",
+      "sha256": "e723cc673f56051402bfba7942c16e3fffa2bfe04646e162aa4bd60f645e051f",
       "size": 1024
     },
     "release/gr3x/sd/SCRIPT/GRKIT/I609171.BIN": {
-      "sha256": "47cbfd6310e9aa045b0bbb18b9169d55862619345ec2d87d8b1c47e28a5adeae",
+      "sha256": "d402f0276768eebce52e5035d4a61a24d96127fb434e1ba3c016de2464bf6476",
       "size": 1024
     },
     "release/gr3x/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "1ee32651e2378f847707c476d3ac1e8f27ce5ff802846a5fa7517a3784c466d7",
-      "size": 1220
+      "sha256": "d343d2f40d4112cb150f1a4439515c1758eca611b379c4bb4192d21df729e6c2",
+      "size": 1136
     },
     "release/gr3x/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "5bc89134c406a8943a94d8b15d3c95ec1d11409279f37901a33317d7751f18f9",
-      "size": 9499
+      "sha256": "6f84b1c3d05e10c2e8e0beaf3ee9dfec6581b72bd3e98bf119bbe66c77f3e390",
+      "size": 10419
     },
     "release/gr3x/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
-      "size": 35207
+      "sha256": "4871f69f4f141fe1ba09de71d479f3d90527ce209e6d3b0872dbc91ecfff9353",
+      "size": 36045
     },
     "release/gr3x/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "303cfb1d8fe95f6052884ce21cd749c7646daff92a3abf8f262d04c944fcda7b",
-      "size": 1438
+      "sha256": "b402eb7791b11af4c2b2464da0936e2526e74c0460f191e8712b53eee1ef3ea0",
+      "size": 1291
     },
     "release/gr3x/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "1c19fa1cd51902515d752c19f9a2d53c1fd8fda2693aa96d34428cab604287e2",
-      "size": 1962236
+      "sha256": "3e4a11e10e12ac772101c70d371e7d566740b2f83c28c06568234cb0794db625",
+      "size": 1994348
+    },
+    "release/gr3x/sd/SCRIPT/GRKIT/START.TTL": {
+      "sha256": "e6d465bc4198f1e49f214d5f39c347291bd8da506cb3c84a402668c480bb48a6",
+      "size": 13042
     },
     "release/gr3x/sd/SCRIPT/STARTUP.TTL": {
-      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
-      "size": 308
+      "sha256": "c6f992e85d9e8b0ad7cacf51c7aa6c3565beb6f18da206b8a7eaf24f1272e4ec",
+      "size": 2844
     },
     "release/gr4/RELEASE.JSON": {
-      "sha256": "2d1d29d3e6fa434fe5cba98f5df68c47347adeb1947cb42f802e0e4f1a5d0c1a",
-      "size": 14497
+      "sha256": "34ccdcc778a3031e10aaddc49f8a826114ee86e261afdf670855d01b51592933",
+      "size": 14595
     },
     "release/gr4/RELEASE.SIG": {
-      "sha256": "1965761a6d1718609a29b64a7217194f50335b9b06f55012d9f08f212f879a80",
+      "sha256": "875559c72dfef735aa8cfb040f4ca810ec9e11c6153407d8859612e2d9979da5",
       "size": 129
     },
     "release/gr4/sd/SCRIPT/GRKIT/CORE1.BIN": {
-      "sha256": "785d8c05066d5f4e153aabb41d0e1e3fbb0e08e01d83cea351bfc5e59b0be07e",
-      "size": 740420
+      "sha256": "42e2ad4eeaf3666c8024ad3f44019b980edaca34282304d198b693c49c72612d",
+      "size": 741112
     },
     "release/gr4/sd/SCRIPT/GRKIT/CORE2.BIN": {
-      "sha256": "49e1ca7f71f4f5fb80c31ea42bba3bbdb326adb23879d40c3bc29ba0ac46f2e5",
-      "size": 750456
+      "sha256": "8eea392e2c4fbc5cb428226e128242e9c534cd9e241f0bc9a0b5b412d28e52b5",
+      "size": 751140
     },
     "release/gr4/sd/SCRIPT/GRKIT/CORE3.BIN": {
-      "sha256": "534fbef37fd5a005d64d8562d169bb671f5602479090aadc8d6b105b57fe2da2",
-      "size": 743264
+      "sha256": "ff25d804aa4aae0411d2c3d69d27deff961ccb965142f70b14938d7e58d299e3",
+      "size": 743948
     },
     "release/gr4/sd/SCRIPT/GRKIT/CORE4.BIN": {
-      "sha256": "6e39374a6f93afa7a0da64125b95bd10e45320d9986c9d688d5af8f4e9b4056a",
-      "size": 750444
+      "sha256": "b73f411df1954334c0964e2e6e60b6f686888288478e8c5041e0a48455880d87",
+      "size": 751128
     },
     "release/gr4/sd/SCRIPT/GRKIT/F636111.BIN": {
-      "sha256": "934cfb3f5b1a40a14789f7d9bebc843116be72a8b7ede3fef226832fb240e95d",
-      "size": 667712
+      "sha256": "6432a44007323ae73be53cfe9b74d83d9d52b5a843d575e65ab42c8ffeca78b8",
+      "size": 668544
     },
     "release/gr4/sd/SCRIPT/GRKIT/F636120.BIN": {
-      "sha256": "72e4d031444dff866a6843fb90741ac7897bb76b8e410ddc8af3a81aeb5e4d4e",
-      "size": 677776
+      "sha256": "4cef1d87b69ad89eddd26ee4e496f654d39f67ca929f7bd60f28c9600aa74edd",
+      "size": 678496
     },
     "release/gr4/sd/SCRIPT/GRKIT/F636121.BIN": {
-      "sha256": "71b84f0bbf94fae1de4d33f33d6c2a0d91de70dcfb79ce0f9c689108545a6b5e",
-      "size": 677776
+      "sha256": "6499fc893b70362c4d6142469e4640308781b4199c67eacdc9a28681a6e70ee0",
+      "size": 678496
     },
     "release/gr4/sd/SCRIPT/GRKIT/I636111.BIN": {
-      "sha256": "e895b82e7ff2f068de770f41d6d9a317b5a648fffb5e2ce983a99f740fd421a4",
+      "sha256": "8938b26d063f6c639d474bbfbfaeab487bbf4d1a70088823e14b14846cff07af",
       "size": 1024
     },
     "release/gr4/sd/SCRIPT/GRKIT/I636120.BIN": {
-      "sha256": "58f15455c43d3f48144bed8302426de25478e703253e7f13fc8bfb13a4602056",
+      "sha256": "d358644fb92588b2f6725df3fe1ab827fd93e64d3dd7dccf5ea4f234aa08195f",
       "size": 1024
     },
     "release/gr4/sd/SCRIPT/GRKIT/I636121.BIN": {
-      "sha256": "e25b853ea873cc5cff0b8c673818ec2a0086b5e1d70cfa77ac2bbdc0c2ea6ec7",
+      "sha256": "2a512565affd8edeae6c5e2bd8b682d42bd10117d2562dab6363ff94507c5f9a",
       "size": 1024
     },
     "release/gr4/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "9c624959a1720b78999fc873b167c8388bbfea88063f5222f60f1e902c6ec7f8",
-      "size": 1280
+      "sha256": "7829e6bc6b3680d4c86b883405118900c4e83193dabb4d305c3246c4f4703f65",
+      "size": 1196
     },
     "release/gr4/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "6c295cf2ea86b547011553fdb98bb5f19af758ca6ab786a33f4f3d604acaadf5",
-      "size": 9499
+      "sha256": "869d2658834e661ea7e0f2745509296b22191af43ff17b3f17fc0ff364ed28ae",
+      "size": 11425
     },
     "release/gr4/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
-      "size": 35207
+      "sha256": "4871f69f4f141fe1ba09de71d479f3d90527ce209e6d3b0872dbc91ecfff9353",
+      "size": 36045
     },
     "release/gr4/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "c211df93bd2cff254dabcbcc14f56f22d44e05854f024d5fe5fd406570c1504a",
-      "size": 1458
+      "sha256": "93f37d5c5094042311ae84ad43bd4c946185eacbf22e368084333e23697c601a",
+      "size": 1311
     },
     "release/gr4/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "1c19fa1cd51902515d752c19f9a2d53c1fd8fda2693aa96d34428cab604287e2",
-      "size": 1962236
+      "sha256": "3e4a11e10e12ac772101c70d371e7d566740b2f83c28c06568234cb0794db625",
+      "size": 1994348
+    },
+    "release/gr4/sd/SCRIPT/GRKIT/START.TTL": {
+      "sha256": "b4aaab6ab315711afc8c0b551f1b868558641ea7d8bc7a4fc9bb31c1579480ec",
+      "size": 13042
     },
     "release/gr4/sd/SCRIPT/STARTUP.TTL": {
-      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
-      "size": 308
+      "sha256": "c6f992e85d9e8b0ad7cacf51c7aa6c3565beb6f18da206b8a7eaf24f1272e4ec",
+      "size": 2844
     },
     "runtime/gr3-2.10/build.json": {
-      "sha256": "6f51621f12450d557dc669c2377efdcc3961f9ca4e659f0f79faf868714f98c6",
-      "size": 30357
+      "sha256": "86cae074cf0e84515d73bc59e0603b70ecc95e2cbbb6818d9fa07934f7177a1d",
+      "size": 30622
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/CORE.BIN": {
-      "sha256": "e8a0602d06e20904e2b47e5692c51e9077a7f1812c91a5796088a3653f69f8e0",
-      "size": 800752
+      "sha256": "a658d180132ece877fec19ea671079e3d489f9c931434d0bb9d503f0be8ba134",
+      "size": 801472
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/F588210.BIN": {
-      "sha256": "7ba4c3f8a16e8293404b486c397eab0e33ab495f80d60029229f47a35ab48489",
-      "size": 726144
+      "sha256": "40982be960a6013effa88f1e54259d49987fdad30005c2ed809928e979e698ab",
+      "size": 727312
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/F588220.BIN": {
-      "sha256": "15ef406c60872c4e49ddf660f06c9f3d290214a713e330685e0a9ee943776e42",
-      "size": 726144
+      "sha256": "3db647bac3a21de60e94aa745e5650fba4eee117c5f78853a56c247fc627f771",
+      "size": 727312
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/F609160.BIN": {
-      "sha256": "5e97fb9a92558d03b935da54698b6c8af6dd9b190ce514adcea6210604b55751",
-      "size": 726144
+      "sha256": "d186a2ec199093dbc115c743e6f7e7c785d1712296a869d982f944ac12ee03dc",
+      "size": 727312
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/F609170.BIN": {
-      "sha256": "e893d3c77b29ea0f4d556ae34d22eb1015dd67e9def2a6b3050b0be2a114e14c",
-      "size": 726144
+      "sha256": "ab63d830dcb111e43949909a8aeef05fef96d3c2c6cef5ff5acdac93fc1c7623",
+      "size": 727312
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/I588210.BIN": {
-      "sha256": "faf85df07c50a98f00a0801262ce993c6df81ba481d3d933ae86d5d40a4a9a42",
+      "sha256": "11209b6d5f037c62da6070737a81c2392e4c881ed6c4e106de7b8106e33201f4",
       "size": 1024
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/I588220.BIN": {
-      "sha256": "078617b0d89044f602a1c13e9d57efa087ca1a04c63a4056ae129e3e674ad2fc",
+      "sha256": "7240e9b246588c2b00d34b141b99cb55cc55d0f039e291c3cbe5a4bf215fe85f",
       "size": 1024
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/I609160.BIN": {
-      "sha256": "04bd2c3f7428facaa5ea6049d21db82e2218d3d08744abb457984d5c1ca36333",
+      "sha256": "6195fb9e7040a482f4acc41fadded9cde9aff391aa19c2688047017efb4426b6",
       "size": 1024
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/I609170.BIN": {
-      "sha256": "a636413959ca5030abd99c29e74a408869b363ce759014110a865213bd12143b",
+      "sha256": "e723cc673f56051402bfba7942c16e3fffa2bfe04646e162aa4bd60f645e051f",
       "size": 1024
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "a940a00fb7918224c39aa53c021120990576bbc258e3ce676fdf44dcca50caa0",
-      "size": 526
+      "sha256": "577dfa190d11f6d22f4c23923ec670d0d91031db8089f714bd8db6498160a1ba",
+      "size": 505
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "54a4ce9a5c355a027e660a2ed84f44dfbbe970d92737ca58f5e1e1dd48e56d8f",
-      "size": 9866
+      "sha256": "cc08a2547deed50cff278f60e183ce773e6d12b84ac96a3f0bb92cd36856d3c4",
+      "size": 10425
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
-      "size": 35207
+      "sha256": "4871f69f4f141fe1ba09de71d479f3d90527ce209e6d3b0872dbc91ecfff9353",
+      "size": 36045
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "7a5c9ff6b57ce5e6fc728d8c87448a08350fe4a5ae2565c7eccdcd2e1dc18ab0",
-      "size": 1363
+      "sha256": "c6c87bcc707edbf2eded195b8f12bd799b04c04a4d9dfb50b24626567d4005ab",
+      "size": 1237
     },
     "runtime/gr3-2.10/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "1c19fa1cd51902515d752c19f9a2d53c1fd8fda2693aa96d34428cab604287e2",
-      "size": 1962236
+      "sha256": "3e4a11e10e12ac772101c70d371e7d566740b2f83c28c06568234cb0794db625",
+      "size": 1994348
+    },
+    "runtime/gr3-2.10/sd/SCRIPT/GRKIT/START.TTL": {
+      "sha256": "24cdf5b16620cce5641ce62013d41a5437028cf7e6db29d0fdc63cdaac35c3c9",
+      "size": 13979
     },
     "runtime/gr3-2.10/sd/SCRIPT/STARTUP.TTL": {
-      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
-      "size": 308
+      "sha256": "c6f992e85d9e8b0ad7cacf51c7aa6c3565beb6f18da206b8a7eaf24f1272e4ec",
+      "size": 2844
     },
     "runtime/gr3-2.21/build.json": {
-      "sha256": "bf6fb3aa5c40107f21f896db93eb7c289faafe6d4f315441310cbd9b6ce86ad3",
-      "size": 29721
+      "sha256": "39878e4cfbcadce412bf00ef30cc56c2558fc8ce4aff3f21216cf383828a3815",
+      "size": 29985
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/CORE.BIN": {
-      "sha256": "1075f8f577e1813f0e4ee062077f6a80baf86610a210ac20a83527f2d79fb0f4",
-      "size": 800472
+      "sha256": "567243f44cd9057de8c43ab1a9490e4aee473ba54f4744ea7b0c411283dcc3fa",
+      "size": 801136
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/F588221.BIN": {
-      "sha256": "4dffa3d97acddb172194a00c1aa4c1ec4315fe5d284dcfd791300bf479f8fb60",
-      "size": 726320
+      "sha256": "76f42d2b47f82cf7bb46f1bb51c0aa67b13d4b42bfd683f210fd7a0a830849f9",
+      "size": 727088
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/F609171.BIN": {
-      "sha256": "1d5ec08e8a16090ebe7f14a94addee47aa79e6aa57abf236df6adf05a2961f40",
-      "size": 726320
+      "sha256": "36834bf1ebdc63d18c9091fce84f7380610ac908fe0d6bfd5e90be1dc7383645",
+      "size": 727088
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/I588221.BIN": {
-      "sha256": "1df2f43ad20f07982b9f1bfc0e43d14f806c1d9f8bf3efea1692dd84395819e6",
+      "sha256": "185846840f1ffb3e6f78df7c6d2328fffd22778d24ba97cbb64862798f2486a9",
       "size": 1024
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/I609171.BIN": {
-      "sha256": "47cbfd6310e9aa045b0bbb18b9169d55862619345ec2d87d8b1c47e28a5adeae",
+      "sha256": "d402f0276768eebce52e5035d4a61a24d96127fb434e1ba3c016de2464bf6476",
       "size": 1024
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "a940a00fb7918224c39aa53c021120990576bbc258e3ce676fdf44dcca50caa0",
-      "size": 526
+      "sha256": "577dfa190d11f6d22f4c23923ec670d0d91031db8089f714bd8db6498160a1ba",
+      "size": 505
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "25633dec0e5f9d37021a596cb23eb91237daee4e1c25715f3e313537d20bbee8",
-      "size": 9132
+      "sha256": "8edd44bbc598ed09eb63d2b13c8c55b2fca7b11b893b707a4a3f6e91f590cc95",
+      "size": 9395
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
-      "size": 35207
+      "sha256": "4871f69f4f141fe1ba09de71d479f3d90527ce209e6d3b0872dbc91ecfff9353",
+      "size": 36045
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "7a5c9ff6b57ce5e6fc728d8c87448a08350fe4a5ae2565c7eccdcd2e1dc18ab0",
-      "size": 1363
+      "sha256": "c6c87bcc707edbf2eded195b8f12bd799b04c04a4d9dfb50b24626567d4005ab",
+      "size": 1237
     },
     "runtime/gr3-2.21/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "1c19fa1cd51902515d752c19f9a2d53c1fd8fda2693aa96d34428cab604287e2",
-      "size": 1962236
+      "sha256": "3e4a11e10e12ac772101c70d371e7d566740b2f83c28c06568234cb0794db625",
+      "size": 1994348
+    },
+    "runtime/gr3-2.21/sd/SCRIPT/GRKIT/START.TTL": {
+      "sha256": "8f6b312b48e9b9af897cf15b55f3f79fccfd92d7a0852b3d47ec5c9eabcf748d",
+      "size": 12105
     },
     "runtime/gr3-2.21/sd/SCRIPT/STARTUP.TTL": {
-      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
-      "size": 308
+      "sha256": "c6f992e85d9e8b0ad7cacf51c7aa6c3565beb6f18da206b8a7eaf24f1272e4ec",
+      "size": 2844
     },
     "runtime/gr4-1.11/build.json": {
-      "sha256": "e4826d584fa8f89628f6bb98745bf8e14cb7992af4a558e9285f56c1de11d0da",
-      "size": 29403
+      "sha256": "081ddde1136aafaf7623493ccd76d8c3d89cfcc5176921b220155abd64cf6a51",
+      "size": 29667
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/CORE.BIN": {
-      "sha256": "785d8c05066d5f4e153aabb41d0e1e3fbb0e08e01d83cea351bfc5e59b0be07e",
-      "size": 740420
+      "sha256": "42e2ad4eeaf3666c8024ad3f44019b980edaca34282304d198b693c49c72612d",
+      "size": 741112
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/F636111.BIN": {
-      "sha256": "934cfb3f5b1a40a14789f7d9bebc843116be72a8b7ede3fef226832fb240e95d",
-      "size": 667712
+      "sha256": "6432a44007323ae73be53cfe9b74d83d9d52b5a843d575e65ab42c8ffeca78b8",
+      "size": 668544
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/I636111.BIN": {
-      "sha256": "e895b82e7ff2f068de770f41d6d9a317b5a648fffb5e2ce983a99f740fd421a4",
+      "sha256": "8938b26d063f6c639d474bbfbfaeab487bbf4d1a70088823e14b14846cff07af",
       "size": 1024
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "a940a00fb7918224c39aa53c021120990576bbc258e3ce676fdf44dcca50caa0",
-      "size": 526
+      "sha256": "577dfa190d11f6d22f4c23923ec670d0d91031db8089f714bd8db6498160a1ba",
+      "size": 505
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "fcb124d7e410f0e342529391d85f6d5a81e182d8700c57d26db259c7fb7ececa",
-      "size": 8765
+      "sha256": "acbd2577671ced9df27861f2b602c4729b52938e9c7a96970979fe555a985d8f",
+      "size": 8880
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
-      "size": 35207
+      "sha256": "4871f69f4f141fe1ba09de71d479f3d90527ce209e6d3b0872dbc91ecfff9353",
+      "size": 36045
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "7a5c9ff6b57ce5e6fc728d8c87448a08350fe4a5ae2565c7eccdcd2e1dc18ab0",
-      "size": 1363
+      "sha256": "c6c87bcc707edbf2eded195b8f12bd799b04c04a4d9dfb50b24626567d4005ab",
+      "size": 1237
     },
     "runtime/gr4-1.11/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "1c19fa1cd51902515d752c19f9a2d53c1fd8fda2693aa96d34428cab604287e2",
-      "size": 1962236
+      "sha256": "3e4a11e10e12ac772101c70d371e7d566740b2f83c28c06568234cb0794db625",
+      "size": 1994348
+    },
+    "runtime/gr4-1.11/sd/SCRIPT/GRKIT/START.TTL": {
+      "sha256": "76c27eb6913be99a220ebd95770cc05ea2bc69d7cf85e132d70cf660ad74e265",
+      "size": 11168
     },
     "runtime/gr4-1.11/sd/SCRIPT/STARTUP.TTL": {
-      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
-      "size": 308
+      "sha256": "c6f992e85d9e8b0ad7cacf51c7aa6c3565beb6f18da206b8a7eaf24f1272e4ec",
+      "size": 2844
     },
     "runtime/gr4-1.20-0528/build.json": {
-      "sha256": "0e3a9a04698067a072df3a42f5091562a072427d636b57728c8b6e4e30ea132c",
-      "size": 29090
+      "sha256": "6fd918bc748d15ba770bd8a1d5c3116b72708d1ccc061941a94b53159f47c3f8",
+      "size": 29353
     },
     "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/CORE.BIN": {
-      "sha256": "534fbef37fd5a005d64d8562d169bb671f5602479090aadc8d6b105b57fe2da2",
-      "size": 743264
+      "sha256": "ff25d804aa4aae0411d2c3d69d27deff961ccb965142f70b14938d7e58d299e3",
+      "size": 743948
     },
     "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "a940a00fb7918224c39aa53c021120990576bbc258e3ce676fdf44dcca50caa0",
-      "size": 526
+      "sha256": "577dfa190d11f6d22f4c23923ec670d0d91031db8089f714bd8db6498160a1ba",
+      "size": 505
     },
     "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "3a7a5dfec0c39aa64f21af7001292c14b496a9678bd29addd4732ffcd5439df0",
-      "size": 4187
+      "sha256": "722a4f81fefbfb14f53685b668326ced0fe0e7be67dd82b408d31d9af5f54604",
+      "size": 8365
     },
     "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
-      "size": 35207
+      "sha256": "4871f69f4f141fe1ba09de71d479f3d90527ce209e6d3b0872dbc91ecfff9353",
+      "size": 36045
     },
     "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "7a5c9ff6b57ce5e6fc728d8c87448a08350fe4a5ae2565c7eccdcd2e1dc18ab0",
-      "size": 1363
+      "sha256": "c6c87bcc707edbf2eded195b8f12bd799b04c04a4d9dfb50b24626567d4005ab",
+      "size": 1237
     },
     "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "1c19fa1cd51902515d752c19f9a2d53c1fd8fda2693aa96d34428cab604287e2",
-      "size": 1962236
+      "sha256": "3e4a11e10e12ac772101c70d371e7d566740b2f83c28c06568234cb0794db625",
+      "size": 1994348
+    },
+    "runtime/gr4-1.20-0528/sd/SCRIPT/GRKIT/START.TTL": {
+      "sha256": "f2ece6eb5de634d6e7312b0b573fa41390de184e7b21910a5e85fb7c590586e2",
+      "size": 5991
     },
     "runtime/gr4-1.20-0528/sd/SCRIPT/STARTUP.TTL": {
-      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
-      "size": 308
+      "sha256": "c6f992e85d9e8b0ad7cacf51c7aa6c3565beb6f18da206b8a7eaf24f1272e4ec",
+      "size": 2844
     },
     "runtime/gr4-1.20/build.json": {
-      "sha256": "2082b233e40b6feb5864ae42e45dd53173b19e14fc05de1e28c19efb9b606b39",
-      "size": 29403
+      "sha256": "d8652134cf7ef0f3e785f65c4a0a439d4f638cbbfb2543dcebca9bfc9b18df92",
+      "size": 29667
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/CORE.BIN": {
-      "sha256": "49e1ca7f71f4f5fb80c31ea42bba3bbdb326adb23879d40c3bc29ba0ac46f2e5",
-      "size": 750456
+      "sha256": "8eea392e2c4fbc5cb428226e128242e9c534cd9e241f0bc9a0b5b412d28e52b5",
+      "size": 751140
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/F636120.BIN": {
-      "sha256": "72e4d031444dff866a6843fb90741ac7897bb76b8e410ddc8af3a81aeb5e4d4e",
-      "size": 677776
+      "sha256": "4cef1d87b69ad89eddd26ee4e496f654d39f67ca929f7bd60f28c9600aa74edd",
+      "size": 678496
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/I636120.BIN": {
-      "sha256": "58f15455c43d3f48144bed8302426de25478e703253e7f13fc8bfb13a4602056",
+      "sha256": "d358644fb92588b2f6725df3fe1ab827fd93e64d3dd7dccf5ea4f234aa08195f",
       "size": 1024
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "a940a00fb7918224c39aa53c021120990576bbc258e3ce676fdf44dcca50caa0",
-      "size": 526
+      "sha256": "577dfa190d11f6d22f4c23923ec670d0d91031db8089f714bd8db6498160a1ba",
+      "size": 505
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "539bc174f162e2269acf6df967e343dcbd6d5743067c76c5b60bffb4674f6ea2",
-      "size": 8765
+      "sha256": "040fb39304892d7a2af44b6cfb00d5b74ebbfc8414ca0440f849d4e1a45dbb28",
+      "size": 8880
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
-      "size": 35207
+      "sha256": "4871f69f4f141fe1ba09de71d479f3d90527ce209e6d3b0872dbc91ecfff9353",
+      "size": 36045
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "7a5c9ff6b57ce5e6fc728d8c87448a08350fe4a5ae2565c7eccdcd2e1dc18ab0",
-      "size": 1363
+      "sha256": "c6c87bcc707edbf2eded195b8f12bd799b04c04a4d9dfb50b24626567d4005ab",
+      "size": 1237
     },
     "runtime/gr4-1.20/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "1c19fa1cd51902515d752c19f9a2d53c1fd8fda2693aa96d34428cab604287e2",
-      "size": 1962236
+      "sha256": "3e4a11e10e12ac772101c70d371e7d566740b2f83c28c06568234cb0794db625",
+      "size": 1994348
+    },
+    "runtime/gr4-1.20/sd/SCRIPT/GRKIT/START.TTL": {
+      "sha256": "14e3e60126cb1b3925167ce2a2b480b0c498eed6cf29d2ac49b03754f09899da",
+      "size": 11168
     },
     "runtime/gr4-1.20/sd/SCRIPT/STARTUP.TTL": {
-      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
-      "size": 308
+      "sha256": "c6f992e85d9e8b0ad7cacf51c7aa6c3565beb6f18da206b8a7eaf24f1272e4ec",
+      "size": 2844
     },
     "runtime/gr4-1.21/build.json": {
-      "sha256": "95c8048df158b355624d662e7026d6e60698d338967fa609c972ba4dd712efdb",
-      "size": 29403
+      "sha256": "609584995bd65699f6772f9eb3a567d0ba063e0fdc28a0c12331918749500bb7",
+      "size": 29667
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/CORE.BIN": {
-      "sha256": "6e39374a6f93afa7a0da64125b95bd10e45320d9986c9d688d5af8f4e9b4056a",
-      "size": 750444
+      "sha256": "b73f411df1954334c0964e2e6e60b6f686888288478e8c5041e0a48455880d87",
+      "size": 751128
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/F636121.BIN": {
-      "sha256": "71b84f0bbf94fae1de4d33f33d6c2a0d91de70dcfb79ce0f9c689108545a6b5e",
-      "size": 677776
+      "sha256": "6499fc893b70362c4d6142469e4640308781b4199c67eacdc9a28681a6e70ee0",
+      "size": 678496
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/I636121.BIN": {
-      "sha256": "e25b853ea873cc5cff0b8c673818ec2a0086b5e1d70cfa77ac2bbdc0c2ea6ec7",
+      "sha256": "2a512565affd8edeae6c5e2bd8b682d42bd10117d2562dab6363ff94507c5f9a",
       "size": 1024
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/INSTALL.SH": {
-      "sha256": "a940a00fb7918224c39aa53c021120990576bbc258e3ce676fdf44dcca50caa0",
-      "size": 526
+      "sha256": "577dfa190d11f6d22f4c23923ec670d0d91031db8089f714bd8db6498160a1ba",
+      "size": 505
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/LOADER.TTL": {
-      "sha256": "e05754d8d1de6715e9313f56fdce9e649b5d22a73fc70b852a930094a263a958",
-      "size": 8765
+      "sha256": "91b9483d4481ab53c367349140282c58d290833dd9bd33ae2264c178242d834a",
+      "size": 8880
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/RESIDENT.TTL": {
-      "sha256": "6f4f6306b0d2bc1fd4e3a902be90452a550a07025ad5708537f0ddac00bd4c3a",
-      "size": 35207
+      "sha256": "4871f69f4f141fe1ba09de71d479f3d90527ce209e6d3b0872dbc91ecfff9353",
+      "size": 36045
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/SCAN.SH": {
-      "sha256": "7a5c9ff6b57ce5e6fc728d8c87448a08350fe4a5ae2565c7eccdcd2e1dc18ab0",
-      "size": 1363
+      "sha256": "c6c87bcc707edbf2eded195b8f12bd799b04c04a4d9dfb50b24626567d4005ab",
+      "size": 1237
     },
     "runtime/gr4-1.21/sd/SCRIPT/GRKIT/SERVE.BIN": {
-      "sha256": "1c19fa1cd51902515d752c19f9a2d53c1fd8fda2693aa96d34428cab604287e2",
-      "size": 1962236
+      "sha256": "3e4a11e10e12ac772101c70d371e7d566740b2f83c28c06568234cb0794db625",
+      "size": 1994348
+    },
+    "runtime/gr4-1.21/sd/SCRIPT/GRKIT/START.TTL": {
+      "sha256": "a5dcea873d48238620cb6b891cb3ddfa710441df596dce0ce29f82fe35bc1354",
+      "size": 11168
     },
     "runtime/gr4-1.21/sd/SCRIPT/STARTUP.TTL": {
-      "sha256": "0bf0d9d1cfd7c5c13df0c223de321ce4f6389640aecbe0919dfd4e46965dd568",
-      "size": 308
+      "sha256": "c6f992e85d9e8b0ad7cacf51c7aa6c3565beb6f18da206b8a7eaf24f1272e4ec",
+      "size": 2844
     }
   },
   "format": 1,
@@ -2505,6 +2541,12 @@
     }
   },
   "notes": [
+    {
+      "items": [
+        "Fix GRKit not starting after an update over Wi-Fi on an exFAT card, and go back to the version before it when an update does not start."
+      ],
+      "version": "1.7.5"
+    },
     {
       "items": [
         "Keep the phone app connected and loading Film Looks and recipes when the camera starts slowly, such as right after a Wi-Fi update.",
@@ -2614,14 +2656,6 @@
         "Import a Lightroom .xmp preset as a film look, and optionally add a recipe with its exposure, grain, and white balance."
       ],
       "version": "1.6.3"
-    },
-    {
-      "items": [
-        "With a border, the review after a cropped shot shows the border at once, and the picture stays in place when playback opens.",
-        "The crop badge in the live view looks the same for each focal length.",
-        "Order in the MENU page of Film Look, Recipes, Framing, Guides, and Date Imprint sets the order of their choices in ADJ."
-      ],
-      "version": "1.6.2"
     }
   ],
   "presets": [
@@ -3720,5 +3754,5 @@
       }
     }
   ],
-  "version": "1.7.4"
+  "version": "1.7.5"
 }
