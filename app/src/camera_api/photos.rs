@@ -25,10 +25,10 @@ pub async fn of_look(
     list(&path).await
 }
 
-/// The newest photo of the card, with any Look, in an answer of at most
-/// one photo; `None` when the camera's GRKit does not list photos.
-pub async fn newest() -> Result<Option<PhotosResponse>, ServiceError> {
-    list(&format!("{}?limit=1", routes::PHOTOS)).await
+/// Up to `limit` of the newest photos of the card, with any Look; `None`
+/// when the camera's GRKit does not list photos.
+pub async fn newest(limit: usize) -> Result<Option<PhotosResponse>, ServiceError> {
+    list(&format!("{}?limit={limit}", routes::PHOTOS)).await
 }
 
 async fn list(path: &str) -> Result<Option<PhotosResponse>, ServiceError> {

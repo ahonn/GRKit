@@ -8,7 +8,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
 };
 
-use grkit_protocol::photos::Photo;
+use grkit_protocol::photos::{Photo, PhotosResponse};
 use nsh_core::prelude::*;
 
 use crate::store::AppState;
@@ -32,6 +32,36 @@ pub struct LookPhotos {
     pub loading: bool,
     /// Whether the last read failed: the next one waits for the person.
     pub failed: bool,
+}
+
+/// The new photos that one check reads at most: with more, every list
+/// reads again.
+const NEW_MAX: usize = grkit_protocol::photos::LIMIT_MAX;
+
+/// The photos of `answer`, the newest of the card, that are newer than the
+/// photo at `last`, the newest one at the last check (`None`: the card had
+/// none); `None` when the answer does not reach it.
+fn taken_since(last: Option<&str>, answer: &PhotosResponse) -> Option<Vec<Photo>> {
+    let new = match last {
+        Some(last) => answer.photos.iter().position(|photo| photo.path == last)?,
+        None if answer.next.is_none() => answer.photos.len(),
+        None => return None,
+    };
+    Some(answer.photos[..new].to_vec())
+}
+
+/// Put the photos of `taken` that the Look `id` took first in its list.
+fn add_taken(list: &mut LookPhotos, id: &str, taken: &[Photo]) {
+    let tone = 0x8000 | grkit_core::recipes::effect_code(id);
+    let mut photos: Vec<Photo> = taken
+        .iter()
+        .filter(|photo| photo.tone == Some(tone) && !list.photos.contains(photo))
+        .cloned()
+        .collect();
+    if !photos.is_empty() {
+        photos.append(&mut list.photos);
+        list.photos = photos;
+    }
 }
 
 /// The camera start, and the path of the newest photo of its card.
@@ -80,6 +110,11 @@ impl AppState {
         match self.looks.photo.lists.with(|l| l.get(&key).cloned()) {
             Some(list) => list,
             None => {
+                if let Some(boot_id) = self.photo_boot()
+                    && !self.photos_checked(&boot_id)
+                {
+                    self.refresh_look_photos();
+                }
                 self.read_look_photos(key, id.to_owned());
                 Some(LookPhotos {
                     loading: true,
@@ -115,9 +150,12 @@ impl AppState {
         }
     }
 
-    /// Read the photos of the Looks again when the card has a newer photo
-    /// than at the last check, as the camera does not tell when it takes
-    /// one; and a first read that failed. Each check reads one photo.
+    /// Add the photos that the camera took since the last check to the
+    /// lists of their Looks, as the camera does not tell when it takes one;
+    /// and read again a first read that failed. A check reads the newest
+    /// photos of the card down to the newest one of the last check: the
+    /// service reads only the new ones. When it cannot tell which photos
+    /// are new, every list reads again.
     pub(crate) fn refresh_look_photos(self) {
         let Some(boot_id) = self.photo_boot() else {
             return;
@@ -130,48 +168,64 @@ impl AppState {
             let reads = self.looks.camera_reads.with(|r| r.clone());
             let answer = {
                 let _one_at_a_time = reads.lock().await;
-                self.api().newest_photo().await
+                self.api().newest_photos(NEW_MAX).await
             };
             photo.checking.with(|c| c.set(false));
-            let newest = match answer {
-                Ok(Some(answer)) => answer.photos.first().map(|photo| photo.path.clone()),
-                // Without a listing nothing is read again; after a failure,
-                // the next check tries again.
+            let answer = match answer {
+                Ok(Some(answer)) => answer,
+                // Without a listing nothing changes; after a failure, the
+                // next check tries again.
                 Ok(None) | Err(_) => return,
             };
-            let seen = (boot_id.clone(), newest);
-            let newer = photo
+            let seen = (
+                boot_id.clone(),
+                answer.photos.first().map(|photo| photo.path.clone()),
+            );
+            let last = photo
                 .newest
-                .with(|n| n.borrow_mut().replace(seen.clone()))
-                .is_none_or(|last| last != seen);
+                .with(|n| n.borrow_mut().replace(seen))
+                .filter(|(boot, _)| *boot == boot_id);
+            // The first check of a camera start comes before its first list.
+            let taken = match last {
+                Some((_, last)) => taken_since(last.as_deref(), &answer),
+                None => Some(Vec::new()),
+            };
             let prefix = format!("{boot_id}/");
-            // A list that is being read stays: its read goes on.
-            let stale = photo.lists.with(|l| {
-                l.iter()
-                    .filter(|(key, list)| {
-                        key.starts_with(&prefix)
-                            && list.as_ref().is_some_and(|list| {
-                                !list.loading && (newer || list.failed && list.photos.is_empty())
-                            })
-                    })
-                    .map(|(key, _)| key.clone())
-                    .collect::<Vec<_>>()
+            let mut stale = Vec::new();
+            photo.lists.update(|lists| {
+                for (key, list) in lists.iter_mut() {
+                    let (Some(id), Some(list)) = (key.strip_prefix(&prefix), list.as_mut()) else {
+                        continue;
+                    };
+                    // A list that is being read stays: its read goes on.
+                    if list.loading {
+                        continue;
+                    }
+                    match &taken {
+                        Some(_) if list.failed && list.photos.is_empty() => stale.push(key.clone()),
+                        Some(taken) => add_taken(list, id, taken),
+                        None => stale.push(key.clone()),
+                    }
+                }
+                for key in &stale {
+                    lists.remove(key);
+                }
             });
-            if stale.is_empty() {
-                return;
-            }
             photo.next.with(|n| {
                 let mut n = n.borrow_mut();
                 for key in &stale {
                     n.remove(key);
                 }
             });
-            photo.lists.update(|l| {
-                for key in &stale {
-                    l.remove(key);
-                }
-            });
         });
+    }
+
+    /// Whether this camera start had its first check.
+    fn photos_checked(self, boot_id: &str) -> bool {
+        self.looks
+            .photo
+            .newest
+            .with(|n| n.borrow().as_ref().is_some_and(|(boot, _)| boot == boot_id))
     }
 
     /// The preview of the photo `photo`, upright, as a JPEG `data:` URI,
@@ -311,5 +365,47 @@ impl AppState {
                 }
             });
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn photo(path: &str, tone: u16) -> Photo {
+        Photo {
+            path: path.into(),
+            tone: Some(tone),
+            orientation: None,
+        }
+    }
+
+    #[test]
+    fn the_photos_taken_since_a_check_go_first_in_the_lists_of_their_looks() {
+        let tone = 0x8000 | grkit_core::recipes::effect_code("portra");
+        let answer = PhotosResponse {
+            photos: vec![
+                photo("100RICOH/R3", tone),
+                photo("100RICOH/R2", 1),
+                photo("100RICOH/R1", tone),
+            ],
+            next: None,
+        };
+        let taken = taken_since(Some("100RICOH/R1"), &answer).unwrap();
+        assert_eq!(taken.len(), 2);
+        assert_eq!(taken_since(None, &answer).unwrap().len(), 3);
+        assert!(
+            taken_since(Some("100RICOH/R0"), &answer).is_none(),
+            "beyond the answer"
+        );
+
+        let mut list = LookPhotos {
+            photos: vec![photo("100RICOH/R1", tone)],
+            ..LookPhotos::default()
+        };
+        add_taken(&mut list, "portra", &taken);
+        add_taken(&mut list, "portra", &taken);
+        let paths: Vec<_> = list.photos.iter().map(|p| p.path.as_str()).collect();
+        assert_eq!(paths, ["100RICOH/R3", "100RICOH/R1"]);
     }
 }

@@ -151,10 +151,11 @@ impl CameraApi for HttpCamera {
         Box::pin(async move { super::photos::of_look(&id, limit, before.as_deref()).await })
     }
 
-    fn newest_photo(
+    fn newest_photos(
         &self,
+        limit: usize,
     ) -> Fut<Result<Option<grkit_protocol::photos::PhotosResponse>, ServiceError>> {
-        Box::pin(super::photos::newest())
+        Box::pin(super::photos::newest(limit))
     }
 
     fn photo_preview(&self, path: &str) -> Fut<Result<Option<Vec<u8>>, ServiceError>> {
