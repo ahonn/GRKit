@@ -1,3 +1,9 @@
+## 1.7.5 (2026-12-12)
+
+### Fixes
+
+- Fix GRKit not starting after an update over Wi-Fi on an exFAT card, and go back to the version before it when an update does not start.
+
 ## 1.7.4 (2026-12-10)
 
 ### Fixes
