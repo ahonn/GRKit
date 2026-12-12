@@ -501,7 +501,7 @@ export const th: DocsContent = {
       lead: 'GRKit ไม่เปลี่ยนข้อมูล RAW ล้างไฟล์ DNG ในกล้องได้โดยใช้การตั้งค่าของ GRKit',
       keywords: 'DNG RAW การล้าง RAW Lightroom XMP ไม่ครอป',
       blocks: [
-        { kind: 'steps', items: ['เปิดไฟล์ DNG ในโหมดเล่นภาพ แล้วเข้าเมนู RAW Development', 'หากต้องการเปลี่ยนฟิล์มลุค ให้เปิดรายการ Image Control', 'หากต้องการตั้งค่า Grain, Glow, Border หรือ Date Imprint ให้เลือก **GRK** ที่ท้ายรายการ', 'สั่งประมวลผลภาพ'] },
+        { kind: 'steps', items: ['เปิดไฟล์ DNG ในโหมดเล่นภาพ แล้วเข้าเมนู RAW Development', 'หากต้องการเปลี่ยนฟิล์มลุค ให้เปิดรายการ Image Control', 'หากต้องการตั้งค่า Grain, Glow, Border หรือ Date Imprint ให้เลือก **GRK** ที่ท้ายรายการ แต่ละโมดูลจะแสดงการตั้งค่าของตัวเอง เช่น ขนาดเกรนหรือสีของ Halation', 'สั่งประมวลผลภาพ'] },
         { kind: 'p', text: 'กล้องจะใช้การตั้งค่า GRKit ที่บันทึกไว้ในไฟล์ DNG เป็นค่าเริ่มต้น ค่า GRK จะมีผลเฉพาะการประมวลผลครั้งนั้น ส่วนอัตราส่วนภาพที่ตั้งไว้ใน Framing จะไม่เปลี่ยน' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: 'บนคอมพิวเตอร์' },

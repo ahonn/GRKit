@@ -36,7 +36,7 @@ Select the role and the layout before you draw.
 | Centered symbol | Root entries |
 | Symbol with caption | Options that a short name identifies, such as a ratio or a guide |
 | Symbol with strength wedge | Options that set a strength |
-| Text | Entries that only a word identifies, such as OFF and VER, and the Date formats |
+| Text | Entries that only a word identifies, such as OFF and VER, the Date formats, and the values of later settings rows |
 
 Each symbol keeps its own proportions. Do not force one bounding box on all
 symbols.
@@ -73,6 +73,26 @@ native line from corner to corner.
 - A value list of other settings shows the OFF text tile for Off.
 - The viewfinder hides an indicator that is Off. It needs no Off icon.
 
+## Values of later settings rows
+
+The GRKit list of a RAW development shows only icons. A later settings row
+of a module page, such as the Grain size or the Border color, gives each of
+its values a tile (`row_icons` in `module.toml`).
+
+- Use a text tile: the gray list frame with a letter or a short
+  abbreviation, as a Date format without the time.
+- Keep the text to one line: A, S, M, and L for the Grain sizes; SYS, PRT,
+  and SLD for the Grain styles; R, O, G, W, and S for the Halation colors;
+  W and B for the Border colors; C, 1s, and II for the Date looks; F and U
+  for the Date positions.
+- The subtitle of the list names the setting and its value in full. The
+  tile only tells the values apart.
+- Add each value to `ROW_TILES` in the generator. List the files in `tiles`
+  of `module.toml` one after another in the order of the values:
+  `row_icons` names the tile of value 0.
+- The generator writes these files. Run it, as in the workflow below, after
+  a change to `ROW_TILES` or to `text_tile`.
+
 ## Viewfinder status
 
 - Draw white marks with a black outline on a transparent background, like the
@@ -98,7 +118,7 @@ native line from corner to corner.
 
    ```sh
    cargo run --locked -p grkit-core --example module-icons
-   cargo test --locked -p grkit-core --test effects --test framing_tiles
+   cargo test --locked -p grkit-core --test effects --test framing_tiles --test row_tiles
    ```
 
 7. Check the icons on the camera.

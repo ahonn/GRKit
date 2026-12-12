@@ -501,7 +501,7 @@ export const ja: DocsContent = {
       lead: 'GRKit は RAW 画像を変更しません。GRKit の設定を使って、カメラ内で DNG を現像します。',
       keywords: 'dng raw development lightroom xmp uncropped RAW 現像 カメラ内現像 クロップなし',
       blocks: [
-        { kind: 'steps', items: ['再生モードで DNG を開き、RAW 現像を始めます。', 'フィルムルックを変更するには、イメージコントロールの一覧を開きます。', '粒状感、グロー、ボーダー、日付入れ撮影を設定するには、一覧の最後にある **GRK** の行を開きます。', '現像を実行します。'] },
+        { kind: 'steps', items: ['再生モードで DNG を開き、RAW 現像を始めます。', 'フィルムルックを変更するには、イメージコントロールの一覧を開きます。', '粒状感、グロー、ボーダー、日付入れ撮影を設定するには、一覧の最後にある **GRK** の行を開きます。各モジュールには、粒状感のサイズやハレーションの色などの設定が並びます。', '現像を実行します。'] },
         { kind: 'p', text: '現像は、DNG に記録された GRKit の設定から始まります。GRK の値はその現像にのみ適用され、フレーミングの比率は変わりません。' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: 'パソコンで使う' },
