@@ -227,12 +227,6 @@ error.try_again:
   zh-Hant: "重試"
   ja: "再試行"
   ko: "다시 시도"
-error.close:
-  en: Close
-  zh-Hans: 关闭
-  zh-Hant: "關閉"
-  ja: "閉じる"
-  ko: "닫기"
 
 settings.title:
   en: Settings
@@ -240,6 +234,18 @@ settings.title:
   zh-Hant: "設定"
   ja: "設定"
   ko: "설정"
+settings.support:
+  en: Support
+  zh-Hans: 支持
+  zh-Hant: "支援"
+  ja: "サポート"
+  ko: "지원"
+settings.feedback:
+  en: Feedback
+  zh-Hans: 反馈
+  zh-Hant: "意見回饋"
+  ja: "フィードバック"
+  ko: "피드백"
 settings.about:
   en: About
   zh-Hans: 关于
@@ -919,6 +925,66 @@ looks.delete_action:
   zh-Hant: "刪除"
   ja: "削除"
   ko: "삭제"
+looks.photo_reading:
+  en: "Reading the Original…"
+  zh-Hans: "正在读取原图…"
+  zh-Hant: "正在讀取原圖…"
+  ja: "元画像を読み込み中…"
+  ko: "원본을 읽는 중…"
+looks.photo_unreadable_title:
+  en: "Couldn’t Read the Photo"
+  zh-Hans: "无法读取照片"
+  zh-Hant: "無法讀取照片"
+  ja: "写真を読み込めません"
+  ko: "사진을 읽을 수 없음"
+looks.picture:
+  en: "Featured Photo"
+  zh-Hans: "代表照片"
+  zh-Hant: "代表照片"
+  ja: "代表写真"
+  ko: "대표 사진"
+looks.picture_latest:
+  en: "Latest Photo"
+  zh-Hans: "最新照片"
+  zh-Hant: "最新照片"
+  ja: "最新の写真"
+  ko: "최신 사진"
+looks.picture_chosen:
+  en: "Chosen Photo"
+  zh-Hans: "所选照片"
+  zh-Hant: "所選照片"
+  ja: "選んだ写真"
+  ko: "선택한 사진"
+looks.use_as_picture:
+  en: "Use as Featured Photo"
+  zh-Hans: "设为代表照片"
+  zh-Hant: "設為代表照片"
+  ja: "代表写真にする"
+  ko: "대표 사진으로 설정"
+settings.look_photos:
+  en: "Photos"
+  zh-Hans: "照片"
+  zh-Hant: "照片"
+  ja: "写真"
+  ko: "사진"
+settings.look_photos_sample:
+  en: "Sample Photo"
+  zh-Hans: "示例照片"
+  zh-Hant: "範例照片"
+  ja: "サンプル写真"
+  ko: "샘플 사진"
+settings.look_photos_mine:
+  en: "My Photos"
+  zh-Hans: "我拍的照片"
+  zh-Hant: "我拍的照片"
+  ja: "自分の写真"
+  ko: "내 사진"
+settings.look_photos_note:
+  en: "My Photos shows a photo taken with each Film Look."
+  zh-Hans: "我拍的照片：显示用该胶片风格拍摄的照片。"
+  zh-Hant: "我拍的照片：顯示用該底片風格拍攝的照片。"
+  ja: "自分の写真：各フィルムルックで撮った写真を表示します。"
+  ko: "내 사진: 각 필름 룩으로 찍은 사진을 보여 줍니다."
 looks.ok:
   en: OK
   zh-Hans: 好
@@ -1243,6 +1309,12 @@ looks.move_to_camera_note:
   zh-Hant: "相機重新開機後出現在選單中。"
   ja: "カメラの再起動後にメニューに表示されます。"
   ko: "카메라를 재시작하면 메뉴에 나타납니다."
+looks.photos_section:
+  en: "Photos"
+  zh-Hans: "照片"
+  zh-Hant: "照片"
+  ja: "写真"
+  ko: "사진"
 looks.used_by_section:
   en: "Used by Recipes"
   zh-Hans: "用到它的配方"
@@ -1851,12 +1923,6 @@ cam.settings_group:
   zh-Hant: "相機"
   ja: "カメラ"
   ko: "카메라"
-cam.help:
-  en: "Help & Feedback"
-  zh-Hans: "帮助与反馈"
-  zh-Hant: "說明與意見回饋"
-  ja: "ヘルプとフィードバック"
-  ko: "도움말 및 피드백"
 diag.export:
   en: "Export Diagnostic Logs"
   zh-Hans: "导出诊断日志"
@@ -2820,6 +2886,114 @@ recipes.presets_title:
   zh-Hant: "推薦配方"
   ja: "おすすめレシピ"
   ko: "추천 레시피"
+recipes.add_recipe_title:
+  en: "Add Recipe"
+  zh-Hans: "添加配方"
+  zh-Hant: "新增配方"
+  ja: "レシピを追加"
+  ko: "레시피 추가"
+recipes.paste_title:
+  en: "Paste a Recipe"
+  zh-Hans: "粘贴配方"
+  zh-Hant: "貼上配方"
+  ja: "レシピを貼り付け"
+  ko: "레시피 붙여넣기"
+recipes.paste_body:
+  en: "Recipe text copied from a site or a post, or a recipe link."
+  zh-Hans: "从网站或帖子复制的配方文字，或配方链接。"
+  zh-Hant: "從網站或貼文複製的配方文字，或配方連結。"
+  ja: "サイトや投稿からコピーしたレシピの文字、またはレシピのリンク。"
+  ko: "사이트나 게시물에서 복사한 레시피 글 또는 레시피 링크."
+recipes.paste:
+  en: "Paste"
+  zh-Hans: "粘贴"
+  zh-Hant: "貼上"
+  ja: "貼り付け"
+  ko: "붙여넣기"
+recipes.paste_nothing:
+  en: "No recipe found. Copy it with the Image Control line."
+  zh-Hans: "没有找到配方，请连同 Image Control 一起复制。"
+  zh-Hant: "沒有找到配方，請連同 Image Control 一起複製。"
+  ja: "レシピが見つかりません。Image Control の行も含めてコピーしてください。"
+  ko: "레시피를 찾지 못했습니다. Image Control 줄까지 함께 복사하세요."
+recipes.site_step_cookbook:
+  en: "On the page, tap “Copy settings as text”."
+  zh-Hans: "在网页上点“Copy settings as text”。"
+  zh-Hant: "在網頁上點「Copy settings as text」。"
+  ja: "ページで「Copy settings as text」をタップ。"
+  ko: "페이지에서 “Copy settings as text”를 누르세요."
+recipes.site_step_copy:
+  en: "On the page, select the settings and copy them."
+  zh-Hans: "在网页上选中配方的设置并复制。"
+  zh-Hant: "在網頁上選取配方的設定並複製。"
+  ja: "ページで設定を選んでコピー。"
+  ko: "페이지에서 설정을 선택해 복사하세요."
+recipes.site_step_back:
+  en: "Come back and tap Paste."
+  zh-Hans: "回到这里，点“粘贴”。"
+  zh-Hant: "回到這裡，點「貼上」。"
+  ja: "ここに戻って「貼り付け」をタップ。"
+  ko: "여기로 돌아와 “붙여넣기”를 누르세요."
+recipes.open_page:
+  en: "Open Page"
+  zh-Hans: "打开网页"
+  zh-Hant: "打開網頁"
+  ja: "ページを開く"
+  ko: "페이지 열기"
+recipes.new_recipe:
+  en: "New Recipe"
+  zh-Hans: "新建配方"
+  zh-Hant: "新增配方"
+  ja: "新規レシピ"
+  ko: "새 레시피"
+recipes.new_recipe_sub:
+  en: "Choose each setting of the recipe"
+  zh-Hans: "逐项选择配方里的设置"
+  zh-Hant: "逐項選擇配方裡的設定"
+  ja: "レシピの設定を一つずつ選ぶ"
+  ko: "레시피 설정을 하나씩 선택"
+recipes.find_recipes:
+  en: "Find Recipes"
+  zh-Hans: "查找配方"
+  zh-Hant: "尋找配方"
+  ja: "レシピを探す"
+  ko: "레시피 찾기"
+recipes.look:
+  en: "Look"
+  zh-Hans: "风格"
+  zh-Hant: "風格"
+  ja: "ルック"
+  ko: "룩"
+recipes.look_off:
+  en: "Film Look Off"
+  zh-Hans: "关闭胶片风格"
+  zh-Hant: "關閉底片風格"
+  ja: "フィルムルックをオフ"
+  ko: "필름 룩 끄기"
+recipes.made_for:
+  en: "Made with the settings of %{camera}."
+  zh-Hans: "按 %{camera} 的设置建立。"
+  zh-Hant: "按 %{camera} 的設定建立。"
+  ja: "%{camera} の設定で作成します。"
+  ko: "%{camera}의 설정으로 만듭니다."
+recipes.keep_note:
+  en: "Settings set to Unchanged keep the camera's current values when the recipe goes on the camera."
+  zh-Hans: "选“不变”的设置，放到相机上时保留相机当前的值。"
+  zh-Hant: "選「不變」的設定，放到相機上時保留相機目前的值。"
+  ja: "「そのまま」の項目は、カメラに入れても今のカメラの設定が残ります。"
+  ko: "“그대로”로 둔 설정은 카메라에 넣어도 카메라의 현재 값이 유지됩니다."
+recipes.kept_note:
+  en: "Settings marked Unchanged keep the camera's current values when you apply the recipe."
+  zh-Hans: "标为“不变”的设置，应用这个配方时保留相机当前的值。"
+  zh-Hant: "標為「不變」的設定，套用這個配方時保留相機目前的值。"
+  ja: "「そのまま」の項目は、レシピを適用しても今のカメラの設定が残ります。"
+  ko: "“그대로”로 표시된 설정은 레시피를 적용해도 카메라의 현재 값이 유지됩니다."
+recipes.name_auto:
+  en: "The look’s name"
+  zh-Hans: "使用风格名称"
+  zh-Hant: "使用風格名稱"
+  ja: "ルックの名前"
+  ko: "룩 이름 사용"
 recipes.presets_offline:
   en: "Can’t load the presets. Connect to the internet and try again."
   zh-Hans: "无法加载推荐配方。请连接互联网后重试。"
@@ -2887,11 +3061,11 @@ recipes.added:
   ja: "%{name} を追加しました"
   ko: "%{name} 추가됨"
 recipes.keep:
-  en: "Keep Camera Setting"
-  zh-Hans: "保持相机当前值"
-  zh-Hant: "保持相機目前值"
-  ja: "カメラの設定のまま"
-  ko: "카메라 설정 유지"
+  en: "Unchanged"
+  zh-Hans: "不变"
+  zh-Hant: "不變"
+  ja: "そのまま"
+  ko: "그대로"
 recipes.native_grain:
   en: "Grain Effect"
   zh-Hans: "颗粒效果"
@@ -4113,24 +4287,6 @@ recipes.list_separator:
   zh-Hant: "、"
   ja: "、"
   ko: ", "
-recipes.unchanged:
-  en: "Other Settings"
-  zh-Hans: "其他设置"
-  zh-Hant: "其他設定"
-  ja: "その他の設定"
-  ko: "기타 설정"
-recipes.unchanged_off:
-  en: "Set to Off"
-  zh-Hans: "设为关闭"
-  zh-Hant: "設為關閉"
-  ja: "オフにする"
-  ko: "꺼짐으로 설정"
-recipes.unchanged_zero:
-  en: "Set to 0"
-  zh-Hans: "设为 0"
-  zh-Hant: "設為 0"
-  ja: "0 にする"
-  ko: "0으로 설정"
 grkit.title:
   en: "GRKit Settings"
   zh-Hans: "GRKit 设置"
@@ -4623,24 +4779,6 @@ share.line.gr4_monochrome:
   zh-Hant: "GR IV Monochrome"
   ja: "GR IV Monochrome"
   ko: "GR IV Monochrome"
-share.from_link:
-  en: "Add from Link"
-  zh-Hans: "从链接添加"
-  zh-Hant: "從連結新增"
-  ja: "リンクから追加"
-  ko: "링크에서 추가"
-share.from_clipboard:
-  en: "Add from Clipboard"
-  zh-Hans: "从剪贴板添加"
-  zh-Hant: "從剪貼簿新增"
-  ja: "クリップボードから追加"
-  ko: "클립보드에서 추가"
-share.from_clipboard_recipe_sub:
-  en: "Copy a recipe link or recipe text, then tap here"
-  zh-Hans: "复制配方链接或配方文字，再点这里"
-  zh-Hant: "複製配方連結或配方文字，再點這裡"
-  ja: "レシピのリンクか文字をコピーしてからタップ"
-  ko: "레시피 링크나 레시피 글을 복사한 다음 누르세요"
 share.text.sub:
   en: "From Copied Text"
   zh-Hans: "从复制的文字导入"
@@ -4707,12 +4845,6 @@ share.text.setting.other:
   zh-Hant: "HDR 強度"
   ja: "HDR の強さ"
   ko: "HDR 강도"
-share.from_link_look_sub:
-  en: "Copy a shared Film Look link, then tap here"
-  zh-Hans: "复制别人分享的胶片风格链接，再点这里"
-  zh-Hant: "複製別人分享的底片風格連結，再點這裡"
-  ja: "共有されたフィルムルックのリンクをコピーしてからタップ"
-  ko: "공유받은 필름 룩 링크를 복사한 다음 누르세요"
 share.error.offline_title:
   en: "No Internet Connection"
   zh-Hans: "没有网络连接"
@@ -4779,30 +4911,6 @@ share.error.update_body:
   zh-Hant: "開啟這個連結需要較新版本的 App。"
   ja: "このリンクを開くには、新しいバージョンのアプリが必要です。"
   ko: "이 링크를 열려면 최신 버전의 앱이 필요합니다."
-share.error.no_link_title:
-  en: "No Share Link Copied"
-  zh-Hans: "没有复制分享链接"
-  zh-Hant: "沒有複製分享連結"
-  ja: "共有リンクがコピーされていません"
-  ko: "복사한 공유 링크가 없습니다"
-share.error.no_link_body:
-  en: "Copy a GRKit share link first, then tap Add from Link."
-  zh-Hans: "请先复制 GRKit 分享链接，再点「从链接添加」。"
-  zh-Hant: "請先複製 GRKit 分享連結，再點「從連結新增」。"
-  ja: "先に GRKit の共有リンクをコピーしてから「リンクから追加」をタップしてください。"
-  ko: "먼저 GRKit 공유 링크를 복사한 다음 ‘링크에서 추가’를 누르세요."
-share.error.no_recipe_title:
-  en: "No Recipe Found"
-  zh-Hans: "没有找到配方"
-  zh-Hant: "沒有找到配方"
-  ja: "レシピが見つかりません"
-  ko: "레시피를 찾을 수 없습니다"
-share.error.no_recipe_body:
-  en: "Copy a recipe link or recipe text, then tap Add from Clipboard."
-  zh-Hans: "复制配方链接或配方文字，再点「从剪贴板添加」。"
-  zh-Hant: "複製配方連結或配方文字，再點「從剪貼簿新增」。"
-  ja: "レシピのリンクか文字をコピーしてから「クリップボードから追加」をタップしてください。"
-  ko: "레시피 링크나 레시피 글을 복사한 다음 ‘클립보드에서 추가’를 누르세요."
 share.error.text_camera_title:
   en: "Not Available on This Camera"
   zh-Hans: "这台相机不能用这个配方"

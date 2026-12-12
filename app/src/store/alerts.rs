@@ -29,6 +29,9 @@ pub enum Alert {
     ShareRights,
     /// Export Diagnostic Logs could not write or share the file.
     LogsExportFailed,
+    /// A photo could not be read from the camera: its original to share,
+    /// or its preview to keep as a Look's sample photo.
+    PhotoUnreadable,
 }
 
 impl Alert {
@@ -41,7 +44,8 @@ impl Alert {
             Alert::ManualRestart
             | Alert::Share(_)
             | Alert::ShareRights
-            | Alert::LogsExportFailed => false,
+            | Alert::LogsExportFailed
+            | Alert::PhotoUnreadable => false,
         }
     }
 }
@@ -116,6 +120,8 @@ pub enum Notice {
 pub enum HudTask {
     PreparingShare,
     OpeningShare,
+    /// The original of a photo, on its way to the phone to share.
+    ReadingPhoto,
     /// The Import of the Look `name`.
     Importing {
         name: String,

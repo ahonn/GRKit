@@ -3,7 +3,10 @@
 //! socket drops. An event makes the app read what it shows again; the
 //! stream carries no data.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+// The engine's clock: the system's, or a test's manual one.
+use nsh_core::time::now;
 
 use nsh_core::platform::Lifecycle;
 use nsh_core::prelude::*;
@@ -54,10 +57,10 @@ impl AppState {
                 if greeted {
                     failures = 0;
                 }
-                let retry_at = Instant::now() + retry_delay(failures);
+                let retry_at = now() + retry_delay(failures);
                 failures = failures.saturating_add(1);
                 while self.stream_wanted() && self.connect.connect_generation.get() == generation {
-                    let Some(remaining) = retry_at.checked_duration_since(Instant::now()) else {
+                    let Some(remaining) = retry_at.checked_duration_since(now()) else {
                         break;
                     };
                     timer(remaining.min(WATCH_INTERVAL)).await;
@@ -87,7 +90,7 @@ impl AppState {
                     }
                     self.connect
                         .stream_heard
-                        .with(|heard| heard.set(Some(Instant::now())));
+                        .with(|heard| heard.set(Some(now())));
                     // The camera answers: a loss that a change told is over.
                     self.link_answered();
                     match event {
@@ -119,8 +122,10 @@ impl AppState {
 
     /// The change stream got a frame lately, so the camera service answers.
     pub(super) fn change_stream_fresh(self) -> bool {
-        self.connect
-            .stream_heard
-            .with(|heard| heard.get().is_some_and(|at| at.elapsed() < FRESH))
+        self.connect.stream_heard.with(|heard| {
+            heard
+                .get()
+                .is_some_and(|at| now().duration_since(at) < FRESH)
+        })
     }
 }

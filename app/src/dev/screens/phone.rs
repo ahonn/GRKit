@@ -61,10 +61,11 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.push(Route::PhoneItem(items[0].clone()));
         },
     },
-    // PL14 — A camera Look that the phone does not keep: Save Locally.
+    // PL14 — A camera Look that the phone does not keep: Save Locally in
+    // its More menu.
     DemoScreen {
         id: "PL14",
-        key_text: "Save Locally",
+        key_text: "Imported",
         alert: false,
         seed: |seed| {
             let app = seed.app;

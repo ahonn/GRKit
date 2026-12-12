@@ -2,7 +2,10 @@
 //! on offer (`release`), the camera's confirmation, and the restart that
 //! installs it. The camera journal is authoritative across reconnects.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+// The engine's clock: the system's, or a test's manual one.
+use nsh_core::time::now;
 
 use nsh_core::prelude::*;
 
@@ -612,8 +615,8 @@ impl AppState {
         let off_at = now_ms();
         self.turn_camera_off(id).await;
         off();
-        let started = Instant::now();
-        while started.elapsed() < STANDBY_WAIT {
+        let started = now();
+        while now().duration_since(started) < STANDBY_WAIT {
             timer(Duration::from_millis(500)).await;
             let heard = self.connect.nearby_watch.with(|w| {
                 let window = now_ms().saturating_sub(off_at);
@@ -717,7 +720,7 @@ impl AppState {
         // The time limit counts from the last answer of the camera that
         // waits for the confirmation, or from the person's last step, so an
         // update that waits for the person never runs out.
-        let mut started = Instant::now();
+        let mut started = now();
         let mut failures = 0;
         loop {
             if self.update_cancelling() {
@@ -782,7 +785,7 @@ impl AppState {
                         &intent,
                     ) {
                         UpdateObservation::Waiting => {
-                            started = Instant::now();
+                            started = now();
                             // A camera that waits for its confirmation is
                             // not restarted for it.
                             self.update.restart_request.set(false);
@@ -869,8 +872,8 @@ impl AppState {
             // Leave the intent for a later reconnect; never infer success or
             // delete on timeout. A restart the person runs may take longer.
             if self.flow_phase().waits_for_person() {
-                started = Instant::now();
-            } else if started.elapsed() > Duration::from_secs(600) {
+                started = now();
+            } else if now().duration_since(started) > Duration::from_secs(600) {
                 self.fail_update(UpdateError::ConnectionLost);
                 return;
             }

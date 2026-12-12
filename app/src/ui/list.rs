@@ -55,6 +55,10 @@ pub struct ListRow {
 }
 
 /// A row titled `title`, which shows and does nothing else yet.
+/// The most of a row's width that its value takes, so that a long value
+/// wraps instead of taking the room of the title.
+const VALUE_SHARE: f32 = 0.5;
+
 pub fn list_row(title: impl Into<String>) -> ListRow {
     ListRow {
         title: title.into(),
@@ -267,6 +271,7 @@ impl ListRow {
         let value = self.value.clone().map(|value| {
             text(value)
                 .flex_shrink(1.0)
+                .text_right()
                 .text_size(px(crate::ui::ty::BODY))
                 .text_color(move || token("list-secondary"))
         });
@@ -279,9 +284,19 @@ impl ListRow {
                     .pl_3()
                     .child(value)
                     .child(mark);
-                (Some(menu_value(menu, label.clone(), pick, ROW_PAD)), None)
+                // A row, so that the button still reaches the row's height.
+                let pick = view()
+                    .flex_row()
+                    .self_stretch()
+                    .flex_shrink(1.0)
+                    .max_w(relative(VALUE_SHARE))
+                    .child(menu_value(menu, label.clone(), pick, ROW_PAD));
+                (Some(pick.into_element()), None)
             }
-            None => (value.map(IntoElement::into_element), mark),
+            None => (
+                value.map(|v| v.max_w(relative(VALUE_SHARE)).into_element()),
+                mark,
+            ),
         };
         let end = view()
             .flex_1()

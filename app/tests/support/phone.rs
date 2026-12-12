@@ -14,8 +14,11 @@ use grkit_app::App;
 use grkit_core::cover::Cover;
 use grkit_protocol::looks::{self as wire, LookSource, PendingChange};
 use grkit_protocol::{props, recipes};
-use nsh_core::platform::{HttpBody, HttpRequest, Os};
-use nsh_engine::{EngineConfig, Root};
+use nsh_core::{
+    platform::{HttpBody, HttpRequest, Os},
+    time::Clock,
+};
+use nsh_engine::{CacheLocation, CacheOptions, EngineConfig, Root};
 use nsh_testing::{Headless, StubNetwork, StubResponse, StubRoute};
 use serde_json::{Value, json};
 
@@ -115,6 +118,8 @@ pub struct Camera {
     pub grkit_version: Option<&'static str>,
     /// The camera went away: every request fails without an answer.
     pub gone: bool,
+    /// The Look of the one photo of the card, `100RICOH/R0000001.JPG`.
+    pub photo: Option<&'static str>,
 }
 
 pub fn definition(id: &str) -> Value {
@@ -165,6 +170,7 @@ impl Camera {
             film_looks: true,
             grkit_version: Some("1.7.0"),
             gone: false,
+            photo: None,
         }
     }
 
@@ -564,6 +570,23 @@ pub fn start_phone_with(
             ("GET", ["", "v1", "params", "settings"]) => {
                 response(404, json!({"status": 404, "code": "not_found"}))
             }
+            ("GET", ["", "v1", "photos"]) => {
+                let look = query.and_then(|q| q.split('&').find_map(|p| p.strip_prefix("look=")));
+                let photos = match camera.photo {
+                    Some(id) if look == Some(id) => {
+                        json!([{"path": "100RICOH/R0000001.JPG", "tone": 32768}])
+                    }
+                    _ => json!([]),
+                };
+                response(200, json!({"photos": photos, "next": null}))
+            }
+            ("GET", ["", "v1", "photos", "100RICOH", "R0000001.JPG", "preview"]) => {
+                let mut r = StubResponse::default();
+                r.status = 200;
+                // A 16x16 JPEG.
+                r.body = grkit_core::jpeg::encode(&[128; 16 * 16 * 3], 16, 16, 90).unwrap();
+                r
+            }
             _ => panic!(
                 "unexpected camera request: {} {}",
                 request.method, request.url
@@ -588,11 +611,16 @@ pub fn start_phone_with(
         "GET https://release.test/*".into(),
         StubRoute::Response(missing),
     ));
-    let network = Arc::new(StubNetwork::new(routes));
+    // A manual clock: the app's waits pass as fast as it gets through them,
+    // and a busy machine does not run the tests out of time.
+    let clock = Clock::manual(SystemTime::now());
+    let network = Arc::new(StubNetwork::new(routes).with_clock(clock.clone()));
     let mut config = EngineConfig::new(Root::of::<App>().translations(grkit_app::translations()));
+    config.clock = clock;
     config.environment.os = Os::Web;
     config.environment.font_scale = font_scale;
     config.data_dir = Some(environment.directory.clone());
+    config.cache = CacheOptions::at(CacheLocation::Dir(environment.directory.join("cache")));
     config.network = Some(network.clone());
     let app = Headless::start(config).unwrap();
     (app, camera, network)
@@ -600,9 +628,22 @@ pub fn start_phone_with(
 
 pub fn open_looks(app: &mut Headless) {
     // The camera card shows the versions once connected.
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
+    wait_for_sheet_closed(app);
     app.press("role:button[Film Looks]").unwrap();
     app.wait_for_within("In Camera Menu", WAIT).unwrap();
+}
+
+/// Wait until no sheet is open or closing: a press on what a closing sheet
+/// still covers reaches the sheet, and the test fails it.
+pub fn wait_for_sheet_closed(app: &mut Headless) {
+    app.wait_until("the sheet to close", WAIT, |screen| {
+        !screen
+            .layout_nodes()
+            .iter()
+            .any(|node| matches!(node.kind, nsh_core::ViewKind::Modal))
+    })
+    .unwrap();
 }
 
 /// Let the app run until `done` holds, at most `WAIT`.

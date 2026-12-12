@@ -97,17 +97,6 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             open(seed, share::encode_look(&look));
         },
     },
-    // SH8 — Add Film Look with Add from Link.
-    DemoScreen {
-        id: "SH8",
-        key_text: "Add from Link",
-        alert: false,
-        seed: |seed| {
-            let app = seed.app;
-            seed.looks();
-            app.push(Route::LookAdd);
-        },
-    },
     // SH10 — The short link could not be made.
     DemoScreen {
         id: "SH10",
@@ -120,7 +109,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             seed.alert_after_frames(Alert::Share(ShareError::Offline));
         },
     },
-    // SH13 — Add from Clipboard of a text with several recipes.
+    // SH13 — Paste of a text with several recipes.
     DemoScreen {
         id: "SH13",
         key_text: "2 recipes in the copied text",
@@ -144,15 +133,20 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         alert: false,
         seed: |seed| paste(seed, WARM_TEXT),
     },
-    // SH16 — Add from Clipboard without a recipe on the clipboard.
+    // SH16 — Paste on Add Recipe without a recipe on the clipboard.
     DemoScreen {
         id: "SH16",
-        key_text: "No Recipe Found",
-        alert: true,
-        seed: |seed| {
-            seed.recipes();
-            seed.alert_after_frames(Alert::Share(ShareError::NoRecipe));
-        },
+        key_text: "No recipe found. Copy it with the Image Control line.",
+        alert: false,
+        seed: |seed| paste(seed, "Nice light today"),
+    },
+    // SH17 — Paste of a link to a recipe site's page: the steps that copy
+    // its settings.
+    DemoScreen {
+        id: "SH17",
+        key_text: "Open Page",
+        alert: false,
+        seed: |seed| paste(seed, "https://www.ricohcookbook.com/recipes/kodak-gold"),
     },
 ];
 
@@ -190,7 +184,7 @@ White Balance: Auto Warm
 Exposure Compensation: +1/3
 ";
 
-/// Connected, on Preset Recipes, after Add from Clipboard of `text`.
+/// Connected, on Add Recipe, after Paste of `text`.
 fn paste(seed: Seed<'_>, text: &str) {
     let app = seed.app;
     seed.recipes();

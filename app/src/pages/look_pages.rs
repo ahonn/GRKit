@@ -3,6 +3,7 @@
 
 use nsh_base::{alert_dialog, input};
 use nsh_core::element::ImageSrc;
+use nsh_core::element::desktop::MenuItem;
 use nsh_core::element::header::HeaderItem;
 use nsh_core::prelude::*;
 
@@ -13,6 +14,7 @@ use grkit_core::{color::Encoding, fit::Grade};
 use crate::domain::looks::{MoveOff, NAME_MAX, Removal, RemovalPlace};
 use crate::domain::{Look, LookSource};
 use crate::pages::kit::{Inset, page_body};
+use crate::records::{PictureSource, PictureStyle};
 use crate::store::{AppState, ImportDraft, LookAction, Route, SaveTarget, ShareTarget};
 use crate::strings::tr;
 use crate::ui::{
@@ -20,7 +22,7 @@ use crate::ui::{
     detail_header, list_note, list_row, list_section, notice_card, photo_hero, system_switch,
     token,
 };
-use crate::ui::{PageTitle, TAB_BAR_CLEARANCE};
+use crate::ui::{Choice, Choices, PageTitle, TAB_BAR_CLEARANCE};
 
 /// The side of the cover in a settings row.
 pub(crate) const SMALL_COVER: f32 = 32.0;
@@ -32,34 +34,38 @@ pub fn look_page(app: AppState, id: String, on_dismiss: impl Fn() + 'static) -> 
     let (ios_id, android_id) = (id.clone(), id.clone());
     // Only an imported Look travels in a share link.
     let shareable = move |id: &str| crate::domain::share::is_imported(id) && app.look(id).is_some();
-    // The photo reaches under the bar; the title shows on the page.
-    crate::ui::photo_page(|| true)
+    crate::ui::photo_page()
+        // From its cell on the Film Looks tab, on iOS 18 and later.
+        .ios_zoom_transition(Some(crate::ui::look_zoom(&id)))
         .title(move || app.look(&title_id).map(|l| l.name).unwrap_or_default())
         .header_right_items(move || {
             let id = ios_id.clone();
-            if !shareable(&id) {
-                return Vec::new();
+            let mut items = more_header_item(app, &id);
+            if shareable(&id) {
+                let share_id = id.clone();
+                items.extend(crate::pages::share::share_header_item(
+                    app,
+                    ShareTarget::Look(id),
+                    true,
+                    move || app.share_look(share_id.clone()),
+                ));
             }
-            let share_id = id.clone();
-            crate::pages::share::share_header_item(app, ShareTarget::Look(id), true, move || {
-                app.share_look(share_id.clone())
-            })
+            items
         })
         .header_right(dynamic(move || {
             let id = android_id.clone();
-            if !shareable(&id) {
-                return None;
-            }
-            let share_id = id.clone();
-            // The page's header shows the sample photo once it is made.
-            let over_photo = app.look_preview(&id).is_some();
-            crate::pages::share::share_header_button(
-                app,
-                ShareTarget::Look(id),
-                true,
-                over_photo,
-                move || app.share_look(share_id.clone()),
-            )
+            let share = shareable(&id).then(|| {
+                let share_id = id.clone();
+                crate::pages::share::share_header_button(
+                    app,
+                    ShareTarget::Look(id.clone()),
+                    true,
+                    move || app.share_look(share_id.clone()),
+                )
+            });
+            let more = more_header_button(app, &id);
+            let buttons: Vec<AnyElement> = share.flatten().into_iter().chain(more).collect();
+            (!buttons.is_empty()).then(|| crate::ui::header_buttons(buttons).into_element())
         }))
         .on_dismiss(on_dismiss)
         .child(dynamic(move || match app.look(&id) {
@@ -117,53 +123,41 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
     if saved {
         subtitle = format!("{subtitle} · {}", tr("phone.saved_subtitle", &[]));
     }
-    let save = (custom && !saved).then(|| {
-        let id = look.id.clone();
-        button(
-            tr("phone.save", &[]),
-            ButtonKind::Tinted,
-            ButtonSize::Large,
-            move || app.save_camera_look(id.clone()),
-        )
-        .loading(app.phone_saving(&SaveTarget::Look(look.id.clone())))
-    });
 
+    // The photo stays at the top while the page scrolls over it.
+    let scroll = animated_value(0.0);
+    provide_context(crate::pages::FollowedScroll(scroll));
+    let follow = crate::ui::ScrollFollow::new();
+    provide_context(follow);
+    load_photos_near_end(app, follow, look.id.clone());
     let mut header = detail_header(look.name.clone())
         .subtitle(subtitle)
-        .cover(look.shown_cover());
+        .cover(look.shown_cover())
+        .parallax(scroll);
     if look.selected {
         header = header.chip(chip(tr("looks.in_use", &[]), ChipTone::Current));
     }
-    // The sample photo through the Look, once it is made.
-    if let Some(photo) = app.look_preview(&look.id) {
-        header = header.photo(ImageSrc::from(photo));
-    }
+    let picture_id = look.id.clone();
+    header = header.photo_with(move || app.look_page_picture(&picture_id).map(ImageSrc::from));
 
-    let delete = list_row(tr("looks.delete", &[]))
-        .destructive()
-        .busy(app.look_working(&look.id, LookAction::Delete));
-    let delete = if editable {
-        let look = look.clone();
-        delete.press(move || confirm_delete(app, look.clone()))
-    } else {
-        delete
-    };
     let page = |content: AnyElement| {
         view().flex_1().bg(move || token("list-background")).child(
-            crate::pages::page_scroll().flex_1().child(
-                view().pb(px(TAB_BAR_CLEARANCE)).child(header).child(
+            crate::pages::page_scroll().follows(true).flex_1().child(
+                view().child(header).child(
+                    // Filled: the photo moves down behind it as the page
+                    // scrolls (`DetailHeader::parallax`).
                     view()
-                        .px_4()
+                        .bg(move || token("list-background"))
                         .pt(px(24.0))
+                        .pb(px(crate::ui::PAGE_FOOT))
                         .gap(px(28.0))
-                        .child(content)
-                        .child(save)
-                        .child(list_section([delete])),
+                        .child(view().px_4().child(content))
+                        // The photos run to the edges of the page.
+                        .child(photos_section(app, look.id.clone())),
                 ),
             ),
         )
     };
-    let snapshot = app.looks_snapshot();
     let moving = app.look_working(&look.id, LookAction::Move);
     // On the card only: the one action puts it back on the camera.
     if look.stored {
@@ -183,12 +177,22 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
                 .loading(moving),
             )
             .child(list_note(note));
-        let rows = name_cover_rows(app, &look, editable);
         return page(
             view()
                 .gap(px(28.0))
                 .child(action)
-                .child((!rows.is_empty()).then(|| list_section(rows)))
+                .child({
+                    // The picture row follows the photos and the choice
+                    // alone, without the page made again.
+                    let look = look.clone();
+                    dynamic(move || {
+                        let rows: Vec<ListRow> = cover_row(app, &look, editable)
+                            .into_iter()
+                            .chain(picture_row(app, &look))
+                            .collect();
+                        (!rows.is_empty()).then(|| list_section(rows))
+                    })
+                })
                 .child(used_by_section(app, &look.id))
                 .into_element(),
         );
@@ -196,9 +200,13 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
 
     // The camera shows or hides only a Look that it lists.
     let saving = app.look_working(&look.id, LookAction::Toggle);
-    let toggle_id = look.id.clone();
-    let mut settings: Vec<ListRow> =
-        vec![
+    let settings_look = look.clone();
+    // The picture row follows the photos and the choice alone, without the
+    // page made again.
+    let settings = dynamic(move || {
+        let look = &settings_look;
+        let toggle_id = look.id.clone();
+        let mut settings = vec![
             list_row(tr("looks.show_in_menu", &[])).trailing(system_switch(
                 look.enabled != saving,
                 tr("looks.show_in_menu", &[]),
@@ -207,21 +215,10 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
                 move |on| app.set_look_enabled(toggle_id.clone(), on),
             )),
         ];
-    settings.extend(name_cover_rows(app, &look, editable));
-    // A camera that keeps Looks on the card only can take this one off.
-    let to_card = snapshot
-        .as_ref()
-        .is_some_and(|s| s.max_camera.is_some())
-        .then(|| {
-            let row = list_row(tr("looks.move_to_card", &[])).busy(moving);
-            let row = if editable {
-                let look = look.clone();
-                row.press(move || confirm_move_to_card(app, look.clone()))
-            } else {
-                row
-            };
-            list_section([row]).footer(tr("looks.move_to_card_note", &[]))
-        });
+        settings.extend(cover_row(app, look, editable));
+        settings.extend(picture_row(app, look));
+        list_section(settings)
+    });
     // The camera takes as its Film Look only a Look that its menu shows.
     // The Look in use keeps the button, done, so that the page holds still.
     let applying = app.look_working(&look.id, LookAction::Apply);
@@ -248,39 +245,16 @@ fn look_content(app: AppState, look: Look) -> impl IntoElement {
         view()
             .gap(px(28.0))
             .child(apply)
-            .child(list_section(settings))
-            .child(to_card)
+            .child(settings)
             .into_element(),
     )
 }
 
-/// The name and the cover of a Look that the phone can change, on the
-/// camera or on the card. A built-in Look renamed can take its own name
-/// back.
-fn name_cover_rows(app: AppState, look: &Look, editable: bool) -> Vec<ListRow> {
+/// The cover of a Look that the phone can change, on the camera or on the
+/// card: a row that opens the cover editor.
+fn cover_row(app: AppState, look: &Look, editable: bool) -> Option<ListRow> {
     if !look.editable() {
-        return Vec::new();
-    }
-    // Rename asks for the name in an alert, as for a recipe.
-    let renaming = app.look_working(&look.id, LookAction::Rename);
-    let id = look.id.clone();
-    let row = list_row(tr("looks.rename_title", &[])).busy(renaming);
-    let mut rows = vec![if editable && !renaming {
-        row.press(move || app.ask_rename_look(id.clone()))
-    } else {
-        row
-    }];
-    if let Some(name) = app
-        .default_look_name(look)
-        .filter(|name| *name != look.name)
-    {
-        let id = look.id.clone();
-        let row = list_row(tr("looks.name_default", &[]));
-        rows.push(if editable && !renaming {
-            row.press(move || app.rename_look(id.clone(), name.clone()))
-        } else {
-            row
-        });
+        return None;
     }
     let id = look.id.clone();
     let row = list_row(tr("looks.cover", &[]))
@@ -289,12 +263,288 @@ fn name_cover_rows(app: AppState, look: &Look, editable: bool) -> Vec<ListRow> {
             app.look_working(&look.id, LookAction::Cover)
                 || app.look_working(&look.id, LookAction::DefaultCover),
         );
-    rows.push(if editable {
+    Some(if editable {
         row.page(move || app.push(Route::LookCover(id.clone())))
     } else {
         row
+    })
+}
+
+/// Which of the person's photos shows over the Look when the Looks show
+/// them: its newest photo, or the photo chosen on a photo's page. A phone
+/// setting, so it needs no camera; shown once the camera lists photos, or
+/// with a chosen photo. Without one, the newest photo is the only choice.
+fn picture_row(app: AppState, look: &Look) -> Option<ListRow> {
+    if app.picture_style() != PictureStyle::Mine {
+        return None;
+    }
+    let picture = app.look_picture_choice(&look.id);
+    if app.look_photos(&look.id).is_none() && picture.chosen.is_none() {
+        return None;
+    }
+    let label = |source| {
+        tr(
+            match source {
+                PictureSource::Latest => "looks.picture_latest",
+                PictureSource::Chosen => "looks.picture_chosen",
+            },
+            &[],
+        )
+    };
+    let row = list_row(tr("looks.picture", &[]))
+        .value(label(picture.shows))
+        .busy(app.choosing_look_picture(&look.id));
+    if picture.chosen.is_none() {
+        return Some(row);
+    }
+    let key = |source| match source {
+        PictureSource::Latest => "latest",
+        PictureSource::Chosen => "chosen",
+    };
+    let sources = [PictureSource::Latest, PictureSource::Chosen];
+    let choices = sources
+        .iter()
+        .map(|&source| Choice::new(key(source), label(source)).checked(source == picture.shows))
+        .collect();
+    let id = look.id.clone();
+    let menu = Choices::new(tr("looks.picture", &[]), choices, move |chosen| {
+        if let Some(&source) = sources.iter().find(|&&source| key(source) == chosen) {
+            app.set_look_picture(&id, source);
+        }
     });
-    rows
+    Some(row.menu(menu))
+}
+
+/// One action of the More menu of a Look's page.
+struct MoreAction {
+    label: String,
+    /// The SF Symbol of the iOS menu.
+    symbol: &'static str,
+    destructive: bool,
+    run: std::rc::Rc<dyn Fn()>,
+}
+
+/// The actions of a Look's page besides its main one, in its More menu:
+/// the name, a copy on the phone, the move to the card, and Delete last.
+fn more_actions(app: AppState, look: &Look) -> Vec<MoreAction> {
+    let action = |label: String, symbol, run: std::rc::Rc<dyn Fn()>| MoreAction {
+        label,
+        symbol,
+        destructive: false,
+        run,
+    };
+    let mut actions = Vec::new();
+    if look.editable() {
+        // Rename asks for the name in an alert, as for a recipe.
+        let id = look.id.clone();
+        actions.push(action(
+            tr("looks.rename_title", &[]),
+            "pencil",
+            std::rc::Rc::new(move || app.ask_rename_look(id.clone())),
+        ));
+        // A built-in Look renamed can take its own name back.
+        if let Some(name) = app
+            .default_look_name(look)
+            .filter(|name| *name != look.name)
+        {
+            let id = look.id.clone();
+            actions.push(action(
+                tr("looks.name_default", &[]),
+                "arrow.uturn.backward",
+                std::rc::Rc::new(move || app.rename_look(id.clone(), name.clone())),
+            ));
+        }
+    }
+    // An imported Look can be kept on the phone (`domain::library`).
+    if crate::domain::share::is_imported(&look.id) && app.phone_item_of_look(look).is_none() {
+        let id = look.id.clone();
+        actions.push(action(
+            tr("phone.save", &[]),
+            "square.and.arrow.down",
+            std::rc::Rc::new(move || app.save_camera_look(id.clone())),
+        ));
+    }
+    // A camera that keeps Looks on the card only can take this one off.
+    let to_card = app.looks_snapshot().is_some_and(|s| s.max_camera.is_some());
+    if to_card && !look.stored {
+        let look = look.clone();
+        actions.push(action(
+            tr("looks.move_to_card", &[]),
+            "sdcard",
+            std::rc::Rc::new(move || confirm_move_to_card(app, look.clone())),
+        ));
+    }
+    let look = look.clone();
+    actions.push(MoreAction {
+        label: tr("looks.delete", &[]),
+        symbol: "trash",
+        destructive: true,
+        run: std::rc::Rc::new(move || confirm_delete(app, look.clone())),
+    });
+    actions
+}
+
+/// Whether an action of the More menu runs on the Look, or none can start:
+/// the menu then waits.
+fn more_busy(app: AppState, look: &Look) -> bool {
+    let id = &look.id;
+    app.look_busy().is_some()
+        || app.looks_blocked().is_some()
+        || [LookAction::Rename, LookAction::Move, LookAction::Delete]
+            .into_iter()
+            .any(|action| app.look_working(id, action))
+        || app.phone_saving(&SaveTarget::Look(id.clone()))
+}
+
+/// More in the header (iOS): the native menu of [`more_actions`].
+fn more_header_item(app: AppState, id: &str) -> Vec<HeaderItem> {
+    let Some(look) = app.look(id) else {
+        return Vec::new();
+    };
+    let items = more_actions(app, &look).into_iter().map(|action| {
+        let run = action.run;
+        MenuItem::new(action.label)
+            .symbol(action.symbol)
+            .destructive(action.destructive)
+            .on_select(move || run())
+    });
+    vec![
+        HeaderItem::symbol("ellipsis.circle")
+            .key("more")
+            .label(tr("cam.more", &[]))
+            .disabled(more_busy(app, &look))
+            .menu(items),
+    ]
+}
+
+/// More in the header (Android): [`more_actions`] in an action sheet, a
+/// spinner while one runs.
+fn more_header_button(app: AppState, id: &str) -> Option<AnyElement> {
+    let look = app.look(id)?;
+    if more_busy(app, &look) {
+        return Some(crate::ui::header_busy(tr("cam.more", &[])));
+    }
+    let open = move || {
+        let actions = more_actions(app, &look);
+        let title = look.name.clone();
+        spawn(async move {
+            let mut sheet = alert_dialog().title(title).action_sheet();
+            for (index, action) in actions.iter().enumerate() {
+                let key = index.to_string();
+                sheet = if action.destructive {
+                    sheet.destructive(key, action.label.clone())
+                } else {
+                    sheet.action(key, action.label.clone())
+                };
+            }
+            let answer = sheet.cancel("cancel", tr("looks.cancel", &[])).show().await;
+            let chosen = answer
+                .ok()
+                .and_then(|a| a.action)
+                .and_then(|key| key.parse::<usize>().ok())
+                .and_then(|index| actions.get(index));
+            if let Some(action) = chosen {
+                (action.run)();
+            }
+        });
+    };
+    let more = crate::pages::camera::MORE_PATH;
+    Some(crate::ui::header_icon(
+        more,
+        tr("cam.more", &[]),
+        true,
+        open,
+    ))
+}
+
+/// The photos of the card taken with the Look `id`, in rows of three from
+/// edge to edge, newest first. Older ones come when the page scrolls near
+/// its end ([`load_photos_near_end`]); after a failed read, Try Again. A
+/// photo opens on its own page. Nothing shows without a camera, without
+/// such a photo, or with a GRKit that does not list photos.
+fn photos_section(app: AppState, id: String) -> impl IntoElement {
+    dynamic(move || {
+        let list = app.look_photos(&id)?;
+        if list.photos.is_empty() && !list.loading && !list.more {
+            return None;
+        }
+        let cell = || {
+            view()
+                .aspect_ratio(1.0)
+                .overflow_hidden()
+                .bg(move || token("skeleton-area"))
+        };
+        let mut grid = view().grid().grid_cols(3).gap(px(2.0));
+        for photo in list.photos {
+            let route = Route::LookPhoto {
+                look: id.clone(),
+                path: photo.path.clone(),
+            };
+            let name = crate::pages::photo_viewer::file_name(&photo.path).to_owned();
+            grid = grid.child(
+                cell()
+                    .role(AccessibilityRole::Button)
+                    .label(name)
+                    .on_press(move || app.push(route.clone()))
+                    .active(|s| s.opacity(0.72))
+                    .child(dynamic(move || {
+                        app.photo_preview(&photo).map(|uri| {
+                            image(ImageSrc::from(uri))
+                                .absolute()
+                                .inset_0()
+                                .object_fit(ResizeMode::Cover)
+                        })
+                    })),
+            );
+        }
+        // A row under the grid while photos are read. It leaves when the
+        // read ends, so the page's height changes and
+        // `load_photos_near_end` looks again.
+        let reading = list.loading.then(|| {
+            view()
+                .h(px(56.0))
+                .items_center()
+                .justify_center()
+                .label(tr("loading.reading", &[]))
+                .child(crate::ui::quiet_spinner(20.0))
+        });
+        let retry = list.failed.then(|| {
+            let id = id.clone();
+            view().px_4().items_center().child(button(
+                tr("looks.retry", &[]),
+                ButtonKind::Tinted,
+                ButtonSize::Small,
+                move || app.retry_look_photos(&id),
+            ))
+        });
+        Some(
+            view()
+                .gap_2()
+                .child(view().px_4().child(
+                    list_note(tr("looks.photos_section", &[])).role(AccessibilityRole::Header),
+                ))
+                .child(grid)
+                .child(reading)
+                .child(retry),
+        )
+    })
+}
+
+/// Read the next photos of the Look `id` once the page, scrolled as
+/// `follow` reports, has less than a third of a screen left below. Only the
+/// page's scroll and size start a read: when a read ends, its photos are not
+/// laid out yet, and the old height would start the next read at once.
+/// The reading row under the grid leaves when a read ends, so the height
+/// always changes then.
+fn load_photos_near_end(app: AppState, follow: crate::ui::ScrollFollow, id: String) {
+    effect(move || {
+        let viewport = follow.viewport.get();
+        let (top, bottom) = follow.insets.get();
+        let left = follow.content.get() + top + bottom - viewport - follow.offset.get();
+        if viewport > 0.0 && left < viewport / 3.0 {
+            untracked(|| app.more_look_photos(&id));
+        }
+    });
 }
 
 /// Ask before a Look leaves the camera when a recipe uses it or it is the

@@ -178,7 +178,7 @@ pub fn held_menu(title: impl Into<SharedString>) -> nsh_base::AlertDialogOptions
 
 /// A page of the navigation stacks. Android's bar otherwise takes its colors
 /// from the activity's light theme, whatever the appearance.
-pub fn app_page() -> nsh_core::element::Screen {
+pub fn app_page() -> nsh_core::element::NavPage {
     nsh_base::nav_page().header_style_with(bar_style)
 }
 
@@ -192,7 +192,7 @@ pub trait PageTitle: Sized {
         T: IntoReactive<SharedString> + Clone + 'static;
 }
 
-impl PageTitle for nsh_core::element::Screen {
+impl PageTitle for nsh_core::element::NavPage {
     fn page_title<T>(self, title: T, _root: bool) -> Self
     where
         T: IntoReactive<SharedString> + Clone + 'static,
@@ -224,20 +224,13 @@ fn bar_style(s: nsh_core::element::StyleRefinement) -> nsh_core::element::StyleR
     }
 }
 
-/// A page whose top can be a photo ([`crate::ui::detail_header`]): while
-/// `over_photo`, the bar is see-through over the photo and its buttons are
-/// white. The bar has no title: the page shows it.
-pub fn photo_page(over_photo: impl Fn() -> bool + Clone + 'static) -> nsh_core::element::Screen {
+/// A page whose top can be a photo ([`crate::ui::detail_header`]). Its bar
+/// is opaque, above the photo, so the page never scrolls under a
+/// see-through bar. Android's bar has no title: the page shows it.
+pub fn photo_page() -> nsh_core::element::NavPage {
     nsh_base::nav_page()
         .header_title(view())
-        .header_transparent(over_photo.clone())
-        .header_style_with(move |s| {
-            if over_photo() {
-                s.tint_color(rgb(0xFFFFFF))
-            } else {
-                bar_style(s)
-            }
-        })
+        .header_style_with(bar_style)
 }
 
 /// Floating sheet surface, with an opaque fill in light mode.
@@ -499,21 +492,6 @@ pub fn header_icon(
         .into_element()
 }
 
-/// A [`header_icon`] in a container of its own, for a header over a photo:
-/// Material 3's filled tonal icon button on Android, white in both
-/// appearances as the photo's own buttons. Elsewhere the plain header icon
-/// stands in for it.
-pub fn header_photo_icon(
-    path: &'static str,
-    label: String,
-    on_press: impl Fn() + 'static,
-) -> AnyElement {
-    if crate::ui::material::ANDROID {
-        return crate::ui::material::icon_button(path, label, true, true, on_press);
-    }
-    header_icon(path, label, true, on_press)
-}
-
 /// A title in a header, such as Edit.
 pub fn header_text(title: String, on_press: impl Fn() + 'static) -> AnyElement {
     header_text_enabled(title, true, on_press)
@@ -594,6 +572,12 @@ pub fn header_busy(label: String) -> AnyElement {
         .into_element()
 }
 
+/// The fill of a selected segment: a neutral gray from the text color, not
+/// the brand's tint, so a choice between views does not read as an action.
+pub(crate) fn segment_fill() -> AdaptiveColor {
+    theme().foreground.opacity(0.12)
+}
+
 /// One segment: its title, whether it is selected, and its action.
 pub type Segment = (String, bool, Box<dyn Fn()>);
 
@@ -629,7 +613,7 @@ pub fn segmented(items: Vec<Segment>) -> impl IntoElement {
                     .when(index > 0, |v| {
                         v.border_l_1().border_l_color(move || theme().border)
                     })
-                    .when(selected, |v| v.bg(move || theme().accent))
+                    .when(selected, |v| v.bg(segment_fill))
                     .on_press(on_press)
                     .ripple(nsh_core::Ripple::default())
                     .text_color(move || theme().foreground)

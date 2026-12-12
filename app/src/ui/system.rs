@@ -6,12 +6,8 @@
 use std::rc::Rc;
 
 use nsh_base::{MenuButtonItem, context_menu, menu_button};
-use nsh_core::{
-    JsonValue,
-    mobile::{SegmentedControlItem, segmented_control},
-    platform::SWITCH_COMPONENT,
-    prelude::*,
-};
+use nsh_core::prelude::*;
+use nsh_system_controls::{SegmentedControlItem, segmented_control, switch};
 
 use crate::strings::tr;
 use crate::ui::{Segment, held_menu, quiet_spinner, segmented, toggle_loading, token};
@@ -71,54 +67,38 @@ pub fn system_switch_live(
         .into_element()
 }
 
-/// NSH's switch (`mobile::switch`, iOS) with its own on color: NSH's takes
-/// the theme's `primary`, which the selected tab and the alerts take too.
+/// The system's switch of `nsh-system-controls` (iOS) in `switch-on`: by
+/// default it takes the theme's `primary`, which the selected tab and the
+/// alerts take too. A value the app keeps (a flip the camera turned down)
+/// moves it back.
 fn native_switch(
     on: impl Fn() -> bool + 'static,
     label: String,
     enabled: impl Fn() -> bool + 'static,
     flip: impl Fn(bool) + 'static,
 ) -> AnyElement {
-    // As NSH's: each flip bumps `revision` after the app has heard it, so
-    // the switch shows `checked` again and a value the app keeps (a flip
-    // the camera turned down) moves it back.
-    let flips = signal(0u32);
-    let mut switch = native(SWITCH_COMPONENT);
-    if IOS {
-        // UISwitch's own size, given here: the platform reports it only
-        // after the switch is made, and a list made again (after a save)
-        // would show its switches without width for a frame, pushed to the
-        // edge of the screen. Liquid Glass (iOS 26) made it wider and lower.
-        let (width, height) = if os_version().0 >= 26 {
-            (63.0, 28.0)
-        } else {
-            (51.0, 31.0)
-        };
-        switch = switch.w(px(width)).h(px(height)).flex_shrink(0.0);
+    let switch = switch()
+        .checked(on)
+        .disabled(move || !enabled())
+        .accessibility_label(Some(label.into()))
+        .accent_color(|| token("switch-on"))
+        .on_change(move |checked: &bool| flip(*checked));
+    if !IOS {
+        return switch.into_element();
     }
+    // UISwitch's own size, given here: the platform reports it only after
+    // the switch is made, and a list made again (after a save) would show
+    // its switches without width for a frame, pushed to the edge of the
+    // screen. Liquid Glass (iOS 26) made it wider and lower.
+    let (width, height) = if os_version().0 >= 26 {
+        (63.0, 28.0)
+    } else {
+        (51.0, 31.0)
+    };
     switch
-        .prop("checked", move || JsonValue::Bool(on()))
-        .prop("revision", move || JsonValue::from(flips.get()))
-        .prop("disabled", move || JsonValue::Bool(!enabled()))
-        .prop("accessibilityLabel", move || {
-            JsonValue::from(label.as_str())
-        })
-        // One color, for the appearance shown: sent again when it changes.
-        .prop("tint", || {
-            JsonValue::from(color(token("switch-on")).to_hex())
-        })
-        .on_native_event(move |event: &NativeEvent| {
-            if &*event.name == "change"
-                && let Some(checked) = event.data.as_bool()
-            {
-                flip(checked);
-                // The flip can make the list again, which disposes this
-                // switch: the new one shows the value that the app keeps.
-                if let Some(n) = flips.try_get() {
-                    flips.try_set(n.wrapping_add(1));
-                }
-            }
-        })
+        .w(px(width))
+        .h(px(height))
+        .flex_shrink(0.0)
         .into_element()
 }
 
@@ -155,13 +135,21 @@ pub fn system_segmented(items: Vec<Segment>) -> AnyElement {
         .into_element()
 }
 
-/// One entry of a [`Choices`] menu.
+/// One entry of a [`Choices`] menu: an action, a submenu of more entries,
+/// or a section of entries set apart from the others.
 #[derive(Clone)]
 pub struct Choice {
     id: String,
     label: String,
     checked: Option<bool>,
     destructive: bool,
+    /// The entries of a submenu or a section.
+    items: Vec<Choice>,
+    /// A section: its entries show in place.
+    inline: bool,
+    /// The words of the chosen entry of a submenu, after its label in the
+    /// centered menu.
+    value: Option<String>,
 }
 
 impl Choice {
@@ -171,7 +159,55 @@ impl Choice {
             label: label.into(),
             checked: None,
             destructive: false,
+            items: Vec::new(),
+            inline: false,
+            value: None,
         }
+    }
+
+    /// A submenu labelled `label` that opens `items`, one choice of them;
+    /// `id` names it in the centered menu, which opens it as a menu of its
+    /// own.
+    pub fn submenu(id: impl Into<String>, label: impl Into<String>, items: Vec<Choice>) -> Self {
+        Self {
+            items,
+            ..Self::new(id, label)
+        }
+    }
+
+    /// The entries `items` set apart from the others: a section of the
+    /// system's menu, in place in the centered one.
+    pub fn section(items: Vec<Choice>) -> Self {
+        Self {
+            items,
+            inline: true,
+            ..Self::new("", "")
+        }
+    }
+
+    /// The words of the chosen entry of a submenu.
+    pub fn value(mut self, value: impl Into<String>) -> Self {
+        self.value = Some(value.into());
+        self
+    }
+
+    fn item(&self) -> MenuButtonItem {
+        if self.inline {
+            return MenuButtonItem::section("", self.items.iter().map(Choice::item));
+        }
+        if !self.items.is_empty() {
+            return MenuButtonItem::submenu(
+                self.label.clone(),
+                self.items.iter().map(Choice::item),
+            )
+            .single_selection(true);
+        }
+        let mut item =
+            MenuButtonItem::new(self.id.clone(), self.label.clone()).destructive(self.destructive);
+        if let Some(checked) = self.checked {
+            item = item.checked(checked);
+        }
+        item
     }
 
     /// A value of a setting, checked when it is the current one.
@@ -210,31 +246,39 @@ impl Choices {
     }
 
     fn items(&self) -> Vec<MenuButtonItem> {
-        self.choices
-            .iter()
-            .map(|choice| {
-                let mut item = MenuButtonItem::new(choice.id.clone(), choice.label.clone())
-                    .destructive(choice.destructive);
-                if let Some(checked) = choice.checked {
-                    item = item.checked(checked);
-                }
-                item
-            })
-            .collect()
+        self.choices.iter().map(Choice::item).collect()
     }
 
     /// The centered menu, which has no check marks: a mark before the
-    /// label stands in for one.
+    /// label stands in for one. Sections show in place; a submenu opens a
+    /// menu of its own.
     pub fn show(&self) {
         let menu = self.clone();
         spawn(async move {
+            let entries: Vec<&Choice> = menu
+                .choices
+                .iter()
+                .flat_map(|c| {
+                    if c.inline {
+                        c.items.iter().collect()
+                    } else {
+                        vec![c]
+                    }
+                })
+                .collect();
             let mut alert = held_menu(menu.title.clone());
-            for choice in &menu.choices {
-                let label = if choice.checked == Some(true) {
+            for choice in &entries {
+                let mut label = if choice.checked == Some(true) {
                     format!("✓ {}", choice.label)
                 } else {
                     choice.label.clone()
                 };
+                if let Some(value) = &choice.value {
+                    label = format!("{label} · {value}");
+                }
+                if !choice.items.is_empty() {
+                    label.push_str(" …");
+                }
                 alert = if choice.destructive {
                     alert.destructive(choice.id.clone(), label)
                 } else {
@@ -242,8 +286,20 @@ impl Choices {
                 };
             }
             let answer = alert.cancel("cancel", tr("looks.cancel", &[])).show().await;
-            if let Some(id) = answer.ok().and_then(|a| a.action) {
-                (menu.pick)(&id);
+            let Some(id) = answer.ok().and_then(|a| a.action) else {
+                return;
+            };
+            match entries
+                .iter()
+                .find(|c| c.id.as_str() == &*id && !c.items.is_empty())
+            {
+                Some(submenu) => Choices {
+                    title: submenu.label.clone(),
+                    choices: submenu.items.clone(),
+                    pick: menu.pick.clone(),
+                }
+                .show(),
+                None => (menu.pick)(&id),
             }
         });
     }

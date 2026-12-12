@@ -55,7 +55,8 @@ fn phone_look_grid(app: AppState, items: Vec<Item>) -> AnyElement {
         if online && on_camera(app, &item) {
             cell = cell.caption(tr("recipes.on_camera", &[]), CaptionTone::Plain);
         }
-        cell.open(move || app.push(Route::PhoneItem(id.clone())))
+        cell.zoom(crate::ui::phone_zoom(&id))
+            .open(move || app.push(Route::PhoneItem(id.clone())))
     }))
 }
 
@@ -272,40 +273,37 @@ pub fn phone_item_page(
     id: String,
     on_dismiss: impl Fn() + 'static,
 ) -> impl IntoElement {
-    let (ios, android, photo, body) = (id.clone(), id.clone(), id.clone(), id);
-    // A Look item shows its sample photo under the bar, as a Look of the
-    // camera does.
-    crate::ui::photo_page(move || {
-        app.phone_item(&photo)
-            .is_some_and(|item| item.look.is_some())
-    })
-    .header_right_items(move || {
-        let id = ios.clone();
-        let share = id.clone();
-        crate::pages::share::share_header_item(app, ShareTarget::PhoneItem(id), false, move || {
-            app.share_phone_item(&share)
+    let zoom = crate::ui::phone_zoom(&id);
+    let (ios, android, body) = (id.clone(), id.clone(), id);
+    crate::ui::photo_page()
+        // A Look item's page from its cell on the Film Looks tab, on iOS 18 and
+        // later.
+        .ios_zoom_transition(Some(zoom))
+        .header_right_items(move || {
+            let id = ios.clone();
+            let share = id.clone();
+            crate::pages::share::share_header_item(
+                app,
+                ShareTarget::PhoneItem(id),
+                false,
+                move || app.share_phone_item(&share),
+            )
         })
-    })
-    .header_right(dynamic(move || {
-        let id = android.clone();
-        let share = id.clone();
-        // A Look's page shows its sample photo once it is made.
-        let over_photo = app
-            .phone_item(&id)
-            .is_some_and(|item| app.phone_preview(&item).is_some());
-        crate::pages::share::share_header_button(
-            app,
-            ShareTarget::PhoneItem(id),
-            false,
-            over_photo,
-            move || app.share_phone_item(&share),
-        )
-    }))
-    .on_dismiss(on_dismiss)
-    .child(page_body(
-        Inset::None,
-        dynamic(move || app.phone_item(&body).map(|item| item_content(app, item))),
-    ))
+        .header_right(dynamic(move || {
+            let id = android.clone();
+            let share = id.clone();
+            crate::pages::share::share_header_button(
+                app,
+                ShareTarget::PhoneItem(id),
+                false,
+                move || app.share_phone_item(&share),
+            )
+        }))
+        .on_dismiss(on_dismiss)
+        .child(page_body(
+            Inset::None,
+            dynamic(move || app.phone_item(&body).map(|item| item_content(app, item))),
+        ))
 }
 
 fn item_content(app: AppState, item: Item) -> AnyElement {

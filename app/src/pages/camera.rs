@@ -3,7 +3,6 @@
 
 use nsh_base::alert_dialog;
 use nsh_core::element::ImageSrc;
-use nsh_core::element::desktop::MenuItem;
 use nsh_core::element::header::HeaderItem;
 use nsh_core::prelude::*;
 
@@ -27,7 +26,11 @@ use crate::ui::{
 const PLUS: &str = "M12 5v14M5 12h14";
 
 /// Three dots: More.
-const MORE_PATH: &str = "M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0";
+/// Disconnect: Wi-Fi with a slash through it.
+const DISCONNECT_PATH: &str = "M12 20h.01M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M19 12.9a10 10 0 0 0-2-1.5M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8a15 15 0 0 0-11.3-3.8M2 2l20 20";
+/// Turn Off: the power symbol.
+const POWER_PATH: &str = "M12 3v8M7 6.3a8 8 0 1 0 10 0";
+pub(crate) const MORE_PATH: &str = "M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0";
 
 /// The camera tab: Connect while no camera is connected, then the camera.
 pub fn camera_root(app: AppState) -> impl IntoElement {
@@ -86,7 +89,7 @@ fn connecting_home() -> impl IntoElement {
                 .gap(px(24.0))
                 .pt_4()
                 .px_4()
-                .pb(px(TAB_BAR_CLEARANCE))
+                .pb(px(crate::ui::PAGE_FOOT))
                 .child(current_card_frame(
                     crate::ui::hero_skeleton(),
                     Some(crate::ui::cover_row_skeleton()),
@@ -415,7 +418,7 @@ fn connected(app: AppState) -> impl IntoElement {
                 .gap(px(24.0))
                 .pt_4()
                 .px_4()
-                .pb(px(TAB_BAR_CLEARANCE))
+                .pb(px(crate::ui::PAGE_FOOT))
                 // Each part has its own dynamic: a list that finishes
                 // loading must not redraw another part under a finger.
                 .child(dynamic(move || restart_card(app)))
@@ -614,10 +617,10 @@ fn current_card(app: AppState) -> Option<AnyElement> {
                 let id = look.id.clone();
                 let mut hero = photo_hero(tr("cam.current_look", &[]), look.name.clone())
                     .cover(look.shown_cover())
-                    .open(move || open_detail(app, Tab::Looks, Route::LookDetail(id.clone())));
-                if let Some(photo) = app.look_preview(&look.id) {
-                    hero = hero.photo(ImageSrc::from(photo));
-                }
+                    .zoom(crate::ui::look_zoom(&look.id))
+                    .open(move || app.push(Route::LookDetail(id.clone())));
+                let picture_id = look.id.clone();
+                hero = hero.photo_with(move || app.look_picture(&picture_id).map(ImageSrc::from));
                 hero.into_element()
             }
             // A recipe of the camera's own Image Control: its icon, and no Look.
@@ -816,9 +819,10 @@ fn adds_from_bar(app: AppState) -> bool {
     !app.initial_connect() && !app.camera_online() && app.remembered().is_some()
 }
 
-/// The header (iOS): Add Camera over a saved camera; with a camera, More,
-/// a native menu with Disconnect and Turn Off, each after a confirm. More
-/// stays in place, disabled, while the camera turns off.
+/// The header (iOS): Add Camera over a saved camera; with a camera,
+/// Disconnect and Turn Off, each after a confirm, in one group of bar
+/// buttons (the first item is the rightmost, so Turn Off comes first).
+/// Both stay in place, disabled, while the camera turns off.
 fn native_header(app: AppState) -> Vec<HeaderItem> {
     if adds_from_bar(app) {
         return vec![
@@ -831,26 +835,25 @@ fn native_header(app: AppState) -> Vec<HeaderItem> {
     if !app.camera_online() {
         return Vec::new();
     }
+    let busy = app.powering_off();
     vec![
-        HeaderItem::symbol("ellipsis.circle")
-            .key("more")
-            .label(tr("cam.more", &[]))
-            .disabled(app.powering_off())
-            .menu([
-                MenuItem::new(tr("cam.disconnect", &[]))
-                    .symbol("wifi.slash")
-                    .on_select(move || crate::pages::confirm_disconnect(app)),
-                MenuItem::new(tr("cam.power", &[]))
-                    .symbol("power")
-                    .destructive(true)
-                    .on_select(move || crate::pages::confirm_power_off(app)),
-            ]),
+        HeaderItem::symbol("power")
+            .key("power")
+            .label(tr("cam.power", &[]))
+            .disabled(busy)
+            .on_press(move || crate::pages::confirm_power_off(app)),
+        HeaderItem::symbol("wifi.slash")
+            .key("disconnect")
+            .label(tr("cam.disconnect", &[]))
+            .disabled(busy)
+            .on_press(move || crate::pages::confirm_disconnect(app)),
     ]
 }
 
 /// The header (Android): Add Camera over a saved camera; with a camera,
-/// More, Disconnect and Turn Off in a sheet. A spinner takes its place
-/// while the camera turns off.
+/// Disconnect and Turn Off icon buttons, each after a confirm. While the
+/// camera turns off, Disconnect is disabled and a spinner takes Turn
+/// Off's place.
 fn header_actions(app: AppState) -> Option<AnyElement> {
     if adds_from_bar(app) {
         let add = header_icon(PLUS, tr("home.add", &[]), true, move || app.open_scan());
@@ -859,32 +862,19 @@ fn header_actions(app: AppState) -> Option<AnyElement> {
     if !app.camera_online() {
         return None;
     }
-    let more = if app.powering_off() {
-        header_busy(tr("cam.more", &[]))
+    let busy = app.powering_off();
+    let disconnect = header_icon(
+        DISCONNECT_PATH,
+        tr("cam.disconnect", &[]),
+        !busy,
+        move || crate::pages::confirm_disconnect(app),
+    );
+    let power = if busy {
+        header_busy(tr("cam.power", &[]))
     } else {
-        header_icon(MORE_PATH, tr("cam.more", &[]), true, move || {
-            connected_menu(app)
+        header_icon(POWER_PATH, tr("cam.power", &[]), true, move || {
+            crate::pages::confirm_power_off(app)
         })
     };
-    Some(header_buttons([more]).into_element())
-}
-
-/// Disconnect and Turn Off, both after a confirm.
-fn connected_menu(app: AppState) {
-    let name = format!("RICOH {}", app.model_name());
-    spawn(async move {
-        let answer = alert_dialog()
-            .title(name)
-            .action_sheet()
-            .action("disconnect", tr("cam.disconnect", &[]))
-            .destructive("power", tr("cam.power", &[]))
-            .cancel("cancel", tr("cam.cancel", &[]))
-            .show()
-            .await;
-        match answer.ok().and_then(|a| a.action).as_deref() {
-            Some("disconnect") => crate::pages::confirm_disconnect(app),
-            Some("power") => crate::pages::confirm_power_off(app),
-            _ => {}
-        }
-    });
+    Some(header_buttons([disconnect, power]).into_element())
 }

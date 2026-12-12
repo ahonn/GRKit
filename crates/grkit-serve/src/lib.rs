@@ -24,6 +24,7 @@ pub mod control;
 pub(crate) mod directory;
 pub mod identity;
 pub mod looks;
+pub mod photos;
 pub mod protocol;
 pub mod resources;
 pub mod route;

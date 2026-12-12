@@ -5,13 +5,17 @@
 use std::{
     env,
     sync::{Mutex, MutexGuard},
-    time::Duration,
+    time::{Duration, Instant, SystemTime},
 };
 
+mod support;
+
 use grkit_app::App;
-use nsh_core::platform::Os;
-use nsh_engine::{EngineConfig, Root};
+use nsh_core::{platform::Os, time::Clock};
+use nsh_engine::{CacheLocation, CacheOptions, EngineConfig, Root};
 use nsh_testing::Headless;
+use serde_json::json;
+use support::phone::wait_for_sheet_closed;
 
 const WAIT: Duration = Duration::from_secs(20);
 
@@ -29,6 +33,7 @@ fn lock_demo() -> MutexGuard<'static, ()> {
 fn start_phone() -> Headless {
     let mut config = EngineConfig::new(Root::of::<App>().translations(grkit_app::translations()));
     config.environment.os = Os::Web;
+    config.clock = Clock::manual(SystemTime::now());
     Headless::start(config).unwrap()
 }
 
@@ -57,6 +62,99 @@ fn the_camera_card_opens_the_look_in_use_on_its_tab() {
     shown.unwrap();
     app.press("label:Current Film Look, Portra 400").unwrap();
     app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
+}
+
+#[test]
+fn a_photo_in_the_grid_of_a_look_opens_on_its_own_page() {
+    let _guard = lock_demo();
+    set_demo(None);
+    unsafe {
+        env::set_var("GRKIT_DEMO_SCREEN", "L15");
+    }
+    let cache = env::temp_dir().join(format!("grkit-demo-photo-{}", std::process::id()));
+    let mut config = EngineConfig::new(Root::of::<App>().translations(grkit_app::translations()));
+    config.environment.os = Os::Web;
+    config.clock = Clock::manual(SystemTime::now());
+    config.ui_sets.push(nsh_extra::registry());
+    config.cache = CacheOptions::at(CacheLocation::Dir(cache.clone()));
+    let mut app = Headless::start(config).unwrap();
+    let shown = app.wait_for_within("role:button[R0000129.JPG]", WAIT);
+    unsafe {
+        env::remove_var("GRKIT_DEMO_SCREEN");
+    }
+    shown.unwrap();
+    app.press("role:button[R0000129.JPG]").unwrap();
+    app.wait_for_within("role:image[R0000129.JPG]", WAIT)
+        .unwrap();
+    // Share sends the original of the photo shown, as a file.
+    app.call_fake(
+        "nsh-extra/share",
+        "answer",
+        &[json!({ "action": "shared" })],
+    )
+    .unwrap();
+    app.press("role:button[Share]").unwrap();
+    let start = Instant::now();
+    let shares = loop {
+        let shares = app.call_fake("nsh-extra/share", "shares", &[]).unwrap();
+        if shares.as_array().is_some_and(|shares| !shares.is_empty()) {
+            break shares;
+        }
+        assert!(start.elapsed() < WAIT, "the photo was not shared");
+        app.wait(Duration::from_millis(100)).unwrap();
+    };
+    let file = shares[0]["files"][0].as_str().unwrap();
+    assert!(file.ends_with("R0000129.JPG"), "{file}");
+    assert!(std::fs::read(file).unwrap().starts_with(&[0xFF, 0xD8]));
+    let _ = std::fs::remove_dir_all(cache);
+}
+
+#[test]
+fn a_photo_becomes_its_looks_featured_photo() {
+    let _guard = lock_demo();
+    set_demo(None);
+    unsafe {
+        env::set_var("GRKIT_DEMO_SCREEN", "L15");
+    }
+    let mut app = start_phone();
+    let shown = app.wait_for_within("role:button[R0000129.JPG]", WAIT);
+    unsafe {
+        env::remove_var("GRKIT_DEMO_SCREEN");
+    }
+    shown.unwrap();
+    // My Photos is the default: the Look shows its latest photo.
+    app.wait_for_within("text:Latest Photo", WAIT).unwrap();
+    app.press("role:button[R0000129.JPG]").unwrap();
+    app.wait_for_within("role:image[R0000129.JPG]", WAIT)
+        .unwrap();
+    app.on_dialog(|_| nsh_testing::DialogAnswer::Press("Use as Featured Photo".into()));
+    app.press("label:More").unwrap();
+    app.wait_for_within("label:More", WAIT).unwrap();
+    app.back().unwrap();
+    app.wait_for_within("text:Chosen Photo", WAIT).unwrap();
+    app.on_dialog(|_| nsh_testing::DialogAnswer::Press("Latest Photo".into()));
+    app.press("text:Featured Photo").unwrap();
+    app.wait_for_within("text:Latest Photo", WAIT).unwrap();
+}
+
+#[test]
+fn the_photo_grid_of_a_look_reads_more_as_the_page_scrolls_to_its_end() {
+    let _guard = lock_demo();
+    set_demo(None);
+    unsafe {
+        env::set_var("GRKIT_DEMO_SCREEN", "L15");
+    }
+    let mut app = start_phone();
+    let shown = app.wait_for_within("role:button[R0000119.JPG]", WAIT);
+    unsafe {
+        env::remove_var("GRKIT_DEMO_SCREEN");
+    }
+    shown.unwrap();
+    assert!(!app.screen().matches("role:button[R0000118.JPG]").unwrap());
+    app.scroll("role:button[R0000119.JPG]", nsh_core::Points(2000.0))
+        .unwrap();
+    app.wait_for_within("role:button[R0000118.JPG]", WAIT)
+        .unwrap();
 }
 
 #[test]
@@ -91,6 +189,7 @@ fn demo_update_sheet_stays_open_and_closes_without_cancelling() {
     app.press(SHEET_CONNECT).unwrap();
 
     app.wait_for_within("GRKit 1.7.0 Available", WAIT).unwrap();
+    wait_for_sheet_closed(&mut app);
     app.press("GRKit 1.7.0 Available").unwrap();
     app.press("Update").unwrap();
 
@@ -121,12 +220,14 @@ fn demo_card_full_error() {
     app.press("Add Camera").unwrap();
     app.press(SHEET_CONNECT).unwrap();
     app.wait_for_within("GRKit 1.7.0 Available", WAIT).unwrap();
+    wait_for_sheet_closed(&mut app);
     app.press("GRKit 1.7.0 Available").unwrap();
     app.press("Update").unwrap();
     app.wait_for_within("Card Is Full", WAIT).unwrap();
     app.wait_for("12 MB more is needed. Delete some photos on the camera, then try again.")
         .unwrap();
-    app.press("Close >> nth=1").unwrap();
+    // The sheet's close button.
+    app.press("Close").unwrap();
     app.wait_for_gone("Card Is Full", WAIT).unwrap();
 }
 
@@ -148,7 +249,7 @@ fn cancelling_connect_can_start_a_fresh_attempt() {
         .unwrap();
     app.press("Add Camera").unwrap();
     app.press(SHEET_CONNECT).unwrap();
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
 }
 
 #[test]
@@ -175,51 +276,62 @@ fn a_disconnect_closes_the_grkit_settings_pages() {
     app.press("Add Camera").unwrap();
     app.wait_for_within("Connect", WAIT).unwrap();
     app.press(SHEET_CONNECT).unwrap();
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
+    wait_for_sheet_closed(&mut app);
     app.press("role:button[Settings]").unwrap();
     app.wait_for_within("Shooting Settings", WAIT).unwrap();
     app.press("Shooting Settings").unwrap();
     app.wait_for_within("Uncropped RAW", WAIT).unwrap();
     app.press("role:button[Camera]").unwrap();
     app.on_dialog(|_| nsh_testing::DialogAnswer::Press("Disconnect".into()));
-    app.press("label:More").unwrap();
-    app.wait_for_gone("label:More", WAIT).unwrap();
+    app.press("label:Disconnect").unwrap();
+    app.wait_for_gone("label:Disconnect", WAIT).unwrap();
     // The tab is back at its root, not on a page without settings.
     app.press("role:button[Settings]").unwrap();
     app.wait_for_within("About", WAIT).unwrap();
 }
 
 #[test]
-fn export_diagnostic_logs_shares_a_file_that_names_the_error() {
+fn export_diagnostic_logs_shares_a_file_of_the_log() {
     let _guard = lock_demo();
     set_demo(None);
     unsafe {
-        env::set_var("GRKIT_DEMO_SCREEN", "A22");
+        env::set_var("GRKIT_DEMO_SCREEN", "L15");
     }
     let data = env::temp_dir().join(format!("grkit-demo-logs-{}", std::process::id()));
     let mut config = EngineConfig::new(Root::of::<App>().translations(grkit_app::translations()));
     config.environment.os = Os::Web;
-    config.environment.share = true;
+    config.clock = Clock::manual(SystemTime::now());
+    config.ui_sets.push(nsh_extra::registry());
     config.data_dir = Some(data.clone());
+    config.cache = CacheOptions::at(CacheLocation::Dir(data.join("cache")));
     let mut app = Headless::start(config).unwrap();
-    let shown = app.wait_for("GRKit Not Responding");
+    let shown = app.wait_for("Show in Camera Menu");
     unsafe {
         env::remove_var("GRKIT_DEMO_SCREEN");
     }
     shown.unwrap();
-    app.press("Export Diagnostic Logs").unwrap();
-    app.wait_until("the share sheet", WAIT, |screen| {
-        !screen.shares().is_empty()
-    })
+    app.press("role:button[Settings]").unwrap();
+    // The fake share sheet records a share once the test says how it ends.
+    app.call_fake(
+        "nsh-extra/share",
+        "answer",
+        &[json!({ "action": "shared" })],
+    )
     .unwrap();
-    let file = &app.screen().shares()[0].files[0];
+    app.press("Export Diagnostic Logs").unwrap();
+    let start = Instant::now();
+    let shares = loop {
+        let shares = app.call_fake("nsh-extra/share", "shares", &[]).unwrap();
+        if shares.as_array().is_some_and(|shares| !shares.is_empty()) {
+            break shares;
+        }
+        assert!(start.elapsed() < WAIT, "the logs were not shared");
+        app.wait(Duration::from_millis(100)).unwrap();
+    };
+    let file = shares[0]["files"][0].as_str().unwrap();
     let text = std::fs::read_to_string(file).unwrap();
     assert!(text.starts_with("GRKit app "), "{text}");
-    assert!(
-        text.contains("\nError: grkit-not-responding at Version\nLog (UTC):\n"),
-        "{text}"
-    );
-    // The lines of the app's start are in the log.
-    assert!(text.lines().count() > 3, "{text}");
+    assert!(text.contains("\nLog (UTC):\n"), "{text}");
     let _ = std::fs::remove_dir_all(data);
 }

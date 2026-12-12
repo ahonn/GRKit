@@ -8,11 +8,17 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
+mod support;
+
 use grkit_app::App;
-use nsh_core::platform::{HttpBody, HttpRequest, Os};
-use nsh_engine::{EngineConfig, Root};
+use nsh_core::{
+    platform::{HttpBody, HttpRequest, Os},
+    time::Clock,
+};
+use nsh_engine::{CacheLocation, CacheOptions, EngineConfig, Root};
 use nsh_testing::{DialogAnswer, Headless, StubNetwork, StubResponse, StubRoute};
 use serde_json::json;
+use support::phone::wait_for_sheet_closed;
 
 const WAIT: Duration = Duration::from_secs(10);
 static ENV_LOCK: Mutex<()> = Mutex::new(());
@@ -292,19 +298,27 @@ fn start_phone_with_delays(
     release_missing.status = 404;
     release_missing.body = b"not published".to_vec();
     release_missing.delay = release_delay;
-    let network = Arc::new(StubNetwork::new([
-        ("GET http://camera.test/*".into(), handler.clone()),
-        ("PUT http://camera.test/*".into(), handler.clone()),
-        ("POST http://camera.test/*".into(), handler),
-        (
-            "GET https://release.test/*".into(),
-            StubRoute::Response(release_missing),
-        ),
-    ]));
+    // A manual clock: the waits of the update (the camera's start, the
+    // release index's timeout) pass as fast as the app gets through them.
+    let clock = Clock::manual(SystemTime::now());
+    let network = Arc::new(
+        StubNetwork::new([
+            ("GET http://camera.test/*".into(), handler.clone()),
+            ("PUT http://camera.test/*".into(), handler.clone()),
+            ("POST http://camera.test/*".into(), handler),
+            (
+                "GET https://release.test/*".into(),
+                StubRoute::Response(release_missing),
+            ),
+        ])
+        .with_clock(clock.clone()),
+    );
     let mut config = EngineConfig::new(Root::of::<App>().translations(grkit_app::translations()));
     config.environment.os = Os::Web;
     config.data_dir = Some(environment.directory.clone());
+    config.cache = CacheOptions::at(CacheLocation::Dir(environment.directory.join("cache")));
     config.network = Some(network.clone());
+    config.clock = clock;
     let app = Headless::start(config).unwrap();
     (app, camera, network)
 }
@@ -393,9 +407,9 @@ fn a_connect_after_a_restart_by_hand_waits_for_grkit_to_start() {
     app.press("Restart Manually").unwrap();
     // The camera tab's root, where the camera connects.
     app.press("Camera").unwrap();
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
     app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
-    app.press("label:More").unwrap();
+    app.press("label:Disconnect").unwrap();
     app.wait_for_within("role:button[Connect]", WAIT).unwrap();
     // The camera starts on the new version, and GRKit's service is not up
     // yet when the camera tab connects.
@@ -516,7 +530,7 @@ fn automatic_connection_starts_with_a_local_placeholder() {
     app.wait_for_gone("Add Your Camera", WAIT).unwrap();
     app.wait_for_gone("Connecting to RICOH GR III", WAIT)
         .unwrap();
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
 }
 
 #[test]
@@ -529,14 +543,14 @@ fn a_check_that_a_reconnect_overtakes_runs_again() {
         Duration::ZERO,
         Duration::from_millis(1500),
     );
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
     app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
-    app.press("label:More").unwrap();
+    app.press("label:Disconnect").unwrap();
     // The saved camera can show Updates again once its check ends.
     app.wait_for_within("Not Connected", WAIT).unwrap();
     // The saved camera's Connect; the Connect tab comes after it.
     app.press("role:button[Connect] >> nth=0").unwrap();
-    app.wait_for_within("label:More", WAIT).unwrap();
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
     for _ in 0..100 {
         if index_reads(&network) >= 2 {
             break;
@@ -546,6 +560,7 @@ fn a_check_that_a_reconnect_overtakes_runs_again() {
     assert_eq!(index_reads(&network), 2);
     // A failed check does not make the camera tab say it is up to date.
     app.wait_for_gone("GRKit is up to date", WAIT).unwrap();
+    wait_for_sheet_closed(&mut app);
     app.press("label:/^Updates/").unwrap();
     // The page ends in a state with a way forward, not in a spinner.
     app.wait_for_within("Couldn’t check for updates", WAIT)

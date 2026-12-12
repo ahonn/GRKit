@@ -460,7 +460,11 @@ impl AppState {
                 }
                 Err(error) => {
                     let error = self.known_grkit(&peripheral_id, error);
-                    app_info!("connect failed: {}", error.code());
+                    // Export Diagnostic Logs gives this line with the log.
+                    let step = error
+                        .failed_step()
+                        .map_or(String::new(), |step| format!(" at {step:?}"));
+                    app_info!("connect failed: {}{step}", error.code());
                     let retryable = error.is_auto_retryable();
                     self.sheet.set(Some(Sheet::ConnectError(error)));
                     self.connect.attempt.set(ConnectAttempt::Idle);

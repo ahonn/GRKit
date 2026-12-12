@@ -15,7 +15,6 @@ use crate::ui::ty::text;
 use crate::store::{AppState, LookAction};
 use crate::strings::tr;
 use crate::ui::PageTitle;
-use crate::ui::TAB_BAR_CLEARANCE;
 use crate::ui::{SECTION_RADIUS, cover_view, list_note, list_row, list_section, token};
 
 const PREVIEW: f32 = 150.0;
@@ -266,7 +265,7 @@ pub fn cover_page(
                         view()
                             .px_4()
                             .pt_4()
-                            .pb(px(TAB_BAR_CLEARANCE))
+                            .pb(px(crate::ui::PAGE_FOOT))
                             .gap_5()
                             .child(cover_form(FilmBinding::of(draft)))
                             .child(default_cover(app, default_target.clone())),

@@ -133,6 +133,23 @@ impl Photo {
 }
 
 /// The RGB pixels of a JPEG and its EXIF orientation.
+/// `jpeg` turned upright as the EXIF `orientation` says, encoded again, as
+/// for the preview of a camera photo (`grkit_core::photo`), which has no
+/// EXIF of its own: the edges beyond whole blocks of 16 pixels go. `None`
+/// when it does not decode.
+pub fn upright_jpeg(jpeg: &[u8], orientation: u16) -> Option<Vec<u8>> {
+    let (width, height, rgb, _) = decode_jpeg(jpeg).ok()?;
+    let photo = turn(rgb, width, height, orientation);
+    let (out_w, out_h) = (photo.width / 16 * 16, photo.height / 16 * 16);
+    let (left, top) = ((photo.width - out_w) / 2, (photo.height - out_h) / 2);
+    let mut out = Vec::with_capacity(out_w * out_h * 3);
+    for y in top..top + out_h {
+        let at = (y * photo.width + left) * 3;
+        out.extend_from_slice(&photo.rgb[at..at + out_w * 3]);
+    }
+    grkit_core::jpeg::encode(&out, out_w, out_h, 90).ok()
+}
+
 fn decode_jpeg(bytes: &[u8]) -> Result<(usize, usize, Vec<u8>, u16), PhotoError> {
     let options = DecoderOptions::default().jpeg_set_out_colorspace(ColorSpace::RGB);
     let mut decoder = JpegDecoder::new_with_options(ZCursor::new(bytes), options);
@@ -295,6 +312,11 @@ mod tests {
         assert_eq!((turned.width, turned.height), (192, 320));
         let pixel = |p: &Photo, x: usize, y: usize| p.rgb[(y * p.width + x) * 3];
         assert!(pixel(&turned, 96, 20) > 150 && pixel(&turned, 96, 300) < 100);
+        // A camera preview without EXIF turns as its photo says.
+        let upright = upright_jpeg(&photo(320, 192, None), 6).unwrap();
+        let upright = Photo::decode(&upright).unwrap();
+        assert_eq!((upright.width, upright.height), (192, 320));
+        assert!(pixel(&upright, 96, 20) > 150 && pixel(&upright, 96, 300) < 100);
         assert_eq!(
             Photo::decode(b"RIFF....WEBP").err(),
             Some(PhotoError::Format)

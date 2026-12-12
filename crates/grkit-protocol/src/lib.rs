@@ -10,6 +10,7 @@
 pub mod changes;
 pub mod looks;
 pub mod modules;
+pub mod photos;
 pub mod problem;
 pub mod props;
 pub mod recipes;

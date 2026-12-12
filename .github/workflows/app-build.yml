@@ -37,7 +37,7 @@ concurrency:
 
 env:
   # The CLI that packages the app. Keep it at the version of the nsh crates in app/Cargo.toml.
-  NSH_VERSION: v0.6.0
+  NSH_VERSION: v0.9.0
   # The App Store Connect app of GRKit.
   ASC_APP_ID: '6839017720'
   # The Google Play app of GRKit, and the CLI that uploads to it.

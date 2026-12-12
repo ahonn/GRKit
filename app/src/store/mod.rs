@@ -16,6 +16,7 @@ mod module_draft;
 mod modules;
 pub mod native_looks;
 mod nearby;
+mod new_recipe;
 mod phone;
 mod recipes;
 mod release;
@@ -29,8 +30,11 @@ mod update;
 
 pub use alerts::{Alert, AlertRequest, HudState, HudTask, Notice};
 pub use camera_settings::{PictureRead, SettingsRead};
-pub use looks::{Availability, CatalogItem, ImportDraft, LookAction, LookKey, LookRef, LooksStore};
+pub use looks::{
+    Availability, CatalogItem, ImportDraft, LookAction, LookKey, LookPhotos, LookRef, LooksStore,
+};
 pub use modules::{ModulePart, ModulesBlock, ModulesStore};
+pub use new_recipe::Pasted;
 pub use phone::{Part, SaveTarget};
 pub use recipes::{RecipeAction, RecipeKey, RecipesStore, native_type_name};
 pub use release::ReleaseState;
@@ -74,8 +78,8 @@ pub fn docs_url(page: &str) -> String {
     };
     format!("https://grkit.app/{language}docs/{page}/")
 }
-/// The public feedback board.
-pub const HELP_URL: &str = "https://grkit.userjot.com";
+/// Where a person writes for help.
+pub const SUPPORT_EMAIL: &str = "support@grkit.app";
 /// GR Snap: its App Store page on iOS, its site elsewhere.
 pub const GR_SNAP_URL: &str = if cfg!(target_os = "android") {
     "https://grsnap.app"
@@ -106,6 +110,12 @@ pub enum Route {
     ReleaseHistory,
     /// One Look on the camera, by ID.
     LookDetail(String),
+    /// A photo of the card taken with the Look `look`, by its path
+    /// (`folder/file`), from the Look's page.
+    LookPhoto {
+        look: String,
+        path: String,
+    },
     /// Edit the cover of a Look.
     LookCover(String),
     /// Official Looks that the camera does not have, and the import.
@@ -120,6 +130,8 @@ pub enum Route {
     RecipePresets,
     /// One preset, by ID.
     RecipePreset(String),
+    /// New Recipe: a recipe of settings that the person chooses.
+    RecipeNew,
     /// The modules of the camera, from the camera tab.
     Modules,
     /// One module of the camera, by ID.
@@ -152,12 +164,14 @@ impl Route {
     pub fn needs_camera(&self) -> bool {
         match self {
             Route::LookDetail(_)
+            | Route::LookPhoto { .. }
             | Route::LookCover(_)
             | Route::LookAdd
             | Route::LookUnlock(_)
             | Route::RecipeDetail(_)
             | Route::RecipePresets
             | Route::RecipePreset(_)
+            | Route::RecipeNew
             | Route::Modules
             | Route::ModuleDetail(_)
             | Route::ModuleOptions(_)
@@ -458,6 +472,18 @@ impl AppState {
     pub fn pop_to(self, tab: Tab, depth: usize) {
         self.stacks.update(|stacks| {
             stacks[tab_index(tab)].truncate(depth);
+        });
+    }
+
+    /// Close the pages above `route` on each stack that shows it: a page
+    /// such as a Look's opens on more than one tab.
+    pub fn close_above(self, route: &Route) {
+        self.stacks.update(|stacks| {
+            for stack in stacks.iter_mut() {
+                if let Some(at) = stack.iter().position(|r| r == route) {
+                    stack.truncate(at + 1);
+                }
+            }
         });
     }
 

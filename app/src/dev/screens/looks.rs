@@ -212,10 +212,42 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.push(Route::LookDetail(PORTRA.into()));
         },
     },
-    // L17 — rename a Look.
+    // L34 — a photo taken with the Look, opened from its page's grid once
+    // the grid has read it.
+    DemoScreen {
+        id: "L34",
+        key_text: "R0000129.JPG",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.looks();
+            app.push(Route::LookDetail(PORTRA.into()));
+            spawn(async move {
+                timer(std::time::Duration::from_millis(600)).await;
+                app.push(Route::LookPhoto {
+                    look: PORTRA.into(),
+                    path: "100RICOH/R0000129.JPG".into(),
+                });
+            });
+        },
+    },
+    // L35 — Looks with My Photos: a Look with photos shows its newest, the
+    // others their blurred cover.
+    DemoScreen {
+        id: "L35",
+        key_text: "In Camera Menu",
+        alert: false,
+        seed: |seed| {
+            seed.looks();
+            seed.app
+                .set_picture_style(crate::records::PictureStyle::Mine);
+        },
+    },
+    // L17 — rename a Look: the system's name prompt over its page, which
+    // a headless run does not show.
     DemoScreen {
         id: "L17",
-        key_text: "Rename",
+        key_text: "Portra 400",
         alert: false,
         seed: |seed| {
             let app = seed.app;

@@ -328,6 +328,56 @@ impl From<ServiceError> for RecipeError {
     }
 }
 
+/// The Fn values that a Film Look recipe gives, -4 to +4: `adjustments`
+/// as the recipe holds them (each the offset from the Look's Fn default,
+/// mod 9) on the Look's `defaults`.
+pub fn fn_values(adjustments: &[u8; 9], defaults: &[i8; 9]) -> [i8; 9] {
+    std::array::from_fn(|i| {
+        ((i16::from(defaults[i]) + 4 + i16::from(adjustments[i])) % 9 - 4) as i8
+    })
+}
+
+/// The adjustment that a recipe holds for Fn value `value` of a Look whose
+/// Fn default is `default`: [`fn_values`] backwards.
+pub fn fn_adjustment(value: i8, default: i8) -> u8 {
+    (i16::from(value) - i16::from(default)).rem_euclid(9) as u8
+}
+
+/// The sites whose recipe pages have the settings as text to copy.
+pub const RECIPE_SITES: [&str; 4] = [
+    "ricohcookbook.com",
+    "ricohgr.recipes",
+    "grrecipestudio.com",
+    "grblog.jp",
+];
+
+/// The first link in `text` to a page of one of `RECIPE_SITES`: the site
+/// and the link. A site's name alone, as in "via ricohcookbook.com", is no
+/// link: it needs a scheme or a path.
+pub fn recipe_site_link(text: &str) -> Option<(&'static str, String)> {
+    text.split_whitespace().find_map(|word| {
+        let word = word
+            .trim_matches(|c: char| matches!(c, '(' | ')' | '<' | '>' | '"' | '\'' | ',' | '.'));
+        let rest = word
+            .strip_prefix("https://")
+            .or_else(|| word.strip_prefix("http://"));
+        let address = rest.unwrap_or(word);
+        let (host, path) = address.split_once('/').unwrap_or((address, ""));
+        if rest.is_none() && path.is_empty() {
+            return None;
+        }
+        let host = host.to_ascii_lowercase();
+        let host = host.strip_prefix("www.").unwrap_or(&host);
+        let site = RECIPE_SITES.into_iter().find(|site| host == *site)?;
+        let url = if rest.is_some() {
+            word.to_owned()
+        } else {
+            format!("https://{word}")
+        };
+        Some((site, url))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -438,5 +488,32 @@ mod tests {
         assert_eq!(error(409, r#"{"code":"menu_full"}"#), RecipeError::MenuFull);
         let busy = error(503, r#"{"code":"camera_busy"}"#);
         assert_eq!(busy.keys().0, "service.error.camera_title");
+    }
+
+    #[test]
+    fn fn_values_wrap_around_the_looks_defaults() {
+        let defaults = [3, 0, -4, 0, 0, 0, 0, 0, 0];
+        let values = [-4, 2, 4, 0, 0, 0, 0, 0, 0];
+        let adjustments: [u8; 9] =
+            std::array::from_fn(|i| super::fn_adjustment(values[i], defaults[i]));
+        assert_eq!(adjustments[..3], [2, 2, 8]);
+        assert_eq!(super::fn_values(&adjustments, &defaults), values);
+    }
+
+    #[test]
+    fn a_recipe_site_link_needs_a_scheme_or_a_path() {
+        assert_eq!(
+            super::recipe_site_link("see https://www.ricohcookbook.com/recipes/kodak."),
+            Some((
+                "ricohcookbook.com",
+                "https://www.ricohcookbook.com/recipes/kodak".to_owned()
+            ))
+        );
+        assert_eq!(
+            super::recipe_site_link("grblog.jp/abc"),
+            Some(("grblog.jp", "https://grblog.jp/abc".to_owned()))
+        );
+        assert_eq!(super::recipe_site_link("via ricohcookbook.com"), None);
+        assert_eq!(super::recipe_site_link("https://example.com/a"), None);
     }
 }

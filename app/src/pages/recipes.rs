@@ -28,29 +28,36 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
     // The phone's recipes of other camera lines are one row until opened.
     let expanded = signal(false);
     let part = app.recipes_part_signal();
-    // Sort and Add are for the camera's recipes.
+    // Edit is for the camera's recipes. Add is in the header with Edit, and
+    // alone over the phone's recipes, which hide the empty list's button.
     let editable = move || can_edit(app) && part.get() == Part::Camera;
+    let adds = move || {
+        editable()
+            || (can_add(app)
+                && part.get() == Part::Phone
+                && has_phone_items(app, crate::domain::library::Kind::Recipe))
+    };
     crate::ui::app_page()
         .page_title(move || tr("recipes.title", &[]), true)
         // Without recipes the page's own button adds the presets: the header
         // stays empty, so that one thing has one way in.
         .header_right_items(move || {
-            if !editable() {
+            if !adds() {
                 return Vec::new();
             }
             let add = HeaderItem::symbol("plus")
                 .key("add")
                 .label(tr("recipes.add_title", &[]))
                 .on_press(move || app.open_recipe_presets());
-            edit_header_items(app, EditList::Recipes, true, Some(add))
+            edit_header_items(app, EditList::Recipes, editable(), Some(add))
         })
         .header_right(dynamic(move || {
-            editable().then(|| {
+            adds().then(|| {
                 let add: Box<dyn Fn()> = Box::new(move || app.open_recipe_presets());
                 edit_header_buttons(
                     app,
                     EditList::Recipes,
-                    true,
+                    editable(),
                     Some((tr("recipes.add_title", &[]), add)),
                 )
             })
@@ -71,7 +78,7 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
                         view()
                             .px_4()
                             .pt_4()
-                            .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                            .pb(px(crate::ui::PAGE_FOOT))
                             .gap(px(ROW_GAP))
                             .child(dynamic(move || {
                                 on_camera(app, app.editing(EditList::Recipes), expanded, part)

@@ -37,6 +37,13 @@ pub struct PageScrollProps {
     pub follows: Prop<bool>,
 }
 
+/// A scroll offset that the page's scroll view follows
+/// (`Scrollable::scroll_value`), provided by a page whose photo moves with
+/// it (`ui::DetailHeader::parallax`). Its content is then not clipped, so
+/// that the photo can stretch above it.
+#[derive(Clone, Copy)]
+pub struct FollowedScroll(pub AnimatedValue);
+
 #[component]
 pub fn PageScroll(props: PageScrollProps, cx: Scope<NoEvent>) -> impl IntoElement {
     let follow = props
@@ -71,6 +78,10 @@ pub fn PageScroll(props: PageScrollProps, cx: Scope<NoEvent>) -> impl IntoElemen
         });
     }
     let mut view_scroll = scroll().element_ref(&scroller);
+    let followed = use_context::<FollowedScroll>();
+    if let Some(FollowedScroll(value)) = followed {
+        view_scroll = view_scroll.scroll_value(&value);
+    }
     // A page that fits still takes a pull when it refreshes.
     let refreshes = page.is_some() && app.is_some();
     if let (Some(page), Some(app)) = (page, app) {
@@ -105,7 +116,7 @@ pub fn PageScroll(props: PageScrollProps, cx: Scope<NoEvent>) -> impl IntoElemen
             view()
                 .w_full()
                 .flex_shrink_0()
-                .overflow_hidden()
+                .when(followed.is_none(), |content| content.overflow_hidden())
                 .on_layout(move |bounds: &Bounds<Points>| content.set(bounds.size.height.0))
                 .child(props.children),
         )

@@ -245,7 +245,8 @@ pub fn switch(
 }
 
 /// Material 3's single-choice segmented button, as wide as its parent and
-/// 40 points tall; the selected segment is filled in `accent`.
+/// 40 points tall; the selected segment is filled in a neutral gray
+/// (`segment_fill`).
 pub fn segmented(items: Vec<Segment>) -> AnyElement {
     let selected = items
         .iter()
@@ -264,7 +265,7 @@ pub fn segmented(items: Vec<Segment>) -> AnyElement {
         .h(px(40.0))
         .prop("items", JsonValue::Array(titles))
         .prop("selected", JsonValue::from(selected))
-        .prop("selectedColor", adaptive(theme().accent))
+        .prop("selectedColor", adaptive(crate::ui::chrome::segment_fill()))
         .prop("color", adaptive(theme().foreground))
         .prop("border", adaptive(theme().border))
         .on_native_event(move |event: &NativeEvent| {

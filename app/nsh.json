@@ -51,5 +51,14 @@
         "NSAllowsLocalNetworking": true
       }
     }
+  },
+  "dependencies": {
+    "nsh-extra": {
+      "version": "^0.9.0",
+      "features": [
+        "share"
+      ]
+    },
+    "nsh-system-controls": "^0.3.0"
   }
 }

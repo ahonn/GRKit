@@ -28,7 +28,7 @@ pub fn add_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoElem
                     view()
                         .px_4()
                         .pt_4()
-                        .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                        .pb(px(crate::ui::PAGE_FOOT))
                         .gap(px(super::kit::ROW_GAP))
                         .child(dynamic(move || add_content(app))),
                 ),
@@ -62,11 +62,6 @@ fn add_content(app: AppState) -> impl IntoElement {
             notice_card(tr("looks.camera_full_title", &[])).subtitle(tr("looks.add_full_body", &[]))
         }))
         .child(import_row(app, full))
-        .child(link_row(
-            "share.from_link",
-            "share.from_link_look_sub",
-            move || app.paste_share(),
-        ))
         .child(unlock_section(app));
     // The built-in Looks under a title of their own, so that a note about
     // them does not read as one about the firmware rows above.
@@ -268,7 +263,7 @@ pub fn unlock_page(
                     view()
                         .px_4()
                         .pt_4()
-                        .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                        .pb(px(crate::ui::PAGE_FOOT))
                         .gap_6()
                         .child(dynamic(move || unlock_content(app, firmware))),
                 ),
@@ -411,21 +406,6 @@ fn unlock_content(app: AppState, firmware: Firmware) -> impl IntoElement {
             ))
     };
     column.child(buttons)
-}
-
-/// The row that adds what the clipboard holds: Add from Link of the Looks
-/// (`AppState::paste_share`), Add from Clipboard of the recipes
-/// (`AppState::paste_recipe`).
-pub(crate) fn link_row(
-    title: &'static str,
-    subtitle: &'static str,
-    paste: impl Fn() + 'static,
-) -> impl IntoElement {
-    let row = list_row(tr(title, &[]))
-        .subtitle(tr(subtitle, &[]))
-        .leading(icon_tile(glyph::LINK, 32.0, TileTone::Tint))
-        .page(paste);
-    list_section([row])
 }
 
 /// The row at the top that imports a file as a new Look. A full card

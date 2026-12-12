@@ -1,10 +1,13 @@
 //! Film Looks of the connected camera: the list, changes, covers, the
-//! official catalog (`catalog`), the sample photos (`preview`), and imports
-//! (`import`). The camera is authoritative: every change ends with a fresh
+//! official catalog (`catalog`), the sample photos (`preview`), the photos
+//! of the card (`photo`), the picture over each Look (`picture`), and
+//! imports (`import`). The camera is authoritative: every change ends with a fresh
 //! read of its Looks, also after a failure.
 
 mod catalog;
 mod import;
+mod photo;
+mod picture;
 mod preview;
 
 use grkit_core::cover::Cover;
@@ -12,7 +15,7 @@ use nsh_core::prelude::*;
 
 use super::resource::{CameraValue, ChangeSlot, ReadState, ReorderDraft};
 use super::session::{Sent, SessionEvent, Surface};
-use super::{Alert, AppState, Notice, Route, Tab};
+use super::{Alert, AppState, Notice, Route};
 use crate::camera_api::Fetched;
 use crate::domain::PeripheralId;
 use crate::domain::{
@@ -23,6 +26,7 @@ use crate::records::snapshot::Kind;
 
 pub use catalog::{Availability, CatalogItem, LookRef};
 pub use import::ImportDraft;
+pub use photo::LookPhotos;
 
 /// What a change to the Looks does, so that only its own control shows it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -91,6 +95,10 @@ pub struct LooksStore {
     pub(super) editing: Signal<bool>,
     /// The sample photos (`preview`).
     preview: preview::PreviewState,
+    /// The photos of the card taken with each Look (`photo`).
+    photo: photo::PhotoState,
+    /// The picture over each Look (`picture`).
+    picture: picture::PictureState,
     /// Held while a preview reads a Look file from the camera: one read at
     /// a time, so a card of many Looks does not load the camera.
     camera_reads: Stored<std::rc::Rc<futures_util::lock::Mutex<()>>>,
@@ -109,6 +117,8 @@ impl LooksStore {
             order: ReorderDraft::new(),
             editing: signal(false),
             preview: preview::PreviewState::new(),
+            photo: photo::PhotoState::new(),
+            picture: picture::PictureState::new(),
             camera_reads: stored(std::rc::Rc::new(futures_util::lock::Mutex::new(()))),
         }
     }
@@ -483,7 +493,7 @@ impl AppState {
                         }
                     });
                     app.clear_name_draft();
-                    app.pop_to(Tab::Looks, 1);
+                    app.close_above(&Route::LookDetail(key_id));
                 }
             },
         );
@@ -549,18 +559,12 @@ impl AppState {
         });
     }
 
-    /// Close the cover page of a Look. The page opens from the Look's page
-    /// or from the list, so its depth differs.
+    /// Close the cover page of a Look, on whichever tab it opened.
     fn close_cover(self, id: &str) {
-        let page = Some(Route::LookCover(id.to_owned()));
-        if let Some(depth) =
-            (0..super::MAX_DEPTH).find(|depth| self.route_at(Tab::Looks, *depth) == page)
-        {
-            self.pop_to(Tab::Looks, depth);
-        }
+        self.close_route(&Route::LookCover(id.to_owned()));
     }
 
-    /// Delete a Look and go back to the Looks tab.
+    /// Delete a Look and close its page.
     pub fn delete_look(self, id: String, active_off: bool) {
         self.remove_look(id, active_off, true);
     }
@@ -604,13 +608,14 @@ impl AppState {
         } else {
             LookAction::TakeBack
         };
+        let page = Route::LookDetail(id.clone());
         self.change(
             LookKey::Look(id.clone()),
             action,
             LookChange::Delete { id, active_off },
             move |app, ok| {
                 if ok && close {
-                    app.pop_to(Tab::Looks, 0);
+                    app.close_route(&page);
                 }
             },
         );

@@ -15,7 +15,7 @@ use crate::strings::tr;
 use crate::ui::ty::text;
 use crate::ui::{
     StepState, activity_indicator, camera_art, connection_button, secondary_button,
-    secondary_button_loading, sheet_primary_button, token,
+    sheet_primary_button, token,
 };
 
 /// Whether Add Camera shows its one camera as a card.
@@ -445,7 +445,12 @@ pub(super) fn connect_error_sheet(app: AppState, error: LinkError) -> impl IntoE
     // After a Wi-Fi switch the primary button already retries, so Detect
     // would repeat it. With GRKit missing or down the phone is on the camera
     // Wi-Fi already.
-    let detect = !no_grkit && !grkit_down && !app_old && action != ErrorAction::RetryAfterSwitch;
+    // One secondary action at most: Open Settings goes before Detect.
+    let detect = !no_grkit
+        && !grkit_down
+        && !app_old
+        && !settings
+        && action != ErrorAction::RetryAfterSwitch;
     let open_install = || {
         spawn(async {
             let _ = open_url(crate::store::docs_url("install")).await;
@@ -541,14 +546,6 @@ pub(super) fn connect_error_sheet(app: AppState, error: LinkError) -> impl IntoE
                                 app.detect_now();
                             }
                         })
-                    }))
-                    .child(dynamic(move || {
-                        let error = error.clone();
-                        secondary_button_loading(
-                            tr("diag.export", &[]),
-                            app.exporting_logs(),
-                            move || app.export_logs(Some(error.clone())),
-                        )
                     })),
             ),
     )

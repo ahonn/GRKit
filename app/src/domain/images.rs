@@ -175,6 +175,98 @@ pub fn data_uri(mime: &str, bytes: &[u8]) -> String {
     uri
 }
 
+/// The size of the picture under a cover without a photo, 3:2 as a cell.
+const BACKDROP: (usize, usize) = (48, 32);
+
+/// How far the blur of that picture reaches, in its pixels.
+const BACKDROP_RADIUS: usize = 4;
+
+/// `pixels`, a 40 x 40 RGBA cover (`Cover::pixels`), enlarged to fill a
+/// 3:2 frame and blurred, as a PNG `data:` URI: the picture under a cell
+/// without a photo. The blur is made here, from the cover's own pixels,
+/// so it is the same on each platform and at each size.
+pub fn cover_backdrop_uri(pixels: &[u8]) -> Option<String> {
+    const SIDE: usize = 40;
+    if pixels.len() != SIDE * SIDE * 4 {
+        return None;
+    }
+    // A clear pixel takes the mean of the others, so the blur does not
+    // pull the edge toward the page behind it.
+    let (mut sum, mut count) = ([0u64; 3], 0u64);
+    for px in pixels.chunks(4).filter(|px| px[3] > 0) {
+        (0..3).for_each(|c| sum[c] += u64::from(px[c]));
+        count += 1;
+    }
+    let mean = sum.map(|s| (s / count.max(1)) as f32);
+    let at = |x: usize, y: usize| -> [f32; 3] {
+        let px = &pixels[(y * SIDE + x) * 4..][..4];
+        let a = f32::from(px[3]) / 255.0;
+        std::array::from_fn(|c| f32::from(px[c]) * a + mean[c] * (1.0 - a))
+    };
+    // The middle of the cover at the cell's width: as tall as 3:2 allows.
+    let (w, h) = BACKDROP;
+    let scale = SIDE as f32 / w as f32;
+    let top = (SIDE as f32 - h as f32 * scale) / 2.0;
+    let mut image: Vec<[f32; 3]> = Vec::with_capacity(w * h);
+    for y in 0..h {
+        for x in 0..w {
+            let sx = ((x as f32 + 0.5) * scale - 0.5).clamp(0.0, (SIDE - 1) as f32);
+            let sy = (top + (y as f32 + 0.5) * scale - 0.5).clamp(0.0, (SIDE - 1) as f32);
+            let (x0, y0) = (sx as usize, sy as usize);
+            let (x1, y1) = ((x0 + 1).min(SIDE - 1), (y0 + 1).min(SIDE - 1));
+            let (fx, fy) = (sx - x0 as f32, sy - y0 as f32);
+            let (a, b, c, d) = (at(x0, y0), at(x1, y0), at(x0, y1), at(x1, y1));
+            image.push(std::array::from_fn(|i| {
+                (a[i] * (1.0 - fx) + b[i] * fx) * (1.0 - fy) + (c[i] * (1.0 - fx) + d[i] * fx) * fy
+            }));
+        }
+    }
+    // Three box blurs come close to a Gaussian.
+    for _ in 0..3 {
+        box_blur(&mut image, w, h, BACKDROP_RADIUS, 1, w);
+        box_blur(&mut image, h, w, BACKDROP_RADIUS, w, 1);
+    }
+    let rgba: Vec<u8> = image
+        .iter()
+        .flat_map(|p| {
+            [p[0], p[1], p[2]]
+                .map(|v| v.round().clamp(0.0, 255.0) as u8)
+                .into_iter()
+                .chain([255])
+        })
+        .collect();
+    let png = grkit_core::png::encode_rgba8(w, h, &rgba).ok()?;
+    Some(data_uri("image/png", &png))
+}
+
+/// A box blur of `radius` along `len` pixels `step` apart, for each of
+/// `lines` lines `stride` apart, with the edge pixels repeated.
+fn box_blur(
+    image: &mut [[f32; 3]],
+    len: usize,
+    lines: usize,
+    radius: usize,
+    step: usize,
+    stride: usize,
+) {
+    let mut line = vec![[0f32; 3]; len];
+    for l in 0..lines {
+        let base = l * stride;
+        for (i, px) in line.iter_mut().enumerate() {
+            *px = image[base + i * step];
+        }
+        let span = (2 * radius + 1) as f32;
+        for i in 0..len {
+            let mut sum = [0f32; 3];
+            for k in 0..=2 * radius {
+                let j = (i + k).saturating_sub(radius).min(len - 1);
+                (0..3).for_each(|c| sum[c] += line[j][c]);
+            }
+            image[base + i * step] = sum.map(|s| s / span);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

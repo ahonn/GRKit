@@ -2,10 +2,13 @@
 //! and its cover in a corner, with the Look's name under it and a short
 //! caption or an Add button.
 
+use std::sync::Arc;
+
 use grkit_core::cover::Cover;
 use nsh_core::element::ImageSrc;
 use nsh_core::prelude::*;
 
+use crate::ui::media::{PhotoSource, fading_photo};
 use crate::ui::ty::text;
 use crate::ui::{
     ButtonKind, ButtonSize, busy_state, button, cover_fill, cover_thumb, quiet_spinner, token,
@@ -53,8 +56,8 @@ enum CellAction {
 /// One Look of a [`cover_grid`].
 pub struct CoverCell {
     cover: Cover,
-    /// The sample photo with the Look: `Some(None)` while it is made.
-    photo: Option<Option<ImageSrc>>,
+    /// The photo with the Look, which gives `None` while it is made.
+    photo: Option<PhotoSource>,
     name: String,
     caption: Option<(String, CaptionTone)>,
     action: CellAction,
@@ -64,6 +67,19 @@ pub struct CoverCell {
     /// The name in the middle, under a cover alone on its row.
     centered: bool,
     test_id: Option<String>,
+    /// The key the page it opens zooms from, on iOS: [`look_zoom`].
+    zoom: Option<Arc<str>>,
+}
+
+/// The shared element key of a Look's cell, which its page zooms in from
+/// and back into on iOS 18 and later (`ios_zoom_transition`).
+pub fn look_zoom(id: &str) -> Arc<str> {
+    format!("look:{id}").into()
+}
+
+/// The key of a phone item's cell, as [`look_zoom`].
+pub fn phone_zoom(id: &str) -> Arc<str> {
+    format!("phone:{id}").into()
 }
 
 /// A cell of the Look `name` with its cover.
@@ -79,6 +95,7 @@ pub fn cover_cell(cover: Cover, name: impl Into<String>) -> CoverCell {
         enabled: true,
         centered: false,
         test_id: None,
+        zoom: None,
     }
 }
 
@@ -86,8 +103,14 @@ impl CoverCell {
     /// Show the sample photo with the Look, the cover in its lower left
     /// corner. `None` while the photo is made, or when the phone cannot make
     /// it: the whole cover in the photo's frame.
-    pub fn photo(mut self, photo: Option<ImageSrc>) -> Self {
-        self.photo = Some(photo);
+    pub fn photo(self, photo: Option<ImageSrc>) -> Self {
+        self.photo_with(move || photo.clone())
+    }
+
+    /// As [`Self::photo`], with the photo that `photo` gives: it changes
+    /// alone, without the cell made again.
+    pub fn photo_with(mut self, photo: impl Fn() -> Option<ImageSrc> + 'static) -> Self {
+        self.photo = Some(std::rc::Rc::new(photo));
         self
     }
 
@@ -153,6 +176,12 @@ impl CoverCell {
     /// Open the Look when the cover or name is pressed.
     pub fn open(mut self, open: impl Fn() + 'static) -> Self {
         self.open = Some(Box::new(open));
+        self
+    }
+
+    /// The page it opens zooms from its photo, keyed `key`.
+    pub fn zoom(mut self, key: Arc<str>) -> Self {
+        self.zoom = Some(key);
         self
     }
 
@@ -246,6 +275,7 @@ impl CoverCell {
             None => cover_fill(&self.cover, self.faded),
         };
         let frame = view()
+            .shared_element(self.zoom)
             .child(frame)
             .child(add.as_ref().map(|(_, adding, _)| add_mark(*adding)))
             .child(check.as_ref().map(|(on, _)| check_mark(*on)));
@@ -374,41 +404,43 @@ fn check_mark(on: bool) -> AnyElement {
     }
 }
 
-/// The sample photo at 3:2, with `cover` small in its lower left corner.
-fn photo_frame(cover: &Cover, photo: Option<ImageSrc>, faded: bool) -> AnyElement {
-    let Some(photo) = photo else {
-        // Without the photo the cover alone tells the Looks apart.
-        return view()
-            .w_full()
-            .aspect_ratio(3.0 / 2.0)
-            .rounded(px(8.0))
-            .overflow_hidden()
-            .bg(move || token("skeleton-area"))
-            .opacity(if faded { 0.45 } else { 1.0 })
-            .items_center()
-            .justify_center()
-            .child(cover_thumb(cover, 64.0, false))
-            .into_element();
-    };
+/// The photo of `photo` at 3:2, with `cover` small in its lower left
+/// corner. Without the photo, while it is made or when there is none, the
+/// whole cover in the photo's frame tells the Looks apart; a photo fades in
+/// over it.
+fn photo_frame(cover: &Cover, photo: PhotoSource, faded: bool) -> AnyElement {
+    let shown = fading_photo(photo);
     view()
         .w_full()
         .aspect_ratio(3.0 / 2.0)
         .rounded(px(8.0))
         .overflow_hidden()
-        .bg(rgb(0x1C1C1E))
+        .bg(move || token("skeleton-area"))
         .opacity(if faded { 0.45 } else { 1.0 })
+        .items_center()
+        .justify_center()
+        .child(cover_backdrop(cover))
         .child(
-            image(photo)
-                .absolute()
-                .inset_0()
-                .object_fit(ResizeMode::Cover),
+            view()
+                .rounded(px(2.0))
+                .shadow([BoxShadow {
+                    offset_x: Points(0.0),
+                    offset_y: Points(2.0),
+                    blur: Points(8.0),
+                    spread: Points(0.0),
+                    color: rgba(0x00000040).into(),
+                    inset: false,
+                }])
+                .child(cover_thumb(cover, COVER_SIZE, false)),
         )
+        .child(shown.element)
         .child(
             view()
                 .absolute()
                 .left(px(6.0))
                 .bottom(px(6.0))
                 .rounded(px(2.0))
+                .bind_opacity(&shown.presence)
                 .shadow([BoxShadow {
                     offset_x: Points(0.0),
                     offset_y: Points(1.0),
@@ -419,6 +451,40 @@ fn photo_frame(cover: &Cover, photo: Option<ImageSrc>, faded: bool) -> AnyElemen
                 }])
                 .child(cover_thumb(cover, CORNER_COVER, false)),
         )
+        .into_element()
+}
+
+/// The side of the cover in the middle of a cell without a photo.
+const COVER_SIZE: f32 = 64.0;
+
+/// The cover, enlarged to fill the cell and blurred, under the cover in
+/// the middle: a cell without a photo is filled as one with a photo. Made
+/// once for each cover.
+fn cover_backdrop(cover: &Cover) -> AnyElement {
+    thread_local! {
+        static MADE: std::cell::RefCell<Vec<(Cover, Option<String>)>> =
+            const { std::cell::RefCell::new(Vec::new()) };
+    }
+    let uri = MADE.with_borrow_mut(|made| {
+        if let Some((_, uri)) = made.iter().find(|(c, _)| c == cover) {
+            return uri.clone();
+        }
+        let uri = cover
+            .pixels()
+            .ok()
+            .and_then(|pixels| crate::domain::images::cover_backdrop_uri(&pixels));
+        made.push((cover.clone(), uri.clone()));
+        uri
+    });
+    view()
+        .absolute()
+        .inset_0()
+        .child(uri.map(|uri| {
+            image(ImageSrc::from(uri))
+                .absolute()
+                .inset_0()
+                .object_fit(ResizeMode::Cover)
+        }))
         .into_element()
 }
 
@@ -438,7 +504,7 @@ pub fn lazy_cover_grid(
     cell: impl Fn(usize) -> CoverCell + 'static,
 ) -> AnyElement {
     let cell = std::rc::Rc::new(cell);
-    virtual_list(count, move |at: Position| {
+    list(count, move |at: Position| {
         let cell = cell.clone();
         let index = at.index();
         dynamic(move || {

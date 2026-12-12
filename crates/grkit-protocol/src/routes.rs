@@ -17,6 +17,8 @@ pub const MODULES_ORDER: &str = "/v1/params/modules/order";
 pub const MODULES_LAYOUT: &str = "/v1/params/modules/layout";
 pub const SETTINGS: &str = "/v1/params/settings";
 pub const SHUTDOWN_PICTURE: &str = "/v1/shutdown-picture";
+/// The photos of the card (`photos::PhotosResponse`).
+pub const PHOTOS: &str = "/v1/photos";
 
 /// The configuration of the Look `id`.
 pub fn look(id: &str) -> String {
@@ -49,4 +51,10 @@ pub fn module_icon(segment: &str) -> String {
 /// The settings of a module; `segment` is the module ID as a path segment.
 pub fn module_params(segment: &str) -> String {
     format!("{MODULES_PARAMS}/{segment}")
+}
+
+/// The preview of a photo, a JPEG picture; `path` is its `photos::Photo`
+/// path.
+pub fn photo_preview(path: &str) -> String {
+    format!("{PHOTOS}/{path}/preview")
 }

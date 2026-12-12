@@ -163,6 +163,9 @@ fn pushed(app: AppState, tab: Tab, depth: usize, route: Route) -> AnyElement {
         Route::Modules => modules_page(app, back).into_element(),
         Route::ReleaseHistory => release_history_page(app, back).into_element(),
         Route::LookDetail(id) => look_page(app, id, back).into_element(),
+        Route::LookPhoto { look, path } => {
+            crate::pages::look_photo_page(app, look, path, back).into_element()
+        }
         Route::LookCover(id) => cover_page(app, CoverTarget::Look(id), back).into_element(),
         Route::LookImportCover => cover_page(app, CoverTarget::Import, back).into_element(),
         Route::PhoneCover(id) => cover_page(app, CoverTarget::Phone(id), back).into_element(),
@@ -172,6 +175,7 @@ fn pushed(app: AppState, tab: Tab, depth: usize, route: Route) -> AnyElement {
         Route::RecipeDetail(id) => recipe_page(app, id, back).into_element(),
         Route::RecipePresets => presets_page(app, back).into_element(),
         Route::RecipePreset(id) => preset_page(app, id, back).into_element(),
+        Route::RecipeNew => crate::pages::new_recipe_page(app, back).into_element(),
         Route::ModuleDetail(id) => module_page(app, id, back).into_element(),
         Route::ModuleOptions(id) => module_options_page(app, id, back).into_element(),
         Route::ShootingSettings => grkit_settings::shooting_page(app, back).into_element(),
@@ -202,6 +206,21 @@ fn tab_item(
     }
 }
 
+/// The filled form of a tab's SF Symbol, which iOS shows for the selected
+/// tab as its own apps do; `None` where the symbol has none (the Film Looks
+/// and Connect symbols) and on Android, whose drawables have no filled form.
+fn selected_symbol(symbol: &str) -> Option<&'static str> {
+    if !cfg!(target_os = "ios") {
+        return None;
+    }
+    match symbol {
+        "camera" => Some("camera.fill"),
+        "list.bullet.rectangle.portrait" => Some("list.bullet.rectangle.portrait.fill"),
+        "gearshape" => Some("gearshape.fill"),
+        _ => None,
+    }
+}
+
 fn tabs(
     visible: &[Tab],
     online: bool,
@@ -222,7 +241,13 @@ fn tabs(
             .items(
                 items
                     .iter()
-                    .map(|(_, key, symbol)| TabBarItem::new(tr(key, &[])).icon(*symbol))
+                    .map(|(_, key, symbol)| {
+                        let item = TabBarItem::new(tr(key, &[])).icon(*symbol);
+                        match selected_symbol(symbol) {
+                            Some(filled) => item.selected_icon(filled),
+                            None => item,
+                        }
+                    })
                     .collect::<Vec<_>>(),
             )
             .selected_index(selected)

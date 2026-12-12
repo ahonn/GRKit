@@ -315,6 +315,11 @@ impl FakeLooks {
 
     /// The Look in use, or none: the camera then shoots with its own Image
     /// Control.
+    /// Whether `id` is the Look in use.
+    pub fn is_selected(&self, id: &str) -> bool {
+        self.selected.as_deref() == Some(id)
+    }
+
     pub fn set_selected(&mut self, id: Option<&str>) {
         self.selected = id.map(str::to_owned);
     }

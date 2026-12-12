@@ -25,6 +25,13 @@ public final class CameraBridge {
     private static final int SINGLE_PERMISSION = 4702;
     /** The longest a read the camera refused for want of pairing waits for the system pairing dialog. */
     private static final long PAIRING_WAIT_MS = 90_000;
+    /**
+     * How long a failed GATT operation waits for the link to report a drop.
+     * Android ends an operation that a drop cut off before it reports the
+     * drop, so the failure alone cannot tell a drop from a refusal.
+     */
+    private static final long LINK_LOSS_WAIT_MS = 1_000;
+    private static final String TAG = "GRKit";
     private static final long JOIN_POLL_MS = 250;
     /** The activity is in front: no system dialog covers it. */
     private static volatile boolean resumed;
@@ -377,9 +384,11 @@ public final class CameraBridge {
             // A cancel aborted the operation, which the stack may still hold:
             // the teardown takes the camera back over a new link.
             if (name.equals("cancelled")) link.close();
-            // The camera dropped the link. Rust retries this once, as a
-            // transient drop, before asking to pair.
-            if (link.disconnected && name.equals("connection-lost")) throw new Failure("ble-disconnected");
+            // The camera dropped the link: a camera woken from off drops it
+            // while it starts. Rust retries this once, as a transient drop,
+            // before asking to pair.
+            if (name.equals("connection-lost") && link.droppedWithin(LINK_LOSS_WAIT_MS))
+                throw new Failure("ble-disconnected");
             throw error;
         }
     }
@@ -550,7 +559,21 @@ public final class CameraBridge {
                 waiting.complete(new Result(status, bytes));
         }
         void success(Result result) throws Failure {
-            if (result.status != BluetoothGatt.GATT_SUCCESS) throw new Failure("connection-lost");
+            if (result.status != BluetoothGatt.GATT_SUCCESS) throw failed(result.status);
+        }
+        /** An operation the camera or the stack failed with `status`. */
+        Failure failed(int status) {
+            android.util.Log.i(TAG, "GATT " + operation + " failed: status " + status);
+            return new Failure("connection-lost");
+        }
+        /** Whether the link reports a drop within `timeoutMs`. */
+        boolean droppedWithin(long timeoutMs) throws Exception {
+            long deadline = SystemClock.elapsedRealtime() + timeoutMs;
+            while (!disconnected && !closed && SystemClock.elapsedRealtime() < deadline) {
+                checkAttempt(attempt);
+                Thread.sleep(50);
+            }
+            return disconnected;
         }
         void connect() throws Exception {
             begin("connect", null);
@@ -579,7 +602,7 @@ public final class CameraBridge {
                 if (result.status == BluetoothGatt.GATT_SUCCESS) return result.data;
                 if (result.status != BluetoothGatt.GATT_INSUFFICIENT_AUTHENTICATION
                         && result.status != BluetoothGatt.GATT_INSUFFICIENT_ENCRYPTION
-                        && result.status != 137) throw new Failure("connection-lost");
+                        && result.status != 137) throw failed(result.status);
                 // The camera refused the read for want of pairing. Wait for one
                 // system pairing and read once more; any other outcome is an
                 // authentication failure the shared flow retries.

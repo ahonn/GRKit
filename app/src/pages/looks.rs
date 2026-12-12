@@ -102,7 +102,7 @@ fn looks_content(app: AppState, part: Signal<Part>) -> impl IntoElement {
                     view()
                         .px_4()
                         .pt_4()
-                        .pb(px(crate::ui::TAB_BAR_CLEARANCE))
+                        .pb(px(crate::ui::PAGE_FOOT))
                         .gap(px(ROW_GAP))
                         .child(dynamic(move || {
                             on_camera(app, app.editing(EditList::Looks), part)
@@ -272,10 +272,10 @@ fn camera_count(snapshot: &crate::domain::LooksSnapshot) -> Option<Count> {
     })
 }
 
-/// The Looks on the card only, with their sample photos as the camera's
-/// Looks. The card holds hundreds, and a preview reads the Look's file
-/// (`AppState::look_preview`), so only the rows near the screen are made
-/// and start theirs. The cover shows until it is ready.
+/// The Looks on the card only, with their pictures as the camera's Looks.
+/// The card holds hundreds, and a picture reads the Look's photos or its
+/// file (`AppState::look_picture`), so only the rows near the screen are
+/// made and start theirs. The cover shows until it is ready.
 fn stored_section(app: AppState, looks: Vec<Look>) -> Option<AnyElement> {
     if looks.is_empty() {
         return None;
@@ -285,9 +285,11 @@ fn stored_section(app: AppState, looks: Vec<Look>) -> Option<AnyElement> {
     let grid = crate::ui::lazy_cover_grid(count, keys, move |index| {
         let look = &looks[index];
         let id = look.id.clone();
+        let picture_id = look.id.clone();
         cover_cell(look.shown_cover(), look.name.clone())
-            .photo(app.look_preview(&look.id).map(ImageSrc::from))
+            .photo_with(move || app.look_picture(&picture_id).map(ImageSrc::from))
             .test_id(format!("stored:{}", look.id))
+            .zoom(crate::ui::look_zoom(&look.id))
             .open(move || app.push(Route::LookDetail(id.clone())))
     });
     Some(section(tr("looks.card_section", &[]), || false, grid, None).into_element())
@@ -300,8 +302,9 @@ const LOADING_CELLS: usize = 6;
 /// pressed.
 pub(crate) fn look_grid(app: AppState, looks: Vec<Look>, mode: RowMode) -> AnyElement {
     let cells = looks.into_iter().map(|look| {
+        let picture_id = look.id.clone();
         let mut cell = cover_cell(look.shown_cover(), look.name.clone())
-            .photo(app.look_preview(&look.id).map(ImageSrc::from))
+            .photo_with(move || app.look_picture(&picture_id).map(ImageSrc::from))
             .faded(!look.enabled)
             .test_id(format!("look:{}", look.id));
         if let Some((caption, tone)) = look_caption(&look) {
@@ -309,7 +312,9 @@ pub(crate) fn look_grid(app: AppState, looks: Vec<Look>, mode: RowMode) -> AnyEl
         }
         if mode == RowMode::Browse {
             let id = look.id.clone();
-            cell = cell.open(move || app.push(Route::LookDetail(id.clone())));
+            cell = cell
+                .zoom(crate::ui::look_zoom(&id))
+                .open(move || app.push(Route::LookDetail(id.clone())));
         }
         cell
     });

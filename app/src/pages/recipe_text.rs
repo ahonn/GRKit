@@ -81,7 +81,7 @@ impl Setting {
 pub type Group = (String, Vec<Setting>);
 
 /// The icons of the Image Control levels, in the order of `recipes.level.*`.
-const LEVEL_ICONS: [&str; 9] = [
+pub(crate) const LEVEL_ICONS: [&str; 9] = [
     icons::SATURATION,
     icons::HUE,
     icons::KEY,
@@ -94,7 +94,7 @@ const LEVEL_ICONS: [&str; 9] = [
 ];
 
 /// The icons of the corrections, in the order of `recipes.correction.*`.
-const CORRECTION_ICONS: [&str; 4] = [
+pub(crate) const CORRECTION_ICONS: [&str; 4] = [
     icons::HIGHLIGHT,
     icons::SHADOW,
     icons::PERIPHERAL,
@@ -107,16 +107,33 @@ fn level(value: u8) -> State {
 }
 
 /// The settings of a recipe, after the setting `look` of its Film Look or
-/// Image Control type.
-pub fn groups(recipe: &Recipe, look: Setting) -> Vec<Group> {
-    groups_in(recipe, look, &|key| tr(key, &[]))
+/// Image Control type. `fn_values` are the Fn values of a Film Look recipe
+/// (`AppState::recipe_fn_values`), while they are known.
+pub fn groups(recipe: &Recipe, look: Setting, fn_values: Option<[i8; 9]>) -> Vec<Group> {
+    groups_in(recipe, look, fn_values, &|key| tr(key, &[]))
 }
 
 /// [`groups`] with `t` for the words of each key, so that a test reads the
 /// keys themselves.
-fn groups_in(recipe: &Recipe, look: Setting, t: &dyn Fn(&str) -> String) -> Vec<Group> {
+fn groups_in(
+    recipe: &Recipe,
+    look: Setting,
+    fn_values: Option<[i8; 9]>,
+    t: &dyn Fn(&str) -> String,
+) -> Vec<Group> {
     let keep = t("recipes.keep");
     let mut style = vec![look];
+    if let (grkit_core::recipes::Look::Effect { .. }, Some(values)) = (&recipe.look, fn_values) {
+        for (i, value) in values.into_iter().enumerate() {
+            let state = if value == 0 { State::Zero } else { State::Set };
+            style.push(Setting::new(
+                t(&format!("recipes.level.{i}")),
+                signed((value + 4) as u8, 4),
+                state,
+                Icon::Glyph(LEVEL_ICONS[i]),
+            ));
+        }
+    }
     if let grkit_core::recipes::Look::Native(native) = &recipe.look {
         let mono = crate::domain::recipes::monochrome_type(native.image_type);
         for (i, value) in native.levels.iter().enumerate() {
@@ -352,7 +369,7 @@ mod tests {
         recipe.grain_style = Some(1);
         recipe.grain_tone = Some(1);
         let look = Setting::new("look".into(), "Vision3".into(), State::Set, Icon::Look);
-        let settings: Vec<Setting> = groups_in(&recipe, look, &|key| key.to_owned())
+        let settings: Vec<Setting> = groups_in(&recipe, look, None, &|key| key.to_owned())
             .into_iter()
             .flat_map(|(_, settings)| settings)
             .collect();

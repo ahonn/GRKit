@@ -23,6 +23,18 @@ pub enum Route {
     Recipes(RecipeRoute),
     Modules(ModuleRoute),
     Settings(SettingsRoute),
+    Photos(PhotoRoute),
+}
+
+/// `/v1/photos/...` (`photos`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PhotoRoute {
+    List,
+    /// `/v1/photos/<folder>/<file>/preview`.
+    Preview {
+        folder: String,
+        file: String,
+    },
 }
 
 /// `/v1/looks/...` and `/v1/params/looks/order` (`resources::looks`).
@@ -153,6 +165,16 @@ impl Route {
             ["params", "modules", id] => Self::Modules(ModuleRoute::Module(module(id)?)),
             ["params", "settings"] => Self::Settings(SettingsRoute::Settings),
             ["shutdown-picture"] => Self::Settings(SettingsRoute::ShutdownPicture),
+            ["photos"] => Self::Photos(PhotoRoute::List),
+            ["photos", folder, file, "preview"]
+                if crate::photos::folder_name(folder)
+                    && crate::photos::photo_name(file).is_some() =>
+            {
+                Self::Photos(PhotoRoute::Preview {
+                    folder: (*folder).to_owned(),
+                    file: (*file).to_owned(),
+                })
+            }
             _ => return None,
         })
     }
@@ -161,7 +183,9 @@ impl Route {
     pub fn methods(&self) -> &'static [&'static str] {
         use {LookRoute as L, ModuleRoute as M, RecipeRoute as R, SettingsRoute as S};
         match self {
-            Self::Ping | Self::Changes | Self::Props | Self::Diagnostics => &["GET"],
+            Self::Ping | Self::Changes | Self::Props | Self::Diagnostics | Self::Photos(_) => {
+                &["GET"]
+            }
             Self::Update => &["GET", "PUT"],
             Self::UpdateCancel => &["POST"],
             Self::Looks(L::Collection) => &["GET"],
@@ -236,7 +260,14 @@ mod tests {
             Route::parse("/v1/recipes/7/apply"),
             Some(Route::Recipes(RecipeRoute::Apply(7)))
         );
-        for path in ["/v1/recipes/x", "/v1/looks/BAD ID", "/v2/ping", "/v1/other"] {
+        for path in [
+            "/v1/recipes/x",
+            "/v1/looks/BAD ID",
+            "/v2/ping",
+            "/v1/other",
+            "/v1/photos/100RICOH/../preview",
+            "/v1/photos/100RICOH/R0000001.MOV/preview",
+        ] {
             assert_eq!(Route::parse(path), None, "{path}");
         }
         // The paths of the wire contract are routes of the service.
@@ -264,6 +295,8 @@ mod tests {
             paths::MODULES_LAYOUT.to_owned(),
             paths::SETTINGS.to_owned(),
             paths::SHUTDOWN_PICTURE.to_owned(),
+            paths::PHOTOS.to_owned(),
+            paths::photo_preview("100RICOH/R0000001.JPG"),
         ] {
             assert!(Route::parse(&path).is_some(), "{path}");
         }

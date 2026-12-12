@@ -1,0 +1,21 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "nsh-extra",
+      "version": "0.9.0",
+      "source": "crates.io",
+      "checksum": "sha256-8654c7f68c88179f5388ebea67bf52087a52ae310c8b8a8c5947f005e8de0a35",
+      "dir": "nsh-extra/0.9.0",
+      "module": "nsh-extra"
+    },
+    {
+      "name": "nsh-system-controls",
+      "version": "0.3.0",
+      "source": "crates.io",
+      "checksum": "sha256-8109a938d357c80418da4ce93f1f6a047fea59bd9061cf31eb82f15f0c91e044",
+      "dir": "nsh-system-controls/0.3.0",
+      "module": "nsh-system-controls"
+    }
+  ]
+}

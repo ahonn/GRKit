@@ -125,6 +125,7 @@ pub struct Service {
     card_identity: fn(&std::path::Path) -> anyhow::Result<String>,
     request_id: fn() -> anyhow::Result<String>,
     looks: crate::resources::Resources,
+    photos: crate::photos::Photos,
     /// The recipe family of the camera, once its API answered: the model
     /// does not change while the service runs.
     family: std::sync::OnceLock<Option<grkit_core::recipes::Family>>,
@@ -154,6 +155,7 @@ impl Service {
             card_identity: crate::identity::session_card_id,
             request_id: crate::identity::request_id,
             looks: crate::resources::Resources::new(backend),
+            photos: crate::photos::Photos::default(),
             family: std::sync::OnceLock::new(),
             card_props: std::sync::Mutex::new(None),
             boot_id,
@@ -232,7 +234,43 @@ impl Service {
                 self.looks
                     .handle_settings(settings, request, body, &self.look_context(env))
             }
+            Route::Photos(photos) => self.photos(photos, request, env),
         }
+    }
+    /// The photos of the card and their previews (`photos`).
+    fn photos(&self, route: &crate::route::PhotoRoute, request: &Request, env: &Env<'_>) -> Reply {
+        let root = env.card.root();
+        let answer = match route {
+            crate::route::PhotoRoute::List => {
+                let Some(query) = crate::photos::query(request.query.as_deref()) else {
+                    return Reply::problem(Problem::new(
+                        400,
+                        ProblemCode::InvalidQuery,
+                        "This request accepts no such query.",
+                    ));
+                };
+                self.photos.list(root, &query).map(|answer| {
+                    Reply::json(200, serde_json::to_value(answer).expect("photos serialize"))
+                })
+            }
+            crate::route::PhotoRoute::Preview { folder, file } => {
+                match self.photos.preview(root, folder, file) {
+                    Ok(Some(jpeg)) => Ok(Reply::binary(200, jpeg, "image/jpeg")),
+                    Ok(None) => return not_found(),
+                    Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                        return not_found();
+                    }
+                    Err(error) => Err(error),
+                }
+            }
+        };
+        answer.unwrap_or_else(|_| {
+            Reply::problem(Problem::new(
+                503,
+                ProblemCode::CardUnavailable,
+                "The card cannot be read.",
+            ))
+        })
     }
     /// The checks that each change shares: it names the start of the camera
     /// that the phone read, it has no query but the one of its route, and no

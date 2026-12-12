@@ -44,6 +44,8 @@ pub enum RecipeKey {
     Share,
     /// An item of the phone (`domain::library`), by ID.
     PhoneItem(String),
+    /// The recipe of New Recipe.
+    New,
 }
 
 /// The change under way: what it is about, and how.
@@ -71,6 +73,10 @@ pub struct RecipesStore {
     /// recipe matches now (`changed_recipe`). The camera keeps no such
     /// record.
     last_current: Signal<Option<u32>>,
+    /// The Fn defaults of the camera's Looks by content hash, read from
+    /// their files when a recipe shows its Fn values; `None` while read or
+    /// when the file cannot be read.
+    pub(super) fn_defaults: Signal<std::collections::HashMap<String, Option<[i8; 9]>>>,
 }
 
 impl RecipesStore {
@@ -83,6 +89,7 @@ impl RecipesStore {
             order: ReorderDraft::new(),
             editing: signal(false),
             last_current: signal(None),
+            fn_defaults: signal(std::collections::HashMap::new()),
         }
     }
 }
@@ -573,6 +580,7 @@ impl AppState {
     pub fn open_recipe_presets(self) {
         // The catalog names the Looks that presets add.
         self.load_catalog();
+        self.clear_pasted();
         if self.index_presets().is_empty() {
             self.refresh_update_info();
         }

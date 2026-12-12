@@ -47,9 +47,10 @@ fn a_look_moves_off_the_camera_and_back() {
     let (mut app, camera, network) = start_phone(&environment, Camera::new());
     open_looks(&mut app);
     app.press("text:Night").unwrap();
-    app.wait_for_within("role:button[Move Off Camera]", WAIT)
-        .unwrap();
-    app.press("role:button[Move Off Camera]").unwrap();
+    app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
+    choose_more(&mut app, "Move Off Camera", |_| {
+        DialogAnswer::Press("OK".into())
+    });
     until(&mut app, || camera.lock().unwrap().looks[2].stored);
     // The page of a Look on the card only puts it back.
     app.wait_for_within("role:button[Put on Camera]", WAIT)
@@ -122,7 +123,7 @@ fn a_disconnected_camera_shows_only_the_phones_looks() {
     app.wait_for_within("Not in Camera Menu", WAIT).unwrap();
     app.press("role:button[Camera]").unwrap();
     app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
-    app.press("label:More").unwrap();
+    app.press("label:Disconnect").unwrap();
     // The saved camera keeps its Updates row: the page says it is not
     // connected.
     app.wait_for_within("Not Connected", WAIT).unwrap();
@@ -179,9 +180,9 @@ fn an_official_look_is_renamed_like_an_imported_one() {
     let (mut app, camera, network) = start_phone(&environment, Camera::new());
     open_looks(&mut app);
     app.press("text:Tri-X 400").unwrap();
-    app.wait_for_within("role:button[Rename]", WAIT).unwrap();
+    app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
     unsafe { std::env::set_var("GRKIT_TEST_NAME", "Tri-X 400 Push") };
-    app.press("role:button[Rename]").unwrap();
+    choose_more(&mut app, "Rename", |_| DialogAnswer::Press("OK".into()));
     until(&mut app, || {
         camera.lock().unwrap().looks[1].name == "Tri-X 400 Push"
     });
@@ -259,6 +260,9 @@ fn an_official_look_comes_with_the_film_box_cover_of_the_card() {
     };
     for film_looks in [true, false] {
         let environment = TestEnvironment::new();
+        // App 1.2 kept the cache with the data; the app removes that copy.
+        let old_cache = environment.directory.join("look-cache-v1");
+        std::fs::create_dir_all(&old_cache).unwrap();
         let mut camera = Camera::new();
         // Color Looks have the film box cover, B&W Looks the gray one.
         camera.official_covers = "colorFilmBox";
@@ -277,6 +281,7 @@ fn an_official_look_comes_with_the_film_box_cover_of_the_card() {
         app.wait_for_within("Velvia 100", WAIT).unwrap();
         app.press("label:Add Velvia 100").unwrap();
         until(&mut app, || camera.lock().unwrap().looks.len() == 4);
+        assert!(!old_cache.exists());
         let film_box = Cover::from_json(&velvia["icon"]).unwrap().film_box();
         let puts = content_puts(&network, "velvia-100-v1");
         let [(Some(cover), body)] = puts.as_slice() else {
@@ -366,6 +371,23 @@ fn a_look_that_waits_for_a_restart_says_so() {
     assert_eq!(count(&network, "PATCH", "/v1/looks/lut-night"), 0);
 }
 
+/// Choose `action` in the More menu of a Look's page, and answer the
+/// dialog that it opens, by its title, with `answer`.
+fn choose_more(
+    app: &mut nsh_testing::Headless,
+    action: &'static str,
+    answer: impl Fn(Option<&str>) -> DialogAnswer + Send + 'static,
+) {
+    app.on_dialog(move |dialog| {
+        if dialog.sheet {
+            DialogAnswer::Press(action.into())
+        } else {
+            answer(dialog.title.as_deref())
+        }
+    });
+    app.press("label:More").unwrap();
+}
+
 #[test]
 fn deleting_the_look_in_use_switches_the_camera_to_off() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
@@ -375,9 +397,10 @@ fn deleting_the_look_in_use_switches_the_camera_to_off() {
     let (mut app, camera, network) = start_phone(&environment, state);
     open_looks(&mut app);
     app.press("text:Portra 400").unwrap();
-    app.wait_for_within("Delete Film Look", WAIT).unwrap();
-    app.on_dialog(|_| DialogAnswer::Press("Delete".into()));
-    app.press("Delete Film Look").unwrap();
+    app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
+    choose_more(&mut app, "Delete Film Look", |_| {
+        DialogAnswer::Press("Delete".into())
+    });
     app.wait_for_within("In Camera Menu", WAIT).unwrap();
     app.wait_for_gone("text:Portra 400", WAIT).unwrap();
     assert!(camera.lock().unwrap().selected.is_none());
@@ -388,18 +411,37 @@ fn deleting_the_look_in_use_switches_the_camera_to_off() {
 }
 
 #[test]
+fn the_look_in_use_opens_over_the_camera_tab_and_closes_when_deleted() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let environment = TestEnvironment::new();
+    let mut state = Camera::new();
+    state.looks[0].used_by = 0;
+    let (mut app, _camera, _network) = start_phone(&environment, state);
+    app.wait_for_within("label:Disconnect", WAIT).unwrap();
+    wait_for_sheet_closed(&mut app);
+    app.press("label:Current Film Look, Portra 400").unwrap();
+    app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
+    choose_more(&mut app, "Delete Film Look", |_| {
+        DialogAnswer::Press("Delete".into())
+    });
+    app.wait_for_gone("Show in Camera Menu", WAIT).unwrap();
+    // Back on the camera tab, which the page opened over.
+    assert!(app.screen().matches("label:Disconnect").unwrap());
+    assert!(!app.screen().matches("In Camera Menu").unwrap());
+}
+
+#[test]
 fn a_look_that_recipes_use_is_not_deleted() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let environment = TestEnvironment::new();
     let (mut app, _camera, network) = start_phone(&environment, Camera::new());
     open_looks(&mut app);
     app.press("text:Portra 400").unwrap();
-    app.wait_for_within("Delete Film Look", WAIT).unwrap();
-    app.on_dialog(|dialog| {
-        assert_eq!(dialog.title.as_deref(), Some("Can’t Delete Portra 400"));
+    app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
+    choose_more(&mut app, "Delete Film Look", |title| {
+        assert_eq!(title, Some("Can’t Delete Portra 400"));
         DialogAnswer::Press("OK".into())
     });
-    app.press("Delete Film Look").unwrap();
     app.wait(Duration::from_millis(300)).unwrap();
     assert_eq!(count(&network, "DELETE", "portra-400-endura-v1"), 0);
 }
@@ -443,6 +485,7 @@ fn the_moves_of_edit_go_to_the_camera_as_one_order_on_done() {
             x: Points(0.0),
             y: Points(-128.0),
         },
+        nsh_testing::DragOptions::default(),
     )
     .unwrap();
     // The move shows at once; the camera hears of it on Done, once.
@@ -467,7 +510,7 @@ fn a_disconnect_ends_edit() {
     app.wait_for_within("role:button[Done]", WAIT).unwrap();
     app.press("role:button[Camera]").unwrap();
     app.on_dialog(|_| DialogAnswer::Press("Disconnect".into()));
-    app.press("label:More").unwrap();
+    app.press("label:Disconnect").unwrap();
     app.wait_for_gone("label:/^Updates/", WAIT).unwrap();
     app.press("role:button[Connect] >> nth=0").unwrap();
     // The next connection opens the list in Browse.
@@ -554,6 +597,7 @@ fn an_order_done_during_another_change_goes_after_it() {
             x: Points(0.0),
             y: Points(-128.0),
         },
+        nsh_testing::DragOptions::default(),
     )
     .unwrap();
     app.wait(Duration::from_millis(300)).unwrap();
@@ -584,22 +628,21 @@ fn a_refused_rename_keeps_the_typed_name() {
     let (mut app, camera, _network) = start_phone(&environment, state);
     open_looks(&mut app);
     app.press("text:Tri-X 400").unwrap();
-    app.wait_for_within("role:button[Rename]", WAIT).unwrap();
+    app.wait_for_within("Show in Camera Menu", WAIT).unwrap();
     let titles = Arc::new(Mutex::new(Vec::new()));
     let seen = titles.clone();
-    app.on_dialog(move |dialog| {
+    unsafe { std::env::set_var("GRKIT_TEST_NAME", "Tri-X 400 Push") };
+    choose_more(&mut app, "Rename", move |title| {
         seen.lock()
             .unwrap()
-            .push(dialog.title.clone().unwrap_or_default());
+            .push(title.unwrap_or_default().to_owned());
         DialogAnswer::Press("OK".into())
     });
-    unsafe { std::env::set_var("GRKIT_TEST_NAME", "Tri-X 400 Push") };
-    app.press("role:button[Rename]").unwrap();
     until(&mut app, || !titles.lock().unwrap().is_empty());
     app.wait(Duration::from_millis(300)).unwrap();
     // The next alert opens with the refused text.
     unsafe { std::env::set_var("GRKIT_TEST_NAME", "<keep>") };
-    app.press("role:button[Rename]").unwrap();
+    app.press("label:More").unwrap();
     until(&mut app, || {
         camera.lock().unwrap().looks[1].name == "Tri-X 400 Push"
     });
@@ -622,6 +665,7 @@ fn a_drag_saves_the_order_at_a_large_text_size() {
             x: Points(0.0),
             y: Points(-600.0),
         },
+        nsh_testing::DragOptions::default(),
     )
     .unwrap();
     // The let-go row slides into its gap before the move counts.
@@ -630,4 +674,22 @@ fn a_drag_saves_the_order_at_a_large_text_size() {
     until(&mut app, || camera.lock().unwrap().order_revision > 1);
     let ids: Vec<&str> = camera.lock().unwrap().looks.iter().map(|e| e.id).collect();
     assert_eq!(ids, [CUSTOM, PORTRA, TRIX]);
+}
+
+#[test]
+fn a_look_page_shows_the_photos_taken_with_the_look() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let environment = TestEnvironment::new();
+    let mut camera = Camera::new();
+    camera.photo = Some(TRIX);
+    let (mut app, _camera, network) = start_phone(&environment, camera);
+    open_looks(&mut app);
+    app.press("text:Tri-X 400").unwrap();
+    app.wait_for_within("Photos", WAIT).unwrap();
+    until(&mut app, || {
+        count(&network, "GET", "/v1/photos/100RICOH/R0000001.JPG/preview") == 1
+    });
+    assert!(network.requests().iter().any(|r| {
+        r.method == "GET" && r.url.ends_with(&format!("/v1/photos?look={TRIX}&limit=12"))
+    }));
 }
