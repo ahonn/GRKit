@@ -296,7 +296,7 @@ fn an_older_grkit_or_a_newer_catalog_shows_a_message() {
     let camera = Arc::new(Mutex::new(Camera::new()));
     camera.lock().unwrap().capable = false;
     let (mut app, network) = phone.start(&camera);
-    app.wait_for_within("Update GRKit", WAIT).unwrap();
+    app.wait_for_within("Update GRKit on the Camera", WAIT).unwrap();
     assert_eq!(count(&network, "GET", "/v1/params/modules"), 0);
     drop(app);
 

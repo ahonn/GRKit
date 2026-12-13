@@ -195,7 +195,7 @@ fn demo_update_sheet_stays_open_and_closes_without_cancelling() {
 
     // The sheet stays open through the steps on the camera and ends with
     // the installed version.
-    app.wait_for_within("Updating GRKit", WAIT).unwrap();
+    app.wait_for_within("Updating GRKit on the Camera", WAIT).unwrap();
     app.wait_for_within("Confirm on the Camera", WAIT).unwrap();
     app.wait_for_within("Restart the Camera", WAIT).unwrap();
     // Closed, the update stays on the camera; its row opens the sheet again.
@@ -204,11 +204,11 @@ fn demo_update_sheet_stays_open_and_closes_without_cancelling() {
     app.press("GRKit 1.7.0 Ready to Install").unwrap();
     app.wait_for_within("Restart the Camera", WAIT).unwrap();
     app.press("Restart Camera").unwrap();
-    app.wait_for_within("GRKit 1.7.0 Is Installed", WAIT)
+    app.wait_for_within("GRKit 1.7.0 Is Installed on the Camera", WAIT)
         .unwrap();
     // Done: the camera tab's row says what Updates says.
     app.press("Done").unwrap();
-    app.wait_for_within("GRKit is up to date", WAIT).unwrap();
+    app.wait_for_within("GRKit on the camera is up to date", WAIT).unwrap();
 }
 
 #[test]
