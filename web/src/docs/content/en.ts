@@ -126,6 +126,8 @@ export const en: DocsContent = {
       searchTitle: 'How to install GRKit on a RICOH GR',
       lead: 'Write GRKit to a memory card, then turn on SD scripts once.',
       keywords: 'setup new card reader chrome edge zip download manual safari firefox sd_root first start mode set command script enable adj before you start supported firmware format starts normally complete turns off version about grkit check version',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'before', text: 'Before you start' },
         { kind: 'list', items: [
@@ -174,6 +176,8 @@ export const en: DocsContent = {
       title: 'Update or remove',
       lead: 'An update keeps your settings and film looks. You do not hold MENU again.',
       keywords: 'upgrade new version keep settings uninstall delete remove turn off scripts zip ricoh camera firmware update new firmware before after app ota write failed',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'firmware', text: 'Before you update the camera firmware' },
         { kind: 'p', text: 'GRKit runs only on the firmware versions on the [list](doc:cameras). When Ricoh releases a new firmware, GRKit needs a new version to support it.' },
@@ -215,6 +219,8 @@ export const en: DocsContent = {
       title: 'GRKit app',
       lead: "Manage GRKit on your GR from your phone, over the camera's Wi-Fi.",
       keywords: 'phone iphone android ios apk bluetooth wi-fi wifi wireless pairing connect add camera',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'connect', text: 'Connect' },
         { kind: 'steps', items: [
@@ -237,6 +243,8 @@ export const en: DocsContent = {
       title: 'GRK does not show',
       lead: 'Answer a few questions to find the cause.',
       keywords: 'adj missing not loading no grk install failed error code status number 10 30 31 36 37 47 48 50 51 52 53 54 55 56 57 60 61 62 install.err firmware version supported unsupported new firmware ricoh update ver only modules missing not working',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'troubleshooter' },
         { kind: 'h2', id: 'errors', text: 'Error numbers' },
@@ -258,6 +266,8 @@ export const en: DocsContent = {
       title: 'Card write problems',
       lead: 'What to do when the install page cannot write the card or prepare GRKit.zip.',
       keywords: "write failed couldn't write to the card partly written cannot be prepared zip download failed connect sd card button missing chrome edge safari firefox iphone ipad android phone locked full permission card reader not found can't read the card",
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'browser', text: 'There is no Connect SD card button' },
         { kind: 'p', text: 'Writing the card needs Chrome or Edge on a computer. In other browsers and on phones, download GRKit.zip and follow [Other browsers](doc:install#zip).' },
@@ -288,6 +298,8 @@ export const en: DocsContent = {
       title: "The app can't connect",
       lead: 'What to do when the app stops before it connects, or asks for a newer GRKit.',
       keywords: 'app phone iphone android bluetooth wi-fi wifi pairing pair connect connection check connection grkit 1.7.0 or later needed install or update grkit camera not responding update failed did not finish ota',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: 'When a step fails, the app shows the cause and what to do. Do that first.' },
         { kind: 'h2', id: 'needs-grkit', text: '"GRKit 1.7.0 or Later Needed"' },
@@ -318,6 +330,8 @@ export const en: DocsContent = {
       title: 'Camera stops at startup',
       lead: 'GRKit changes the camera only until the camera turns off. It does not write the firmware.',
       keywords: 'recovery stuck hang freeze boot will not start black screen',
+      published: '2026-12-03',
+      updated: '2026-12-03',
       blocks: [
         { kind: 'note', tone: 'warning', title: 'Before you start', text: 'Do not push or pull the lens barrel. Do not remove the power during an official firmware update.' },
         { kind: 'h2', id: 'without-card', text: 'Start without the card' },
@@ -331,6 +345,8 @@ export const en: DocsContent = {
       title: 'Common questions',
       lead: 'Expected behavior, memory cards, and phone import.',
       keywords: 'faq normal expected bug first photos glow dng box recall format exfat fat32 card iphone android gr world import transfer',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'first-photos', text: 'Why do my first photos have no film look?' },
         { kind: 'p', text: 'Until GRKit loads, the camera uses its own settings. [Fast start](doc:fast-start) shortens the wait.' },
@@ -348,6 +364,8 @@ export const en: DocsContent = {
       title: 'Send a report',
       lead: 'A report with these details and files helps find the cause sooner.',
       keywords: 'report support help contact bug problem form version firmware report.txt boot.txt install.err files logs feedback latest',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'test', text: 'Is it GRKit?' },
         { kind: 'p', text: 'Some problems come from the camera or the card. Do these tests first, and put the results in the report.' },
@@ -382,6 +400,8 @@ export const en: DocsContent = {
       searchTitle: 'Supported RICOH GR models and firmware',
       lead: 'GRKit runs on these cameras and firmware versions.',
       keywords: 'firmware version gr iii iiix iv hdf monochrome mono black and white compatibility lut',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'cameras' },
         { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: 'It has every GRKit module except Film Look, because the film looks are made for color sensors.' },
@@ -392,6 +412,8 @@ export const en: DocsContent = {
       title: 'Fast start',
       lead: 'The optional fast-boot firmware loads GRKit one to two seconds after power-on.',
       keywords: 'fast boot firmware faster load',
+      published: '2026-12-03',
+      updated: '2026-12-03',
       blocks: [
         { kind: 'note', tone: 'warning', title: 'This changes the camera firmware', text: 'You update the camera with a firmware file that Ricoh did not make. If the update stops, the camera may not start. Ricoh may decline warranty or repair service for a camera that used modified firmware.' },
         { kind: 'h2', id: 'install', text: 'Install it' },
@@ -413,6 +435,8 @@ export const en: DocsContent = {
       title: 'Firmware dump',
       lead: 'The dump tool helps the developer support a firmware build that GRKit does not know yet.',
       keywords: 'dump tool rtos grdump unsupported build',
+      published: '2026-12-03',
+      updated: '2026-12-03',
       blocks: [
         { kind: 'note', tone: 'plain', title: 'Before you start', text: 'The tool only reads memory, and the files have no photos or personal data. SD scripts must be on. While the tool is on the card, GRKit does not load. Use a charged battery.' },
         { kind: 'h2', id: 'dump', text: 'Dump the firmware' },
@@ -435,6 +459,8 @@ export const en: DocsContent = {
       searchTitle: 'Film looks and LUTs for RICOH GR III, IIIx, and IV',
       lead: 'Film looks with a live preview, plus your own LUTs and Lightroom presets.',
       keywords: 'lut cube xmp preset portra tri-x import image control',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['Where', 'ADJ › GRK › Film Look'], ['JPEG', 'Uses the look'], ['DNG', 'Raw data stays']] },
         { kind: 'screen', screens: ['film-look'] },
@@ -457,6 +483,8 @@ export const en: DocsContent = {
       searchTitle: 'Partial color on RICOH GR',
       lead: 'A black-and-white film look keeps one color, and the rest of the photo stays black and white.',
       keywords: 'partial color keep color color splash selective color black and white monochrome red orange yellow green blue purple tri-x base vivid positive film',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['Where', 'Fn page of a black-and-white look'], ['Choices', '-- (Off), R, O, Y, G, B, P'], ['DNG', 'Raw data stays']] },
         { kind: 'screen', screens: ['partial-color'] },
@@ -488,6 +516,8 @@ export const en: DocsContent = {
       searchTitle: 'Free and paid film LUTs for RICOH GR',
       lead: 'Where to get film LUTs that import well, and which input to choose.',
       keywords: 'lut luts cube haldclut png tiff xmp preset free paid download film emulation simulation creative style street ricoh gr formula micro four nerds sparklestock fujifilm eterna f-log f-log2 g\'mic gmic spektrafilm spectral mastin labs dehancer lightroom',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: 'GRKit has film looks already. To add more, import a `.cube` file, a HaldCLUT PNG or TIFF, or a Lightroom `.xmp` preset on the [install page](site:install). See [Film Look](doc:film-look#own).' },
         { kind: 'note', tone: 'plain', title: 'Before you download', text: 'GRKit is not affiliated with these sites, and their terms can change. Read the terms of each file before you use it in paid work.' },
@@ -528,6 +558,8 @@ export const en: DocsContent = {
       searchTitle: 'XPan, 16:9, and other ratios and crops on RICOH GR',
       lead: 'Shoot in another ratio or focal length, or add composition lines.',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'framing' },
         { kind: 'h2', id: 'framing', text: 'Framing' },
@@ -547,6 +579,8 @@ export const en: DocsContent = {
       searchTitle: 'Date stamp, glow, border, and grain on RICOH GR',
       lead: 'Date Imprint, Glow, Border, and Grain. Find each one in ADJ › GRK.',
       keywords: 'effect effects jpeg photo',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'table', head: ['Effect', 'What it adds'], rows: [
           ['[Date Imprint](doc:date-imprint)', 'The date, and optionally the time, as a film data back prints it.'],
@@ -562,6 +596,8 @@ export const en: DocsContent = {
       searchTitle: 'Date stamp on RICOH GR photos',
       lead: 'Print the date on each photo, as a film data back does.',
       keywords: 'date stamp imprint time clock data back font classic gr1s gr ii position upright vertical',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['Where', 'ADJ › GRK › Date Imprint'], ['JPEG', 'The date is in the photo'], ['DNG', 'Raw data stays']] },
         { kind: 'screen', screens: ['date-imprint'] },
@@ -580,6 +616,8 @@ export const en: DocsContent = {
       searchTitle: 'Bloom and halation on RICOH GR',
       lead: 'Bloom and Halation add light around the bright areas of a photo.',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['Where', 'ADJ › GRK › Glow'], ['JPEG', 'Glow is in the photo'], ['DNG', 'Raw data stays']] },
         { kind: 'screen', screens: ['glow', 'halation-options'] },
@@ -598,6 +636,8 @@ export const en: DocsContent = {
       searchTitle: 'White or black photo borders on RICOH GR',
       lead: 'A white or black border around each photo. The photo keeps every pixel.',
       keywords: 'border frame white black thin wide instant polaroid mat',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['Where', 'ADJ › GRK › Border'], ['JPEG', 'The border goes around the photo'], ['DNG', 'Raw data stays']] },
         { kind: 'screen', screens: ['border'] },
@@ -615,6 +655,8 @@ export const en: DocsContent = {
       searchTitle: 'Film grain on RICOH GR',
       lead: 'Film grain in four strengths and four sizes, in the camera style or in a film style.',
       keywords: 'grain noise film grain strength size auto iso style system print slide spektrafilm',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['Where', 'ADJ › GRK › Grain'], ['JPEG', 'Grain is in the photo'], ['DNG', 'Raw data stays']] },
         { kind: 'screen', screens: ['grain', 'grain-options'] },
@@ -635,6 +677,8 @@ export const en: DocsContent = {
       searchTitle: 'Film recipes on RICOH GR, applied in one step',
       lead: 'Save a look with its camera settings and switch to it in one step.',
       keywords: 'save preset look settings apply undo rename delete',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: 'A recipe holds Film Look or Image Control, Grain, Glow, Border, the white balance, and the correction settings. It also holds the exposure settings: the exposure compensation, the upper limit of Auto ISO, the metering, and the ND filter. It does not hold Date Imprint, Framing, Crop, or Guides.' },
         { kind: 'screen', screens: ['recipes'] },
@@ -652,6 +696,8 @@ export const en: DocsContent = {
       searchTitle: 'Save film looks to U1–U3 on RICOH GR',
       lead: 'Turn GRKit on or off at each dial position, and save a look to U1, U2, or U3.',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['Where', 'MENU › GRKit › GRKit Settings › Mode Dial']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
@@ -666,6 +712,8 @@ export const en: DocsContent = {
       searchTitle: 'In-camera RAW development with GRKit on RICOH GR',
       lead: 'GRKit does not change the raw data. Develop a DNG in the camera with GRKit settings.',
       keywords: 'dng raw development lightroom xmp uncropped',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'steps', items: ['Open a DNG in the playback mode and start RAW development.', 'To change the film look, open the Image Control list.', 'To set Grain, Glow, Border, or Date Imprint, open the **GRK** row at the end of the list.', 'Run the development.'] },
         { kind: 'p', text: 'Development starts from the GRKit settings that the DNG records. The GRK values apply to that development only, and the Framing ratio stays.' },
@@ -678,6 +726,8 @@ export const en: DocsContent = {
       title: 'All GRKit settings',
       lead: 'MENU › Customize Settings › GRKit section.',
       keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['Setting', 'What it does'], rows: [
@@ -702,6 +752,8 @@ export const en: DocsContent = {
       title: 'Screen icons',
       lead: 'What the GRKit icons on the shooting screen and in the playback mode show.',
       keywords: 'icon icons status viewfinder live view display show icon playback info battery percentage',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'screen', screens: ['screen-icons'] },
         { kind: 'table', head: ['Icon', 'Shows', 'To hide it'], rows: [
