@@ -511,7 +511,7 @@ export const es: DocsContent = {
     settings: {
       title: 'Todos los ajustes de GRKit',
       lead: 'MENU › Ajustes de personalización › sección GRKit.',
-      keywords: 'menú activar al iniciar orden de adj opciones orden unidad de distancia batería pantalla de apagado imagen personalizada iconos reproducción raw sin recortar',
+      keywords: 'menú activar al iniciar orden de adj opciones orden unidad de distancia batería pantalla de apagado imagen personalizada iconos reproducción raw sin recortar previsualizar exposición',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['Ajuste', 'Qué hace'], rows: [
@@ -519,6 +519,7 @@ export const es: DocsContent = {
           ['Activar al iniciar', 'GRKit después de cada arranque: On, Off o Anterior.'],
           ['RAW sin recortar', 'Conserva toda la imagen del sensor en cada DNG.'],
           ['Base de color', 'Elige los colores de [Conservar color](doc:partial-color): Estándar, Intenso o Película positiva.'],
+          ['Previsualizar exposición', 'En Off, la imagen en directo mantiene un brillo normal en M y con compensación de exposición, para que puedas encuadrar de noche con flash. La foto conserva la exposición que ajustes.'],
           ['Unidad de distancia', 'Muestra las distancias de enfoque en metros o pies.'],
           ['Batería en info. simple', 'Muestra el icono de la batería en la pantalla de información simplificada.'],
           ['Iconos efecto reproduc.', 'En el modo de reproducción, muestra los ajustes de GRKit con los que se tomó cada foto. Consulta [Iconos de pantalla](doc:screen-icons).'],

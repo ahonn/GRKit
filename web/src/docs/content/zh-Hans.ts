@@ -677,7 +677,7 @@ export const zhHans: DocsContent = {
     settings: {
       title: '全部 GRKit 设置',
       lead: 'MENU › 自定义设定 › GRKit 小节。',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 设置 开机启用 ADJ 菜单顺序 可选项 顺序 距离单位 电量 关机画面 回放效果图标 RAW 不裁切',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 设置 开机启用 ADJ 菜单顺序 可选项 顺序 距离单位 电量 关机画面 回放效果图标 RAW 不裁切 曝光预览',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['设置', '作用'], rows: [
@@ -685,6 +685,7 @@ export const zhHans: DocsContent = {
           ['开机启用', '每次开机后 GRKit 的状态：开启、关闭或保持上次。'],
           ['RAW 不裁切', '在每张 DNG 中保留完整的传感器画面。'],
           ['局部色彩风格', '选择[局部色彩](doc:partial-color)保留下来的颜色用哪种风格：标准、鲜艳或正片。'],
+          ['曝光预览', '关闭后，在 M 档或使用曝光补偿时，实时取景保持正常亮度，夜间用闪光灯拍摄时也便于构图。照片仍按你设定的曝光拍摄。'],
           ['距离单位', '以米或英尺显示对焦距离。'],
           ['简单信息电量', '在简单信息显示中显示电池图标。'],
           ['回放效果图标', '在重播模式下显示照片所用的 GRKit 设置，详见[屏幕图标](doc:screen-icons)。'],

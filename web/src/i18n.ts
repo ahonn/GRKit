@@ -467,6 +467,7 @@ const en = {
     border: 'A white or black border around each photo. The photo keeps every pixel.',
     grain: 'Film grain in four strengths. Photos only.',
     flash: 'Flash compensation from +1.0 to -2.0 EV for a flash on the hot shoe. GR IV only.',
+    flashGr3: 'Flash compensation, a guide number, and a darker background in GF-2 Flash Mode.',
     recipes: 'Save looks and settings as recipes and switch in ADJ. Add popular recipes here.',
   },
   steps: [
@@ -1264,6 +1265,7 @@ const zhHans: Strings = {
     border: '给每张照片加上白色或黑色边框，照片本身不缩小也不裁切。',
     grain: '四档胶片颗粒感，仅用于照片。',
     flash: '热靴闪光灯的闪光补偿，+1.0 到 -2.0 EV。仅 GR IV。',
+    flashGr3: 'GF-2 闪光模式下的闪光补偿和第三方闪光灯的闪光指数，并可压暗背景。',
     recipes: '把风格和白平衡等设置存成配方，在 ADJ 中一步切换。也可添加本站的热门配方。',
   },
   steps: [
@@ -1977,6 +1979,7 @@ const zhHant: Strings = {
     border: '為每張照片加上白色或黑色邊框，照片本身不縮小也不裁切。',
     grain: '四段底片粒紋感，僅用於照片。',
     flash: '熱靴閃光燈的閃光補償，+1.0 至 -2.0 EV。僅 GR IV。',
+    flashGr3: 'GF-2 閃光模式下的閃光補償和第三方閃光燈的閃光指數，並可壓暗背景。',
     recipes: '把風格和白平衡等設定存成配方，在 ADJ 中一步切換。也可加入本站的熱門配方。',
   },
   steps: [
@@ -2696,6 +2699,7 @@ const ja: Strings = {
     border: '写真に白または黒のボーダーを付けます。写真は縮小も切り取りもしません。',
     grain: '4 段階のフィルム粒状感。静止画のみ。',
     flash: 'ホットシューのフラッシュの調光補正、+1.0〜-2.0 EV。GR IV のみ。',
+    flashGr3: 'GF-2 フラッシュモードで調光補正、ガイドナンバー、背景の明るさを設定。',
     recipes: 'ルックや WB などをレシピに保存し、ADJ で一度に切り替え。人気レシピも追加可。',
   },
   steps: [
@@ -3411,6 +3415,7 @@ const ko: Strings = {
     border: '사진에 흰색 또는 검은색 테두리를 넣습니다. 사진은 줄이거나 자르지 않습니다.',
     grain: '4단계 필름 입자감. 사진에만 적용됩니다.',
     flash: '핫슈 플래시의 플래시 보정, +1.0~-2.0 EV. GR IV 전용.',
+    flashGr3: 'GF-2 플래시 모드에서 플래시 보정, 가이드 넘버, 배경 밝기를 설정합니다.',
     recipes: '룩과 화이트 밸런스 등을 레시피로 저장해 ADJ에서 바로 전환. 인기 레시피도 추가.',
   },
   steps: [
@@ -4192,6 +4197,7 @@ const es: Strings = {
     border: 'Un borde blanco o negro alrededor de cada foto, sin perder ningún píxel.',
     grain: 'Grano de película en cuatro intensidades. Solo fotos.',
     flash: 'Compensación del flash de la zapata, de +1,0 a -2,0 EV. Solo GR IV.',
+    flashGr3: 'Compensación, número guía y fondo más oscuro en el modo de flash GF-2.',
     recipes: 'Guarda looks y ajustes como recetas y cambia desde ADJ. Añade recetas populares.',
   },
   steps: [
@@ -5015,6 +5021,7 @@ const th: Strings = {
     border: 'ใส่กรอบสีขาวหรือสีดำรอบภาพ โดยเก็บทุกพิกเซลของภาพเดิมไว้',
     grain: 'เกรนฟิล์มปรับได้ 4 ระดับ ใช้กับภาพถ่ายเท่านั้น',
     flash: 'ชดเชยแสงแฟลชบนฮอตชู ตั้งแต่ +1.0 ถึง -2.0 EV ใช้ได้กับ GR IV เท่านั้น',
+    flashGr3: 'ชดเชยแสงแฟลชและไกด์นัมเบอร์ของแฟลชยี่ห้ออื่นในโหมดแฟลช GF-2 และฉากหลังที่มืดลง',
     recipes: 'บันทึกฟิล์มลุคและค่ากล้องเป็นสูตรสี สลับใน ADJ เพิ่มสูตรฮิตที่นี่',
   },
   steps: [

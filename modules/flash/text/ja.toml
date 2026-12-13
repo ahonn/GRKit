@@ -4,6 +4,18 @@ title = "フラッシュ"
 label = "調光補正"
 values = ["±0.0", "+0.3", "+0.7", "+1.0", "-0.3", "-0.7", "-1.0", "-1.3", "-1.7", "-2.0"]
 
-[settings.ICON]
-label = "アイコン表示"
-values = ["オン", "オフ"]
+[settings."CORE.FLASH_MODE"]
+label = "調光方式"
+values = ["カメラ", "距離"]
+
+[settings."CORE.FLASH_AMBIENT"]
+label = "背景の明るさ"
+values = ["-1.0 EV", "-2.0 EV", "-3.0 EV", "フラッシュ優先"]
+
+[settings."CORE.FLASH_SLOWEST"]
+label = "低速シャッター限界"
+values = ["カメラ", "1/60", "1/125", "1/250"]
+
+[settings."CORE.FLASH_POWER"]
+label = "電源OFF時のGF-2"
+values = ["OFF", "ONのまま"]

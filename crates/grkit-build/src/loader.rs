@@ -322,6 +322,21 @@ pub fn header(plan: &PatchPlan, body: &FirmwareImage, version: &str) -> Result<S
         "#define POINT_PICTURE_XMP {:#x}U",
         crate::components::Point::PictureXmp.bit()
     )?;
+    writeln!(
+        result,
+        "#define POINT_LIVE_EXPOSURE {:#x}U",
+        crate::components::Point::LiveExposure.bit()
+    )?;
+    // The points that a patch of this build serves. A point without one has
+    // no hooks here, so the core leaves out its feature, such as Exposure
+    // Preview without POINT_LIVE_EXPOSURE (runtime/install_modules.h).
+    writeln!(
+        result,
+        "#define BUILD_POINTS {:#x}U",
+        plan.patches
+            .iter()
+            .fold(0, |points, patch| points | patch.points)
+    )?;
     // The capabilities of the core in handle order: the setting name,
     // and the points whose patches apply it.
     let capabilities = &grkit_core::capabilities::CAPABILITIES;

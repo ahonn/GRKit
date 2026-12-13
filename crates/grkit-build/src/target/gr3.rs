@@ -8,8 +8,8 @@ use crate::components::{
     b, bl, bl_shared, HookSpec,
     Part::{Framing, Menu, Processing},
     Point::{
-        CaptureAspect, CaptureCrop, MenuPage, ModeDial, PictureCanvas, PipelineGrain,
-        PipelineGrainSize, Tuning,
+        CaptureAspect, CaptureCrop, FlashExposure, FlashProgram, LiveExposure, MenuPage, ModeDial,
+        PictureCanvas, PipelineGrain, PipelineGrainSize, Tuning,
     },
 };
 
@@ -47,6 +47,37 @@ const GROUPS: &[&[HookSpec]] = &[
     common::GOODBYE,
     common::DNG_XMP,
     common::TRANSFER,
+    FLASH,
+    LIVE_EXPOSURE,
+];
+
+/// The GF-2 Flash Mode (`runtime/framing.S: flash_gf2`): the BL to the
+/// exposure program of a shot, after which the core sets the range of the
+/// flash; the BL of the program to the plan of the GF-2 Flash Mode, after
+/// which the core sets the shutter speed; and the BL of that plan to the
+/// getter of the subject distance, whose result the core changes. That
+/// distance also sets the flash exposure of the plan, so the flash
+/// compensation shares its hook.
+const FLASH: &[HookSpec] = &[
+    bl("flash_gf2_program", Framing, FlashProgram),
+    bl("flash_gf2", Framing, FlashProgram),
+    bl_shared(
+        "flash_gf2_distance",
+        Framing,
+        FlashProgram,
+        &[FlashExposure],
+    ),
+];
+
+/// Exposure Preview (`runtime/framing.S: exposure_program`): the three BLs of
+/// the auto exposure of the live view to the getter of the exposure program,
+/// then its BL to the getter of the exposure bias. Other callers of the two
+/// getters keep the values of the camera.
+const LIVE_EXPOSURE: &[HookSpec] = &[
+    bl("exposure_program_0", Framing, LiveExposure),
+    bl("exposure_program_1", Framing, LiveExposure),
+    bl("exposure_program_2", Framing, LiveExposure),
+    bl("exposure_bias", Framing, LiveExposure),
 ];
 
 /// Image Control processing (`runtime/processing.S`): the BL to the parameter

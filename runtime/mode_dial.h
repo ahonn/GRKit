@@ -211,12 +211,14 @@ static u32 dial_core_value(volatile u32 *h,u32 k) {
     return core_setting_values[k] ? h[core_setting_words[k]/4] : 0U;
 }
 /* Whether the copy and the sets hold capability k: each one with a value,
-   but not CORE.RECIPE, and not CORE.ADJ and CORE.ADJ_MODULE, which say where
-   the next ADJ opens and follow ADJ, not the dial. */
+   but not CORE.RECIPE, not CORE.ADJ and CORE.ADJ_MODULE, which say where
+   the next ADJ opens and follow ADJ, not the dial, and not one that the core
+   sets (GRKIT_CORE_LIVE_BITS). */
 static u32 dial_core_holds(u32 k) {
     u32 handle=GRKIT_CORE_SETTING_BASE+k;
     if(handle==GRKIT_CORE_TONE) return 1U;
-    return core_setting_values[k] && handle!=GRKIT_CORE_ADJ && handle!=GRKIT_CORE_ADJ_MODULE;
+    return core_setting_values[k] && handle!=GRKIT_CORE_ADJ && handle!=GRKIT_CORE_ADJ_MODULE &&
+           !(GRKIT_CORE_LIVE_BITS>>k&1U);
 }
 /* Whether a set holds setting k of the settings table `t`, as the copy of
    the shared settings does: a module setting that the state file saves (it

@@ -211,7 +211,7 @@ pub const MODULE_LAYERS_MAX: usize = 16;
 pub const MODULE_FILTERS_MAX: usize = 8;
 /// The most registered viewfinder indicators and visible status-row cells.
 pub const INDICATORS_MAX: usize = 16;
-pub const STATUS_ICONS_MAX: usize = 7;
+pub const STATUS_ICONS_MAX: usize = 8;
 /// The camera recipes of `CORE.RECIPE` (runtime/recipes.h): the most recipes
 /// that the camera holds, the most of them that are on, the most undo steps,
 /// and the words of one recipe. The recipes that are on come first; the
@@ -276,8 +276,10 @@ const _: () = assert!(DIAL_SET_EFFECT > crate::recipes::layout::CODE_MASK);
 /// (`MANAGE_COPY_GOODBYE_TEXT`), Effect Icons in Playback
 /// (`MANAGE_COPY_PLAYBACK_INFO`), Battery Percentage
 /// (`MANAGE_COPY_BATTERY_PERCENT`), Partial Color Base
-/// (`MANAGE_COPY_KEEP_LOOK`), and Follow Film (`MANAGE_COPY_FOLLOW_FILM`),
-/// each as its value + 1, or 0 without a copy.
+/// (`MANAGE_COPY_KEEP_LOOK`), Follow Film (`MANAGE_COPY_FOLLOW_FILM`), and
+/// Exposure Preview (`MANAGE_COPY_EXPOSURE_PREVIEW`), each as its value + 1,
+/// or 0 without a copy. The hooks of Exposure Preview read its word
+/// (runtime/framing.S: exposure_program).
 pub const MANAGE_COPY_SWITCH: usize = 0;
 pub const MANAGE_COPY_START: usize = 1;
 pub const MANAGE_COPY_UNIT: usize = 2;
@@ -289,11 +291,13 @@ pub const MANAGE_COPY_PLAYBACK_INFO: usize = 7;
 pub const MANAGE_COPY_BATTERY_PERCENT: usize = 8;
 pub const MANAGE_COPY_KEEP_LOOK: usize = 9;
 pub const MANAGE_COPY_FOLLOW_FILM: usize = 10;
-pub const MANAGE_COPY_WORDS: usize = 11;
+pub const MANAGE_COPY_EXPOSURE_PREVIEW: usize = 11;
+pub const MANAGE_COPY_WORDS: usize = 12;
 
 /// The immutable main-state export in the module array. Offsets are bytes.
-/// CORE follows state_keys(), which excludes the final CORE.RECIPE handle.
-pub const PERSIST_CORE_COUNT: usize = capabilities::CAPABILITIES.len() - 1;
+/// CORE follows state_keys(): the capabilities before the live ones and
+/// CORE.RECIPE.
+pub const PERSIST_CORE_COUNT: usize = capabilities::KEYED;
 pub const PERSIST_EFFECT_WORDS: usize = 3;
 pub const PERSIST_MODULE_WORDS: usize = 2;
 packed_fields!(PERSIST_FIELDS, PERSIST_SIZE {
@@ -618,8 +622,26 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// CORE.BORDER_COLOR: 0 white, 1 black.
     HOST_BORDER_COLOR: 4;
     /// CORE.FLASH_COMP: the flash compensation in steps of 1/3 EV, 0 for
-    /// 0 EV (runtime/flash.h).
+    /// 0 EV (runtime/flash.h and runtime/flash_gf2.h).
     HOST_FLASH_COMP: 4;
+    /// CORE.FLASH_MODE: 0 the camera sets the flash exposure, 1 the core
+    /// sets it from the distance of the subject (runtime/flash.h).
+    HOST_FLASH_MODE: 4;
+    /// CORE.FLASH_AMBIENT: 0 to 2 a background 1 to 3 EV darker than a
+    /// correct exposure, 3 the flash first.
+    HOST_FLASH_AMBIENT: 4;
+    /// CORE.FLASH_SLOWEST: 0 the camera's slowest shutter speed with the
+    /// flash, 1 to 3 1/60, 1/125, and 1/250 s.
+    HOST_FLASH_SLOWEST: 4;
+    /// CORE.FLASH_POWER: 1 keeps the flash on when the camera turns off.
+    HOST_FLASH_POWER: 4;
+    /// CORE.FLASH_GN: the guide number of the GF-2 Flash Mode of GR III and
+    /// GR IIIx, 0 for the GF-2 and 1 to 9 for GN 4 to 24 (runtime/flash_gf2.h).
+    HOST_FLASH_GN: 4;
+    /// CORE.FLASH_RANGE: 0 without a plan of CORE.FLASH_MODE 1, 1 with the
+    /// subject within the range of the flash, 2 out of it (runtime/flash.h).
+    /// The core sets it, and keeps no copy.
+    HOST_FLASH_RANGE: 4;
     /// The recipes (runtime/recipes.h): RECIPE_WORDS words for each of the
     /// RECIPE_SLOTS recipes. A recipe whose word 0 is 0 is empty. The resident
     /// loader saves each word that is not 0 in the recipe file
@@ -671,8 +693,8 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     HOST_DIAL_SHARED_OFF: 4;
     /// The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW,
     /// Simplified Info. Battery, Custom Picture, Show Text, Effect Icons in
-    /// Playback, Battery Percentage, Partial Color Base, and Follow Film,
-    /// `MANAGE_COPY_WORDS`
+    /// Playback, Battery Percentage, Partial Color Base, Follow Film, and
+    /// Exposure Preview, `MANAGE_COPY_WORDS`
     /// words (runtime/manage.h), right after
     /// HOST_DIAL_SHARED_OFF, in the same file. INSTALL takes them from the copy
     /// before the main state file, and writes the values of the start here.
@@ -1746,8 +1768,8 @@ pub fn header() -> String {
         &mut out,
         "The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW, \
          Simplified Info. Battery, Custom Picture, Show Text, Effect Icons in \
-         Playback, Battery Percentage, Partial Color Base, and Follow Film \
-         (GRKIT_HOST_MANAGE_COPY, \
+         Playback, Battery Percentage, Partial Color Base, Follow Film, and \
+         Exposure Preview (GRKIT_HOST_MANAGE_COPY, \
          runtime/manage.h): each as its value + 1, or \
          0 without a copy. In the file of the sets, word w has the key \
          GRKIT_MANAGE_COPY_KEY + w.",
@@ -1764,6 +1786,7 @@ pub fn header() -> String {
         ("BATTERY_PERCENT", MANAGE_COPY_BATTERY_PERCENT as u32),
         ("KEEP_LOOK", MANAGE_COPY_KEEP_LOOK as u32),
         ("FOLLOW_FILM", MANAGE_COPY_FOLLOW_FILM as u32),
+        ("EXPOSURE_PREVIEW", MANAGE_COPY_EXPOSURE_PREVIEW as u32),
         ("WORDS", MANAGE_COPY_WORDS as u32),
         ("KEY", crate::runtime::MANAGE_COPY_KEY),
     ] {
@@ -1910,7 +1933,8 @@ pub fn header() -> String {
             capabilities::CAPABILITIES
                 .iter()
                 .map(|c| match c.state {
-                    capabilities::State::Word(word) => word.to_string(),
+                    capabilities::State::Word(word) | capabilities::State::Live(word) =>
+                        word.to_string(),
                     capabilities::State::Effect | capabilities::State::Recipes => "0".into(),
                 })
                 .collect()
@@ -1930,6 +1954,21 @@ pub fn header() -> String {
     .unwrap();
     comment(
         &mut out,
+        "The bits of the CORE settings that the core sets (capabilities::State::Live): \
+         no page shows them, and the sets of the mode dial do not keep them.",
+    );
+    writeln!(
+        out,
+        "#define GRKIT_CORE_LIVE_BITS {:#x}U",
+        capabilities::CAPABILITIES
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| matches!(c.state, capabilities::State::Live(_)))
+            .fold(0u32, |bits, (i, _)| bits | 1 << i)
+    )
+    .unwrap();
+    comment(
+        &mut out,
         "The state file ID of each CORE setting that has a header word, or 0 \
          (grkit_core::runtime::state_key_id).",
     );
@@ -1942,7 +1981,9 @@ pub fn header() -> String {
                 .map(|c| match c.state {
                     capabilities::State::Word(_) =>
                         format!("{}U", crate::runtime::state_key_id(&c.name())),
-                    capabilities::State::Effect | capabilities::State::Recipes => "0U".into(),
+                    capabilities::State::Effect
+                    | capabilities::State::Live(_)
+                    | capabilities::State::Recipes => "0U".into(),
                 })
                 .collect()
         )

@@ -58,9 +58,23 @@ pub struct Camera {
     pub modeset: &'static str,
     /// True when the runtime has Image Control, so a package can have effects.
     pub effects: bool,
-    /// True when the runtime sets the flash exposure (`Point::FlashExposure`),
-    /// so a package can have the Flash module.
-    pub flash: bool,
+    /// What the runtime sets of a shot with the flash on the hot shoe, which
+    /// selects the official Flash module of the camera.
+    pub flash: Flash,
+}
+
+/// What the runtime of a camera sets of a shot with the flash on the hot shoe
+/// (`runtime/flash.h`). Each has an official Flash module of its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Flash {
+    /// GR III and GR IIIx: the GF-2 Flash Mode of the camera
+    /// (`runtime/flash_gf2.h`), through `Point::FlashProgram` and
+    /// `Point::FlashExposure`.
+    Gf2Mode,
+    /// GR IV: the flash exposure and the exposure of a shot with the GF-2
+    /// (`Point::FlashExposure`, `Point::FlashProgram`, and
+    /// `Point::FlashPower`).
+    Exposure,
 }
 
 pub const GR3: Camera = Camera {
@@ -83,7 +97,7 @@ pub const GR3: Camera = Camera {
     ],
     modeset: "00078350.588",
     effects: true,
-    flash: false,
+    flash: Flash::Gf2Mode,
 };
 
 pub const GR3X: Camera = Camera {
@@ -106,7 +120,7 @@ pub const GR3X: Camera = Camera {
     ],
     modeset: "00078490.609",
     effects: true,
-    flash: false,
+    flash: Flash::Gf2Mode,
 };
 
 pub const GR4: Camera = Camera {
@@ -134,7 +148,7 @@ pub const GR4: Camera = Camera {
     ],
     modeset: "00078560.636",
     effects: true,
-    flash: true,
+    flash: Flash::Exposure,
 };
 
 pub const CAMERAS: [&Camera; 3] = [&GR3, &GR3X, &GR4];

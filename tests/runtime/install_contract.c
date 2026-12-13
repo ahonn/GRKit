@@ -55,11 +55,18 @@ typedef unsigned int u32;
 #define POINT_PICTURE_ENCODE 0x10U
 #define POINT_MODE_DIAL 0x100U
 #define POINT_PICTURE_XMP 0x400U
+#define POINT_LIVE_EXPOSURE 0x4000U
+/* The points that a patch of the build serves (grkit-build loader.rs): a test
+   leaves out the live exposure, as on GR III. */
+static u32 build_points = ~0U;
+#define BUILD_POINTS build_points
 static const char *const core_setting_names[] = {
     "CORE.TONE", "CORE.ASPECT", "CORE.GRAIN", "CORE.GRAIN_SIZE", "CORE.ASPECT_MODE", "CORE.ADJ",
     "CORE.ADJ_MODULE", "CORE.CROP", "CORE.CROP_MODE", "CORE.BORDER", "CORE.BORDER_COLOR", "CORE.FLASH_COMP",
-    "CORE.RECIPE"};
-static const u32 core_setting_points[] = {0x12, 0xc, 0x20, 0x40, 0xc, 0x0, 0x0, 0x84, 0x84, 0x210, 0x210, 0x800, 0x0};
+    "CORE.FLASH_MODE", "CORE.FLASH_AMBIENT", "CORE.FLASH_SLOWEST", "CORE.FLASH_POWER", "CORE.FLASH_GN",
+    "CORE.FLASH_RANGE", "CORE.RECIPE"};
+static const u32 core_setting_points[] = {0x12, 0xc, 0x20, 0x40, 0xc, 0x0, 0x0, 0x84, 0x84, 0x210, 0x210, 0x800,
+                                          0x1000, 0x1000, 0x1000, 0x2000, 0x1000, 0x1000, 0x0};
 /* The tail of the core, and its one export, overlay_label. */
 #define TAIL 0x54000000U
 #define TAIL_SYMBOL 0U
@@ -588,6 +595,7 @@ static void reset(void)
     dial_sets_loaded = 0;
     inbox_reads = library_reads = module_reads = dial_reads = 0;
     listed_count = count = needed_points = dropped_points = 0;
+    build_points = ~0U;
 }
 /* SCAN: the modules, the effects that discover lists, then the array. */
 static void scan(void)
@@ -848,11 +856,11 @@ static void install_writes_the_settings_and_the_contexts(void)
     /* The settings of the modules, the choices of the GRKit section, the
        switch, Enable at Start, Distance Unit, Uncropped RAW, Simplified Info.
        Battery, Custom Picture, Show Text, Effect Icons in Playback, Battery
-       Percentage, Partial Color Base, and Follow Film, the order of the values
-       of each module, then the saved values that no setting takes: CORE.GRAIN, which no module uses, and unknown keys,
+       Percentage, Partial Color Base, Follow Film, and Exposure Preview, the
+       order of the values of each module, then the saved values that no setting takes: CORE.GRAIN, which no module uses, and unknown keys,
        including a value 0. The saved unit is a setting, not a kept value:
        apply_state restores it. */
-    assert(word(ARRAY_AT) == 28 && word(ARRAY_AT + 4) == 0);
+    assert(word(ARRAY_AT) == 29 && word(ARRAY_AT + 4) == 0);
     expect_setting(0, id_of("GUIDES.STYLE"), 0, 6);
     expect_setting(1, id_of("GUIDES.COLOR"), 0, 3);
     expect_setting(2, 0, 0, 2);
@@ -874,16 +882,17 @@ static void install_writes_the_settings_and_the_contexts(void)
     expect_setting(18, id_of("CORE.BATPCT"), 0, MANAGE_BATTERY_PERCENT_VALUES);
     expect_setting(19, id_of("CORE.KCLOOK"), 0, MANAGE_KEEP_LOOK_VALUES);
     expect_setting(20, id_of("CORE.FOLLOW"), 0, MANAGE_FOLLOW_VALUES);
-    expect_setting(21, id_of("CORE.ORDER.GUIDES"), 0x321, MANAGE_ORDER_LIMIT);
-    expect_setting(22, id_of("CORE.ORDER2.GUIDES"), 0, MANAGE_ORDER_LIMIT);
-    expect_setting(23, id_of("CORE.ORDER.DATE"), 0, MANAGE_ORDER_LIMIT);
-    expect_setting(24, id_of("CORE.ORDER2.DATE"), 0x7, MANAGE_ORDER_LIMIT);
-    expect_setting(25, 12345, 7, 8);
-    expect_setting(26, 23456, 0, 1);
-    expect_setting(27, id_of("CORE.GRAIN"), 1, 2);
+    expect_setting(21, id_of("CORE.EXPPRV"), MANAGE_EXPOSURE_PREVIEW_ON, MANAGE_EXPOSURE_PREVIEW_VALUES);
+    expect_setting(22, id_of("CORE.ORDER.GUIDES"), 0x321, MANAGE_ORDER_LIMIT);
+    expect_setting(23, id_of("CORE.ORDER2.GUIDES"), 0, MANAGE_ORDER_LIMIT);
+    expect_setting(24, id_of("CORE.ORDER.DATE"), 0, MANAGE_ORDER_LIMIT);
+    expect_setting(25, id_of("CORE.ORDER2.DATE"), 0x7, MANAGE_ORDER_LIMIT);
+    expect_setting(26, 12345, 7, 8);
+    expect_setting(27, 23456, 0, 1);
+    expect_setting(28, id_of("CORE.GRAIN"), 1, 2);
     /* The contexts: the first setting, the count, reserved, then the handle
        of each used setting. */
-    u32 context = ARRAY_AT + 4 * SETTINGS_WORDS(28);
+    u32 context = ARRAY_AT + 4 * SETTINGS_WORDS(29);
     assert(word(context) == 0 && word(context + 4) == 3 && word(context + 8) == 0);
     assert(word(context + 12) == GRKIT_CORE_ASPECT && word(context + 16) == GRM_NO_SETTING);
     u32 date_context = context + 4 * CONTEXT_WORDS(2);
@@ -899,7 +908,7 @@ static void install_writes_the_settings_and_the_contexts(void)
     assert(word(module_list + MANAGE_SETTINGS) == 4);
     assert(word(module_list + MANAGE_SWITCH) == 10 + 1);
     assert(word(module_list + MANAGE_START) == 11 + 1);
-    assert(word(module_list + MANAGE_ORDERS) == 21 + 1);
+    assert(word(module_list + MANAGE_ORDERS) == 22 + 1);
     assert(word(module_list + MANAGE_UNIT) == 12 + 1);
     assert(word(module_list + MANAGE_RAW) == 13 + 1);
     assert(word(module_list + MANAGE_BATTERY) == 14 + 1);
@@ -909,6 +918,16 @@ static void install_writes_the_settings_and_the_contexts(void)
     assert(word(module_list + MANAGE_BATTERY_PERCENT) == 18 + 1);
     assert(word(module_list + MANAGE_KEEP_LOOK) == 19 + 1);
     assert(word(module_list + MANAGE_FOLLOW) == 20 + 1);
+    /* Exposure Preview installs the hooks of the live exposure. A build
+       without them, or that dropped them, has no handle for it. */
+    assert(word(module_list + MANAGE_EXPOSURE_PREVIEW) == 21 + 1 && (needed_points & POINT_LIVE_EXPOSURE));
+    for (u32 k = 0; k < 2; ++k) {
+        reset();
+        if (k) dropped_points = POINT_LIVE_EXPOSURE;
+        else build_points = ~POINT_LIVE_EXPOSURE;
+        add_module(PACKAGE_MODULES_PATH, "GUIDES.GRM", &guides);
+        assert(install() == 0 && word(module_list + MANAGE_FOLLOW) && !word(module_list + MANAGE_EXPOSURE_PREVIEW));
+    }
 }
 /* Defaults initialize both saved and transient settings. Explicit saved zero
    survives a restart and a period without the module installed. */

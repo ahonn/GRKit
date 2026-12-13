@@ -677,7 +677,7 @@ export const en: DocsContent = {
     settings: {
       title: 'All GRKit settings',
       lead: 'MENU › Customize Settings › GRKit section.',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw exposure preview',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['Setting', 'What it does'], rows: [
@@ -685,6 +685,7 @@ export const en: DocsContent = {
           ['Enable at Start', 'GRKit after each start: On, Off, or Keep Last.'],
           ['Uncropped RAW', 'Keeps the whole sensor picture in each DNG.'],
           ['Partial Color Base', 'Sets the colors of [Partial Color](doc:partial-color): Standard, Vivid, or Positive Film.'],
+          ['Exposure Preview', 'Off keeps the live view bright in M and with exposure compensation, so you can compose at night for a flash. The photo keeps the exposure that you set.'],
           ['Distance Unit', 'Shows focus distances in meters or feet.'],
           ['Simplified Info. Battery', 'Shows the battery icon in the Simplified Info. Display.'],
           ['Effect Icons in Playback', 'Shows the GRKit settings of a photo in the playback mode. See [Screen icons](doc:screen-icons).'],

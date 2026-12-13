@@ -511,7 +511,7 @@ export const ko: DocsContent = {
     settings: {
       title: '전체 GRKit 설정',
       lead: 'MENU › 사용자 설정 › GRKit 항목.',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 메뉴 시작 시 사용 ADJ 메뉴 순서 옵션 순서 거리 단위 배터리 종료 화면 재생 효과 아이콘 RAW 크롭 없음',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 메뉴 시작 시 사용 ADJ 메뉴 순서 옵션 순서 거리 단위 배터리 종료 화면 재생 효과 아이콘 RAW 크롭 없음 노출 미리보기',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['설정', '기능'], rows: [
@@ -519,6 +519,7 @@ export const ko: DocsContent = {
           ['시작 시 사용', '시작할 때마다 GRKit을 켤지 정합니다. 켜짐, 꺼짐, 이전 상태 중에서 선택합니다.'],
           ['RAW 크롭 없음', '각 DNG에 센서 전체 이미지를 유지합니다.'],
           ['파트 컬러 색상', '[파트 컬러](doc:partial-color)의 색감을 스탠다드, 비비드, 포지티브 필름 중에서 고릅니다.'],
+          ['노출 미리보기', '끄면 M 모드나 노출 보정을 쓸 때도 라이브 뷰가 평소 밝기로 유지되어, 밤에 플래시로 찍을 때도 구도를 잡기 쉽습니다. 사진은 설정한 노출로 찍힙니다.'],
           ['거리 단위', '초점을 맞춘 거리를 미터 또는 피트로 표시합니다.'],
           ['간이 정보 배터리', '간이 정보 표시에 배터리 아이콘을 표시합니다.'],
           ['재생 효과 아이콘', '재생 모드에서 사진에 적용된 GRKit 설정을 표시합니다([화면 아이콘](doc:screen-icons) 참고).'],

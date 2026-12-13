@@ -100,9 +100,9 @@ static u32 module_list, effect_list, services_block;
    choices of each module, the choices of `effects` effects, the switch,
    Enable at Start, Distance Unit, Uncropped RAW, Simplified Info. Battery,
    Custom Picture, Show Text, Effect Icons in Playback, Battery Percentage,
-   Partial Color Base, and Follow Film, then the order of the values of each
-   module. */
-#define CHOICE_ENTRIES(modules, effects) ((MANAGE_PER_MODULE + MANAGE_ORDER_WORDS) * (modules) + 11U + (effects))
+   Partial Color Base, Follow Film, and Exposure Preview, then the order of
+   the values of each module. */
+#define CHOICE_ENTRIES(modules, effects) ((MANAGE_PER_MODULE + MANAGE_ORDER_WORDS) * (modules) + 12U + (effects))
 /* A set of a user mode of the mode dial (runtime/mode_dial.h) holds the
    module settings, the Enable of each module, and the switch. plan_modules
    leaves room for the choices of EFFECTS_LISTED effects, so the table holds
@@ -395,7 +395,7 @@ static int state_taken(u32 id)
         grm_state_id(MANAGE_BATTERY_KEY) == id || grm_state_id(MANAGE_GOODBYE_KEY) == id ||
         grm_state_id(MANAGE_GOODBYE_TEXT_KEY) == id || grm_state_id(MANAGE_PLAYBACK_INFO_KEY) == id ||
         grm_state_id(MANAGE_BATTERY_PERCENT_KEY) == id || grm_state_id(MANAGE_KEEP_LOOK_KEY) == id ||
-        grm_state_id(MANAGE_FOLLOW_KEY) == id) return 1;
+        grm_state_id(MANAGE_FOLLOW_KEY) == id || grm_state_id(MANAGE_EXPOSURE_PREVIEW_KEY) == id) return 1;
     for (u32 i = 0; i < listed_count; ++i)
         if (effect_choice_id(i) == id) return 1;
     return 0;

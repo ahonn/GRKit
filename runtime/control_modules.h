@@ -469,6 +469,7 @@ static const ControlSetting control_settings[GRKIT_CONTROL_SETTINGS]={
     {goodbye_handle,goodbye_custom,goodbye_set,MANAGE_GOODBYE_VALUES},
     {goodbye_text_handle,goodbye_text_shown,goodbye_text_set,MANAGE_GOODBYE_TEXT_VALUES},
     {control_follow_handle,follow_on,follow_set,MANAGE_FOLLOW_VALUES},
+    {exposure_preview_handle,exposure_preview_on,exposure_preview_set,MANAGE_EXPOSURE_PREVIEW_VALUES},
 };
 static CONTROL_FRAME u32 control_settings_read(volatile u32 *h,u32 length,u8 *out,u32 *size) {
     u32 i;

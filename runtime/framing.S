@@ -13,6 +13,17 @@
 #if defined(FLASH_EXPOSURE_DISPLACED) != defined(HOOK_FLASH_EXPOSURE)
 #error "FLASH_EXPOSURE_DISPLACED and the flash_exposure hook go together"
 #endif
+#if defined(FLASH_RECORD) != defined(HOOK_FLASH_PROGRAM)
+#error "FLASH_RECORD and the flash_program hook go together"
+#endif
+#if defined(FLASH_GF2_RECORD) != defined(HOOK_FLASH_GF2) || \
+    defined(FLASH_GF2_RECORD) != defined(HOOK_FLASH_GF2_PROGRAM) || \
+    defined(FLASH_GF2_RECORD) != defined(HOOK_FLASH_GF2_DISTANCE)
+#error "FLASH_GF2_RECORD and the flash_gf2* hooks go together"
+#endif
+#if defined(EXPOSURE_MOVIE) != defined(HOOK_EXPOSURE_BIAS)
+#error "EXPOSURE_MOVIE and the exposure_* hooks go together"
+#endif
 .syntax unified
 .arm
 .text
@@ -483,6 +494,158 @@ flash_exposure:
     pop {r0-r3,r12,lr}
     FLASH_EXPOSURE_DISPLACED
     vadd.f32 s0, s0, s15
+    bx lr
+.ltorg
+#endif
+#ifdef HOOK_FLASH_PROGRAM
+/* Replaces the BL to the exposure program of a shot with the flash (r0, its
+   object): the program, then flash_program_done (runtime/flash.h) with the
+   same object, which can set another exposure. It uses no VFP register
+   (soft float). */
+.arm
+.global flash_program
+.type flash_program, %function
+flash_program:
+    push {r4, lr}
+    mov r4, r0
+    ldr r12, =HOOK_FLASH_PROGRAM_TARGET
+    blx r12
+    mov r0, r4
+    pop {r4, lr}
+    b flash_program_done
+.ltorg
+#endif
+#ifdef HOOK_FLASH_POWER_OFF
+/* Replaces the BL that sends the command which turns off the flash when the
+   camera turns off. The caller does not use its result. While
+   flash_power_kept (runtime/flash.h) is not 0, the command is not sent. */
+.arm
+.global flash_power_off
+.type flash_power_off, %function
+flash_power_off:
+    push {r0-r3,r12,lr}
+    bl flash_power_kept
+    cmp r0, #0
+    pop {r0-r3,r12,lr}
+    bxne lr
+    ldr pc, =HOOK_FLASH_POWER_OFF_TARGET
+.ltorg
+#endif
+#ifdef HOOK_FLASH_GF2
+/* The GF-2 Flash Mode of GR III and GR IIIx (runtime/flash_gf2.h). Each
+   uses no VFP register (soft float).
+
+   flash_gf2_program replaces the BL to the exposure program of a shot (r0,
+   its object): the program, then flash_gf2_program_done with the same
+   object. The caller does not use the result.
+
+   flash_gf2 replaces the BL to the plan of the GF-2 Flash Mode (r0, its
+   object, which holds the exposure record at FLASH_GF2_RECORD): the plan,
+   then flash_gf2_done with the record. The caller does not use the result.
+
+   flash_gf2_distance replaces the BL of the plan to the getter of the
+   subject distance in mm (r0): the getter, then flash_gf2_distance_done
+   with the distance, whose result the plan takes. */
+.arm
+.global flash_gf2_program
+.type flash_gf2_program, %function
+flash_gf2_program:
+    push {r4, lr}
+    mov r4, r0
+    ldr r12, =HOOK_FLASH_GF2_PROGRAM_TARGET
+    blx r12
+    mov r0, r4
+    pop {r4, lr}
+    b flash_gf2_program_done
+.ltorg
+.global flash_gf2
+.type flash_gf2, %function
+flash_gf2:
+    push {r4, lr}
+    ldr r4, [r0, #FLASH_GF2_RECORD]
+    ldr r12, =HOOK_FLASH_GF2_TARGET
+    blx r12
+    mov r0, r4
+    pop {r4, lr}
+    b flash_gf2_done
+.ltorg
+.global flash_gf2_distance
+.type flash_gf2_distance, %function
+flash_gf2_distance:
+    push {r4, lr}
+    ldr r12, =HOOK_FLASH_GF2_DISTANCE_TARGET
+    blx r12
+    pop {r4, lr}
+    b flash_gf2_distance_done
+.ltorg
+#endif
+#ifdef HOOK_EXPOSURE_BIAS
+/* Exposure Preview (runtime/manage.h). The auto exposure of the live view
+   reads the program and the bias of the exposure record in r0 through two
+   getters (target headers: EXPOSURE_PROGRAM_BYTE or EXPOSURE_PROGRAM_HALF,
+   and EXPOSURE_BIAS_FLOAT, a float in EV, or EXPOSURE_BIAS_CODE, a u16
+   code). These stubs replace its BLs to them; the other callers of the
+   getters keep the values of the camera. While the copy of the setting is
+   Off and the record is of stills (EXPOSURE_MOVIE 0), exposure_program
+   gives P for M, with or without ISO Auto, so the live view takes the auto
+   exposure of P, and exposure_bias gives 0 EV, so the live view is not
+   darker or brighter by the exposure compensation. The shot keeps the
+   exposure that is set. As the getters, a stub changes only its result (r0
+   or s0), ip, and the flags, and calls no C code. The copy holds the value
+   of the setting + 1, so 1 is Off. */
+#define EXPOSURE_PREVIEW_COPY (GRKIT_HOST_MANAGE_COPY + 4 * GRKIT_MANAGE_COPY_EXPOSURE_PREVIEW)
+#define EXPOSURE_PREVIEW_COPY_OFF 1
+/* Sets Z while the setting is Off and r0 is a record of stills, with ip 0
+   then. It changes only ip and the flags. */
+.macro exposure_preview_off
+    ldr ip, =GRKIT_HEADER_REFERENCE
+    add ip, ip, #(EXPOSURE_PREVIEW_COPY & ~0xfff)
+    ldr ip, [ip, #(EXPOSURE_PREVIEW_COPY & 0xfff)]
+    cmp ip, #EXPOSURE_PREVIEW_COPY_OFF
+    ldrbeq ip, [r0, #EXPOSURE_MOVIE]
+    cmpeq ip, #0
+.endm
+.fpu vfpv3
+.arm
+.global exposure_program_0
+.global exposure_program_1
+.global exposure_program_2
+.global exposure_program_3
+.type exposure_program_0, %function
+exposure_program_0:
+exposure_program_1:
+exposure_program_2:
+exposure_program_3:
+    exposure_preview_off
+#ifdef EXPOSURE_PROGRAM_HALF
+    ldrh r0, [r0, #EXPOSURE_PROGRAM_HALF]
+#else
+    ldrb r0, [r0, #EXPOSURE_PROGRAM_BYTE]
+#endif
+    bxne lr
+    /* M with ISO Auto and M are next to each other. */
+    sub ip, r0, #EXPOSURE_MODE_M_AUTO_ISO
+    cmp ip, #(EXPOSURE_MODE_M - EXPOSURE_MODE_M_AUTO_ISO)
+    movls r0, #EXPOSURE_MODE_P
+    bx lr
+.if EXPOSURE_MODE_M != EXPOSURE_MODE_M_AUTO_ISO + 1
+.error "exposure_program takes EXPOSURE_MODE_M right after EXPOSURE_MODE_M_AUTO_ISO"
+.endif
+.ltorg
+.global exposure_bias
+.type exposure_bias, %function
+exposure_bias:
+    exposure_preview_off
+#ifdef EXPOSURE_BIAS_CODE
+    /* The offset does not fit ldrh. */
+    add r0, r0, #EXPOSURE_BIAS_CODE
+    ldrh r0, [r0]
+    moveq r0, #EXPOSURE_BIAS_CODE_ZERO
+#else
+    vldr s0, [r0, #EXPOSURE_BIAS_FLOAT]
+    /* ip is 0 here: the bits of 0.0f. */
+    vmoveq s0, ip
+#endif
     bx lr
 .ltorg
 #endif

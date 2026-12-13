@@ -2714,7 +2714,7 @@ static void the_date_imprint_settings_page_reads_and_stores_values(void)
 static void install_module_list(void)
 {
     u32 entry;
-    _Static_assert(MANAGE_STRIDE == 60 && MANAGE_HEADER == 64, "The test list matches manage.h");
+    _Static_assert(MANAGE_STRIDE == 60 && MANAGE_HEADER == 68, "The test list matches manage.h");
     settings_memory[0] = 12;
     for (u32 i = 0; i < 3; ++i) {
         settings_memory[2 + (3 + 3 * i) * 3 + 1] = 0;
@@ -3665,9 +3665,10 @@ static void the_service_reads_and_sets_grkit_settings(void)
     install_menu_pages();
     volatile u32 *h = test_header;
     u32 length, words[2];
-    const u32 handles[9] = {MANAGE_START, MANAGE_RAW, MANAGE_UNIT, MANAGE_BATTERY, MANAGE_BATTERY_PERCENT,
-                            MANAGE_PLAYBACK_INFO, MANAGE_GOODBYE, MANAGE_GOODBYE_TEXT, MANAGE_FOLLOW};
-    for (u32 i = 0; i < 9; ++i) manage_memory[handles[i] / 4] = 0;
+    const u32 handles[10] = {MANAGE_START, MANAGE_RAW, MANAGE_UNIT, MANAGE_BATTERY, MANAGE_BATTERY_PERCENT,
+                             MANAGE_PLAYBACK_INFO, MANAGE_GOODBYE, MANAGE_GOODBYE_TEXT, MANAGE_FOLLOW,
+                             MANAGE_EXPOSURE_PREVIEW};
+    for (u32 i = 0; i < 10; ++i) manage_memory[handles[i] / 4] = 0;
     settings_memory[0] = 22;
     settings_memory[2 + 18 * 3 + 1] = MANAGE_START_KEEP;
     settings_memory[2 + 18 * 3 + 2] = MANAGE_START_VALUES;
@@ -3681,9 +3682,10 @@ static void the_service_reads_and_sets_grkit_settings(void)
     manage_memory[MANAGE_GOODBYE_TEXT / 4] = 20 + 1;
     manage_memory[MANAGE_FOLLOW / 4] = 21 + 1;
     assert(look_command(GRKIT_CONTROL_SETTINGS_READ, 0, 0, &length) == 0 && length == 4 * GRKIT_CONTROL_SETTINGS);
-    const u32 read[9] = {MANAGE_START_KEEP, GRKIT_CONTROL_SETTING_NONE, MANAGE_UNIT_METERS, GRKIT_CONTROL_SETTING_NONE,
-                         GRKIT_CONTROL_SETTING_NONE, GRKIT_CONTROL_SETTING_NONE, GRKIT_CONTROL_SETTING_NONE, 1, 0};
-    for (u32 i = 0; i < 9; ++i) assert(control_words[i] == read[i]);
+    const u32 read[10] = {MANAGE_START_KEEP, GRKIT_CONTROL_SETTING_NONE, MANAGE_UNIT_METERS, GRKIT_CONTROL_SETTING_NONE,
+                          GRKIT_CONTROL_SETTING_NONE, GRKIT_CONTROL_SETTING_NONE, GRKIT_CONTROL_SETTING_NONE, 1, 0,
+                          GRKIT_CONTROL_SETTING_NONE};
+    for (u32 i = 0; i < 10; ++i) assert(control_words[i] == read[i]);
     words[0] = 0;
     assert(look_command(GRKIT_CONTROL_SETTINGS_READ, words, 1, &length) == GRKIT_CONTROL_BAD_LENGTH);
     /* A setting that the camera does not have, a value or an index out of
@@ -6577,6 +6579,34 @@ static void battery_shows_in_the_simple_display(void)
     assert(!battery_simple(h));
     settings_memory[2 + 15 * 3 + 1] = 0;
 }
+/* Exposure Preview is a row of Shooting Settings after Uncropped RAW while
+   the module list has it, as on a build with the hooks of the live
+   exposure: On, the default, then Off. A change keeps the copy, which the
+   hooks read (runtime/framing.S): 1 is Off. Without it, as on GR III,
+   Shooting Settings has Uncropped RAW only. */
+static void exposure_preview_is_a_row_of_shooting_settings(void)
+{
+    volatile u32 *h = test_header;
+    const Setting *row;
+    /* Uncropped RAW is setting 12, and Exposure Preview setting 13. */
+    install_stock_tab(10, 3);
+    settings_memory[0] = 14;
+    settings_memory[2 + 12 * 3 + 2] = MANAGE_RAW_VALUES;
+    settings_memory[2 + 13 * 3 + 1] = MANAGE_EXPOSURE_PREVIEW_ON;
+    settings_memory[2 + 13 * 3 + 2] = MANAGE_EXPOSURE_PREVIEW_VALUES;
+    manage_memory[MANAGE_RAW / 4] = 12 + 1;
+    manage_memory[MANAGE_EXPOSURE_PREVIEW / 4] = 13 + 1;
+    assert(core_group_rows(h, CORE_GROUP_SHOOTING) == 2);
+    row = core_group_row(h, CORE_GROUP_SHOOTING, 1);
+    assert(same(row->label(h), "Exposure Preview") && row->get(h) == 0 && same(row->value_text(h, 0), "On"));
+    row->set(h, 1);
+    assert(!exposure_preview_on(h) && settings_memory[2 + 13 * 3 + 1] == MANAGE_EXPOSURE_PREVIEW_OFF &&
+           h[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_EXPOSURE_PREVIEW] == 1);
+    row->set(h, 0);
+    assert(exposure_preview_on(h) && h[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_EXPOSURE_PREVIEW] == 2);
+    manage_memory[MANAGE_EXPOSURE_PREVIEW / 4] = 0;
+    assert(core_group_rows(h, CORE_GROUP_SHOOTING) == 1 && exposure_preview_on(h));
+}
 /* Custom Picture is a row of Shutdown Screen: On, then Off, the picture of
    the firmware. A change saves, also in the copy of the
    file of the user modes. */
@@ -7645,6 +7675,7 @@ int main(void)
     a_full_tab_gets_no_new_section();
     the_section_starts_with_the_switch();
     battery_shows_in_the_simple_display();
+    exposure_preview_is_a_row_of_shooting_settings();
     the_shutdown_screen_has_its_row();
     the_shutdown_screen_takes_a_usable_file();
     the_shutdown_screen_checks_its_file_at_the_start();

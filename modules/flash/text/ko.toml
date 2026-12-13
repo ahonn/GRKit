@@ -4,6 +4,18 @@ title = "플래시"
 label = "플래시 보정"
 values = ["±0.0", "+0.3", "+0.7", "+1.0", "-0.3", "-0.7", "-1.0", "-1.3", "-1.7", "-2.0"]
 
-[settings.ICON]
-label = "아이콘 표시"
-values = ["켜짐", "꺼짐"]
+[settings."CORE.FLASH_MODE"]
+label = "플래시 노출"
+values = ["카메라", "거리"]
+
+[settings."CORE.FLASH_AMBIENT"]
+label = "배경 밝기"
+values = ["-1.0 EV", "-2.0 EV", "-3.0 EV", "플래시 우선"]
+
+[settings."CORE.FLASH_SLOWEST"]
+label = "최저 셔터 속도"
+values = ["카메라", "1/60", "1/125", "1/250"]
+
+[settings."CORE.FLASH_POWER"]
+label = "전원 끌 때 GF-2"
+values = ["끄기", "켜 두기"]

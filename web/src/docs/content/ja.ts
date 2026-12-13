@@ -511,7 +511,7 @@ export const ja: DocsContent = {
     settings: {
       title: 'GRKit のすべての設定',
       lead: 'MENU › カスタマイズ設定 › GRKit。',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 設定 メニュー 起動時に有効 ADJ メニューの順番 オプション 順番 距離の単位 電池 終了画面 再生時の効果アイコン RAW クロップなし',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 設定 メニュー 起動時に有効 ADJ メニューの順番 オプション 順番 距離の単位 電池 終了画面 再生時の効果アイコン RAW クロップなし 露出プレビュー',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['設定', '内容'], rows: [
@@ -519,6 +519,7 @@ export const ja: DocsContent = {
           ['起動時に有効', '起動のたびの GRKit の状態を設定します。オン、オフ、前回のままから選びます。'],
           ['RAW クロップなし', '各 DNG にセンサー全体の画像を残します。'],
           ['パートカラーの色', '[パートカラー](doc:partial-color)の色味をスタンダード、ビビッド、ポジフィルム調から選びます。'],
+          ['露出プレビュー', 'オフにすると、M モードや露出補正のときもライブビューがふだんの明るさのままになり、夜にフラッシュで撮るときも構図を決めやすくなります。写真は設定した露出で撮影されます。'],
           ['距離の単位', 'ピントの距離をメートルまたはフィートで表示します。'],
           ['簡易情報の電池', '簡易情報表示に電池アイコンを表示します。'],
           ['再生時の効果アイコン', '再生モードで、写真の GRKit の設定を表示します。詳しくは[画面のアイコン](doc:screen-icons)をご覧ください。'],

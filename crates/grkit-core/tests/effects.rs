@@ -682,8 +682,8 @@ fn published_cover_icons_show_the_words_of_the_effect_name() {
     }
 }
 
-/// The status row holds every built-in status indicator at once, with the
-/// widest label of each label indicator, before its right edge
+/// The status row holds every built-in status indicator of a camera at once,
+/// with the widest label of each label indicator, before its right edge
 /// (`runtime/viewfinder.h`). A label takes its width and a gap; an icon
 /// takes one step.
 #[test]
@@ -707,18 +707,19 @@ fn built_in_status_row_fits_with_its_widest_labels() {
         .iter()
         .position(|label| *label == "DATE")
         .unwrap();
-    let mut row = define("STATUS_LEFT");
-    let mut indicators = 0;
+    // The width and the count of the status indicators of each module.
     let mut modules: Vec<_> = fs::read_dir(repository.join("modules"))
         .unwrap()
         .map(|entry| entry.unwrap().path())
         .collect();
     modules.sort();
+    let mut status = Vec::new();
     for folder in modules {
         let manifest: toml::Table = fs::read_to_string(folder.join("module.toml"))
             .unwrap()
             .parse()
             .unwrap();
+        let (mut row, mut indicators) = (0, 0);
         for indicator in manifest
             .get("indicators")
             .and_then(|v| v.as_array())
@@ -756,15 +757,24 @@ fn built_in_status_row_fits_with_its_widest_labels() {
                 None => define("STATUS_STEP"),
             };
         }
+        status.push((manifest["id"].as_str().unwrap().to_owned(), row, indicators));
     }
-    assert_eq!(
-        indicators, 7,
-        "Framing, Date Imprint, Bloom, Halation, Border, Grain, and Flash"
-    );
-    assert!(
-        row <= define("STATUS_RIGHT"),
-        "the status row needs {row} pixels"
-    );
+    for camera in [&grkit_core::camera::GR3, &grkit_core::camera::GR4] {
+        let installed = status
+            .iter()
+            .filter(|(id, _, _)| grkit_core::modules::installs_on(id, camera));
+        let row = define("STATUS_LEFT") + installed.clone().map(|(_, row, _)| row).sum::<usize>();
+        let indicators: usize = installed.map(|(_, _, count)| count).sum();
+        assert_eq!(
+            indicators, 8,
+            "Framing, Date Imprint, Bloom, Halation, Border, Grain, and two of Flash"
+        );
+        assert!(
+            row <= define("STATUS_RIGHT"),
+            "the status row of {} needs {row} pixels",
+            camera.name
+        );
+    }
 }
 
 #[test]

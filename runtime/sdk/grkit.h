@@ -159,8 +159,33 @@ void overlay_label(const Surface *s, u32 label, u32 left, u32 top);
      CORE.FLASH_COMP  10 values: the flash compensation of a shot with a
                   flash whose output the camera sets, in steps of 1/3 EV:
                   0 is 0 EV, 1 to 3 are +1/3 to +1 EV, 4 to 9 are -1/3 to
-                  -2 EV. Only GR IV applies it; elsewhere the installer
-                  reports the point as unavailable. Since ABI 2.12.
+                  -2 EV. On GR III and GR IIIx, the GF-2 Flash Mode keeps
+                  the flash at full output and gives the subject the
+                  compensation with the aperture and the sensitivity.
+                  Since ABI 2.12.
+     CORE.FLASH_MODE  2 values: how the flash exposure of a shot is set,
+                  0 by the camera, 1 by the subject distance: the flash at
+                  full output, and the core sets the exposure. On GR III
+                  and GR IIIx, 1 gives the GF-2 Flash Mode of the camera the
+                  background of CORE.FLASH_AMBIENT and the Snap focus
+                  distance when it has no subject distance. Since ABI 2.12.
+     CORE.FLASH_AMBIENT  4 values: the background of CORE.FLASH_MODE 1,
+                  0 to 2 are 1 to 3 EV darker than a correct exposure,
+                  3 the flash first. Since ABI 2.12.
+     CORE.FLASH_SLOWEST  4 values: the slowest shutter speed with the flash,
+                  0 that of the camera, 1 to 3 1/60, 1/125, 1/250 s. Since
+                  ABI 2.12.
+     CORE.FLASH_POWER  2 values: 1 keeps the flash on the hot shoe on when
+                  the camera turns off. GR IV only. Since ABI 2.12.
+     CORE.FLASH_GN  10 values: the guide number that the GF-2 Flash Mode
+                  plans for, 0 that of the GF-2 (about 3), 1 to 9 GN 4, 6,
+                  8, 10, 12, 14, 16, 20, 24 at ISO 100 in metres. Only GR
+                  III and GR IIIx apply it. Since ABI 2.12.
+     CORE.FLASH_RANGE  3 values, set by the core from each plan of
+                  CORE.FLASH_MODE 1: 0 none, as without a GF-2, 1 within the
+                  range of the flash, 2 out of it (the plan misses the
+                  subject by more than 1/2 EV). No page shows it; an
+                  indicator can read it. Since ABI 2.12.
      CORE.RECIPE  no value: the camera recipes, which hold and set the
                   other capabilities that loaded modules use. A page of
                   CORE.RECIPE gets its rows from the core. Since ABI 2.6. */

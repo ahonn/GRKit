@@ -859,18 +859,20 @@ pub fn assemble_with(
         contents.insert(format!("SD_ROOT/{EFFECTS_FOLDER}/{name}"), blob.clone());
     }
     let mut listed: Vec<String> = effects.files.keys().cloned().collect();
-    ensure!(
-        modules.len() <= runtime::MODULES_MAX,
-        "A package holds at most {} modules",
-        runtime::MODULES_MAX
-    );
     // The package leaves out a module that the camera cannot install, as the
     // release statement of the camera does.
+    let mut held = 0;
     for bytes in modules {
         let id = crate::grm::Module::decode(bytes)?.id;
         if !crate::modules::installs_on(&id, camera) {
             continue;
         }
+        held += 1;
+        ensure!(
+            held <= runtime::MODULES_MAX,
+            "A package holds at most {} modules",
+            runtime::MODULES_MAX
+        );
         let path = format!("SD_ROOT/{}/{id}.GRM", crate::grm::FOLDER);
         ensure!(
             contents.insert(path, bytes.clone()).is_none(),

@@ -511,7 +511,7 @@ export const th: DocsContent = {
     settings: {
       title: 'การตั้งค่า GRKit ทั้งหมด',
       lead: 'MENU › Customize Settings › หมวด GRKit',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw เมนู เปิดใช้ตอนเปิดกล้อง ลำดับ ADJ ลำดับตัวเลือก หน่วยวัดระยะ แบตเตอรี่ หน้าจอปิดเครื่อง ไอคอนโหมดเล่นภาพ RAW ไม่ครอบตัด',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw เมนู เปิดใช้ตอนเปิดกล้อง ลำดับ ADJ ลำดับตัวเลือก หน่วยวัดระยะ แบตเตอรี่ หน้าจอปิดเครื่อง ไอคอนโหมดเล่นภาพ RAW ไม่ครอบตัด exposure preview',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['การตั้งค่า', 'หน้าที่'], rows: [
@@ -519,6 +519,7 @@ export const th: DocsContent = {
           ['Enable at Start', 'กำหนดสถานะ GRKit ทุกครั้งที่เปิดกล้อง: On, Off หรือ Keep Last'],
           ['Uncropped RAW', 'เก็บภาพจากเซนเซอร์แบบไม่ครอบตัดไว้ในไฟล์ DNG ทุกไฟล์'],
           ['Partial Color Base', 'ตั้งค่าสีพื้นฐานของ [Partial Color](doc:partial-color): Standard, Vivid หรือ Positive Film'],
+          ['Exposure Preview', 'เมื่อตั้งเป็น Off ภาพไลฟ์วิวจะสว่างตามปกติในโหมด M และเมื่อชดเชยแสง จึงจัดองค์ประกอบได้ง่ายเมื่อถ่ายด้วยแฟลชตอนกลางคืน ส่วนภาพถ่ายยังใช้ค่าแสงที่ตั้งไว้'],
           ['Distance Unit', 'แสดงระยะโฟกัสเป็นเมตรหรือฟุต'],
           ['ไอคอนแบตเตอรี่ใน Simplified Info. Display', 'แสดงไอคอนแบตเตอรี่บนหน้าจอ Simplified Info. Display'],
           ['Effect Icons in Playback', 'แสดงการตั้งค่า GRKit ของภาพในโหมดเล่นภาพ ดูที่[ไอคอนบนหน้าจอ](doc:screen-icons)'],

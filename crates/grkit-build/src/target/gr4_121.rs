@@ -374,6 +374,19 @@ const SITES: &[Site] = &[
     // CORE.FLASH_COMP: the last add of the flash exposure in EV,
     // `vadd.f32 s0, s16, s0`.
     ("flash_exposure", 0x5369d880, "000a38ee"),
+    // CORE.FLASH_MODE and CORE.FLASH_SLOWEST: the BL to the exposure program
+    // of a shot with the flash.
+    ("flash_program", 0x5369fb64, "41ffffeb"),
+    // CORE.FLASH_POWER: the BL that sends the command of the flash when the
+    // camera turns off.
+    ("flash_power_off", 0x53a9cf14, "5afeffeb"),
+    // CORE.EXPPRV: the BLs of the auto exposure of the live view to the
+    // getter of the exposure program, then to the getter of the exposure bias.
+    ("exposure_program_0", 0x5368e5c0, "2b6600eb"),
+    ("exposure_program_1", 0x53690444, "8a5e00eb"),
+    ("exposure_program_2", 0x53691738, "cd5900eb"),
+    ("exposure_program_3", 0x536919e4, "225900eb"),
+    ("exposure_bias", 0x53690434, "d66000eb"),
 ];
 
 /// The stock instructions around the processing hooks.

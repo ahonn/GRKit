@@ -615,6 +615,21 @@ pub fn generate(directory: &Path) -> Result<(Manifest, String, String)> {
     );
     let mut registrations = Vec::new();
     if let Some(page) = &m.page {
+        // The core sets a live capability: no page row changes it.
+        let rows = std::iter::once(&page.setting)
+            .chain(&page.settings)
+            .chain(page.children.iter().flat_map(|child| &child.settings));
+        for name in rows {
+            ensure!(
+                !grkit_core::capabilities::CAPABILITIES
+                    .iter()
+                    .any(|capability| {
+                        capability.name() == *name
+                            && matches!(capability.state, grkit_core::capabilities::State::Live(_))
+                    }),
+                "{name} is set by the core, so no page shows it"
+            );
+        }
         if page.kind != PageKind::Group {
             ensure!(page.children.is_empty(), "Only a group page has children");
         }

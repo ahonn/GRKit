@@ -144,8 +144,9 @@ static const Setting adj_order_setting={adj_order_label,one_value,adj_order_text
    (runtime/manage.h), in the order of its page. */
 #define CORE_GROUP_MAX 4U
 static const u8 core_groups[CORE_GROUPS][CORE_GROUP_MAX]={
-    /* Shooting Settings: Uncropped RAW, Partial Color Base. */
-    {2U,8U,0xffU,0xffU},
+    /* Shooting Settings: Uncropped RAW, Partial Color Base, Exposure
+       Preview. */
+    {2U,8U,9U,0xffU},
     /* Display Settings: Distance Unit, Simplified Info. Battery, Battery
        Percentage, Effect Icons in Playback. */
     {1U,3U,7U,6U},
@@ -154,7 +155,8 @@ static const u8 core_groups[CORE_GROUPS][CORE_GROUP_MAX]={
 };
 /* Whether setting `index` of core_settings shows: the module list has it,
    and Enable at Start shows with the switch. Enable at Start is a row of
-   GRKit Settings, not of a group. */
+   GRKit Settings, not of a group. The module list has Exposure Preview
+   only on a build with its hooks (runtime/install_modules.h). */
 static u32 core_setting_shown(volatile u32 *h,u32 index) {
     switch(index) {
     case 0U: return manage_switch_shown(h) && start_handle(h);
@@ -166,6 +168,7 @@ static u32 core_setting_shown(volatile u32 *h,u32 index) {
     case 6U: return playback_info_handle(h)!=0;
     case 7U: return battery_percent_handle(h)!=0;
     case 8U: return keep_look_handle(h)!=0;
+    case 9U: return exposure_preview_handle(h)!=0;
     default: return 0;
     }
 }

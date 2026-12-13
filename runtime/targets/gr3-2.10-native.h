@@ -9,7 +9,8 @@
    the object, or the object itself without NATIVE_RECORD. The fields are one
    byte, the color temperature two, and the exposure compensation, the
    exposure step, the Auto ISO limits, and the ISO step are four-byte
-   floats. Each offset of a parameter that a type
+   floats. The Snap focus distance (NATIVE_SNAP_DISTANCE_FIELD) is a
+   four-byte number of centimetres, -1 for Infinity. Each offset of a parameter that a type
    does not have is 0, and each code of a type or mode that the camera does
    not have is all ones. StillActiveImageControlSet (NATIVE_ACTIVE_SET_FIELD)
    selects one of NATIVE_SETS sets: 0 is the main set, and the others are the
@@ -43,4 +44,5 @@
 #define NATIVE_ISO_STEP_FIELD 56U
 #define NATIVE_METERING_FIELD 326U
 #define NATIVE_ND_FIELD 370U
+#define NATIVE_SNAP_DISTANCE_FIELD 304U
 #endif

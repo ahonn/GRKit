@@ -1067,9 +1067,16 @@ static void jpeg_xmp_contract(void)
         assert(strstr(text, " grkit:Grain=\"Medium\" grkit:GrainSize=\"0\""));
         assert(strstr(text, " grkit:Border=\"Thin\" grkit:BorderColor=\"White\""));
         assert(strstr(text, " grkit:Framing=\"0\" grkit:Crop=\"0\""));
+        assert(!strstr(text, "grkit:Flash"));
         snprintf(state, sizeof(state), " grkit:State=\"%u=", photo_xmp_core_ids[0] ? photo_xmp_core_ids[0] : photo_xmp_core_ids[1]);
         assert(strstr(text, state) && strstr(text, ",862826181=1,"));
     }
+    /* A flash setting only while a module uses it. */
+    header[GRKIT_HOST_CAPABILITIES / 4] |= GRKIT_CORE_FLASH_COMP_BIT;
+    header[core_setting_words[CORE_SETTING(GRKIT_CORE_FLASH_COMP)] / 4] = 3;
+    jpeg_keyword(0x9235);
+    assert(strstr(jpeg_packet(&segment), " grkit:FlashCompensation=\"3\" grkit:State="));
+    header[GRKIT_HOST_CAPABILITIES / 4] &= ~GRKIT_CORE_FLASH_COMP_BIT;
     header[core_setting_words[CORE_SETTING(GRKIT_CORE_ASPECT_MODE)] / 4] = 1;
     jpeg_keyword(0x9235);
     assert(!strstr(jpeg_packet(&segment), "grkit:Framing") && strstr(jpeg_packet(&segment), "grkit:Crop="));
