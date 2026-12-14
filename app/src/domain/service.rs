@@ -47,7 +47,70 @@ impl From<TransportError> for ServiceError {
     }
 }
 
+/// What a failed write of one setting means for the value on the camera.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum WriteDisposition {
+    /// The camera did not make the change.
+    Rejected,
+    /// The camera can have made the change: read the setting again.
+    Uncertain,
+    ContextChanged,
+    Disconnected,
+}
+
 impl ServiceError {
+    pub(crate) fn write_disposition(&self) -> WriteDisposition {
+        use ProblemCode::*;
+        match self {
+            Self::Transport(TransportError::Failed(_)) => WriteDisposition::Disconnected,
+            Self::Problem(p) => match p.code {
+                ContextChanged | LayoutChanged | RuntimeChanged => WriteDisposition::ContextChanged,
+                // The service refuses these before the handler sends a
+                // command: the request itself, the admission of a change,
+                // or the check of the setting.
+                InvalidRequest
+                | InvalidJson
+                | InvalidQuery
+                | InvalidContentLength
+                | UnsupportedMediaType
+                | UnsupportedExpectation
+                | BodyTooLarge
+                | AccessDenied
+                | MethodNotAllowed
+                | NotFound
+                | Conflict
+                | SoftwarePending
+                | CardBusy
+                | CardNotReady
+                | CardUnavailable
+                | CardIdentityUnavailable
+                | RecoveryRequired
+                | CameraBusy
+                | InvalidSetting
+                | SettingUnavailable => WriteDisposition::Rejected,
+                // The final READ of a successful SET can itself return runtime_busy.
+                // The response alone does not identify which exchange failed.
+                _ => WriteDisposition::Uncertain,
+            },
+            Self::Transport(TransportError::TimedOut) | Self::Decode(_) => {
+                WriteDisposition::Uncertain
+            }
+        }
+    }
+
+    /// The error to show for an uncertain write that a later read found not
+    /// made. That read got an answer, so a timeout no longer means a lost link.
+    pub(crate) fn unconfirmed(self) -> ServiceError {
+        match self {
+            Self::Transport(TransportError::TimedOut) => Self::Problem(Problem::new(
+                500,
+                ProblemCode::RequestFailed,
+                "The camera did not answer in time and did not make the change.",
+            )),
+            error => error,
+        }
+    }
+
     /// The request did not reach the camera: the store treats the link as
     /// lost, and does not read again.
     pub fn is_transport(&self) -> bool {
@@ -155,6 +218,36 @@ pub fn read_problem(status: u16, body: &[u8]) -> Problem {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_refusal_before_the_command_is_a_rejected_write() {
+        let problem = |code| ServiceError::Problem(Problem::new(503, code, ""));
+        for code in [
+            ProblemCode::CameraBusy,
+            ProblemCode::InvalidJson,
+            ProblemCode::CardNotReady,
+        ] {
+            assert_eq!(
+                problem(code).write_disposition(),
+                WriteDisposition::Rejected
+            );
+        }
+        for code in [
+            ProblemCode::RuntimeBusy,
+            ProblemCode::RuntimeLate,
+            ProblemCode::Unknown,
+        ] {
+            assert_eq!(
+                problem(code).write_disposition(),
+                WriteDisposition::Uncertain
+            );
+        }
+        let timeout = ServiceError::Transport(TransportError::TimedOut);
+        assert_eq!(timeout.write_disposition(), WriteDisposition::Uncertain);
+        assert!(!timeout.unconfirmed().is_transport());
+        let late = problem(ProblemCode::RuntimeLate);
+        assert_eq!(late.clone().unconfirmed(), late);
+    }
 
     #[test]
     fn a_refused_answer_reads_as_its_problem() {

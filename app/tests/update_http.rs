@@ -426,8 +426,11 @@ fn a_connect_after_a_restart_by_hand_waits_for_grkit_to_start() {
     app.wait(Duration::from_secs(5)).unwrap();
     app.wait_for_within("Restarting the Camera", WAIT).unwrap();
     camera.lock().unwrap().version = "1.8.0";
-    app.wait_for_within("GRKit 1.8.0 Is Installed on the Camera", MANUAL_RESTART_WAIT)
-        .unwrap();
+    app.wait_for_within(
+        "GRKit 1.8.0 Is Installed on the Camera",
+        MANUAL_RESTART_WAIT,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -559,7 +562,8 @@ fn a_check_that_a_reconnect_overtakes_runs_again() {
     }
     assert_eq!(index_reads(&network), 2);
     // A failed check does not make the camera tab say it is up to date.
-    app.wait_for_gone("GRKit on the camera is up to date", WAIT).unwrap();
+    app.wait_for_gone("GRKit on the camera is up to date", WAIT)
+        .unwrap();
     wait_for_sheet_closed(&mut app);
     app.press("label:/^Updates/").unwrap();
     // The page ends in a state with a way forward, not in a spinner.

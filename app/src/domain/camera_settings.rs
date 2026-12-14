@@ -114,7 +114,70 @@ pub enum SettingChange {
     Switch(SettingSwitch, bool),
 }
 
+/// Only unsent changes coalesce. An edit to the field in flight gets a new turn.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct PendingSettings(Vec<SettingChange>);
+
+impl PendingSettings {
+    pub fn push(&mut self, change: SettingChange) {
+        if let Some(previous) = self.0.iter_mut().find(|item| item.same_field(change)) {
+            *previous = change;
+        } else {
+            self.0.push(change);
+        }
+    }
+
+    pub fn take_next(&mut self, confirmed: &CameraSettings) -> Option<SettingChange> {
+        while !self.0.is_empty() {
+            let change = self.0.remove(0);
+            if change.available(confirmed) && confirmed.with(change) != *confirmed {
+                return Some(change);
+            }
+        }
+        None
+    }
+
+    pub fn any(&self, same: impl Fn(SettingChange) -> bool) -> bool {
+        self.0.iter().copied().any(same)
+    }
+
+    /// The settings as they show: `confirmed` with the changes under way
+    /// (`active`, oldest first) and then the queued ones.
+    pub fn visible(
+        &self,
+        confirmed: CameraSettings,
+        active: impl IntoIterator<Item = SettingChange>,
+    ) -> CameraSettings {
+        active
+            .into_iter()
+            .chain(self.0.iter().copied())
+            .fold(confirmed, |state, change| {
+                if change.available(&state) {
+                    state.with(change)
+                } else {
+                    state
+                }
+            })
+    }
+}
+
 impl SettingChange {
+    fn same_field(self, other: Self) -> bool {
+        match (self, other) {
+            (Self::Switch(a, _), Self::Switch(b, _)) => a == b,
+            (Self::Start(_), Self::Start(_)) | (Self::Unit(_), Self::Unit(_)) => true,
+            _ => false,
+        }
+    }
+
+    fn available(self, settings: &CameraSettings) -> bool {
+        match self {
+            Self::Start(_) => settings.start.is_some(),
+            Self::Unit(_) => settings.unit.is_some(),
+            Self::Switch(key, _) => settings.switch(key).is_some(),
+        }
+    }
+
     /// The body of `PATCH /v1/params/settings`.
     pub fn body(self) -> Value {
         match self {
@@ -171,5 +234,40 @@ mod tests {
             settings.with(change).switch(SettingSwitch::BatteryPercent),
             Some(true)
         );
+    }
+}
+
+#[cfg(test)]
+mod queue_tests {
+    use super::*;
+    use SettingChange::{Start, Switch};
+    use SettingSwitch::{CustomPicture, ShowText};
+
+    #[test]
+    fn active_and_pending_fields_overlay_only_the_confirmed_values() {
+        let state = parse_camera_settings(
+            br#"{"settings":{"showText":false,"customPicture":false,"start":"off"}}"#,
+        )
+        .unwrap();
+        let mut q = PendingSettings::default();
+        let active = Switch(ShowText, true);
+        q.push(Start(StartMode::Last));
+        q.push(Switch(CustomPicture, true));
+        q.push(Start(StartMode::On));
+        q.push(Switch(ShowText, false));
+        let visible = q.visible(state.clone(), Some(active));
+        assert_eq!(visible.start, Some(StartMode::On));
+        assert_eq!(visible.switch(ShowText), Some(false));
+        assert_eq!(visible.switch(CustomPicture), Some(true));
+        let mut refused = q.clone();
+        let applied = state.with(active);
+        for queue in [&mut q, &mut refused] {
+            assert_eq!(queue.take_next(&state), Some(Start(StartMode::On)));
+            assert_eq!(queue.take_next(&state), Some(Switch(CustomPicture, true)));
+        }
+        assert_eq!(q.take_next(&applied), Some(Switch(ShowText, false)));
+        assert_eq!(refused.take_next(&state), None);
+        q.push(Switch(ShowText, true));
+        assert_eq!(q.take_next(&CameraSettings::default()), None);
     }
 }
