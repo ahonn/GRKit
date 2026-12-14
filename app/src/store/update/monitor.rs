@@ -75,67 +75,94 @@ impl AppState {
             let Some(read) = self.within_session(api.update_snapshot()).await else {
                 continue;
             };
-            match read {
+            let read = match read {
                 Ok(state) => {
                     self.note_journal(state.state);
-                    let version = state.package.version.as_deref().unwrap_or_default();
+                    let version = state.package.version.unwrap_or_default();
                     let observation = observe_update(
                         state.state,
-                        version,
+                        &version,
                         state.package.modules.as_ref(),
                         &intent,
                     );
                     match monitor.observed(observation, &mut intent, &self.flow_phase()) {
-                        Transition::WaitForConfirmation => {
-                            started = now();
-                            // A camera that waits for its confirmation is
-                            // not restarted for it.
-                            self.update.restart_request.set(false);
-                            self.update
-                                .phase
-                                .set(UpdatePhase::WaitingConfirm { kind: intent.kind });
-                        }
-                        Transition::Restart {
-                            persist_confirmation,
-                            prompt,
-                        } => {
-                            if persist_confirmation {
-                                let _ = self.records().save_intent(&intent);
-                            }
-                            if prompt {
-                                self.update
-                                    .phase
-                                    .set(UpdatePhase::Restart { kind: intent.kind });
-                            }
-                        }
-                        Transition::Installed => {
-                            self.update_installed(&intent, version).await;
-                            return;
-                        }
-                        outcome @ (Transition::Cancelled | Transition::NotInstalled) => {
-                            self.records().clear_intent();
-                            self.update.journal.set(None);
-                            self.refresh_camera_package().await;
-                            if outcome == Transition::NotInstalled {
-                                // The camera confirmed the update and started
-                                // again on the version it had: the install
-                                // did not run.
-                                self.fail_update(UpdateError::NotInstalled {
-                                    version: version.to_owned(),
-                                });
-                                return;
-                            }
-                            // The update left the camera without an
-                            // install, as when another phone cancelled it:
-                            // the pages show the camera as it is.
-                            self.update.phase.set(UpdatePhase::Idle);
-                            self.sheet.set(None);
-                            self.update.shown.set(false);
-                            return;
-                        }
+                        Some(transition) => Read::Decided(transition, version),
+                        None => Read::Unread,
                     }
                 }
-                Err(_) => {
+                Err(_) => Read::Failed,
+            };
+            match read {
+                Read::Decided(transition, version) => match transition {
+                    Transition::WaitForConfirmation => {
+                        started = now();
+                        // A camera that waits for its confirmation is
+                        // not restarted for it.
+                        self.update.restart_request.set(false);
+                        self.update
+                            .phase
+                            .set(UpdatePhase::WaitingConfirm { kind: intent.kind });
+                    }
+                    Transition::Restart {
+                        persist_confirmation,
+                        prompt,
+                    } => {
+                        if persist_confirmation {
+                            let _ = self.records().save_intent(&intent);
+                        }
+                        if prompt {
+                            self.update
+                                .phase
+                                .set(UpdatePhase::Restart { kind: intent.kind });
+                        }
+                    }
+                    Transition::Installed => {
+                        self.update_installed(&intent, &version).await;
+                        return;
+                    }
+                    outcome @ (Transition::Cancelled | Transition::NotInstalled) => {
+                        self.records().clear_intent();
+                        self.update.journal.set(None);
+                        self.refresh_camera_package().await;
+                        if outcome == Transition::NotInstalled {
+                            // The camera confirmed the update and started
+                            // again on the version it had: the install
+                            // did not run.
+                            self.fail_update(UpdateError::NotInstalled { version });
+                            return;
+                        }
+                        // The update left the camera without an
+                        // install, as when another phone cancelled it: the
+                        // pages show the camera as it is. After a send that
+                        // stopped, the sheet that still shows its error
+                        // says that nothing waits on the camera.
+                        if self.update.shown.get()
+                            && matches!(self.update.phase.get(), UpdatePhase::Failed(_))
+                        {
+                            let version = if version.is_empty() {
+                                intent.baseline.clone()
+                            } else {
+                                version
+                            };
+                            self.fail_update(UpdateError::NotSent { version });
+                            return;
+                        }
+                        self.update.phase.set(UpdatePhase::Idle);
+                        self.sheet.set(None);
+                        self.update.shown.set(false);
+                        return;
+                    }
+                },
+                // The service answers, so the link is up: only the props can
+                // tell sooner than the card that the new version runs.
+                Read::Unread => {
+                    if self.camera_runs(&intent.target).await {
+                        app_info!("update: the card does not tell; the props name the new version");
+                        self.update_installed(&intent, &intent.target).await;
+                        return;
+                    }
+                }
+                Read::Failed => {
                     if monitor.read_failed(&intent) && self.camera_runs(&intent.target).await {
                         app_info!("update: no update resource; the props name the new version");
                         self.update_installed(&intent, &intent.target).await;
@@ -216,4 +243,12 @@ impl AppState {
             self.update.phase.set(UpdatePhase::Idle);
         }
     }
+}
+
+/// What one read of the update resource gives.
+enum Read {
+    Decided(Transition, String),
+    /// The card does not tell the version yet.
+    Unread,
+    Failed,
 }

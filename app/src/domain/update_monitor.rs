@@ -26,14 +26,19 @@ pub(crate) struct UpdateMonitor {
 }
 
 impl UpdateMonitor {
+    /// The step after an answer of the camera. `None`: the answer does not
+    /// tell, so it counts as a failed read (`read_failed`).
     pub fn observed(
         &mut self,
         observation: UpdateObservation,
         intent: &mut UpdateIntent,
         phase: &UpdatePhase,
-    ) -> Transition {
+    ) -> Option<Transition> {
+        if observation == UpdateObservation::Unread {
+            return None;
+        }
         self.failures = 0;
-        match observation {
+        Some(match observation {
             UpdateObservation::Waiting => Transition::WaitForConfirmation,
             UpdateObservation::Restart => {
                 let persist_confirmation = !intent.confirmed;
@@ -48,8 +53,8 @@ impl UpdateMonitor {
             }
             UpdateObservation::Installed => Transition::Installed,
             UpdateObservation::Stopped if intent.confirmed => Transition::NotInstalled,
-            UpdateObservation::Stopped => Transition::Cancelled,
-        }
+            UpdateObservation::Stopped | UpdateObservation::Unread => Transition::Cancelled,
+        })
     }
 
     /// The card can still be busy after a reboot. Probe the running version
@@ -101,25 +106,25 @@ mod tests {
         let manual = UpdatePhase::ManualRestart { kind: intent.kind };
         assert_eq!(
             monitor.observed(UpdateObservation::Stopped, &mut intent, &UpdatePhase::Idle),
-            Transition::Cancelled
+            Some(Transition::Cancelled)
         );
         assert_eq!(
             monitor.observed(UpdateObservation::Restart, &mut intent, &UpdatePhase::Idle),
-            Transition::Restart {
+            Some(Transition::Restart {
                 persist_confirmation: true,
                 prompt: true
-            }
+            })
         );
         assert_eq!(
             monitor.observed(UpdateObservation::Restart, &mut intent, &manual),
-            Transition::Restart {
+            Some(Transition::Restart {
                 persist_confirmation: false,
                 prompt: false
-            }
+            })
         );
         assert_eq!(
             monitor.observed(UpdateObservation::Stopped, &mut intent, &manual),
-            Transition::NotInstalled
+            Some(Transition::NotInstalled)
         );
     }
 
@@ -136,6 +141,11 @@ mod tests {
         );
         monitor.observed(UpdateObservation::Restart, &mut intent, &UpdatePhase::Idle);
         assert!(!monitor.read_failed(&intent));
+        // An unread version neither decides nor ends the run of failures.
+        assert_eq!(
+            monitor.observed(UpdateObservation::Unread, &mut intent, &UpdatePhase::Idle),
+            None
+        );
         assert!(!monitor.read_failed(&intent));
         assert!(monitor.read_failed(&intent));
         intent.target = intent.baseline.clone();

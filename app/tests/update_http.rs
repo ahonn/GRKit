@@ -460,6 +460,34 @@ fn a_confirmed_update_that_leaves_the_version_says_it_did_not_install() {
 }
 
 #[test]
+fn a_confirmed_update_waits_while_the_card_does_not_tell_its_version() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let environment = TestEnvironment::new();
+    let (mut app, camera, _) = start_phone_after_a_lost_answer(&environment);
+    let to_confirm = "GRKit 1.8.0 Waiting to Confirm";
+    app.wait_for_within(to_confirm, WAIT).unwrap();
+    app.press(to_confirm).unwrap();
+    camera.lock().unwrap().journal = "confirmed";
+    app.wait_for_within("GRKit 1.8.0 Ready to Install", WAIT)
+        .unwrap();
+    // Early in the next start the card does not give the version yet.
+    {
+        let mut camera = camera.lock().unwrap();
+        camera.journal = "none";
+        camera.version = "";
+        camera.request_id = None;
+    }
+    app.wait(Duration::from_secs(5)).unwrap();
+    assert!(
+        app.wait_for_within("The Update Didn’t Install", Duration::from_millis(10))
+            .is_err()
+    );
+    camera.lock().unwrap().version = "1.8.0";
+    app.wait_for_within("GRKit 1.8.0 Is Installed on the Camera", WAIT)
+        .unwrap();
+}
+
+#[test]
 fn an_update_of_another_camera_keeps_this_cameras_waiting_update_closed() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let environment = TestEnvironment::new();
