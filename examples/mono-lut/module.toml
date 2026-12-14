@@ -1,0 +1,8 @@
+id = "MONOPREV"
+version = 1
+order = 16
+uses = ["CORE.TONE"]
+tiles = ["tiles/curve.png"]
+
+[page]
+setting = "CORE.TONE"

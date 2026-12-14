@@ -372,6 +372,20 @@ enum EffectsCommand {
         #[arg(long)]
         out: PathBuf,
     },
+    /// Convert a display-referred .cube or .cub LUT for GR IV Monochrome live view and JPEGs.
+    MonoLut {
+        #[arg(long)]
+        lut: PathBuf,
+        /// The camera label, up to 16 printable ASCII characters. Defaults to TITLE or the stem.
+        #[arg(long)]
+        name: Option<String>,
+        /// Reuse an existing effect ID when its original LUT filename has changed.
+        #[arg(long)]
+        id: Option<String>,
+        /// The effect directory, for example GRKIT/EFFECTS on the SD card.
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// Fit a .cube LUT, a LUT image (PNG or TIFF), or a Lightroom / Camera Raw .xmp preset
     /// into a new effect definition at OUT/ID/effect.json.
     Import {
@@ -584,6 +598,36 @@ fn run(command: Command) -> Result<Value> {
             let png = grkit_core::lut_image::identity_png(level)?;
             storage::write_new(&out, &png)?;
             Ok(json!({"output": out, "level": level, "side": level.pow(3)}))
+        }
+        Command::Effects {
+            command: EffectsCommand::MonoLut { lut, name, id, out },
+        } => {
+            let filename = lut
+                .file_name()
+                .and_then(|name| name.to_str())
+                .context("Expected a UTF-8 LUT filename")?;
+            ensure!(
+                lut.extension()
+                    .and_then(|ext| ext.to_str())
+                    .is_some_and(
+                        |ext| ext.eq_ignore_ascii_case("cube") || ext.eq_ignore_ascii_case("cub")
+                    ),
+                "Expected a .cube or .cub LUT"
+            );
+            // Bound the file read before the shared parser allocates its table.
+            let cube =
+                grkit_core::cube::Cube::parse(&storage::read_bounded(&lut, 16 * 1024 * 1024)?)?;
+            let name = name
+                .as_deref()
+                .or(cube.title.as_deref())
+                .or_else(|| lut.file_stem().and_then(|stem| stem.to_str()))
+                .context("Expected a LUT label")?;
+            let id = id.unwrap_or_else(|| effects::mono_lut_id(filename));
+            let effect = effects::mono_lut(&cube, &id, name.trim())?;
+            let icon = effects::icon_pixels(&json!({"label": "LUT", "shape": "plain"}))?;
+            let output = out.join(effects::filename(&effect.id)?);
+            storage::write_new(&output, &effect.encode(&icon)?)?;
+            Ok(json!({"output": output, "effect_id": effect.id, "name": effect.name}))
         }
         Command::Effects {
             command: EffectsCommand::Build { source, out },

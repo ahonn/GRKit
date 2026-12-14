@@ -1338,3 +1338,45 @@ fn a_later_file_keeps_what_this_build_cannot_read() {
     assert_eq!(kept(&renamed), kept(&later));
     assert!(effects::relabel(&later, "Not An ID", "Mine", &icon).is_err());
 }
+
+#[test]
+fn mono_lut_keeps_prototype_id_and_encodes_three_equal_curves() {
+    use grkit_core::{cube::Cube, effects};
+
+    let cube = Cube::parse(b"LUT_1D_SIZE 2\n0 0 0\n1 1 1\n").unwrap();
+    let effect = effects::mono_lut(
+        &cube,
+        &effects::mono_lut_id("FP4P125.CUB"),
+        "Ilford FP4+ 125",
+    )
+    .unwrap();
+    assert_eq!(effect.id, "mlut-live-1-ef2b1a75ac745bd4");
+    assert_eq!(effects::filename(&effect.id).unwrap(), "D3C222E9.GRF");
+    assert!(effect.monochrome());
+    assert_eq!(
+        [
+            effect.curves[0][0],
+            effect.curves[0][128],
+            effect.curves[0][255]
+        ],
+        [0, 8224, 16383]
+    );
+    assert_eq!(effect.curves, [effect.curves[0]; 3]);
+    let blob = effect.encode(&[0; effects::ICON_SIZE]).unwrap();
+    assert_eq!(effects::decode(&blob).unwrap().0, effect);
+}
+
+#[test]
+fn mono_lut_samples_3d_luminance_on_the_neutral_axis() {
+    use grkit_core::{cube::Cube, effects};
+
+    // Red changes fastest. This LUT sends the input's red channel to green only.
+    let cube =
+        Cube::parse(b"LUT_3D_SIZE 2\n0 0 0\n0 1 0\n0 0 0\n0 1 0\n0 0 0\n0 1 0\n0 0 0\n0 1 0\n")
+            .unwrap();
+    let effect = effects::mono_lut(&cube, "green", "Green").unwrap();
+    assert_eq!(effect.curves[0][0], 0);
+    assert_eq!(effect.curves[0][255], 11717);
+    assert_eq!(effect.curves, [effect.curves[0]; 3]);
+    assert!(effects::mono_lut(&cube, "green", "A very long label").is_err());
+}
