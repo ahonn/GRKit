@@ -1,3 +1,6 @@
+import { prepareInstall } from './installPlan';
+import { executeInstall, rescanInstall } from './installExecutor';
+import { openSession } from './cardSession';
 import { describe, expect, it } from 'vitest';
 import {
   applyChanges,
@@ -35,6 +38,7 @@ class Folder implements CardDirectory {
     readonly path = '',
     /** Changes the bytes that a write stores, to fake a bad card. */
     readonly corrupt: (path: string) => boolean = () => false,
+    readonly fault: (op: string, path: string) => Promise<void> = async () => {},
   ) {}
 
   private key(name: string) {
@@ -47,7 +51,7 @@ class Folder implements CardDirectory {
     if (found instanceof Folder) return found;
     if (found) throw error('TypeMismatchError');
     if (!options?.create) throw error('NotFoundError');
-    const child = new Folder(name, this.log, `${this.path}${name}/`, this.corrupt);
+    const child = new Folder(name, this.log, `${this.path}${name}/`, this.corrupt, this.fault);
     this.entries_.set(name, child);
     this.entries_.set(`._${name}`, new Uint8Array([0]));
     return child;
@@ -64,14 +68,21 @@ class Folder implements CardDirectory {
     return {
       kind: 'file',
       name: stored,
-      getFile: async () => new Blob([this.entries_.get(stored) as Uint8Array<ArrayBuffer>]),
+      getFile: async () => {
+        await this.fault('read', path);
+        return new Blob([this.entries_.get(stored) as Uint8Array<ArrayBuffer>]);
+      },
       createWritable: async () => {
+        await this.fault('create', path);
         let data = new Uint8Array();
         return {
           write: async (bytes: Uint8Array) => {
+            await this.fault('write', path);
             data = bytes.slice();
           },
+          abort: async () => this.fault('abort', path),
           close: async () => {
+            await this.fault('close', path);
             if (this.corrupt(path)) data = new Uint8Array([...data, 1]);
             this.entries_.set(stored, data);
             this.entries_.set(`._${stored}`, new Uint8Array([0]));
@@ -85,6 +96,7 @@ class Folder implements CardDirectory {
   async removeEntry(name: string): Promise<void> {
     const key = this.key(name);
     if (key === undefined) throw error('NotFoundError');
+    await this.fault('remove', this.path + name);
     this.entries_.delete(key);
     this.entries_.delete(`._${key}`);
   }
@@ -413,7 +425,7 @@ describe('applyChanges', () => {
     await card.put('SCRIPT/GRKIT/CORE.BIN', '\0GRKit 1.7.5\0');
     await card.put('SCRIPT/GRKITA/CORE.BIN', '\0GRKit 1.7.6\0');
     await card.put('SCRIPT/GRKITA/PACKAGE.TXT', 'BBBBBBBB.GRF\nDATE.GRM\n');
-    await card.put('SCRIPT/GRKITOLD/RECORD.JSN', '{}');
+    await card.put('SCRIPT/GRKITA/START.TTL', 'start');
     await card.put('SCRIPT/GRKITOLD/CORE.BIN', 'old');
     expect((await readCard(card)).version).toBe('1.7.5');
     await card.put('SCRIPT/GRKITA/GOOD', '');
@@ -582,4 +594,130 @@ describe('cardEffects', () => {
     await card.put('SCRIPT/GRKIT/PACKAGE.TXT', 'AAAAAAAA.GRF\n-bbbbbbbb.grf\nGUIDES.GRM\n');
     expect(cardEffects(await readCard(card))).toEqual(['GRKIT/EFFECTS/AAAAAAAA.GRF']);
   });
+});
+
+describe('install recovery', () => {
+  it('stops dispatching, drains blocked files and keeps the first error', async () => {
+    let release!: () => void;
+    const blocked = new Promise<void>(resolve => { release = resolve; });
+    const started: string[] = [];
+    const aborted: string[] = [];
+    const first = error('QuotaExceededError');
+    const card = new Folder('SD', [], '', undefined, async (op, path) => {
+      if (op === 'abort') {
+        aborted.push(path);
+        if (path === '0') await blocked;
+        throw error('AlreadyClosed');
+      }
+      if (op !== 'write') return;
+      started.push(path);
+      if (path === '0') throw first;
+      if (path === '2') return;
+      await blocked;
+      if (path === '1') throw error('Disconnected');
+    });
+    let settled = false;
+    const result = writeFiles(card, Array.from({ length: 10 }, (_, i) => ({ path: String(i), bytes: bytes('x') })))
+      .catch(reason => reason).finally(() => { settled = true; });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(settled).toBe(false);
+    expect(started).toHaveLength(6);
+    release();
+    expect(await result).toBe(first);
+    expect(started).toHaveLength(6);
+    expect(aborted).toEqual(['0', '1']);
+    expect(card.log).toHaveLength(4);
+  });
+
+  it.each(['create', 'write', 'close', 'read', 'corrupt', 'remove'])('recovers from %s without losing the selection', async fault => {
+    let fail = true;
+    const card = new Folder('SD', [], '', path => fail && fault === 'corrupt' && path.endsWith('CORE.BIN'),
+      async (op, path) => {
+        if (fail && op === fault && (op === 'remove' || path.endsWith('CORE.BIN'))) throw error('IOError');
+      });
+    const original = await openSession(card, [], 'gr3');
+    const files = ['CORE.BIN', 'LOADER.TTL', 'PACKAGE.TXT', 'FRESH.TXT'].map(name => ({
+      path: 'SCRIPT/GRKIT/' + name, bytes: bytes('new'),
+    }));
+    const selection = {
+      version: '1.7.5', modules: [], includeEffects: false, checked: [], changed: new Set<string>(),
+      catalog: [], imported: [], scheme: 'gray', recipeChange: 'same', recipes: null, picture: bytes('photo'),
+    } as const;
+    const paths = new Set<string>();
+    const plan = await prepareInstall(original, files, selection);
+    expect(files).toHaveLength(4);
+    await expect(executeInstall(plan, () => {}, paths)).rejects.toThrow();
+    if (fault !== 'remove') expect(card.tree()).not.toContain('SCRIPT/GRKIT/FRESH.TXT');
+    fail = false;
+    const retry = await prepareInstall(await rescanInstall(original, [], paths), files, selection);
+    expect((await executeInstall(retry, () => {}, paths)).written).toBe(true);
+    expect(card.text('SCRIPT/GRKIT/CORE.BIN')).toBe('new');
+    expect(card.text('GRKIT/GOODBYE.JPG')).toBe('photo');
+    expect(card.tree().filter(path => path.includes('._'))).toEqual([]);
+  });
+
+  it('uses trials, exhausted slots, interrupted commits and the base like startup_script', async () => {
+    const card = await current();
+    const slot = 'SCRIPT/GRKITA/';
+    const other = 'SCRIPT/GRKITB/';
+    for (const [prefix, v] of [[slot, '1.7.6'], [other, '1.7.7']] as const) {
+      await card.put(prefix + 'CORE.BIN', '\0GRKit ' + v + '\0');
+      await card.put(prefix + 'GOOD', '');
+    }
+    expect((await readCard(card)).version).not.toBe('1.7.7');
+    await card.put(slot + 'START.TTL', '');
+    await card.put(other + 'START.TTL', '');
+    expect((await readCard(card)).version).toBe('1.7.7');
+    await card.put(slot + 'TRY0', '');
+    expect((await readCard(card)).version).toBe('1.7.6');
+    const dir = await (await card.getDirectoryHandle('SCRIPT')).getDirectoryHandle('GRKITA');
+    await dir.removeEntry('GOOD');
+    expect((await readCard(card)).version).toBe('1.7.7');
+    await card.put(slot + 'TRY2', '');
+    expect((await readCard(card)).version).toBe('1.7.6');
+    // The journal of a 1.7.0 to 1.7.4 update writes the base first.
+    await card.put('SCRIPT/GRKIT/COMMIT.TTL', '');
+    expect((await readCard(card)).version).not.toBe('1.7.6');
+    await (await (await card.getDirectoryHandle('SCRIPT')).getDirectoryHandle('GRKIT')).removeEntry('COMMIT.TTL');
+    expect((await readCard(card)).version).toBe('1.7.6');
+    await card.put('SCRIPT/GRKIT/FRESH.TXT', '');
+    expect((await readCard(card)).version).not.toBe('1.7.6');
+  });
+});
+
+it.each(['SCRIPT/GRKIT/PACKAGE.TXT', 'SCRIPT/STARTUP.TTL'])('checks %s before switching away from a working slot', async bad => {
+  const card = new Folder('SD', [], '', path => path === bad);
+  await card.put('SCRIPT/GRKITA/GOOD', '');
+  await card.put('SCRIPT/GRKITA/START.TTL', 'start');
+  const files = ['SCRIPT/GRKIT/PACKAGE.TXT', 'SCRIPT/STARTUP.TTL', 'SCRIPT/GRKIT/FRESH.TXT']
+    .map(path => ({ path, bytes: bytes('new') }));
+  await expect(applyChanges(card, await readCard(card), files, { add: [], remove: [] })).rejects.toBeInstanceOf(CardCheckError);
+  expect(card.tree()).toContain('SCRIPT/GRKITA/GOOD');
+  expect(card.tree()).not.toContain('SCRIPT/GRKIT/FRESH.TXT');
+});
+
+it('does not retry against a different camera report', async () => {
+  const card = new Folder('SD');
+  await card.put('GRKIT/REPORT.TXT', 'GRKit 1.7.5 (gr3-2.10)');
+  const session = await openSession(card, [], 'gr3');
+  await card.put('GRKIT/REPORT.TXT', 'GRKit 1.7.5 (gr4-1.20)');
+  await expect(rescanInstall(session, [], new Set())).rejects.toMatchObject({ name: 'NotFoundError' });
+});
+
+it('rechecks the camera after preparation before touching any install file', async () => {
+  const card = new Folder('SD');
+  await card.put('GRKIT/REPORT.TXT', 'GRKit 1.7.5 (gr3-2.10)');
+  const session = await openSession(card, [], 'gr3');
+  const path = 'SCRIPT/GRKIT/CORE.BIN';
+  const plan = await prepareInstall(session, [{ path, bytes: bytes('new') }], {
+    version: '1.7.5', modules: [], includeEffects: false, checked: [], changed: new Set(),
+    catalog: [], imported: [], scheme: 'gray', recipeChange: 'same', recipes: null, picture: null,
+  });
+  await card.put('GRKIT/REPORT.TXT', 'GRKit 1.7.5 (gr4-1.21)');
+  const touched = new Set<string>();
+  const before = [...card.log];
+  await expect(executeInstall(plan, () => {}, touched)).rejects.toMatchObject({ name: 'NotFoundError' });
+  expect(touched.size).toBe(0);
+  expect(card.log).toEqual(before);
+  expect(card.tree()).not.toContain(path);
 });
