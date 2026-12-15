@@ -1053,7 +1053,12 @@ static int publish_patches(void)
         int rollback_ok = 1;
         for (u32 i = installed + 1; i > 0; --i) {
             if (!applies(i - 1)) continue;
-            publish(&patches[i - 1], patches[i - 1].before);
+            /* A patch after the image without stock bytes was zeros. */
+            if (patches[i - 1].before) publish(&patches[i - 1], patches[i - 1].before);
+            else {
+                zero(at(patches[i - 1].address), patches[i - 1].size);
+                __asm__ volatile("dsb sy" ::: "memory");
+            }
             if (!sync_alias(patches[i - 1].address, patches[i - 1].size)) rollback_ok = 0;
         }
         return rollback_ok ? STATUS_ROLLED_BACK : STATUS_ROLLBACK_FAILED;

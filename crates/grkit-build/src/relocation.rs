@@ -299,6 +299,15 @@ impl<'a> Planner<'a> {
         }
     }
 
+    /// Whether a function prologue is at most 256 words before `address`, as
+    /// `function` looks for it.
+    pub fn in_function(&self, address: u32) -> bool {
+        let index = ((address - RTOS_BASE) / 4) as usize;
+        let raw =
+            |at: usize| u32::from_le_bytes(self.image.body[at * 4..at * 4 + 4].try_into().unwrap());
+        (index.saturating_sub(255)..=index).any(|at| prologue(raw(at)))
+    }
+
     /// The function around `address`: from the previous prologue to the next
     /// one, at most 256 words before and 512 words after.
     fn function(&self, address: u32) -> (u32, u32) {

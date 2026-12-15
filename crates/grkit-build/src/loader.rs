@@ -409,21 +409,34 @@ pub fn header(plan: &PatchPlan, body: &FirmwareImage, version: &str) -> Result<S
             .iter()
             .flat_map(|(index, offset)| [*index as u32, *offset as u32]),
     );
+    // Kind 1 marks a patch after the decoded RTOS image. The installer does
+    // not require its stock bytes, because a restart keeps earlier GRKit code.
+    let image_end = target::RTOS_BASE + body.body.len() as u32;
+    // A patch of kind 1 whose stock bytes are zeros has no copy of them: a
+    // rollback clears it (runtime/installer.c), and the fast-boot file keeps
+    // its room (runtime/fastboot/fast.ld).
+    let cleared = |patch: &crate::Patch| {
+        patch.address >= image_end && patch.before.iter().all(|&byte| byte == 0)
+    };
     for (i, patch) in plan.patches.iter().enumerate() {
         // The installer replaces the stock bytes of a relocated patch with
         // those of the running image.
         let fixed = patch.site.is_none();
-        array(&mut result, &format!("before_{i}"), &patch.before, fixed);
+        if !cleared(patch) {
+            array(&mut result, &format!("before_{i}"), &patch.before, fixed);
+        }
         array(&mut result, &format!("after_{i}"), &patch.after, false);
     }
-    // Kind 1 marks a patch after the decoded RTOS image. The installer does
-    // not require its stock bytes, because a restart keeps earlier GRKit code.
-    let image_end = target::RTOS_BASE + body.body.len() as u32;
     result.push_str("static struct patch patches[] = {\n");
     for (i, patch) in plan.patches.iter().enumerate() {
+        let before = if cleared(patch) {
+            "0".to_owned()
+        } else {
+            format!("before_{i}")
+        };
         writeln!(
             result,
-            "{{{:#x},{},{},before_{i},after_{i}}},",
+            "{{{:#x},{},{},{before},after_{i}}},",
             patch.address,
             patch.after.len(),
             u32::from(patch.address >= image_end)
@@ -453,6 +466,10 @@ pub(crate) fn firmware_symbol(planner: &mut Planner, address: u32) -> Result<usi
         planner
             .content(address)
             .or_else(|_| planner.referenced(address))
+    } else if !planner.in_function(address) {
+        // Constant data of the image: the window of a function would be the
+        // longest one, 768 words.
+        planner.content(address)
     } else {
         planner.code(address)
     }
