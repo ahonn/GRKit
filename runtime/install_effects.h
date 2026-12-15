@@ -5,6 +5,16 @@
    the state that this part uses. */
 /* The number of effect files past EFFECTS_LISTED, for REPORT.TXT. */
 static u32 overflow_count;
+/* Whether the last start found a camera with a monochrome sensor
+   (install_plan.h: keep_monochrome). Then SCAN lists only monochrome
+   effects, so the color effects of a package take no place of them. */
+static u32 monochrome_card;
+/* A monochrome effect: GRF flag 1, with equal matrix rows and equal curves
+   (runtime/grf.c: valid_profile). */
+static int profile_monochrome(const u8 *profile)
+{
+    return get32(profile + GRKIT_GRF_FLAGS) == 1;
+}
 #ifndef RTOS_NATIVE
 /* On Linux, the effect files that this discover read, by path: it lists each
    effect, then reads those that install again (choose_effects), and each open
@@ -41,7 +51,7 @@ static u32 read_listed(const char *path, u8 *buffer)
 static void offer_path(const char *path, const char *name)
 {
     u32 size=read_listed(path,temporary);
-    if(!size || !valid_profile(temporary,size)) return;
+    if(!size || !valid_profile(temporary,size) || (monochrome_card && !profile_monochrome(temporary))) return;
     listed_count=catalog_offer(&listed[0][0],LISTED_HEAD,names,listed_count,EFFECTS_LISTED + 1,temporary,name);
     /* The catalog keeps the smallest IDs: the one past EFFECTS_LISTED is out. */
     if(listed_count>EFFECTS_LISTED) { ++overflow_count; listed_count=EFFECTS_LISTED; }

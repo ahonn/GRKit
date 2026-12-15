@@ -379,9 +379,10 @@ enum EffectsCommand {
         /// The camera label, up to 16 printable ASCII characters. Defaults to TITLE or the stem.
         #[arg(long)]
         name: Option<String>,
-        /// Reuse an existing effect ID when its original LUT filename has changed.
+        /// The effect ID: lowercase letters, digits, and hyphens. Recipes name an effect
+        /// by its ID, so an updated LUT keeps it.
         #[arg(long)]
-        id: Option<String>,
+        id: String,
         /// The effect directory, for example GRKIT/EFFECTS on the SD card.
         #[arg(long)]
         out: PathBuf,
@@ -602,10 +603,6 @@ fn run(command: Command) -> Result<Value> {
         Command::Effects {
             command: EffectsCommand::MonoLut { lut, name, id, out },
         } => {
-            let filename = lut
-                .file_name()
-                .and_then(|name| name.to_str())
-                .context("Expected a UTF-8 LUT filename")?;
             ensure!(
                 lut.extension()
                     .and_then(|ext| ext.to_str())
@@ -622,7 +619,6 @@ fn run(command: Command) -> Result<Value> {
                 .or(cube.title.as_deref())
                 .or_else(|| lut.file_stem().and_then(|stem| stem.to_str()))
                 .context("Expected a LUT label")?;
-            let id = id.unwrap_or_else(|| effects::mono_lut_id(filename));
             let effect = effects::mono_lut(&cube, &id, name.trim())?;
             let icon = effects::icon_pixels(&json!({"label": "LUT", "shape": "plain"}))?;
             let output = out.join(effects::filename(&effect.id)?);

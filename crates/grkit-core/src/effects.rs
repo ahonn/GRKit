@@ -524,12 +524,6 @@ pub fn filename(effect_id: &str) -> Result<String> {
     ))
 }
 
-/// The ID used by the Mono LUT Live prototype for a filename, ignoring ASCII case.
-pub fn mono_lut_id(filename: &str) -> String {
-    let hash = hex::encode(Sha256::digest(filename.to_ascii_lowercase().as_bytes()));
-    format!("mlut-live-1-{}", &hash[..16])
-}
-
 /// A display-referred LUT sampled along the neutral input axis for the GR IV Monochrome.
 pub fn mono_lut(cube: &crate::cube::Cube, id: &str, name: &str) -> Result<Effect> {
     check_identity(id, name)?;

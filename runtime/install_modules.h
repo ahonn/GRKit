@@ -635,4 +635,34 @@ static int install_modules(u32 code, u32 array, u32 pixels, const u32 *icon_base
         broken = failed;
     }
 }
+/* On a camera with a monochrome sensor, a color effect that SCAN listed
+   shows in no list (runtime/effects.h: EFFECT_COLOR). Its record keeps its
+   place, unused, as INSTALL keeps the layout that SCAN planned. SCAN of the
+   next start does not list it (remember_monochrome). */
+static void hide_color_effects(void)
+{
+    if (!monochrome_camera()) return;
+    for (u32 i = 0; i < listed_count; ++i) {
+        u32 r = listed_record[i];
+        if (r == EFFECTS_NO_RECORD || profile_monochrome(profiles[r])) continue;
+        listed_status[i] = EFFECT_COLOR;
+        listed_record[i] = EFFECTS_NO_RECORD;
+    }
+}
+/* Keep whether the camera has a monochrome sensor for the next SCAN, in
+   the value that the settings table at `table` keeps for MONOCHROME_KEY
+   (install_plan.h: keep_monochrome). It changes after the baseline of the
+   saved values, so the loader saves a change. */
+static int remember_monochrome(u32 table)
+{
+    u32 n = word(table), id = grm_state_id(MONOCHROME_KEY);
+    for (u32 k = 0; k < n; ++k) {
+        u32 entry = table + 4 * SETTINGS_ENTRY(k);
+        if (word(entry) != id) continue;
+        store(entry + 4, (u32)monochrome_camera());
+        store(entry + 8, 2);
+        return sync_alias(entry, 12);
+    }
+    return 1;
+}
 #endif

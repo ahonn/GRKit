@@ -302,10 +302,10 @@ export const th: DocsContent = {
       lead: 'GRKit ใช้งานได้กับกล้องและเวอร์ชันเฟิร์มแวร์เหล่านี้',
       keywords: 'เวอร์ชันเฟิร์มแวร์ GR III GR IIIx GR IV HDF ขาวดำ โมโน โทนขาวดำ ความเข้ากันได้ LUT',
       published: '2026-12-04',
-      updated: '2026-12-08',
+      updated: '2026-12-15',
       blocks: [
         { kind: 'cameras' },
-        { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: 'มีโมดูล GRKit ครบทุกตัว ยกเว้น Film Look เพราะฟิล์มลุคออกแบบมาสำหรับเซนเซอร์สี' },
+        { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: 'มีโมดูล GRKit ครบทุกตัว แต่ Film Look จะแสดงเฉพาะลุคขาวดำ เพราะลุคสีออกแบบมาสำหรับเซนเซอร์สี' },
         { kind: 'p', text: 'ไม่รองรับ GR รุ่นก่อนหน้าและกล้องรุ่นอื่น GRKit ใช้งานได้เฉพาะกับเฟิร์มแวร์อย่างเป็นทางการของ Ricoh และเฟิร์มแวร์ Fast Boot จาก grkit.app เท่านั้น' },
       ],
     },

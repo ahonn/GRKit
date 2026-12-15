@@ -1193,12 +1193,14 @@ fn mono_lut_command_writes_a_camera_grf_without_overwriting() {
         "mono-lut",
         "--lut",
         text(&lut),
+        "--id",
+        "fp4-plus",
         "--out",
         text(&out),
     ];
     let result = success(&args);
-    assert_eq!(result["effect_id"], "mlut-live-1-ef2b1a75ac745bd4");
-    let grf = out.join("D3C222E9.GRF");
+    assert_eq!(result["effect_id"], "fp4-plus");
+    let grf = out.join(effects::filename("fp4-plus").unwrap());
     let original = fs::read(&grf).unwrap();
     let (effect, _) = effects::decode(&original).unwrap();
     assert_eq!(effect.name, "Camera Test");
@@ -1207,19 +1209,4 @@ fn mono_lut_command_writes_a_camera_grf_without_overwriting() {
     fs::write(&lut, b"LUT_1D_SIZE 2\n1 1 1\n0 0 0\n").unwrap();
     assert!(!run(&args).status.success());
     assert_eq!(fs::read(grf).unwrap(), original);
-
-    let renamed = scratch.path().join("renamed.cube");
-    fs::rename(lut, &renamed).unwrap();
-    let new_out = scratch.path().join("new-effects");
-    success(&[
-        "effects",
-        "mono-lut",
-        "--lut",
-        text(&renamed),
-        "--out",
-        text(&new_out),
-        "--id",
-        "mlut-live-1-ef2b1a75ac745bd4",
-    ]);
-    assert!(new_out.join("D3C222E9.GRF").is_file());
 }

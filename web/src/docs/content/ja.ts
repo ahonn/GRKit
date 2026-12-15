@@ -302,10 +302,10 @@ export const ja: DocsContent = {
       lead: 'GRKit は次のカメラとファームウェアのバージョンで動作します。',
       keywords: 'firmware version gr iii iiix iv hdf monochrome mono black and white compatibility lut 対応機種 対応カメラ ファームウェア バージョン 互換性 モノクローム 白黒',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-15',
       blocks: [
         { kind: 'cameras' },
-        { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: 'フィルムルック以外のすべての GRKit モジュールを使えます。フィルムルックはカラーセンサー用に作られているためです。' },
+        { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: 'すべての GRKit モジュールを使えます。カラーのルックはカラーセンサー用に作られているため、フィルムルックにはモノクロのルックだけが表示されます。' },
         { kind: 'p', text: 'これより前の GR シリーズやほかのカメラには対応していません。GRKit は Ricoh の公式ファームウェアと grkit.app の高速起動ファームウェアでのみ動作します。' },
       ],
     },

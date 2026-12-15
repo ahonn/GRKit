@@ -48,12 +48,12 @@ static const Setting *tone_listed(volatile u32 *h,u32 *n) {
     *n=h[GRKIT_HOST_ACTIVE/4] ? 3U : 2U;
     return tone_settings;
 }
-/* The options of a page of CORE.TONE are the listed effects in the order of
-   the Effects choices. */
+/* The options of a page of CORE.TONE are the shown effects in the order of
+   the Effects choices (runtime/effects.h: effects_at). */
 static const u16 *tone_option_label(volatile u32 *h,u32 k) { return effects_name(h,effects_at(h,k)); }
 static u32 tone_option_off(volatile u32 *h,u32 k) { return effects_off(h,effects_at(h,k)); }
 static void tone_option_set(volatile u32 *h,u32 k,u32 off) { effects_turn(h,effects_at(h,k),off); }
-static const MenuListing tone_listing={tone_listed,0,effects_count,tone_option_label,tone_option_off,tone_option_set,
+static const MenuListing tone_listing={tone_listed,0,effects_shown,tone_option_label,tone_option_off,tone_option_set,
     effects_move};
 /* Group rows are links that show the value of the child's first setting.
    The controller dispatcher opens the child's native settings page. */

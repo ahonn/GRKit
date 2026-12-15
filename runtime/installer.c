@@ -1087,6 +1087,7 @@ static int install(void)
     if (get32(plan + GRKIT_PLAN_MODULE_TILES) != module_tiles) return plan_failed(PLAN_CHECK_MODULE_TILES, module_tiles);
     if ((status = plan_code(relocated[TAIL_SYMBOL], TAIL_BYTES, CODE_END, &module_start))) return status;
     if ((status = check_arrays(&arrays))) return status;
+    hide_color_effects();
     write_header(&arrays);
 #ifndef GRKIT_NO_IMAGE_CONTROL
     write_records(&arrays, pixels);
@@ -1112,7 +1113,7 @@ static int install(void)
     if (module_count) {
         u32 persist = services_block + SERVICES_PERSIST;
         persist_baseline((volatile u32 *)at(arrays.base), (volatile u32 *)at(persist));
-        if (!sync_alias(persist, GRKIT_PERSIST_SIZE)) return STATUS_SYNC;
+        if (!sync_alias(persist, GRKIT_PERSIST_SIZE) || !remember_monochrome(arrays.module_array)) return STATUS_SYNC;
         /* The mailbox of the Wi-Fi service starts without an epoch: the
            service attaches after it finds the mailbox (control_info). */
         const u32 epoch[4]={0,0,0,0};

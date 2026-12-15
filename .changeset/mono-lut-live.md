@@ -2,4 +2,4 @@
 default: minor
 ---
 
-Prepare custom monochrome LUTs for live view and JPEG capture with the optional Mono LUT Live module on the GR IV Monochrome.
+Use Film Look on GR IV Monochrome, which lists only the black-and-white looks, and turn a .cube LUT into a monochrome look with `grkit effects mono-lut`.

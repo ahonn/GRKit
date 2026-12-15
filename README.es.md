@@ -41,7 +41,7 @@ GRKit tarda de 8 a 10 segundos en cargarse tras encender la cámara, y más en l
 | GR IV, GR IV HDF | 1.11, 1.20 | 1.21 |
 | GR IV Monochrome | 1.00 | 1.10, 1.11 |
 
-La GR IV Monochrome no tiene Film Look. No se admiten otros modelos ni versiones de firmware. Si GRKit no se carga en una cámara compatible, consulta la [guía de volcado del firmware](resources/DUMP.es.md).
+En la GR IV Monochrome, Film Look solo muestra los looks en blanco y negro. No se admiten otros modelos ni versiones de firmware. Si GRKit no se carga en una cámara compatible, consulta la [guía de volcado del firmware](resources/DUMP.es.md).
 
 > [!WARNING]
 > GRKit es experimental. Úsalo bajo tu propia responsabilidad.

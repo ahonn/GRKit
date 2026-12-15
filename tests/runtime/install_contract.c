@@ -880,9 +880,10 @@ static void install_writes_the_settings_and_the_contexts(void)
        Battery, Custom Picture, Show Text, Effect Icons in Playback, Battery
        Percentage, Partial Color Base, and Follow Film, the order of the values
        of each module, then the saved values that no setting takes: CORE.GRAIN, which no module uses, and unknown keys,
-       including a value 0. The saved unit is a setting, not a kept value:
-       apply_state restores it. */
-    assert(word(ARRAY_AT) == 28 && word(ARRAY_AT + 4) == 0);
+       including a value 0, and CORE.MONO, which INSTALL sets for a camera
+       with a monochrome sensor. The saved unit is a setting, not a kept
+       value: apply_state restores it. */
+    assert(word(ARRAY_AT) == 29 && word(ARRAY_AT + 4) == 0);
     expect_setting(0, id_of("GUIDES.STYLE"), 0, 6);
     expect_setting(1, id_of("GUIDES.COLOR"), 0, 3);
     expect_setting(2, 0, 0, 2);
@@ -911,9 +912,10 @@ static void install_writes_the_settings_and_the_contexts(void)
     expect_setting(25, 12345, 7, 8);
     expect_setting(26, 23456, 0, 1);
     expect_setting(27, id_of("CORE.GRAIN"), 1, 2);
+    expect_setting(28, id_of("CORE.MONO"), 0, 1);
     /* The contexts: the first setting, the count, reserved, then the handle
        of each used setting. */
-    u32 context = ARRAY_AT + 4 * SETTINGS_WORDS(28);
+    u32 context = ARRAY_AT + 4 * SETTINGS_WORDS(29);
     assert(word(context) == 0 && word(context + 4) == 3 && word(context + 8) == 0);
     assert(word(context + 12) == GRKIT_CORE_ASPECT && word(context + 16) == GRM_NO_SETTING);
     u32 date_context = context + 4 * CONTEXT_WORDS(2);
@@ -962,7 +964,7 @@ static void setting_defaults_and_saved_zero(void)
     add_module(PACKAGE_MODULES_PATH, "GUIDES.GRM", &guides);
     save_state(pairs, 1);
     assert(install() == 0);
-    assert(kept_count == 1 && kept_ids[0] == pairs[0] && kept_values[0] == 0);
+    assert(kept_count == 2 && kept_ids[0] == pairs[0] && kept_values[0] == 0 && kept_ids[1] == id_of("CORE.MONO"));
 
     /* CORE.ADJ and CORE.ADJ_MODULE belong to no module, and INSTALL
        restores them (apply_state). They are not kept: the loader would write
@@ -973,7 +975,7 @@ static void setting_defaults_and_saved_zero(void)
     add_module(PACKAGE_MODULES_PATH, "GUIDES.GRM", &guides);
     save_state(adj, 2);
     assert(install() == 0);
-    assert(state_taken(adj[0]) && state_taken(adj[2]) && kept_count == 0);
+    assert(state_taken(adj[0]) && state_taken(adj[2]) && kept_count == 1 && kept_ids[0] == id_of("CORE.MONO"));
 }
 /* SCAN and INSTALL keep the framing mode available for the state restore,
    including when Framing loads stopped. This harness does not run the
@@ -1003,7 +1005,7 @@ static void framing_mode_state_survives_install_planning(void)
         assert(state_setting_value(&saved_state, pairs[2], 0, GRKIT_CORE_ASPECT_MODE_VALUES) == (scenario != 0));
         /* A stopped module still owns its core state. Its saved mode is
            not reclassified as an unknown setting or removed. */
-        assert(state_taken(pairs[2]) && kept_count == 0);
+        assert(state_taken(pairs[2]) && kept_count == 1 && kept_ids[0] == id_of("CORE.MONO"));
         assert(module_off[0] == (scenario == 2));
         expect_setting(word(module_list + MANAGE_SETTINGS), pairs[4], scenario == 2, 2);
     }
@@ -2024,6 +2026,48 @@ static int file_is(const char *path, const u8 *bytes, u32 size)
    new package. Nor does a list in another order. Other bytes of the same
    size make a new package: it replaces B and adds a new C, but A, which the
    person deleted, stays deleted. */
+/* On a camera with a monochrome sensor, INSTALL hides a color effect that
+   SCAN listed, and keeps CORE.MONO for the next SCAN, which then lists only
+   the monochrome effects. A color camera keeps CORE.MONO 0. */
+static void a_monochrome_camera_lists_only_monochrome_effects(void)
+{
+    static u8 color[GRKIT_GRF_SIZE], mono[GRKIT_GRF_SIZE];
+    const struct spec film = {.id = "FILMLOOK", .uses = {"CORE.TONE"}};
+    const u32 pairs[] = {id_of("CORE.MONO"), 1};
+    /* The saved CORE.MONO and the camera of each start. */
+    static const int starts[3][2] = {{0, 1}, {1, 1}, {1, 0}};
+    effect_file(color, "test-color", "Color");
+    effect_file(mono, "test-mono", "Mono");
+    put32(mono + GRKIT_GRF_FLAGS, 1);
+    put32(mono + GRKIT_GRF_CRC, crc(mono, GRKIT_GRF_SIZE));
+    assert(valid_profile(mono, GRKIT_GRF_SIZE) && profile_monochrome(mono) && !profile_monochrome(color));
+    for (u32 s = 0; s < 3; ++s) {
+        reset();
+        add_module(PACKAGE_MODULES_PATH, "FILMLOOK.GRM", &film);
+        add_file(LIBRARY_PATH "/COLOR.GRF", color, GRKIT_GRF_SIZE);
+        add_file(LIBRARY_PATH "/MONO.GRF", mono, GRKIT_GRF_SIZE);
+        if (starts[s][0]) save_state(pairs, 1);
+        test_monochrome = starts[s][1];
+        plan_modules();
+        /* SCAN offers each file of the library (discover). */
+        listed_count = 0;
+        offer_path(LIBRARY_PATH "/COLOR.GRF", "COLOR.GRF");
+        offer_path(LIBRARY_PATH "/MONO.GRF", "MONO.GRF");
+        choose_effects();
+        assert(listed_count == (starts[s][0] ? 1U : 2U) && count == listed_count);
+        hide_color_effects();
+        for (u32 i = 0; i < listed_count; ++i) {
+            int shown = !test_monochrome || !strcmp((const char *)listed[i] + CATALOG_ID, "test-mono");
+            assert(listed_status[i] == (shown ? EFFECT_LOADED : EFFECT_COLOR));
+            assert((listed_record[i] != EFFECTS_NO_RECORD) == shown);
+        }
+        assert(install() == 0 && remember_monochrome(ARRAY_AT));
+        u32 k = 0;
+        while (k < word(ARRAY_AT) && word(ARRAY_AT + 4 * SETTINGS_ENTRY(k)) != pairs[0]) ++k;
+        expect_setting(k, pairs[0], (u32)test_monochrome, 2);
+    }
+    test_monochrome = 0;
+}
 /* A discover opens each effect file once; the next one reads the card again. */
 static void a_discover_reads_each_effect_once(void)
 {
@@ -2320,6 +2364,7 @@ static void *run(void *unused)
     (void)unused;
     imported_lines_give_the_hash_of_an_unchanged_file();
     a_discover_reads_each_effect_once();
+    a_monochrome_camera_lists_only_monochrome_effects();
     the_library_copies_a_package_once();
     a_deleted_effect_stays_deleted();
     the_package_list_leaves_out_effects();

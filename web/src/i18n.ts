@@ -54,7 +54,7 @@ const en = {
     /** The install note where the browser cannot write to a card: a phone, a tablet, Safari, Firefox. */
     installNoteZip: 'Download GRKit.zip and copy the files to your SD card.',
     /** The cameras under the install button, short, as one sentence before the install note. */
-    supports: 'For GR III, GR IIIx, and GR IV, HDF models included. GR IV Monochrome: no film looks.',
+    supports: 'For GR III, GR IIIx, and GR IV, HDF models included. GR IV Monochrome: black-and-white film looks only.',
     looks: 'Film looks',
     moreLooks: 'More looks',
     moreLooksCount: (count: number) => `${count} more film looks`,
@@ -901,7 +901,7 @@ const zhHans: Strings = {
     install: '开始安装',
     installNote: '可直接写入 SD 卡，或下载 GRKit.zip。',
     installNoteZip: '下载 GRKit.zip，复制到 SD 卡。',
-    supports: '适用于 GR III、GR IIIx、GR IV 及其 HDF 版本；GR IV Monochrome 不含胶片风格。',
+    supports: '适用于 GR III、GR IIIx、GR IV 及其 HDF 版本；GR IV Monochrome 只有黑白胶片风格。',
     looks: '胶片风格',
     moreLooks: '更多风格',
     moreLooksCount: (count) => `还有 ${count} 种胶片风格`,
@@ -1615,7 +1615,7 @@ const zhHant: Strings = {
     install: '開始安裝',
     installNote: '可直接寫入 SD 卡，或下載 GRKit.zip。',
     installNoteZip: '下載 GRKit.zip，複製到 SD 卡。',
-    supports: '適用於 GR III、GR IIIx、GR IV 及其 HDF 版本；GR IV Monochrome 不含底片風格。',
+    supports: '適用於 GR III、GR IIIx、GR IV 及其 HDF 版本；GR IV Monochrome 只有黑白底片風格。',
     looks: '底片風格',
     moreLooks: '更多風格',
     moreLooksCount: (count) => `還有 ${count} 種底片風格`,
@@ -2329,7 +2329,7 @@ const ja: Strings = {
     install: 'インストール',
     installNote: 'SD カードに直接書き込むか、GRKit.zip をダウンロードします。',
     installNoteZip: 'GRKit.zip をダウンロードして SD カードにコピーします。',
-    supports: 'GR III、GR IIIx、GR IV（HDF モデルを含む）に対応。GR IV Monochrome はフィルムルックなし。',
+    supports: 'GR III、GR IIIx、GR IV（HDF モデルを含む）に対応。GR IV Monochrome はモノクロのフィルムルックのみ。',
     looks: 'フィルムルック',
     moreLooks: 'ほかのルック',
     moreLooksCount: (count) => `ほか ${count} 種類のフィルムルック`,
@@ -3049,7 +3049,7 @@ const ko: Strings = {
     install: '설치하기',
     installNote: 'SD 카드에 바로 기록하거나 GRKit.zip을 다운로드합니다.',
     installNoteZip: 'GRKit.zip을 다운로드해 SD 카드에 복사합니다.',
-    supports: 'GR III, GR IIIx, GR IV와 각 HDF 모델용. GR IV Monochrome은 필름 룩 제외.',
+    supports: 'GR III, GR IIIx, GR IV와 각 HDF 모델용. GR IV Monochrome은 흑백 필름 룩만.',
     looks: '필름 룩',
     moreLooks: '더 많은 룩',
     moreLooksCount: (count) => `필름 룩 ${count}개 더`,
@@ -3790,7 +3790,7 @@ const es: Strings = {
     /** The install note where the browser cannot write to a card: a phone, a tablet, Safari, Firefox. */
     installNoteZip: 'Descarga GRKit.zip y copia los archivos en tu tarjeta SD.',
     /** The cameras under the install button, short, as one sentence before the install note. */
-    supports: 'Para GR III, GR IIIx y GR IV, incluidos los modelos HDF. GR IV Monochrome: sin looks de película.',
+    supports: 'Para GR III, GR IIIx y GR IV, incluidos los modelos HDF. GR IV Monochrome: solo looks de película en blanco y negro.',
     looks: 'Looks de película',
     moreLooks: 'Más looks',
     moreLooksCount: (count: number) => `${count} looks de película más`,
@@ -4611,7 +4611,7 @@ const th: Strings = {
     /** The install note where the browser cannot write to a card: a phone, a tablet, Safari, Firefox. */
     installNoteZip: 'ดาวน์โหลด GRKit.zip แล้วคัดลอกไฟล์ลงการ์ด',
     /** The cameras under the install button, short, as one sentence before the install note. */
-    supports: 'รองรับ GR III, GR IIIx และ GR IV รวมถึงรุ่น HDF ส่วน GR IV Monochrome ใช้ฟิล์มลุคไม่ได้',
+    supports: 'รองรับ GR III, GR IIIx และ GR IV รวมถึงรุ่น HDF ส่วน GR IV Monochrome ใช้ได้เฉพาะฟิล์มลุคขาวดำ',
     looks: 'ฟิล์มลุค',
     moreLooks: 'ลุคเพิ่มเติม',
     moreLooksCount: (count: number) => `ฟิล์มลุคอีก ${count} แบบ`,

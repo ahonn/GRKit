@@ -1345,18 +1345,11 @@ fn a_later_file_keeps_what_this_build_cannot_read() {
 }
 
 #[test]
-fn mono_lut_keeps_prototype_id_and_encodes_three_equal_curves() {
+fn mono_lut_encodes_three_equal_curves() {
     use grkit_core::{cube::Cube, effects};
 
     let cube = Cube::parse(b"LUT_1D_SIZE 2\n0 0 0\n1 1 1\n").unwrap();
-    let effect = effects::mono_lut(
-        &cube,
-        &effects::mono_lut_id("FP4P125.CUB"),
-        "Ilford FP4+ 125",
-    )
-    .unwrap();
-    assert_eq!(effect.id, "mlut-live-1-ef2b1a75ac745bd4");
-    assert_eq!(effects::filename(&effect.id).unwrap(), "D3C222E9.GRF");
+    let effect = effects::mono_lut(&cube, "fp4-plus", "Ilford FP4+ 125").unwrap();
     assert!(effect.monochrome());
     assert_eq!(
         [

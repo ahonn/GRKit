@@ -124,19 +124,21 @@ static void write_report(int status)
         say(name); say(" ("); say(names[i]); say(")");
         if (listed_status[i] == EFFECT_LOADED)
             /* After INSTALL, the effects are of no use without a loaded
-               module that uses them, such as Film Look on GR IV Monochrome. */
+               module that uses them, such as Film Look. */
             say(status || (capabilities_used & GRKIT_CORE_TONE_BIT) ? "  loaded\r\n" : "  not used: no loaded module uses effects\r\n");
         else if (listed_status[i] == EFFECT_OFF && listed_record[i] != EFFECTS_NO_RECORD)
             say("  loaded, hidden: Off in the GRKit section of MENU\r\n");
         else if (listed_status[i] == EFFECT_OFF) say("  not loaded: Off in the GRKit section of MENU\r\n");
         else if (listed_status[i] == EFFECT_OVER) { say("  not loaded: GRKit installs at most "); say_number(MAX_COUNT); say(" effects\r\n"); }
         else if (listed_status[i] == EFFECT_CODE_TAKEN) say("  not loaded: an effect with a smaller ID has its code, so a recipe could not tell them apart\r\n");
+        else if (listed_status[i] == EFFECT_COLOR) say("  not used: a color effect on a camera with a monochrome sensor\r\n");
         else say("  not loaded: the file changed during the start\r\n");
     }
     if (overflow_count) {
         say_number(overflow_count);
         say(" more effect files are not listed. GRKit lists at most "); say_number(EFFECTS_LISTED); say(" effects.\r\n");
     }
+    if (monochrome_card) say("This camera has a monochrome sensor: GRKit lists only monochrome effects.\r\n");
     say_recipes();
     /* A new card has no GRKIT folder until this start. */
     long made = syscall6(39, (u32)data_path, 0755, 0, 0, 0, 0);
