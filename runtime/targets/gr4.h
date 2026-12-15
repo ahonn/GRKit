@@ -88,6 +88,11 @@
    mm, below 256 for each lens, at METADATA_FOCAL_35MM (build header). */
 #define DEVELOP_STATE 4
 #define DEVELOP_SETTINGS 0x24
+/* RawDevelopmentModel: 1 after the Cancel of a list of the development,
+   which sets it after the restore of the model. The next controller of
+   the development then develops the preview again (runtime/menu.c:
+   develop_preview_kept). */
+#define DEVELOP_PREVIEW_AGAIN 0x38
 /* The contents that playback opens (FW_CONTENTS): the handle of the open
    file, and in it the path of the file, whose first byte, the drive
    letter, is 0. */

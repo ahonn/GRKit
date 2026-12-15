@@ -2143,12 +2143,24 @@ static void develop_title_reset(volatile u32 *h) {
     if(view[0]) CALL3(FW_STRING_VIEW_RESET)(view[0],0,0);
     if(develop_state(h)==DEVELOP_LIST_OFF) view[0]=0;
 }
+/* MENU on the list skips the restore of the model (menu_develop_restored),
+   so the model and its preview stay the same. The Cancel of the list still
+   asks for a new preview (DEVELOP_PREVIEW_AGAIN). On GR IV the development
+   then shows its rows, and opens the list again for the next step, only
+   after that preview, and before it a second MENU ends the development. */
+static void develop_preview_kept(volatile u32 *h) {
+#ifdef DEVELOP_PREVIEW_AGAIN
+    if(develop_word(h,DEVELOP_COPY_CANCEL)[0]==1U) BYTE(FW_DEVELOP_MODEL,DEVELOP_PREVIEW_AGAIN)=0;
+#else
+    (void)h;
+#endif
+}
 static u32 develop_list_next(volatile u32 *h,u32 controller,u32 id) {
     u32 state=develop_state(h), top;
     if(state==DEVELOP_LIST_OFF || !controller || !develop_list(controller)) return id;
     top=develop_word(h,DEVELOP_COPY_TOP)[0];
     if(id!=top && id!=DEVELOP_TONE_LIST) develop_word(h,DEVELOP_COPY_LIST)[0]=DEVELOP_LIST_OFF;
-    else { develop_list_step(h,top); id=top; }
+    else { develop_preview_kept(h); develop_list_step(h,top); id=top; }
     develop_title_reset(h);
     return id;
 }

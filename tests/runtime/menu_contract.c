@@ -4059,6 +4059,13 @@ static void the_development_list_sets_each_setting_of_a_page(void)
     assert(develop_list_step(h, DEVELOP_TEST_TOP) == DEVELOP_TEST_TOP && develop_state(h) == DEVELOP_LIST_OFF);
     /* The shooting settings stay. */
     assert(DATE_STYLE == 2 && DATE_LOOK == 1);
+    /* A development that ended while a step waited to open the list again
+       leaves the next one without the list. */
+    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_MODULES;
+    develop_ok(0);
+    assert(develop_state(h) != DEVELOP_LIST_OFF);
+    develop_copy_start(h, (volatile u32 *)settings_memory);
+    assert(develop_state(h) == DEVELOP_LIST_OFF && develop_word(h, DEVELOP_COPY_CANCEL)[0] == 0);
     develop_copy_running = 0;
 }
 
