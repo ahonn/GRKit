@@ -10,8 +10,9 @@ run-name: App Build (${{ inputs.platform }})
 # - Android: this workflow builds an APK signed with the upload key, keeps it
 #   as a workflow artifact, and puts it on the GitHub release app-v<version>,
 #   and as GRKit.apk on the release app-latest. The site's /app/GRKit.apk
-#   sends to app-latest (web/src/edge.ts); APK Link puts it back if it is
-#   gone. Both releases are prereleases, so the camera release stays the
+#   sends to the APK of the newest app-v<version> release, and to app-latest
+#   only when it cannot find one (web/src/edge.ts); APK Link puts app-latest
+#   back if it is gone. Both releases are prereleases, so the camera release stays the
 #   latest release of the repository. The App Bundle of the same build goes to
 #   the internal testing track of Google Play, which signs it again with the
 #   app signing key.
@@ -227,8 +228,8 @@ jobs:
           retention-days: 90
 
       # A new build of the same version replaces the files at the same
-      # addresses. app-latest keeps only the APK of the last build, which the
-      # site links to.
+      # addresses. app-latest keeps only the APK of the last build, the
+      # fallback of the site's APK link.
       - name: Put the APK on the app releases
         env:
           GH_TOKEN: ${{ github.token }}

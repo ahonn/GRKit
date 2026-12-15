@@ -1,7 +1,8 @@
 #!/bin/sh
 # Puts APK on the prerelease app-latest as GRKit.apk, with its SHA-256. The
-# site's /app/GRKit.apk sends to that file (web/src/edge.ts), so the address
-# does not change with the version. The release is made again if it is gone.
+# site's /app/GRKit.apk sends to that file when it cannot find the newest
+# app-v<version> release (web/src/edge.ts). The release is made again if it is
+# gone.
 # Needs GH_TOKEN with contents: write, and GITHUB_REPOSITORY.
 # Usage: sh app-latest.sh APK
 set -eu

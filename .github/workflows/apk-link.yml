@@ -1,10 +1,12 @@
 name: APK Link
 
-# Keeps the site's APK link working. /app/GRKit.apk sends to GRKit.apk on the
-# prerelease app-latest (web/src/edge.ts), which App Build fills. If that file
-# is gone, as when someone deletes the release, this workflow puts the APK of
-# the newest app-v<version> release there again. To withdraw an APK, delete its
-# app-v<version> release too, or this workflow puts it back. The workflow then
+# Keeps the site's APK link working. /app/GRKit.apk sends to the APK of the
+# newest app-v<version> release, and to GRKit.apk on the prerelease app-latest,
+# which App Build fills, only when it cannot find one (web/src/edge.ts). If the
+# fallback is gone, as when someone deletes the release, this workflow puts the
+# APK of the newest app-v<version> release there again. To withdraw an APK,
+# delete its app-v<version> release, and the link sends to the version before
+# it. Delete app-latest too: this workflow then puts that version there. The workflow then
 # follows the link on the site and fails if the download does not answer, so
 # the failure mail of a daily run tells of a broken link before a visitor does.
 on:
