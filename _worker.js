@@ -192,24 +192,82 @@ function visitorLanguage({ cookie, acceptLanguage, country }) {
 	return country && COUNTRY_LANGUAGES[country] || "en";
 }
 //#endregion
-//#region src/edge.ts
+//#region src/links.ts
+var REPOSITORY = "https://github.com/ahonn/grkit";
+//#endregion
+//#region src/newestApk.ts
 /**
-* The newest APK. App Build puts each APK on the prerelease `app-latest` under this name too, so
-* the address does not change with the version, and the worker needs no GitHub API.
+* The APK on the prerelease `app-latest`, which App Build fills with each build. The link uses it
+* only when the newest app release cannot be found, because a deleted `app-latest` breaks it.
 */
-var NEWEST_APK = `https://github.com/ahonn/grkit/releases/download/app-latest/GRKit.apk`;
-function apkRedirect() {
+var FALLBACK_APK = `${REPOSITORY}/releases/download/app-latest/GRKit.apk`;
+/**
+* The feed of the newest releases. The worker reads it, not the GitHub API: without a token, the
+* API limits each address, and every worker on a Cloudflare address shares that limit.
+*/
+var RELEASE_FEED = `${REPOSITORY}/releases.atom`;
+/** The newest app releases that the worker tries, newest first, before it uses the fallback. */
+var TRIED_VERSIONS = 3;
+/** The versions of the app releases (`app-v<version>`) in a release feed, newest first. */
+function appVersions(feed) {
+	const versions = /* @__PURE__ */ new Set();
+	for (const match of feed.matchAll(/\/releases\/tag\/app-v(\d+\.\d+\.\d+)"/g)) versions.add(match[1]);
+	const parts = (version) => version.split(".").map(Number);
+	return [...versions].sort((a, b) => {
+		const [x, y] = [parts(a), parts(b)];
+		return y[0] - x[0] || y[1] - x[1] || y[2] - x[2];
+	});
+}
+/** The APK that App Build puts on the release of an app version. */
+function versionApk(version) {
+	return `${REPOSITORY}/releases/download/app-v${version}/GRKit-${version}.apk`;
+}
+/**
+* The APK of the newest app release that has one. A release has no APK for a short time while App
+* Build makes it, so each candidate is checked. Any failure gives the fallback.
+*/
+async function newestApk() {
+	try {
+		const feed = await fetch(RELEASE_FEED);
+		if (!feed.ok) return FALLBACK_APK;
+		for (const version of appVersions(await feed.text()).slice(0, TRIED_VERSIONS)) {
+			const apk = versionApk(version);
+			const check = await fetch(apk, {
+				method: "HEAD",
+				redirect: "manual"
+			});
+			if (check.status === 302 || check.ok) return apk;
+		}
+	} catch {}
+	return FALLBACK_APK;
+}
+//#endregion
+//#region src/edge.ts
+/** How long each data center keeps the address of the newest APK, and the fallback after a failure. */
+var NEWEST_APK_SECONDS = 3600;
+var FALLBACK_APK_SECONDS = 300;
+/** Sends the APK path to the APK of the newest app release, which a cache keeps for an hour. */
+async function apkRedirect(request, context) {
+	const cache = typeof caches === "undefined" ? void 0 : caches.default;
+	const key = new URL("/app/newest-apk", request.url).href;
+	let location = await (await cache?.match(key))?.text();
+	if (!location) {
+		location = await newestApk();
+		const seconds = location === FALLBACK_APK ? FALLBACK_APK_SECONDS : NEWEST_APK_SECONDS;
+		const stored = cache?.put(key, new Response(location, { headers: { "Cache-Control": `max-age=${seconds}` } }));
+		if (stored) context?.waitUntil(stored);
+	}
 	return new Response(null, {
 		status: 302,
 		headers: {
-			Location: NEWEST_APK,
-			"Cache-Control": "public, max-age=3600"
+			Location: location,
+			"Cache-Control": "public, max-age=600"
 		}
 	});
 }
-var edge_default = { async fetch(request, env) {
+var edge_default = { async fetch(request, env, context) {
 	const url = new URL(request.url);
-	if (url.pathname === "/app/GRKit.apk" && (request.method === "GET" || request.method === "HEAD")) return apkRedirect();
+	if (url.pathname === "/app/GRKit.apk" && (request.method === "GET" || request.method === "HEAD")) return apkRedirect(request, context);
 	if (url.pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
 		const language = visitorLanguage({
 			cookie: request.headers.get("Cookie"),
