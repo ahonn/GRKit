@@ -242,7 +242,12 @@ impl AppState {
                 }
             }
             SessionEvent::Shown(Surface::Looks)
-            | SessionEvent::Pulled(Surface::Looks | Surface::Camera) => self.refresh_looks(),
+            | SessionEvent::Pulled(Surface::Looks | Surface::Camera) => {
+                self.refresh_looks();
+                self.refresh_look_photos();
+            }
+            // The camera tab shows a photo of the Look in use.
+            SessionEvent::Shown(Surface::Camera) => self.refresh_look_photos(),
             // Recipes and modules show the Looks they use.
             SessionEvent::Shown(Surface::Recipes | Surface::Modules)
                 if self.looks_snapshot().is_none() =>
@@ -284,13 +289,7 @@ impl AppState {
                 {
                     self.note_journal(journal);
                 }
-                // A change made during the read has a newer list. A change
-                // that runs reads when it ends; one that ended, or one on the
-                // camera, may have found this read running, so read again.
-                if !fresh {
-                    if !self.looks.slot.is_busy() {
-                        self.refresh_looks();
-                    }
+                if !self.looks.slot.accept_read(fresh, || self.refresh_looks()) {
                     return;
                 }
                 match result {

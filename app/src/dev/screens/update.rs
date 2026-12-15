@@ -72,7 +72,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // B5 — update installed.
     DemoScreen {
         id: "B5",
-        key_text: "GRKit 1.7.0 Is Installed",
+        key_text: "GRKit 1.7.0 Is Installed on the Camera",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -315,7 +315,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // U17 — GRKit was updated while the app was away (toast).
     DemoScreen {
         id: "U17",
-        key_text: "GRKit updated to 1.7.0",
+        key_text: "GRKit on the camera updated to 1.7.0",
         alert: false,
         seed: |seed| {
             let app = seed.app;

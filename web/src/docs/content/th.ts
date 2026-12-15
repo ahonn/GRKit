@@ -126,6 +126,8 @@ export const th: DocsContent = {
       searchTitle: 'วิธีติดตั้ง GRKit บนกล้อง RICOH GR',
       lead: 'เขียน GRKit ลงการ์ด แล้วเปิด SD scripts ครั้งเดียว',
       keywords: 'setup new card reader chrome edge zip download manual safari firefox sd_root first start mode set command script enable adj before you start supported firmware format starts normally complete turns off version about grkit check version ติดตั้ง เริ่มต้น การ์ดใหม่ เครื่องอ่านการ์ด ดาวน์โหลด เปิดเครื่องครั้งแรก เฟิร์มแวร์ที่รองรับ ฟอร์แมต เปิดตามปกติ ปิดเอง เวอร์ชัน เช็กเวอร์ชัน',
+      published: '2026-12-04',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'before', text: 'ก่อนเริ่ม' },
         { kind: 'list', items: [
@@ -174,6 +176,8 @@ export const th: DocsContent = {
       title: 'อัปเดตหรือถอนการติดตั้ง',
       lead: 'อัปเดตแล้วการตั้งค่าและฟิล์มลุคยังอยู่ครบ และไม่ต้องกด MENU ค้างอีก',
       keywords: 'upgrade new version keep settings uninstall delete remove turn off scripts zip ricoh camera firmware update new firmware before after app ota write failed อัปเดต เวอร์ชันใหม่ เก็บการตั้งค่า ถอนการติดตั้ง ลบ ปิด SD scripts เฟิร์มแวร์ใหม่ อัปเดตเฟิร์มแวร์ แอป เขียนการ์ดไม่สำเร็จ',
+      published: '2026-12-04',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'firmware', text: 'ก่อนอัปเดตเฟิร์มแวร์กล้อง' },
         { kind: 'p', text: 'GRKit ใช้ได้เฉพาะกับเฟิร์มแวร์เวอร์ชันที่อยู่ใน[รายการ](doc:cameras) เมื่อ Ricoh ออกเฟิร์มแวร์ใหม่ ต้องรอ GRKit เวอร์ชันใหม่ที่รองรับก่อน' },
@@ -215,6 +219,8 @@ export const th: DocsContent = {
       title: 'แอป GRKit',
       lead: 'จัดการ GRKit บนกล้อง GR จากมือถือผ่าน Wi-Fi ของกล้อง',
       keywords: 'มือถือ โทรศัพท์ iPhone Android iOS APK Bluetooth บลูทูธ Wi-Fi wifi ไวไฟ ไร้สาย จับคู่ เชื่อมต่อ เพิ่มกล้อง',
+      published: '2026-12-04',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'connect', text: 'เชื่อมต่อ' },
         { kind: 'steps', items: [
@@ -237,6 +243,8 @@ export const th: DocsContent = {
       title: 'ไม่เห็น GRK',
       lead: 'ตอบคำถามไม่กี่ข้อเพื่อหาสาเหตุ',
       keywords: 'adj missing not loading no grk install failed error code status number 10 30 31 36 37 47 48 50 51 52 53 54 55 56 57 60 61 62 install.err firmware version supported unsupported new firmware ricoh update ver only modules missing not working ไม่เห็น GRK ไม่โหลด ติดตั้งไม่สำเร็จ รหัสข้อผิดพลาด เวอร์ชันเฟิร์มแวร์ ไม่รองรับ เฟิร์มแวร์ใหม่ มีแค่ VER โมดูลหาย ใช้งานไม่ได้',
+      published: '2026-12-04',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'troubleshooter' },
         { kind: 'h2', id: 'errors', text: 'รหัสข้อผิดพลาด' },
@@ -258,6 +266,8 @@ export const th: DocsContent = {
       title: 'กล้องค้างตอนเปิดเครื่อง',
       lead: 'การเปลี่ยนแปลงจาก GRKit มีผลแค่จนกว่าจะปิดกล้อง และ GRKit ไม่ได้เขียนทับเฟิร์มแวร์',
       keywords: 'กู้คืน ค้าง เครื่องค้าง ภาพค้าง บูต เปิดไม่ติด จอดำ',
+      published: '2026-12-04',
+      updated: '2026-12-04',
       blocks: [
         { kind: 'note', tone: 'warning', title: 'ก่อนเริ่มทำ', text: 'อย่าดันหรือดึงกระบอกเลนส์ อย่าตัดไฟขณะอัปเดตเฟิร์มแวร์อย่างเป็นทางการ' },
         { kind: 'h2', id: 'without-card', text: 'เปิดเครื่องโดยไม่ใส่การ์ด' },
@@ -271,6 +281,8 @@ export const th: DocsContent = {
       title: 'คำถามที่พบบ่อย',
       lead: 'อาการที่ควรพบ การ์ดหน่วยความจำ และการนำเข้าภาพลงมือถือ',
       keywords: 'คำถามที่พบบ่อย ปกติ อาการปกติ บั๊ก ภาพแรก ๆ โกลว์ DNG กล่อง เรียกคืน ฟอร์แมต exFAT FAT32 การ์ด iPhone Android GR WORLD นำเข้า โอนภาพ',
+      published: '2026-12-04',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'first-photos', text: 'ทำไมภาพแรก ๆ ถึงไม่มีฟิล์มลุค' },
         { kind: 'p', text: 'ระหว่างที่ GRKit กำลังโหลด กล้องจะใช้การตั้งค่าของตัวเอง [เริ่มทำงานเร็ว](doc:fast-start) ช่วยลดเวลารอ' },
@@ -289,6 +301,8 @@ export const th: DocsContent = {
       searchTitle: 'รุ่นกล้อง RICOH GR และเฟิร์มแวร์ที่รองรับ',
       lead: 'GRKit ใช้งานได้กับกล้องและเวอร์ชันเฟิร์มแวร์เหล่านี้',
       keywords: 'เวอร์ชันเฟิร์มแวร์ GR III GR IIIx GR IV HDF ขาวดำ โมโน โทนขาวดำ ความเข้ากันได้ LUT',
+      published: '2026-12-04',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'cameras' },
         { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: 'มีโมดูล GRKit ครบทุกตัว ยกเว้น Film Look เพราะฟิล์มลุคออกแบบมาสำหรับเซนเซอร์สี' },
@@ -299,6 +313,8 @@ export const th: DocsContent = {
       title: 'เริ่มทำงานเร็ว',
       lead: 'เฟิร์มแวร์ Fast Boot ซึ่งเป็นตัวเลือกเสริมจะโหลด GRKit ภายในหนึ่งถึงสองวินาทีหลังเปิดกล้อง',
       keywords: 'Fast Boot เฟิร์มแวร์ โหลดเร็วขึ้น',
+      published: '2026-12-04',
+      updated: '2026-12-04',
       blocks: [
         { kind: 'note', tone: 'warning', title: 'การดำเนินการนี้จะเปลี่ยนเฟิร์มแวร์ของกล้อง', text: 'คุณจะอัปเดตกล้องด้วยไฟล์เฟิร์มแวร์ที่ Ricoh ไม่ได้เป็นผู้จัดทำ หากการอัปเดตหยุดกลางคัน กล้องอาจเปิดไม่ติด Ricoh อาจปฏิเสธการรับประกันหรือการซ่อมกล้องที่เคยใช้เฟิร์มแวร์ดัดแปลง' },
         { kind: 'h2', id: 'install', text: 'ติดตั้ง' },
@@ -320,6 +336,8 @@ export const th: DocsContent = {
       title: 'ไฟล์ดัมป์เฟิร์มแวร์',
       lead: 'เครื่องมือดัมป์ช่วยให้นักพัฒนาสามารถรองรับเฟิร์มแวร์รุ่นที่ GRKit ยังไม่รู้จักได้',
       keywords: 'เครื่องมือดัมป์ RTOS GRDump เฟิร์มแวร์รุ่นที่ยังไม่รองรับ',
+      published: '2026-12-04',
+      updated: '2026-12-04',
       blocks: [
         { kind: 'note', tone: 'plain', title: 'สิ่งที่ต้องเตรียมก่อนเริ่ม', text: 'เครื่องมือนี้อ่านเฉพาะข้อมูลในหน่วยความจำ โดยไฟล์ที่ได้จะไม่มีรูปภาพหรือข้อมูลส่วนตัว ต้องเปิดใช้งาน SD scripts ขณะที่มีเครื่องมือนี้อยู่ในการ์ด GRKit จะไม่ทำงาน ควรใช้แบตเตอรี่ที่ชาร์จเต็มแล้ว' },
         { kind: 'h2', id: 'dump', text: 'ดัมป์เฟิร์มแวร์' },
@@ -342,6 +360,8 @@ export const th: DocsContent = {
       searchTitle: 'ฟิล์มลุคและ LUT สำหรับ RICOH GR III, IIIx และ IV',
       lead: 'ดูพรีวิวฟิล์มลุคแบบเรียลไทม์ และใช้ LUT กับพรีเซ็ต Lightroom ของคุณเองได้',
       keywords: 'lut cube xmp preset portra tri-x import image control พรีเซ็ต นำเข้า ฟิล์มลุค',
+      published: '2026-12-04',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['ตำแหน่ง', 'ADJ › GRK › Film Look'], ['JPEG', 'ใช้ฟิล์มลุค'], ['DNG', 'ข้อมูล Raw ยังอยู่เหมือนเดิม']] },
         { kind: 'screen', screens: ['film-look'] },
@@ -364,6 +384,8 @@ export const th: DocsContent = {
       searchTitle: 'Partial Color บนกล้อง RICOH GR',
       lead: 'ฟิล์มลุคขาวดำที่เก็บสีที่เลือกไว้หนึ่งสี ส่วนที่เหลือของภาพเป็นขาวดำ',
       keywords: 'partial color keep color color splash selective color black and white monochrome red orange yellow green blue purple tri-x base vivid positive film ขาวดำ ดูดสี',
+      published: '2026-12-04',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['ตำแหน่ง', 'หน้า Fn ของฟิล์มลุคขาวดำ'], ['ตัวเลือก', '-- (Off), R, O, Y, G, B, P'], ['DNG', 'ข้อมูล Raw ยังคงเดิม']] },
         { kind: 'screen', screens: ['partial-color'] },
@@ -395,6 +417,8 @@ export const th: DocsContent = {
       searchTitle: 'LUT ฟิล์มฟรีและแบบเสียเงินสำหรับ RICOH GR',
       lead: 'แหล่งหา LUT ฟิล์มที่นำเข้าได้ดี และวิธีเลือกอินพุตของ LUT',
       keywords: 'lut luts cube haldclut png tiff xmp free paid download film emulation creative style street ricoh gr formula micro four nerds sparklestock fujifilm eterna f-log f-log2 g\'mic gmic spektrafilm spectral mastin labs dehancer lightroom ฟรี เสียเงิน ดาวน์โหลด ฟิล์ม พรีเซ็ต จำลองฟิล์ม',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: 'GRKit มีฟิล์มลุคให้อยู่แล้ว หากต้องการเพิ่ม ให้นำเข้าไฟล์ `.cube`, HaldCLUT (PNG หรือ TIFF) หรือพรีเซ็ต Lightroom `.xmp` ใน[หน้าติดตั้ง](site:install) ดูรายละเอียดที่ [Film Look](doc:film-look#own)' },
         { kind: 'note', tone: 'plain', title: 'ก่อนดาวน์โหลด', text: 'GRKit ไม่ได้เกี่ยวข้องกับเว็บไซต์เหล่านี้ และเงื่อนไขของแต่ละเว็บอาจเปลี่ยนได้ ก่อนนำไปใช้ในงานเชิงพาณิชย์ ควรอ่านเงื่อนไขของแต่ละไฟล์ก่อน' },
@@ -435,6 +459,8 @@ export const th: DocsContent = {
       searchTitle: 'อัตราส่วน XPan, 16:9 และการครอบตัดบน RICOH GR',
       lead: 'ถ่ายด้วยอัตราส่วนภาพหรือทางยาวโฟกัสแบบอื่น หรือเพิ่มเส้นช่วยจัดองค์ประกอบ',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry จัดเฟรม อัตราส่วนภาพ ครอบตัด ทางยาวโฟกัส เส้นช่วยจัดองค์ประกอบ กริด กฎสามส่วน จุดตัดเก้าช่อง',
+      published: '2026-12-04',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'framing' },
         { kind: 'h2', id: 'framing', text: 'Framing' },
@@ -454,6 +480,8 @@ export const th: DocsContent = {
       searchTitle: 'ใส่วันที่ Glow ขอบภาพ และเกรนบน RICOH GR',
       lead: 'Date Imprint, Glow, Border และ Grain ตั้งค่าแต่ละตัวได้ที่ ADJ › GRK',
       keywords: 'วันที่ ประทับวันที่ GR1s Classic ฟอนต์ ตำแหน่ง Glow Bloom Halation ไฮไลต์ สีแดง สีส้ม สีทอง Scarlet สีแดงอมส้ม Grain Noise ความแรง ขนาด Border กรอบสีขาว กรอบสีดำ Instant Polaroid',
+      published: '2026-12-04',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'table', head: ['เอฟเฟกต์', 'เพิ่มอะไรให้ภาพ'], rows: [
           ['[Date Imprint](doc:date-imprint)', 'วันที่ และจะใส่เวลาด้วยก็ได้ แบบเดียวกับฝาหลังพิมพ์วันที่ของกล้องฟิล์ม'],
@@ -469,6 +497,8 @@ export const th: DocsContent = {
       searchTitle: 'สูตรสีฟิล์มสำหรับ RICOH GR สลับได้ในขั้นตอนเดียว',
       lead: 'บันทึกฟิล์มลุคพร้อมการตั้งค่ากล้อง แล้วสลับใช้งานได้ในขั้นตอนเดียว',
       keywords: 'บันทึก พรีเซ็ต ฟิล์มลุค สูตรสี การตั้งค่า ใช้งาน ย้อนกลับ เปลี่ยนชื่อ ลบ',
+      published: '2026-12-04',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: 'สูตรสีจะเก็บค่า Film Look หรือ Image Control รวมถึงเกรน แสงฟุ้ง สมดุลแสงขาว การแก้ไขภาพ การรับแสง และกรอบภาพ' },
         { kind: 'screen', screens: ['recipes'] },
@@ -486,6 +516,8 @@ export const th: DocsContent = {
       searchTitle: 'บันทึกฟิล์มลุคลง U1–U3 ของ RICOH GR',
       lead: 'เปิดหรือปิด GRKit แยกตามตำแหน่งบนแป้นหมุน และบันทึกลุคลงใน U1, U2 หรือ U3',
       keywords: 'โหมดผู้ใช้ กล่องบันทึกโหมด u1 u2 u3 เรียกใช้ บันทึกการตั้งค่าปัจจุบัน p av tv m sn',
+      published: '2026-12-04',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['ตำแหน่งเมนู', 'MENU › GRKit › GRKit Settings › Mode Dial']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
@@ -500,6 +532,8 @@ export const th: DocsContent = {
       searchTitle: 'ล้าง RAW ในกล้อง RICOH GR ด้วยการตั้งค่า GRKit',
       lead: 'GRKit ไม่เปลี่ยนข้อมูล RAW ล้างไฟล์ DNG ในกล้องได้โดยใช้การตั้งค่าของ GRKit',
       keywords: 'DNG RAW การล้าง RAW Lightroom XMP ไม่ครอป',
+      published: '2026-12-04',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'steps', items: ['เปิดไฟล์ DNG ในโหมดเล่นภาพ แล้วเข้าเมนู RAW Development', 'หากต้องการเปลี่ยนฟิล์มลุค ให้เปิดรายการ Image Control', 'หากต้องการตั้งค่า Grain, Glow, Border หรือ Date Imprint ให้เลือก **GRK** ที่ท้ายรายการ แต่ละโมดูลจะแสดงการตั้งค่าของตัวเอง เช่น ขนาดเกรนหรือสีของ Halation', 'สั่งประมวลผลภาพ'] },
         { kind: 'p', text: 'กล้องจะใช้การตั้งค่า GRKit ที่บันทึกไว้ในไฟล์ DNG เป็นค่าเริ่มต้น ค่า GRK จะมีผลเฉพาะการประมวลผลครั้งนั้น ส่วนอัตราส่วนภาพที่ตั้งไว้ใน Framing จะไม่เปลี่ยน' },
@@ -512,6 +546,8 @@ export const th: DocsContent = {
       title: 'การตั้งค่า GRKit ทั้งหมด',
       lead: 'MENU › Customize Settings › หมวด GRKit',
       keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw เมนู เปิดใช้ตอนเปิดกล้อง ลำดับ ADJ ลำดับตัวเลือก หน่วยวัดระยะ แบตเตอรี่ หน้าจอปิดเครื่อง ไอคอนโหมดเล่นภาพ RAW ไม่ครอบตัด',
+      published: '2026-12-04',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['การตั้งค่า', 'หน้าที่'], rows: [
@@ -536,6 +572,8 @@ export const th: DocsContent = {
       title: 'ปัญหาการเขียนการ์ด',
       lead: 'วิธีแก้เมื่อหน้าติดตั้งเขียนการ์ดไม่ได้ หรือเตรียม GRKit.zip ไม่ได้',
       keywords: "write failed couldn't write to the card partly written cannot be prepared zip download failed connect sd card button missing chrome edge safari firefox iphone ipad android phone locked full permission card reader not found can't read the card เขียนการ์ดไม่สำเร็จ เขียนไม่ได้ เขียนไม่ครบ ดาวน์โหลดไม่ได้ ไม่มีปุ่ม เชื่อมต่อการ์ด SD เบราว์เซอร์ มือถือ การ์ดล็อก การ์ดเต็ม สิทธิ์ เครื่องอ่านการ์ด หาการ์ดไม่เจอ อ่านการ์ดไม่ได้",
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'browser', text: 'ไม่มีปุ่มเชื่อมต่อการ์ด SD' },
         { kind: 'p', text: 'ต้องใช้ Chrome หรือ Edge บนคอมพิวเตอร์จึงจะเขียนการ์ดได้ ถ้าใช้เบราว์เซอร์อื่นหรือมือถือ ให้ดาวน์โหลด GRKit.zip แล้วทำตามหัวข้อ[เบราว์เซอร์อื่น](doc:install#zip)' },
@@ -566,6 +604,8 @@ export const th: DocsContent = {
       title: 'แอปเชื่อมต่อไม่ได้',
       lead: 'วิธีแก้เมื่อแอปหยุดอยู่ก่อนเชื่อมต่อสำเร็จ หรือแจ้งให้ใช้ GRKit ที่ใหม่กว่า',
       keywords: 'app phone iphone android bluetooth wi-fi wifi pairing pair connect connection check connection grkit 1.7.0 or later needed install or update grkit camera not responding update failed did not finish ota แอป มือถือ บลูทูธ ไวไฟ จับคู่ เชื่อมต่อ เชื่อมต่อไม่ได้ กล้องไม่ตอบสนอง อัปเดตไม่สำเร็จ อัปเดตไม่เสร็จ',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: 'ถ้ามีขั้นตอนไหนไม่สำเร็จ แอปจะบอกสาเหตุและวิธีแก้ ให้ลองทำตามนั้นก่อน' },
         { kind: 'h2', id: 'needs-grkit', text: '"GRKit 1.7.0 or Later Needed"' },
@@ -596,6 +636,8 @@ export const th: DocsContent = {
       title: 'ส่งรายงาน',
       lead: 'ใส่รายละเอียดและแนบไฟล์ตามนี้ จะช่วยให้หาสาเหตุได้เร็วขึ้น',
       keywords: 'report support help contact bug problem form version firmware report.txt boot.txt install.err files logs feedback latest รายงาน ช่วยเหลือ ติดต่อ บั๊ก ปัญหา แบบฟอร์ม เวอร์ชัน เฟิร์มแวร์ ไฟล์ ล็อก ความคิดเห็น',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'test', text: 'ปัญหามาจาก GRKit หรือเปล่า' },
         { kind: 'p', text: 'บางปัญหามาจากตัวกล้องหรือการ์ด ให้ลองทดสอบตามนี้ก่อน แล้วใส่ผลไว้ในรายงาน' },
@@ -630,6 +672,8 @@ export const th: DocsContent = {
       searchTitle: 'ใส่วันที่บนภาพถ่ายจาก RICOH GR',
       lead: 'พิมพ์วันที่ลงบนทุกภาพ แบบเดียวกับฝาหลังพิมพ์วันที่ของกล้องฟิล์ม',
       keywords: 'date stamp imprint time clock data back font classic gr1s gr ii position upright vertical วันที่ ประทับวันที่ เวลา นาฬิกา ฟอนต์ ตำแหน่ง ภาพแนวตั้ง',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['ตำแหน่ง', 'ADJ › GRK › Date Imprint'], ['JPEG', 'มีวันที่อยู่ในภาพ'], ['DNG', 'ข้อมูล Raw ยังอยู่เหมือนเดิม']] },
         { kind: 'screen', screens: ['date-imprint'] },
@@ -648,6 +692,8 @@ export const th: DocsContent = {
       searchTitle: 'Bloom และ Halation บน RICOH GR',
       lead: 'Bloom และ Halation เพิ่มแสงรอบส่วนสว่างของภาพ',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter แสงฟุ้ง ไฮไลต์ สีแดง สีส้ม สีทอง สีขาว สีแดงอมส้ม',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['ตำแหน่ง', 'ADJ › GRK › Glow'], ['JPEG', 'มี Glow อยู่ในภาพ'], ['DNG', 'ข้อมูล Raw ยังอยู่เหมือนเดิม']] },
         { kind: 'screen', screens: ['glow', 'halation-options'] },
@@ -666,6 +712,8 @@ export const th: DocsContent = {
       searchTitle: 'ขอบขาวหรือขอบดำรอบภาพจาก RICOH GR',
       lead: 'ขอบสีขาวหรือสีดำรอบทุกภาพ โดยไม่เสียพิกเซลของภาพไปเลย',
       keywords: 'border frame white black thin wide instant polaroid mat ขอบ กรอบ สีขาว สีดำ',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['ตำแหน่ง', 'ADJ › GRK › Border'], ['JPEG', 'มีขอบอยู่รอบภาพ'], ['DNG', 'ข้อมูล Raw ยังอยู่เหมือนเดิม']] },
         { kind: 'screen', screens: ['border'] },
@@ -683,6 +731,8 @@ export const th: DocsContent = {
       searchTitle: 'เกรนฟิล์มบน RICOH GR',
       lead: 'เกรนฟิล์ม 4 ระดับความแรง 4 ขนาด เลือกได้ทั้งสไตล์กล้องและสไตล์ฟิล์ม',
       keywords: 'grain noise film grain strength size auto iso style system print slide spektrafilm เกรน เกรนฟิล์ม นอยส์ ความแรง ขนาด',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['ตำแหน่ง', 'ADJ › GRK › Grain'], ['JPEG', 'มีเกรนอยู่ในภาพ'], ['DNG', 'ข้อมูล Raw ยังอยู่เหมือนเดิม']] },
         { kind: 'screen', screens: ['grain', 'grain-options'] },
@@ -702,6 +752,8 @@ export const th: DocsContent = {
       title: 'ไอคอนบนหน้าจอ',
       lead: 'ไอคอน GRKit บนหน้าจอถ่ายภาพและในโหมดเล่นภาพบอกอะไรบ้าง',
       keywords: 'icon icons status viewfinder live view display show icon playback info battery percentage ไอคอน หน้าจอ หน้าจอถ่ายภาพ โหมดเล่นภาพ แบตเตอรี่',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'screen', screens: ['screen-icons'] },
         { kind: 'table', head: ['ไอคอน', 'บอกอะไร', 'วิธีซ่อน'], rows: [

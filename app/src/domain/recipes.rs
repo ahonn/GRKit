@@ -307,7 +307,7 @@ impl RecipeError {
                 "recipes.error.unsupported_body",
             ),
             RecipeError::OtherFamily => ("share.error.family_title", "share.error.family_body"),
-            RecipeError::Invalid => ("share.error.invalid_title", "share.error.invalid_body"),
+            RecipeError::Invalid => ("recipes.error.invalid_title", "recipes.error.invalid_body"),
         }
     }
 }

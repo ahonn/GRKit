@@ -410,6 +410,9 @@ typedef struct {
     u32 stage;
     u32 setting;
     void (*apply)(PictureSet *set, u32 value);
+    /* Since ABI 2.12. Zero for no extra condition, otherwise one plus the
+       setting reference whose nonzero value enables this filter. */
+    u32 enabled_by;
 } GrkitPlaneFilter;
 
 /* The local time: u16 year, then u8 month, day, hour, minute, and second. */

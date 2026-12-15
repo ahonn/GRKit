@@ -81,6 +81,18 @@ describe('docs', () => {
     }
   });
 
+  it('dates each doc in each language', () => {
+    const today = new Date().toISOString().slice(0, 10);
+    for (const [code, content] of Object.entries(CONTENT)) {
+      for (const { slug } of DOC_PAGES) {
+        const { published, updated } = content.pages[slug];
+        expect(published, `${code} ${slug}`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(updated, `${code} ${slug}`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(published! <= updated! && updated! <= today, `${code} ${slug}`).toBe(true);
+      }
+    }
+  });
+
   it('has a capture of each camera screen in each language', () => {
     for (const screen of Object.keys(DOC_SCREENS)) {
       if (screen === 'modeset') continue;

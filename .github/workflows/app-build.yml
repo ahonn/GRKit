@@ -41,7 +41,7 @@ env:
   # The App Store Connect app of GRKit.
   ASC_APP_ID: '6839017720'
   # The Google Play app of GRKit, and the CLI that uploads to it.
-  PLAY_PACKAGE: studio.techflow.grkit
+  PLAY_PACKAGE: studio.techflow.grkit.android
   GPLAY_VERSION: v1.0.2
   GPLAY_SHA256: 54c864b0f57e3838b883025c29e24fee50204d62d50c45bab3f29d47c47c04a6
 

@@ -126,6 +126,8 @@ export const ja: DocsContent = {
       searchTitle: 'RICOH GR に GRKit をインストールする方法',
       lead: 'GRKit をメモリーカードに書き込み、最初に一度だけ SD スクリプトをオンにします。',
       keywords: 'setup new card reader chrome edge zip download manual safari firefox sd_root first start mode set command script enable adj before you start supported firmware format starts normally complete turns off version about grkit check version インストール セットアップ 導入 カードリーダー ダウンロード 手動 最初の起動 スクリプト 有効 対応ファームウェア フォーマット 通常どおり起動 バージョン GRKit について',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'before', text: '始める前に' },
         { kind: 'list', items: [
@@ -174,6 +176,8 @@ export const ja: DocsContent = {
       title: 'アップデートと削除',
       lead: 'アップデートしても、設定とフィルムルックはそのまま残ります。MENU を押しながら起動する操作も不要です。',
       keywords: 'upgrade new version keep settings uninstall delete remove turn off scripts zip ricoh camera firmware update new firmware before after app ota write failed アップデート 更新 新しいバージョン 設定を残す アンインストール 削除 スクリプトをオフ カメラのファームウェア 新しいファームウェア アプリ 書き込み失敗',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'firmware', text: 'カメラのファームウェアをアップデートする前に' },
         { kind: 'p', text: 'GRKit が動作するのは、[一覧](doc:cameras)にあるファームウェアのバージョンだけです。Ricoh が新しいファームウェアを公開した場合は、そのファームウェアに対応した新しい GRKit が必要になります。' },
@@ -215,6 +219,8 @@ export const ja: DocsContent = {
       title: 'GRKit アプリ',
       lead: 'スマートフォンから、カメラの Wi-Fi で GR の GRKit を管理します。',
       keywords: 'スマートフォン スマホ iphone android ios apk bluetooth wi-fi 無線 ペアリング 接続 カメラを追加 アプリ',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'connect', text: '接続' },
         { kind: 'steps', items: [
@@ -237,6 +243,8 @@ export const ja: DocsContent = {
       title: 'GRK が表示されない',
       lead: 'いくつかの質問に答えて、原因を絞り込みます。',
       keywords: 'adj missing not loading no grk install failed error code status number 10 30 31 36 37 47 48 50 51 52 53 54 55 56 57 60 61 62 install.err firmware version supported unsupported new firmware ricoh update ver only modules missing not working 表示されない 読み込まれない インストール失敗 エラー エラー番号 ファームウェア バージョン 対応 未対応 新しいファームウェア アップデート VER だけ モジュール 動かない',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'troubleshooter' },
         { kind: 'h2', id: 'errors', text: 'エラー番号' },
@@ -258,6 +266,8 @@ export const ja: DocsContent = {
       title: '起動の途中でカメラが止まる',
       lead: 'GRKit がカメラを変更するのは、電源を切るまでの間だけです。ファームウェアには書き込みません。',
       keywords: 'recovery stuck hang freeze boot will not start black screen 復旧 フリーズ 起動しない 止まる 固まる 画面が真っ暗',
+      published: '2026-12-03',
+      updated: '2026-12-03',
       blocks: [
         { kind: 'note', tone: 'warning', title: '始める前に', text: 'レンズを押したり引いたりしないでください。公式ファームウェアのアップデート中は電源を切らないでください。' },
         { kind: 'h2', id: 'without-card', text: 'カードを入れずに起動する' },
@@ -271,6 +281,8 @@ export const ja: DocsContent = {
       title: 'よくある質問',
       lead: '想定どおりの動作、メモリーカード、スマートフォンへの取り込みについて説明します。',
       keywords: 'faq normal expected bug first photos glow dng box recall format exfat fat32 card iphone android gr world import transfer よくある質問 正常 不具合 最初の写真 グロー フォーマット SD カード スマートフォン 取り込み 転送',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'first-photos', text: '最初の写真にフィルムルックが付かないのはなぜですか？' },
         { kind: 'p', text: 'GRKit が読み込まれるまでは、カメラ本体の設定で撮影されます。[高速起動](doc:fast-start)を使うと、待ち時間が短くなります。' },
@@ -289,6 +301,8 @@ export const ja: DocsContent = {
       searchTitle: 'GRKit の対応機種とファームウェア（RICOH GR）',
       lead: 'GRKit は次のカメラとファームウェアのバージョンで動作します。',
       keywords: 'firmware version gr iii iiix iv hdf monochrome mono black and white compatibility lut 対応機種 対応カメラ ファームウェア バージョン 互換性 モノクローム 白黒',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'cameras' },
         { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: 'フィルムルック以外のすべての GRKit モジュールを使えます。フィルムルックはカラーセンサー用に作られているためです。' },
@@ -299,6 +313,8 @@ export const ja: DocsContent = {
       title: '高速起動',
       lead: '任意の高速起動ファームウェアを使うと、電源を入れて 1〜2 秒で GRKit が読み込まれます。',
       keywords: 'fast boot firmware faster load 高速起動 ファームウェア ファームアップ アップデート 読み込み 早く',
+      published: '2026-12-03',
+      updated: '2026-12-03',
       blocks: [
         { kind: 'note', tone: 'warning', title: 'カメラのファームウェアを変更します', text: 'Ricoh 製ではないファームウェアファイルでカメラのファームウェアをアップデートします。アップデートが途中で止まると、カメラが起動しなくなるおそれがあります。改造されたファームウェアを使ったカメラは、Ricoh の保証や修理を受けられないことがあります。' },
         { kind: 'h2', id: 'install', text: 'インストールする' },
@@ -320,6 +336,8 @@ export const ja: DocsContent = {
       title: 'ファームウェアの書き出し',
       lead: '書き出しツールは、GRKit がまだ認識できないファームウェアのビルドに開発者が対応するためのものです。',
       keywords: 'dump tool rtos grdump unsupported build ファームウェア 書き出し ダンプ 未対応 ビルド',
+      published: '2026-12-03',
+      updated: '2026-12-03',
       blocks: [
         { kind: 'note', tone: 'plain', title: '始める前に', text: 'このツールはメモリーを読み取るだけです。書き出したファイルに写真や個人データは含まれません。SD スクリプトがオンになっている必要があります。このツールがカードにある間、GRKit は読み込まれません。充電済みのバッテリーを使ってください。' },
         { kind: 'h2', id: 'dump', text: 'ファームウェアを書き出す' },
@@ -342,6 +360,8 @@ export const ja: DocsContent = {
       searchTitle: 'RICOH GR III・IIIx・IV でフィルム風の色と LUT',
       lead: 'ライブプレビュー付きのフィルムルックに加え、自分の LUT や Lightroom プリセットも使えます。',
       keywords: 'lut cube xmp preset portra tri-x import image control フィルムルック プリセット 読み込み イメージコントロール',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['場所', 'ADJ › GRK › フィルムルック'], ['JPEG', 'ルックを適用'], ['DNG', 'RAW 画像はそのまま']] },
         { kind: 'screen', screens: ['film-look'] },
@@ -364,6 +384,8 @@ export const ja: DocsContent = {
       searchTitle: 'RICOH GR でパートカラー',
       lead: 'モノクロのフィルムルックで一色だけを残し、ほかはモノクロのままにします。',
       keywords: 'partial color パートカラー モノクロ 白黒 レッド オレンジ イエロー グリーン ブルー パープル tri-x パートカラーの色 スタンダード ビビッド ポジフィルム調',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['場所', 'モノクロのルックの Fn ページ'], ['選択肢', '--（オフ）、R、O、Y、G、B、P'], ['DNG', 'RAW 画像はそのまま']] },
         { kind: 'screen', screens: ['partial-color'] },
@@ -395,6 +417,8 @@ export const ja: DocsContent = {
       searchTitle: 'RICOH GR で使えるフィルム LUT：無料と有料の入手先',
       lead: 'GRKit にうまく読み込めるフィルム LUT の入手先と、LUT の入力の選び方です。',
       keywords: 'lut luts cube haldclut png tiff xmp free paid download film emulation creative style street ricoh gr formula micro four nerds sparklestock fujifilm eterna f-log f-log2 g\'mic gmic spektrafilm spectral mastin labs dehancer lightroom プリセット 無料 有料 ダウンロード フィルム フィルムシミュレーション 富士フイルム リコー',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: 'GRKit にはフィルムルックが入っています。さらに増やしたいときは、[インストールページ](site:install)で `.cube`、HaldCLUT（PNG または TIFF）、Lightroom の `.xmp` プリセットを読み込めます。詳しくは[フィルムルック](doc:film-look#own)を参照してください。' },
         { kind: 'note', tone: 'plain', title: 'ダウンロードの前に', text: 'GRKit はこれらのサイトと提携していません。各サイトの条件は変わることがあります。仕事で使う前に、ファイルごとの利用条件を確認してください。' },
@@ -435,6 +459,8 @@ export const ja: DocsContent = {
       searchTitle: 'RICOH GR で XPan・16:9 などの比率とクロップ',
       lead: '別の比率や焦点距離で撮影したり、構図の線を追加したりできます。',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry フレーミング アスペクト比 比率 マスク ハーフ クロップ 焦点距離 切り抜き ズーム 枠のみ 構図ガイド グリッド 9分割 画面中央 黄金比 対角線 黄金螺旋 ダイナミックシンメトリー',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'framing' },
         { kind: 'h2', id: 'framing', text: 'フレーミング' },
@@ -454,6 +480,8 @@ export const ja: DocsContent = {
       searchTitle: 'RICOH GR で日付入れ・グロー・枠・粒状感',
       lead: '日付入れ撮影、グロー、ボーダー、粒状感の 4 つで、いずれも ADJ › GRK から設定します。',
       keywords: 'date stamp imprint gr1s classic font position glow bloom halation highlight red orange gold grain noise strength size border frame white black instant polaroid 日付 日付入れ 写し込み 書体 位置 グロー ブルーム ハレーション ハイライト レッド オレンジ ゴールド 粒状感 粒子 ノイズ 強度 サイズ ボーダー 枠 フチ 白 黒 インスタント ポラロイド',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'table', head: ['効果', '内容'], rows: [
           ['[日付入れ撮影](doc:date-imprint)', '日付（必要に応じて時刻も）を、フィルムカメラのデータバックのように写し込みます。'],
@@ -469,6 +497,8 @@ export const ja: DocsContent = {
       searchTitle: 'RICOH GR のフィルムレシピをワンステップで切り替え',
       lead: 'ルックとカメラの設定を保存し、ワンステップで切り替えられます。',
       keywords: 'save preset look settings apply undo rename delete レシピ 保存 プリセット 適用 元に戻す 名称変更 消去',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: 'レシピには、フィルムルックまたはイメージコントロール、粒状感、グロー、ホワイトバランス、補正と露出の設定、ボーダーが保存されます。' },
         { kind: 'screen', screens: ['recipes'] },
@@ -486,6 +516,8 @@ export const ja: DocsContent = {
       searchTitle: 'RICOH GR の U1〜U3 にフィルムルックを保存',
       lead: 'ダイヤルの位置ごとに GRKit をオン・オフでき、U1、U2、U3 にルックを保存できます。',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn モードダイヤル USER モード ユーザーモード 現在の設定を保存',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['場所', 'MENU › GRKit › GRKit 設定 › モードダイヤル']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
@@ -500,6 +532,8 @@ export const ja: DocsContent = {
       searchTitle: 'GRKit の設定で RICOH GR のカメラ内 RAW 現像',
       lead: 'GRKit は RAW 画像を変更しません。GRKit の設定を使って、カメラ内で DNG を現像します。',
       keywords: 'dng raw development lightroom xmp uncropped RAW 現像 カメラ内現像 クロップなし',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'steps', items: ['再生モードで DNG を開き、RAW 現像を始めます。', 'フィルムルックを変更するには、イメージコントロールの一覧を開きます。', '粒状感、グロー、ボーダー、日付入れ撮影を設定するには、一覧の最後にある **GRK** の行を開きます。各モジュールには、粒状感のサイズやハレーションの色などの設定が並びます。', '現像を実行します。'] },
         { kind: 'p', text: '現像は、DNG に記録された GRKit の設定から始まります。GRK の値はその現像にのみ適用され、フレーミングの比率は変わりません。' },
@@ -512,6 +546,8 @@ export const ja: DocsContent = {
       title: 'GRKit のすべての設定',
       lead: 'MENU › カスタマイズ設定 › GRKit。',
       keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 設定 メニュー 起動時に有効 ADJ メニューの順番 オプション 順番 距離の単位 電池 終了画面 再生時の効果アイコン RAW クロップなし',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['設定', '内容'], rows: [
@@ -536,6 +572,8 @@ export const ja: DocsContent = {
       title: 'カードに書き込めない',
       lead: 'インストールページでカードに書き込めないときや、GRKit.zip を準備できないときの対処方法です。',
       keywords: "write failed couldn't write to the card partly written cannot be prepared zip download failed connect sd card button missing chrome edge safari firefox iphone ipad android phone locked full permission card reader not found can't read the card 書き込めません 書き込み失敗 途中まで 準備できません ダウンロード失敗 SD カードを接続 ボタンがない スマートフォン ロック 容量不足 権限 カードリーダー 見つからない 読み込めない",
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'browser', text: '「SD カードを接続」ボタンが表示されない' },
         { kind: 'p', text: 'カードに直接書き込むには、パソコンの Chrome または Edge が必要です。ほかのブラウザーやスマートフォンでは GRKit.zip をダウンロードし、[ほかのブラウザーを使う場合](doc:install#zip)の手順に従ってください。' },
@@ -566,6 +604,8 @@ export const ja: DocsContent = {
       title: 'アプリが接続できない',
       lead: 'アプリが接続の途中で止まるときや、新しい GRKit が必要と表示されるときの対処方法です。',
       keywords: 'app phone iphone android bluetooth wi-fi wifi pairing pair connect connection check connection grkit 1.7.0 or later needed install or update grkit camera not responding update failed did not finish ota アプリ スマートフォン スマホ ペアリング 接続 接続を確認 GRKit 1.7.0 以降が必要です インストール アップデート 反応しない アップデート失敗 完了しない',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: 'いずれかの手順で失敗すると、アプリに原因と対処方法が表示されます。まずはその指示に従ってください。' },
         { kind: 'h2', id: 'needs-grkit', text: '「GRKit 1.7.0 以降が必要です」と表示される' },
@@ -596,6 +636,8 @@ export const ja: DocsContent = {
       title: 'レポートを送る',
       lead: '次の情報とファイルを添えていただくと、原因を早く特定できます。',
       keywords: 'report support help contact bug problem form version firmware report.txt boot.txt install.err files logs feedback latest レポート 報告 不具合 問題 サポート 問い合わせ フォーム バージョン ファームウェア ファイル ログ 要望 最新',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'test', text: 'GRKit が原因か確かめる' },
         { kind: 'p', text: '問題の原因がカメラやカードにある場合もあります。先に次の方法で確認し、その結果をレポートに記入してください。' },
@@ -630,6 +672,8 @@ export const ja: DocsContent = {
       searchTitle: 'RICOH GR の写真に日付を入れる',
       lead: 'フィルムカメラのデータバックのように、写真に日付を写し込みます。',
       keywords: 'date stamp imprint time clock data back font classic gr1s gr ii position upright vertical 日付 日付入れ 写し込み 時刻 時計 データバック 書体 クラシック 位置 正位置 縦位置',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['場所', 'ADJ › GRK › 日付入れ撮影'], ['JPEG', '日付が写し込まれる'], ['DNG', 'RAW 画像はそのまま']] },
         { kind: 'screen', screens: ['date-imprint'] },
@@ -648,6 +692,8 @@ export const ja: DocsContent = {
       searchTitle: 'RICOH GR でブルームとハレーション',
       lead: 'ブルームとハレーションで、写真の明るい部分のまわりに光を加えます。',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter グロー ブルーム ハレーション ハイライト 光 レッド オレンジ ゴールド ホワイト スカーレット 特弱 ソフトフィルター',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['場所', 'ADJ › GRK › グロー'], ['JPEG', 'グローが加わる'], ['DNG', 'RAW 画像はそのまま']] },
         { kind: 'screen', screens: ['glow', 'halation-options'] },
@@ -666,6 +712,8 @@ export const ja: DocsContent = {
       searchTitle: 'RICOH GR の写真に白枠・黒枠を付ける',
       lead: '写真のまわりに白または黒の枠を付けます。元の写真の画素はすべて残ります。',
       keywords: 'border frame white black thin wide instant polaroid mat ボーダー 枠 フチ 白 黒 細い 太い インスタント ポラロイド',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['場所', 'ADJ › GRK › ボーダー'], ['JPEG', '写真の外側に枠が付く'], ['DNG', 'RAW 画像はそのまま']] },
         { kind: 'screen', screens: ['border'] },
@@ -683,6 +731,8 @@ export const ja: DocsContent = {
       searchTitle: 'RICOH GR でフィルムの粒状感',
       lead: 'フィルムの粒子を 4 段階の強度と 4 段階のサイズで加えます。粒子のスタイルは、カメラ本来のものかフィルムのものから選べます。',
       keywords: 'grain noise film grain strength size auto iso style system print slide spektrafilm 粒状感 粒子 フィルム粒子 ノイズ 強度 サイズ オート スタイル システム プリント リバーサル',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['場所', 'ADJ › GRK › 粒状感'], ['JPEG', '粒子が加わる'], ['DNG', 'RAW 画像はそのまま']] },
         { kind: 'screen', screens: ['grain', 'grain-options'] },
@@ -702,6 +752,8 @@ export const ja: DocsContent = {
       title: '画面のアイコン',
       lead: '撮影画面と再生モードに表示される GRKit のアイコンについて説明します。',
       keywords: 'icon icons status viewfinder live view display show icon playback info battery percentage アイコン 画面 撮影画面 アイコン表示 再生 再生時の効果アイコン バッテリー残量',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'screen', screens: ['screen-icons'] },
         { kind: 'table', head: ['アイコン', '表示内容', '非表示にするには'], rows: [

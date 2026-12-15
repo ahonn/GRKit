@@ -246,8 +246,8 @@ static int grm_settings(const struct grm_module *m, const u8 *code, u32 base,
    value of its setting. */
 struct grm_layer { u32 paint, setting, flags, order, descriptor; };
 struct grm_page { u32 address, setting, flags, rows; };
-/* A plane filter: its apply function, its setting, and its stage. */
-struct grm_filter { u32 apply, setting, stage; };
+/* A plane filter and its optional enabling setting (reference plus one). */
+struct grm_filter { u32 apply, setting, stage, enabled_by; };
 /* An event subscriber: its handler and its events. */
 struct grm_subscriber { u32 handle, events; };
 
@@ -571,9 +571,17 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
                 !grm_setting_reference(setting, setting_count, use_count) ||
                 !grm_code_at(m, code, base, apply & ~1U, 2) || (!(apply & 1) && (apply & 3)))
                 return GRM_BAD_DESCRIPTOR;
+            u32 enabled_by = 0;
+            if ((abi & 0xffff) >= 12 && grm_word(filter) != GRM_FILTER) {
+                if (grm_word(filter) < GRM_FILTER_ENABLED || !grm_code_at(m, code, base, impl, GRM_FILTER_ENABLED))
+                    return GRM_BAD_DESCRIPTOR;
+                enabled_by = grm_word(filter + GRM_FILTER_ENABLED_BY_AT);
+                if (enabled_by && !grm_setting_reference(enabled_by - 1, setting_count, use_count))
+                    return GRM_BAD_DESCRIPTOR;
+            }
             if (*filter_count >= max) return GRM_NO_ROOM;
             struct grm_filter *f = filters + (*filter_count)++;
-            f->apply = apply; f->setting = setting; f->stage = stage;
+            f->apply = apply; f->setting = setting; f->stage = stage; f->enabled_by = enabled_by;
         } else if (point == GRM_POINT_VIEWFINDER_INDICATOR) {
             if (!grm_indicator(m, code, base, impl, settings, setting_count, use_count, tile_count))
                 return GRM_BAD_DESCRIPTOR;

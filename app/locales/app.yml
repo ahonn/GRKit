@@ -185,11 +185,11 @@ confirm.title:
 
 
 installed.title:
-  en: GRKit %{version} Is Installed
-  zh-Hans: GRKit %{version} 已安装
-  zh-Hant: "GRKit %{version} 已安裝"
-  ja: "GRKit %{version} をインストールしました"
-  ko: "GRKit %{version} 설치됨"
+  en: "GRKit %{version} Is Installed on the Camera"
+  zh-Hans: "相机已安装 GRKit %{version}"
+  zh-Hant: "相機已安裝 GRKit %{version}"
+  ja: "カメラに GRKit %{version} をインストールしました"
+  ko: "카메라에 GRKit %{version} 설치됨"
 installed.done:
   en: Done
   zh-Hans: 完成
@@ -253,11 +253,11 @@ settings.about:
   ja: "このアプリについて"
   ko: "정보"
 settings.version:
-  en: Version
-  zh-Hans: 版本
-  zh-Hant: "版本"
-  ja: "バージョン"
-  ko: "버전"
+  en: "App Version"
+  zh-Hans: "App 版本"
+  zh-Hant: "App 版本"
+  ja: "アプリのバージョン"
+  ko: "앱 버전"
 settings.rate:
   en: Rate GRKit
   zh-Hans: 为 GRKit 评分
@@ -1178,11 +1178,11 @@ looks.error.gone_body:
   ja: "このフィルムルックはカメラにありません。"
   ko: "이 필름 룩은 더 이상 카메라에 없습니다."
 looks.error.grkit_old_title:
-  en: "GRKit Update Needed"
-  zh-Hans: "需要更新 GRKit"
-  zh-Hant: "需要更新 GRKit"
-  ja: "GRKit のアップデートが必要です"
-  ko: "GRKit 업데이트 필요"
+  en: "Camera Needs a GRKit Update"
+  zh-Hans: "需要更新相机上的 GRKit"
+  zh-Hant: "需要更新相機上的 GRKit"
+  ja: "カメラの GRKit のアップデートが必要です"
+  ko: "카메라의 GRKit 업데이트 필요"
 looks.error.grkit_old_body:
   en: "The GRKit on the camera can’t do this yet. Update GRKit first."
   zh-Hans: "相机上的 GRKit 还不支持这项操作。请先更新 GRKit。"
@@ -1780,11 +1780,11 @@ conn.verify.body:
   ja: "カメラを再起動してから、再試行してください。"
   ko: "카메라를 재시작한 후 다시 시도하세요."
 conn.grkit_down.title:
-  en: "GRKit Not Responding"
-  zh-Hans: "GRKit 没有响应"
-  zh-Hant: "GRKit 沒有回應"
-  ja: "GRKit が応答しません"
-  ko: "GRKit이 응답하지 않음"
+  en: "GRKit on the Camera Not Responding"
+  zh-Hans: "相机上的 GRKit 没有响应"
+  zh-Hant: "相機上的 GRKit 沒有回應"
+  ja: "カメラの GRKit が応答しません"
+  ko: "카메라의 GRKit이 응답하지 않음"
 conn.local_network.title:
   en: "Local Network Access Off"
   zh-Hans: "本地网络权限已关闭"
@@ -2104,11 +2104,11 @@ cam.step_verify_sub:
   ja: "カメラの GRKit を読み取ります。"
   ko: "카메라의 GRKit을 읽습니다."
 cam.no_grkit_title:
-  en: "GRKit 1.7.0 or Later Needed"
-  zh-Hans: "需要 GRKit 1.7.0 或更高版本"
-  zh-Hant: "需要 GRKit 1.7.0 或更新版本"
-  ja: "GRKit 1.7.0 以降が必要です"
-  ko: "GRKit 1.7.0 이상 필요"
+  en: "Camera Needs GRKit 1.7.0 or Later"
+  zh-Hans: "相机需要 GRKit 1.7.0 或更高版本"
+  zh-Hant: "相機需要 GRKit 1.7.0 或更新版本"
+  ja: "カメラに GRKit 1.7.0 以降が必要です"
+  ko: "카메라에 GRKit 1.7.0 이상 필요"
 cam.no_grkit_body:
   en: "Install or update GRKit on the card."
   zh-Hans: "请在存储卡上安装或更新 GRKit。"
@@ -2141,11 +2141,11 @@ android.cam.step_pair_common:
   ko: "카메라에 페어링 코드나 확인 창이 표시될 수 있습니다. Android 입력 창이 나타나면 코드를 입력하거나, 카메라에서 승인해 주세요."
 
 update.title:
-  en: "Updating GRKit"
-  zh-Hans: "正在更新 GRKit"
-  zh-Hant: "正在更新 GRKit"
-  ja: "GRKit をアップデート中"
-  ko: "GRKit 업데이트 중"
+  en: "Updating GRKit on the Camera"
+  zh-Hans: "正在更新相机上的 GRKit"
+  zh-Hant: "正在更新相機上的 GRKit"
+  ja: "カメラの GRKit をアップデート中"
+  ko: "카메라의 GRKit 업데이트 중"
 update.step_download:
   en: "Download Update"
   zh-Hans: "下载更新"
@@ -2201,11 +2201,11 @@ update.menu_value:
   ja: "アップデート %{version}"
   ko: "업데이트 %{version}"
 update.updated_toast:
-  en: "GRKit updated to %{version}"
-  zh-Hans: "GRKit 已更新到 %{version}"
-  zh-Hant: "GRKit 已更新到 %{version}"
-  ja: "GRKit を %{version} にアップデートしました"
-  ko: "GRKit을 %{version}(으)로 업데이트했습니다"
+  en: "GRKit on the camera updated to %{version}"
+  zh-Hans: "相机上的 GRKit 已更新到 %{version}"
+  zh-Hant: "相機上的 GRKit 已更新到 %{version}"
+  ja: "カメラの GRKit を %{version} にアップデートしました"
+  ko: "카메라의 GRKit을 %{version}(으)로 업데이트했습니다"
 update.failed_title:
   en: "Update Didn’t Finish"
   zh-Hans: "更新没有完成"
@@ -2351,11 +2351,11 @@ error.lost_body:
   ja: "再接続すると、アプリがこのアップデートを続行します。"
   ko: "다시 연결하면 앱이 이 업데이트를 이어서 진행합니다."
 software.up_to_date:
-  en: "GRKit is up to date"
-  zh-Hans: "GRKit 已是最新"
-  zh-Hant: "GRKit 已是最新"
-  ja: "GRKit は最新です"
-  ko: "GRKit이 최신 버전입니다"
+  en: "GRKit on the camera is up to date"
+  zh-Hans: "相机上的 GRKit 已是最新"
+  zh-Hant: "相機上的 GRKit 已是最新"
+  ja: "カメラの GRKit は最新です"
+  ko: "카메라의 GRKit이 최신 버전입니다"
 software.check_failed:
   en: "Couldn’t check for updates"
   zh-Hans: "无法检查更新"
@@ -2417,11 +2417,11 @@ software.app_old:
   ja: "GRKit アプリのアップデートが必要"
   ko: "GRKit 앱 업데이트 필요"
 software.app_old_body:
-  en: "Update the app first, then update GRKit."
-  zh-Hans: "请先更新 App，再更新 GRKit。"
-  zh-Hant: "請先更新 App，再更新 GRKit。"
-  ja: "先にアプリをアップデートしてから、GRKit をアップデートしてください。"
-  ko: "먼저 앱을 업데이트한 후 GRKit을 업데이트하세요."
+  en: "Update the app first, then update GRKit on the camera."
+  zh-Hans: "请先更新 App，再更新相机上的 GRKit。"
+  zh-Hant: "請先更新 App，再更新相機上的 GRKit。"
+  ja: "先にアプリをアップデートしてから、カメラの GRKit をアップデートしてください。"
+  ko: "먼저 앱을 업데이트한 후 카메라의 GRKit을 업데이트하세요."
 app.store:
   en: "Go to the App Store"
   zh-Hans: "前往 App Store"
@@ -2429,11 +2429,11 @@ app.store:
   ja: "App Store へ"
   ko: "App Store로 이동"
 android.app.store:
-  en: "Go to Google Play"
-  zh-Hans: "前往 Google Play"
-  zh-Hant: "前往 Google Play"
-  ja: "Google Play へ"
-  ko: "Google Play로 이동"
+  en: "Update the App"
+  zh-Hans: "更新 App"
+  zh-Hant: "更新 App"
+  ja: "アプリをアップデート"
+  ko: "앱 업데이트"
 cam.update_available:
   en: "%{name} Available"
   zh-Hans: "可更新至 %{name}"
@@ -3216,6 +3216,18 @@ recipes.error.unsupported_body:
   zh-Hant: "這台相機不支援這個配方的部分設定。"
   ja: "このカメラでは、このレシピの一部の設定を使えません。"
   ko: "이 카메라에서는 이 레시피의 일부 설정을 쓸 수 없습니다."
+recipes.error.invalid_title:
+  en: "Can’t Add This Recipe"
+  zh-Hans: "无法添加这个配方"
+  zh-Hant: "無法新增這個配方"
+  ja: "このレシピを追加できません"
+  ko: "이 레시피를 추가할 수 없음"
+recipes.error.invalid_body:
+  en: "This camera doesn’t have some values of this recipe."
+  zh-Hans: "这台相机没有这个配方中的部分数值。"
+  zh-Hant: "這台相機沒有這個配方中的部分數值。"
+  ja: "このカメラには、このレシピの一部の値がありません。"
+  ko: "이 카메라에는 이 레시피의 일부 값이 없습니다."
 service.error.lost_title:
   en: Camera Disconnected
   zh-Hans: 相机已断开
@@ -3271,11 +3283,11 @@ service.error.late_body:
   ja: "変更がまだ反映される可能性があります。カメラを確認してから、もう一度お試しください。"
   ko: "변경이 아직 적용될 수 있습니다. 카메라를 확인한 후 다시 시도하세요."
 service.error.grkit_old_title:
-  en: "GRKit Update Needed"
-  zh-Hans: "需要更新 GRKit"
-  zh-Hant: "需要更新 GRKit"
-  ja: "GRKit のアップデートが必要です"
-  ko: "GRKit 업데이트 필요"
+  en: "Camera Needs a GRKit Update"
+  zh-Hans: "需要更新相机上的 GRKit"
+  zh-Hant: "需要更新相機上的 GRKit"
+  ja: "カメラの GRKit のアップデートが必要です"
+  ko: "카메라의 GRKit 업데이트 필요"
 service.error.grkit_old_body:
   en: "The GRKit on the camera can’t do this yet. Update GRKit first."
   zh-Hans: "相机上的 GRKit 还不支持这项操作。请先更新 GRKit。"
@@ -3873,11 +3885,11 @@ modules.read_failed:
   ja: "モジュールを読み込めません。"
   ko: "모듈을 읽을 수 없습니다."
 modules.unsupported_title:
-  en: "Update GRKit"
-  zh-Hans: "请更新 GRKit"
-  zh-Hant: "請更新 GRKit"
-  ja: "GRKit をアップデート"
-  ko: "GRKit 업데이트"
+  en: "Update GRKit on the Camera"
+  zh-Hans: "请更新相机上的 GRKit"
+  zh-Hant: "請更新相機上的 GRKit"
+  ja: "カメラの GRKit をアップデート"
+  ko: "카메라의 GRKit 업데이트"
 modules.unsupported_body:
   en: "The GRKit on the camera is too old to change modules here."
   zh-Hans: "相机上的 GRKit 版本过旧，无法在此调整模块。"
@@ -4306,11 +4318,11 @@ grkit.picture_read_failed:
   ja: "カメラの画面を読み取れません。"
   ko: "카메라의 화면을 읽을 수 없습니다."
 grkit.update_needed:
-  en: "Update GRKit to edit these settings here"
-  zh-Hans: "更新 GRKit 后可在这里修改"
-  zh-Hant: "更新 GRKit 後可在這裡修改"
-  ja: "GRKit をアップデートするとここで変更できます"
-  ko: "GRKit을 업데이트하면 여기서 변경할 수 있습니다"
+  en: "Update GRKit on the camera to edit these settings here"
+  zh-Hans: "更新相机上的 GRKit 后可在这里修改"
+  zh-Hant: "更新相機上的 GRKit 後可在這裡修改"
+  ja: "カメラの GRKit をアップデートするとここで変更できます"
+  ko: "카메라의 GRKit을 업데이트하면 여기서 변경할 수 있습니다"
 grkit.start:
   en: "Enable at Start"
   zh-Hans: "开机启用"
@@ -5062,11 +5074,11 @@ phone.look_sub:
   ja: "読み込んだフィルムルック · ローカル"
   ko: "가져온 필름 룩 · 로컬"
 phone.newer_item:
-  en: "Saved by a newer GRKit. Update the app to use it."
-  zh-Hans: "由更新版本的 GRKit 保存，请更新 App 后使用。"
-  zh-Hant: "由較新版本的 GRKit 儲存，請更新 App 後使用。"
-  ja: "新しい GRKit で保存されました。アプリをアップデートしてから使ってください。"
-  ko: "최신 GRKit에서 저장했습니다. 앱을 업데이트한 다음 사용하세요."
+  en: "Saved by a newer version of the app. Update the app to use it."
+  zh-Hans: "由更新版本的 App 保存，请更新 App 后使用。"
+  zh-Hant: "由較新版本的 App 儲存，請更新 App 後使用。"
+  ja: "新しいバージョンのアプリで保存されました。アプリをアップデートしてから使ってください。"
+  ko: "최신 버전의 앱에서 저장했습니다. 앱을 업데이트한 다음 사용하세요."
 phone.delete:
   en: "Delete Local Copy"
   zh-Hans: "从本地删除"

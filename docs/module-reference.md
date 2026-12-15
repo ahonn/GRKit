@@ -132,7 +132,7 @@ row_icons = { LOOK = 6, POSITION = 9 }
 
 ### filters
 
-A plane filter changes the YCbCr planes of each recorded picture. The core calls `apply` with the value of the filter setting. It does not call `apply` while the value is 0.
+A plane filter changes the YCbCr planes of each recorded picture. The core calls `apply` with the value of the filter setting. It does not call `apply` while the value is 0. Since ABI 2.12, `enabled_by` can name a second setting. The filter runs only when both settings are nonzero. An absent optional setting in `enabled_by` disables the filter.
 
 Filters run after the color of the effect, in ascending stage. In one stage, they run in module order. Use the `frame` stage for frames over the picture, and the `mark` stage for marks such as the date.
 

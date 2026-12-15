@@ -356,10 +356,12 @@ static __attribute__((unused)) void crop_live_try(volatile u32 *h,u32 second) {
 #endif
 /* The frame of a crop in `outer` {left, top, right, bottom}: its center,
    with each side at `scale`/65536 of the side of `outer`. Returns 0, and
-   leaves `box` alone, when the frame would be about as large as `outer`. */
+   leaves `box` alone, when the frame would be about as large as `outer`.
+   With no output box, only test whether the frame would show. */
 static __attribute__((unused)) u32 crop_box(const u16 *outer,u32 scale,u16 *box) {
-    u32 width=outer[2]-outer[0], height=outer[3]-outer[1], w, v;
     if(scale>=CROP_SCALE_SAME) return 0;
+    if(!box) return 1;
+    u32 width=outer[2]-outer[0], height=outer[3]-outer[1], w, v;
     w=(width*scale+0x8000U)>>16;
     v=(height*scale+0x8000U)>>16;
     box[0]=(u16)(outer[0]+((width-w)>>1));

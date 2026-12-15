@@ -430,9 +430,10 @@ impl AppState {
         };
         self.tab.set(tab);
         match tab {
+            Tab::Camera => self.shown(Surface::Camera),
             Tab::Looks => self.shown(Surface::Looks),
             Tab::Recipes => self.shown(Surface::Recipes),
-            Tab::Camera | Tab::Settings => {}
+            Tab::Settings => {}
         }
     }
 
@@ -460,6 +461,10 @@ impl AppState {
     }
 
     pub fn push(self, route: Route) {
+        // A Look's page shows its photos, which the camera may have added to.
+        if matches!(route, Route::LookDetail(_)) {
+            self.refresh_look_photos();
+        }
         let tab = self.tab();
         self.stacks.update(|stacks| {
             let stack = &mut stacks[tab_index(tab)];
@@ -604,13 +609,11 @@ fn tab_index(tab: Tab) -> usize {
     }
 }
 
-/// The app's page in the platform's store.
+/// Where the person updates the app: the store that installed it, or
+/// the site for the Android APK, which no store updates.
 pub fn app_store_url() -> String {
-    if cfg!(target_os = "android") {
-        "https://play.google.com/store/apps/details?id=studio.techflow.grkit".into()
-    } else {
-        format!("https://apps.apple.com/app/id{APP_STORE_ID}")
-    }
+    crate::platform::host_config("GRKIT_STORE_URL")
+        .unwrap_or_else(|| format!("https://apps.apple.com/app/id{APP_STORE_ID}"))
 }
 
 /// Where the person rates the app: the App Store's review page, else the

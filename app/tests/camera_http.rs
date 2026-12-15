@@ -86,5 +86,6 @@ fn a_camera_that_ran_grkit_asks_for_a_restart_not_an_install() {
     app.wait_for_within("role:button[Connect]", WAIT).unwrap();
     camera.lock().unwrap().grkit_version = None;
     app.press("role:button[Connect] >> nth=0").unwrap();
-    app.wait_for_within("GRKit Not Responding", WAIT).unwrap();
+    app.wait_for_within("GRKit on the Camera Not Responding", WAIT)
+        .unwrap();
 }

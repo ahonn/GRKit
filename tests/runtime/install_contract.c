@@ -359,7 +359,7 @@ struct spec {
     const char *uses[SPEC_ITEMS], *imports[SPEC_ITEMS];
     u32 layer_count, filter_count, layer_conditions;
     struct { u32 order, flags, setting; } layers[SPEC_ITEMS];
-    struct { u32 stage, setting; } filters[SPEC_ITEMS];
+    struct { u32 stage, setting, enabled_by; } filters[SPEC_ITEMS];
     /* A choice page of own setting 0 with these native settings rows: row 0
        is setting 0, the others an own setting n or GRM_USED | used n. */
     u32 page_rows, rows[SPEC_ITEMS], settings_page, group_page, bad_group;
@@ -443,8 +443,9 @@ static u32 add_module(const char *folder, const char *file, const struct spec *s
         if (s->layer_conditions) { emit(1); emit_pointer(layer_conditions, 0); }
     }
     for (u32 k = 0; k < s->filter_count; ++k) {
-        filter_at[k] = emit(GRM_FILTER); emit(s->filters[k].stage); emit(s->filters[k].setting);
-        emit_pointer(apply[k], 1);
+        filter_at[k] = emit(s->filters[k].enabled_by ? GRM_FILTER_ENABLED : GRM_FILTER);
+        emit(s->filters[k].stage); emit(s->filters[k].setting); emit_pointer(apply[k], 1);
+        if (s->filters[k].enabled_by) emit(s->filters[k].enabled_by);
     }
     u32 icon_at = 0;
     if (s->indicator_count || s->page_icon) {
@@ -1353,7 +1354,7 @@ static void layers_follow_their_order_and_filters_their_stage(void)
     add_module(PACKAGE_MODULES_PATH, "SECOND.GRM", &(struct spec){
         .id = "SECOND", .order = 2, .settings = {{"ON", 2, 0}},
         .layer_count = 2, .layers = {{10, GRM_LAYER_FULL_DISP, GRM_NO_SETTING}, {20, 0, 0}},
-        .filter_count = 1, .filters = {{GRM_STAGE_FRAME, 0}}});
+        .filter_count = 1, .filters = {{GRM_STAGE_FRAME, 0, 1}}});
     assert(install() == 0);
     const u32 second = CODE_AT + first_code;
     /* Equal orders keep the load order. A layer setting is a handle. */
@@ -1366,10 +1367,16 @@ static void layers_follow_their_order_and_filters_their_stage(void)
         assert(module_layers[k * 4] == paints[k] && module_layers[k * 4 + 1] == settings[k] &&
                module_layers[k * 4 + 2] == keys[k] && module_layers[k * 4 + 3] == 0);
     assert(module_filter_count == 2);
-    assert(module_filters[0] == second + 8 + 1 && module_filters[1] == (GRM_STAGE_FRAME << 16 | 1));
-    assert(module_filters[2] == CODE_AT + 8 + 1 && module_filters[3] == (GRM_STAGE_MARK << 16 | 0));
+    assert(module_filters[0] == second + 8 + 1 && module_filters[1] == (2U << 16 | 1));
+    assert(module_filters[3] == CODE_AT + 8 + 1 && module_filters[4] == 0);
     assert((needed_points & (POINT_VIEWFINDER_OVERLAY | POINT_PICTURE_ENCODE)) ==
            (POINT_VIEWFINDER_OVERLAY | POINT_PICTURE_ENCODE));
+    reset();
+    add_module(PACKAGE_MODULES_PATH, "EXTRA.GRM", &(struct spec){
+        .id = "EXTRA", .settings = {{"ON", 2, 0}}, .uses = {"?OTHER.STYLE"},
+        .filter_count = 1, .filters = {{GRM_STAGE_FRAME, 0, GRM_USED + 1U}}});
+    assert(install() == 0 && module_status[0] == 0);
+    assert(!module_filter_count && !(needed_points & POINT_PICTURE_ENCODE));
 }
 /* The header holds GRKIT_MODULE_LAYERS_MAX layers and GRKIT_MODULE_FILTERS_MAX
    filters of all modules. A module that needs more gets error 54. */

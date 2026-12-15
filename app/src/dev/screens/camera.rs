@@ -76,7 +76,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // A6 — connected, up to date.
     DemoScreen {
         id: "A6",
-        key_text: "GRKit is up to date",
+        key_text: "GRKit on the camera is up to date",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -139,7 +139,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // A12 — the camera has no GRKit.
     DemoScreen {
         id: "A12",
-        key_text: "GRKit 1.7.0 or Later Needed",
+        key_text: "Camera Needs GRKit 1.7.0 or Later",
         alert: false,
         seed: |seed| {
             let app = seed.app;
@@ -285,7 +285,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // A22 — a camera that ran GRKit answers without its service.
     DemoScreen {
         id: "A22",
-        key_text: "GRKit Not Responding",
+        key_text: "GRKit on the Camera Not Responding",
         alert: false,
         seed: |seed| {
             let app = seed.app;

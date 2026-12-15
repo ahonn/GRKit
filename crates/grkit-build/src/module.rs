@@ -423,6 +423,8 @@ pub struct FilterSpec {
     /// The setting whose value the filter applies: a key of `settings`, or a
     /// name of `uses`.
     pub setting: String,
+    /// A second setting whose value must be nonzero for the filter to run.
+    pub enabled_by: Option<String>,
     /// `frame` or `mark` (runtime/sdk/grkit.h: GRKIT_STAGE_*).
     pub stage: String,
 }
@@ -1695,10 +1697,14 @@ fn filters(m: &Manifest, c: &mut String) -> Result<Vec<String>> {
             other => bail!("Unknown filter stage {other:?}: use frame or mark"),
         };
         let setting = setting_reference(m, &filter.setting)?.0;
+        let enabled_by = match &filter.enabled_by {
+            Some(name) => format!("{} + 1U", setting_reference(m, name)?.0),
+            None => "0".into(),
+        };
         writeln!(c, "void {apply}(PictureSet *set, u32 value);")?;
         writeln!(
             c,
-            "static const GrkitPlaneFilter filter_{i} = {{.size = sizeof(GrkitPlaneFilter), .stage = {stage}, .setting = {setting}, .apply = {apply}}};"
+            "static const GrkitPlaneFilter filter_{i} = {{.size = sizeof(GrkitPlaneFilter), .stage = {stage}, .setting = {setting}, .apply = {apply}, .enabled_by = {enabled_by}}};"
         )?;
         registrations.push(registration(
             "GRKIT_POINT_PICTURE_PLANE",

@@ -190,7 +190,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // M13 — GRKit too old for module settings.
     DemoScreen {
         id: "M13",
-        key_text: "Update GRKit",
+        key_text: "Update GRKit on the Camera",
         alert: false,
         seed: |seed| seed.modules_blocked(ModulesBlock::Unsupported),
     },

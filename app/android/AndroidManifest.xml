@@ -21,7 +21,7 @@
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <meta-data android:name="com.longbridge.nsh.RUST" android:value="true" />
         <provider android:name="com.longbridge.nsh.FilesProvider"
-            android:authorities="studio.techflow.grkit.files" android:exported="false"
+            android:authorities="${applicationId}.files" android:exported="false"
             android:grantUriPermissions="true" />
         <activity android:name="studio.techflow.grkit.MainActivity" android:exported="true"
             android:launchMode="singleTask"

@@ -10,7 +10,7 @@ use grkit_core::{
     camera,
     card::{
         LEGACY_BACKUP_FOLDER, LEGACY_UPDATE_FOLDER, PACKAGE_LIST, SCAN_FILE, SLOT_GOOD,
-        SLOT_REQUEST, SLOT_TRIES, SLOT_VERSION, STARTUP_FILE, UPDATE_RECORD,
+        SLOT_REQUEST, SLOT_TRIES, SLOT_VERSION, STARTUP_FILE, START_FILE, UPDATE_RECORD,
     },
     packaging, release,
     runtime::update::Slot,
@@ -152,6 +152,25 @@ fn request_survives_restart_and_success_requires_installed_hashes() {
         .content_hashes
         .keys()
         .all(|path| path == STARTUP_FILE || path.starts_with("SCRIPT/GRKIT/")));
+}
+
+/// The service of releases 1.7.0 to 1.7.4 does not know START.TTL, a file
+/// of the package of later releases: an update that it asked for succeeds
+/// without it.
+#[test]
+fn an_update_that_an_earlier_release_asked_for_succeeds() {
+    let (_dir, card) = card_with(&package(&["first"]));
+    let mut request =
+        stage_request(&card, &package(&["second"]), &gr3(), &request_context()).unwrap();
+    for identity in [&mut request.expected, &mut request.before] {
+        assert!(identity.content_hashes.remove(START_FILE).is_some());
+        identity.digest = packaging::sha256(&serde_json::to_vec(&identity.content_hashes).unwrap());
+    }
+    card.append_request(request).unwrap();
+    confirm(&card, Slot::A);
+    let card = install(&card, Slot::A);
+    let complete = card.software_request().unwrap().unwrap();
+    assert_eq!(complete.status, SoftwareStatus::Succeeded);
 }
 
 #[test]

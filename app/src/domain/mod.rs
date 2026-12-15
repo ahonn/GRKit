@@ -32,6 +32,7 @@ pub mod share;
 pub mod shutdown_picture;
 mod update;
 mod update_api;
+pub(crate) mod update_monitor;
 pub use update_api::{
     JournalState, SoftwareRequestSummary, UpdateIntent, UpdateObservation, UpdateResource,
     UpdateSnapshot, observe_update, stage_error, waits,

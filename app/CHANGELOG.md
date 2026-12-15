@@ -1,3 +1,16 @@
+## 1.3.0 (2026-12-12)
+
+### Features
+
+- Add recipes from one page: paste a link or recipe text, which now reads more settings, or choose each setting yourself.
+- See the photos taken with each Film Look on its page and in the Looks grid, your latest one first, and share their originals.
+
+### Fixes
+
+- Keep the Bluetooth link on Android while the camera wakes up.
+- Disconnect or turn off the camera with its own buttons at the top of the Camera tab.
+- Send feedback by email and export diagnostic logs from the Support section in Settings.
+
 ## 1.2.1 (2026-12-10)
 
 ### Fixes

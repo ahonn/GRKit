@@ -126,6 +126,8 @@ export const ko: DocsContent = {
       searchTitle: '리코 GR에 GRKit 설치하는 방법',
       lead: 'GRKit을 메모리 카드에 기록하고, 처음 한 번만 SD 스크립트를 켜면 됩니다.',
       keywords: 'setup new card reader chrome edge zip download manual safari firefox sd_root first start mode set command script enable adj before you start supported firmware format starts normally complete turns off version about grkit check version 설치 처음 새 카드 카드 리더기 기록 다운로드 수동 복사 처음 시작 SD 스크립트 시작하기 전에 지원 펌웨어 포맷 평소처럼 시작 완료 전원 꺼짐 버전 GRKit 정보 버전 확인',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'before', text: '시작하기 전에' },
         { kind: 'list', items: [
@@ -174,6 +176,8 @@ export const ko: DocsContent = {
       title: '업데이트 또는 제거',
       lead: '업데이트해도 설정과 필름 룩은 그대로 유지되며, MENU를 누른 채 다시 켤 필요도 없습니다.',
       keywords: 'upgrade new version keep settings uninstall delete remove turn off scripts zip ricoh camera firmware update new firmware before after app ota write failed 업데이트 새 버전 설정 유지 제거 삭제 SD 스크립트 끄기 리코 카메라 펌웨어 펌웨어 업데이트 새 펌웨어 업데이트 전 업데이트 후 앱 기록 실패',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'firmware', text: '카메라 펌웨어를 업데이트하기 전에' },
         { kind: 'p', text: 'GRKit은 [목록](doc:cameras)에 있는 펌웨어 버전에서만 실행됩니다. Ricoh에서 새 펌웨어가 나오면 그 펌웨어를 지원하는 새 GRKit이 필요합니다.' },
@@ -215,6 +219,8 @@ export const ko: DocsContent = {
       title: 'GRKit 앱',
       lead: '휴대폰에서 카메라의 Wi-Fi로 GR의 GRKit을 관리합니다.',
       keywords: '휴대폰 iphone android ios apk 블루투스 bluetooth wi-fi 무선 페어링 연결 카메라 추가 앱',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'connect', text: '연결' },
         { kind: 'steps', items: [
@@ -237,6 +243,8 @@ export const ko: DocsContent = {
       title: 'GRK가 표시되지 않음',
       lead: '몇 가지 질문에 답하면 원인을 찾을 수 있습니다.',
       keywords: 'adj missing not loading no grk install failed error code status number 10 30 31 36 37 47 48 50 51 52 53 54 55 56 57 60 61 62 install.err firmware version supported unsupported new firmware ricoh update ver only modules missing not working GRK 없음 표시 안 됨 불러오지 않음 설치 실패 오류 오류 코드 오류 번호 상태 펌웨어 버전 지원 미지원 새 펌웨어 리코 펌웨어 업데이트 VER만 모듈 없음 작동 안 함',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'troubleshooter' },
         { kind: 'h2', id: 'errors', text: '오류 번호' },
@@ -258,6 +266,8 @@ export const ko: DocsContent = {
       title: '카메라가 시작 중에 멈춥니다',
       lead: 'GRKit은 카메라의 전원이 꺼질 때까지만 카메라를 바꿉니다. 펌웨어에는 쓰지 않습니다.',
       keywords: 'recovery stuck hang freeze boot will not start black screen 복구 멈춤 정지 부팅 안 됨 켜지지 않음 검은 화면',
+      published: '2026-12-03',
+      updated: '2026-12-03',
       blocks: [
         { kind: 'note', tone: 'warning', title: '시작하기 전에', text: '렌즈 경통을 밀거나 당기지 마십시오. 공식 펌웨어를 업데이트하는 도중에는 전원을 끊지 마십시오.' },
         { kind: 'h2', id: 'without-card', text: '카드 없이 시작' },
@@ -271,6 +281,8 @@ export const ko: DocsContent = {
       title: '자주 묻는 질문',
       lead: '정상 동작, 메모리 카드, 휴대폰 가져오기.',
       keywords: 'faq normal expected bug first photos glow dng box recall format exfat fat32 card iphone android gr world import transfer 자주 묻는 질문 정상 버그 첫 사진 글로우 포맷 카드 아이폰 안드로이드 가져오기 전송 휴대폰',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'first-photos', text: '처음 찍은 사진에 왜 필름 룩이 없습니까?' },
         { kind: 'p', text: 'GRKit을 불러오기 전까지 카메라는 자체 설정을 사용합니다. [빠른 시작](doc:fast-start)을 쓰면 기다리는 시간이 줄어듭니다.' },
@@ -289,6 +301,8 @@ export const ko: DocsContent = {
       searchTitle: 'GRKit 지원 리코 GR 기종과 펌웨어',
       lead: 'GRKit은 다음 카메라와 펌웨어 버전에서 실행됩니다.',
       keywords: 'firmware version gr iii iiix iv hdf monochrome mono black and white compatibility lut 펌웨어 버전 모노크롬 흑백 호환 지원 기종',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'cameras' },
         { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: '필름 룩을 제외한 모든 GRKit 모듈이 있습니다. 필름 룩은 컬러 센서용으로 만들어졌습니다.' },
@@ -299,6 +313,8 @@ export const ko: DocsContent = {
       title: '빠른 시작',
       lead: '선택 사항인 빠른 시작 펌웨어를 쓰면 전원을 켜고 1~2초 뒤에 GRKit을 불러옵니다.',
       keywords: 'fast boot firmware faster load 빠른 시작 펌웨어 빠른 부팅 불러오기',
+      published: '2026-12-03',
+      updated: '2026-12-03',
       blocks: [
         { kind: 'note', tone: 'warning', title: '카메라 펌웨어가 바뀝니다', text: 'Ricoh가 만들지 않은 펌웨어 파일로 카메라를 업데이트합니다. 업데이트가 중간에 멈추면 카메라가 켜지지 않을 수 있습니다. 수정된 펌웨어를 쓴 카메라는 Ricoh의 보증이나 수리를 받지 못할 수 있습니다.' },
         { kind: 'h2', id: 'install', text: '설치' },
@@ -320,6 +336,8 @@ export const ko: DocsContent = {
       title: '펌웨어 덤프',
       lead: '덤프 도구는 GRKit이 아직 모르는 펌웨어 빌드를 개발자가 지원하는 데 도움이 됩니다.',
       keywords: 'dump tool rtos grdump unsupported build 펌웨어 덤프 도구 미지원 빌드',
+      published: '2026-12-03',
+      updated: '2026-12-03',
       blocks: [
         { kind: 'note', tone: 'plain', title: '시작하기 전에', text: '이 도구는 메모리를 읽기만 하며 파일에는 사진이나 개인 정보가 없습니다. SD 스크립트가 켜져 있어야 합니다. 이 도구가 카드에 있는 동안에는 GRKit을 불러오지 않습니다. 충전된 배터리를 사용합니다.' },
         { kind: 'h2', id: 'dump', text: '펌웨어 덤프하기' },
@@ -342,6 +360,8 @@ export const ko: DocsContent = {
       searchTitle: '리코 GR III·IIIx·IV 필름 룩과 LUT',
       lead: '라이브 미리 보기가 되는 필름 룩에 가지고 있는 LUT와 Lightroom 프리셋을 더할 수 있습니다.',
       keywords: 'lut cube xmp preset portra tri-x import image control 필름 룩 프리셋 가져오기 화상 컨트롤 라이트룸',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['위치', 'ADJ › GRK › 필름 룩'], ['JPEG', '룩 적용'], ['DNG', 'RAW 데이터 유지']] },
         { kind: 'screen', screens: ['film-look'] },
@@ -364,6 +384,8 @@ export const ko: DocsContent = {
       searchTitle: '리코 GR 파트 컬러',
       lead: '흑백 필름 룩에서 한 가지 색만 남기고 나머지는 흑백으로 둡니다.',
       keywords: 'partial color 파트 컬러 흑백 모노크롬 빨강 주황 노랑 초록 파랑 보라 tri-x 파트 컬러 색상 스탠다드 비비드 포지티브 필름',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['위치', '흑백 룩의 Fn 페이지'], ['선택 항목', '--(끔), R, O, Y, G, B, P'], ['DNG', 'RAW 데이터 유지']] },
         { kind: 'screen', screens: ['partial-color'] },
@@ -395,6 +417,8 @@ export const ko: DocsContent = {
       searchTitle: 'RICOH GR에서 쓸 수 있는 필름 LUT: 무료와 유료',
       lead: 'GRKit에서 잘 가져와지는 필름 LUT를 구하는 곳과 LUT 입력을 고르는 방법입니다.',
       keywords: 'lut luts cube haldclut png tiff xmp free paid download film emulation creative style street ricoh gr formula micro four nerds sparklestock fujifilm eterna f-log f-log2 g\'mic gmic spektrafilm spectral mastin labs dehancer lightroom 프리셋 무료 유료 다운로드 필름 필름 시뮬레이션 후지필름 리코',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: 'GRKit에는 필름 룩이 이미 들어 있습니다. 더 추가하려면 [설치 페이지](site:install)에서 `.cube`, HaldCLUT(PNG 또는 TIFF), Lightroom `.xmp` 프리셋을 가져옵니다. 자세한 내용은 [필름 룩](doc:film-look#own)을 참고하세요.' },
         { kind: 'note', tone: 'plain', title: '다운로드 전에', text: 'GRKit은 아래 사이트와 제휴 관계가 없으며, 각 사이트의 약관은 바뀔 수 있습니다. 상업적으로 쓰기 전에 파일마다 이용 조건을 확인하세요.' },
@@ -435,6 +459,8 @@ export const ko: DocsContent = {
       searchTitle: '리코 GR XPan·16:9 비율과 크롭',
       lead: '다른 비율이나 초점 거리로 촬영하거나 구도 선을 더합니다.',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry 프레이밍 비율 화상비율 마스크 하프 프레임 크롭 초점 거리 줌 프레임만 구도 가이드 격자 9분할 화면 중앙 황금비 대각선 황금 나선 동적 대칭',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'framing' },
         { kind: 'h2', id: 'framing', text: '프레이밍' },
@@ -454,6 +480,8 @@ export const ko: DocsContent = {
       searchTitle: '리코 GR 날짜 각인, 글로우, 테두리, 입자감',
       lead: '날짜 각인, 글로우, 테두리, 입자감 효과는 모두 ADJ › GRK에서 설정합니다.',
       keywords: 'date stamp imprint gr1s classic font position glow bloom halation highlight red orange gold grain noise strength size border frame white black instant polaroid 날짜 각인 스탬프 클래식 글꼴 위치 글로우 블룸 헐레이션 하이라이트 빨강 주황 금색 입자감 필름 그레인 노이즈 강도 크기 테두리 프레임 흰색 검정 인스턴트 폴라로이드',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'table', head: ['효과', '내용'], rows: [
           ['[날짜 각인](doc:date-imprint)', '필름 카메라의 데이터 백처럼 날짜를 찍습니다. 시간도 넣을 수 있습니다.'],
@@ -469,6 +497,8 @@ export const ko: DocsContent = {
       searchTitle: '리코 GR 필름 레시피를 한 번에 적용',
       lead: '룩과 카메라 설정을 저장하고 한 번에 전환합니다.',
       keywords: 'save preset look settings apply undo rename delete 레시피 저장 프리셋 룩 설정 적용 실행 취소 이름 변경 삭제',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: '레시피에는 필름 룩 또는 화상 컨트롤, 입자감, 글로우, 화이트 밸런스, 보정 및 노출 설정, 테두리가 담깁니다.' },
         { kind: 'screen', screens: ['recipes'] },
@@ -486,6 +516,8 @@ export const ko: DocsContent = {
       searchTitle: '리코 GR U1–U3에 필름 룩 저장',
       lead: '다이얼 위치마다 GRKit을 켜거나 끄고, 룩을 U1, U2, U3에 저장합니다.',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn 모드 다이얼 USER모드 사용자 모드 현재 설정 저장',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['위치', 'MENU › GRKit › GRKit 설정 › 모드 다이얼']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
@@ -500,6 +532,8 @@ export const ko: DocsContent = {
       searchTitle: 'GRKit 설정으로 리코 GR 카메라 내 RAW 현상',
       lead: 'GRKit은 RAW 데이터를 바꾸지 않습니다. GRKit 설정으로 카메라에서 DNG를 현상합니다.',
       keywords: 'dng raw development lightroom xmp uncropped RAW 현상 라이트룸 크롭 없음',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'steps', items: ['재생 모드에서 DNG를 열고 RAW 현상을 시작합니다.', '필름 룩을 바꾸려면 화상 컨트롤 목록을 엽니다.', '입자감, 글로우, 테두리, 날짜 각인을 설정하려면 목록 끝의 **GRK** 행을 엽니다. 각 모듈에는 입자 크기나 헐레이션 색상 같은 설정이 표시됩니다.', '현상을 실행합니다.'] },
         { kind: 'p', text: '현상은 DNG에 기록된 GRKit 설정에서 시작합니다. GRK 행의 값은 그 현상에만 적용되며 프레이밍 비율은 유지됩니다.' },
@@ -512,6 +546,8 @@ export const ko: DocsContent = {
       title: '전체 GRKit 설정',
       lead: 'MENU › 사용자 설정 › GRKit 항목.',
       keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 메뉴 시작 시 사용 ADJ 메뉴 순서 옵션 순서 거리 단위 배터리 종료 화면 재생 효과 아이콘 RAW 크롭 없음',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['설정', '기능'], rows: [
@@ -536,6 +572,8 @@ export const ko: DocsContent = {
       title: '카드 기록 문제',
       lead: '설치 페이지에서 카드에 기록하지 못하거나 GRKit.zip을 준비하지 못할 때 확인할 내용입니다.',
       keywords: "write failed couldn't write to the card partly written cannot be prepared zip download failed connect sd card button missing chrome edge safari firefox iphone ipad android phone locked full permission card reader not found can't read the card 기록 실패 카드에 기록할 수 없음 일부만 기록 준비할 수 없음 다운로드 실패 SD 카드 연결 버튼 없음 브라우저 휴대폰 아이폰 안드로이드 잠금 용량 부족 권한 카드 리더기 카드를 찾을 수 없음 카드를 읽을 수 없음",
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'browser', text: 'SD 카드 연결 버튼이 없는 경우' },
         { kind: 'p', text: '카드에 기록하려면 컴퓨터의 Chrome 또는 Edge가 필요합니다. 다른 브라우저나 휴대폰에서는 GRKit.zip을 다운로드한 뒤 [다른 브라우저에서 설치하기](doc:install#zip)의 단계를 따르십시오.' },
@@ -566,6 +604,8 @@ export const ko: DocsContent = {
       title: '앱이 연결되지 않음',
       lead: '앱이 연결 도중에 멈추거나 더 새로운 GRKit이 필요하다고 표시할 때 확인할 내용입니다.',
       keywords: 'app phone iphone android bluetooth wi-fi wifi pairing pair connect connection check connection grkit 1.7.0 or later needed install or update grkit camera not responding update failed did not finish ota 앱 휴대폰 아이폰 안드로이드 블루투스 무선 페어링 연결 연결 확인 연결 안 됨 GRKit 1.7.0 이상 필요 설치 또는 업데이트 카메라 응답 없음 업데이트 실패 업데이트가 완료되지 않음',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: '어느 단계에서 실패하면 앱에 원인과 해결 방법이 표시되므로 먼저 그 안내를 따르십시오.' },
         { kind: 'h2', id: 'needs-grkit', text: '"GRKit 1.7.0 이상 필요"가 표시되는 경우' },
@@ -596,6 +636,8 @@ export const ko: DocsContent = {
       title: '보고서 보내기',
       lead: '아래 정보와 파일을 함께 보내 주시면 원인을 더 빨리 찾을 수 있습니다.',
       keywords: 'report support help contact bug problem form version firmware report.txt boot.txt install.err files logs feedback latest 보고서 신고 지원 도움말 문의 버그 문제 양식 버전 펌웨어 파일 로그 피드백 최신',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'test', text: 'GRKit 문제인지 확인하기' },
         { kind: 'p', text: '카메라나 카드 때문에 생기는 문제도 있습니다. 먼저 아래와 같이 확인해 보고, 그 결과를 보고서에 적어 주십시오.' },
@@ -630,6 +672,8 @@ export const ko: DocsContent = {
       searchTitle: '리코 GR 사진에 날짜 넣기',
       lead: '필름 카메라의 데이터 백처럼 사진마다 날짜를 찍습니다.',
       keywords: 'date stamp imprint time clock data back font classic gr1s gr ii position upright vertical 날짜 각인 시간 시계 데이터 백 글꼴 클래식 위치 정방향 세로',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['위치', 'ADJ › GRK › 날짜 각인'], ['JPEG', '사진에 날짜가 찍힘'], ['DNG', 'RAW 데이터 유지']] },
         { kind: 'screen', screens: ['date-imprint'] },
@@ -648,6 +692,8 @@ export const ko: DocsContent = {
       searchTitle: '리코 GR 블룸과 헐레이션',
       lead: '블룸과 헐레이션으로 사진의 밝은 부분 주위에 빛을 더합니다.',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter 글로우 블룸 헐레이션 하이라이트 빛 빨강 주황 금색 흰색 주홍 매우 약 소프트 필터',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['위치', 'ADJ › GRK › 글로우'], ['JPEG', '사진에 글로우가 적용됨'], ['DNG', 'RAW 데이터 유지']] },
         { kind: 'screen', screens: ['glow', 'halation-options'] },
@@ -666,6 +712,8 @@ export const ko: DocsContent = {
       searchTitle: '리코 GR 사진에 흰색·검정 테두리 넣기',
       lead: '사진 둘레에 흰색 또는 검정 테두리를 넣습니다. 사진은 잘리지 않고 모든 픽셀이 그대로 남습니다.',
       keywords: 'border frame white black thin wide instant polaroid mat 테두리 프레임 흰색 검정 얇게 넓게 인스턴트 폴라로이드',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['위치', 'ADJ › GRK › 테두리'], ['JPEG', '사진 바깥에 테두리가 붙음'], ['DNG', 'RAW 데이터 유지']] },
         { kind: 'screen', screens: ['border'] },
@@ -683,6 +731,8 @@ export const ko: DocsContent = {
       searchTitle: '리코 GR 필름 입자감',
       lead: '네 가지 강도와 네 가지 크기의 필름 입자를 카메라 스타일 또는 필름 스타일로 더합니다.',
       keywords: 'grain noise film grain strength size auto iso style system print slide spektrafilm 입자감 입자 필름 그레인 노이즈 강도 크기 자동 스타일 시스템 인화 슬라이드',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['위치', 'ADJ › GRK › 입자감'], ['JPEG', '사진에 입자가 더해짐'], ['DNG', 'RAW 데이터 유지']] },
         { kind: 'screen', screens: ['grain', 'grain-options'] },
@@ -702,6 +752,8 @@ export const ko: DocsContent = {
       title: '화면 아이콘',
       lead: '촬영 화면과 재생 모드에 표시되는 GRKit 아이콘의 의미입니다.',
       keywords: 'icon icons status viewfinder live view display show icon playback info battery percentage 아이콘 화면 촬영 화면 아이콘 표시 재생 재생 효과 아이콘 배터리 잔량',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'screen', screens: ['screen-icons'] },
         { kind: 'table', head: ['아이콘', '표시 내용', '숨기는 방법'], rows: [

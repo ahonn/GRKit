@@ -169,6 +169,9 @@
 #define GRM_FILTER_STAGE_AT 4U
 #define GRM_FILTER_SETTING_AT 8U
 #define GRM_FILTER_APPLY_AT 12U
+/* ABI 2.12: an optional setting that enables the plane filter. */
+#define GRM_FILTER_ENABLED 20U
+#define GRM_FILTER_ENABLED_BY_AT 16U
 /* GrkitSubscriber. */
 #define GRM_SUBSCRIBER 12U
 #define GRM_SUBSCRIBER_EVENTS_AT 4U

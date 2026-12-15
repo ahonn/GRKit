@@ -83,6 +83,12 @@ pub(super) struct Session {
     epoch: u64,
 }
 
+impl Session {
+    pub(super) fn same_epoch(self, other: Self) -> bool {
+        self.epoch == other.epoch
+    }
+}
+
 impl AppState {
     pub(super) fn session(self) -> Session {
         Session {
@@ -166,7 +172,7 @@ impl AppState {
         let session = self.session();
         let answer = change.await;
         if !self.in_session(session) {
-            if self.session().epoch == session.epoch {
+            if self.session().same_epoch(session) {
                 slot.mark();
                 slot.release_if(&work);
             }

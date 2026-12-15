@@ -24,7 +24,8 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "studio.techflow.grkit"
+        // Not the namespace: Google Play locked that ID to a free app.
+        applicationId = "studio.techflow.grkit.android"
         minSdk = 29
         targetSdk = 36
         versionCode = (providers.gradleProperty("versionCode").orNull ?: nsh["build"].toString()).toInt()

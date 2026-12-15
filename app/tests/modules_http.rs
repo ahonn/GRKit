@@ -24,8 +24,12 @@ const PNG: &[u8] = include_bytes!("../../modules/grain/tiles/0-module.png");
 static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 struct Camera {
+    settings: Option<Value>,
+    busy_reads: usize,
     capable: bool,
     schema: u64,
+    place: &'static str,
+    enabled: bool,
     level: i64,
     refuse: Option<(u16, &'static str)>,
 }
@@ -33,16 +37,33 @@ struct Camera {
 impl Camera {
     fn new() -> Self {
         Self {
+            settings: None,
+            busy_reads: 0,
             capable: true,
             schema: 1,
+            place: "root",
+            enabled: true,
             level: 1,
             refuse: None,
         }
     }
 
+    fn modules(&self) -> Value {
+        // A second movable module makes the layout editor available.
+        json!({
+            "revision": if self.place == "root" { 1 } else { 2 },
+            "grkitEnabled": true, "toolbarMax": 4,
+            "features": {"looks": self.enabled, "recipes": true},
+            "modules": [self.module(), {
+                "id": "GLOW", "enabled": true, "status": "running",
+                "place": "root", "placeable": true, "orderable": true
+            }]
+        })
+    }
+
     fn module(&self) -> Value {
         json!({
-            "id": "GRAIN", "enabled": true, "status": "running", "place": "root",
+            "id": "GRAIN", "enabled": self.enabled, "status": "running", "place": self.place, "placeable": true,
             "orderable": true, "values": {"level": self.level},
             "hiddenValues": [], "valueOrder": [], "revision": 2, "later": {"field": true}
         })
@@ -100,7 +121,7 @@ fn answer(camera: &mut Camera, request: &HttpRequest) -> StubResponse {
                 200,
                 json!({
                     "schema": camera.schema, "catalog": HASH, "language": "en",
-                    "modules": [{
+                    "modules": [{"id": "GLOW", "title": "Glow", "settings": []}, {
                         "id": "GRAIN", "title": "Grain", "managed": null, "options": null,
                         "settings": [{"key": "level", "group": null, "label": "Level", "values": [
                             {"value": 0, "label": "Off"}, {"value": 1, "label": "Low"},
@@ -110,20 +131,64 @@ fn answer(camera: &mut Camera, request: &HttpRequest) -> StubResponse {
                 }),
             )
         }
-        ("GET", "/v1/modules/GRAIN/icon") => {
+        ("GET", "/v1/modules/GRAIN/icon" | "/v1/modules/GLOW/icon") => {
             let mut icon = StubResponse::default();
             icon.status = 200;
             icon.body = PNG.to_vec();
             icon
         }
+        ("GET", "/v1/params/settings") if camera.settings.is_some() => {
+            if camera.busy_reads > 0 {
+                camera.busy_reads -= 1;
+                return response(503, json!({"status":503,"code":"runtime_busy"}));
+            }
+            response(200, json!({"settings":camera.settings}))
+        }
+        ("PATCH", "/v1/params/settings") => {
+            assert_eq!(header(request, "X-GRKit-Boot-Id"), Some("boot-test"));
+            let HttpBody::Bytes(body) = &request.body else {
+                panic!()
+            };
+            let patch: Value = serde_json::from_slice(body).unwrap();
+            let fields = patch.as_object().unwrap();
+            assert_eq!(fields.len(), 1);
+            let failure = camera.refuse.take();
+            if failure.is_none() || failure == Some((503, "runtime_late")) {
+                camera
+                    .settings
+                    .as_mut()
+                    .unwrap()
+                    .as_object_mut()
+                    .unwrap()
+                    .extend(fields.clone());
+            }
+            let mut reply = match failure {
+                Some((status, code)) => response(status, json!({"status":status,"code":code})),
+                None => response(200, json!({"settings":camera.settings})),
+            };
+            reply.delay = Duration::from_millis(600);
+            reply
+        }
         // A GRKit from before the phone could change its GRKit Settings.
         ("GET", "/v1/params/settings") => {
             response(404, json!({"status": 404, "code": "not_found"}))
         }
-        ("GET", "/v1/params/modules") => response(
-            200,
-            json!({"revision": 1, "grkitEnabled": true, "modules": [camera.module()]}),
-        ),
+        ("GET", "/v1/params/modules") => response(200, camera.modules()),
+        ("PUT", "/v1/params/modules/layout") => {
+            assert_eq!(header(request, "X-GRKit-Boot-Id"), Some("boot-test"));
+            let HttpBody::Bytes(body) = &request.body else {
+                panic!("a layout has a body");
+            };
+            assert_eq!(
+                serde_json::from_slice::<Value>(body).unwrap(),
+                json!({"toolbar": ["GRAIN"], "root": ["GLOW"], "hidden": []})
+            );
+            if let Some((status, code)) = camera.refuse.take() {
+                return response(status, json!({"status": status, "code": code}));
+            }
+            camera.place = "toolbar";
+            response(200, camera.modules())
+        }
         ("PATCH", "/v1/params/modules/GRAIN") => {
             assert_eq!(header(request, "X-GRKit-Boot-Id"), Some("boot-test"));
             if let Some((status, code)) = camera.refuse.take() {
@@ -133,7 +198,11 @@ fn answer(camera: &mut Camera, request: &HttpRequest) -> StubResponse {
                 panic!("a change has a body");
             };
             let patch: Value = serde_json::from_slice(body).unwrap();
-            camera.level = patch["values"]["level"].as_i64().unwrap();
+            if let Some(enabled) = patch["enabled"].as_bool() {
+                camera.enabled = enabled;
+            } else {
+                camera.level = patch["values"]["level"].as_i64().unwrap();
+            }
             response(200, camera.module())
         }
         _ => panic!("unexpected request: {} {}", request.method, request.url),
@@ -179,6 +248,7 @@ impl Phone {
             StubNetwork::new(vec![
                 ("GET http://camera.test/*".into(), handler.clone()),
                 ("PATCH http://camera.test/*".into(), handler.clone()),
+                ("PUT http://camera.test/*".into(), handler.clone()),
                 ("POST http://camera.test/*".into(), handler),
                 (
                     "GET https://release.test/*".into(),
@@ -213,6 +283,18 @@ impl Drop for Phone {
             env::remove_var("GRKIT_RELEASE_BASE");
         }
     }
+}
+
+/// Step the app until `done`, for at most about 5 s.
+#[track_caller]
+fn until(app: &mut Headless, mut done: impl FnMut() -> bool) {
+    for _ in 0..100 {
+        if done() {
+            return;
+        }
+        app.wait(Duration::from_millis(50)).unwrap();
+    }
+    panic!("timed out");
 }
 
 fn count(network: &StubNetwork, method: &str, suffix: &str) -> usize {
@@ -296,7 +378,8 @@ fn an_older_grkit_or_a_newer_catalog_shows_a_message() {
     let camera = Arc::new(Mutex::new(Camera::new()));
     camera.lock().unwrap().capable = false;
     let (mut app, network) = phone.start(&camera);
-    app.wait_for_within("Update GRKit", WAIT).unwrap();
+    app.wait_for_within("Update GRKit on the Camera", WAIT)
+        .unwrap();
     assert_eq!(count(&network, "GET", "/v1/params/modules"), 0);
     drop(app);
 
@@ -307,4 +390,188 @@ fn an_older_grkit_or_a_newer_catalog_shows_a_message() {
     }
     let (mut app, _network) = phone.start(&camera);
     app.wait_for_within("Update the App", WAIT).unwrap();
+}
+
+#[test]
+fn settings_wait_for_a_late_write_and_reconcile_before_sending_the_next() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let phone = Phone::new();
+    let mut state = Camera::new();
+    state.settings = Some(json!({"batteryPercent":false,"playbackIcons":false}));
+    state.refuse = Some((503, "runtime_late"));
+    let camera = Arc::new(Mutex::new(state));
+    let (mut app, network) = phone.start(&camera);
+    app.answer_dialogs_myself();
+    app.press("role:button[Settings]").unwrap();
+    app.wait_for_within("Display Settings", WAIT).unwrap();
+    app.press("Display Settings").unwrap();
+    app.wait_for_within("Battery Percentage", WAIT).unwrap();
+    camera.lock().unwrap().busy_reads = 1;
+    app.press("role:switch[Battery Percentage]").unwrap();
+    app.press("role:switch[Effect Icons in Playback]").unwrap();
+    assert_eq!(count(&network, "PATCH", "/v1/params/settings"), 1);
+    for _ in 0..40 {
+        app.wait(Duration::from_millis(50)).unwrap();
+    }
+    let requests = network.requests();
+    let actions: Vec<_> = requests
+        .iter()
+        .filter(|r| r.url.ends_with("/v1/params/settings"))
+        .map(|r| r.method.as_str())
+        .skip_while(|m| *m != "PATCH")
+        .collect();
+    assert_eq!(actions, ["PATCH", "GET", "GET", "PATCH"]);
+    assert_eq!(
+        camera.lock().unwrap().settings,
+        Some(json!({"batteryPercent":true,"playbackIcons":true}))
+    );
+    // The read found the late change made: nothing to tell.
+    assert!(app.pending_dialog().is_none());
+}
+
+#[test]
+fn a_refused_or_unmade_setting_tells_once_and_the_queue_goes_on() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let phone = Phone::new();
+    let mut state = Camera::new();
+    state.settings = Some(json!({"batteryPercent":false,"playbackIcons":false}));
+    state.refuse = Some((503, "camera_busy"));
+    let camera = Arc::new(Mutex::new(state));
+    let (mut app, network) = phone.start(&camera);
+    app.answer_dialogs_myself();
+    app.press("role:button[Settings]").unwrap();
+    app.wait_for_within("Display Settings", WAIT).unwrap();
+    app.press("Display Settings").unwrap();
+    app.wait_for_within("Battery Percentage", WAIT).unwrap();
+    app.press("role:switch[Battery Percentage]").unwrap();
+    app.press("role:switch[Effect Icons in Playback]").unwrap();
+    let refused = next_alert(&mut app);
+    until(&mut app, || {
+        count(&network, "PATCH", "/v1/params/settings") == 2
+    });
+    // A busy runtime leaves the result unknown, and the read finds it unmade.
+    camera.lock().unwrap().refuse = Some((503, "runtime_busy"));
+    let reads = count(&network, "GET", "/v1/params/settings");
+    app.press("role:switch[Battery Percentage]").unwrap();
+    let unmade = next_alert(&mut app);
+    assert!(count(&network, "GET", "/v1/params/settings") > reads);
+    assert_eq!(
+        [refused.as_str(), unmade.as_str()],
+        ["Couldn’t Change the Setting"; 2]
+    );
+    assert_eq!(
+        camera.lock().unwrap().settings,
+        Some(json!({"batteryPercent":false,"playbackIcons":true}))
+    );
+}
+
+/// The title of the next alert, which the person closes with OK.
+#[track_caller]
+fn next_alert(app: &mut Headless) -> String {
+    for _ in 0..100 {
+        if app.pending_dialog().is_some() {
+            break;
+        }
+        app.wait(Duration::from_millis(50)).unwrap();
+    }
+    let title = app
+        .pending_dialog()
+        .unwrap()
+        .title
+        .clone()
+        .unwrap_or_default();
+    app.answer_dialog(DialogAnswer::Press("OK".into())).unwrap();
+    title
+}
+
+#[test]
+fn a_changed_camera_context_drops_pending_settings() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let phone = Phone::new();
+    let mut state = Camera::new();
+    state.settings = Some(json!({"batteryPercent":false,"playbackIcons":false}));
+    state.refuse = Some((409, "context_changed"));
+    let camera = Arc::new(Mutex::new(state));
+    let (mut app, network) = phone.start(&camera);
+    app.on_dialog(|_| DialogAnswer::Press("OK".into()));
+    app.press("role:button[Settings]").unwrap();
+    app.wait_for_within("Display Settings", WAIT).unwrap();
+    app.press("Display Settings").unwrap();
+    app.wait_for_within("Battery Percentage", WAIT).unwrap();
+    app.press("role:switch[Battery Percentage]").unwrap();
+    app.press("role:switch[Effect Icons in Playback]").unwrap();
+    for _ in 0..40 {
+        app.wait(Duration::from_millis(50)).unwrap();
+    }
+    assert_eq!(count(&network, "PATCH", "/v1/params/settings"), 1);
+    assert!(count(&network, "GET", "/v1/params/settings") >= 2);
+    assert_eq!(
+        camera.lock().unwrap().settings,
+        Some(json!({"batteryPercent":false,"playbackIcons":false}))
+    );
+}
+
+#[test]
+fn changing_enable_refreshes_the_feature_tabs_after_confirmation() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let phone = Phone::new();
+    let camera = Arc::new(Mutex::new(Camera::new()));
+    let (mut app, network) = phone.start(&camera);
+    app.wait_for_within("text:Grain", WAIT).unwrap();
+    app.press("text:Grain").unwrap();
+    let toggle = "role:switch[Enable]";
+    let tab = "role:button[Film Looks]";
+    app.wait_for_within(toggle, WAIT).unwrap();
+    app.wait_for_within(tab, WAIT).unwrap();
+    app.press(toggle).unwrap();
+    for _ in 0..100 {
+        app.wait(Duration::from_millis(50)).unwrap();
+        if app.wait_for_within(tab, Duration::from_millis(5)).is_err() {
+            break;
+        }
+    }
+    assert!(!camera.lock().unwrap().enabled);
+    assert!(
+        app.wait_for_within(tab, Duration::from_millis(100))
+            .is_err()
+    );
+    app.press(toggle).unwrap();
+    app.wait_for_within(tab, WAIT).unwrap();
+    assert!(camera.lock().unwrap().enabled);
+    assert_eq!(count(&network, "PATCH", "/v1/params/modules/GRAIN"), 2);
+}
+
+#[test]
+fn a_refused_layout_rolls_back_and_the_next_edit_can_save() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let phone = Phone::new();
+    let camera = Arc::new(Mutex::new(Camera::new()));
+    let (mut app, network) = phone.start(&camera);
+    app.wait_for_within("text:Grain", WAIT).unwrap();
+    app.on_dialog(|d| {
+        DialogAnswer::Press(
+            if d.title.as_deref() == Some("Grain") {
+                "Move to ADJ"
+            } else {
+                "OK"
+            }
+            .into(),
+        )
+    });
+    camera.lock().unwrap().refuse = Some((503, "camera_busy"));
+    // The first Done is refused. The next edit must begin with the original layout.
+    for n in 0..2 {
+        app.wait_for_within("role:button[Edit]", WAIT).unwrap();
+        app.press("role:button[Edit]").unwrap();
+        app.wait_for_within("ADJ · 0/4", WAIT).unwrap();
+        app.press("text:Grain").unwrap();
+        app.wait_for_within("ADJ · 1/4", WAIT).unwrap();
+        assert_eq!(count(&network, "PUT", "/v1/params/modules/layout"), n);
+        app.press("role:button[Done]").unwrap();
+        app.wait_for_within("role:button[Edit]", WAIT).unwrap();
+        assert_eq!(count(&network, "PUT", "/v1/params/modules/layout"), n + 1);
+    }
+    assert_eq!(camera.lock().unwrap().place, "toolbar");
+    app.press("role:button[Edit]").unwrap();
+    app.wait_for_within("ADJ · 1/4", WAIT).unwrap();
 }

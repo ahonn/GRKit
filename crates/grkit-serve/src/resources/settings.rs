@@ -289,6 +289,7 @@ mod tests {
     struct Fake {
         values: Values,
         answer: u32,
+        fail_at: Option<u32>,
         /// The holds and checks of the shutdown picture asked for.
         checks: Checks,
     }
@@ -309,6 +310,9 @@ mod tests {
                 CONTROL_SETTINGS_SET if self.answer == 0 => {
                     let word =
                         |at: usize| u32::from_le_bytes(payload[at..at + 4].try_into().unwrap());
+                    if self.fail_at == Some(word(0)) {
+                        return Ok((CONTROL_BUSY, Vec::new()));
+                    }
                     values[word(0) as usize] = word(4);
                     (0, Vec::new())
                 }
@@ -328,6 +332,7 @@ mod tests {
         let fake = Fake {
             values: values.clone(),
             answer,
+            fail_at: None,
             checks: checks.clone(),
         };
         (Resources::new(Box::new(fake)), values, checks)
@@ -401,6 +406,28 @@ mod tests {
             br#"{"start":"off"}"#,
         );
         assert_eq!(json_of(&reply)["code"], "camera_busy");
+    }
+
+    #[test]
+    fn a_later_busy_setting_does_not_undo_an_earlier_write() {
+        let (_, values, checks) = api_with_checks(0);
+        let service = Resources::new(Box::new(Fake {
+            values,
+            checks,
+            answer: 0,
+            fail_at: Some(2),
+        }));
+        let root = Path::new("/");
+        let reply = call(
+            &service,
+            root,
+            "PATCH /v1/params/settings",
+            br#"{"start":"on","distanceUnit":"feet"}"#,
+        );
+        assert_eq!(json_of(&reply)["code"], "camera_busy");
+        let current = json_of(&call(&service, root, "GET /v1/params/settings", b""));
+        assert_eq!(current["settings"]["start"], "on");
+        assert_eq!(current["settings"]["distanceUnit"], "meters");
     }
 
     #[test]

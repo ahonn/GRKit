@@ -86,7 +86,8 @@ AT(GrkitSettingRow, setting, GRM_ROW_SETTING_AT);
 AT(GrkitSettingRow, label, GRM_ROW_LABEL_AT);
 AT(GrkitSettingRow, values, GRM_ROW_VALUES_AT);
 
-SIZE(GrkitPlaneFilter, GRM_FILTER);
+SIZE(GrkitPlaneFilter, GRM_FILTER_ENABLED);
+AT(GrkitPlaneFilter, enabled_by, GRM_FILTER_ENABLED_BY_AT);
 AT(GrkitPlaneFilter, size, 0);
 AT(GrkitPlaneFilter, stage, GRM_FILTER_STAGE_AT);
 AT(GrkitPlaneFilter, setting, GRM_FILTER_SETTING_AT);

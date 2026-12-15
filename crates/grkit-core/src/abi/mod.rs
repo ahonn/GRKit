@@ -477,8 +477,8 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// GRKIT/PROFILE or PROFILE.TXT.
     HOST_PROFILE: 4;
     /// Two words for each module plane filter, in stage order: its apply
-    /// function, and its setting handle in the low half with its stage in the
-    /// high half.
+    /// function, and its setting handle in the low half. The high half is zero
+    /// or one plus the handle of a second setting that must be nonzero.
     HOST_MODULE_FILTERS: 8 * MODULE_FILTERS_MAX;
     /// The crop of the capture size hooks (runtime/framing.S): the Framing
     /// ratio where it applies in the native aspect (aspect_value), else 0.

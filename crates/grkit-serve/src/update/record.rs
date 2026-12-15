@@ -388,7 +388,15 @@ impl Card {
     /// the software `live` that the card holds. Software that is neither the
     /// old nor the new one, nor a signed release, stays uncertain.
     fn settle(&self, request: &mut SoftwareRequest, live: &Files, update_failed: bool) {
-        let actual = SoftwareIdentity::of(live);
+        // The service that made the request knew the software files of its
+        // own release: a later release has more (1.7.5 adds START.TTL), which
+        // neither of its identities lists. The outcome compares the files
+        // that it knew.
+        let known = |path: &String| {
+            request.expected.content_hashes.contains_key(path)
+                || request.before.content_hashes.contains_key(path)
+        };
+        let actual = SoftwareIdentity::of(live.iter().filter(|(path, _)| known(path)));
         let unchanged = actual == request.before;
         if actual == request.expected {
             request.end(SoftwareStatus::Succeeded, None);

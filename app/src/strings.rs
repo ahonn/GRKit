@@ -166,11 +166,11 @@ mod tests {
     #[test]
     fn the_root_translations_show_in_the_system_language() {
         for (locale, camera, update) in [
-            ("en-US", "Camera", "Updating GRKit"),
-            ("zh-Hans-CN", "相机", "正在更新 GRKit"),
-            ("zh-HK", "相機", "正在更新 GRKit"),
-            ("ja-JP", "カメラ", "GRKit をアップデート中"),
-            ("fr-FR", "Camera", "Updating GRKit"),
+            ("en-US", "Camera", "Updating GRKit on the Camera"),
+            ("zh-Hans-CN", "相机", "正在更新相机上的 GRKit"),
+            ("zh-HK", "相機", "正在更新相機上的 GRKit"),
+            ("ja-JP", "カメラ", "カメラの GRKit をアップデート中"),
+            ("fr-FR", "Camera", "Updating GRKit on the Camera"),
         ] {
             let headless = shown(locale);
             assert!(headless.shows(camera), "{locale}: {camera}");

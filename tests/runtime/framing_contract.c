@@ -1236,6 +1236,52 @@ static void crop_waits_for_the_shot(void)
     queue_now = 0;
 }
 #endif
+/* The camera's own zoom can hide the Crop layer without a setting change.
+   Clear its old pixels once, then let native partial draws resume. */
+static void a_native_zoom_clears_the_crop_frame_once(void)
+{
+    reset();
+    header[GRKIT_HOST_FRAME_RATIO/4] = 0;
+    add_crop_layer();
+    header[GRKIT_HOST_CROP/4] = 3;
+    display_mode = DISPLAY_SIMPLE;
+    native_crop_q16 = CROP_SCALE_ONE;
+    crop_calls = 0;
+    framing_prepare(TEST_CANVAS);
+    framing_paint(TEST_CANVAS, TEST_BITMAP);
+    assert(crop_calls == 1 && header[GRKIT_HOST_FRAME_BITMAP/4] == TEST_BITMAP);
+
+    native_crop_q16 = (u32)(((unsigned long long)CROP_SCALE_ONE << 16) / crop_scales[3]);
+    BYTE(TEST_CANVAS, 0xa0) = 0;
+    framing_prepare(TEST_CANVAS);
+    assert(BYTE(TEST_CANVAS, 0xa0));
+    framing_paint(TEST_CANVAS, TEST_BITMAP);
+    assert(crop_calls == 1);
+    BYTE(TEST_CANVAS, 0xa0) = 0;
+    framing_prepare(TEST_CANVAS);
+    assert(!BYTE(TEST_CANVAS, 0xa0));
+    invalidations = 0;
+    bind_to_the_search();
+    assert(!invalidations);
+
+    /* Full DISP draws the focal-length badge even without a crop frame. */
+    display_mode = DISPLAY_FULL;
+    framing_prepare(TEST_CANVAS);
+    assert(BYTE(TEST_CANVAS, 0xa0));
+    framing_paint(TEST_CANVAS, TEST_BITMAP);
+    framing_paint_after(TEST_CANVAS, TEST_BITMAP);
+    assert(crop_calls == 1 && pixels[1 + CROP_BADGE_TOP * TEST_STRIDE + CROP_BADGE_LEFT] == 0xff808080U);
+    display_mode = DISPLAY_SIMPLE;
+    framing_paint(TEST_CANVAS, TEST_BITMAP);
+
+    /* The native zoom changes back without touching GRKit settings. */
+    native_crop_q16 = CROP_SCALE_ONE;
+    bind_to_the_search();
+    assert(invalidations == 1);
+    framing_prepare(TEST_CANVAS);
+    framing_paint(TEST_CANVAS, TEST_BITMAP);
+    assert(BYTE(TEST_CANVAS, 0xa0) && crop_calls == 2);
+}
 /* The camera's grid guide hides while the still live view shows a frame:
    the area of a Framing ratio, also of a composition frame, or the frame of
    a crop. A crop that the camera shows in the whole view, a soft Off, a
@@ -1653,6 +1699,7 @@ int main(void)
 #ifdef FW_QUEUE_COMPLETE
     crop_waits_for_the_shot();
 #endif
+    a_native_zoom_clears_the_crop_frame_once();
     the_camera_grid_hides_behind_layers();
 #if CROP_LIVE_FACTOR
     crop_zooms_the_live_view();

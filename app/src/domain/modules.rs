@@ -773,6 +773,36 @@ mod tests {
     }
 
     #[test]
+    fn a_layout_can_move_and_reorder_without_moving_fixed_modules() {
+        let mut state = ModulesState {
+            toolbar_max: Some(2),
+            modules: vec![
+                module("T", ModulePlace::Toolbar, false),
+                module("A", ModulePlace::Root, true),
+                module("B", ModulePlace::Root, true),
+                module("H", ModulePlace::Hidden, false),
+            ],
+            ..ModulesState::default()
+        };
+        for m in &mut state.modules[..3] {
+            m.placeable = true;
+        }
+        let layout = state
+            .layout()
+            .unwrap()
+            .placed("B", ModulePlace::Toolbar)
+            .moved(ModulePlace::Toolbar, 1, 0);
+        let shown = state.with_layout(&layout);
+        assert_eq!(shown.layout(), Some(layout));
+        assert_eq!(shown.modules[0].id, "B");
+        assert_eq!(shown.modules[0].place, ModulePlace::Toolbar);
+        assert_eq!(shown.modules.last(), state.modules.last());
+        let failure = ServiceError::Decode("refused".into());
+        let (restored, error) = settle(state.clone(), Err::<ModulesState, _>(failure.clone()));
+        assert_eq!((restored, error), (state, Some(failure)));
+    }
+
+    #[test]
     fn options_keep_off_first_and_one_value_shown() {
         let catalog = catalog();
         let mut state = module("A", ModulePlace::Root, true);

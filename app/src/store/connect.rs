@@ -5,26 +5,24 @@
 
 use std::{
     cell::{Cell, RefCell},
-    time::{Duration, Instant},
+    time::Instant,
 };
 
 use nsh_core::prelude::*;
 
 use super::session::{SessionEvent, now_ms};
 use super::{AppState, Sheet};
-use crate::domain::auto_connect::{self, AutoTrigger, LEASE_DEBOUNCE, LeaseWatch, Reach};
-use crate::domain::connect_policy::OUTER_TIMEOUT;
+use crate::domain::auto_connect::{AutoTrigger, LEASE_DEBOUNCE, LeaseWatch};
 use crate::domain::link_health::{LinkHealth, LinkState};
 use crate::domain::nearby_watch::{AdvertisedPower, NearbyWatch};
-use crate::domain::saved_connect::{
-    PEEK_TIMEOUT, Peek, SavedRoute, SavedTransport, WakePlan, plan_saved,
-};
 use crate::domain::{
-    BoxFut, CameraModel, CameraStatus, ConnectOptions, ConnectStep, LinkError, NearbyCamera,
-    PackageInfo, PeripheralId, Probe, RememberedCamera, UpdatePhase, same_camera,
+    CameraModel, CameraStatus, ConnectOptions, ConnectStep, LinkError, NearbyCamera, PackageInfo,
+    PeripheralId, RememberedCamera, UpdatePhase, same_camera,
 };
-use crate::link::{CameraLink, Connected};
-use crate::platform::{self, link_support};
+use crate::link::Connected;
+use crate::platform;
+mod attempts;
+mod transport;
 
 /// The connect, the cameras nearby, and the link of a session, kept in the
 /// app state (`Copy` handles). The connect and the nearby watch
@@ -326,15 +324,7 @@ impl AppState {
     /// Fence progress before aborting so late native callbacks cannot reopen the sheet.
     pub fn cancel_connect(self) {
         self.connect.initial_connect.set(false);
-        self.connect
-            .connect_generation
-            .update(|generation| *generation = generation.wrapping_add(1));
-        self.connect.attempt.set(ConnectAttempt::Idle);
-        self.connect.connect_abort.with(|slot| {
-            if let Some((_, abort)) = slot.borrow().as_ref() {
-                abort.abort();
-            }
-        });
+        self.connect.cancel_attempt();
         self.dismiss_nearby();
     }
 
@@ -345,11 +335,7 @@ impl AppState {
 
     /// A connect is under way, shown or silent, or its task has not unwound.
     pub(super) fn connect_in_flight(self) -> bool {
-        self.connect.attempt.get() == ConnectAttempt::Manual
-            || self
-                .connect
-                .connect_abort
-                .with(|slot| slot.borrow().is_some())
+        self.connect.in_flight()
     }
 
     fn begin_connect(self, kind: AttemptKind) {
@@ -360,7 +346,7 @@ impl AppState {
         }
         // The user's own attempt replaces a silent one.
         if self.auto_connecting() {
-            self.abort_auto_connect();
+            self.connect.replace_silent();
         }
         if self.connect_in_flight() {
             return;
@@ -373,10 +359,7 @@ impl AppState {
                 step: ConnectStep::Bluetooth,
             }));
         }
-        self.connect.attempt.set(ConnectAttempt::Manual);
-        let generation = self.connect.connect_generation.get().wrapping_add(1);
-        self.connect.connect_generation.set(generation);
-
+        let (generation, registration) = self.connect.start_attempt(ConnectAttempt::Manual);
         let peripheral_id = self
             .selected_id()
             .or_else(|| {
@@ -386,6 +369,7 @@ impl AppState {
             })
             .or_else(|| self.remembered().map(|r| r.peripheral_id.clone()));
         let Some(peripheral_id) = peripheral_id else {
+            self.connect.complete_attempt(generation);
             self.connect.initial_connect.set(false);
             self.connect.attempt.set(ConnectAttempt::Idle);
             self.sheet
@@ -401,48 +385,16 @@ impl AppState {
         self.suppress_nearby(&peripheral_id);
         let model_hint = self.selected_model().unwrap_or(CameraModel::Gr3);
         app_info!("connect requested {peripheral_id} model={model_hint:?} {kind:?}");
-        let (abort, registration) = futures_util::future::AbortHandle::new_pair();
-        self.connect
-            .connect_abort
-            .with(|slot| *slot.borrow_mut() = Some((generation, abort)));
         self.spawn_task(async move {
             app_info!("connect task started");
             let mut options = ConnectOptions {
                 advertised_powered_on: self.advertised_powered_on(&peripheral_id),
                 ..self.records().connect_options(&peripheral_id)
             };
-            let attempt = async {
-                if kind == AttemptKind::Saved {
-                    let mut steps = SavedSteps {
-                        app: self,
-                        peripheral_id: &peripheral_id,
-                        model: model_hint,
-                        expected: self.remembered().and_then(|r| r.device_id),
-                    };
-                    match plan_saved(&mut steps).await {
-                        SavedRoute::Direct((status, package)) => {
-                            app_info!("saved camera answered on the network");
-                            return Ok(Reached::Network { status, package });
-                        }
-                        SavedRoute::Wake(WakePlan {
-                            advertised_powered_on,
-                            unseen,
-                        }) => {
-                            app_info!(
-                                "saved camera wake powered_on={advertised_powered_on} unseen={unseen}"
-                            );
-                            options.advertised_powered_on = advertised_powered_on;
-                            options.unseen = unseen;
-                        }
-                    }
-                }
-                self.wake(&peripheral_id, model_hint, options, generation)
-                    .await
-                    .map(|connected| Reached::Wake(Box::new(connected)))
-            };
+            let attempt =
+                self.reach_camera(kind, &peripheral_id, model_hint, &mut options, generation);
             let result = futures_util::future::Abortable::new(attempt, registration).await;
-            self.clear_connect_abort(generation);
-            if self.connect.connect_generation.get() != generation {
+            if !self.connect.complete_attempt(generation) {
                 return;
             }
             self.connect.initial_connect.set(false);
@@ -486,34 +438,6 @@ impl AppState {
         } else {
             error
         }
-    }
-
-    /// The link's connect (the Bluetooth wake and Wi-Fi join), bounded by
-    /// `OUTER_TIMEOUT` of foreground time. Each step shows on the sheet.
-    async fn wake(
-        self,
-        peripheral_id: &PeripheralId,
-        model_hint: CameraModel,
-        options: ConnectOptions,
-        generation: u64,
-    ) -> Result<Connected, LinkError> {
-        let on_step = Box::new(move |step: ConnectStep| {
-            if self.connect.connect_generation.get() != generation {
-                return;
-            }
-            if !self.connect.initial_connect.get() {
-                self.sheet.set(Some(Sheet::Connecting { step }));
-            }
-        });
-        self.link()
-            .connect(
-                peripheral_id,
-                model_hint,
-                options,
-                Some(OUTER_TIMEOUT),
-                on_step,
-            )
-            .await
     }
 
     /// A connected camera, however it was reached.
@@ -637,28 +561,13 @@ impl AppState {
             .remembered()
             .map(|r| r.model)
             .unwrap_or(CameraModel::Gr3);
-        let generation = self.connect.connect_generation.get().wrapping_add(1);
-        self.connect.connect_generation.set(generation);
-        let (abort, registration) = futures_util::future::AbortHandle::new_pair();
-        self.connect
-            .connect_abort
-            .with(|slot| *slot.borrow_mut() = Some((generation, abort)));
-        self.connect.attempt.set(ConnectAttempt::Silent);
+        let (generation, registration) = self.connect.start_attempt(ConnectAttempt::Silent);
         app_info!("auto connect {trigger:?}");
         let link = self.link();
         self.spawn_task(async move {
-            let attempt = async {
-                let mut reach = ServiceReach(link.as_ref());
-                if !auto_connect::poll_until_reachable(&mut reach).await {
-                    return None;
-                }
-                link.read_camera(model, auto_connect::VERIFY_TIMEOUT)
-                    .await
-                    .ok()
-            };
+            let attempt = Self::reach_silently(link.as_ref(), model);
             let result = futures_util::future::Abortable::new(attempt, registration).await;
-            self.clear_connect_abort(generation);
-            if self.connect.connect_generation.get() != generation {
+            if !self.connect.complete_attempt(generation) {
                 return;
             }
             self.connect.attempt.set(ConnectAttempt::Idle);
@@ -687,29 +596,6 @@ impl AppState {
         });
     }
 
-    fn abort_auto_connect(self) {
-        self.connect
-            .connect_generation
-            .update(|generation| *generation = generation.wrapping_add(1));
-        self.connect.connect_abort.with(|slot| {
-            if let Some((_, abort)) = slot.borrow_mut().take() {
-                abort.abort();
-            }
-        });
-        self.connect.attempt.set(ConnectAttempt::Idle);
-    }
-
-    /// The connect task of `generation` has unwound: its abort handle goes,
-    /// and not the one of a task that started after it.
-    fn clear_connect_abort(self, generation: u64) {
-        self.connect.connect_abort.with(|slot| {
-            let mut slot = slot.borrow_mut();
-            if slot.as_ref().is_some_and(|(owner, _)| *owner == generation) {
-                *slot = None;
-            }
-        });
-    }
-
     /// A connect failed while the phone held a camera lease: probe that lease
     /// once more after the debounce.
     fn rearm_auto_connect(self) {
@@ -728,38 +614,6 @@ impl AppState {
         });
     }
 
-    /// Listen for this camera's advertisement within `timeout`. A frame from
-    /// the last few seconds counts: the camera is advertising now.
-    async fn peek(self, peripheral_id: &PeripheralId, timeout: Duration) -> Peek {
-        let heard = |power: AdvertisedPower| Peek {
-            found: true,
-            powered_on: match power {
-                AdvertisedPower::On => Some(true),
-                AdvertisedPower::Standby => Some(false),
-                AdvertisedPower::Unknown => None,
-            },
-        };
-        let recent = self.connect.nearby_watch.with(|w| {
-            w.borrow()
-                .heard_since(peripheral_id, PEEK_TIMEOUT.as_millis() as u64, now_ms())
-        });
-        if let Some(power) = recent {
-            return heard(power);
-        }
-        let (tx, rx) = futures_channel::oneshot::channel();
-        self.connect
-            .peek_waiter
-            .with(|slot| *slot.borrow_mut() = Some((peripheral_id.to_owned(), tx)));
-        let answer = platform::with_timeout(rx, timeout).await;
-        self.connect
-            .peek_waiter
-            .with(|slot| slot.borrow_mut().take());
-        match answer {
-            Some(Ok(power)) => heard(power),
-            _ => Peek::default(),
-        }
-    }
-
     /// A frame arrived: answer a peek waiting for this camera.
     pub(super) fn answer_peek(self, peripheral_id: &PeripheralId, power: AdvertisedPower) {
         self.connect.peek_waiter.with(|slot| {
@@ -771,55 +625,5 @@ impl AppState {
                 let _ = tx.send(power);
             }
         });
-    }
-}
-
-/// The opening steps of a saved-camera connect, on this app.
-struct SavedSteps<'a> {
-    app: AppState,
-    peripheral_id: &'a PeripheralId,
-    model: CameraModel,
-    /// The remembered camera body, when a connect has read it.
-    expected: Option<String>,
-}
-
-impl SavedTransport for SavedSteps<'_> {
-    type Camera = (CameraStatus, PackageInfo);
-
-    fn direct(&mut self, timeout: Duration) -> BoxFut<'_, Option<Self::Camera>> {
-        Box::pin(async move {
-            let (status, package) = self
-                .app
-                .link()
-                .read_camera(self.model, timeout)
-                .await
-                .ok()?;
-            let same = same_camera(self.expected.as_deref(), self.model, &status);
-            if !same {
-                app_info!("another camera answered the saved-camera probe");
-            }
-            same.then_some((status, package))
-        })
-    }
-
-    fn peek(&mut self, timeout: Duration) -> BoxFut<'_, Peek> {
-        Box::pin(self.app.peek(self.peripheral_id, timeout))
-    }
-}
-
-/// Reachability of the GRKit service over the link, for the silent connect.
-struct ServiceReach<'a>(&'a dyn CameraLink);
-
-impl Reach for ServiceReach<'_> {
-    fn probe(&mut self, timeout: Duration) -> BoxFut<'_, Probe> {
-        self.0.probe(timeout)
-    }
-
-    fn pause(&mut self, duration: Duration) -> BoxFut<'_, ()> {
-        Box::pin(timer(duration))
-    }
-
-    fn clock(&mut self) -> Duration {
-        link_support::foreground_clock()
     }
 }

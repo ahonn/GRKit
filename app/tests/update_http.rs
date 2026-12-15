@@ -357,7 +357,7 @@ fn an_update_whose_answer_was_lost_is_found_on_the_camera_and_completes() {
     .unwrap();
     app.press("Reconnect").unwrap();
     // The open sheet ends with the new version.
-    app.wait_for_within("GRKit 1.8.0 Is Installed", WAIT)
+    app.wait_for_within("GRKit 1.8.0 Is Installed on the Camera", WAIT)
         .unwrap();
     // The phone read the update resource instead of sending again.
     assert_eq!(sent_packages(&network), 0);
@@ -389,7 +389,7 @@ fn a_confirmed_update_ends_when_the_props_name_its_version_and_the_card_is_busy(
     )
     .unwrap();
     app.press("Reconnect").unwrap();
-    app.wait_for_within("GRKit 1.8.0 Is Installed", WAIT)
+    app.wait_for_within("GRKit 1.8.0 Is Installed on the Camera", WAIT)
         .unwrap();
 }
 
@@ -426,8 +426,11 @@ fn a_connect_after_a_restart_by_hand_waits_for_grkit_to_start() {
     app.wait(Duration::from_secs(5)).unwrap();
     app.wait_for_within("Restarting the Camera", WAIT).unwrap();
     camera.lock().unwrap().version = "1.8.0";
-    app.wait_for_within("GRKit 1.8.0 Is Installed", MANUAL_RESTART_WAIT)
-        .unwrap();
+    app.wait_for_within(
+        "GRKit 1.8.0 Is Installed on the Camera",
+        MANUAL_RESTART_WAIT,
+    )
+    .unwrap();
 }
 
 #[test]
@@ -454,6 +457,34 @@ fn a_confirmed_update_that_leaves_the_version_says_it_did_not_install() {
         WAIT,
     )
     .unwrap();
+}
+
+#[test]
+fn a_confirmed_update_waits_while_the_card_does_not_tell_its_version() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let environment = TestEnvironment::new();
+    let (mut app, camera, _) = start_phone_after_a_lost_answer(&environment);
+    let to_confirm = "GRKit 1.8.0 Waiting to Confirm";
+    app.wait_for_within(to_confirm, WAIT).unwrap();
+    app.press(to_confirm).unwrap();
+    camera.lock().unwrap().journal = "confirmed";
+    app.wait_for_within("GRKit 1.8.0 Ready to Install", WAIT)
+        .unwrap();
+    // Early in the next start the card does not give the version yet.
+    {
+        let mut camera = camera.lock().unwrap();
+        camera.journal = "none";
+        camera.version = "";
+        camera.request_id = None;
+    }
+    app.wait(Duration::from_secs(5)).unwrap();
+    assert!(
+        app.wait_for_within("The Update Didn’t Install", Duration::from_millis(10))
+            .is_err()
+    );
+    camera.lock().unwrap().version = "1.8.0";
+    app.wait_for_within("GRKit 1.8.0 Is Installed on the Camera", WAIT)
+        .unwrap();
 }
 
 #[test]
@@ -559,7 +590,8 @@ fn a_check_that_a_reconnect_overtakes_runs_again() {
     }
     assert_eq!(index_reads(&network), 2);
     // A failed check does not make the camera tab say it is up to date.
-    app.wait_for_gone("GRKit is up to date", WAIT).unwrap();
+    app.wait_for_gone("GRKit on the camera is up to date", WAIT)
+        .unwrap();
     wait_for_sheet_closed(&mut app);
     app.press("label:/^Updates/").unwrap();
     // The page ends in a state with a way forward, not in a spinner.
