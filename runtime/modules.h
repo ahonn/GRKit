@@ -235,16 +235,18 @@ static const u16 *choice_title(volatile u32 *h) { return choice_text(h,PAGE_TITL
 static const u16 *choice_summary(volatile u32 *h) { return choice_direct(h) ? choice_title(h) : choice_text(h,PAGE_SUMMARIES,choice_value(h)); }
 static const u16 *choice_label(volatile u32 *h,u32 row) { return choice_text(h,PAGE_LABELS,choice_row_value(h,row)); }
 /* The root row shows the tile of the value, and a row the tile of its
-   value. Row 0 shows the core Off icon on a page with an Off row, else the
-   Off icon of the page, else tile 0. */
-static u32 choice_icon(volatile u32 *h,u32 row) {
-    u32 value, icon;
-    if(h[GRKIT_HOST_MENU_LEVEL/4]==MENU_ROOT) return choice_tile(h,choice_direct(h) ? 0 : crop_tile(CHOICE_ENTRY(h)[1],choice_value(h)));
-    value=choice_row_value(h,row);
+   value (choice_value_icon). Value 0 shows the core Off icon on a page with
+   an Off row, else the Off icon of the page, else tile 0. */
+static u32 choice_value_icon(volatile u32 *h,u32 value) {
+    u32 icon;
     if(value) return choice_tile(h,crop_tile(CHOICE_ENTRY(h)[1],value));
     if(PAGE_WORD(CHOICE_ENTRY(h)[0],PAGE_FLAGS)&CHOICE_OFF_ROW) return GRKIT_ICON_OFF;
     icon=page_icon(CHOICE_ENTRY(h)[0]);
     return icon ? module_icon_value(h,icon,CHOICE_ENTRY(h)[2]) : choice_tile(h,0);
+}
+static u32 choice_icon(volatile u32 *h,u32 row) {
+    if(h[GRKIT_HOST_MENU_LEVEL/4]==MENU_ROOT) return choice_tile(h,choice_direct(h) ? 0 : crop_tile(CHOICE_ENTRY(h)[1],choice_value(h)));
+    return choice_value_icon(h,choice_row_value(h,row));
 }
 static u32 choice_checked(volatile u32 *h,u32 row) { return choice_row_value(h,row)==choice_value(h); }
 static void choice_apply(volatile u32 *h,u32 row) { setting_store(h,CHOICE_ENTRY(h)[1],choice_row_value(h,row)); }
@@ -286,6 +288,19 @@ static u32 settings_row_place(volatile u32 *h,u32 row,u32 value) {
     if(!order) return value;
     for(i=0;i<n;++i) if(order_value(order,i)==value) return i;
     return 0;
+}
+/* The abbreviation of value `value` of settings row `row` after the first
+   (GrkitPage.row_abbreviations, ABI 2.12), or 0 for a row without
+   abbreviations. The row has a word for each value of its setting: INSTALL
+   checked them and moved them with the rows that it kept
+   (runtime/install_modules.h). */
+#define PAGE_ROW_ABBREVIATIONS GRM_PAGE_ROW_ABBREVIATIONS
+#define PAGE_ROW_ABBREVIATIONS_AT GRM_PAGE_ROW_ABBREVIATIONS_AT
+static u32 settings_row_abbreviation(volatile u32 *h,u32 row,u32 value) {
+    u32 page=CHOICE_ENTRY(h)[0];
+    u32 table=PAGE_WORD(page,0)>=PAGE_ROW_ABBREVIATIONS ? PAGE_WORD(page,PAGE_ROW_ABBREVIATIONS_AT) : 0;
+    u32 words=table && row ? PAGE_WORD(table,row*4U) : 0;
+    return words && value<setting_limit(h,choice_row_handle(h,row)) ? PAGE_WORD(words,value*4U) : 0;
 }
 #define CHOICE_SETTING(row) \
     static const u16 *choice_label_##row(volatile u32 *h) { return choice_row_text(h,row,ROW_LABEL,0); } \
@@ -405,11 +420,12 @@ static u32 group_parent(volatile u32 *h,u32 slot,u32 *row) {
 /* A child in ADJ: its rows are the values of its first setting, with the
    value texts of its settings page and the child icon of each value. */
 static const u16 *child_summary(volatile u32 *h) { return choice_row_text(h,0,ROW_VALUES,choice_value(h)); }
-static u32 child_icon(volatile u32 *h,u32 row) {
-    u32 icon=page_icon(CHOICE_ENTRY(h)[0]), value=choice_row_value(h,row);
+static u32 child_value_icon(volatile u32 *h,u32 value) {
+    u32 icon=page_icon(CHOICE_ENTRY(h)[0]);
     if(icon) return module_icon_row(h,icon,CHOICE_ENTRY(h)[2],CHOICE_ENTRY(h)[1],value);
     return value ? choice_tile(h,0) : GRKIT_ICON_OFF;
 }
+static u32 child_icon(volatile u32 *h,u32 row) { return child_value_icon(h,choice_row_value(h,row)); }
 static const MenuPage child_module={choice_title,child_summary,choice_rows,choice_value_0,child_icon,
     choice_checked,choice_apply,choice_committed,0,0,choice_settings};
 

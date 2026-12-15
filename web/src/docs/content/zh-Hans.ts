@@ -715,7 +715,7 @@ export const zhHans: DocsContent = {
       published: '2026-12-03',
       updated: '2026-12-08',
       blocks: [
-        { kind: 'steps', items: ['在重播模式下打开一张 DNG，开始 RAW 处理。', '要更改胶片风格，打开影像控制列表。', '要设置颗粒感、光晕、边框或加印日期，打开列表末尾的 **GRK** 行。', '执行 RAW 处理。'] },
+        { kind: 'steps', items: ['在重播模式下打开一张 DNG，开始 RAW 处理。', '要更改胶片风格，打开影像控制列表。', '要设置颗粒感、光晕、边框或加印日期，打开列表末尾的 **GRK** 行。每个模块都会列出其设置，例如颗粒大小或胶片光晕的颜色。', '执行 RAW 处理。'] },
         { kind: 'p', text: 'RAW 处理会从 DNG 记录的 GRKit 设置开始。GRK 行的值只对这次 RAW 处理有效，画幅比例保持不变。' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: '在电脑上' },

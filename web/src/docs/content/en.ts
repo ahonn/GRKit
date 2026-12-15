@@ -715,7 +715,7 @@ export const en: DocsContent = {
       published: '2026-12-03',
       updated: '2026-12-08',
       blocks: [
-        { kind: 'steps', items: ['Open a DNG in the playback mode and start RAW development.', 'To change the film look, open the Image Control list.', 'To set Grain, Glow, Border, or Date Imprint, open the **GRK** row at the end of the list.', 'Run the development.'] },
+        { kind: 'steps', items: ['Open a DNG in the playback mode and start RAW development.', 'To change the film look, open the Image Control list.', 'To set Grain, Glow, Border, or Date Imprint, open the **GRK** row at the end of the list. A module lists its settings, such as the grain size or the halation color.', 'Run the development.'] },
         { kind: 'p', text: 'Development starts from the GRKit settings that the DNG records. The GRK values apply to that development only, and the Framing ratio stays.' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: 'On a computer' },

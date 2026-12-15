@@ -50,6 +50,9 @@ public = true
 setting = "STYLE"
 off_row = true
 settings = ["STYLE", "LOOK", "POSITION", "ICON"]
+# The icons of the looks and the positions in the GRKit list of a RAW
+# development.
+abbreviations = { LOOK = ["CLSC", "GR1S", "GRII"], POSITION = ["FILM", "UPRT"] }
 # The Options row in MENU turns each style on or off in ADJ.
 options = true
 

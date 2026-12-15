@@ -945,6 +945,136 @@ values = ["Off", "Weak", "Medium", "Strong"]
     Ok(())
 }
 
+/// `abbreviations` names each value of a later settings row
+/// (`GrkitPage.row_abbreviations`), of a setting of the module or a used
+/// one. A row without abbreviations has entry 0, and so has the first row.
+#[test]
+fn abbreviations_name_each_value_of_a_later_row() -> Result<()> {
+    let directory = tempfile::tempdir()?;
+    let folder = template_folder(directory.path(), "NAMES")?;
+    let line = "abbreviations = { SECOND = [\"A\", \"GR1S\", \"SLD\"], \"CORE.GRAIN_SIZE\" = [\"AUTO\", \"S\", \"M\", \"L\"] }";
+    let manifest = format!(
+        r#"id = "NAMES"
+version = 1
+tiles = ["tiles/0-module.png"]
+uses = ["CORE.GRAIN_SIZE"]
+[[settings]]
+key = "FIRST"
+values = 2
+[[settings]]
+key = "SECOND"
+values = 3
+[[settings]]
+key = "THIRD"
+values = 2
+[page]
+kind = "settings"
+settings = ["FIRST", "SECOND", "THIRD", "CORE.GRAIN_SIZE"]
+{line}
+"#
+    );
+    fs::write(folder.join("module.toml"), &manifest)?;
+    for language in grkit_core::language::Language::ALL {
+        fs::write(
+            folder.join(format!("text/{}.toml", language.code())),
+            r#"title = "Names"
+[settings.FIRST]
+label = "First"
+values = ["Off", "On"]
+[settings.SECOND]
+label = "Second"
+values = ["A", "B", "C"]
+[settings.THIRD]
+label = "Third"
+values = ["Off", "On"]
+[settings."CORE.GRAIN_SIZE"]
+label = "Size"
+values = ["Auto", "Small", "Medium", "Large"]
+"#,
+        )?;
+    }
+    let (_, code, _) = module::generate(&folder)?;
+    assert!(code.contains("static const u32 row_1_abbreviations[] = {GRKIT_ABBREVIATION('A', 0, 0, 0), GRKIT_ABBREVIATION('G', 'R', '1', 'S'), GRKIT_ABBREVIATION('S', 'L', 'D', 0)};"));
+    assert!(code.contains(
+        "static const u32 row_3_abbreviations[] = {GRKIT_ABBREVIATION('A', 'U', 'T', 'O'), "
+    ));
+    assert!(code.contains(
+        "static const u32 *const row_abbreviations[] = {0, row_1_abbreviations, 0, row_3_abbreviations};"
+    ));
+    assert!(code.contains(".settings = page_settings, .row_abbreviations = row_abbreviations}"));
+    for (invalid, error) in [
+        // The first row has the icons of the page.
+        (
+            "abbreviations = { FIRST = [\"A\", \"B\"] }",
+            "not a later settings row",
+        ),
+        (
+            "abbreviations = { MISSING = [\"A\"] }",
+            "not a later settings row",
+        ),
+        (
+            "abbreviations = { SECOND = [\"A\", \"B\"] }",
+            "one for each of its 3 values",
+        ),
+        (
+            "abbreviations = { SECOND = [\"A\", \"B\", \"Slide\"] }",
+            "1 to 4 characters",
+        ),
+        (
+            "abbreviations = { SECOND = [\"A\", \"B\", \"\"] }",
+            "1 to 4 characters",
+        ),
+        (
+            "abbreviations = { SECOND = [\"A\", \"B\", \"A\"] }",
+            "\"A\" twice",
+        ),
+    ] {
+        fs::write(folder.join("module.toml"), manifest.replace(line, invalid))?;
+        let message = module::generate(&folder).unwrap_err().to_string();
+        assert!(message.contains(error), "{message}");
+    }
+    // A page without abbreviations has no field.
+    fs::write(folder.join("module.toml"), manifest.replace(line, ""))?;
+    let (_, code, _) = module::generate(&folder)?;
+    assert!(!code.contains("row_abbreviations"));
+    Ok(())
+}
+
+/// A child of a group has its own `abbreviations`; the group itself has
+/// none.
+#[test]
+fn a_group_child_has_its_own_abbreviations() -> Result<()> {
+    let directory = tempfile::tempdir()?;
+    let folder = group_folder(directory.path())?;
+    let child = "settings = [\"SECOND_ENABLED\", \"SECOND_STRENGTH\"]";
+    let manifest = GROUP_MANIFEST.replace(
+        child,
+        &format!("{child}\nabbreviations = {{ SECOND_STRENGTH = [\"W\", \"M\", \"S\"] }}"),
+    );
+    fs::write(folder.join("module.toml"), &manifest)?;
+    let (_, code, _) = module::generate(&folder)?;
+    assert!(code.contains(
+        "static const u32 *const child_1_row_abbreviations[] = {0, child_1_row_1_abbreviations};"
+    ));
+    assert!(code.contains(
+        ".settings = child_1_page_settings, .row_abbreviations = child_1_row_abbreviations"
+    ));
+    assert!(!code.contains("child_0_row_abbreviations"));
+    fs::write(
+        folder.join("module.toml"),
+        manifest.replace(
+            "kind = \"group\"",
+            "kind = \"group\"\nabbreviations = { FIRST_STRENGTH = [\"W\", \"M\", \"S\"] }",
+        ),
+    )?;
+    let message = module::generate(&folder).unwrap_err().to_string();
+    assert!(
+        message.contains("A group page has no abbreviations"),
+        "{message}"
+    );
+    Ok(())
+}
+
 /// A settings row after the first can have more values than a native value
 /// page holds (runtime/menu_settings.h: settings_long), up to
 /// NATIVE_SETTING_VALUES.
