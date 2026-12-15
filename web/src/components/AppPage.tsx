@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { loadFonts } from '../fonts';
 import { APP_FEATURES, applyLanguage, appScreenLanguage, STRINGS, type Language } from '../i18n';
 import { installPath, pagePath } from '../languagePage';
-import { APK_PATH, APP_STORE_URL, GOOGLE_PLAY_URL } from '../links';
+import { ANDROID_BETA_URL, APK_PATH, APP_STORE_URL } from '../links';
 import { Footer, Masthead } from './SiteChrome';
 
 /**
@@ -62,7 +62,7 @@ export function AppPage({ initialLanguage }: { initialLanguage: Language }) {
               </div>
               <div className="app-download">
                 <p className="app-platform">Android</p>
-                <a className="app-store-badge" href={GOOGLE_PLAY_URL} aria-label={page.googlePlay}>
+                <a className="app-store-badge" href={ANDROID_BETA_URL} aria-label={page.androidBeta}>
                   <img
                     src={`/badges/google-play-${badge}.png`}
                     alt=""
@@ -71,7 +71,7 @@ export function AppPage({ initialLanguage }: { initialLanguage: Language }) {
                   />
                 </a>
                 <p className="note">
-                  {page.androidNote}
+                  {page.androidNote} {page.androidBetaNote}
                   <br />
                   {page.noGooglePlay}
                   <a href={APK_PATH}>{page.apk}</a>
