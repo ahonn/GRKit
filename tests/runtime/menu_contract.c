@@ -378,7 +378,23 @@ static uint8_t develop_model_set[17];
    development turn it on. */
 static unsigned develop_copy_running;
 #define DEVELOP_COPY_RUNNING() (develop_copy_running)
+/* The host icons at the address of the reset header, and a label table of
+   zeros, in which each caption glyph is 0 wide and has no rows
+   (runtime/recipe_card.h: CARD_MAP). */
+#define TEST_HOST_ICONS 0x59003000U
+static volatile unsigned *card_at(unsigned address);
+#define CARD_MAP(address) card_at(address)
 #include "menu.c"
+static unsigned card_icons[GRKIT_HOST_ICON_COUNT * GRKIT_ICON_STRIDE / 4];
+static unsigned card_labels[GRKIT_LABELS_SIZE / 4];
+static volatile unsigned *card_at(unsigned address)
+{
+    if (address >= TEST_HOST_ICONS && address < TEST_HOST_ICONS + sizeof(card_icons)) {
+        assert(!(address & 3));
+        return &card_icons[(address - TEST_HOST_ICONS) / 4];
+    }
+    return card_labels;
+}
 static u32 control_words[GRKIT_CONTROL_PAYLOAD_BYTES / 4];
 _Static_assert(SERVICES_SIZE <= sizeof(services_memory), "The test maps the services block");
 static void native_set_record(const char *const *argv)
@@ -706,7 +722,7 @@ static void reset(void)
     /* The official modules are loaded. */
     install_modules();
     test_header[GRKIT_HOST_OFF_ICON / 4] = 0x59001000;
-    test_header[GRKIT_HOST_GRKIT_ICON / 4] = 0x59003000;
+    test_header[GRKIT_HOST_GRKIT_ICON / 4] = TEST_HOST_ICONS;
     test_header[GRKIT_HOST_RECORDS / 4] = 0x59005000;
 }
 
@@ -4217,61 +4233,68 @@ static void the_development_list_maps_rows_past_a_hidden_row(void)
     develop_copy_running = 0;
 }
 
-/* A later setting shows the icon of its value, and each of its values its
-   own icon (GrkitPage.row_icons, ABI 2.12): Date Look has the tiles 6 to 8
-   of Date Imprint, and lists its values as GR II, Classic, GR1s
-   (GrkitPage.row_orders), so the icon of a row is that of its value, not
-   of its place. Without icons the row shows tile 0. */
-static void the_development_list_shows_the_icon_of_each_value_of_a_row(void)
+/* A later setting shows the tile of the abbreviation of its value, and
+   each of its values its own (GrkitPage.row_abbreviations, ABI 2.12): the
+   step writes them to the card slots, row k to slot k, so a draw only reads
+   them. Date Look lists its values as GR II, Classic, GR1s
+   (GrkitPage.row_orders), so the tile of a row is that of its value, not
+   of its place. A row without abbreviations shows tile 0. */
+#define CARD_ID(k) (GRKIT_HOST_ICON_TOP - (GRKIT_ICON_SLOT_RECIPE_CARDS + (k)))
+#define CARD_KEY(k) services_word(test_header, SERVICES_CARDS)[CARD_KEYS / 4 + (k)]
+static void the_development_list_shows_the_abbreviation_of_each_value(void)
 {
     volatile u32 *h = test_header;
+    /* CLSC, GR1S, and GRII, the first character in the low byte. */
+    static const u32 looks[3] = {0x43534c43U, 0x53315247U, 0x49495247U};
     const u32 address = TEST_PAGE + DATE_MODULE * TEST_PAGE_SIZE, titles = address + 0x380,
-              icons = titles + TEXT_LIST + 4, icon = icons + 8, orders = icon + MODULE_ICON_SIZE, order = orders + 8;
+              table = titles + TEXT_LIST + 4, words = table + 8, orders = words + 12, order = orders + 8;
     develop_list_install();
     /* The title list of the fixture starts at byte 56, where a longer page
-       has its orders and icons: it moves, and the fields after the 40 bytes
-       are 0. */
+       has its orders and abbreviations: it moves, and the fields after the
+       40 bytes are 0. */
     assert(order + 4 <= address + TEST_PAGE_SIZE);
     for (u32 language = 0; language < GRKIT_TEXT_LANGUAGES; ++language)
         *page_at(titles + language * 4) = *page_at(address + PAGE_TITLES + language * 4);
     *page_at(address + PAGE_TITLE) = titles;
     manage_memory[MANAGE_ENTRY(0) + 1] = titles;
-    for (u32 at = 40; at < PAGE_ROW_ICONS; at += 4) *page_at(address + at) = 0;
-    *page_at(address) = PAGE_ROW_ICONS;
+    for (u32 at = 40; at < PAGE_ROW_ABBREVIATIONS; at += 4) *page_at(address + at) = 0;
+    *page_at(address) = PAGE_ROW_ABBREVIATIONS;
     *page_at(address + PAGE_ROW_ORDERS_AT) = orders;
     *page_at(orders) = 0;
     *page_at(orders + 4) = order;
     *page_at(order) = 2U | 0U << 8 | 1U << 16;
-    *page_at(address + PAGE_ROW_ICONS_AT) = icons;
-    *page_at(icons) = 0;
-    *page_at(icons + 4) = icon;
-    *page_at(icon) = MODULE_ICON_SIZE; *page_at(icon + MODULE_ICON_KIND) = 1;
-    *page_at(icon + MODULE_ICON_SETTING) = 2; *page_at(icon + MODULE_ICON_FIRST) = 6;
-    /* The settings: STYLE with the icon of the page, LOOK with that of
-       GR1s. */
+    *page_at(address + PAGE_ROW_ABBREVIATIONS_AT) = table;
+    *page_at(table) = 0;
+    *page_at(table + 4) = words;
+    for (u32 v = 0; v < 3; ++v) *page_at(words + v * 4) = looks[v];
+    /* The settings: STYLE with the icon of the page, LOOK with the tile of
+       GR1s, a list tile with its caption. */
     develop_ok(0);
     assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 0) && develop_list_rows(h) == 2);
-    assert(develop_list_icon(h, 0) == DATE_TILE(2) && develop_list_icon(h, 1) == DATE_TILE(6 + 1));
-    /* The values of LOOK in their order, each with its icon. */
+    assert(develop_list_icon(h, 0) == DATE_TILE(2) && develop_list_icon(h, 1) == CARD_ID(1));
+    assert(CARD_KEY(1) == (looks[1] | CARD_VALUE));
+    const volatile u32 *pixels = card_pixels(h, 1);
+    assert(pixels[0] == 0 && pixels[2 * 40 + 1] == 0xff808080U && pixels[37 * 40 + 38] == 0xff808080U);
+    assert(pixels[20 * 40 + 20] == (0xff000000U | GRKIT_TILE_FILL * 0x010101U) && pixels[39 * 40 + 20] == 0);
+    /* The values of LOOK in their order, each with its tile. */
     develop_ok(1);
     assert(develop_shows(DEVELOP_LIST_VALUES + (1U << 8) + DATE_MODULE, 2));
-    assert(develop_list_icon(h, 0) == DATE_TILE(6 + 2) && develop_list_icon(h, 1) == DATE_TILE(6 + 0) &&
-           develop_list_icon(h, 2) == DATE_TILE(6 + 1));
-    /* OK on GR II sets it in the copy, and LOOK shows its icon. */
+    for (u32 row = 0; row < 3; ++row) assert(develop_list_icon(h, row) == CARD_ID(row));
+    assert(CARD_KEY(0) == (looks[2] | CARD_VALUE) && CARD_KEY(1) == (looks[0] | CARD_VALUE) &&
+           CARD_KEY(2) == (looks[1] | CARD_VALUE));
+    /* OK on GR II sets it in the copy, and LOOK shows its tile. */
     develop_ok(0);
     assert(DEVELOP_COPY(2) == 2 && DATE_LOOK == 1);
-    assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 1) && develop_list_icon(h, 1) == DATE_TILE(6 + 2));
-    /* An icon that names no setting, as INSTALL leaves the icon of a
-       missing optional setting, shows tile 0, and so does a row without
-       icons and a page of ABI 2.11, whose last word is not read. */
-    *page_at(icon + MODULE_ICON_KIND) = 0;
-    assert(develop_list_icon(h, 1) == DATE_TILE(0));
-    *page_at(icon + MODULE_ICON_KIND) = 1;
-    *page_at(icons + 4) = 0;
-    assert(develop_list_icon(h, 1) == DATE_TILE(0));
-    *page_at(icons + 4) = icon;
+    assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 1) && develop_list_icon(h, 1) == CARD_ID(1));
+    assert(CARD_KEY(1) == (looks[2] | CARD_VALUE));
+    /* A row without abbreviations, and a page of ABI 2.11, whose last word
+       is not read, show tile 0. */
+    *page_at(table + 4) = 0;
+    develop_ok(1);
+    assert(develop_list_icon(h, 0) == DATE_TILE(0) && develop_list_icon(h, 2) == DATE_TILE(0));
+    develop_menu();
+    *page_at(table + 4) = words;
     *page_at(address) = PAGE_ROW_ORDERS;
-    assert(develop_list_icon(h, 1) == DATE_TILE(0));
     develop_ok(1);
     assert(develop_list_icon(h, 0) == DATE_TILE(0) && develop_list_icon(h, 2) == DATE_TILE(0));
     develop_copy_running = 0;
@@ -8102,7 +8125,7 @@ int main(void)
     the_development_list_returns_to_the_child_of_a_group();
     the_development_list_shows_the_settings_that_it_copies();
     the_development_list_names_a_setting_in_full();
-    the_development_list_shows_the_icon_of_each_value_of_a_row();
+    the_development_list_shows_the_abbreviation_of_each_value();
     the_development_list_maps_rows_past_a_hidden_row();
     the_development_list_shows_a_settings_page_as_a_child();
     the_development_list_ignores_a_stopped_indicator();

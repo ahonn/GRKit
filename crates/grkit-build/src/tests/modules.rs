@@ -945,16 +945,18 @@ values = ["Off", "Weak", "Medium", "Strong"]
     Ok(())
 }
 
-/// `row_icons` gives a later settings row a tile for each value of its
-/// setting (`GrkitPage.row_icons`): a setting of the module or a used one.
-/// A row without icons has entry 0, and so has the first row.
+/// `abbreviations` names each value of a later settings row
+/// (`GrkitPage.row_abbreviations`), of a setting of the module or a used
+/// one. A row without abbreviations has entry 0, and so has the first row.
 #[test]
-fn row_icons_give_each_value_of_a_later_row_a_tile() -> Result<()> {
+fn abbreviations_name_each_value_of_a_later_row() -> Result<()> {
     let directory = tempfile::tempdir()?;
-    let folder = template_folder(directory.path(), "ICONS")?;
-    let manifest = r#"id = "ICONS"
+    let folder = template_folder(directory.path(), "NAMES")?;
+    let line = "abbreviations = { SECOND = [\"A\", \"GR1S\", \"SLD\"], \"CORE.GRAIN_SIZE\" = [\"AUTO\", \"S\", \"M\", \"L\"] }";
+    let manifest = format!(
+        r#"id = "NAMES"
 version = 1
-tiles = ["tiles/0-module.png", "tiles/0-module.png", "tiles/0-module.png", "tiles/0-module.png", "tiles/0-module.png", "tiles/0-module.png", "tiles/0-module.png"]
+tiles = ["tiles/0-module.png"]
 uses = ["CORE.GRAIN_SIZE"]
 [[settings]]
 key = "FIRST"
@@ -968,13 +970,14 @@ values = 2
 [page]
 kind = "settings"
 settings = ["FIRST", "SECOND", "THIRD", "CORE.GRAIN_SIZE"]
-row_icons = { SECOND = 1, "CORE.GRAIN_SIZE" = 3 }
-"#;
-    fs::write(folder.join("module.toml"), manifest)?;
+{line}
+"#
+    );
+    fs::write(folder.join("module.toml"), &manifest)?;
     for language in grkit_core::language::Language::ALL {
         fs::write(
             folder.join(format!("text/{}.toml", language.code())),
-            r#"title = "Icons"
+            r#"title = "Names"
 [settings.FIRST]
 label = "First"
 values = ["Off", "On"]
@@ -991,139 +994,82 @@ values = ["Auto", "Small", "Medium", "Large"]
         )?;
     }
     let (_, code, _) = module::generate(&folder)?;
-    assert!(code.contains("static const GrkitIcon row_1_icon = {.size = sizeof(GrkitIcon), .kind = GRKIT_ICON_TILE, .setting = 1, .first_tile = 1};"));
-    assert!(code.contains("static const GrkitIcon row_3_icon = {.size = sizeof(GrkitIcon), .kind = GRKIT_ICON_TILE, .setting = GRKIT_USE(0), .first_tile = 3};"));
-    assert!(code
-        .contains("static const GrkitIcon *const row_icons[] = {0, &row_1_icon, 0, &row_3_icon};"));
-    assert!(code.contains(".settings = page_settings, .row_icons = row_icons}"));
+    assert!(code.contains("static const u32 row_1_abbreviations[] = {GRKIT_ABBREVIATION('A', 0, 0, 0), GRKIT_ABBREVIATION('G', 'R', '1', 'S'), GRKIT_ABBREVIATION('S', 'L', 'D', 0)};"));
+    assert!(code.contains(
+        "static const u32 row_3_abbreviations[] = {GRKIT_ABBREVIATION('A', 'U', 'T', 'O'), "
+    ));
+    assert!(code.contains(
+        "static const u32 *const row_abbreviations[] = {0, row_1_abbreviations, 0, row_3_abbreviations};"
+    ));
+    assert!(code.contains(".settings = page_settings, .row_abbreviations = row_abbreviations}"));
     for (invalid, error) in [
         // The first row has the icons of the page.
-        ("row_icons = { FIRST = 1 }", "not a later settings row"),
-        ("row_icons = { MISSING = 1 }", "not a later settings row"),
-        // CORE.GRAIN_SIZE has four values: tiles 4 to 7 of 7.
         (
-            "row_icons = { \"CORE.GRAIN_SIZE\" = 4 }",
-            "need 4 tiles starting at 4",
+            "abbreviations = { FIRST = [\"A\", \"B\"] }",
+            "not a later settings row",
         ),
-        ("row_icons = { SECOND = 5 }", "need 3 tiles starting at 5"),
-        // A tile past the end of the numbers does not wrap around.
         (
-            "row_icons = { SECOND = 4294967295 }",
-            "need 3 tiles starting at 4294967295",
+            "abbreviations = { MISSING = [\"A\"] }",
+            "not a later settings row",
+        ),
+        (
+            "abbreviations = { SECOND = [\"A\", \"B\"] }",
+            "one for each of its 3 values",
+        ),
+        (
+            "abbreviations = { SECOND = [\"A\", \"B\", \"Slide\"] }",
+            "1 to 4 characters",
+        ),
+        (
+            "abbreviations = { SECOND = [\"A\", \"B\", \"\"] }",
+            "1 to 4 characters",
+        ),
+        (
+            "abbreviations = { SECOND = [\"A\", \"B\", \"A\"] }",
+            "\"A\" twice",
         ),
     ] {
-        fs::write(
-            folder.join("module.toml"),
-            manifest.replace(
-                "row_icons = { SECOND = 1, \"CORE.GRAIN_SIZE\" = 3 }",
-                invalid,
-            ),
-        )?;
+        fs::write(folder.join("module.toml"), manifest.replace(line, invalid))?;
         let message = module::generate(&folder).unwrap_err().to_string();
         assert!(message.contains(error), "{message}");
     }
-    // A row names a setting once, so the icons of the first row, which are
-    // those of the page, cannot come from a later row of the same setting.
-    fs::write(
-        folder.join("module.toml"),
-        manifest.replace(
-            "settings = [\"FIRST\", \"SECOND\", \"THIRD\", \"CORE.GRAIN_SIZE\"]\nrow_icons = { SECOND = 1, \"CORE.GRAIN_SIZE\" = 3 }",
-            "settings = [\"FIRST\", \"SECOND\", \"FIRST\"]\nrow_icons = { FIRST = 1 }",
-        ),
-    )?;
-    let message = module::generate(&folder).unwrap_err().to_string();
-    assert!(message.contains("names FIRST twice"), "{message}");
-    // A page without icons has no field.
-    fs::write(
-        folder.join("module.toml"),
-        manifest.replace("row_icons = { SECOND = 1, \"CORE.GRAIN_SIZE\" = 3 }\n", ""),
-    )?;
+    // A page without abbreviations has no field.
+    fs::write(folder.join("module.toml"), manifest.replace(line, ""))?;
     let (_, code, _) = module::generate(&folder)?;
-    assert!(!code.contains("row_icons"));
+    assert!(!code.contains("row_abbreviations"));
     Ok(())
 }
 
-/// A choice page has `row_icons` too, as Border has for its color: the
-/// first row is the page setting, whose values are the rows of the page.
+/// A child of a group has its own `abbreviations`; the group itself has
+/// none.
 #[test]
-fn a_choice_page_gives_its_later_rows_icons() -> Result<()> {
-    let directory = tempfile::tempdir()?;
-    let folder = template_folder(directory.path(), "CHOICE")?;
-    fs::write(
-        folder.join("module.toml"),
-        r#"id = "CHOICE"
-version = 1
-tiles = ["tiles/0-module.png", "tiles/0-module.png", "tiles/0-module.png", "tiles/0-module.png", "tiles/0-module.png"]
-[[settings]]
-key = "STYLE"
-values = 3
-[[settings]]
-key = "COLOR"
-values = 2
-[page]
-setting = "STYLE"
-off_row = true
-settings = ["STYLE", "COLOR"]
-row_icons = { COLOR = 3 }
-"#,
-    )?;
-    for language in grkit_core::language::Language::ALL {
-        fs::write(
-            folder.join(format!("text/{}.toml", language.code())),
-            r#"title = "Choice"
-rows = ["Off", "Thin", "Wide"]
-[settings.STYLE]
-label = "Style"
-[settings.COLOR]
-label = "Color"
-values = ["White", "Black"]
-"#,
-        )?;
-    }
-    let (_, code, _) = module::generate(&folder)?;
-    assert!(code.contains(".kind = GRKIT_PAGE_CHOICE"));
-    assert!(code.contains("static const GrkitIcon row_1_icon = {.size = sizeof(GrkitIcon), .kind = GRKIT_ICON_TILE, .setting = 1, .first_tile = 3};"));
-    assert!(code.contains("static const GrkitIcon *const row_icons[] = {0, &row_1_icon};"));
-    assert!(code.contains(".settings = page_settings, .row_icons = row_icons"));
-    Ok(())
-}
-
-/// A child of a group has its own `row_icons`; the group itself has none.
-#[test]
-fn a_group_child_has_its_own_row_icons() -> Result<()> {
+fn a_group_child_has_its_own_abbreviations() -> Result<()> {
     let directory = tempfile::tempdir()?;
     let folder = group_folder(directory.path())?;
     let child = "settings = [\"SECOND_ENABLED\", \"SECOND_STRENGTH\"]";
-    let tiles = "tiles = [\"tiles/0-module.png\", \"tiles/0-module.png\", \"tiles/0-module.png\"]";
-    let manifest = GROUP_MANIFEST
-        .replace(
-            tiles,
-            &tiles.replace(
-                "]",
-                ", \"tiles/0-module.png\", \"tiles/0-module.png\", \"tiles/0-module.png\"]",
-            ),
-        )
-        .replace(
-            child,
-            &format!("{child}\nrow_icons = {{ SECOND_STRENGTH = 3 }}"),
-        );
+    let manifest = GROUP_MANIFEST.replace(
+        child,
+        &format!("{child}\nabbreviations = {{ SECOND_STRENGTH = [\"W\", \"M\", \"S\"] }}"),
+    );
     fs::write(folder.join("module.toml"), &manifest)?;
     let (_, code, _) = module::generate(&folder)?;
-    assert!(code.contains("static const GrkitIcon child_1_row_1_icon = {.size = sizeof(GrkitIcon), .kind = GRKIT_ICON_TILE, .setting = 3, .first_tile = 3};"));
-    assert!(code
-        .contains("static const GrkitIcon *const child_1_row_icons[] = {0, &child_1_row_1_icon};"));
-    assert!(code.contains(".settings = child_1_page_settings, .row_icons = child_1_row_icons"));
-    assert!(!code.contains("child_0_row_icons"));
+    assert!(code.contains(
+        "static const u32 *const child_1_row_abbreviations[] = {0, child_1_row_1_abbreviations};"
+    ));
+    assert!(code.contains(
+        ".settings = child_1_page_settings, .row_abbreviations = child_1_row_abbreviations"
+    ));
+    assert!(!code.contains("child_0_row_abbreviations"));
     fs::write(
         folder.join("module.toml"),
         manifest.replace(
             "kind = \"group\"",
-            "kind = \"group\"\nrow_icons = { FIRST_STRENGTH = 3 }",
+            "kind = \"group\"\nabbreviations = { FIRST_STRENGTH = [\"W\", \"M\", \"S\"] }",
         ),
     )?;
     let message = module::generate(&folder).unwrap_err().to_string();
     assert!(
-        message.contains("A group page has no row_icons"),
+        message.contains("A group page has no abbreviations"),
         "{message}"
     );
     Ok(())

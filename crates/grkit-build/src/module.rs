@@ -326,18 +326,20 @@ pub struct PageSpec {
     /// Fn on the row of one value of a choice page steps another setting
     /// (`GrkitPage.fn_value` and `fn_setting`, ABI 2.5).
     pub fn_cycle: Option<FnCycleSpec>,
-    /// The icons of the values of later rows of `settings` (`RowIcons`).
+    /// The abbreviations of the values of later rows of `settings`
+    /// (`Abbreviations`).
     #[serde(default)]
-    pub row_icons: RowIcons,
+    pub abbreviations: Abbreviations,
 }
 
-/// The icons of the values of later settings rows in the GRKit list of an
-/// in-camera RAW development, which shows only icons
-/// (`GrkitPage.row_icons`, ABI 2.12): for a row by its setting, the tile of
-/// value 0, as `{ "CORE.GRAIN_SIZE" = 10 }`. Value n shows the tile n places
-/// after it, so the row needs a tile for each value. A later row without
-/// icons shows tile 0. The first row has the icons of the page.
-pub type RowIcons = std::collections::BTreeMap<String, u32>;
+/// The abbreviations of the values of later settings rows, from which the
+/// core draws an icon for each value in the GRKit list of an in-camera RAW
+/// development, which shows only icons (`GrkitPage.row_abbreviations`, ABI
+/// 2.12): for a row by its setting, one abbreviation for each value, as
+/// `{ "CORE.GRAIN_SIZE" = ["AUTO", "S", "M", "L"] }`. An abbreviation has 1
+/// to 4 characters of 0-9 and A-Z and fits a list tile. A later row without
+/// abbreviations shows tile 0. The first row has the icons of the page.
+pub type Abbreviations = std::collections::BTreeMap<String, Vec<String>>;
 
 /// Fn on the row of `value` in ADJ sets `setting` to its next value, and to
 /// 0 after the last one.
@@ -357,9 +359,10 @@ pub struct ChildPageSpec {
     /// value 0 is Off, and the others turn the child on.
     pub settings: Vec<String>,
     pub icon: Option<IconSpec>,
-    /// The icons of the values of later rows of `settings` (`RowIcons`).
+    /// The abbreviations of the values of later rows of `settings`
+    /// (`Abbreviations`).
     #[serde(default)]
-    pub row_icons: RowIcons,
+    pub abbreviations: Abbreviations,
 }
 
 /// An ADJ child or viewfinder icon. Only one source is permitted.
@@ -817,8 +820,8 @@ fn setting_reference(m: &Manifest, name: &str) -> Result<(String, Option<usize>)
 fn core_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String) -> Result<()> {
     let (setting, _) = setting_reference(m, &page.setting)?;
     ensure!(
-        !page.off_row && page.settings.is_empty() && page.row_icons.is_empty(),
-        "A page of {} has no off_row, settings, or row_icons",
+        !page.off_row && page.settings.is_empty() && page.abbreviations.is_empty(),
+        "A page of {} has no off_row, settings, or abbreviations",
         page.setting
     );
     // The options turn the effects or the recipes on or off for ADJ.
@@ -862,8 +865,9 @@ struct SettingRow {
     /// The order of the values of a later row (`GrkitPage.row_orders`).
     /// The first row has the order of the page (`page_order`).
     order: Option<Vec<u32>>,
-    /// The tile of value 0 of a later row (`GrkitPage.row_icons`).
-    icon: Option<u32>,
+    /// The abbreviations of the values of a later row
+    /// (`GrkitPage.row_abbreviations`).
+    abbreviations: Option<Vec<String>>,
 }
 
 /// An ADJ entry that opens its native settings directly, without a choice page.
@@ -907,8 +911,8 @@ fn group_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String) -
         "A group page has no setting, settings, off_row, or options"
     );
     ensure!(
-        page.row_icons.is_empty(),
-        "A group page has no row_icons; a child has its own"
+        page.abbreviations.is_empty(),
+        "A group page has no abbreviations; a child has its own"
     );
     ensure!(
         (1..=4).contains(&page.children.len()),
@@ -958,7 +962,7 @@ fn group_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String) -
             children: Vec::new(),
             off_icon: None,
             fn_cycle: None,
-            row_icons: child.row_icons.clone(),
+            abbreviations: child.abbreviations.clone(),
         };
         let rows = setting_rows(directory, m, &child_page, &setting, values)?;
         children.push((setting, values, rows));
@@ -1171,10 +1175,10 @@ fn setting_rows(
         "A page has at most {} rows of a native settings page",
         grkit_core::runtime::NATIVE_SETTING_ROWS
     );
-    for key in page.row_icons.keys() {
+    for key in page.abbreviations.keys() {
         ensure!(
             page.settings.iter().skip(1).any(|row| row == key),
-            "row_icons names {key}, which is not a later settings row of the page"
+            "abbreviations names {key}, which is not a later settings row of the page"
         );
     }
     let mut rows = Vec::new();
@@ -1205,21 +1209,16 @@ fn setting_rows(
             grkit_core::runtime::NATIVE_SETTING_VALUES
         );
         // The first row has the icons of the page (runtime/module_link.h).
-        let icon = page.row_icons.get(key).copied().filter(|_| i > 0);
-        if let Some(first) = icon {
-            ensure!(
-                (first as usize)
-                    .checked_add(count)
-                    .is_some_and(|end| end <= m.tiles.len()),
-                "The icons of {key} need {count} tiles starting at {first}"
-            );
+        let abbreviations = page.abbreviations.get(key).filter(|_| i > 0).cloned();
+        if let Some(abbreviations) = &abbreviations {
+            check_abbreviations(key, abbreviations, count)?;
         }
         rows.push(SettingRow {
             key: key.clone(),
             reference,
             values: count,
             order,
-            icon,
+            abbreviations,
         });
     }
     Ok(rows)
@@ -1359,6 +1358,31 @@ fn setting_row_tables(rows: &[SettingRow], c: &mut String) -> Result<String> {
     native_setting_tables(rows, "", c)
 }
 
+/// The abbreviations of a settings row with `count` values: one for each
+/// value, each different, of 1 to 4 characters of 0-9 and A-Z, the caption
+/// glyphs of the core, of which four fit a list tile
+/// (`runtime/recipe_card.h: card_caption`).
+fn check_abbreviations(key: &str, abbreviations: &[String], count: usize) -> Result<()> {
+    ensure!(
+        abbreviations.len() == count,
+        "The abbreviations of {key} need one for each of its {count} values"
+    );
+    for (i, text) in abbreviations.iter().enumerate() {
+        ensure!(
+            (1..=4).contains(&text.len())
+                && text
+                    .bytes()
+                    .all(|c| c.is_ascii_digit() || c.is_ascii_uppercase()),
+            "The abbreviation {text:?} of {key} needs 1 to 4 characters of 0-9 and A-Z"
+        );
+        ensure!(
+            !abbreviations[..i].contains(text),
+            "The abbreviations of {key} name {text:?} twice"
+        );
+    }
+    Ok(())
+}
+
 fn native_setting_tables(rows: &[SettingRow], prefix: &str, c: &mut String) -> Result<String> {
     for (r, row) in rows.iter().enumerate() {
         text_table(
@@ -1416,26 +1440,34 @@ fn native_setting_tables(rows: &[SettingRow], prefix: &str, c: &mut String) -> R
         )?;
         write!(fields, ", .row_orders = {prefix}row_orders")?;
     }
-    if rows.iter().any(|row| row.icon.is_some()) {
-        let mut icons = Vec::new();
+    if rows.iter().any(|row| row.abbreviations.is_some()) {
+        let mut tables = Vec::new();
         for (r, row) in rows.iter().enumerate() {
-            let Some(first) = row.icon else {
-                icons.push("0".to_owned());
+            let Some(abbreviations) = &row.abbreviations else {
+                tables.push("0".to_owned());
                 continue;
             };
+            let words = abbreviations
+                .iter()
+                .map(|text| {
+                    let mut units: Vec<String> = text.chars().map(|c| format!("'{c}'")).collect();
+                    units.resize(4, "0".to_owned());
+                    format!("GRKIT_ABBREVIATION({})", units.join(", "))
+                })
+                .collect::<Vec<_>>();
             writeln!(
                 c,
-                "static const GrkitIcon {prefix}row_{r}_icon = {{.size = sizeof(GrkitIcon), .kind = GRKIT_ICON_TILE, .setting = {}, .first_tile = {first}}};",
-                row.reference
+                "static const u32 {prefix}row_{r}_abbreviations[] = {{{}}};",
+                words.join(", ")
             )?;
-            icons.push(format!("&{prefix}row_{r}_icon"));
+            tables.push(format!("{prefix}row_{r}_abbreviations"));
         }
         writeln!(
             c,
-            "static const GrkitIcon *const {prefix}row_icons[] = {{{}}};",
-            icons.join(", ")
+            "static const u32 *const {prefix}row_abbreviations[] = {{{}}};",
+            tables.join(", ")
         )?;
-        write!(fields, ", .row_icons = {prefix}row_icons")?;
+        write!(fields, ", .row_abbreviations = {prefix}row_abbreviations")?;
     }
     Ok(fields)
 }

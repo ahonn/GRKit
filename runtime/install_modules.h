@@ -347,21 +347,19 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
             }
             u32 rows = page ? grm_word(page + GRM_PAGE_SETTING_ROWS_AT) : 0;
             const u8 *list = rows ? grm_code_at(&module, module_code, code_base, grm_word(page + GRM_PAGE_SETTINGS_AT), rows * GRM_ROW) : 0;
-            /* The icons of a settings row (ABI 2.12) need a tile for each
-               value of a used setting. */
-            u32 row_icons = list && grm_word(page) >= GRM_PAGE_ROW_ICONS ? grm_word(page + GRM_PAGE_ROW_ICONS_AT) : 0;
-            const u8 *icons = row_icons ? grm_code_at(&module, module_code, code_base, row_icons, rows * 4) : 0;
-            for (u32 r = 1; !status && icons && r < rows; ++r) {
-                u32 icon = grm_word(icons + r * 4);
-                if (icon && !module_icon_valid(i, use_handles, code_base, icon, tile_count)) status = GRM_BAD_DESCRIPTOR;
-            }
+            /* The abbreviations of a settings row (ABI 2.12) have a word for
+               each value of a used setting too. */
+            u32 row_abbreviations = list && grm_word(page) >= GRM_PAGE_ROW_ABBREVIATIONS ? grm_word(page + GRM_PAGE_ROW_ABBREVIATIONS_AT) : 0;
+            const u8 *abbreviations = row_abbreviations ? grm_code_at(&module, module_code, code_base, row_abbreviations, rows * 4) : 0;
             for (u32 r = 1; !status && list && r < rows; ++r) {
                 const u8 *row = list + r * GRM_ROW;
                 u32 named = grm_word(row + GRM_ROW_SETTING_AT), handle = module_handle(i, use_handles, named);
                 if (!(named & GRM_USED) || handle == GRM_NO_SETTING) continue;
                 u32 values = handle_values(handle);
+                u32 abbreviation = abbreviations ? grm_word(abbreviations + r * 4) : 0;
                 if (!values || values > GRM_SETTING_ROW_VALUES ||
-                    !grm_texts(&module, module_code, code_base, grm_word(row + GRM_ROW_VALUES_AT), values * module_languages[i]))
+                    !grm_texts(&module, module_code, code_base, grm_word(row + GRM_ROW_VALUES_AT), values * module_languages[i]) ||
+                    (abbreviation && !grm_code_at(&module, module_code, code_base, abbreviation, values * 4)))
                     status = GRM_BAD_DESCRIPTOR;
             }
         }
@@ -429,13 +427,6 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
             const u8 *p = grm_code_at(&module, module_code, code_base, pages[k].address, GRM_PAGE);
             if (grm_word(p) >= GRM_PAGE_ICON && grm_word(p + GRM_PAGE_ICON_AT))
                 module_icon_patch(i, use_handles, code_base, grm_word(p + GRM_PAGE_ICON_AT));
-            /* The icons of the settings rows (ABI 2.12) name the setting of
-               their row: it gets its absolute handle. */
-            u32 rows = grm_word(p + GRM_PAGE_SETTING_ROWS_AT);
-            u32 row_icons = grm_word(p) >= GRM_PAGE_ROW_ICONS ? grm_word(p + GRM_PAGE_ROW_ICONS_AT) : 0;
-            const u8 *icons = row_icons ? grm_code_at(&module, module_code, code_base, row_icons, rows * 4) : 0;
-            for (u32 r = 1; icons && r < rows; ++r)
-                if (grm_word(icons + r * 4)) module_icon_patch(i, use_handles, code_base, grm_word(icons + r * 4));
             /* The Fn setting of a row gets its absolute handle. Without the
                setting of an optional use, or with fewer than two values, Fn
                on that row opens the settings as on the other rows. */
@@ -450,11 +441,11 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
            the module or used settings. A row of an optional used setting
            that no module has is left out, and so is a row of a color-only
            setting on a monochrome camera. The rows after it move up, each
-           with its order (ABI 2.11) and its icons (ABI 2.12). */
+           with its order (ABI 2.11) and its abbreviations (ABI 2.12). */
         for (u32 k = 0; k < page_count; ++k) {
             u32 rows = word(pages[k].address + GRM_PAGE_SETTING_ROWS_AT), list = word(pages[k].address + GRM_PAGE_SETTINGS_AT), kept = 0;
             u32 orders = word(pages[k].address) >= GRM_PAGE_ROW_ORDERS ? word(pages[k].address + GRM_PAGE_ROW_ORDERS_AT) : 0;
-            u32 icons = word(pages[k].address) >= GRM_PAGE_ROW_ICONS ? word(pages[k].address + GRM_PAGE_ROW_ICONS_AT) : 0;
+            u32 abbreviations = word(pages[k].address) >= GRM_PAGE_ROW_ABBREVIATIONS ? word(pages[k].address + GRM_PAGE_ROW_ABBREVIATIONS_AT) : 0;
             if (pages[k].setting == GRM_NO_SETTING) continue;
             for (u32 r = 0; r < rows; ++r) {
                 u32 row = list + r * GRM_ROW, to = list + kept * GRM_ROW;
@@ -464,7 +455,7 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
                 for (u32 w = 0; to != row && w < GRM_ROW; w += 4) store(to + w, word(row + w));
                 store(to + GRM_ROW_SETTING_AT, handle);
                 if (orders && kept != r) store(orders + kept * 4, word(orders + r * 4));
-                if (icons && kept != r) store(icons + kept * 4, word(icons + r * 4));
+                if (abbreviations && kept != r) store(abbreviations + kept * 4, word(abbreviations + r * 4));
                 ++kept;
             }
             if (kept != rows) store(pages[k].address + GRM_PAGE_SETTING_ROWS_AT, kept);

@@ -320,6 +320,11 @@ typedef struct {
    values. */
 #define GRKIT_CHOICE_OPTIONS 4U
 #define GRKIT_SETTING_ROWS 5U
+/* The abbreviation of a value (GrkitPage.row_abbreviations): up to four
+   characters, 0 after the last, as GRKIT_ABBREVIATION('S', 'L', 'D', 0). */
+#define GRKIT_ABBREVIATION(a, b, c, d) \
+    ((u32)(a) | (u32)(b) << 8 | (u32)(c) << 16 | (u32)(d) << 24)
+
 typedef struct GrkitPage {
     u32 size;
     u32 kind;
@@ -357,12 +362,13 @@ typedef struct GrkitPage {
        module has an order. */
     const u8 *const *row_orders;
     /* Since ABI 2.12; optional, CHOICE and SETTINGS pages with `settings`.
-       For each row of `settings`, the icons of the values of its setting in
-       the GRKit list of an in-camera RAW development, which shows only
-       icons: a GRKIT_ICON_TILE icon of the setting of the row, so that value
-       n shows tile first_tile + n, or 0 for tile 0 of the module. Entry 0 is
-       0: the page setting shows the icons of the page. */
-    const GrkitIcon *const *row_icons;
+       For each row of `settings`, the abbreviations of the values of its
+       setting, from which the core draws the icon of each value in the GRKit
+       list of an in-camera RAW development, which shows only icons: one word
+       for each value, up to four characters of 0-9 and A-Z, the first in the
+       low byte (GRKIT_ABBREVIATION), or 0 for a row that shows tile 0 of the
+       module. Entry 0 is 0: the page setting shows the icons of the page. */
+    const u32 *const *row_abbreviations;
 } GrkitPage;
 
 /* ---- picture.plane -------------------------------------------------------- */

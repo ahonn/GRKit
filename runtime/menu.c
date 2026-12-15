@@ -1961,7 +1961,8 @@ static u32 develop_slot(volatile u32 *h,u32 row) { return listed_page(h,develop_
    indicator (runtime/viewfinder_indicators.h), as the ICON setting of
    Grain. The indicator of a module that a soft Off stopped shows no icon,
    so it switches none. INSTALL gives the conditions and the icons absolute
-   handles (runtime/install_modules.h). */
+   handles (runtime/install_modules.h). It reads each indicator, so only a
+   step of the list reads it (develop_mask), never a text or icon hook. */
 static u32 develop_row_shows(volatile u32 *h,u32 row) {
     u32 handle, i, c, address, count, conditions, icon;
     if(!row) return 1;
@@ -1980,25 +1981,37 @@ static u32 develop_row_shows(volatile u32 *h,u32 row) {
     }
     return 1;
 }
-/* The number of the settings rows of the selected page `page` before row
-   `before` that show (develop_row_shows), and the settings row of list row
-   `k`. The rows are those that INSTALL kept, as MENU counts them
-   (runtime/menu_listed.h: listed_base). A page without native settings
-   has its page setting only. */
-static u32 develop_shown(volatile u32 *h,const MenuPage *page,u32 before) {
-    u32 n=page->settings==choice_settings ? PAGE_WORD(CHOICE_ENTRY(h)[0],PAGE_SETTING_ROWS) : 1U, row, k=0;
+/* The settings rows of the selected page `page` that show
+   (develop_row_shows), a bit each. The rows are those that INSTALL kept, as
+   MENU counts them (runtime/menu_listed.h: listed_base). A page without
+   native settings has its page setting only. */
+static u32 develop_mask(volatile u32 *h,const MenuPage *page) {
+    u32 n=page->settings==choice_settings ? PAGE_WORD(CHOICE_ENTRY(h)[0],PAGE_SETTING_ROWS) : 1U, row, mask=0;
     if(n>SETTING_ROWS-1U) n=SETTING_ROWS-1U;
     if(!n) n=1;
-    for(row=0;row<n && row<before;++row) k+=develop_row_shows(h,row);
-    return k;
+    for(row=0;row<n;++row) if(develop_row_shows(h,row)) mask|=1U<<row;
+    return mask;
 }
-static u32 develop_setting(volatile u32 *h,const MenuPage *page,u32 k) {
-    u32 row;
+static u32 develop_count(u32 mask) {
+    u32 n=0;
+    for(;mask;mask&=mask-1U) ++n;
+    return n;
+}
+/* Of the page of the step that the list shows (DEVELOP_COPY_SHOWN,
+   develop_go): the number of the settings rows before row `before` that
+   show, and the settings row of list row `k`. */
+static u32 develop_shown(volatile u32 *h,u32 before) {
+    return develop_count(develop_word(h,DEVELOP_COPY_SHOWN)[0]&((1U<<before)-1U));
+}
+static u32 develop_setting(volatile u32 *h,u32 k) {
+    u32 mask=develop_word(h,DEVELOP_COPY_SHOWN)[0], row;
     for(row=0;row<SETTING_ROWS-1U;++row)
-        if(develop_shown(h,page,row+1U)>k) return row;
+        if(mask>>row&1U && !k--) return row;
     return 0;
 }
-#define DEVELOP_SHOWN(h,page) develop_shown((h),(page),SETTING_ROWS)
+_Static_assert(SETTING_ROWS<32U && RECIPE_CARD_SLOTS<=32U,
+    "DEVELOP_COPY_SHOWN and DEVELOP_COPY_TILES hold a bit for each row");
+#define DEVELOP_SHOWN(h) develop_shown((h),SETTING_ROWS-1U)
 /* The number of values of settings row `setting` of the selected page:
    the rows of the page for its page setting, which keep the order and the
    options of ADJ, else the values of the settings page
@@ -2014,32 +2027,31 @@ static u32 develop_list_rows(volatile u32 *h) {
     if(level==DEVELOP_LIST_MODULES) return develop_rows(h);
     page=develop_page(h,slot,MENU_MODULE,&saved);
     if(level==DEVELOP_LIST_VALUES) n=develop_values(h,page,setting);
-    else n=page==&group_module ? page->rows(h) : DEVELOP_SHOWN(h,page);
+    else n=page==&group_module ? page->rows(h) : DEVELOP_SHOWN(h);
     develop_page_end(h,&saved);
     return n;
 }
 /* The icon of row `row`. A setting shows the icon of its value, and so
    does each value of a setting: the icon of the page for the page setting,
-   else the icon of the row (runtime/modules.h: settings_row_icon), which is
-   tile 0 of the module for a row without icons. The page setting shows the
-   icon of its value also for a value that the options of the page leave
-   out of ADJ, which has no row, as its subtitle shows its text
-   (develop_value_text). Only a choice page or a child has settings rows. */
+   else the tile of the abbreviation of the value, which the step wrote to
+   the card slot of the row (develop_tiles), or tile 0 of the module for a
+   row without abbreviations. The page setting shows the icon of its value
+   also for a value that the options of the page leave out of ADJ, which
+   has no row, as its subtitle shows its text (develop_value_text). Only a
+   choice page or a child has settings rows. */
 static u32 develop_list_icon(volatile u32 *h,u32 row) {
-    u32 slot, setting, level=develop_view(h,&slot,&setting), icon, value=0;
+    u32 slot, setting, level=develop_view(h,&slot,&setting), icon;
     const MenuPage *page;
     DevelopPage saved;
     if(level==DEVELOP_LIST_MODULES) icon=develop_page(h,develop_slot(h,row),MENU_ROOT,&saved)->icon(h,0);
     else {
         page=develop_page(h,slot,MENU_MODULE,&saved);
-        if(level==DEVELOP_LIST_PAGE && page!=&group_module) {
-            setting=develop_setting(h,page,row);
-            value=setting ? setting_value(h,choice_row_handle(h,setting)) : choice_value(h);
-        }
-        else if(setting) value=settings_row_value(h,setting,row);
-        if(setting) icon=settings_row_icon(h,setting,value);
+        if(level==DEVELOP_LIST_PAGE && page!=&group_module) setting=develop_setting(h,row);
+        if(setting)
+            icon=row<RECIPE_CARD_SLOTS && develop_word(h,DEVELOP_COPY_TILES)[0]>>row&1U ?
+                GRKIT_HOST_ICON_TOP-(GRKIT_ICON_SLOT_RECIPE_CARDS+row) : choice_tile(h,0);
         else if(level==DEVELOP_LIST_VALUES || page==&group_module) icon=page->icon(h,row);
-        else icon=page==&child_module ? child_value_icon(h,value) : choice_value_icon(h,value);
+        else icon=page==&child_module ? child_value_icon(h,choice_value(h)) : choice_value_icon(h,choice_value(h));
     }
     develop_page_end(h,&saved);
     return icon;
@@ -2064,7 +2076,7 @@ static const u16 *develop_list_title(volatile u32 *h) {
     DevelopPage saved;
     if(level==DEVELOP_LIST_MODULES) return grkit_title;
     page=develop_page(h,slot,MENU_MODULE,&saved);
-    if(level==DEVELOP_LIST_VALUES && DEVELOP_SHOWN(h,page)>1U) title=choice_settings[setting].label(h);
+    if(level==DEVELOP_LIST_VALUES && DEVELOP_SHOWN(h)>1U) title=choice_settings[setting].label(h);
     else title=page->title(h);
     develop_page_end(h,&saved);
     return title;
@@ -2100,8 +2112,8 @@ static void develop_list_subtitle(volatile u32 *h,volatile u32 *at) {
     else if(page==&group_module) {
         if(row<page->rows(h)) label=page->label(h,row);
     }
-    else if(row<DEVELOP_SHOWN(h,page)) {
-        setting=develop_setting(h,page,row);
+    else if(row<DEVELOP_SHOWN(h)) {
+        setting=develop_setting(h,row);
         out=(volatile u16 *)MENU_TEXT(GRKIT_TEXT(h)+GRKIT_TEXT_GROUP_VALUE);
         n=group_copy(out,0,choice_settings[setting].label(h));
         n=group_copy(out,n,text(h,TEXT_SEPARATOR));
@@ -2140,10 +2152,39 @@ static u32 develop_list_next(volatile u32 *h,u32 controller,u32 id) {
     develop_title_reset(h);
     return id;
 }
+/* For the step that the list shows: the settings rows of its page that
+   show (DEVELOP_COPY_SHOWN), and the tile of each of its rows that has an
+   abbreviation, which card slot k holds for row k (DEVELOP_COPY_TILES,
+   runtime/recipe_card.h: card_value_id): of each setting of a page, the
+   tile of its value, and of the values of a later setting, the tile of
+   each. The hooks of the list read them only. A row past the card slots
+   shows tile 0. */
+static void develop_tiles(volatile u32 *h) {
+    u32 slot, setting, level=develop_view(h,&slot,&setting), tiles=0, k, n, row, value;
+    const MenuPage *page;
+    DevelopPage saved;
+    develop_word(h,DEVELOP_COPY_SHOWN)[0]=0;
+    if(level!=DEVELOP_LIST_MODULES) {
+        page=develop_page(h,slot,MENU_MODULE,&saved);
+        if(page!=&group_module) {
+            develop_word(h,DEVELOP_COPY_SHOWN)[0]=develop_mask(h,page);
+            n=level==DEVELOP_LIST_VALUES ? setting ? develop_values(h,page,setting) : 0 : DEVELOP_SHOWN(h);
+            for(k=0;k<n && k<RECIPE_CARD_SLOTS;++k) {
+                row=level==DEVELOP_LIST_VALUES ? setting : develop_setting(h,k);
+                if(!row) continue;
+                value=level==DEVELOP_LIST_VALUES ? settings_row_value(h,row,k) : setting_value(h,choice_row_handle(h,row));
+                if(card_value_id(h,k,settings_row_abbreviation(h,row,value))) tiles|=1U<<k;
+            }
+        }
+        develop_page_end(h,&saved);
+    }
+    develop_word(h,DEVELOP_COPY_TILES)[0]=tiles;
+}
 /* The next step of the list shows `state`, with the cursor on row
    `cursor`, or on the values on the row of the value. */
 static u32 develop_go(volatile u32 *h,u32 state,u32 cursor) {
     develop_word(h,DEVELOP_COPY_LIST)[0]=state;
+    develop_tiles(h);
     develop_word(h,DEVELOP_COPY_CURSOR)[0]=cursor;
     develop_word(h,DEVELOP_COPY_CURSOR)[0]=develop_list_current(h);
     develop_word(h,DEVELOP_COPY_CANCEL)[0]=DEVELOP_STEP;
@@ -2155,7 +2196,7 @@ static u32 develop_go(volatile u32 *h,u32 state,u32 cursor) {
 static u32 develop_open(volatile u32 *h,u32 slot) {
     DevelopPage saved;
     const MenuPage *page=develop_page(h,slot,MENU_MODULE,&saved);
-    u32 state=page==&group_module || DEVELOP_SHOWN(h,page)>1U ? DEVELOP_LIST_PAGE+slot : DEVELOP_LIST_VALUES+slot;
+    u32 state=page==&group_module || develop_count(develop_mask(h,page))>1U ? DEVELOP_LIST_PAGE+slot : DEVELOP_LIST_VALUES+slot;
     develop_page_end(h,&saved);
     return state;
 }
@@ -2186,11 +2227,11 @@ static u32 develop_list_step(volatile u32 *h,u32 top) {
         return develop_go(h,develop_open(h,develop_slot(h,row)),0);
     }
     page=develop_page(h,slot,MENU_MODULE,&saved);
-    shown=DEVELOP_SHOWN(h,page);
+    shown=DEVELOP_SHOWN(h);
     if(level==DEVELOP_LIST_PAGE) {
         /* OK on a child shows it, and OK on a setting its values. */
         if(!cancel && page==&group_module) child=group_child(h,row);
-        else if(!cancel && row<shown) next=DEVELOP_LIST_VALUES+(develop_setting(h,page,row)<<8)+slot;
+        else if(!cancel && row<shown) next=DEVELOP_LIST_VALUES+(develop_setting(h,row)<<8)+slot;
         develop_page_end(h,&saved);
         if(child<module_pages(h)) next=develop_open(h,child);
         return next!=DEVELOP_LIST_OFF ? develop_go(h,next,0) : develop_back(h,slot);
@@ -2200,7 +2241,7 @@ static u32 develop_list_step(volatile u32 *h,u32 top) {
         if(setting) choice_settings[setting].set(h,row);
         else page->apply(h,row);
     }
-    row=develop_shown(h,page,setting);
+    row=develop_shown(h,setting);
     develop_page_end(h,&saved);
     return shown>1U ? develop_go(h,DEVELOP_LIST_PAGE+slot,row) : develop_back(h,slot);
 }
