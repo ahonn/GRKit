@@ -35,12 +35,16 @@
 #define EFFECTS_NO_RECORD 0xffffffffU
 /* The status of an effect that installed, of one that is Off, of one past
    MAX_COUNT, of one whose file changed during the start, and of one whose ID
-   has the code of an effect with a smaller ID (runtime/install_effects.h). */
+   has the code of an effect with a smaller ID (runtime/install_effects.h).
+   On a camera with a monochrome sensor, INSTALL gives a color effect that
+   SCAN listed EFFECT_COLOR and no record: no list shows it, and from the
+   next start SCAN does not list it (runtime/install_modules.h: hide_color_effects). */
 #define EFFECT_LOADED 0U
 #define EFFECT_OFF 2U
 #define EFFECT_OVER 3U
 #define EFFECT_UNREADABLE 4U
 #define EFFECT_CODE_TAKEN 5U
+#define EFFECT_COLOR 6U
 /* A choice: Off in bit 0, the position + 1 above. */
 #define EFFECT_CHOICE_VALUES (2U * (EFFECTS_LISTED + 1U))
 #define EFFECTS_DEFAULT_KEY 1000U
@@ -59,28 +63,37 @@ static u32 effects_entry(volatile u32 *h,u32 effect) { return h[GRKIT_HOST_EFFEC
 static u32 effects_handle(volatile u32 *h,u32 effect) { return effects_word(h,EFFECTS_SETTINGS)[0]+effect; }
 static u32 effects_choice(volatile u32 *h,u32 effect) { return setting_value(h,effects_handle(h,effect)); }
 static u32 effects_off(volatile u32 *h,u32 effect) { return effects_choice(h,effect)&1U; }
+static u32 effects_status(volatile u32 *h,u32 effect) { return MANAGE_MAP(effects_entry(h,effect)+EFFECTS_STATUS)[0]; }
+static u32 effects_hidden(volatile u32 *h,u32 effect) { return effects_status(h,effect)==EFFECT_COLOR; }
 static u32 effects_key(volatile u32 *h,u32 effect) {
     u32 position=effects_choice(h,effect)>>1;
     return position ? position : EFFECTS_DEFAULT_KEY+effect;
 }
-/* The effects in the order of their keys. Equal keys keep the order of this
-   start. An insertion sort: the list is short, and the menu sorts only on a
-   key press. */
+/* The shown effects, those that are not hidden (effects_hidden), in the
+   order of their keys; their number returns. Equal keys keep the order of
+   this start. An insertion sort: the list is short, and the menu sorts only
+   on a key press. */
 /* u8 and u16 keep the frames of the menu small. */
-static void effects_order(volatile u32 *h,u8 *order,u32 n) {
+static u32 effects_order(volatile u32 *h,u8 *order) {
     u16 keys[EFFECTS_LISTED];
-    u32 i, j;
+    u32 n=effects_count(h), i, j, k=0;
     for(i=0;i<n;++i) {
-        u32 key=effects_key(h,i);
-        for(j=i;j && keys[j-1]>key;--j) { keys[j]=keys[j-1]; order[j]=order[j-1]; }
+        u32 key;
+        if(effects_hidden(h,i)) continue;
+        key=effects_key(h,i);
+        for(j=k++;j && keys[j-1]>key;--j) { keys[j]=keys[j-1]; order[j]=order[j-1]; }
         keys[j]=(u16)key; order[j]=(u8)i;
     }
+    return k;
 }
-/* The effect of a row. */
+/* The number of shown effects, and the effect of a row of them. */
+static u32 effects_shown(volatile u32 *h) {
+    u8 order[EFFECTS_LISTED];
+    return effects_order(h,order);
+}
 static u32 effects_at(volatile u32 *h,u32 row) {
     u8 order[EFFECTS_LISTED];
-    u32 n=effects_count(h);
-    effects_order(h,order,n);
+    u32 n=effects_order(h,order);
     return row<n ? order[row] : 0;
 }
 /* The record index of an effect, or EFFECTS_NO_RECORD. */
@@ -93,9 +106,9 @@ static u32 effects_record(volatile u32 *h,u32 effect) {
 static u32 effects_changed(volatile u32 *h) {
     u32 n=effects_count(h), i, status;
     for(i=0;i<n;++i) {
-        status=MANAGE_MAP(effects_entry(h,i)+EFFECTS_STATUS)[0];
+        status=effects_status(h,i);
         if(!effects_off(h,i) && effects_record(h,i)==EFFECTS_NO_RECORD &&
-           status!=EFFECT_UNREADABLE && status!=EFFECT_CODE_TAKEN) return 1;
+           status!=EFFECT_UNREADABLE && status!=EFFECT_CODE_TAKEN && status!=EFFECT_COLOR) return 1;
     }
     return 0;
 }
@@ -106,15 +119,14 @@ static void effects_turn(volatile u32 *h,u32 effect,u32 off) {
     if(off && record!=EFFECTS_NO_RECORD && h[GRKIT_HOST_ACTIVE/4]==tone_record(h,record+1))
         setting_store(h,GRKIT_CORE_TONE,0);
 }
-/* Move the effect of row `from` to row `to` of the order of the effects
-   (effects_at): the effects between them move by one row. Each effect then
-   gets its row as its position, so the page of CORE.TONE shows the order at
-   once, and the next start installs the effects in it. */
+/* Move the effect of row `from` to row `to` of the order of the shown
+   effects (effects_at): the effects between them move by one row. Each
+   shown effect then gets its row as its position, so the page of CORE.TONE
+   shows the order at once, and the next start installs the effects in it. */
 static void effects_move(volatile u32 *h,u32 from,u32 to) {
     u8 order[EFFECTS_LISTED];
-    u32 n=effects_count(h), i, effect;
+    u32 n=effects_order(h,order), i, effect;
     if(from>=n || to>=n || from==to) return;
-    effects_order(h,order,n);
     effect=order[from];
     for(i=from;i<to;++i) order[i]=order[i+1];
     for(i=from;i>to;--i) order[i]=order[i-1];

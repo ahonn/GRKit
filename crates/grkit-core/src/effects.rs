@@ -524,6 +524,32 @@ pub fn filename(effect_id: &str) -> Result<String> {
     ))
 }
 
+/// A display-referred LUT sampled along the neutral input axis for the GR IV Monochrome.
+pub fn mono_lut(cube: &crate::cube::Cube, id: &str, name: &str) -> Result<Effect> {
+    check_identity(id, name)?;
+    let mut curve = [0; 256];
+    for (i, sample) in curve.iter_mut().enumerate() {
+        let [r, g, b] = cube.apply([i as f64 / 255.0; 3]);
+        let luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        ensure!(luma.is_finite(), "The LUT has a non-finite neutral sample");
+        *sample = (luma.clamp(0.0, 1.0) * 16383.0).round() as u16;
+    }
+    let row = [1742, 5859, 591]; // Rec. 709 luma coefficients in Q13.
+    Ok(Effect {
+        id: id.to_owned(),
+        name: name.to_owned(),
+        flags: MONOCHROME,
+        matrix: std::array::from_fn(|i| row[i % 3]),
+        curves: [curve; 3],
+        post_matrix: None,
+        selective: None,
+        hue_sectors: None,
+        native_look: None,
+        fn_defaults: None,
+        film: None,
+    })
+}
+
 /// Checks an effect ID (`valid_id`) and a name of 1 to `NAME_MAX` printable ASCII characters.
 pub fn check_identity(effect_id: &str, name: &str) -> Result<()> {
     ensure!(

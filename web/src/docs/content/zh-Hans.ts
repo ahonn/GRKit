@@ -401,10 +401,10 @@ export const zhHans: DocsContent = {
       lead: 'GRKit 可在这些相机和固件版本上运行。',
       keywords: 'firmware version gr iii iiix iv hdf monochrome mono black and white compatibility lut 固件 版本 支持 机型 兼容 单色 黑白',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-15',
       blocks: [
         { kind: 'cameras' },
-        { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: '它拥有除胶片风格以外的所有 GRKit 模块，因为胶片风格是为彩色传感器制作的。' },
+        { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: '它拥有所有 GRKit 模块。彩色风格是为彩色传感器制作的，所以胶片风格只列出黑白风格。' },
         { kind: 'p', text: '不支持更早的 GR 机型和其他相机。GRKit 只能在 Ricoh 官方固件和 grkit.app 的快速启动固件上运行。' },
       ],
     },

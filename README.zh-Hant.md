@@ -41,7 +41,7 @@ GRKit 為理光 GR III、GR IIIx 與 GR IV 加上底片濾鏡、XPan 等畫面�
 | GR IV、GR IV HDF | 1.11、1.20 | 1.21 |
 | GR IV Monochrome | 1.00 | 1.10、1.11 |
 
-GR IV Monochrome 不含底片風格。其他機型與韌體版本目前不支援。如果 GRKit 在支援的相機上無法載入，請參考[韌體匯出指南](resources/DUMP.zh-Hant.md)。
+GR IV Monochrome 的底片風格只會列出黑白風格。其他機型與韌體版本目前不支援。如果 GRKit 在支援的相機上無法載入，請參考[韌體匯出指南](resources/DUMP.zh-Hant.md)。
 
 > [!WARNING]
 > GRKit 仍是實驗性專案，使用風險請自行承擔。

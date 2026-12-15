@@ -3393,6 +3393,35 @@ static void the_service_reads_and_sets_the_effect_choices(void)
     assert(box->state_changes == before + 2);
     h[GRKIT_HOST_CONTROL_WORD / 4] = 0;
 }
+/* A color effect on a camera with a monochrome sensor (EFFECT_COLOR) shows
+   in no list: not in Film Look, its options, Order, or the Wi-Fi service. */
+static void a_hidden_color_effect_shows_in_no_list(void)
+{
+    volatile unsigned *list = &manage_memory[(TEST_EFFECTS - TEST_MANAGE) / 4];
+    volatile u32 *h = test_header;
+    u32 length, words[2];
+    reset();
+    install_effect_list();
+    for (u32 i = 0; i < 3; ++i) settings_memory[2 + (12 + i) * 3] = 0x1000 + i;
+    list[2 + 11] = EFFECT_COLOR;
+    list[2 + 11 + 1] = EFFECTS_NO_RECORD;
+    h[GRKIT_HOST_COUNT / 4] = 2;
+    h[GRKIT_HOST_EFFECTS / 4] = TEST_EFFECTS;
+    h[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
+    h[GRKIT_HOST_CAPABILITIES / 4] |= GRKIT_CORE_TONE_BIT;
+    assert(tone_page_values(h) == 2 && tone_row_index(h, 1) == 0);
+    assert(effects_shown(h) == 2 && effects_at(h, 0) == 0 && effects_at(h, 1) == 2 && !effects_changed(h));
+    /* Order moves the shown effects only. */
+    effects_move(h, 1, 0);
+    assert(effects_at(h, 0) == 2 && effects_at(h, 1) == 0 && effects_choice(h, 1) == 0);
+    assert(look_command(GRKIT_CONTROL_LOOKS_READ, 0, 0, &length) == 0);
+    assert(length == GRKIT_CONTROL_LOOKS_HEADER + 2 * GRKIT_CONTROL_LOOK_ENTRY && control_words[0] == 2);
+    assert(control_words[4] == 0x1000 && control_words[7] == 0x1002);
+    words[0] = 0x1001; words[1] = 1;
+    assert(look_command(GRKIT_CONTROL_LOOK_TURN, words, 2, &length) == GRKIT_CONTROL_CHANGED);
+    words[0] = 0x1000; words[1] = 0x1002;
+    assert(look_command(GRKIT_CONTROL_LOOKS_ORDER, words, 2, &length) == 0 && effects_at(h, 0) == 0);
+}
 
 /* The Wi-Fi service reads and changes the recipes through the mailbox
    (runtime/control_recipes.h), by their IDs. */
@@ -8057,6 +8086,7 @@ int main(void)
     the_switch_stops_each_module_at_once();
     film_look_lists_the_installed_effects_that_are_on();
     the_service_reads_and_sets_the_effect_choices();
+    a_hidden_color_effect_shows_in_no_list();
     the_service_reads_and_changes_the_recipes();
     /* The MENU page blocks after the first continue the screen that the block
        before them leaves. */

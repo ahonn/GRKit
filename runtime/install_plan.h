@@ -416,6 +416,18 @@ static void plan_kept(u32 room)
         kept_values[k] = value;
     }
 }
+/* The state key of whether the last INSTALL found a camera with a
+   monochrome sensor (install_modules.h: remember_monochrome). The table
+   keeps it as a value of no setting (plan_kept), so SCAN and INSTALL plan
+   the same table, and the loader saves it with the other values. A missing
+   key is a color camera. */
+#define MONOCHROME_KEY "CORE.MONO"
+static void keep_monochrome(void)
+{
+    u32 value;
+    monochrome_card = state_value(&saved_state, grm_state_id(MONOCHROME_KEY), &value) && value == 1;
+    state_set(&saved_state, grm_state_id(MONOCHROME_KEY), monochrome_card);
+}
 /* List the modules and find the usable ones and the memory that they need. */
 static void plan_modules(void)
 {
@@ -448,6 +460,9 @@ static void plan_modules(void)
     }
     if (!module_count) return;
     order_modules();
+    /* After Enable at Start, which tells a card without saved values by
+       their count. */
+    keep_monochrome();
     /* The module array: the settings table with the choices of the GRKit
        section of MENU and the kept values, the contexts, the module list,
        the effect list, the services, then the data of each module. The

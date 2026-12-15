@@ -302,10 +302,10 @@ export const ko: DocsContent = {
       lead: 'GRKit은 다음 카메라와 펌웨어 버전에서 실행됩니다.',
       keywords: 'firmware version gr iii iiix iv hdf monochrome mono black and white compatibility lut 펌웨어 버전 모노크롬 흑백 호환 지원 기종',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-15',
       blocks: [
         { kind: 'cameras' },
-        { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: '필름 룩을 제외한 모든 GRKit 모듈이 있습니다. 필름 룩은 컬러 센서용으로 만들어졌습니다.' },
+        { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: '모든 GRKit 모듈이 있습니다. 컬러 룩은 컬러 센서용으로 만들어졌기 때문에 필름 룩에는 흑백 룩만 표시됩니다.' },
         { kind: 'p', text: '이전 GR 모델과 다른 카메라는 지원하지 않습니다. GRKit은 Ricoh 공식 펌웨어와 grkit.app의 빠른 시작 펌웨어에서만 실행됩니다.' },
       ],
     },

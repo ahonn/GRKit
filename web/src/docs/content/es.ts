@@ -302,10 +302,10 @@ export const es: DocsContent = {
       lead: 'GRKit funciona con estas cámaras y versiones de firmware.',
       keywords: 'versión firmware gr iii iiix iv hdf monochrome mono blanco y negro compatibilidad lut',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-15',
       blocks: [
         { kind: 'cameras' },
-        { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: 'Tiene todos los módulos de GRKit excepto Film Look, porque los looks de película están hechos para sensores de color.' },
+        { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: 'Tiene todos los módulos de GRKit. Film Look solo muestra los looks en blanco y negro, porque los looks en color están hechos para sensores de color.' },
         { kind: 'p', text: 'Los modelos GR anteriores y otras cámaras no son compatibles. GRKit solo funciona con el firmware oficial de Ricoh y con el firmware de arranque rápido de grkit.app.' },
       ],
     },

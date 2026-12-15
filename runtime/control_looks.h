@@ -16,22 +16,26 @@ static u32 control_looks_key(volatile u32 *h,u32 effect) {
     u32 handle=effects_handle(h,effect);
     return t && handle<t[0] ? t[SETTINGS_ENTRY(handle)] : 0;
 }
-/* The effect of a key, or EFFECTS_LISTED without one. */
+/* The shown effect of a key (runtime/effects.h: effects_hidden), or
+   EFFECTS_LISTED without one. */
 static u32 control_looks_effect(volatile u32 *h,u32 key) {
     u32 n=effects_count(h), i;
-    for(i=0;key && i<n;++i) if(control_looks_key(h,i)==key) return i;
+    for(i=0;key && i<n;++i) if(!effects_hidden(h,i) && control_looks_key(h,i)==key) return i;
     return EFFECTS_LISTED;
 }
 static u32 control_looks_read(volatile u32 *h,u8 *out,u32 *length) {
-    u32 n=effects_count(h), i, at=GRKIT_CONTROL_LOOKS_HEADER, selected=0, codes=0, names;
+    u32 n=effects_count(h), i, at=GRKIT_CONTROL_LOOKS_HEADER, selected=0, codes=0, names, shown=0;
     u32 active=h[GRKIT_HOST_CAPABILITIES/4]&GRKIT_CORE_TONE_BIT ? h[GRKIT_HOST_ACTIVE/4] : 0;
     if(n>EFFECTS_LISTED) return GRKIT_CONTROL_INVALID;
-    for(i=0;i<n;++i,at+=GRKIT_CONTROL_LOOK_ENTRY) {
+    for(i=0;i<n;++i) {
         u32 record=effects_record(h,i), key=control_looks_key(h,i);
+        if(effects_hidden(h,i)) continue;
+        ++shown;
         if(active && record!=EFFECTS_NO_RECORD && active==tone_record(h,record+1)) selected=key;
         control_put(out+at,key);
         control_put(out+at+4,effects_choice(h,i));
         control_put(out+at+8,record!=EFFECTS_NO_RECORD);
+        at+=GRKIT_CONTROL_LOOK_ENTRY;
     }
     /* One word for each recipe and dial set that names an effect, and the
        name words of a recipe while the payload has room for them after the
@@ -61,7 +65,7 @@ static u32 control_looks_read(volatile u32 *h,u8 *out,u32 *length) {
             at+=4;
         }
     }
-    control_put(out,n);
+    control_put(out,shown);
     control_put(out+4,selected);
     control_put(out+8,h[GRKIT_HOST_STATE_CHANGES/4]);
     control_put(out+12,codes);
@@ -79,11 +83,11 @@ static u32 control_looks_turn(volatile u32 *h,const u8 *payload,u32 length) {
     if(effects_off(h,effect)!=off) effects_turn(h,effect,off);
     return 0;
 }
-/* Each listed effect once, in the new order: its row is its position, as
+/* Each shown effect once, in the new order: its row is its position, as
    effects_move gives it. */
 static u32 control_looks_order(volatile u32 *h,const u8 *payload,u32 length) {
     u8 order[EFFECTS_LISTED];
-    u32 n=effects_count(h), i, j;
+    u32 n=effects_shown(h), i, j;
     if(n>EFFECTS_LISTED || length!=4*n) return n>EFFECTS_LISTED ? GRKIT_CONTROL_INVALID : GRKIT_CONTROL_CHANGED;
     for(i=0;i<n;++i) {
         u32 effect=control_looks_effect(h,control_word(payload+4*i));
