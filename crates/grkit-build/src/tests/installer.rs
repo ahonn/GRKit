@@ -127,7 +127,9 @@ fn generated_header_marks_only_rtos_tail_patches_as_unchecked() -> Result<()> {
     };
     let header = loader::header(&plan, &synthetic_gr3(), TEST_VERSION)?;
     assert!(header.contains("{0x53002080,8,0,before_0,after_0},"));
-    assert!(header.contains("{0x540b6000,4,1,before_1,after_1},"));
+    // Zero stock bytes after the image have no copy: a rollback clears them.
+    assert!(header.contains("{0x540b6000,4,1,0,after_1},"));
+    assert!(!header.contains("before_1"));
     Ok(())
 }
 
@@ -156,7 +158,7 @@ fn generated_header_gives_the_points_of_each_patch() -> Result<()> {
         references: Vec::new(),
     };
     let header = loader::header(&plan, &synthetic_gr3(), TEST_VERSION)?;
-    assert!(header.contains("{0x540b6000,4,1,before_0,after_0},"));
+    assert!(header.contains("{0x540b6000,4,1,0,after_0},"));
     // Code in the tail is unconditional. A shared hook keeps both bits so
     // installing either capability installs its shot sampler.
     assert!(header.contains("static const u32 patch_points[] = {0x0,0xa};"));
