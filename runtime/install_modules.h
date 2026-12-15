@@ -6,9 +6,9 @@ _Static_assert(MANAGE_COLOR_ONLY == GRM_COLOR_ONLY, "MENU knows the status of a 
    that this part uses. */
 /* The header entries of the module pages (runtime/abi.h): GRKIT_MODULE_PAGE_WORDS words each. */
 static u32 module_pages[GRKIT_MODULE_PAGES_MAX * GRKIT_MODULE_PAGE_WORDS], module_page_count;
-/* The plane filters in stage order (GRKIT_HOST_MODULE_FILTERS), two words
-   each. */
-static u32 module_filters[GRKIT_MODULE_FILTERS_MAX * 2], module_filter_count;
+/* The first two words of a filter go to GRKIT_HOST_MODULE_FILTERS.
+   The third word sorts the filters by stage before the header is written. */
+static u32 module_filters[GRKIT_MODULE_FILTERS_MAX * 3], module_filter_count;
 static u32 module_layers[GRKIT_MODULE_LAYERS_MAX * 4], module_layer_count;
 /* Descriptor and tile-base pairs, in module and declaration order. */
 static u32 module_indicators[GRKIT_INDICATORS_MAX * 2], module_indicator_count;
@@ -373,6 +373,11 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
         for (u32 k = 0; !status && k < filter_count; ++k) {
             filters[k].setting = module_handle(i, use_handles, filters[k].setting);
             if (filters[k].setting == GRM_NO_SETTING) filters[k].apply = 0;
+            if (filters[k].enabled_by) {
+                u32 handle = module_handle(i, use_handles, filters[k].enabled_by - 1);
+                if (handle == GRM_NO_SETTING) filters[k].apply = 0;
+                else filters[k].enabled_by = handle + 1;
+            }
         }
         /* The filters and the native slots need hooks too. */
         u32 later = native_slots ? core_setting_points[CORE_SETTING(GRKIT_CORE_TONE)] : 0;
@@ -486,8 +491,9 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
         for (u32 k = 0; k < filter_count; ++k) {
             if (!filters[k].apply) continue;
             points |= POINT_PICTURE_ENCODE;
-            const u32 entry[2] = {filters[k].apply, filters[k].stage << 16 | filters[k].setting};
-            insert_sorted(module_filters, &module_filter_count, 2, 1, entry);
+            const u32 entry[3] = {filters[k].apply, filters[k].enabled_by << 16 | filters[k].setting,
+                                  filters[k].stage << 16};
+            insert_sorted(module_filters, &module_filter_count, 3, 2, entry);
         }
         for (u32 k = 0; k < indicator_count; ++k) {
             module_indicators[module_indicator_count * 2] = indicators[k];

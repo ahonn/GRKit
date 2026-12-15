@@ -18,7 +18,7 @@
 #define GRM_MAX_SEGMENT 0x10000U
 /* The ABI of the core (runtime/sdk/grkit.h). */
 #define GRM_ABI_MAJOR 2U
-#define GRM_ABI_MINOR 11U
+#define GRM_ABI_MINOR 12U
 #define GRM_POINT_OVERLAY_LAYER 1U
 #define GRM_POINT_MENU_PAGE 2U
 #define GRM_POINT_PICTURE_PLANE 3U
@@ -166,6 +166,9 @@
 #define GRM_FILTER_STAGE_AT 4U
 #define GRM_FILTER_SETTING_AT 8U
 #define GRM_FILTER_APPLY_AT 12U
+/* ABI 2.12: an optional setting that enables the plane filter. */
+#define GRM_FILTER_ENABLED 20U
+#define GRM_FILTER_ENABLED_BY_AT 16U
 /* GrkitSubscriber. */
 #define GRM_SUBSCRIBER 12U
 #define GRM_SUBSCRIBER_EVENTS_AT 4U

@@ -1014,7 +1014,11 @@ static int write_modules(const struct arrays *a, u32 pixels, u32 code)
     store(base + GRKIT_HOST_INDICATOR_COUNT, module_indicator_count);
     for (u32 i = 0; i < module_indicator_count * 2; ++i) store(base + GRKIT_HOST_INDICATORS + i * 4, module_indicators[i]);
     store(base + GRKIT_HOST_MODULE_FILTER_COUNT, module_filter_count);
-    for (u32 i = 0; i < module_filter_count * 2; ++i) store(base + GRKIT_HOST_MODULE_FILTERS + i * 4, module_filters[i]);
+    for (u32 i = 0; i < module_filter_count; ++i) {
+        u32 slot = base + GRKIT_HOST_MODULE_FILTERS + i * 8;
+        store(slot, module_filters[i * 3]);
+        store(slot + 4, module_filters[i * 3 + 1]);
+    }
     return 0;
 }
 

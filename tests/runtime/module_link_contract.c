@@ -31,8 +31,8 @@ enum {
     ROW1_TEXTS = ROW_TEXTS + 3 * GRM_LANGUAGES,
     /* Room for the label and 9 values of LOOK: more than a native value
        page holds. */
-    FILTER = ROW1_TEXTS + 10 * GRM_LANGUAGES, /* {size, stage, setting, apply} */
-    TEXT = FILTER + 4,              /* u"Hi" */
+    FILTER = ROW1_TEXTS + 10 * GRM_LANGUAGES, /* {size, stage, setting, apply, enabled_by} */
+    TEXT = FILTER + 5,              /* u"Hi" */
     TILES = TEXT + 1,               /* 2 tiles */
     CODE_WORDS = TILES + 2 * GRM_TILE_BYTES / 4
 };
@@ -331,7 +331,7 @@ int main(void)
     assert(page_count == 1 && pages[0].address == CODE_BASE + PAGE * 4 && pages[0].flags == GRM_CHOICE_OFF_ROW);
     assert(pages[0].setting == 0 && pages[0].rows == 2);
     assert(filter_count == 1 && filters[0].apply == CODE_BASE + 1 && filters[0].setting == 0 &&
-           filters[0].stage == GRM_STAGE_MARK);
+           filters[0].stage == GRM_STAGE_MARK && !filters[0].enabled_by);
     assert(grm_tiles(&m, code, CODE_BASE, &tiles, &tile_count) == 0 && tile_count == 2 && tiles == code + TILES * 4);
     /* The same from the file itself, before the link. */
     assert(grm_settings(&m, m.code, 0, settings, &setting_count, uses, &use_count) == 0 && setting_count == 2);
@@ -569,6 +569,12 @@ int main(void)
     assert(registrations() == GRM_BAD_DESCRIPTOR);
     reset(); code_words[FILTER + 2] = GRM_USED;
     assert(registrations() == 0 && filters[0].setting == GRM_USED);
+    reset(); code_words[FILTER] = GRM_FILTER_ENABLED; code_words[FILTER + 4] = GRM_USED + 1U;
+    assert(registrations() == 0 && filters[0].enabled_by == GRM_USED + 1U);
+    code_words[FILTER + 4] = 3U; /* only two local settings */
+    assert(registrations() == GRM_BAD_DESCRIPTOR);
+    abi = GRM_ABI_MAJOR << 16 | 11U; /* earlier ABIs allow private trailing bytes */
+    assert(registrations() == 0 && !filters[0].enabled_by);
     reset(); code_words[FILTER] = 12;
     assert(registrations() == GRM_BAD_DESCRIPTOR);
     reset(); code_words[FILTER + 3] = CODE_WORDS * 4 + 1;

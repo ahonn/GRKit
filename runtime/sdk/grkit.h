@@ -21,7 +21,7 @@ typedef signed int s32;
    equals that of the core and whose minor version is not larger. A minor
    version adds functions, registration types, or trailing descriptor fields. */
 #define GRKIT_ABI_MAJOR 2U
-#define GRKIT_ABI_MINOR 11U
+#define GRKIT_ABI_MINOR 12U
 #define GRKIT_ABI (GRKIT_ABI_MAJOR << 16 | GRKIT_ABI_MINOR)
 
 /* ---- overlay.layer -------------------------------------------------------- */
@@ -403,6 +403,9 @@ typedef struct {
     u32 stage;
     u32 setting;
     void (*apply)(PictureSet *set, u32 value);
+    /* Since ABI 2.12. Zero for no extra condition, otherwise one plus the
+       setting reference whose nonzero value enables this filter. */
+    u32 enabled_by;
 } GrkitPlaneFilter;
 
 /* The local time: u16 year, then u8 month, day, hour, minute, and second. */
