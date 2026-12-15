@@ -20,9 +20,9 @@ enum {
     USES = 36,       /* one name pointer */
     USE_NAME = 37,   /* "?CORE.ASPECT" */
     PAGE = 41,       /* {size, kind, setting, flags, title, summaries, labels, rows, setting rows, settings,
-                        children, icon, fn value, fn setting, order, row orders} */
+                        children, icon, fn value, fn setting, order, row orders, row abbreviations} */
     /* Each text list has one pointer for each language (L). */
-    TITLE = 57,                     /* L text pointers */
+    TITLE = 58,                     /* L text pointers */
     SUMMARIES = TITLE + GRM_LANGUAGES,   /* 2 values x L */
     LABELS = SUMMARIES + 2 * GRM_LANGUAGES, /* 2 values x L */
     ROWS = LABELS + 2 * GRM_LANGUAGES,   /* {size, setting, label, values} x 2 */
@@ -31,8 +31,8 @@ enum {
     ROW1_TEXTS = ROW_TEXTS + 3 * GRM_LANGUAGES,
     /* Room for the label and 9 values of LOOK: more than a native value
        page holds. */
-    FILTER = ROW1_TEXTS + 10 * GRM_LANGUAGES, /* {size, stage, setting, apply} */
-    TEXT = FILTER + 4,              /* u"Hi" */
+    FILTER = ROW1_TEXTS + 10 * GRM_LANGUAGES, /* {size, stage, setting, apply, enabled_by} */
+    TEXT = FILTER + 5,              /* u"Hi" */
     TILES = TEXT + 1,               /* 2 tiles */
     CODE_WORDS = TILES + 2 * GRM_TILE_BYTES / 4
 };
@@ -331,7 +331,7 @@ int main(void)
     assert(page_count == 1 && pages[0].address == CODE_BASE + PAGE * 4 && pages[0].flags == GRM_CHOICE_OFF_ROW);
     assert(pages[0].setting == 0 && pages[0].rows == 2);
     assert(filter_count == 1 && filters[0].apply == CODE_BASE + 1 && filters[0].setting == 0 &&
-           filters[0].stage == GRM_STAGE_MARK);
+           filters[0].stage == GRM_STAGE_MARK && !filters[0].enabled_by);
     assert(grm_tiles(&m, code, CODE_BASE, &tiles, &tile_count) == 0 && tile_count == 2 && tiles == code + TILES * 4);
     /* The same from the file itself, before the link. */
     assert(grm_settings(&m, m.code, 0, settings, &setting_count, uses, &use_count) == 0 && setting_count == 2);
@@ -559,6 +559,37 @@ int main(void)
         reset(); code_words[PAGE] = GRM_PAGE_ROW_ORDERS; pointer(PAGE + 15, TILES, 0);
         assert(registrations() == GRM_BAD_DESCRIPTOR);
     }
+    /* ABI 2.12: the abbreviations of a later settings row, a word for each
+       value of its setting. Row 0 has the icons of the page, and a page
+       without settings rows or of core rows has none. */
+    {
+        reset(); code_words[PAGE] = GRM_PAGE_ROW_ABBREVIATIONS; code_words[PAGE + 8] = 2;
+        pointer(PAGE + 16, TILES, 0); pointer(TILES + 1, TILES + 2, 0);
+        assert(registrations() == 0 && page_count == 1);
+        /* A page of ABI 2.11 ends before them: the word after it is not
+           read. Entry 0 of the list is not valid. */
+        code_words[TILES] = 1;
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+        code_words[PAGE] = GRM_PAGE_ROW_ORDERS;
+        assert(registrations() == 0 && page_count == 1);
+        /* The words of the row end inside the code: one for each value. */
+        reset(); code_words[PAGE] = GRM_PAGE_ROW_ABBREVIATIONS; code_words[PAGE + 8] = 2;
+        pointer(PAGE + 16, TILES, 0); pointer(TILES + 1, CODE_WORDS - 1, 0);
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+        /* A row of a used setting: the installer checks its words. */
+        reset(); code_words[PAGE] = GRM_PAGE_ROW_ABBREVIATIONS; code_words[PAGE + 8] = 2;
+        code_words[ROWS + 5] = GRM_USED;
+        pointer(PAGE + 16, TILES, 0); pointer(TILES + 1, CODE_WORDS - 1, 0);
+        assert(registrations() == 0);
+        /* A page without settings rows, and a page of core rows. */
+        reset(); code_words[PAGE] = GRM_PAGE_ROW_ABBREVIATIONS; pointer(PAGE + 16, TILES, 0);
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+        reset(); code_words[PAGE] = GRM_PAGE_ROW_ABBREVIATIONS;
+        code_words[PAGE + 2] = GRM_USED; code_words[PAGE + 3] = GRM_CHOICE_CORE_ROWS; code_words[PAGE + 7] = 0;
+        assert(registrations() == 0);
+        pointer(PAGE + 16, TILES, 0);
+        assert(registrations() == GRM_BAD_DESCRIPTOR);
+    }
     /* Filters: a stage of the core, a setting that the module has, and
        apply code. */
     reset(); code_words[FILTER + 1] = GRM_STAGE_FRAME;
@@ -569,6 +600,12 @@ int main(void)
     assert(registrations() == GRM_BAD_DESCRIPTOR);
     reset(); code_words[FILTER + 2] = GRM_USED;
     assert(registrations() == 0 && filters[0].setting == GRM_USED);
+    reset(); code_words[FILTER] = GRM_FILTER_ENABLED; code_words[FILTER + 4] = GRM_USED + 1U;
+    assert(registrations() == 0 && filters[0].enabled_by == GRM_USED + 1U);
+    code_words[FILTER + 4] = 3U; /* only two local settings */
+    assert(registrations() == GRM_BAD_DESCRIPTOR);
+    abi = GRM_ABI_MAJOR << 16 | 11U; /* earlier ABIs allow private trailing bytes */
+    assert(registrations() == 0 && !filters[0].enabled_by);
     reset(); code_words[FILTER] = 12;
     assert(registrations() == GRM_BAD_DESCRIPTOR);
     reset(); code_words[FILTER + 3] = CODE_WORDS * 4 + 1;

@@ -16,15 +16,16 @@ import { ja } from './docs/content/ja';
 import { ko } from './docs/content/ko';
 import { zhHans } from './docs/content/zh-Hans';
 import { zhHant } from './docs/content/zh-Hant';
+import { plainInline } from './docs/inline';
 import { docPageText } from './docs/meta';
 import { DOCS_SITE_PAGES, docSlug, type DocsSitePage } from './docs/pages';
-import type { DocsContent } from './docs/types';
+import type { DocBlock, DocsContent } from './docs/types';
 import { pageText as sitePageText, STRINGS, type Language } from './i18n';
 import { docsPath, pagePath, type Page } from './languagePage';
 
 export { LANGUAGES, STRINGS } from './i18n';
 export { LANGUAGE_PATHS } from './languagePage';
-export { APK_PATH } from './links';
+export { APK_PATH, APP_STORE_URL, REPOSITORY } from './links';
 export { DOCS_SITE_PAGES };
 
 const DOCS: Record<Language, DocsContent> = { en, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ja, ko, es, th };
@@ -49,6 +50,43 @@ export function docTrail(language: Language, page: Page): { name: string; path: 
   const slug = docSlug(page);
   if (slug) trail.push({ name: DOCS[language].pages[slug].title, path: pagePath(language, page) });
   return trail;
+}
+
+/** The text of a block as a reader sees it, or null for a block without text, such as a screen. */
+function blockText(block: DocBlock): string | null {
+  switch (block.kind) {
+    case 'p':
+      return plainInline(block.text);
+    case 'note':
+      return `${block.title}: ${plainInline(block.text)}`;
+    case 'steps':
+    case 'list':
+      return block.items.map(plainInline).join(' ');
+    default:
+      return null;
+  }
+}
+
+/**
+ * The dates of a doc, and for the common questions, each question (an `h2`) with the text below it
+ * as its answer. Null for a page that is not a doc.
+ */
+export function docFacts(language: Language, page: Page) {
+  const slug = isDocs(page) ? docSlug(page) : null;
+  if (!slug) return null;
+  const doc = DOCS[language].pages[slug];
+  const questions: { question: string; answer: string }[] = [];
+  if (slug === 'faq') {
+    for (const block of doc.blocks) {
+      if (block.kind === 'h2') questions.push({ question: block.text, answer: '' });
+      else if (questions.length > 0) {
+        const text = blockText(block);
+        const last = questions.at(-1)!;
+        if (text) last.answer = last.answer ? `${last.answer} ${text}` : text;
+      }
+    }
+  }
+  return { published: doc.published, updated: doc.updated, questions };
 }
 
 export const VERSION = __GRKIT_VERSION__;

@@ -89,6 +89,8 @@ In MENU, a group page shows Enable and one row for each child. Each child row sh
 
 Each module also has a row in the GRKit section of MENU. It opens Enable, then the rows of the settings page, or the row of the page setting for a page without settings rows.
 
+In an in-camera RAW development, the GRK row lists Grain, Glow, Border, and Date Imprint. OK on a module, or on a child of a group, shows the rows of its settings page that change the picture, and OK on a row shows its values. The list shows only icons: a row shows the icon of its value, and each value its own icon, from the page for the first row, and for a later row a text tile that the core draws from [`abbreviations`](#icon-sources). A page with one such row shows its values at once. OK on a value sets it for that development only, and shows the row again. MENU goes back one step: from a child, to the children of its group. The first row always shows. A later row shows if the development copies its setting, which is each module setting and the core settings of Grain and Border, and if the setting is no condition of an indicator of a module that is not stopped, except the setting of the icon of that indicator. So the `ICON` switch of a module does not show, and a setting that changes the picture must not be a condition of an indicator.
+
 ### layers
 
 A layer paints over the still live view. The core calls `paint` for each draw of the live view with the value of the layer setting. The core does not call a layer whose value is 0 or whose `enabled` conditions do not match. A layer without a setting gets the value 1.
@@ -119,9 +121,18 @@ A tile mapping covers every value of its setting. An icon source does not decide
 
 A core label is the native live-view text, such as the focus distance `2.5m`. Only a status-row indicator shows one. The labels that a module can name are the first entries of `OVERLAY_LABELS` in `crates/grkit-core/src/artwork.rs`, up to `MODULE_LABELS`. A label keeps its place in each release. With a setting, value n shows the label n places after the named one. `label = "ratio"` with `CORE.ASPECT` shows the label of each Framing ratio, also of a ratio that a later release adds.
 
+`abbreviations` of a page or of a group child names each value of a later settings row, for the GRKit list of an in-camera RAW development (`Abbreviations` in `crates/grkit-build/src/module.rs`). The key is the setting of the row, and the list has one abbreviation for each value. The core draws each abbreviation as a text tile when the list opens, so the module needs no tile for it. An abbreviation has 1 to 4 characters of 0-9 and A-Z. Use a letter where it is clear, as S, M, and L, and a short word where a letter is not, as AUTO or GR1S. Each value of a row needs a different abbreviation. A later row without `abbreviations` shows tile 0 for each value. The first row shows the tiles of the page. The core reads the abbreviations from `GrkitPage.row_abbreviations`, which ABI 2.12 adds. This excerpt of `modules/date/module.toml` shows only the rows of the page:
+
+```toml
+[page]
+setting = "STYLE"
+settings = ["STYLE", "LOOK", "POSITION", "ICON"]
+abbreviations = { LOOK = ["CLSC", "GR1S", "GRII"], POSITION = ["FILM", "UPRT"] }
+```
+
 ### filters
 
-A plane filter changes the YCbCr planes of each recorded picture. The core calls `apply` with the value of the filter setting. It does not call `apply` while the value is 0.
+A plane filter changes the YCbCr planes of each recorded picture. The core calls `apply` with the value of the filter setting. It does not call `apply` while the value is 0. Since ABI 2.12, `enabled_by` can name a second setting. The filter runs only when both settings are nonzero. An absent optional setting in `enabled_by` disables the filter.
 
 Filters run after the color of the effect, in ascending stage. In one stage, they run in module order. Use the `frame` stage for frames over the picture, and the `mark` stage for marks such as the date.
 

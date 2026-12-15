@@ -359,7 +359,7 @@ struct spec {
     const char *uses[SPEC_ITEMS], *imports[SPEC_ITEMS];
     u32 layer_count, filter_count, layer_conditions;
     struct { u32 order, flags, setting; } layers[SPEC_ITEMS];
-    struct { u32 stage, setting; } filters[SPEC_ITEMS];
+    struct { u32 stage, setting, enabled_by; } filters[SPEC_ITEMS];
     /* A choice page of own setting 0 with these native settings rows: row 0
        is setting 0, the others an own setting n or GRM_USED | used n. */
     u32 page_rows, rows[SPEC_ITEMS], settings_page, group_page, bad_group;
@@ -374,6 +374,10 @@ struct spec {
     u32 fn_value, fn_setting;
     /* ABI 2.11: the last settings row lists its values in its own order. */
     u32 row_order;
+    /* ABI 2.12: each later settings row has abbreviations, 8 words that
+       name the row (0x100 * row + value). 2: the words of row 2 are past
+       the code. */
+    u32 row_abbreviation;
 };
 static u32 code_words[GRM_MAX_SEGMENT / 4], code_count, relocations[256], relocation_count;
 static u32 emit(u32 value)
@@ -440,8 +444,9 @@ static u32 add_module(const char *folder, const char *file, const struct spec *s
         if (s->layer_conditions) { emit(1); emit_pointer(layer_conditions, 0); }
     }
     for (u32 k = 0; k < s->filter_count; ++k) {
-        filter_at[k] = emit(GRM_FILTER); emit(s->filters[k].stage); emit(s->filters[k].setting);
-        emit_pointer(apply[k], 1);
+        filter_at[k] = emit(s->filters[k].enabled_by ? GRM_FILTER_ENABLED : GRM_FILTER);
+        emit(s->filters[k].stage); emit(s->filters[k].setting); emit_pointer(apply[k], 1);
+        if (s->filters[k].enabled_by) emit(s->filters[k].enabled_by);
     }
     u32 icon_at = 0;
     if (s->indicator_count || s->page_icon) {
@@ -480,6 +485,19 @@ static u32 add_module(const char *folder, const char *file, const struct spec *s
                 else emit(0);
             }
         }
+        u32 abbreviations = 0, words[SPEC_ITEMS];
+        if (s->row_abbreviation) {
+            for (u32 r = 1; r < s->page_rows; ++r) {
+                words[r] = code_count;
+                for (u32 v = 0; v < 8; ++v) emit(0x100 * r + v);
+            }
+            abbreviations = code_count;
+            for (u32 r = 0; r < s->page_rows; ++r) {
+                if (!r) emit(0);
+                else if (s->row_abbreviation == 2 && r == 2) emit(0x7ffffff0);
+                else emit_pointer(words[r], 0);
+            }
+        }
         page_at = emit(GRM_PAGE); emit(s->settings_page ? GRM_PAGE_SETTINGS : GRM_PAGE_CHOICE); emit(s->page_setting); emit(0);
         emit_pointer(texts, 0); emit_pointer(texts, 0); emit_pointer(texts, 0);
         emit(page_values); emit(s->page_rows); emit_pointer(row_list, 0);
@@ -497,6 +515,11 @@ static u32 add_module(const char *folder, const char *file, const struct spec *s
             while (code_count < page_at + GRM_PAGE_ROW_ORDERS_AT / 4) emit(0);
             code_words[page_at] = GRM_PAGE_ROW_ORDERS;
             emit_pointer(orders, 0);
+        }
+        if (s->row_abbreviation) {
+            while (code_count < page_at + GRM_PAGE_ROW_ABBREVIATIONS_AT / 4) emit(0);
+            code_words[page_at] = GRM_PAGE_ROW_ABBREVIATIONS;
+            emit_pointer(abbreviations, 0);
         }
         if (s->group_page) {
             child_at[0] = page_at;
@@ -516,6 +539,14 @@ static u32 add_module(const char *folder, const char *file, const struct spec *s
             if (s->bad_group == 2) code_words[children + 1] = page_at * 4;
             if (s->bad_group == 3) code_words[page_at] = GRM_PAGE;
             if (s->bad_group == 4) code_words[page_at + GRM_PAGE_ROWS_AT / 4] = GRM_PAGE_CHILDREN + 1;
+            /* A group page of ABI 2.12: with row abbreviations (5), or
+               without (6). */
+            if (s->bad_group >= 5) {
+                while (code_count < page_at + GRM_PAGE_ROW_ABBREVIATIONS_AT / 4) emit(0);
+                code_words[page_at] = GRM_PAGE_ROW_ABBREVIATIONS;
+                if (s->bad_group == 5) emit_pointer(children, 0);
+                else emit(0);
+            }
         }
     }
     tiles_at = code_count;
@@ -992,13 +1023,14 @@ static void install_settings_page(void)
     assert(word(rows + GRM_ROW_SETTING_AT) == 0 && word(rows + GRM_ROW + GRM_ROW_SETTING_AT) == 1);
 }
 /* On a monochrome camera a row of a color-only setting is left out, and the
-   rows after it move up with their orders. A color camera keeps every row. */
+   rows after it move up with their orders and their abbreviations. A color
+   camera keeps every row. */
 static void install_color_only_rows(void)
 {
     const struct spec module = {
         .id = "COLOR", .settings = {{"FIRST", 4, GRM_SETTING_SAVED}, {"TINT", 4, GRM_SETTING_SAVED | GRM_SETTING_COLOR_ONLY},
                                     {"LAST", 2, GRM_SETTING_SAVED}},
-        .page_rows = 3, .rows = {0, 1, 2}, .settings_page = 1, .row_order = 1,
+        .page_rows = 3, .rows = {0, 1, 2}, .settings_page = 1, .row_order = 1, .row_abbreviation = 1,
     };
     for (int monochrome = 0; monochrome < 2; ++monochrome) {
         reset();
@@ -1011,6 +1043,10 @@ static void install_color_only_rows(void)
         assert(word(rows + GRM_ROW + GRM_ROW_SETTING_AT) == (monochrome ? 2U : 1U));
         u32 orders = word(page + GRM_PAGE_ROW_ORDERS_AT), order = word(orders + 8);
         assert(order && word(order) == 1 && !word(orders) && word(orders + 4) == (monochrome ? order : 0));
+        /* The abbreviations of LAST, after the row of TINT or in its place. */
+        u32 table = word(page + GRM_PAGE_ROW_ABBREVIATIONS_AT);
+        assert(!word(table) && word(word(table + (monochrome ? 4 : 8))) == 0x200);
+        if (!monochrome) assert(word(word(table + 4)) == 0x100);
     }
     test_monochrome = 0;
 }
@@ -1082,11 +1118,15 @@ static void install_group_page(void)
         assert(word(rows + GRM_ROW_SETTING_AT) == c * 2 && word(rows + GRM_ROW + GRM_ROW_SETTING_AT) == c * 2 + 1);
         assert(word(child + GRM_PAGE_FLAGS_AT) == GRM_PAGE_MENU_ONLY);
     }
-    for (u32 bad = 1; bad <= 4; ++bad) {
+    for (u32 bad = 1; bad <= 5; ++bad) {
         reset(); group.bad_group = bad;
         add_module(PACKAGE_MODULES_PATH, "GROUP.GRM", &group);
         assert(install() == 0 && module_status[0] == GRM_BAD_DESCRIPTOR && !module_page_count);
     }
+    /* A group page of ABI 2.12 without row abbreviations loads. */
+    reset(); group.bad_group = 6;
+    add_module(PACKAGE_MODULES_PATH, "GROUP.GRM", &group);
+    assert(install() == 0 && module_status[0] == 0 && module_page_count == 3);
     group.bad_group = 0;
     /* A child lists the values of its first setting: Off, Weak, Medium,
        and Strong install. A setting with one value has no Off to list. */
@@ -1317,7 +1357,7 @@ static void layers_follow_their_order_and_filters_their_stage(void)
     add_module(PACKAGE_MODULES_PATH, "SECOND.GRM", &(struct spec){
         .id = "SECOND", .order = 2, .settings = {{"ON", 2, 0}},
         .layer_count = 2, .layers = {{10, GRM_LAYER_FULL_DISP, GRM_NO_SETTING}, {20, 0, 0}},
-        .filter_count = 1, .filters = {{GRM_STAGE_FRAME, 0}}});
+        .filter_count = 1, .filters = {{GRM_STAGE_FRAME, 0, 1}}});
     assert(install() == 0);
     const u32 second = CODE_AT + first_code;
     /* Equal orders keep the load order. A layer setting is a handle. */
@@ -1330,10 +1370,16 @@ static void layers_follow_their_order_and_filters_their_stage(void)
         assert(module_layers[k * 4] == paints[k] && module_layers[k * 4 + 1] == settings[k] &&
                module_layers[k * 4 + 2] == keys[k] && module_layers[k * 4 + 3] == 0);
     assert(module_filter_count == 2);
-    assert(module_filters[0] == second + 8 + 1 && module_filters[1] == (GRM_STAGE_FRAME << 16 | 1));
-    assert(module_filters[2] == CODE_AT + 8 + 1 && module_filters[3] == (GRM_STAGE_MARK << 16 | 0));
+    assert(module_filters[0] == second + 8 + 1 && module_filters[1] == (2U << 16 | 1));
+    assert(module_filters[3] == CODE_AT + 8 + 1 && module_filters[4] == 0);
     assert((needed_points & (POINT_VIEWFINDER_OVERLAY | POINT_PICTURE_ENCODE)) ==
            (POINT_VIEWFINDER_OVERLAY | POINT_PICTURE_ENCODE));
+    reset();
+    add_module(PACKAGE_MODULES_PATH, "EXTRA.GRM", &(struct spec){
+        .id = "EXTRA", .settings = {{"ON", 2, 0}}, .uses = {"?OTHER.STYLE"},
+        .filter_count = 1, .filters = {{GRM_STAGE_FRAME, 0, GRM_USED + 1U}}});
+    assert(install() == 0 && module_status[0] == 0);
+    assert(!module_filter_count && !(needed_points & POINT_PICTURE_ENCODE));
 }
 /* The header holds GRKIT_MODULE_LAYERS_MAX layers and GRKIT_MODULE_FILTERS_MAX
    filters of all modules. A module that needs more gets error 54. */
@@ -1406,6 +1452,21 @@ static void settings_rows_of_used_settings(void)
         assert(word(list + r * GRM_ROW + GRM_ROW_LABEL_AT) == word(page + GRM_PAGE_TITLE_AT));
     }
     assert(capabilities_used == 1U << (GRKIT_CORE_GRAIN - GRKIT_CORE_SETTING_BASE));
+    /* The abbreviations of the rows (ABI 2.12) move up with them. */
+    reset();
+    struct spec named = grain;
+    named.row_abbreviation = 1;
+    add_module(PACKAGE_MODULES_PATH, "GRAIN.GRM", &named);
+    assert(install() == 0 && module_status[0] == 0 && module_page_count == 1);
+    page = module_pages[0];
+    u32 table = word(page + GRM_PAGE_ROW_ABBREVIATIONS_AT);
+    assert(!word(table) && word(word(table + 4)) == 0x200 && word(word(table + 8)) == 0x300);
+    /* Those of a used setting have a word for each of its values in the
+       code. */
+    reset();
+    named.row_abbreviation = 2;
+    add_module(PACKAGE_MODULES_PATH, "GRAIN.GRM", &named);
+    assert(install() == 0 && module_status[0] == GRM_BAD_DESCRIPTOR);
     /* A row of a used setting that the module does not use is not valid. */
     reset();
     struct spec bad = grain;

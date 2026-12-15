@@ -246,8 +246,8 @@ static int grm_settings(const struct grm_module *m, const u8 *code, u32 base,
    value of its setting. */
 struct grm_layer { u32 paint, setting, flags, order, descriptor; };
 struct grm_page { u32 address, setting, flags, rows; };
-/* A plane filter: its apply function, its setting, and its stage. */
-struct grm_filter { u32 apply, setting, stage; };
+/* A plane filter and its optional enabling setting (reference plus one). */
+struct grm_filter { u32 apply, setting, stage, enabled_by; };
 /* An event subscriber: its handler and its events. */
 struct grm_subscriber { u32 handle, events; };
 
@@ -456,8 +456,9 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
                 fn_setting = grm_word(page + GRM_PAGE_FN_SETTING_AT);
             }
             /* ABI 2.9: the order of the values of the page setting. ABI 2.11:
-               that of each settings row. */
-            u32 order = 0, row_orders = 0;
+               that of each settings row. ABI 2.12: the abbreviations of the
+               values of each settings row. */
+            u32 order = 0, row_orders = 0, row_abbreviations = 0;
             if (grm_word(page) >= GRM_PAGE_ORDER) {
                 if (!grm_code_at(m, code, base, impl, GRM_PAGE_ORDER)) return GRM_BAD_DESCRIPTOR;
                 order = grm_word(page + GRM_PAGE_ORDER_AT);
@@ -466,9 +467,13 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
                 if (!grm_code_at(m, code, base, impl, GRM_PAGE_ROW_ORDERS)) return GRM_BAD_DESCRIPTOR;
                 row_orders = grm_word(page + GRM_PAGE_ROW_ORDERS_AT);
             }
+            if (grm_word(page) >= GRM_PAGE_ROW_ABBREVIATIONS) {
+                if (!grm_code_at(m, code, base, impl, GRM_PAGE_ROW_ABBREVIATIONS)) return GRM_BAD_DESCRIPTOR;
+                row_abbreviations = grm_word(page + GRM_PAGE_ROW_ABBREVIATIONS_AT);
+            }
             if (kind == GRM_PAGE_GROUP) {
                 u32 rows = grm_word(page + GRM_PAGE_ROWS_AT);
-                if (fn_value || order || row_orders) return GRM_BAD_DESCRIPTOR;
+                if (fn_value || order || row_orders || row_abbreviations) return GRM_BAD_DESCRIPTOR;
                 if (grm_word(page) < GRM_GROUP_PAGE || !grm_code_at(m, code, base, impl, GRM_GROUP_PAGE) ||
                     grm_word(page + GRM_PAGE_SETTING_AT) != GRM_NO_SETTING || grm_word(page + GRM_PAGE_FLAGS_AT) ||
                     grm_word(page + GRM_PAGE_SETTING_ROWS_AT) || !rows || rows > GRM_PAGE_CHILDREN || rows + 1 > tile_count ||
@@ -494,7 +499,7 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
             /* The core gives the rows of a page of a used capability: the
                page has only its title. The installer checks the setting. */
             if (flags & GRM_CHOICE_CORE_ROWS) {
-                if (!(setting & GRM_USED) || rows || order || row_orders || grm_word(page + GRM_PAGE_SETTING_ROWS_AT) ||
+                if (!(setting & GRM_USED) || rows || order || row_orders || row_abbreviations || grm_word(page + GRM_PAGE_SETTING_ROWS_AT) ||
                     !grm_texts(m, code, base, grm_word(page + GRM_PAGE_TITLE_AT), languages)) return GRM_BAD_DESCRIPTOR;
                 if (*page_count >= max) return GRM_NO_ROOM;
                 struct grm_page *p = pages + (*page_count)++;
@@ -513,10 +518,13 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
             /* The rows of a native settings page: settings of the module, the
                first the page setting, each with its label and value texts. */
             u32 setting_rows = grm_word(page + GRM_PAGE_SETTING_ROWS_AT);
-            if (row_orders && !setting_rows) return GRM_BAD_DESCRIPTOR;
+            if ((row_orders || row_abbreviations) && !setting_rows) return GRM_BAD_DESCRIPTOR;
             if (setting_rows) {
                 const u8 *orders = row_orders ? grm_code_at(m, code, base, row_orders, setting_rows * 4) : 0;
-                if (row_orders && (!orders || grm_word(orders))) return GRM_BAD_DESCRIPTOR;
+                const u8 *abbreviations = row_abbreviations ? grm_code_at(m, code, base, row_abbreviations, setting_rows * 4) : 0;
+                if ((row_orders && (!orders || grm_word(orders))) ||
+                    (row_abbreviations && (!abbreviations || grm_word(abbreviations))))
+                    return GRM_BAD_DESCRIPTOR;
                 const u8 *list = grm_code_at(m, code, base, grm_word(page + GRM_PAGE_SETTINGS_AT), setting_rows * GRM_ROW);
                 if (setting_rows > GRM_SETTING_ROWS || !list)
                     return GRM_BAD_DESCRIPTOR;
@@ -541,6 +549,12 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
                     /* The order of a later row: a setting of the module. */
                     u32 row_order = r && orders ? grm_word(orders + r * 4) : 0;
                     if (row_order && (used || !grm_order(m, code, base, row_order, values))) return GRM_BAD_DESCRIPTOR;
+                    /* The abbreviations of a later row: a word for each
+                       value of the setting of the row. The installer checks
+                       those of a used setting. */
+                    u32 row_abbreviation = r && abbreviations ? grm_word(abbreviations + r * 4) : 0;
+                    if (row_abbreviation && !used && !grm_code_at(m, code, base, row_abbreviation, values * 4))
+                        return GRM_BAD_DESCRIPTOR;
                 }
             }
             if (*page_count >= max) return GRM_NO_ROOM;
@@ -555,9 +569,17 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
                 !grm_setting_reference(setting, setting_count, use_count) ||
                 !grm_code_at(m, code, base, apply & ~1U, 2) || (!(apply & 1) && (apply & 3)))
                 return GRM_BAD_DESCRIPTOR;
+            u32 enabled_by = 0;
+            if ((abi & 0xffff) >= 12 && grm_word(filter) != GRM_FILTER) {
+                if (grm_word(filter) < GRM_FILTER_ENABLED || !grm_code_at(m, code, base, impl, GRM_FILTER_ENABLED))
+                    return GRM_BAD_DESCRIPTOR;
+                enabled_by = grm_word(filter + GRM_FILTER_ENABLED_BY_AT);
+                if (enabled_by && !grm_setting_reference(enabled_by - 1, setting_count, use_count))
+                    return GRM_BAD_DESCRIPTOR;
+            }
             if (*filter_count >= max) return GRM_NO_ROOM;
             struct grm_filter *f = filters + (*filter_count)++;
-            f->apply = apply; f->setting = setting; f->stage = stage;
+            f->apply = apply; f->setting = setting; f->stage = stage; f->enabled_by = enabled_by;
         } else if (point == GRM_POINT_VIEWFINDER_INDICATOR) {
             if (!grm_indicator(m, code, base, impl, settings, setting_count, use_count, tile_count))
                 return GRM_BAD_DESCRIPTOR;

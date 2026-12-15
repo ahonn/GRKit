@@ -24,6 +24,11 @@
    The includer defines u8, u16, u32, HALF, and WORD, and includes
    runtime/services.h, runtime/recipes.h, and runtime/recipe_page.h. */
 #include "recipe_abbreviation.h"
+/* The pixels of a tile and the label table at their camera addresses; a
+   host test maps them. */
+#ifndef CARD_MAP
+#define CARD_MAP(address) ((volatile u32 *)(address))
+#endif
 _Static_assert(GRKIT_ICON_SLOT_RECIPE_CARDS==GRKIT_ICON_SLOT_RECIPE_TILE+1U,
                "the tiles of recipes are written from the tile without a caption before them");
 
@@ -52,13 +57,12 @@ static u32 card_glyph(u32 c) {
     for(i=0;characters[i];++i) if((u32)(u8)characters[i]==c) return GRKIT_CAPTION_FIRST+i;
     return 0;
 }
-/* Write the tile of abbreviation `key` at the pixels `to`: the base tile,
-   then the caption centered on the tile, without the characters that pass
-   the inside of the frame. */
-static void recipe_card_write(volatile u32 *h,volatile u32 *to,const volatile u32 *from,u32 key) {
-    const volatile u8 *table=(const volatile u8 *)GRKIT_LABELS(h), *at;
+/* Write caption `key` centered on the tile at the pixels `to`, with the
+   top row of its glyphs at row `top`, without the characters that pass the
+   inside of the frame. */
+static void card_caption(volatile u32 *h,volatile u32 *to,u32 key,u32 top) {
+    const volatile u8 *table=(const volatile u8 *)CARD_MAP(GRKIT_LABELS(h)), *at;
     u32 glyph[RECIPE_CARD_UNITS], n=0, width=0, i, k, x, y, w, rows, spans, first, length, gray;
-    for(i=0;i<40U*40U;++i) to[i]=from[i];
     for(k=0;k<RECIPE_CARD_UNITS;++k) {
         u32 g=card_glyph(key>>(8U*k)&0xffU);
         if(!g) continue;
@@ -79,13 +83,24 @@ static void recipe_card_write(volatile u32 *h,volatile u32 *to,const volatile u3
                 for(i=0;i<length;++i) {
                     /* (ink - fill) * coverage / 255, rounded, without a division. */
                     gray=GRKIT_TILE_FILL+(((GRKIT_CAPTION_INK-GRKIT_TILE_FILL)*at[i]*257U+32768U)>>16);
-                    to[(GRKIT_CAPTION_TOP+y)*40U+x+first+i]=0xff000000U|gray*0x010101U;
+                    to[(top+y)*40U+x+first+i]=0xff000000U|gray*0x010101U;
                 }
                 at+=length;
             }
         }
         x+=w;
     }
+}
+/* Write the tile of abbreviation `key` at the pixels `to`: the base tile,
+   then the caption. */
+static void recipe_card_write(volatile u32 *h,volatile u32 *to,const volatile u32 *from,u32 key) {
+    u32 i;
+    for(i=0;i<40U*40U;++i) to[i]=from[i];
+    card_caption(h,to,key,GRKIT_CAPTION_TOP);
+}
+/* The pixels of card slot k. */
+static volatile u32 *card_pixels(volatile u32 *h,u32 k) {
+    return CARD_MAP(GRKIT_HOST_ICON(h,GRKIT_ICON_SLOT_RECIPE_CARDS+k)+GRKIT_ICON_STRIDE-GRKIT_GRF_ICON_SIZE);
 }
 /* The descriptor of the tile of recipe e, or 0. */
 static u32 recipe_card_address(volatile u32 *h,u32 e) {
@@ -100,8 +115,39 @@ static u32 recipe_card_address(volatile u32 *h,u32 e) {
     slot=next<RECIPE_CARD_SLOTS ? next : 0;
     cards[CARD_NEXT/4]=slot+1U<RECIPE_CARD_SLOTS ? slot+1U : 0;
     cards[CARD_KEYS/4+slot]=key;
-    recipe_card_write(h,(volatile u32 *)(GRKIT_HOST_ICON(h,GRKIT_ICON_SLOT_RECIPE_CARDS+slot)+GRKIT_ICON_STRIDE-GRKIT_GRF_ICON_SIZE),
-                      (const volatile u32 *)(GRKIT_HOST_ICON(h,GRKIT_ICON_SLOT_RECIPE_TILE)+GRKIT_ICON_STRIDE-GRKIT_GRF_ICON_SIZE),key);
+    recipe_card_write(h,card_pixels(h,slot),
+                      CARD_MAP(GRKIT_HOST_ICON(h,GRKIT_ICON_SLOT_RECIPE_TILE)+GRKIT_ICON_STRIDE-GRKIT_GRF_ICON_SIZE),key);
     return GRKIT_HOST_ICON(h,GRKIT_ICON_SLOT_RECIPE_CARDS+slot);
+}
+/* The tile of a value of a settings row in the GRKit list of a RAW
+   development (runtime/menu.c: develop_tiles): the gray frame of a list
+   tile with abbreviation `key` (GrkitPage.row_abbreviations) at its middle,
+   as the text tiles of Date have their text. The list writes the tile of
+   its row k to card slot k when it opens, and its rows show the IDs of the
+   slots, so no draw writes a tile. ADJ, whose rows show the recipe tiles,
+   never shows with the list. The key of such a slot has CARD_VALUE, which
+   no abbreviation of a recipe has (an abbreviation holds ASCII only), so a
+   recipe writes its own tile again. */
+#define CARD_VALUE 0x80000000U
+#define CARD_VALUE_TOP 15U
+static u32 card_value_id(volatile u32 *h,u32 k,u32 key) {
+    volatile u32 *cards, *to;
+    u32 x, y, edge;
+    if(!h[GRKIT_HOST_GRKIT_ICON/4] || !h[GRKIT_HOST_SERVICES/4] || k>=RECIPE_CARD_SLOTS || !key) return 0;
+    cards=services_word(h,SERVICES_CARDS);
+    if(cards[CARD_KEYS/4+k]!=(key|CARD_VALUE)) {
+        cards[CARD_KEYS/4+k]=key|CARD_VALUE;
+        to=card_pixels(h,k);
+        /* The frame of a list tile: rows 2 to 37 and columns 1 to 38, its
+           edge in mid gray around the fill, transparent outside. */
+        for(y=0;y<40U;++y)
+            for(x=0;x<40U;++x) {
+                edge=x==1U || x==38U || y==2U || y==37U;
+                to[y*40U+x]=x<1U || x>38U || y<2U || y>37U ? 0 :
+                    0xff000000U|(edge ? 128U : GRKIT_TILE_FILL)*0x010101U;
+            }
+        card_caption(h,to,key,CARD_VALUE_TOP);
+    }
+    return GRKIT_HOST_ICON_TOP-(GRKIT_ICON_SLOT_RECIPE_CARDS+k);
 }
 #endif

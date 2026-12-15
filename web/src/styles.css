@@ -4542,7 +4542,7 @@ button.row-body {
 
 .app-downloads {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 28px 40px;
   max-width: 880px;
 }
@@ -4563,7 +4563,7 @@ button.row-body {
   color: var(--muted);
 }
 
-/* Apple's App Store badge, a little lower than the download buttons. */
+/* The App Store and Google Play badges, at the same height. */
 .app-store-badge {
   display: inline-block;
   border-radius: 8px;
@@ -4577,67 +4577,6 @@ button.row-body {
 
 @media (hover: hover) {
   .app-store-badge:hover {
-    opacity: 0.85;
-  }
-}
-
-/* The APK and the store button of Android, side by side while they fit. */
-.app-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* The APK download, a black badge like those of the stores: the Android robot and the action. */
-.app-apk {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 16px 0 12px;
-  border: 1px solid #a6a6a6;
-  border-radius: 8px;
-  background: #000;
-  color: #fff;
-  text-decoration: none;
-}
-
-.app-apk-logo {
-  width: 28px;
-  height: 28px;
-  fill: #3ddc84;
-}
-
-.app-apk-text {
-  display: flex;
-  flex-direction: column;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.1;
-}
-
-/* Google Play is not open yet: its badge is grey, with a note. */
-.app-google-play {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.app-google-play img {
-  display: block;
-  width: auto;
-  height: 48px;
-  opacity: 0.4;
-  filter: grayscale(1);
-}
-
-.app-soon {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-@media (hover: hover) {
-  .app-apk:hover {
     opacity: 0.85;
   }
 }
@@ -4713,10 +4652,6 @@ button.row-body {
 
   .app-downloads {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .app-buttons {
-    align-self: stretch;
   }
 
   .app-feature h3 {

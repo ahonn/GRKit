@@ -981,7 +981,12 @@ fn small_and_caption_glyphs_follow_the_glyphs() {
     for text in ["C800", "B800", "V500", "NF2", "KOD", "8888"] {
         assert!(width(text) <= 36, "{text} is {} wide", width(text));
     }
-    assert!(widest <= 12);
+    // Four of the widest fit too, so each abbreviation of a value, of up to
+    // four characters (module.toml `abbreviations`), fits a tile.
+    assert!(
+        4 * widest <= 36,
+        "the widest caption glyph is {widest} wide"
+    );
     // The tile of a recipe: the list frame, the cards above the caption,
     // and an empty caption area on the fill of the tile.
     let tile = artwork::recipe_card_pixels();

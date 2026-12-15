@@ -1,123 +1,24 @@
 //! The v1 resources: the reply of a request, and the service that answers
 //! each route (`route::Route`).
-use crate::update::{
-    JournalState, SoftwareContext, SoftwarePhase, SoftwareRequest, SoftwareStatus,
-};
+mod admission;
+mod reply;
+mod software;
+
+use crate::update::SoftwareStatus;
 use crate::{
-    changes::{Changed, Changes},
+    changes::Changes,
     protocol::{Problem, ProblemCode},
     route::Route,
     Env, Request,
 };
-use grkit_protocol::{
-    props::{Access, Capabilities, PropsCamera, PropsGrkit, PropsResponse, PropsStorage},
-    update::{
-        RequestError, RequestPhase, RequestResult, RequestStatus, RequiredAction,
-        SoftwareRequestSummary, UpdateResource,
-    },
+use grkit_protocol::props::{
+    Access, Capabilities, PropsCamera, PropsGrkit, PropsResponse, PropsStorage,
 };
+use grkit_protocol::update::SoftwareRequestSummary;
+pub use reply::Reply;
+use reply::{not_found, unavailable};
 use serde_json::{json, Value};
-
-pub struct Reply {
-    pub status: u16,
-    pub body: Vec<u8>,
-    headers: Vec<(String, String)>,
-}
-impl Reply {
-    pub fn json(status: u16, body: Value) -> Self {
-        Self {
-            status,
-            body: serde_json::to_vec(&body).expect("JSON value"),
-            headers: vec![
-                (
-                    "Content-Type".into(),
-                    if status >= 400 {
-                        "application/problem+json"
-                    } else {
-                        "application/json"
-                    }
-                    .into(),
-                ),
-                ("Cache-Control".into(), "no-store".into()),
-            ],
-        }
-    }
-    /// A reply without a body, such as 204.
-    pub fn empty(status: u16) -> Self {
-        Self {
-            status,
-            body: Vec::new(),
-            headers: vec![("Cache-Control".into(), "no-store".into())],
-        }
-    }
-    pub fn binary(status: u16, body: Vec<u8>, content_type: &str) -> Self {
-        Self {
-            status,
-            body,
-            headers: vec![("Cache-Control".into(), "no-cache".into())],
-        }
-        .header("Content-Type", content_type.to_owned())
-    }
-    /// The value of a response header.
-    #[cfg(test)]
-    pub(crate) fn header_value(&self, name: &str) -> Option<&str> {
-        self.headers
-            .iter()
-            .find(|(key, _)| key.eq_ignore_ascii_case(name))
-            .map(|(_, value)| value.as_str())
-    }
-    /// The JSON body of the reply.
-    #[cfg(test)]
-    pub(crate) fn value(&self) -> Value {
-        serde_json::from_slice(&self.body).expect("a JSON body")
-    }
-    /// The code of a problem reply, or an empty text.
-    #[cfg(test)]
-    pub(crate) fn code(&self) -> String {
-        self.value()["code"].as_str().unwrap_or("").to_owned()
-    }
-    pub fn header(mut self, name: &str, value: String) -> Self {
-        if name.is_empty()
-            || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
-            || value.bytes().any(|b| b < 32 || b == 127)
-        {
-            return Self::problem(Problem::new(
-                500,
-                ProblemCode::InvalidResponseHeader,
-                "The server could not construct a response header.",
-            ));
-        }
-        self.headers
-            .retain(|(key, _)| !key.eq_ignore_ascii_case(name));
-        self.headers.push((name.to_owned(), value));
-        self
-    }
-    /// A problem with the code of its status (`crate::error_code`).
-    pub fn error(status: u16, detail: &str) -> Self {
-        Self::problem(Problem::new(status, crate::error_code(status), detail))
-    }
-    pub fn problem(problem: Problem) -> Self {
-        Self::json(
-            problem.status,
-            serde_json::to_value(crate::protocol::Document::of(&problem)).expect("problem JSON"),
-        )
-    }
-    pub fn to_bytes(&self) -> Vec<u8> {
-        let mut head = format!(
-            "HTTP/1.1 {} {}\r\nContent-Length: {}\r\nConnection: close\r\n",
-            self.status,
-            crate::reason(self.status),
-            self.body.len()
-        );
-        for (name, value) in &self.headers {
-            head.push_str(&format!("{name}: {value}\r\n"));
-        }
-        head.push_str("\r\n");
-        let mut bytes = head.into_bytes();
-        bytes.extend_from_slice(&self.body);
-        bytes
-    }
-}
+use software::software_summary;
 
 pub struct Service {
     pub changes: Changes,
@@ -186,22 +87,10 @@ impl Service {
         reply
     }
     fn answer(&self, request: &Request, body: &[u8], env: &Env<'_>) -> Reply {
-        let method = request.method.as_str();
-        let Some(route) = Route::parse(&request.path) else {
-            return not_found();
+        let route = match self.admitted_route(request, env) {
+            Ok(route) => route,
+            Err(reply) => return reply,
         };
-        if !route.methods().contains(&method) {
-            return Reply::problem(Problem::new(
-                405,
-                ProblemCode::MethodNotAllowed,
-                "This method is not supported for the resource.",
-            ));
-        }
-        if method != "GET" {
-            if let Err(reply) = self.admit(&route, request, env) {
-                return reply;
-            }
-        }
         match &route {
             Route::Ping => Reply::json(
                 200,
@@ -211,7 +100,7 @@ impl Service {
             Route::Changes => not_found(),
             Route::Props => self.props(env),
             Route::Diagnostics => crate::diagnostics(env),
-            Route::Update if method == "GET" => self.software(env),
+            Route::Update if request.method == "GET" => self.software(env),
             Route::Update | Route::UpdateCancel => {
                 self.mutate_software(route == Route::UpdateCancel, request, body, env)
             }
@@ -271,35 +160,6 @@ impl Service {
                 "The card cannot be read.",
             ))
         })
-    }
-    /// The checks that each change shares: it names the start of the camera
-    /// that the phone read, it has no query but the one of its route, and no
-    /// software request waits, except for the cancel of that request.
-    fn admit(&self, route: &Route, request: &Request, env: &Env<'_>) -> Result<(), Reply> {
-        // `parse` keeps each header name in lowercase.
-        let boot_id = grkit_protocol::BOOT_ID_HEADER.to_ascii_lowercase();
-        if request.headers.get(&boot_id) != Some(&self.boot_id) {
-            return Err(Reply::problem(Problem::new(
-                409,
-                ProblemCode::ContextChanged,
-                "The camera started again. Read its state before changing it.",
-            )));
-        }
-        if request.query.is_some()
-            && request.query.as_deref() != route.change_query(&request.method)
-        {
-            return Err(Reply::problem(Problem::new(
-                400,
-                ProblemCode::InvalidQuery,
-                "This request accepts no such query.",
-            )));
-        }
-        if *route != Route::UpdateCancel {
-            if let Some(reply) = software_pending(env.card) {
-                return Err(reply);
-            }
-        }
-        Ok(())
     }
     /// What the Looks, recipes, modules, and settings of a request read.
     fn look_context<'a>(&'a self, env: &'a Env<'_>) -> crate::resources::RequestContext<'a> {
@@ -425,142 +285,6 @@ impl Service {
             .expect("the props serialize"),
         )
     }
-    /// The update resource: what the card holds, and the request that waits
-    /// or the last one that ended.
-    fn software(&self, env: &Env<'_>) -> Reply {
-        let card_id = self.current_card_id(env.card.root()).ok();
-        let request = match env.card.software_request() {
-            Ok(value) => value
-                .filter(|request| card_id.as_deref() == Some(&request.card_id))
-                .map(|request| software_summary(&request)),
-            Err(error) => return unavailable(ProblemCode::RecoveryRequired, &format!("{error:#}")),
-        };
-        match env.card.inventory() {
-            Ok(inventory) => Reply::json(
-                200,
-                serde_json::to_value(UpdateResource { inventory, request })
-                    .expect("the update resource serializes"),
-            ),
-            Err(error) => unavailable(ProblemCode::CardUnavailable, &format!("{error:#}")),
-        }
-    }
-
-    /// The checks of an update that need no body. The transport runs them
-    /// before it receives a package of several megabytes, and answers at once
-    /// when one fails. The request repeats them after the body.
-    pub fn precheck(&self, request: &Request, env: &Env<'_>) -> Option<Reply> {
-        if request.method != "PUT" || Route::parse(&request.path) != Some(Route::Update) {
-            return None;
-        }
-        self.admit(&Route::Update, request, env)
-            .and_then(|()| self.software_card_id(env).map(drop))
-            .err()
-    }
-    /// The card identity that a software request names.
-    fn software_card_id(&self, env: &Env<'_>) -> Result<String, Reply> {
-        self.current_card_id(env.card.root()).map_err(|_| {
-            unavailable(
-                ProblemCode::CardIdentityUnavailable,
-                "The card identity is unavailable.",
-            )
-        })
-    }
-    /// Stage an update, or cancel the one that waits. Each answers when it
-    /// ends. A package that the phone sends again after an unknown result
-    /// meets the request that waits (`software_pending`): the phone then reads
-    /// the resource.
-    fn mutate_software(
-        &self,
-        cancel: bool,
-        request: &Request,
-        body: &[u8],
-        env: &Env<'_>,
-    ) -> Reply {
-        let card_id = match self.software_card_id(env) {
-            Ok(card_id) => card_id,
-            Err(reply) => return reply,
-        };
-        let rejected = |error: anyhow::Error| {
-            if let Some(full) = error.downcast_ref::<crate::update::CardFull>() {
-                let mut problem = Problem::new(507, ProblemCode::CardFull, full.to_string());
-                problem.bytes_needed = Some(full.bytes_needed);
-                return Reply::problem(problem);
-            }
-            Reply::problem(Problem::new(
-                if request.method == "PUT" { 422 } else { 409 },
-                ProblemCode::SoftwareRequestRejected,
-                format!("{error:#}"),
-            ))
-        };
-        let outcome = if cancel {
-            match env.card.software_request() {
-                Ok(Some(target)) if target.card_id == card_id => {
-                    env.card.cancel_software_request(&target.request_id)
-                }
-                Ok(_) => {
-                    return Reply::problem(Problem::new(
-                        409,
-                        ProblemCode::NoSoftwareRequest,
-                        "No request of this kind waits on the card.",
-                    ))
-                }
-                Err(error) => {
-                    return unavailable(ProblemCode::RecoveryRequired, &format!("{error:#}"))
-                }
-            }
-        } else {
-            let context = match (self.request_id)() {
-                Ok(request_id) => SoftwareContext {
-                    request_id,
-                    boot_id: self.boot_id.clone(),
-                    card_id: card_id.clone(),
-                },
-                Err(error) => {
-                    return unavailable(ProblemCode::CoordinatorUnavailable, &format!("{error:#}"))
-                }
-            };
-            let staged = match (env.device)() {
-                Ok(device) => crate::update::stage_request(env.card, body, &device, &context),
-                Err(error) => {
-                    return unavailable(ProblemCode::CameraUnavailable, &format!("{error:#}"))
-                }
-            };
-            // A failed journal publication can follow a durable request
-            // checkpoint. Report that request instead of declaring failure.
-            staged.or_else(|error| match env.card.software_request() {
-                Ok(Some(record)) if record.request_id == context.request_id => Ok(record),
-                _ => Err(error),
-            })
-        };
-        // An error can also come after the cancellation is durable.
-        let outcome = outcome.or_else(|error| match env.card.software_request() {
-            Ok(Some(record))
-                if cancel
-                    && (record.status == SoftwareStatus::Cancelled
-                        || record.error.as_deref() == Some(crate::update::SOFTWARE_REPLACED))
-                    && record.card_id == card_id =>
-            {
-                Ok(record)
-            }
-            _ => Err(error),
-        });
-        match outcome {
-            Ok(result) => {
-                self.changes.note(Changed::Software);
-                let status = if result.status == SoftwareStatus::Running {
-                    202
-                } else {
-                    200
-                };
-                Reply::json(
-                    status,
-                    serde_json::to_value(software_summary(&result))
-                        .expect("the summary serializes"),
-                )
-            }
-            Err(error) => rejected(error),
-        }
-    }
 }
 
 /// The props: what the app reads (`PropsResponse`), and what only a person
@@ -576,98 +300,10 @@ struct Props {
     active_requests: Vec<SoftwareRequestSummary>,
 }
 
-/// A software request of the card, as the phone reads it.
-fn software_summary(request: &SoftwareRequest) -> SoftwareRequestSummary {
-    let detail = |code: &str| match code {
-        crate::update::REQUEST_REMOVED => "The request left the card without an install.",
-        crate::update::STAGING_FAILED => "The update could not be written to the card.",
-        crate::update::SOFTWARE_REPLACED => "The card holds another signed release.",
-        crate::update::UPDATE_FAILED => {
-            "The update did not start. The camera runs the software before it."
-        }
-        _ => "The request failed.",
-    };
-    SoftwareRequestSummary {
-        request_id: request.request_id.clone(),
-        domain: "update".to_owned(),
-        boot_id: request.boot_id.clone(),
-        card_id: request.card_id.clone(),
-        status: match request.status {
-            SoftwareStatus::Running => RequestStatus::Running,
-            SoftwareStatus::Succeeded => RequestStatus::Succeeded,
-            SoftwareStatus::Cancelled => RequestStatus::Cancelled,
-            SoftwareStatus::Failed => RequestStatus::Failed,
-        },
-        phase: match request.phase {
-            SoftwarePhase::AwaitingConfirmation => RequestPhase::AwaitingConfirmation,
-            SoftwarePhase::AwaitingRestart => RequestPhase::AwaitingRestart,
-            SoftwarePhase::Cancelling => RequestPhase::Cancelling,
-            SoftwarePhase::Recovering => RequestPhase::Recovering,
-            SoftwarePhase::Completed => RequestPhase::Completed,
-        },
-        progress: None,
-        cancellable: request.cancellable,
-        required_action: match request.phase {
-            SoftwarePhase::AwaitingConfirmation => Some(RequiredAction::ConfirmOnCamera),
-            SoftwarePhase::AwaitingRestart => Some(RequiredAction::RestartCamera),
-            _ => None,
-        },
-        package_sha256: request.package_sha256.clone(),
-        result: (request.status == SoftwareStatus::Succeeded).then(|| RequestResult {
-            identity: request.expected.digest.clone(),
-        }),
-        error: request.error.as_deref().map(|code| RequestError {
-            code: code.to_owned(),
-            detail: detail(code).to_owned(),
-        }),
-    }
-}
-
-/// A request that waits on the camera, or an earlier one whose outcome is
-/// not yet known, blocks a new update.
-fn software_pending(card: &crate::update::Card) -> Option<Reply> {
-    let pending = || {
-        Some(Reply::problem(Problem::new(
-            409,
-            ProblemCode::SoftwarePending,
-            "Finish or cancel the pending software request first.",
-        )))
-    };
-    match card.state() {
-        Ok(JournalState::None) => {}
-        Ok(_) => return pending(),
-        Err(error) => {
-            return Some(unavailable(
-                ProblemCode::CardNotReady,
-                &format!("{error:#}"),
-            ))
-        }
-    }
-    match card.software_request() {
-        Ok(Some(previous)) if previous.status == SoftwareStatus::Running => pending(),
-        Ok(_) => None,
-        Err(error) => Some(unavailable(
-            ProblemCode::RecoveryRequired,
-            &format!("{error:#}"),
-        )),
-    }
-}
-
-fn not_found() -> Reply {
-    Reply::problem(Problem::new(
-        404,
-        ProblemCode::NotFound,
-        "The resource does not exist.",
-    ))
-}
-
-fn unavailable(code: ProblemCode, detail: &str) -> Reply {
-    Reply::problem(Problem::new(503, code, detail))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::update::JournalState;
     use grkit_core::{camera, packaging, testing};
     fn service(boot: &str) -> Service {
         let mut service = Service::new(boot.into());
@@ -732,6 +368,23 @@ mod tests {
     }
     fn update() -> Vec<u8> {
         testing::signed_package(&camera::GR3, "1.7.0", &["second"])
+    }
+
+    #[test]
+    fn routing_errors_precede_write_conditions() {
+        let (_root, card) = card();
+        let service = service("boot-test");
+        for (path, status, code) in [
+            ("/v1/unknown", 404, "not_found"),
+            ("/v1/props", 405, "method_not_allowed"),
+            ("/v1/looks/alpha?force=1", 409, "context_changed"),
+        ] {
+            let mut change = request(&service, "PATCH", path, 0);
+            change.headers.clear();
+            let reply = with_env(&card, |env| service.handle(&change, b"", env));
+            assert_eq!(reply.status, status, "{path}");
+            assert_eq!(body(&reply)["code"], code, "{path}");
+        }
     }
 
     #[test]

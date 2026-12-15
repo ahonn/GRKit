@@ -126,6 +126,8 @@ export const es: DocsContent = {
       searchTitle: 'Cómo instalar GRKit en una RICOH GR',
       lead: 'Escribe GRKit en una tarjeta de memoria y activa los scripts SD, algo que solo hay que hacer una vez.',
       keywords: 'setup new card reader chrome edge zip download manual safari firefox sd_root first start mode set command script enable adj before you start supported firmware format starts normally complete turns off version about grkit check version instalar instalación configurar tarjeta nueva lector de tarjetas descargar primer arranque activar scripts sd antes de empezar firmware compatible formatear arranca con normalidad se apaga versión acerca de grkit comprobar versión',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'before', text: 'Antes de empezar' },
         { kind: 'list', items: [
@@ -174,6 +176,8 @@ export const es: DocsContent = {
       title: 'Actualizar o desinstalar',
       lead: 'Al actualizar se conservan tus ajustes y tus looks de película, y no hace falta volver a mantener pulsado MENU.',
       keywords: 'upgrade new version keep settings uninstall delete remove turn off scripts zip ricoh camera firmware update new firmware before after app ota write failed actualizar actualización nueva versión conservar ajustes desinstalar borrar quitar desactivar scripts sd cámara firmware de ricoh nuevo firmware antes después escritura fallida',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'firmware', text: 'Antes de actualizar el firmware de la cámara' },
         { kind: 'p', text: 'GRKit solo funciona con las versiones de firmware de la [lista](doc:cameras). Cada vez que Ricoh publica un firmware nuevo, hace falta una nueva versión de GRKit compatible con él.' },
@@ -215,6 +219,8 @@ export const es: DocsContent = {
       title: 'App de GRKit',
       lead: 'Gestiona GRKit en tu GR desde el móvil, por el Wi-Fi de la cámara.',
       keywords: 'móvil teléfono iphone android ios apk bluetooth wi-fi wifi inalámbrico emparejamiento emparejar conectar añadir cámara app',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'connect', text: 'Conectar' },
         { kind: 'steps', items: [
@@ -237,6 +243,8 @@ export const es: DocsContent = {
       title: 'GRK no aparece',
       lead: 'Responde a unas preguntas para dar con la causa.',
       keywords: 'adj missing not loading no grk install failed error code status number 10 30 31 36 37 47 48 50 51 52 53 54 55 56 57 60 61 62 install.err firmware version supported unsupported new firmware ricoh update ver only modules missing not working no aparece no carga sin grk instalación fallida código de error número estado versión del firmware compatible no compatible nuevo firmware actualizar solo ver faltan módulos no funciona',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'troubleshooter' },
         { kind: 'h2', id: 'errors', text: 'Números de error' },
@@ -258,6 +266,8 @@ export const es: DocsContent = {
       title: 'La cámara se bloquea al arrancar',
       lead: 'GRKit modifica la cámara solo hasta que esta se apaga. No escribe en el firmware.',
       keywords: 'recuperación bloqueada colgada congelada arranque no arranca pantalla negra',
+      published: '2026-12-03',
+      updated: '2026-12-03',
       blocks: [
         { kind: 'note', tone: 'warning', title: 'Antes de empezar', text: 'No empujes ni tires del tubo del objetivo. No cortes la alimentación durante una actualización oficial de firmware.' },
         { kind: 'h2', id: 'without-card', text: 'Arrancar sin la tarjeta' },
@@ -271,6 +281,8 @@ export const es: DocsContent = {
       title: 'Preguntas frecuentes',
       lead: 'Comportamiento esperado, tarjetas de memoria e importación desde el móvil.',
       keywords: 'faq normal esperado fallo primeras fotos resplandor dng cuadro restaurar formatear exfat fat32 tarjeta iphone android gr world importar transferir',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'first-photos', text: '¿Por qué mis primeras fotos no tienen look de película?' },
         { kind: 'p', text: 'Hasta que GRKit se carga, la cámara usa sus propios ajustes. El [Inicio rápido](doc:fast-start) acorta la espera.' },
@@ -289,6 +301,8 @@ export const es: DocsContent = {
       searchTitle: 'Modelos RICOH GR y firmware compatibles',
       lead: 'GRKit funciona con estas cámaras y versiones de firmware.',
       keywords: 'versión firmware gr iii iiix iv hdf monochrome mono blanco y negro compatibilidad lut',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'cameras' },
         { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: 'Tiene todos los módulos de GRKit excepto Film Look, porque los looks de película están hechos para sensores de color.' },
@@ -299,6 +313,8 @@ export const es: DocsContent = {
       title: 'Inicio rápido',
       lead: 'El firmware de arranque rápido opcional carga GRKit de uno a dos segundos después de encender la cámara.',
       keywords: 'arranque rápido firmware más rápido carga',
+      published: '2026-12-03',
+      updated: '2026-12-03',
       blocks: [
         { kind: 'note', tone: 'warning', title: 'Esto modifica el firmware de la cámara', text: 'Actualizas la cámara con un archivo de firmware que Ricoh no ha creado. Si la actualización se interrumpe, puede que la cámara no arranque. Ricoh puede negarse a prestar servicio de garantía o reparación a una cámara que haya usado firmware modificado.' },
         { kind: 'h2', id: 'install', text: 'Instalarlo' },
@@ -320,6 +336,8 @@ export const es: DocsContent = {
       title: 'Volcado del firmware',
       lead: 'La herramienta de volcado ayuda al desarrollador a dar soporte a una versión de firmware que GRKit aún no conoce.',
       keywords: 'volcado herramienta rtos grdump versión no compatible',
+      published: '2026-12-03',
+      updated: '2026-12-03',
       blocks: [
         { kind: 'note', tone: 'plain', title: 'Antes de empezar', text: 'La herramienta solo lee la memoria y los archivos no contienen fotos ni datos personales. Los scripts SD deben estar activados. Mientras la herramienta está en la tarjeta, GRKit no se carga. Usa una batería cargada.' },
         { kind: 'h2', id: 'dump', text: 'Volcar el firmware' },
@@ -342,6 +360,8 @@ export const es: DocsContent = {
       searchTitle: 'Looks de película y LUT para RICOH GR III, IIIx y IV',
       lead: 'Looks de película con previsualización en directo, además de tus propias LUT y ajustes preestablecidos de Lightroom.',
       keywords: 'lut cube xmp preset portra tri-x importar control de imagen',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['Dónde', 'ADJ › GRK › Film Look'], ['JPEG', 'Usa el look'], ['DNG', 'Los datos en bruto se conservan']] },
         { kind: 'screen', screens: ['film-look'] },
@@ -364,6 +384,8 @@ export const es: DocsContent = {
       searchTitle: 'Color parcial en la RICOH GR',
       lead: 'Un look de película en blanco y negro conserva un color y el resto de la foto queda en blanco y negro.',
       keywords: 'partial color conservar color color parcial blanco y negro monocromo rojo naranja amarillo verde azul morado tri-x base de color estándar intenso película positiva',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['Dónde', 'Página Fn de un look en blanco y negro'], ['Opciones', '-- (Desactivado), R, O, Y, G, B, P'], ['DNG', 'Los datos en bruto se conservan']] },
         { kind: 'screen', screens: ['partial-color'] },
@@ -395,6 +417,8 @@ export const es: DocsContent = {
       searchTitle: 'LUT de película gratis y de pago para RICOH GR',
       lead: 'Dónde conseguir LUT de película que se importan bien y qué entrada elegir.',
       keywords: 'lut luts cube haldclut png tiff xmp free paid download film emulation creative style street ricoh gr formula micro four nerds sparklestock fujifilm eterna f-log f-log2 g\'mic gmic spektrafilm spectral mastin labs dehancer lightroom gratis de pago descargar película simulación preajuste',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: 'GRKit ya trae looks de película. Si quieres más, en la [página de instalación](site:install) puedes importar un archivo `.cube`, una HaldCLUT en PNG o TIFF, o un ajuste preestablecido `.xmp` de Lightroom. Consulta [Film Look](doc:film-look#own).' },
         { kind: 'note', tone: 'plain', title: 'Antes de descargar', text: 'GRKit no tiene relación con estos sitios y sus condiciones pueden cambiar. Revisa las condiciones de cada archivo antes de usarlo en trabajos comerciales.' },
@@ -435,6 +459,8 @@ export const es: DocsContent = {
       searchTitle: 'XPan, 16:9 y otras proporciones y recortes en la RICOH GR',
       lead: 'Dispara con otra proporción o distancia focal, o añade líneas de composición.',
       keywords: 'framing xpan proporción relación de aspecto formato de imagen 2.35 16:9 4:3 5:4 7:6 1:1 3:4 máscara medio formato recorte distancia focal 35mm 40mm 50mm 70mm zoom solo encuadre guías cuadrícula tercios centro áurea diagonales espiral simetría dinámica',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'framing' },
         { kind: 'h2', id: 'framing', text: 'Encuadre' },
@@ -454,6 +480,8 @@ export const es: DocsContent = {
       searchTitle: 'Fecha, glow, borde y grano en la RICOH GR',
       lead: 'Impresión de fecha, Glow, Borde y Grano. Todos están en ADJ › GRK.',
       keywords: 'sello fecha imprint gr1s clásico tipografía posición resplandor bloom halación luces altas rojo naranja dorado grano ruido intensidad tamaño borde marco blanco negro instantáneo polaroid',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'table', head: ['Efecto', 'Qué añade'], rows: [
           ['[Impresión de fecha](doc:date-imprint)', 'La fecha, y si quieres también la hora, tal como la imprime el respaldo de datos de una cámara de película'],
@@ -469,6 +497,8 @@ export const es: DocsContent = {
       searchTitle: 'Recetas de película para la RICOH GR en un solo paso',
       lead: 'Guarda un look con los ajustes de la cámara y cambia a él en un solo paso.',
       keywords: 'receta guardar preset look ajustes aplicar deshacer renombrar borrar',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: 'Una receta contiene Film Look o Control de imagen, grano, resplandor, balance de blancos, los ajustes de corrección y exposición, y el borde.' },
         { kind: 'screen', screens: ['recipes'] },
@@ -486,6 +516,8 @@ export const es: DocsContent = {
       searchTitle: 'Guardar looks de película en U1–U3 de la RICOH GR',
       lead: 'Activa o desactiva GRKit en cada posición del dial y guarda un look en U1, U2 o U3.',
       keywords: 'modo de usuario cuadro u1 u2 u3 cargar guardar ajustes actuales dial de modo p av tv m sn',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['Dónde', 'MENU › GRKit › Ajustes de GRKit › Dial de modo']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
@@ -500,8 +532,10 @@ export const es: DocsContent = {
       searchTitle: 'Revelado RAW en la cámara con GRKit en la RICOH GR',
       lead: 'GRKit no modifica los datos en bruto. Revela un DNG en la cámara con los ajustes de GRKit.',
       keywords: 'dng raw revelado lightroom xmp sin recortar',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
-        { kind: 'steps', items: ['Abre un DNG en el modo de reproducción e inicia el revelado RAW.', 'Para cambiar el look de película, abre la lista de Control de imagen.', 'Para ajustar Grano, Glow, Borde o Impresión de fecha, abre la fila **GRK** al final de la lista.', 'Ejecuta el revelado.'] },
+        { kind: 'steps', items: ['Abre un DNG en el modo de reproducción e inicia el revelado RAW.', 'Para cambiar el look de película, abre la lista de Control de imagen.', 'Para ajustar Grano, Glow, Borde o Impresión de fecha, abre la fila **GRK** al final de la lista. Cada módulo muestra sus ajustes, como el tamaño del grano o el color de Halation.', 'Ejecuta el revelado.'] },
         { kind: 'p', text: 'El revelado parte de los ajustes de GRKit que registra el DNG. Los valores de GRK se aplican solo a ese revelado, y la proporción de Encuadre se mantiene.' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: 'En un ordenador' },
@@ -512,6 +546,8 @@ export const es: DocsContent = {
       title: 'Todos los ajustes de GRKit',
       lead: 'MENU › Ajustes de personalización › sección GRKit.',
       keywords: 'menú activar al iniciar orden de adj opciones orden unidad de distancia batería pantalla de apagado imagen personalizada iconos reproducción raw sin recortar',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['Ajuste', 'Qué hace'], rows: [
@@ -536,6 +572,8 @@ export const es: DocsContent = {
       title: 'Problemas al escribir en la tarjeta',
       lead: 'Qué hacer si la página de instalación no puede escribir en la tarjeta o preparar GRKit.zip.',
       keywords: "write failed couldn't write to the card partly written cannot be prepared zip download failed connect sd card button missing chrome edge safari firefox iphone ipad android phone locked full permission card reader not found can't read the card escritura fallida no se ha podido escribir en la tarjeta escrita en parte no se puede preparar descarga fallida falta el botón conectar tarjeta sd móvil bloqueada llena permiso lector de tarjetas no se encuentra no se puede leer la tarjeta",
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'browser', text: 'No aparece el botón Conectar tarjeta SD' },
         { kind: 'p', text: 'Para escribir en la tarjeta necesitas Chrome o Edge en un ordenador. En otros navegadores o en el móvil, descarga GRKit.zip y sigue los pasos de [Otros navegadores](doc:install#zip).' },
@@ -566,6 +604,8 @@ export const es: DocsContent = {
       title: 'La app no se conecta',
       lead: 'Qué hacer si la app se detiene antes de conectarse o te pide un GRKit más reciente.',
       keywords: 'app phone iphone android bluetooth wi-fi wifi pairing pair connect connection check connection grkit 1.7.0 or later needed install or update grkit camera not responding update failed did not finish ota móvil emparejamiento emparejar conectar conexión instalar o actualizar grkit la cámara no responde actualización fallida no ha terminado',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: 'Cuando falla un paso, la app muestra la causa y lo que tienes que hacer. Prueba eso primero.' },
         { kind: 'h2', id: 'needs-grkit', text: '"GRKit 1.7.0 or Later Needed"' },
@@ -596,6 +636,8 @@ export const es: DocsContent = {
       title: 'Enviar un informe',
       lead: 'Incluir estos datos y archivos en el informe ayuda a encontrar la causa antes.',
       keywords: 'report support help contact bug problem form version firmware report.txt boot.txt install.err files logs feedback latest informe soporte ayuda contacto fallo problema formulario versión archivos registros comentarios última',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'test', text: '¿Es un problema de GRKit?' },
         { kind: 'p', text: 'Algunos problemas se deben a la cámara o a la tarjeta. Haz primero estas pruebas e incluye los resultados en el informe.' },
@@ -630,6 +672,8 @@ export const es: DocsContent = {
       searchTitle: 'Fecha impresa en las fotos de la RICOH GR',
       lead: 'Imprime la fecha en cada foto, como el respaldo de datos de una cámara de película.',
       keywords: 'date stamp imprint time clock data back font classic gr1s gr ii position upright vertical fecha sello hora reloj respaldo de datos fuente clásica posición orientación',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['Dónde', 'ADJ › GRK › Impresión de fecha'], ['JPEG', 'La fecha queda impresa en la foto'], ['DNG', 'Los datos en bruto se conservan']] },
         { kind: 'screen', screens: ['date-imprint'] },
@@ -648,6 +692,8 @@ export const es: DocsContent = {
       searchTitle: 'Bloom y halación en la RICOH GR',
       lead: 'Bloom y Halation añaden luz alrededor de las zonas claras de la foto.',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter resplandor halación luces altas rojo naranja dorado blanco escarlata muy baja filtro difusor',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['Dónde', 'ADJ › GRK › Glow'], ['JPEG', 'El glow queda en la foto'], ['DNG', 'Los datos en bruto se conservan']] },
         { kind: 'screen', screens: ['glow', 'halation-options'] },
@@ -666,6 +712,8 @@ export const es: DocsContent = {
       searchTitle: 'Bordes blancos o negros en las fotos de la RICOH GR',
       lead: 'Un borde blanco o negro alrededor de cada foto, sin perder ni un píxel de la imagen.',
       keywords: 'border frame white black thin wide instant polaroid mat borde marco blanco negro fino ancho instantáneo',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['Dónde', 'ADJ › GRK › Borde'], ['JPEG', 'El borde rodea la foto'], ['DNG', 'Los datos en bruto se conservan']] },
         { kind: 'screen', screens: ['border'] },
@@ -683,6 +731,8 @@ export const es: DocsContent = {
       searchTitle: 'Grano de película en la RICOH GR',
       lead: 'Grano de película con cuatro intensidades y cuatro tamaños, con el estilo propio de la cámara o con un estilo de película.',
       keywords: 'grain noise film grain strength size auto iso style system print slide spektrafilm grano ruido grano de película intensidad tamaño estilo sistema copia en papel diapositiva',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['Dónde', 'ADJ › GRK › Grano'], ['JPEG', 'El grano queda en la foto'], ['DNG', 'Los datos en bruto se conservan']] },
         { kind: 'screen', screens: ['grain', 'grain-options'] },
@@ -702,6 +752,8 @@ export const es: DocsContent = {
       title: 'Iconos de pantalla',
       lead: 'Qué indican los iconos de GRKit en la pantalla de disparo y en el modo de reproducción.',
       keywords: 'icon icons status viewfinder live view display show icon playback info battery percentage icono iconos pantalla pantalla de disparo mostrar icono reproducción porcentaje de batería',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'screen', screens: ['screen-icons'] },
         { kind: 'table', head: ['Icono', 'Qué muestra', 'Cómo ocultarlo'], rows: [

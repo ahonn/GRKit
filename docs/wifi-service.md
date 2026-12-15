@@ -47,6 +47,8 @@ If the camera does not answer, the service returns 503:
 - `runtime_busy` means that the change was not sent. The app can send it again.
 - `runtime_late` means that the camera can still make the change. The app reads the resource before it tries again.
 
+A PATCH of `/v1/params/settings` validates all fields before sending them. Each field then uses its own mailbox command. If a later command fails, earlier fields can already have changed. The phone sends one field per PATCH. Clients sending several fields should read the settings again after an error before deciding what to send next.
+
 ## Film Looks on the card only
 
 The camera loads each Look in `GRKIT/EFFECTS` at its start, so that folder holds only as many Looks as the camera can list and load. A Look in `GRKIT/STORED` is on the card only. The camera does not read that folder, so the card can keep more Looks than the camera loads.

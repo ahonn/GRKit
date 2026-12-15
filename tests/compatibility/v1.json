@@ -1,0 +1,37 @@
+{
+  "props170": {
+    "bootId": "boot-test", "cardId": "card-test",
+    "camera": {"model":"RICOH GR III","firmwareVersion":"2.21"},
+    "grkit": {"version":"1.7.0"}, "storage":{"state":"ready"},
+    "capabilities":{"moduleSettings":{"read":true,"write":true}}
+  },
+  "props173": {
+    "bootId":"boot-test", "grkit":{"version":"1.7.3"},
+    "capabilities":{"filmLooks":true,"lookFeatures":251,"moduleSettings":{"read":true,"write":true}}
+  },
+  "update174": {
+    "inventory":{"package":{"version":"1.7.4","modules":[],"effects":[],"left_out":[]},"contentHashes":{},"state":"confirmed"},
+    "request":{
+      "requestId":"update-1","domain":"update","bootId":"boot-test","cardId":"card-test",
+      "status":"running","phase":"awaitingRestart","progress":null,"cancellable":false,
+      "requiredAction":null,"packageSha256":"0000000000000000000000000000000000000000000000000000000000000000",
+      "result":null,"error":null
+    }
+  },
+  "looks170":{"looks":[],"counts":{"listed":0,"loaded":0},"limits":{"listedLooks":64,"loadedLooks":40},"bootId":"boot-test","cardId":"card-test"},
+  "recipes170":{"recipes":[],"revision":1,"undo":0,"counts":{"listed":0,"on":0},"limits":{"listed":64,"on":40},"bootId":"boot-test"},
+  "catalog170":{"schema":1,"catalog":"00112233aabbccdd","language":"en","modules":[
+    {"id":"GRAIN","title":"Grain","managed":null,"options":null,"settings":[
+      {"key":"level","group":null,"label":"Level","values":[{"value":0,"label":"Off"},{"value":1,"label":"Low"}]}
+    ]}
+  ]},
+  "photos175":{"photos":[{"path":"100RICOH/R0000001.JPG","tone":32768}]},
+  "events170":[{"type":"hello","bootId":"boot-test"},{"type":"changed","changed":"settings"}],
+  "requests":[
+    ["GET","/v1/props"],["GET","/v1/looks"],["GET","/v1/recipes"],["GET","/v1/update"],
+    ["GET","/v1/modules/catalog?language=en"],["GET","/v1/changes"],
+    ["PATCH","/v1/params/settings",{"showText":false}],
+    ["PATCH","/v1/params/modules/GRAIN",{"values":{"level":1}}],
+    ["GET","/v1/photos?look=trix&limit=12"],["GET","/v1/photos/100RICOH/R0000001.JPG/preview"]
+  ]
+}

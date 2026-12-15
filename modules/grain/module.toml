@@ -51,12 +51,16 @@ setting = "CORE.GRAIN"
 off_icon = { tile = 9 }
 # The level, the size, the style, then the icon.
 settings = ["CORE.GRAIN", "CORE.GRAIN_SIZE", "STYLE", "ICON"]
+# The icons of the sizes and the styles in the GRKit list of a RAW
+# development.
+abbreviations = { "CORE.GRAIN_SIZE" = ["AUTO", "S", "M", "L"], STYLE = ["SYS", "PRNT", "SLD"] }
 
-# The Print and Slide grain. The core calls it while CORE.GRAIN
-# is not Off, and it draws nothing in the System style. It runs before the date (mark).
+# Print and Slide grain, before the date (mark). The native stage handles
+# System grain, so it does not need the JPEG planes.
 [[filters]]
 apply = "grain_apply"
 setting = "CORE.GRAIN"
+enabled_by = "STYLE"
 stage = "frame"
 
 [[indicators]]

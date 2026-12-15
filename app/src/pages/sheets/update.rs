@@ -150,7 +150,7 @@ pub(crate) fn update_error_copy(app: AppState, error: &UpdateError) -> (String, 
             tr("service.error.lost_title", &[]),
             tr("error.lost_body", &[]),
         ),
-        UpdateError::NotInstalled { version } => (
+        UpdateError::NotInstalled { version } | UpdateError::NotSent { version } => (
             tr("error.not_installed_title", &[]),
             tr("error.not_installed_body", &[("version", version)]),
         ),

@@ -693,3 +693,24 @@ fn a_look_page_shows_the_photos_taken_with_the_look() {
         r.method == "GET" && r.url.ends_with(&format!("/v1/photos?look={TRIX}&limit=12"))
     }));
 }
+
+#[test]
+fn a_camera_without_the_photos_route_still_edits_looks() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let environment = TestEnvironment::new();
+    let mut state = Camera::new();
+    state.photos_unavailable = true;
+    state.grkit_version = Some("1.7.4");
+    let (mut app, camera, network) = start_phone(&environment, state);
+    open_looks(&mut app);
+    app.press("text:Tri-X 400").unwrap();
+    until(&mut app, || {
+        network
+            .requests()
+            .iter()
+            .any(|r| r.url.contains("/v1/photos?look="))
+    });
+    app.wait_for_gone("text:Photos", WAIT).unwrap();
+    app.press("role:switch[Show in Camera Menu]").unwrap();
+    until(&mut app, || !camera.lock().unwrap().looks[1].enabled);
+}

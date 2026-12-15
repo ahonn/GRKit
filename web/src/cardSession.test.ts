@@ -1,3 +1,9 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { CAMERAS } from './cameras';
+import { useCardSession } from './install/useCardSession';
+import { useRecipeLibrary } from './recipeLibrary';
+import { ALL_MODULES, planModules } from './modules';
 import { describe, expect, it, vi } from 'vitest';
 import { INBOX, RECIPE_FILE, type CardDirectory, type CardFileHandle } from './card';
 import {
@@ -114,4 +120,44 @@ describe('openSession', () => {
     expect(session.recipes).toBeNull();
     expect((await withFamily(session, 'gr4')).recipes).toBeNull();
   });
+});
+
+it('keeps concurrent recipe reads on separate card snapshots', async () => {
+  const first = await openSession(memoryCard({ [RECIPE_FILE]: 'first' }), [], 'gr4');
+  const second = await openSession(memoryCard({ [RECIPE_FILE]: 'second' }), [], 'gr4');
+  const pending = withFamily(first, 'gr4Monochrome');
+  const current = await withFamily(second, 'gr4Monochrome');
+  expect(current.recipes?.[0]?.name).toBe('second gr4Monochrome');
+  expect((await pending).recipes?.[0]?.name).toBe('first gr4Monochrome');
+  expect(first.family).toBe('gr4');
+  expect(second.family).toBe('gr4');
+});
+
+it('only adopts the final camera line when switching back before a recipe read completes', async () => {
+  const card = await openSession(memoryCard({ [RECIPE_FILE]: 'file' }), [], 'gr4');
+  const camera = CAMERAS.find((item) => item.key === 'gr4')!;
+  const adopt = vi.fn();
+  let read!: ReturnType<typeof useCardSession>['readCardRecipes'];
+  function Host() {
+    const recipes = useRecipeLibrary({
+      family: 'gr4', inPackage: true, storage: () => null, onChange: vi.fn(),
+    });
+    read = useCardSession({
+      initialCard: card.root, camera, language: 'en', appBrowser: false,
+      plan: planModules(ALL_MODULES, 0), imported: [],
+      importLibrary: {
+        allImported: [], customizations: new Map(), scheme: 'gray',
+        keepCustomizations: vi.fn(), keepScheme: vi.fn(), setImported: vi.fn(),
+      },
+      recipeLibrary: { ...recipes, adoptCard: adopt },
+      resetBuild: vi.fn(), adoptCard: () => camera, packageInput: vi.fn(),
+    }).readCardRecipes;
+    return null;
+  }
+  renderToStaticMarkup(createElement(Host));
+  // The original family can reuse the session while Monochrome parses the file.
+  const earlier = read(card, 'gr4Monochrome');
+  await read(card, 'gr4');
+  await earlier;
+  expect(adopt).toHaveBeenCalledExactlyOnceWith('gr4', card.recipes);
 });

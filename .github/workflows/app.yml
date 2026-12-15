@@ -7,12 +7,14 @@ on:
     branches: [main]
     paths:
       - 'app/**'
+      - 'tests/compatibility/**'
       - 'crates/grkit-core/**'
       - 'crates/grkit-protocol/**'
       - '.github/workflows/app.yml'
   pull_request:
     paths:
       - 'app/**'
+      - 'tests/compatibility/**'
       - 'crates/grkit-core/**'
       - 'crates/grkit-protocol/**'
       - '.github/workflows/app.yml'

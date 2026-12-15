@@ -3,14 +3,18 @@
 //! picture of Shutdown Screen shows at the camera's next power-off.
 
 use std::rc::Rc;
+use std::time::Duration;
 
 use nsh_core::prelude::*;
 
 use super::resource::{ChangeSlot, ReadState};
 use super::session::{Sent, SessionEvent, Surface, off_thread};
 use super::{Alert, AppState, Notice};
-use crate::domain::camera_settings::{CameraSettings, SettingChange, SettingSwitch};
+use crate::domain::camera_settings::{
+    CameraSettings, PendingSettings, SettingChange, SettingSwitch,
+};
 use crate::domain::images::jpeg_data_uri;
+use crate::domain::service::{ProblemCode, ServiceError, WriteDisposition};
 use crate::domain::shutdown_picture::{Crop, MAX_SIDE, Photo, PhotoError};
 
 /// What the phone knows of the camera's GRKit settings.
@@ -54,7 +58,13 @@ impl PartialEq for PictureDraft {
 
 #[derive(Clone, Copy)]
 pub struct CameraSettingsStore {
+    // Only answers from the camera. The UI overlays the active and queued changes.
     settings: Signal<SettingsRead>,
+    pending: Signal<PendingSettings>,
+    /// A change whose save ended without a known result, and its error. It
+    /// shows as saving until the next read tells whether the camera made it.
+    uncertain: Signal<Option<(SettingChange, ServiceError)>>,
+    refresh_due: Stored<bool>,
     read: ReadState,
     /// The change being saved.
     slot: ChangeSlot<SettingChange>,
@@ -75,6 +85,9 @@ impl CameraSettingsStore {
     pub fn new() -> Self {
         Self {
             settings: signal(SettingsRead::Unknown),
+            pending: signal(PendingSettings::default()),
+            uncertain: signal(None),
+            refresh_due: stored(false),
             read: ReadState::new(),
             slot: ChangeSlot::new(),
             picture: signal(PictureRead::Unknown),
@@ -90,7 +103,17 @@ impl CameraSettingsStore {
 
 impl AppState {
     pub fn camera_settings(self) -> SettingsRead {
-        self.camera_settings.settings.get()
+        let store = self.camera_settings;
+        match store.settings.get() {
+            SettingsRead::Ready(value) => {
+                let unsure = store
+                    .uncertain
+                    .with(|u| u.as_ref().map(|(change, _)| *change));
+                let active = unsure.into_iter().chain(store.slot.busy());
+                SettingsRead::Ready(store.pending.get().visible(value, active))
+            }
+            state => state,
+        }
     }
 
     pub fn camera_settings_loading(self) -> bool {
@@ -99,7 +122,15 @@ impl AppState {
 
     /// A change of a setting like `change` is being saved.
     pub fn camera_setting_busy(self, same: impl Fn(SettingChange) -> bool) -> bool {
-        self.camera_settings.slot.busy().is_some_and(same)
+        let store = self.camera_settings;
+        store.slot.busy().is_some_and(&same)
+            || store
+                .uncertain
+                .with(|u| u.as_ref().is_some_and(|(change, _)| same(*change)))
+            || self
+                .camera_settings
+                .pending
+                .with(|pending| pending.any(same))
     }
 
     /// The session's part in the GRKit settings, which come and go with the
@@ -132,55 +163,153 @@ impl AppState {
             return;
         }
         let store = self.camera_settings;
-        self.read_in_session(
-            store.read,
-            store.slot,
-            self.api().camera_settings(),
-            move |result, fresh| match result {
-                // A change that runs shows its own answer. One that ended, or
-                // one on the camera, may have found this read running.
-                Ok(Some(_)) if !fresh => {
-                    if !store.slot.is_busy() {
-                        self.refresh_camera_settings();
-                    }
-                }
-                Ok(Some(settings)) => store.settings.set(SettingsRead::Ready(settings)),
-                Ok(None) => store.settings.set(SettingsRead::Unsupported),
-                Err(error) => app_warn!("Could not read the GRKit settings: {error:?}"),
-            },
-        );
-    }
-
-    /// Change one setting. It shows at once, and goes back if the camera
-    /// refuses it.
-    pub fn set_camera_setting(self, change: SettingChange) {
-        let store = self.camera_settings;
-        let SettingsRead::Ready(before) = store.settings.get() else {
-            return;
-        };
-        if !store.slot.claim(change) {
+        if store.slot.is_busy() {
+            store.refresh_due.with(|due| *due = true);
             return;
         }
-        store.settings.set(SettingsRead::Ready(before.with(change)));
+        let session = self.session();
+        let fetch = async move {
+            // A late command can still own the mailbox. Retry reads only.
+            let mut result = self.api().camera_settings().await;
+            for ms in [150, 450] {
+                if !matches!(&result, Err(e) if matches!(e.code(), Some(ProblemCode::RuntimeBusy | ProblemCode::RuntimeLate)))
+                {
+                    break;
+                }
+                timer(Duration::from_millis(ms)).await;
+                if !self.in_session(session) || store.slot.is_busy() {
+                    break;
+                }
+                result = self.api().camera_settings().await;
+            }
+            result
+        };
+        self.read_in_session(store.read, store.slot, fetch, move |result, fresh| {
+            if !fresh {
+                self.refresh_camera_settings();
+                return;
+            }
+            let unsure = store.uncertain.get();
+            store.uncertain.set(None);
+            match result {
+                Ok(Some(settings)) => batch(|| {
+                    if let Some((change, error)) = unsure
+                        && settings.with(change) != settings
+                    {
+                        self.change_failed(Alert::Setting(error.unconfirmed()));
+                    }
+                    store.settings.set(SettingsRead::Ready(settings));
+                    self.send_next_setting();
+                }),
+                Ok(None) => batch(|| {
+                    store.pending.set(PendingSettings::default());
+                    store.settings.set(SettingsRead::Unsupported);
+                }),
+                Err(error) => {
+                    app_warn!("Could not read the GRKit settings: {error:?}");
+                    if let Some((_, error)) = unsure {
+                        // Neither answer tells what the camera holds. Edits
+                        // wait for a fresh read.
+                        store.settings.set(SettingsRead::Unknown);
+                        self.change_failed(Alert::Setting(error));
+                        return;
+                    }
+                    // Don't strand pending edits on a failed optional refresh.
+                    self.send_next_setting();
+                }
+            }
+        });
+    }
+
+    pub fn set_camera_setting(self, change: SettingChange) {
+        let store = self.camera_settings;
+        if !matches!(store.settings.get(), SettingsRead::Ready(_)) {
+            return;
+        }
+        batch(|| {
+            store.pending.update(|pending| pending.push(change));
+            self.send_next_setting();
+        });
+    }
+
+    fn send_next_setting(self) {
+        let store = self.camera_settings;
+        if store.slot.is_busy() || store.uncertain.with(|u| u.is_some()) {
+            return;
+        }
+        let SettingsRead::Ready(confirmed) = store.settings.get() else {
+            return;
+        };
+        let mut next = None;
+        store
+            .pending
+            .update(|pending| next = pending.take_next(&confirmed));
+        let Some(change) = next else {
+            return;
+        };
+        // No suspension between checking the slot and taking it.
+        assert!(store.slot.claim(change));
+        let session = self.session();
         let boot_id = self.session_boot_id();
         let api = self.api();
-        let answer = async move { api.change_camera_setting(&boot_id.await?, change).await };
+        let answer = async move {
+            let id = boot_id.await?;
+            if !self.in_session(session) {
+                return Ok(confirmed);
+            }
+            api.change_camera_setting(&id, change).await
+        };
         self.run(async move {
             let sent = self
-                .send_in_session(store.slot, change, answer, |answer| match answer {
-                    Ok(settings) => {
-                        store.settings.set(SettingsRead::Ready(settings));
-                        None
+                .send_in_session(store.slot, change, answer, |answer| {
+                    let mut refresh = store.refresh_due.with(std::mem::take);
+                    let mut context_changed = false;
+                    let error = match answer {
+                        Ok(settings) => {
+                            store.settings.set(SettingsRead::Ready(settings));
+                            None
+                        }
+                        Err(error) => {
+                            let disposition = error.write_disposition();
+                            match disposition {
+                                WriteDisposition::Rejected => {}
+                                WriteDisposition::Uncertain => {
+                                    // The next read decides whether to tell.
+                                    store.uncertain.set(Some((change, error)));
+                                    self.refresh_camera_settings();
+                                    return None;
+                                }
+                                WriteDisposition::ContextChanged
+                                | WriteDisposition::Disconnected => {
+                                    store.pending.set(PendingSettings::default());
+                                    store.settings.set(SettingsRead::Unknown);
+                                    context_changed =
+                                        disposition == WriteDisposition::ContextChanged;
+                                    refresh = context_changed;
+                                }
+                            }
+                            Some(error)
+                        }
+                    };
+                    if context_changed {
+                        self.refresh_modules();
                     }
-                    Err(error) => {
-                        store.settings.set(SettingsRead::Ready(before));
-                        Some(error)
+                    if refresh {
+                        self.refresh_camera_settings();
+                    } else {
+                        self.send_next_setting();
                     }
+                    error
                 })
                 .await;
-            // A cut change: the session's end reset the settings.
-            if let Sent::Answered(Some(error)) = sent {
-                self.change_failed(Alert::Setting(error));
+            match sent {
+                Sent::Answered(Some(error)) => self.change_failed(Alert::Setting(error)),
+                Sent::Cut if self.session().same_epoch(session) => {
+                    store.pending.set(PendingSettings::default());
+                    store.settings.set(SettingsRead::Unknown);
+                    self.refresh_camera_settings();
+                }
+                _ => {}
             }
         });
     }
@@ -192,6 +321,9 @@ impl AppState {
         store.settings.set(SettingsRead::Unknown);
         store.read.reset();
         store.slot.reset();
+        store.pending.set(PendingSettings::default());
+        store.uncertain.set(None);
+        store.refresh_due.with(|due| *due = false);
         store.picture.set(PictureRead::Unknown);
         store.picture_read.reset();
         store.picture_busy.set(false);
@@ -349,16 +481,22 @@ impl AppState {
                     self.camera_settings.picture.set(shown);
                     self.camera_settings.picture_sent.set(send);
                     self.camera_settings.draft.set(None);
-                    let custom_off = matches!(
-                        self.camera_settings.settings.get(),
-                        SettingsRead::Ready(settings)
-                            if settings.switch(SettingSwitch::CustomPicture) == Some(false)
-                    );
-                    if send && custom_off {
-                        self.set_camera_setting(SettingChange::Switch(
-                            SettingSwitch::CustomPicture,
-                            true,
-                        ));
+                    if send {
+                        let enable = SettingChange::Switch(SettingSwitch::CustomPicture, true);
+                        match self.camera_settings() {
+                            SettingsRead::Ready(settings)
+                                if settings.switch(SettingSwitch::CustomPicture) == Some(false) =>
+                            {
+                                self.set_camera_setting(enable)
+                            }
+                            SettingsRead::Unknown => {
+                                self.camera_settings
+                                    .pending
+                                    .update(|pending| pending.push(enable));
+                                self.refresh_camera_settings();
+                            }
+                            _ => {}
+                        }
                     }
                     done();
                 }

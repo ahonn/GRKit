@@ -26,7 +26,7 @@ export interface CardFileHandle {
   readonly kind: 'file';
   readonly name: string;
   getFile(): Promise<Blob>;
-  createWritable(): Promise<{ write(data: Uint8Array): Promise<void>; close(): Promise<void> }>;
+  createWritable(): Promise<{ write(data: Uint8Array): Promise<void>; close(): Promise<void>; abort?(): Promise<void> }>;
 }
 
 /** One file of a package, at its path from the card root. */
@@ -37,7 +37,7 @@ export interface CardFile {
 
 export const PACKAGE_LIST = 'SCRIPT/GRKIT/PACKAGE.TXT';
 const PACKAGE = 'SCRIPT/GRKIT';
-/** The folders of an update over Wi-Fi (`grkit_core::runtime::update`). The camera runs one with a `GOOD` file. */
+/** The folders of an update over Wi-Fi (`grkit_core::runtime::update`). */
 const SLOTS = ['SCRIPT/GRKITA', 'SCRIPT/GRKITB'];
 /** The next start runs `PACKAGE` instead of an update. Each package that a computer writes has this file. */
 const FRESH = 'SCRIPT/GRKIT/FRESH.TXT';
@@ -255,10 +255,22 @@ export async function readCard(root: CardDirectory): Promise<CardState> {
 
 /** The folder of the package that the next start runs: an update over Wi-Fi, or `PACKAGE`. */
 async function runningPackage(root: CardDirectory): Promise<string> {
-  if ((await readFile(root, FRESH)) === null) {
-    for (const slot of SLOTS) if ((await readFile(root, `${slot}/GOOD`)) !== null) return slot;
+  // Mirror startup_script without consuming a trial. A journal of a 1.7.0 to 1.7.4 update
+  // (COMMIT.TTL) runs at the next start and writes the base, which then runs; when the
+  // journal fails, that start runs nothing, and the base is still the best answer.
+  const exists = async (path: string) => (await readFile(root, path)) !== null;
+  if (await exists(FRESH) || await exists(LEGACY_RECORD) || await exists(`${PACKAGE}/COMMIT.TTL`)) return PACKAGE;
+  let selected = PACKAGE;
+  for (const slot of SLOTS) {
+    const marks = upper(await names(await folder(root, slot)));
+    const good = marks.has('GOOD');
+    if (good) selected = slot;
+    if (['TRY3', 'TRY2', 'TRY1'].some(mark => marks.has(mark)) || (good && marks.has('TRY0'))) {
+      selected = slot;
+      break;
+    }
   }
-  return PACKAGE;
+  return selected !== PACKAGE && await exists(`${selected}/START.TTL`) ? selected : PACKAGE;
 }
 
 /** The build markers of a binary: `GRKIT_TARGET=` and the build (`grkit_core::packaging`). */
@@ -314,22 +326,45 @@ async function readModeset(
   return { name, command };
 }
 
-async function writeOne(root: CardDirectory, file: CardFile): Promise<void> {
+async function writeOne(root: CardDirectory, file: CardFile, stop?: (error: unknown) => void): Promise<void> {
   const parts = split(file.path);
   const dir = await folder(root, parts.slice(0, -1).join('/'), true);
   const handle = await dir!.getFileHandle(parts.at(-1)!, { create: true });
   const writable = await handle.createWritable();
-  await writable.write(file.bytes);
-  await writable.close();
+  try {
+    await writable.write(file.bytes);
+    await writable.close();
+  } catch (error) {
+    stop?.(error);
+    try {
+      await writable.abort?.();
+    } catch {
+      // The stream may already be closed. Keep the original failure.
+    }
+    throw error;
+  }
 }
 
 /** Calls `task` for each item, at most `limit` at the same time. */
-async function pool<T>(items: readonly T[], limit: number, task: (item: T) => Promise<void>): Promise<void> {
+async function pool<T>(
+  items: readonly T[],
+  limit: number,
+  task: (item: T, stop: (error: unknown) => void) => Promise<void>,
+): Promise<void> {
   let next = 0;
+  let failure: { error: unknown } | undefined;
+  const stop = (error: unknown) => { failure ??= { error }; };
   const worker = async () => {
-    while (next < items.length) await task(items[next++]!);
+    while (!failure && next < items.length) {
+      try {
+        await task(items[next++]!, stop);
+      } catch (error) {
+        stop(error);
+      }
+    }
   };
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  if (failure) throw failure.error;
 }
 
 function equal(a: Uint8Array, b: Uint8Array): boolean {
@@ -379,7 +414,7 @@ export async function removeCompanions(root: CardDirectory, paths: readonly stri
 }
 
 /**
- * Writes `files` to the card, then reads each one back. `onProgress` receives the number of
+ * Writes each file and verifies it before advancing to the next commit marker. `onProgress` receives the number of
  * written files. The files of `LAST` go last, one at a time. Then the page deletes the `._`
  * files of the written files.
  */
@@ -395,16 +430,14 @@ export async function writeFiles(
   const folders = [...new Set(files.map((file) => split(file.path).slice(0, -1).join('/')))];
   for (const path of folders.sort()) await folder(root, path, true);
   let written = 0;
-  const write = async (file: CardFile) => {
-    await writeOne(root, file);
+  const write = async (file: CardFile, stop?: (error: unknown) => void) => {
+    await writeOne(root, file, stop);
+    const bytes = await readFile(root, file.path);
+    if (!bytes || !equal(bytes, file.bytes)) throw new CardCheckError(file.path);
     onProgress((written += 1));
   };
   await pool(first, PARALLEL, write);
   for (const file of last) await write(file);
-  for (const file of files) {
-    const bytes = await readFile(root, file.path);
-    if (!bytes || !equal(bytes, file.bytes)) throw new CardCheckError(file.path);
-  }
   await removeCompanions(root, files.map((file) => file.path));
 }
 

@@ -13,7 +13,8 @@
    1. The clip map (clip_scan): the part of the main picture under each
       cell of 4 x 4 screennail pixels that is clipped, so that a light
       source of a few main pixels, which the screennail mixes with its dark
-      surround, still glows (Look.point).
+      surround, still glows (Look.point). It is made after the cells, and
+      only when the daylight gate keeps some glow.
    2. The cells (coarse_light, coarse_surround): Look.cell screennail pixels
       each, with their mean luma blurred wide. They give the surround weight
       of each place (a light in the dark glows, a bright area much less),
@@ -519,8 +520,8 @@ typedef struct {
    with the sums of a cell row. */
 #define MAX_CELLS 4096U
 
-/* One buffer that the passes use in turn: clip_scan, then coarse_light,
-   day_keep, and coarse_surround (the cells), then fine_feed (the rows). */
+/* One buffer that the passes use in turn: coarse_light, day_keep, and
+   coarse_surround (the cells), then clip_scan, then fine_feed (the rows). */
 typedef union {
     u16 rows[RING][3][MAX_FINE]; /* RING source rows of light, R, G, B */
     struct {
@@ -1970,17 +1971,23 @@ static u32 chroma_bytes(const PictureSet *set)
     return bytes > ALL_WORDS * 4 ? ALL_WORDS * 4 : bytes;
 }
 
-/* The clip map from the largest plane (the main picture), before the
-   composite changes it, at `at`: the bytes that it takes, or 0 without a
-   map (Look.point 0, no room, or no main picture). */
-static u32 clip_setup(Fine *f, const PictureSet *set, const Look *look, u8 *at, u32 room)
+/* The largest plane (the main picture), from which the clip map is made. */
+static const Plane *main_plane(const PictureSet *set)
 {
-    const Plane *src = f->p, *big = 0;
-    u32 k;
-    for (k = 0; k < set->count; ++k) {
+    const Plane *big = 0;
+    for (u32 k = 0; k < set->count; ++k) {
         const Plane *p = &set->planes[k];
         if (!big || (p->right - p->left) * (p->bottom - p->top) > (big->right - big->left) * (big->bottom - big->top)) big = p;
     }
+    return big;
+}
+
+/* Room for the clip map of `big` at `at`, which clip_scan fills later: the
+   bytes that it takes, or 0 without a map (Look.point 0, no room, or no main
+   picture). */
+static u32 clip_setup(Fine *f, const Plane *big, const Look *look, u8 *at, u32 room)
+{
+    const Plane *src = f->p;
     f->clip = 0;
     f->clip_w = (src->right - src->left + (1U << CLIP_SHIFT) - 1) >> CLIP_SHIFT;
     f->clip_h = (src->bottom - src->top + (1U << CLIP_SHIFT) - 1) >> CLIP_SHIFT;
@@ -1990,7 +1997,6 @@ static u32 clip_setup(Fine *f, const PictureSet *set, const Look *look, u8 *at, 
         return 0;
     }
     f->clip = at;
-    clip_scan(f, big, at);
     return (f->clip_w * (f->clip_h + 1) + 3) & ~3U;
 }
 
@@ -2115,7 +2121,9 @@ void glow_apply(PictureSet *set, u32 value)
     rw->fine[0]->zero = rw->fine[1]->zero = 0;
     rw->grid_w = f->w << 1;
     rw->grid_h = f->h << 1;
-    at += clip_setup(f, set, f->look, at, (u32)(end - at));
+    const Plane *big = main_plane(set);
+    u8 *clip = at;
+    at += clip_setup(f, big, f->look, at, (u32)(end - at));
     if (other) {
         other->clip = f->clip;
         other->clip_w = f->clip_w;
@@ -2129,6 +2137,10 @@ void glow_apply(PictureSet *set, u32 value)
        skip only streams whose three linear-light weights are all zero. */
     if (other && !(other->part[0] | other->part[1] | other->part[2])) other = 0;
     if (!other && !(f->part[0] | f->part[1] | f->part[2])) return;
+    /* The clip map only for a picture that keeps glow, before the composite
+       changes the main picture. The cells are done with the ring of `f`,
+       and fine_feed writes each ring row before it reads it. */
+    if (f->clip) clip_scan(f, big, clip);
     composite(set, f, other, rw);
 }
 
