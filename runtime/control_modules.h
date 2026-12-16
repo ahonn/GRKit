@@ -469,6 +469,10 @@ static const ControlSetting control_settings[GRKIT_CONTROL_SETTINGS]={
     {goodbye_handle,goodbye_custom,goodbye_set,MANAGE_GOODBYE_VALUES},
     {goodbye_text_handle,goodbye_text_shown,goodbye_text_set,MANAGE_GOODBYE_TEXT_VALUES},
     {control_follow_handle,follow_on,follow_set,MANAGE_FOLLOW_VALUES},
+    {low_af_handle,low_af_on,low_af_set,MANAGE_FOCUS_VALUES},
+    {afc_fast_handle,afc_fast_on,afc_fast_set,MANAGE_FOCUS_VALUES},
+    {af_snap_handle,af_snap_on,af_snap_set,MANAGE_FOCUS_VALUES},
+    {snap_set_handle,snap_set_on,snap_set_set,MANAGE_FOCUS_VALUES},
 };
 static CONTROL_FRAME u32 control_settings_read(volatile u32 *h,u32 length,u8 *out,u32 *size) {
     u32 i;

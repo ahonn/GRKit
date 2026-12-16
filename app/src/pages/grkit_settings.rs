@@ -1,12 +1,12 @@
 //! GRKit Settings in the Settings tab, in the order and with the names of
 //! the camera's MENU: Enable at Start, then the pages Shooting Settings,
-//! Display Settings, and Shutdown Screen. It shows only with a connected
-//! camera.
+//! Display Settings, Focus Settings, and Shutdown Screen. It shows only with
+//! a connected camera.
 
 use nsh_core::prelude::*;
 
 use crate::domain::camera_settings::{
-    CameraSettings, DistanceUnit, SettingChange, SettingSwitch, StartMode,
+    CameraSettings, DistanceUnit, SettingChange, SettingSwitch, SnapDistances, StartMode,
 };
 use crate::domain::shutdown_picture::Crop;
 use crate::store::{AppState, PictureRead, Route, SettingsRead};
@@ -77,6 +77,13 @@ fn settings_rows(app: AppState, settings: &CameraSettings) -> Vec<ListRow> {
             list_row(tr("grkit.display", &[])).page(move || app.push(Route::DisplaySettings)),
         );
     }
+    if settings.snap.is_some()
+        || FOCUS_SWITCHES
+            .into_iter()
+            .any(|s| settings.switch(s).is_some())
+    {
+        rows.push(list_row(tr("grkit.focus", &[])).page(move || app.push(Route::FocusSettings)));
+    }
     if [SettingSwitch::CustomPicture, SettingSwitch::ShowText]
         .into_iter()
         .any(|s| settings.switch(s).is_some())
@@ -87,6 +94,13 @@ fn settings_rows(app: AppState, settings: &CameraSettings) -> Vec<ListRow> {
     }
     rows
 }
+
+/// The switches of Focus Settings, other than Snap Distances.
+const FOCUS_SWITCHES: [SettingSwitch; 3] = [
+    SettingSwitch::LowLightAf,
+    SettingSwitch::AfcFast,
+    SettingSwitch::AfToSnap,
+];
 
 fn start_text(mode: StartMode) -> String {
     tr(
@@ -104,6 +118,16 @@ fn unit_text(unit: DistanceUnit) -> String {
         match unit {
             DistanceUnit::Meters => "grkit.meters",
             DistanceUnit::Feet => "grkit.feet",
+        },
+        &[],
+    )
+}
+
+fn snap_text(snap: SnapDistances) -> String {
+    tr(
+        match snap {
+            SnapDistances::Native => "grkit.native",
+            SnapDistances::Close => "grkit.close",
         },
         &[],
     )
@@ -179,6 +203,25 @@ fn unit_row(app: AppState) -> Option<ListRow> {
     )
 }
 
+fn snap_row(app: AppState) -> Option<ListRow> {
+    let SettingsRead::Ready(settings) = app.camera_settings() else {
+        return None;
+    };
+    let snap = settings.snap?;
+    let values = SnapDistances::ALL
+        .into_iter()
+        .map(|snap| (snap, snap_text(snap)))
+        .collect();
+    let menu = choose(tr("grkit.snap_distances", &[]), values, snap, move |snap| {
+        app.set_camera_setting(SettingChange::Snap(snap))
+    });
+    Some(
+        list_row(tr("grkit.snap_distances", &[]))
+            .value(snap_text(snap))
+            .menu(menu),
+    )
+}
+
 /// A page of switches and choices, which follows the camera's settings,
 /// with a `footer` under them that says what they do.
 fn settings_page(
@@ -239,6 +282,25 @@ pub fn display_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl Into
                 switch_row(app, SettingSwitch::SimpleBattery, "grkit.battery"),
                 switch_row(app, SettingSwitch::BatteryPercent, "grkit.battery_percent"),
                 switch_row(app, SettingSwitch::PlaybackIcons, "grkit.playback_icons"),
+            ];
+            rows.into_iter().flatten().collect()
+        },
+        None,
+        on_dismiss,
+    )
+}
+
+/// Focus Settings, in the order of the camera's page.
+pub fn focus_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoElement {
+    settings_page(
+        app,
+        "grkit.focus",
+        |app| {
+            let rows = [
+                switch_row(app, SettingSwitch::LowLightAf, "grkit.low_light_af"),
+                switch_row(app, SettingSwitch::AfcFast, "grkit.afc_fast"),
+                switch_row(app, SettingSwitch::AfToSnap, "grkit.af_to_snap"),
+                snap_row(app),
             ];
             rows.into_iter().flatten().collect()
         },

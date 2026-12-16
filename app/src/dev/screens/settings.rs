@@ -27,6 +27,13 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         alert: false,
         seed: |seed| seed.grkit_settings(Route::ShutdownScreen),
     },
+    // S11 — Focus Settings of GRKit Settings.
+    DemoScreen {
+        id: "S11",
+        key_text: "Snap Distances",
+        alert: false,
+        seed: |seed| seed.grkit_settings(Route::FocusSettings),
+    },
     // S4 — Unlock GR IV Film Looks.
     DemoScreen {
         id: "S4",

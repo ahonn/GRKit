@@ -4401,6 +4401,48 @@ grkit.show_text:
   zh-Hant: "顯示文字"
   ja: "文字を表示"
   ko: "텍스트 표시"
+grkit.focus:
+  en: "Focus Settings"
+  zh-Hans: "对焦设置"
+  zh-Hant: "對焦設定"
+  ja: "フォーカス設定"
+  ko: "초점 설정"
+grkit.low_light_af:
+  en: "Low-Light AF"
+  zh-Hans: "弱光 AF"
+  zh-Hant: "弱光 AF"
+  ja: "低輝度AF"
+  ko: "저조도 AF"
+grkit.afc_fast:
+  en: "AF-C Fast"
+  zh-Hans: "AF-C 快速"
+  zh-Hant: "AF-C 快速"
+  ja: "AF-C高速"
+  ko: "AF-C 고속"
+grkit.af_to_snap:
+  en: "AF to Snap"
+  zh-Hans: "AF 转 Snap"
+  zh-Hant: "AF 轉 Snap"
+  ja: "AFでスナップ"
+  ko: "AF로 스냅"
+grkit.snap_distances:
+  en: "Snap Distances"
+  zh-Hans: "Snap 距离"
+  zh-Hant: "Snap 距離"
+  ja: "スナップ距離"
+  ko: "스냅 거리"
+grkit.native:
+  en: "Native"
+  zh-Hans: "原生"
+  zh-Hant: "原生"
+  ja: "標準"
+  ko: "기본"
+grkit.close:
+  en: "Close"
+  zh-Hans: "近距离"
+  zh-Hant: "近距離"
+  ja: "近距離"
+  ko: "근거리"
 grkit.on:
   en: "On"
   zh-Hans: "开启"

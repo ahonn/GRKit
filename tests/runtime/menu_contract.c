@@ -3736,17 +3736,19 @@ static void the_service_places_the_modules(void)
 
 /* The service reads and sets the rows of GRKit Settings and Follow Film
    with their MENU stores. This camera has Enable at Start (setting 18),
-   Distance Unit (19), Show Text (20), and Follow Film (21), and no other
-   row. */
+   Distance Unit (19), Show Text (20), Follow Film (21), and Snap Distances
+   (22), and no other row. */
 static void the_service_reads_and_sets_grkit_settings(void)
 {
     install_menu_pages();
     volatile u32 *h = test_header;
     u32 length, words[2];
-    const u32 handles[9] = {MANAGE_START, MANAGE_RAW, MANAGE_UNIT, MANAGE_BATTERY, MANAGE_BATTERY_PERCENT,
-                            MANAGE_PLAYBACK_INFO, MANAGE_GOODBYE, MANAGE_GOODBYE_TEXT, MANAGE_FOLLOW};
-    for (u32 i = 0; i < 9; ++i) manage_memory[handles[i] / 4] = 0;
-    settings_memory[0] = 22;
+    const u32 handles[13] = {MANAGE_START,         MANAGE_RAW,      MANAGE_UNIT,          MANAGE_BATTERY,
+                             MANAGE_BATTERY_PERCENT, MANAGE_PLAYBACK_INFO, MANAGE_GOODBYE, MANAGE_GOODBYE_TEXT,
+                             MANAGE_FOLLOW,        MANAGE_LOW_AF,   MANAGE_AFC_FAST,      MANAGE_AF_SNAP,
+                             MANAGE_SNAP_SET};
+    for (u32 i = 0; i < 13; ++i) manage_memory[handles[i] / 4] = 0;
+    settings_memory[0] = 23;
     settings_memory[2 + 18 * 3 + 1] = MANAGE_START_KEEP;
     settings_memory[2 + 18 * 3 + 2] = MANAGE_START_VALUES;
     settings_memory[2 + 19 * 3 + 1] = MANAGE_UNIT_METERS;
@@ -3754,14 +3756,18 @@ static void the_service_reads_and_sets_grkit_settings(void)
     settings_memory[2 + 20 * 3 + 1] = MANAGE_GOODBYE_TEXT_ON;
     settings_memory[2 + 20 * 3 + 2] = MANAGE_GOODBYE_TEXT_VALUES;
     settings_memory[2 + 21 * 3 + 2] = MANAGE_FOLLOW_VALUES;
+    settings_memory[2 + 22 * 3 + 1] = 0;
+    settings_memory[2 + 22 * 3 + 2] = MANAGE_FOCUS_VALUES;
     manage_memory[MANAGE_START / 4] = 18 + 1;
     manage_memory[MANAGE_UNIT / 4] = 19 + 1;
     manage_memory[MANAGE_GOODBYE_TEXT / 4] = 20 + 1;
     manage_memory[MANAGE_FOLLOW / 4] = 21 + 1;
+    manage_memory[MANAGE_SNAP_SET / 4] = 22 + 1;
     assert(look_command(GRKIT_CONTROL_SETTINGS_READ, 0, 0, &length) == 0 && length == 4 * GRKIT_CONTROL_SETTINGS);
-    const u32 read[9] = {MANAGE_START_KEEP, GRKIT_CONTROL_SETTING_NONE, MANAGE_UNIT_METERS, GRKIT_CONTROL_SETTING_NONE,
-                         GRKIT_CONTROL_SETTING_NONE, GRKIT_CONTROL_SETTING_NONE, GRKIT_CONTROL_SETTING_NONE, 1, 0};
-    for (u32 i = 0; i < 9; ++i) assert(control_words[i] == read[i]);
+    const u32 none = GRKIT_CONTROL_SETTING_NONE;
+    const u32 read[13] = {MANAGE_START_KEEP, none, MANAGE_UNIT_METERS, none, none, none, none, 1, 0,
+                          none, none, none, 0};
+    for (u32 i = 0; i < 13; ++i) assert(control_words[i] == read[i]);
     words[0] = 0;
     assert(look_command(GRKIT_CONTROL_SETTINGS_READ, words, 1, &length) == GRKIT_CONTROL_BAD_LENGTH);
     /* A setting that the camera does not have, a value or an index out of
@@ -3799,6 +3805,15 @@ static void the_service_reads_and_sets_grkit_settings(void)
     assert(control_words[8] == GRKIT_CONTROL_SETTING_NONE);
     assert(look_command(GRKIT_CONTROL_SETTINGS_SET, words, 2, &length) == GRKIT_CONTROL_INVALID);
     h[GRKIT_HOST_CAPABILITIES / 4] |= GRKIT_CORE_TONE_BIT;
+    /* Snap Distances Close keeps its copy as its MENU row does. A focus
+       setting that the camera does not have changes nothing. */
+    words[0] = GRKIT_CONTROL_SETTING_SNAP_DISTANCES; words[1] = 1;
+    assert(look_command(GRKIT_CONTROL_SETTINGS_SET, words, 2, &length) == 0);
+    assert(snap_set_on(h) && h[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_SNAP_SET] == 2);
+    words[0] = GRKIT_CONTROL_SETTING_LOW_LIGHT_AF;
+    assert(look_command(GRKIT_CONTROL_SETTINGS_SET, words, 2, &length) == GRKIT_CONTROL_INVALID);
+    snap_set_set(h, 0);
+    manage_memory[MANAGE_SNAP_SET / 4] = 0;
 }
 
 static void settings_entry_enable_preserves_each_value(void)
