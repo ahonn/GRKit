@@ -287,14 +287,11 @@ impl AppState {
             self.recipes.slot,
             list,
             move |result, fresh| {
-                // A change made during the read has a newer list. A change
-                // that runs reads when it fails; one that ended, or one on
-                // the camera, may have found this read running, so read
-                // again.
-                if !fresh {
-                    if !self.recipes.slot.is_busy() {
-                        self.refresh_recipes();
-                    }
+                if !self
+                    .recipes
+                    .slot
+                    .accept_read(fresh, || self.refresh_recipes())
+                {
                     return;
                 }
                 match result {

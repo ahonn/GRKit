@@ -41,7 +41,7 @@ GRKit 给理光 GR III、GR IIIx 和 GR IV 加上胶片滤镜、XPan 等画幅�
 | GR IV、GR IV HDF | 1.11、1.20 | 1.21 |
 | GR IV Monochrome | 1.00 | 1.10、1.11 |
 
-GR IV Monochrome 不含胶片风格。其他机型和固件版本暂不支持。如果 GRKit 在受支持的相机上无法加载，请看[固件导出指南](resources/DUMP.zh-Hans.md)。
+GR IV Monochrome 的胶片风格只列出黑白风格。其他机型和固件版本暂不支持。如果 GRKit 在受支持的相机上无法加载，请看[固件导出指南](resources/DUMP.zh-Hans.md)。
 
 > [!WARNING]
 > GRKit 仍是实验性项目，使用风险自负。

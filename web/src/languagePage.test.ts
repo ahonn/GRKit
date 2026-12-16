@@ -151,11 +151,45 @@ describe('edge worker', () => {
     expect(response.headers.get('Vary')).toBe('Accept-Language, Cookie');
   });
 
-  it('sends the APK path to the newest APK', async () => {
-    const response = await edge.fetch(request('/app/GRKit.apk', {}), { ASSETS: assets });
-    expect(response.status).toBe(302);
-    expect(response.headers.get('Location')).toBe('https://github.com/ahonn/grkit/releases/download/app-latest/GRKit.apk');
-    expect(assets.fetch).not.toHaveBeenCalled();
+  describe('APK path', () => {
+    const release = 'https://github.com/ahonn/grkit/releases/download';
+    const feed = ['v1.7.5', 'app-v1.3.0', 'v1.7.4', 'app-v1.4.0', 'app-v1.2.1']
+      .map((tag) => `<link rel="alternate" type="text/html" href="https://github.com/ahonn/GRKit/releases/tag/${tag}"/>`)
+      .join('\n');
+    /** GitHub with the given release files. */
+    const github = (files: string[]) =>
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/releases.atom')) return new Response(feed);
+        return new Response(null, { status: files.includes(url) ? 302 : 404 });
+      });
+    const location = async () =>
+      (await edge.fetch(request('/app/GRKit.apk', {}), { ASSETS: assets })).headers.get('Location');
+
+    it('sends it to the APK of the newest app release that has one', async () => {
+      vi.stubGlobal('fetch', github([`${release}/app-v1.3.0/GRKit-1.3.0.apk`]));
+      expect(await location()).toBe(`${release}/app-v1.3.0/GRKit-1.3.0.apk`);
+      expect(assets.fetch).not.toHaveBeenCalled();
+    });
+
+    it('sends it to app-latest when GitHub does not answer', async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('network'))));
+      expect(await location()).toBe(`${release}/app-latest/GRKit.apk`);
+    });
+
+    it('asks GitHub again only after the cache of the data center expires', async () => {
+      const stored = new Map<string, Response>();
+      vi.stubGlobal('caches', {
+        default: {
+          match: async (key: string) => stored.get(key)?.clone(),
+          put: async (key: string, response: Response) => void stored.set(key, response),
+        },
+      });
+      const fetch = github([`${release}/app-v1.4.0/GRKit-1.4.0.apk`]);
+      vi.stubGlobal('fetch', fetch);
+      expect(await location()).toBe(`${release}/app-v1.4.0/GRKit-1.4.0.apk`);
+      expect(await location()).toBe(`${release}/app-v1.4.0/GRKit-1.4.0.apk`);
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
   });
 
   it('leaves a language page as it is', async () => {

@@ -6,9 +6,9 @@ _Static_assert(MANAGE_COLOR_ONLY == GRM_COLOR_ONLY, "MENU knows the status of a 
    that this part uses. */
 /* The header entries of the module pages (runtime/abi.h): GRKIT_MODULE_PAGE_WORDS words each. */
 static u32 module_pages[GRKIT_MODULE_PAGES_MAX * GRKIT_MODULE_PAGE_WORDS], module_page_count;
-/* The plane filters in stage order (GRKIT_HOST_MODULE_FILTERS), two words
-   each. */
-static u32 module_filters[GRKIT_MODULE_FILTERS_MAX * 2], module_filter_count;
+/* The first two words of a filter go to GRKIT_HOST_MODULE_FILTERS.
+   The third word sorts the filters by stage before the header is written. */
+static u32 module_filters[GRKIT_MODULE_FILTERS_MAX * 3], module_filter_count;
 static u32 module_layers[GRKIT_MODULE_LAYERS_MAX * 4], module_layer_count;
 /* Descriptor and tile-base pairs, in module and declaration order. */
 static u32 module_indicators[GRKIT_INDICATORS_MAX * 2], module_indicator_count;
@@ -353,13 +353,19 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
             }
             u32 rows = page ? grm_word(page + GRM_PAGE_SETTING_ROWS_AT) : 0;
             const u8 *list = rows ? grm_code_at(&module, module_code, code_base, grm_word(page + GRM_PAGE_SETTINGS_AT), rows * GRM_ROW) : 0;
+            /* The abbreviations of a settings row (ABI 2.12) have a word for
+               each value of a used setting too. */
+            u32 row_abbreviations = list && grm_word(page) >= GRM_PAGE_ROW_ABBREVIATIONS ? grm_word(page + GRM_PAGE_ROW_ABBREVIATIONS_AT) : 0;
+            const u8 *abbreviations = row_abbreviations ? grm_code_at(&module, module_code, code_base, row_abbreviations, rows * 4) : 0;
             for (u32 r = 1; !status && list && r < rows; ++r) {
                 const u8 *row = list + r * GRM_ROW;
                 u32 named = grm_word(row + GRM_ROW_SETTING_AT), handle = module_handle(i, use_handles, named);
                 if (!(named & GRM_USED) || handle == GRM_NO_SETTING) continue;
                 u32 values = handle_values(handle);
+                u32 abbreviation = abbreviations ? grm_word(abbreviations + r * 4) : 0;
                 if (!values || values > GRM_SETTING_ROW_VALUES ||
-                    !grm_texts(&module, module_code, code_base, grm_word(row + GRM_ROW_VALUES_AT), values * module_languages[i]))
+                    !grm_texts(&module, module_code, code_base, grm_word(row + GRM_ROW_VALUES_AT), values * module_languages[i]) ||
+                    (abbreviation && !grm_code_at(&module, module_code, code_base, abbreviation, values * 4)))
                     status = GRM_BAD_DESCRIPTOR;
             }
         }
@@ -379,6 +385,11 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
         for (u32 k = 0; !status && k < filter_count; ++k) {
             filters[k].setting = module_handle(i, use_handles, filters[k].setting);
             if (filters[k].setting == GRM_NO_SETTING) filters[k].apply = 0;
+            if (filters[k].enabled_by) {
+                u32 handle = module_handle(i, use_handles, filters[k].enabled_by - 1);
+                if (handle == GRM_NO_SETTING) filters[k].apply = 0;
+                else filters[k].enabled_by = handle + 1;
+            }
         }
         /* The filters and the native slots need hooks too. */
         u32 later = native_slots ? core_setting_points[CORE_SETTING(GRKIT_CORE_TONE)] : 0;
@@ -436,10 +447,11 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
            the module or used settings. A row of an optional used setting
            that no module has is left out, and so is a row of a color-only
            setting on a monochrome camera. The rows after it move up, each
-           with its order (ABI 2.11). */
+           with its order (ABI 2.11) and its abbreviations (ABI 2.12). */
         for (u32 k = 0; k < page_count; ++k) {
             u32 rows = word(pages[k].address + GRM_PAGE_SETTING_ROWS_AT), list = word(pages[k].address + GRM_PAGE_SETTINGS_AT), kept = 0;
             u32 orders = word(pages[k].address) >= GRM_PAGE_ROW_ORDERS ? word(pages[k].address + GRM_PAGE_ROW_ORDERS_AT) : 0;
+            u32 abbreviations = word(pages[k].address) >= GRM_PAGE_ROW_ABBREVIATIONS ? word(pages[k].address + GRM_PAGE_ROW_ABBREVIATIONS_AT) : 0;
             if (pages[k].setting == GRM_NO_SETTING) continue;
             for (u32 r = 0; r < rows; ++r) {
                 u32 row = list + r * GRM_ROW, to = list + kept * GRM_ROW;
@@ -449,6 +461,7 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
                 for (u32 w = 0; to != row && w < GRM_ROW; w += 4) store(to + w, word(row + w));
                 store(to + GRM_ROW_SETTING_AT, handle);
                 if (orders && kept != r) store(orders + kept * 4, word(orders + r * 4));
+                if (abbreviations && kept != r) store(abbreviations + kept * 4, word(abbreviations + r * 4));
                 ++kept;
             }
             if (kept != rows) store(pages[k].address + GRM_PAGE_SETTING_ROWS_AT, kept);
@@ -492,8 +505,9 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
         for (u32 k = 0; k < filter_count; ++k) {
             if (!filters[k].apply) continue;
             points |= POINT_PICTURE_ENCODE;
-            const u32 entry[2] = {filters[k].apply, filters[k].stage << 16 | filters[k].setting};
-            insert_sorted(module_filters, &module_filter_count, 2, 1, entry);
+            const u32 entry[3] = {filters[k].apply, filters[k].enabled_by << 16 | filters[k].setting,
+                                  filters[k].stage << 16};
+            insert_sorted(module_filters, &module_filter_count, 3, 2, entry);
         }
         for (u32 k = 0; k < indicator_count; ++k) {
             module_indicators[module_indicator_count * 2] = indicators[k];
@@ -633,5 +647,35 @@ static int install_modules(u32 code, u32 array, u32 pixels, const u32 *icon_base
         if (!stale) return 0;
         broken = failed;
     }
+}
+/* On a camera with a monochrome sensor, a color effect that SCAN listed
+   shows in no list (runtime/effects.h: EFFECT_COLOR). Its record keeps its
+   place, unused, as INSTALL keeps the layout that SCAN planned. SCAN of the
+   next start does not list it (remember_monochrome). */
+static void hide_color_effects(void)
+{
+    if (!monochrome_camera()) return;
+    for (u32 i = 0; i < listed_count; ++i) {
+        u32 r = listed_record[i];
+        if (r == EFFECTS_NO_RECORD || profile_monochrome(profiles[r])) continue;
+        listed_status[i] = EFFECT_COLOR;
+        listed_record[i] = EFFECTS_NO_RECORD;
+    }
+}
+/* Keep whether the camera has a monochrome sensor for the next SCAN, in
+   the value that the settings table at `table` keeps for MONOCHROME_KEY
+   (install_plan.h: keep_monochrome). It changes after the baseline of the
+   saved values, so the loader saves a change. */
+static int remember_monochrome(u32 table)
+{
+    u32 n = word(table), id = grm_state_id(MONOCHROME_KEY);
+    for (u32 k = 0; k < n; ++k) {
+        u32 entry = table + 4 * SETTINGS_ENTRY(k);
+        if (word(entry) != id) continue;
+        store(entry + 4, (u32)monochrome_camera());
+        store(entry + 8, 2);
+        return sync_alias(entry, 12);
+    }
+    return 1;
 }
 #endif

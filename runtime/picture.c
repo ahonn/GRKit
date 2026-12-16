@@ -406,7 +406,7 @@ static u32 aspect_native(void) { return PICTURE_NATIVE_ASPECT(); }
 #include "photo_xmp.h"
 /* The module plane filters that INSTALL registered (GRKIT_HOST_MODULE_FILTERS),
    or 0 for a count out of range. Each has two words: its apply function, and
-   its setting handle with its stage in the high half. */
+   its setting handles (runtime/abi.h). */
 #define MODULE_FILTER_MAX GRKIT_MODULE_FILTERS_MAX
 static u32 module_filters(volatile u32 *h) {
     u32 n=h[GRKIT_HOST_MODULE_FILTER_COUNT/4];
@@ -873,8 +873,9 @@ static void encode_shot(volatile u32 *h,u32 message,const u32 *canvas) {
        Off stops its module. The Rough grain of a look replaces the grain of
        CORE.GRAIN, as in the native stage. */
     for(i=0;i<filters;++i) {
-        u32 setting=MODULE_FILTER(h,i)[1]&0xffffU;
+        u32 handles=MODULE_FILTER(h,i)[1], setting=handles&0xffffU, enabled_by=handles>>16;
         values[i]=services_suspended(h,MODULE_FILTER(h,i)[0]) ? 0 : setting_value(h,setting);
+        if(values[i] && enabled_by && !setting_value(h,enabled_by-1U)) values[i]=0;
 #ifdef GRKIT_ROUGH_GRAIN
         if(setting==GRKIT_CORE_GRAIN && picture_rough()) values[i]=0;
 #endif

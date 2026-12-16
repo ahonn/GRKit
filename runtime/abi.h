@@ -434,7 +434,8 @@
    GRKIT/PROFILE or PROFILE.TXT. */
 #define GRKIT_HOST_PROFILE 272
 /* Two words for each module plane filter, in stage order: its apply function,
-   and its setting handle in the low half with its stage in the high half. */
+   and its setting handle in the low half. The high half is zero or one plus
+   the handle of a second setting that must be nonzero. */
 #define GRKIT_HOST_MODULE_FILTERS 276
 #define GRKIT_HOST_MODULE_FILTERS_WORDS 16
 /* The crop of the capture size hooks (runtime/framing.S): the Framing ratio

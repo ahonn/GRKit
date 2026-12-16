@@ -109,6 +109,15 @@ impl<W: Clone + PartialEq + 'static> ChangeSlot<W> {
         self.stamp().0 != stamp.0 || self.is_busy()
     }
 
+    /// Lists get a newer snapshot or a refresh from an active writer.
+    /// If the write already ended, its own refresh may have met the old read.
+    pub fn accept_read(self, fresh: bool, refresh: impl FnOnce()) -> bool {
+        if !fresh && !self.is_busy() {
+            refresh();
+        }
+        fresh
+    }
+
     fn wake(self) {
         for waiter in self.waiters.with(std::mem::take) {
             let _ = waiter.send(());
@@ -432,6 +441,21 @@ mod tests {
     }
 
     #[test]
+    fn stale_lists_refresh_only_after_the_writer_releases_the_slot() {
+        reactive(|| {
+            let slot = ChangeSlot::new();
+            let mut reads = 0;
+            assert!(slot.accept_read(true, || reads += 1));
+            assert!(slot.claim("write"));
+            assert!(!slot.accept_read(false, || reads += 1));
+            assert_eq!(reads, 0);
+            slot.release_if(&"write");
+            assert!(!slot.accept_read(false, || reads += 1));
+            assert_eq!(reads, 1);
+        });
+    }
+
+    #[test]
     fn a_change_queues_behind_the_one_that_holds_the_slot() {
         reactive(|| {
             let slot = ChangeSlot::<&str>::new();
@@ -532,6 +556,35 @@ mod tests {
             assert!(order.saving());
             assert_eq!(next.now_or_never(), Some(true));
             assert!(!order.saving());
+        });
+    }
+
+    #[test]
+    fn the_modules_page_overtakes_the_home_read_even_if_the_page_finishes_first() {
+        reactive(|| {
+            let read = ReadState::new();
+            let slot = ChangeSlot::<&str>::new();
+            let home = read.begin_aside(slot).unwrap();
+            assert!(!read.loading());
+            let page = read.begin(slot).unwrap();
+            assert!(read.begin_aside(slot).is_none());
+            assert!(read.end(page, slot));
+            assert!(!read.end_aside(home, slot));
+            let next = read.begin_aside(slot).unwrap();
+            slot.mark();
+            assert!(!read.end_aside(next, slot));
+        });
+    }
+
+    #[test]
+    fn the_module_cache_key_includes_both_camera_and_language() {
+        reactive(|| {
+            let catalog = CameraValue::new();
+            catalog.set(("camera-a", "en"), "Grain");
+            catalog.end_session();
+            assert_eq!(catalog.kept(&("camera-a", "en")), Some("Grain"));
+            assert_eq!(catalog.kept(&("camera-b", "en")), None);
+            assert_eq!(catalog.kept(&("camera-a", "ja")), None);
         });
     }
 

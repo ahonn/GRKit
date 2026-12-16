@@ -46,7 +46,7 @@ AT(GrkitLayer, order, GRM_LAYER_ORDER_AT);
 AT(GrkitLayer, condition_count, GRM_LAYER_CONDITION_COUNT_AT);
 AT(GrkitLayer, conditions, GRM_LAYER_CONDITIONS_AT);
 
-SIZE(GrkitPage, GRM_PAGE_ROW_ORDERS);
+SIZE(GrkitPage, GRM_PAGE_ROW_ABBREVIATIONS);
 AT(GrkitPage, size, 0);
 AT(GrkitPage, kind, GRM_PAGE_KIND_AT);
 AT(GrkitPage, setting, GRM_PAGE_SETTING_AT);
@@ -63,6 +63,7 @@ AT(GrkitPage, fn_value, GRM_PAGE_FN_VALUE_AT);
 AT(GrkitPage, fn_setting, GRM_PAGE_FN_SETTING_AT);
 AT(GrkitPage, order, GRM_PAGE_ORDER_AT);
 AT(GrkitPage, row_orders, GRM_PAGE_ROW_ORDERS_AT);
+AT(GrkitPage, row_abbreviations, GRM_PAGE_ROW_ABBREVIATIONS_AT);
 
 SIZE(GrkitIcon, GRM_ICON);
 AT(GrkitIcon, kind, GRM_ICON_KIND_AT);
@@ -85,7 +86,8 @@ AT(GrkitSettingRow, setting, GRM_ROW_SETTING_AT);
 AT(GrkitSettingRow, label, GRM_ROW_LABEL_AT);
 AT(GrkitSettingRow, values, GRM_ROW_VALUES_AT);
 
-SIZE(GrkitPlaneFilter, GRM_FILTER);
+SIZE(GrkitPlaneFilter, GRM_FILTER_ENABLED);
+AT(GrkitPlaneFilter, enabled_by, GRM_FILTER_ENABLED_BY_AT);
 AT(GrkitPlaneFilter, size, 0);
 AT(GrkitPlaneFilter, stage, GRM_FILTER_STAGE_AT);
 AT(GrkitPlaneFilter, setting, GRM_FILTER_SETTING_AT);

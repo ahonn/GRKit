@@ -44,6 +44,9 @@ pub enum UpdateObservation {
     Restart,
     Installed,
     Stopped,
+    /// The card does not tell the version yet, as early in a start after an
+    /// install: read again.
+    Unread,
 }
 
 /// What the camera's journal says about `intent`, with `installed` the
@@ -75,6 +78,9 @@ pub fn observe_update(
         JournalState::None if installed == intent.target && has_modules => {
             UpdateObservation::Installed
         }
+        // A confirmed update that ends needs the version to tell whether
+        // it installed.
+        JournalState::None if intent.confirmed && installed.is_empty() => UpdateObservation::Unread,
         JournalState::None if intent.target.is_empty() && installed != intent.baseline => {
             UpdateObservation::Installed
         }
@@ -151,6 +157,15 @@ mod tests {
         assert_eq!(
             observe_update(JournalState::None, "1.8.0", None, &unknown),
             UpdateObservation::Installed
+        );
+        // A confirmed update is never judged on a version the card does not tell.
+        let confirmed = UpdateIntent {
+            confirmed: true,
+            ..intent("1.8.0")
+        };
+        assert_eq!(
+            observe_update(JournalState::None, "", None, &confirmed),
+            UpdateObservation::Unread
         );
     }
     #[test]

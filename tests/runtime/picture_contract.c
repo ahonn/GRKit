@@ -175,7 +175,7 @@ static void date_module(int loaded)
 {
     header[GRKIT_HOST_MODULE_FILTER_COUNT / 4] = loaded ? 1 : 0;
     header[GRKIT_HOST_MODULE_FILTERS / 4] = TEST_DATE_APPLY;
-    header[GRKIT_HOST_MODULE_FILTERS / 4 + 1] = GRKIT_STAGE_MARK << 16 | 0;
+    header[GRKIT_HOST_MODULE_FILTERS / 4 + 1] = 0;
 }
 
 #define RECORDS (ARENA + 0x100)
@@ -336,7 +336,7 @@ static void frame_filter_switches(void)
     header[GRKIT_HOST_MODULE_FILTER_COUNT / 4] = 2;
     for (u32 i = 0; i < 2; ++i) {
         header[GRKIT_HOST_MODULE_FILTERS / 4 + i * 2] = TEST_FRAME_APPLY + i * 4;
-        header[GRKIT_HOST_MODULE_FILTERS / 4 + i * 2 + 1] = GRKIT_STAGE_FRAME << 16 | i;
+        header[GRKIT_HOST_MODULE_FILTERS / 4 + i * 2 + 1] = i;
     }
     for (u32 i = 0; i < sizeof(states) / sizeof(*states); ++i) {
         STAMP_STYLE = states[i] & 1;
@@ -346,6 +346,31 @@ static void frame_filter_switches(void)
         assert(frame_calls[0] == STAMP_STYLE && frame_calls[1] == STAMP_LOOK);
         assert(flushes == (states[i] ? 12 : 0));
     }
+}
+/* System grain is produced by the camera. Only Print and Slide need the
+   official plane filter; an independent filter may use the same strength. */
+static void grain_plane_filters(void)
+{
+    encode_setup();
+    volatile u32 *filters = header + GRKIT_HOST_MODULE_FILTERS / 4;
+    header[GRKIT_HOST_GRAIN / 4] = 1;
+    header[GRKIT_HOST_MODULE_FILTER_COUNT / 4] = 1;
+    filters[0] = TEST_FRAME_APPLY;
+    filters[1] = (3U << 16) | GRKIT_CORE_GRAIN; /* the style is handle 2 */
+    for (u32 style = 0; style < 3; ++style) {
+        settings_memory[9] = style;
+        frame_calls[0] = flushes = 0;
+        picture_encode(0, MESSAGE);
+        assert(frame_calls[0] == (style != 0));
+        assert(flushes == (style ? 12 : 0));
+    }
+    settings_memory[9] = 0;
+    header[GRKIT_HOST_MODULE_FILTER_COUNT / 4] = 2;
+    filters[2] = TEST_FRAME_APPLY + 4;
+    filters[3] = GRKIT_CORE_GRAIN;
+    frame_calls[0] = frame_calls[1] = flushes = 0;
+    picture_encode(0, MESSAGE);
+    assert(!frame_calls[0] && frame_calls[1] == 1 && flushes == 12);
 }
 static void fill_planes(uint8_t luma, uint8_t cb, uint8_t cr)
 {
@@ -1176,6 +1201,7 @@ int main(void)
 #endif
     static const short identity[9] = {8192, 0, 0, 0, 8192, 0, 0, 0, 8192};
     frame_filter_switches();
+    grain_plane_filters();
     shot_contract();
     composition_frames_keep_the_native_photo_area();
     dng_defaults_follow_the_shot_without_changing_jpeg_geometry();

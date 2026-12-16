@@ -54,7 +54,7 @@ const en = {
     /** The install note where the browser cannot write to a card: a phone, a tablet, Safari, Firefox. */
     installNoteZip: 'Download GRKit.zip and copy the files to your SD card.',
     /** The cameras under the install button, short, as one sentence before the install note. */
-    supports: 'For GR III, GR IIIx, and GR IV, HDF models included. GR IV Monochrome: no film looks.',
+    supports: 'For GR III, GR IIIx, and GR IV, HDF models included. GR IV Monochrome: black-and-white film looks only.',
     looks: 'Film looks',
     moreLooks: 'More looks',
     moreLooksCount: (count: number) => `${count} more film looks`,
@@ -94,7 +94,7 @@ const en = {
     /** The questions before an install, at the end of the home page. A part that starts with `[` links to GitHub. */
     faqTitle: 'Before you install',
     faq: [
-      { q: 'Is GRKit free?', a: ['Yes. GRKit is free and open source on ', '[GitHub', ', under the AGPL-3.0 license. It needs no account.'] },
+      { q: 'Is GRKit free?', a: ['Yes. GRKit is free and open source on ', '[GitHub', ', under the AGPL-3.0 license. It needs no account. The phone app is a paid download on the App Store and Google Play. The Android APK on this site is free.'] },
       { q: 'Is it safe for my camera?', a: ['GRKit does not change the firmware. Only the optional fast-boot firmware does, and only if you install it. GRKit comes with no warranty.'] },
       { q: 'Which cameras does it work with?', a: ['GR III, GR IIIx, and GR IV, on the firmware versions that the install page lists. Earlier GR models are not supported.'] },
       { q: 'What do I need?', a: ['An SD card and a card reader. On a computer, Chrome or Edge writes GRKit straight to the card. In other browsers, download GRKit.zip and copy it to the card.'] },
@@ -386,14 +386,18 @@ const en = {
   appPage: {
     /** The document title. */
     title: 'GRKit app for iPhone and Android',
-    description: 'Manage GRKit on your RICOH GR from your phone. App Store on iPhone, APK on Android.',
+    description: 'Manage GRKit on your RICOH GR from your phone. App Store on iPhone, Google Play on Android.',
     tagline: 'Manage GRKit on your RICOH GR',
     ios: 'Download on the App Store',
     iosNote: 'iOS 17 or later.',
-    android: 'Download APK',
-    androidNote: 'Android 10 or later. Allow the install when your phone asks.',
-    /** The Google Play button, which is not a link until the app is in the store. */
-    googlePlaySoon: 'Coming soon',
+    /** The label of the Google Play badge, which opens the Android beta sign-up until the app is live on Google Play. */
+    androidBeta: 'Join the Android beta',
+    /** After androidNote. */
+    androidBetaNote: 'Free beta, 100 spots.',
+    androidNote: 'Android 10 or later.',
+    /** Before the APK link, for phones without Google Play, with the space, if any, before the link. */
+    noGooglePlay: 'No Google Play? ',
+    apk: 'Download the APK',
     featuresTitle: 'What it does',
     /** The name and the text of each feature, in the order of the page. */
     features: {
@@ -899,7 +903,7 @@ const zhHans: Strings = {
     install: '开始安装',
     installNote: '可直接写入 SD 卡，或下载 GRKit.zip。',
     installNoteZip: '下载 GRKit.zip，复制到 SD 卡。',
-    supports: '适用于 GR III、GR IIIx、GR IV 及其 HDF 版本；GR IV Monochrome 不含胶片风格。',
+    supports: '适用于 GR III、GR IIIx、GR IV 及其 HDF 版本；GR IV Monochrome 只有黑白胶片风格。',
     looks: '胶片风格',
     moreLooks: '更多风格',
     moreLooksCount: (count) => `还有 ${count} 种胶片风格`,
@@ -934,7 +938,7 @@ const zhHans: Strings = {
     ],
     faqTitle: '安装前须知',
     faq: [
-      { q: '要付费吗？', a: ['不用。GRKit 免费开源，源代码在 ', '[GitHub', ' 上，采用 AGPL-3.0 许可，也不需要注册账号。'] },
+      { q: '要付费吗？', a: ['不用。GRKit 免费开源，源代码在 ', '[GitHub', ' 上，采用 AGPL-3.0 许可，也不需要注册账号。手机 App 在 App Store 和 Google Play 上付费下载，本站提供的 Android APK 免费。'] },
       { q: '会不会弄坏相机？', a: ['GRKit 不修改固件。只有可选的快速启动固件会修改，而且只在你安装它之后。GRKit 不提供任何担保。'] },
       { q: '支持哪些相机？', a: ['GR III、GR IIIx 和 GR IV，固件版本见安装页。更早的 GR 机型不支持。'] },
       { q: '需要准备什么？', a: ['一张 SD 卡和一个读卡器。在电脑上用 Chrome 或 Edge，可以直接把 GRKit 写入存储卡；其他浏览器可以下载 GRKit.zip，再复制到卡里。'] },
@@ -1195,13 +1199,15 @@ const zhHans: Strings = {
   appLink: 'App',
   appPage: {
     title: 'GRKit App：iPhone 与 Android',
-    description: '用手机在 RICOH GR 上管理 GRKit。iPhone 在 App Store 下载，Android 下载 APK。',
+    description: '用手机在 RICOH GR 上管理 GRKit。iPhone 在 App Store 下载，Android 在 Google Play 下载。',
     tagline: '在 RICOH GR 上管理 GRKit',
     ios: '在 App Store 下载',
     iosNote: '需要 iOS 17 或更高版本。',
-    android: '下载 APK',
-    androidNote: '需要 Android 10 或更高版本。手机询问时允许安装。',
-    googlePlaySoon: '即将上架',
+    androidBeta: '加入 Android 内测',
+    androidBetaNote: '免费内测，限 100 人。',
+    androidNote: '需要 Android 10 或更高版本。',
+    noGooglePlay: '没有 Google Play？',
+    apk: '下载 APK',
     featuresTitle: '功能',
     features: {
       updates: ['更新', '检查 GRKit 新版本并发送到相机，在相机上确认即可。'],
@@ -1613,7 +1619,7 @@ const zhHant: Strings = {
     install: '開始安裝',
     installNote: '可直接寫入 SD 卡，或下載 GRKit.zip。',
     installNoteZip: '下載 GRKit.zip，複製到 SD 卡。',
-    supports: '適用於 GR III、GR IIIx、GR IV 及其 HDF 版本；GR IV Monochrome 不含底片風格。',
+    supports: '適用於 GR III、GR IIIx、GR IV 及其 HDF 版本；GR IV Monochrome 只有黑白底片風格。',
     looks: '底片風格',
     moreLooks: '更多風格',
     moreLooksCount: (count) => `還有 ${count} 種底片風格`,
@@ -1648,7 +1654,7 @@ const zhHant: Strings = {
     ],
     faqTitle: '安裝前須知',
     faq: [
-      { q: '要付費嗎？', a: ['不用。GRKit 免費開源，原始碼在 ', '[GitHub', ' 上，採用 AGPL-3.0 授權，也不需要註冊帳號。'] },
+      { q: '要付費嗎？', a: ['不用。GRKit 免費開源，原始碼在 ', '[GitHub', ' 上，採用 AGPL-3.0 授權，也不需要註冊帳號。手機 App 在 App Store 與 Google Play 上需付費下載，本站提供的 Android APK 免費。'] },
       { q: '會不會弄壞相機？', a: ['GRKit 不修改韌體。只有選用的快速啟動韌體會修改，而且只在你安裝它之後。GRKit 不提供任何擔保。'] },
       { q: '支援哪些相機？', a: ['GR III、GR IIIx 和 GR IV，韌體版本請見安裝頁。更早的 GR 機型不支援。'] },
       { q: '需要準備什麼？', a: ['一張 SD 卡和一個讀卡機。在電腦上用 Chrome 或 Edge，可以直接把 GRKit 寫入記憶卡；其他瀏覽器可以下載 GRKit.zip，再複製到卡裡。'] },
@@ -1909,13 +1915,15 @@ const zhHant: Strings = {
   appLink: 'App',
   appPage: {
     title: 'GRKit App：iPhone 與 Android',
-    description: '用手機在 RICOH GR 上管理 GRKit。iPhone 在 App Store 下載，Android 下載 APK。',
+    description: '用手機在 RICOH GR 上管理 GRKit。iPhone 在 App Store 下載，Android 在 Google Play 下載。',
     tagline: '在 RICOH GR 上管理 GRKit',
     ios: '在 App Store 下載',
     iosNote: '需要 iOS 17 或更新版本。',
-    android: '下載 APK',
-    androidNote: '需要 Android 10 或更新版本。手機詢問時允許安裝。',
-    googlePlaySoon: '即將上架',
+    androidBeta: '加入 Android 測試',
+    androidBetaNote: '免費測試，限 100 人。',
+    androidNote: '需要 Android 10 或更新版本。',
+    noGooglePlay: '沒有 Google Play？',
+    apk: '下載 APK',
     featuresTitle: '功能',
     features: {
       updates: ['更新', '檢查 GRKit 新版本並傳送到相機，在相機上確認即可。'],
@@ -2327,7 +2335,7 @@ const ja: Strings = {
     install: 'インストール',
     installNote: 'SD カードに直接書き込むか、GRKit.zip をダウンロードします。',
     installNoteZip: 'GRKit.zip をダウンロードして SD カードにコピーします。',
-    supports: 'GR III、GR IIIx、GR IV（HDF モデルを含む）に対応。GR IV Monochrome はフィルムルックなし。',
+    supports: 'GR III、GR IIIx、GR IV（HDF モデルを含む）に対応。GR IV Monochrome はモノクロのフィルムルックのみ。',
     looks: 'フィルムルック',
     moreLooks: 'ほかのルック',
     moreLooksCount: (count) => `ほか ${count} 種類のフィルムルック`,
@@ -2362,7 +2370,7 @@ const ja: Strings = {
     ],
     faqTitle: 'インストールの前に',
     faq: [
-      { q: '無料ですか？', a: ['はい。GRKit は AGPL-3.0 ライセンスのオープンソースで、無料です。ソースコードは ', '[GitHub', ' で公開しています。アカウントも要りません。'] },
+      { q: '無料ですか？', a: ['はい。GRKit は AGPL-3.0 ライセンスのオープンソースで、無料です。ソースコードは ', '[GitHub', ' で公開しています。アカウントも要りません。スマホアプリは App Store と Google Play では有料です。このサイトの Android 版 APK は無料です。'] },
       { q: 'カメラが壊れる心配はありませんか？', a: ['GRKit はファームウェアを変更しません。変更するのは、任意の高速起動ファームウェアを自分で入れた場合だけです。GRKit はリコーの公式ツールではなく、動作の保証もありません。ご自身の判断でお使いください。'] },
       { q: 'どのカメラに対応していますか？', a: ['GR III、GR IIIx、GR IV に対応しています。対応ファームウェアはインストールページで確認できます。それより前の GR には対応していません。'] },
       { q: '何が必要ですか？', a: ['SD カードとカードリーダーです。パソコンの Chrome か Edge なら、GRKit をカードに直接書き込めます。ほかのブラウザーでは GRKit.zip をダウンロードしてカードにコピーします。'] },
@@ -2628,13 +2636,15 @@ const ja: Strings = {
   appLink: 'アプリ',
   appPage: {
     title: 'GRKit アプリ（iPhone・Android）',
-    description: 'スマートフォンから RICOH GR の GRKit を管理。iPhone は App Store、Android は APK です。',
+    description: 'スマートフォンから RICOH GR の GRKit を管理。iPhone は App Store、Android は Google Play です。',
     tagline: 'RICOH GR の GRKit を管理',
     ios: 'App Store でダウンロード',
     iosNote: 'iOS 17 以降が必要です。',
-    android: 'APK をダウンロード',
-    androidNote: 'Android 10 以降が必要です。確認が表示されたらインストールを許可してください。',
-    googlePlaySoon: '近日公開',
+    androidBeta: 'Android ベータに参加',
+    androidBetaNote: '無料ベータ、定員 100 名。',
+    androidNote: 'Android 10 以降が必要です。',
+    noGooglePlay: 'Google Play がない場合は ',
+    apk: 'APK をダウンロード',
     featuresTitle: 'できること',
     features: {
       updates: ['アップデート', 'GRKit の新しいバージョンを確認してカメラに送ります。カメラで確定します。'],
@@ -3047,7 +3057,7 @@ const ko: Strings = {
     install: '설치하기',
     installNote: 'SD 카드에 바로 기록하거나 GRKit.zip을 다운로드합니다.',
     installNoteZip: 'GRKit.zip을 다운로드해 SD 카드에 복사합니다.',
-    supports: 'GR III, GR IIIx, GR IV와 각 HDF 모델용. GR IV Monochrome은 필름 룩 제외.',
+    supports: 'GR III, GR IIIx, GR IV와 각 HDF 모델용. GR IV Monochrome은 흑백 필름 룩만.',
     looks: '필름 룩',
     moreLooks: '더 많은 룩',
     moreLooksCount: (count) => `필름 룩 ${count}개 더`,
@@ -3082,7 +3092,7 @@ const ko: Strings = {
     ],
     faqTitle: '설치 전에',
     faq: [
-      { q: '무료인가요?', a: ['네. GRKit은 AGPL-3.0 라이선스의 오픈 소스로 무료이며, 소스 코드는 ', '[GitHub', '에 공개되어 있습니다. 계정도 필요 없습니다.'] },
+      { q: '무료인가요?', a: ['네. GRKit은 AGPL-3.0 라이선스의 오픈 소스로 무료이며, 소스 코드는 ', '[GitHub', '에 공개되어 있습니다. 계정도 필요 없습니다. 휴대폰 앱은 App Store와 Google Play에서 유료로 판매되며, 이 사이트의 Android APK는 무료입니다.'] },
       { q: '카메라가 고장 나지는 않나요?', a: ['GRKit은 펌웨어를 바꾸지 않습니다. 선택 사항인 빠른 시작 펌웨어를 직접 설치할 때만 펌웨어가 바뀝니다. GRKit은 어떠한 보증도 제공하지 않습니다.'] },
       { q: '어떤 카메라를 지원하나요?', a: ['GR III, GR IIIx, GR IV를 지원합니다. 지원 펌웨어 버전은 설치 페이지에서 확인하세요. 이전 GR 모델은 지원하지 않습니다.'] },
       { q: '무엇이 필요한가요?', a: ['SD 카드와 카드 리더기가 필요합니다. 컴퓨터의 Chrome이나 Edge에서는 GRKit을 카드에 바로 기록할 수 있습니다. 다른 브라우저에서는 GRKit.zip을 다운로드해 카드에 복사하세요.'] },
@@ -3345,13 +3355,15 @@ const ko: Strings = {
   appLink: '앱',
   appPage: {
     title: 'GRKit 앱 (iPhone, Android)',
-    description: '휴대폰으로 RICOH GR의 GRKit을 관리합니다. iPhone은 App Store, Android는 APK입니다.',
+    description: '휴대폰으로 RICOH GR의 GRKit을 관리합니다. iPhone은 App Store, Android는 Google Play입니다.',
     tagline: 'RICOH GR의 GRKit 관리',
     ios: 'App Store에서 다운로드',
     iosNote: 'iOS 17 이상이 필요합니다.',
-    android: 'APK 다운로드',
-    androidNote: 'Android 10 이상이 필요합니다. 휴대폰에서 요청하면 설치를 허용하세요.',
-    googlePlaySoon: '출시 예정',
+    androidBeta: 'Android 베타 참여하기',
+    androidBetaNote: '무료 베타, 100명 한정.',
+    androidNote: 'Android 10 이상이 필요합니다.',
+    noGooglePlay: 'Google Play가 없나요? ',
+    apk: 'APK 다운로드',
     featuresTitle: '기능',
     features: {
       updates: ['업데이트', 'GRKit 새 버전을 확인하고 카메라로 보냅니다. 카메라에서 확인하면 됩니다.'],
@@ -3788,7 +3800,7 @@ const es: Strings = {
     /** The install note where the browser cannot write to a card: a phone, a tablet, Safari, Firefox. */
     installNoteZip: 'Descarga GRKit.zip y copia los archivos en tu tarjeta SD.',
     /** The cameras under the install button, short, as one sentence before the install note. */
-    supports: 'Para GR III, GR IIIx y GR IV, incluidos los modelos HDF. GR IV Monochrome: sin looks de película.',
+    supports: 'Para GR III, GR IIIx y GR IV, incluidos los modelos HDF. GR IV Monochrome: solo looks de película en blanco y negro.',
     looks: 'Looks de película',
     moreLooks: 'Más looks',
     moreLooksCount: (count: number) => `${count} looks de película más`,
@@ -3826,7 +3838,7 @@ const es: Strings = {
     /** The questions before an install, at the end of the home page. A part that starts with `[` links to GitHub. */
     faqTitle: 'Antes de instalar',
     faq: [
-      { q: '¿GRKit es gratuito?', a: ['Sí. GRKit es gratuito y de código abierto en ', '[GitHub', ', bajo la licencia AGPL-3.0. No necesita cuenta.'] },
+      { q: '¿GRKit es gratuito?', a: ['Sí. GRKit es gratuito y de código abierto en ', '[GitHub', ', bajo la licencia AGPL-3.0. No necesita cuenta. La app para el móvil es de pago en App Store y Google Play. El APK de Android de este sitio es gratuito.'] },
       { q: '¿Es seguro para mi cámara?', a: ['GRKit no modifica el firmware. Solo lo hace el firmware de arranque rápido opcional, y solo si lo instalas. GRKit no tiene garantía.'] },
       { q: '¿Con qué cámaras funciona?', a: ['GR III, GR IIIx y GR IV, en las versiones de firmware que indica la página de instalación. Los modelos GR anteriores no son compatibles.'] },
       { q: '¿Qué necesito?', a: ['Una tarjeta SD y un lector de tarjetas. En un ordenador, Chrome o Edge escriben GRKit directamente en la tarjeta. En otros navegadores, descarga GRKit.zip y cópialo en la tarjeta.'] },
@@ -4116,14 +4128,15 @@ const es: Strings = {
   appPage: {
     /** The document title. */
     title: 'App de GRKit para iPhone y Android',
-    description: 'Gestiona GRKit en tu RICOH GR desde el móvil. App Store para iPhone, APK para Android.',
+    description: 'Gestiona GRKit en tu RICOH GR desde el móvil. App Store para iPhone, Google Play para Android.',
     tagline: 'Gestiona GRKit en tu RICOH GR',
     ios: 'Descargar en el App Store',
     iosNote: 'iOS 17 o posterior.',
-    android: 'Descargar APK',
-    androidNote: 'Android 10 o posterior. Permite la instalación cuando el móvil lo pida.',
-    /** The Google Play button, which is not a link until the app is in the store. */
-    googlePlaySoon: 'Próximamente',
+    androidBeta: 'Únete a la beta de Android',
+    androidBetaNote: 'Beta gratuita, 100 plazas.',
+    androidNote: 'Android 10 o posterior.',
+    noGooglePlay: '¿Sin Google Play? ',
+    apk: 'Descarga el APK',
     featuresTitle: 'Qué hace',
     /** The name and the text of each feature, in the order of the page. */
     features: {
@@ -4610,7 +4623,7 @@ const th: Strings = {
     /** The install note where the browser cannot write to a card: a phone, a tablet, Safari, Firefox. */
     installNoteZip: 'ดาวน์โหลด GRKit.zip แล้วคัดลอกไฟล์ลงการ์ด',
     /** The cameras under the install button, short, as one sentence before the install note. */
-    supports: 'รองรับ GR III, GR IIIx และ GR IV รวมถึงรุ่น HDF ส่วน GR IV Monochrome ใช้ฟิล์มลุคไม่ได้',
+    supports: 'รองรับ GR III, GR IIIx และ GR IV รวมถึงรุ่น HDF ส่วน GR IV Monochrome ใช้ได้เฉพาะฟิล์มลุคขาวดำ',
     looks: 'ฟิล์มลุค',
     moreLooks: 'ลุคเพิ่มเติม',
     moreLooksCount: (count: number) => `ฟิล์มลุคอีก ${count} แบบ`,
@@ -4650,7 +4663,7 @@ const th: Strings = {
     /** The questions before an install, at the end of the home page. A part that starts with `[` links to GitHub. */
     faqTitle: 'ก่อนติดตั้ง',
     faq: [
-      { q: 'GRKit ใช้ฟรีไหม?', a: ['GRKit ใช้ฟรีและเป็นโอเพนซอร์ส ดูซอร์สโค้ดได้ที่ ', '[GitHub', ' ภายใต้สัญญาอนุญาต AGPL-3.0 ใช้งานได้โดยไม่ต้องมีบัญชี'] },
+      { q: 'GRKit ใช้ฟรีไหม?', a: ['GRKit ใช้ฟรีและเป็นโอเพนซอร์ส ดูซอร์สโค้ดได้ที่ ', '[GitHub', ' ภายใต้สัญญาอนุญาต AGPL-3.0 ใช้งานได้โดยไม่ต้องมีบัญชี แอปบนมือถือเป็นแอปแบบชำระเงินใน App Store และ Google Play ส่วนไฟล์ APK สำหรับ Android บนเว็บไซต์นี้ใช้ได้ฟรี'] },
       { q: 'ใช้แล้วปลอดภัยกับกล้องไหม', a: ['GRKit ไม่ได้เปลี่ยนเฟิร์มแวร์ของกล้อง เฟิร์มแวร์จะเปลี่ยนก็ต่อเมื่อเลือกติดตั้งเฟิร์มแวร์แบบเปิดกล้องเร็ว GRKit ไม่มีการรับประกัน'] },
       { q: 'ใช้กับกล้องรุ่นไหนได้บ้าง', a: ['ใช้ได้กับ GR III, GR IIIx และ GR IV ที่ใช้เฟิร์มแวร์เวอร์ชันตามที่ระบุในหน้าติดตั้ง ไม่รองรับ GR รุ่นก่อนหน้านี้'] },
       { q: 'ต้องใช้อะไรบ้าง', a: ['ใช้การ์ด SD กับเครื่องอ่านการ์ด ถ้าเปิดหน้านี้ด้วย Chrome หรือ Edge บนคอมพิวเตอร์ เบราว์เซอร์จะเขียน GRKit ลงการ์ดให้โดยตรง ถ้าใช้เบราว์เซอร์อื่น ให้ดาวน์โหลด GRKit.zip แล้วคัดลอกไฟล์ลงการ์ด'] },
@@ -4940,14 +4953,15 @@ const th: Strings = {
   appPage: {
     /** The document title. */
     title: 'แอป GRKit สำหรับ iPhone และ Android',
-    description: 'จัดการ GRKit บนกล้อง RICOH GR ของคุณจากมือถือ ดาวน์โหลดจาก App Store สำหรับ iPhone หรือดาวน์โหลด APK สำหรับ Android',
+    description: 'จัดการ GRKit บนกล้อง RICOH GR ของคุณจากมือถือ ดาวน์โหลดจาก App Store สำหรับ iPhone หรือ Google Play สำหรับ Android',
     tagline: 'จัดการ GRKit บนกล้อง RICOH GR ของคุณ',
     ios: 'ดาวน์โหลดจาก App Store',
     iosNote: 'iOS 17 ขึ้นไป',
-    android: 'ดาวน์โหลด APK',
-    androidNote: 'Android 10 ขึ้นไป อนุญาตให้ติดตั้งเมื่อมือถือถาม',
-    /** The Google Play button, which is not a link until the app is in the store. */
-    googlePlaySoon: 'เร็ว ๆ นี้',
+    androidBeta: 'เข้าร่วมเบต้า Android',
+    androidBetaNote: 'เบต้าฟรี จำกัด 100 คน',
+    androidNote: 'Android 10 ขึ้นไป',
+    noGooglePlay: 'ไม่มี Google Play? ',
+    apk: 'ดาวน์โหลด APK',
     featuresTitle: 'แอปทำอะไรได้บ้าง',
     /** The name and the text of each feature, in the order of the page. */
     features: {

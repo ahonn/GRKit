@@ -31,6 +31,11 @@ pub enum UpdateError {
     NotInstalled {
         version: String,
     },
+    /// The send stopped and the camera has no update waiting: it still runs
+    /// `version`.
+    NotSent {
+        version: String,
+    },
 }
 
 impl UpdateError {
@@ -43,7 +48,8 @@ impl UpdateError {
             UpdateError::CardFull { .. }
             | UpdateError::Service(_)
             | UpdateError::Refused
-            | UpdateError::ConnectionLost => UpdateStep::Send,
+            | UpdateError::ConnectionLost
+            | UpdateError::NotSent { .. } => UpdateStep::Send,
             UpdateError::NotInstalled { .. } => UpdateStep::Restart,
         }
     }

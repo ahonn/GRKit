@@ -147,6 +147,10 @@
 /* A page with the order of the values of each settings row (ABI 2.11). */
 #define GRM_PAGE_ROW_ORDERS 64U
 #define GRM_PAGE_ROW_ORDERS_AT 60U
+/* A page with the abbreviations of the values of each settings row (ABI
+   2.12). */
+#define GRM_PAGE_ROW_ABBREVIATIONS 68U
+#define GRM_PAGE_ROW_ABBREVIATIONS_AT 64U
 #define GRM_PAGE_KIND_AT 4U
 #define GRM_PAGE_SETTING_AT 8U
 #define GRM_PAGE_FLAGS_AT 12U
@@ -166,6 +170,9 @@
 #define GRM_FILTER_STAGE_AT 4U
 #define GRM_FILTER_SETTING_AT 8U
 #define GRM_FILTER_APPLY_AT 12U
+/* ABI 2.12: an optional setting that enables the plane filter. */
+#define GRM_FILTER_ENABLED 20U
+#define GRM_FILTER_ENABLED_BY_AT 16U
 /* GrkitSubscriber. */
 #define GRM_SUBSCRIBER 12U
 #define GRM_SUBSCRIBER_EVENTS_AT 4U

@@ -991,7 +991,12 @@ fn small_and_caption_glyphs_follow_the_glyphs() {
     for text in ["C800", "B800", "V500", "NF2", "KOD", "8888"] {
         assert!(width(text) <= 36, "{text} is {} wide", width(text));
     }
-    assert!(widest <= 12);
+    // Four of the widest fit too, so each abbreviation of a value, of up to
+    // four characters (module.toml `abbreviations`), fits a tile.
+    assert!(
+        4 * widest <= 36,
+        "the widest caption glyph is {widest} wide"
+    );
     // The tile of a recipe: the list frame, the cards above the caption,
     // and an empty caption area on the fill of the tile.
     let tile = artwork::recipe_card_pixels();
@@ -1347,4 +1352,39 @@ fn a_later_file_keeps_what_this_build_cannot_read() {
     };
     assert_eq!(kept(&renamed), kept(&later));
     assert!(effects::relabel(&later, "Not An ID", "Mine", &icon).is_err());
+}
+
+#[test]
+fn mono_lut_encodes_three_equal_curves() {
+    use grkit_core::{cube::Cube, effects};
+
+    let cube = Cube::parse(b"LUT_1D_SIZE 2\n0 0 0\n1 1 1\n").unwrap();
+    let effect = effects::mono_lut(&cube, "fp4-plus", "Ilford FP4+ 125").unwrap();
+    assert!(effect.monochrome());
+    assert_eq!(
+        [
+            effect.curves[0][0],
+            effect.curves[0][128],
+            effect.curves[0][255]
+        ],
+        [0, 8224, 16383]
+    );
+    assert_eq!(effect.curves, [effect.curves[0]; 3]);
+    let blob = effect.encode(&[0; effects::ICON_SIZE]).unwrap();
+    assert_eq!(effects::decode(&blob).unwrap().0, effect);
+}
+
+#[test]
+fn mono_lut_samples_3d_luminance_on_the_neutral_axis() {
+    use grkit_core::{cube::Cube, effects};
+
+    // Red changes fastest. This LUT sends the input's red channel to green only.
+    let cube =
+        Cube::parse(b"LUT_3D_SIZE 2\n0 0 0\n0 1 0\n0 0 0\n0 1 0\n0 0 0\n0 1 0\n0 0 0\n0 1 0\n")
+            .unwrap();
+    let effect = effects::mono_lut(&cube, "green", "Green").unwrap();
+    assert_eq!(effect.curves[0][0], 0);
+    assert_eq!(effect.curves[0][255], 11717);
+    assert_eq!(effect.curves, [effect.curves[0]; 3]);
+    assert!(effects::mono_lut(&cube, "green", "A very long label").is_err());
 }

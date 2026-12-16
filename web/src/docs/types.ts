@@ -32,6 +32,14 @@ export interface DocText {
   lead: string;
   /** Other words that a reader may search for this page. */
   keywords: string;
+  /**
+   * The day (YYYY-MM-DD) when the page first appeared in this language, and the last day when its
+   * text changed. Search engines and AI search read them from the structured data and the sitemap,
+   * so set `updated` whenever the text of the page changes. Optional only because the site builds
+   * with the docs of the latest release, and the docs of 1.7.5 and earlier have no dates.
+   */
+  published?: string;
+  updated?: string;
   blocks: readonly DocBlock[];
 }
 

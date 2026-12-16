@@ -126,6 +126,8 @@ export const zhHant: DocsContent = {
       searchTitle: '如何在理光 GR 安裝 GRKit',
       lead: '把 GRKit 寫入記憶卡，再開啟一次 SD 腳本。',
       keywords: 'setup new card reader chrome edge zip download manual safari firefox sd_root first start mode set command script enable adj before you start supported firmware format starts normally complete turns off version about grkit check version 安裝 新手 讀卡機 記憶卡 SD 卡 寫入 下載 手動安裝 手動 複製 壓縮檔 第一次開機 首次開機 按住 MENU SD 腳本 載入 開始之前 支援的韌體 格式化 正常開機 自動關機 完成 版本 關於 GRKit 查看版本',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'before', text: '開始之前' },
         { kind: 'list', items: [
@@ -174,6 +176,8 @@ export const zhHant: DocsContent = {
       title: '更新或移除',
       lead: '更新會保留你的設定和底片風格，也不必再按住 MENU。',
       keywords: 'upgrade new version keep settings uninstall delete remove turn off scripts zip ricoh camera firmware update new firmware before after app ota write failed 更新 升級 新版本 保留設定 解除安裝 移除 刪除 關閉 SD 腳本 相機韌體 韌體升級 新韌體 升級後 App 更新 寫入失敗',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'firmware', text: '升級相機韌體之前' },
         { kind: 'p', text: 'GRKit 只能在[支援清單](doc:cameras)上的韌體版本執行。Ricoh 推出新韌體後，要等 GRKit 推出新版本才能支援。' },
@@ -215,6 +219,8 @@ export const zhHant: DocsContent = {
       title: 'GRKit App',
       lead: '用手機透過相機的 Wi-Fi 管理 GR 上的 GRKit。',
       keywords: '手機 iphone android ios apk 藍牙 bluetooth wi-fi 無線 配對 連線 新增相機 app',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'connect', text: '連線' },
         { kind: 'steps', items: [
@@ -237,6 +243,8 @@ export const zhHant: DocsContent = {
       title: 'GRK 沒有出現',
       lead: '回答幾個問題，就能找出原因。',
       keywords: 'adj missing not loading no grk install failed error code status number 10 30 31 36 37 47 48 50 51 52 53 54 55 56 57 60 61 62 install.err firmware version supported unsupported new firmware ricoh update ver only modules missing not working 沒有出現 找不到 無法載入 安裝失敗 不顯示 錯誤 錯誤代碼 錯誤編號 狀態碼 韌體版本 支援清單 不支援 新韌體 升級韌體後 只有 VER 模組沒有載入 無法使用',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'troubleshooter' },
         { kind: 'h2', id: 'errors', text: '錯誤編號' },
@@ -258,6 +266,8 @@ export const zhHant: DocsContent = {
       title: '相機在啟動時停止回應',
       lead: 'GRKit 只在相機開機期間修改相機，關機後修改即失效。它不會寫入韌體。',
       keywords: 'recovery stuck hang freeze boot will not start black screen 復原 卡住 當機 無法開機 開不了機 黑畫面 救援',
+      published: '2026-12-03',
+      updated: '2026-12-03',
       blocks: [
         { kind: 'note', tone: 'warning', title: '開始之前', text: '不要推或拉鏡頭筒。官方韌體升級期間不要斷電。' },
         { kind: 'h2', id: 'without-card', text: '不插記憶卡開機' },
@@ -271,6 +281,8 @@ export const zhHant: DocsContent = {
       title: '常見問題',
       lead: '正常現象、記憶卡與手機匯入。',
       keywords: 'faq normal expected bug first photos glow dng box recall format exfat fat32 card iphone android gr world import transfer 常見問題 正常 第一張照片 光暈 格式化 記憶卡 SD 卡 手機 匯入 傳輸',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'first-photos', text: '為什麼最初幾張照片沒有底片風格？' },
         { kind: 'p', text: '在 GRKit 載入前，相機使用自己的設定。[快速啟動](doc:fast-start)可以縮短等待時間。' },
@@ -289,9 +301,11 @@ export const zhHant: DocsContent = {
       searchTitle: 'GRKit 支援的理光 GR 機型與韌體',
       lead: 'GRKit 可在這些相機和韌體版本上執行。',
       keywords: 'firmware version gr iii iiix iv hdf monochrome mono black and white compatibility lut 韌體 版本 支援 相容 機型 黑白 單色',
+      published: '2026-12-03',
+      updated: '2026-12-15',
       blocks: [
         { kind: 'cameras' },
-        { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: '它有 GRKit 的所有模組，只有底片風格除外，因為底片風格是為彩色感光元件製作的。' },
+        { kind: 'note', tone: 'plain', title: 'GR IV Monochrome', text: '它有 GRKit 的所有模組。彩色風格是為彩色感光元件製作的，所以底片風格只會列出黑白風格。' },
         { kind: 'p', text: '不支援較早的 GR 機型和其他相機。GRKit 只能在 Ricoh 官方韌體和 grkit.app 的快速啟動韌體上執行。' },
       ],
     },
@@ -299,6 +313,8 @@ export const zhHant: DocsContent = {
       title: '快速啟動',
       lead: '選用的快速啟動韌體讓 GRKit 在開機後一到兩秒載入。',
       keywords: 'fast boot firmware faster load 快速啟動 快速開機 韌體 加快 載入',
+      published: '2026-12-03',
+      updated: '2026-12-03',
       blocks: [
         { kind: 'note', tone: 'warning', title: '這會修改相機韌體', text: '你會用一個不是 Ricoh 製作的韌體檔案升級相機。升級中斷時，相機可能無法開機。對使用過修改版韌體的相機，Ricoh 可能拒絕保固或維修。' },
         { kind: 'h2', id: 'install', text: '安裝' },
@@ -320,6 +336,8 @@ export const zhHant: DocsContent = {
       title: '韌體匯出',
       lead: '韌體匯出工具協助開發者支援 GRKit 還不認識的韌體組建。',
       keywords: 'dump tool rtos grdump unsupported build 韌體匯出 匯出工具 不支援 韌體組建',
+      published: '2026-12-03',
+      updated: '2026-12-03',
       blocks: [
         { kind: 'note', tone: 'plain', title: '開始之前', text: '這個工具只讀取記憶體，匯出的檔案不包含照片和個人資料。SD 腳本必須已開啟。工具在記憶卡上時，GRKit 不會載入。請使用充飽電的電池。' },
         { kind: 'h2', id: 'dump', text: '匯出韌體' },
@@ -342,6 +360,8 @@ export const zhHant: DocsContent = {
       searchTitle: '理光 GR III、IIIx、IV 底片濾鏡與 LUT',
       lead: '可實時預覽的底片風格，還能加入你自己的 LUT 和 Lightroom 預設集。',
       keywords: 'lut cube xmp preset portra tri-x import image control 底片風格 底片模擬 濾鏡 預設集 匯入 影像控制',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 底片風格'], ['JPEG', '套用風格'], ['DNG', '保留原始資料']] },
         { kind: 'screen', screens: ['film-look'] },
@@ -364,6 +384,8 @@ export const zhHant: DocsContent = {
       searchTitle: '理光 GR 局部色彩（留色）',
       lead: '黑白底片風格只保留一種顏色，畫面其餘部分維持黑白。',
       keywords: 'partial color 局部色彩 保留顏色 部分色彩 黑白 單色 紅 橙 黃 綠 藍 紫 tri-x 局部色彩風格 標準 鮮豔 正片',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['位置', '黑白風格的 Fn 頁面'], ['選項', '--（關）、R、O、Y、G、B、P'], ['DNG', '保留原始資料']] },
         { kind: 'screen', screens: ['partial-color'] },
@@ -395,6 +417,8 @@ export const zhHant: DocsContent = {
       searchTitle: '理光 GR 可用的底片 LUT：免費與付費資源',
       lead: '哪裡能找到匯入效果好的底片 LUT，匯入時 LUT 輸入該怎麼選。',
       keywords: 'lut luts cube haldclut png tiff xmp free paid download film emulation creative style street ricoh gr formula micro four nerds sparklestock fujifilm eterna f-log f-log2 g\'mic gmic spektrafilm spectral mastin labs dehancer lightroom 預設集 免費 付費 下載 資源 底片 膠卷 濾鏡 底片模擬 富士 理光',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: 'GRKit 已內建一批底片風格。想要更多，可以在[安裝頁](site:install)匯入 `.cube`、HaldCLUT（PNG 或 TIFF）或 Lightroom 的 `.xmp` 預設集，詳見[底片風格](doc:film-look#own)。' },
         { kind: 'note', tone: 'plain', title: '下載前須知', text: 'GRKit 與以下網站沒有關聯，各網站的條款也可能變動。商業使用前，請先確認每個檔案的使用條款。' },
@@ -435,6 +459,8 @@ export const zhHant: DocsContent = {
       searchTitle: '理光 GR 的 XPan 寬幅、16:9 等比例與裁切',
       lead: '以其他比例或焦距拍攝，或加上構圖線。',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry 構圖比例 畫面比例 遮罩 寬景 半格 裁切 焦距 變焦 僅顯示取景框 僅輔助構圖 輔助線 格線 三分法 中心 黃金分割 黃金螺旋 對角線 動態對稱',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'framing' },
         { kind: 'h2', id: 'framing', text: '構圖比例' },
@@ -454,6 +480,8 @@ export const zhHant: DocsContent = {
       searchTitle: '理光 GR 照片加日期、光暈、邊框與顆粒',
       lead: '加印日期、光暈、邊框和粒紋感，都在 ADJ › GRK 中。',
       keywords: 'date stamp imprint gr1s classic font position glow bloom halation highlight red orange gold grain noise strength size border frame white black instant polaroid 加印日期 日期 浮水印 字體 位置 經典 光暈 柔光 底片光暈 高光 紅色 橙色 金色 粒紋感 粒紋 顆粒 雜訊 強度 大小 邊框 相框 白色 黑色 拍立得',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'table', head: ['效果', '加上的內容'], rows: [
           ['[加印日期](doc:date-imprint)', '日期（可加上時間），像底片相機的資料後背一樣印在照片上。'],
@@ -469,6 +497,8 @@ export const zhHant: DocsContent = {
       searchTitle: '理光 GR 底片配方，一步切換',
       lead: '把風格和相機設定一起儲存，一步切換。',
       keywords: 'save preset look settings apply undo rename delete 配方 儲存 預設 風格 設定 套用 復原 重命名 刪除',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: '配方包含底片風格或影像控制、粒紋感、光暈、白平衡、校正和曝光設定，以及邊框。' },
         { kind: 'screen', screens: ['recipes'] },
@@ -486,6 +516,8 @@ export const zhHant: DocsContent = {
       searchTitle: '把底片風格存到理光 GR 的 U1–U3',
       lead: '在每個轉盤位置開啟或關閉 GRKit，並把風格儲存到 U1、U2 或 U3。',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn 模式轉盤 USER 模式 使用者模式 儲存目前設定',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['位置', 'MENU › GRKit › GRKit 設定 › 模式轉盤']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
@@ -500,8 +532,10 @@ export const zhHant: DocsContent = {
       searchTitle: '用 GRKit 設定在理光 GR 機內處理 RAW',
       lead: 'GRKit 不會修改原始資料。在相機中用 GRKit 設定處理 DNG。',
       keywords: 'dng raw development lightroom xmp uncropped RAW 處理 RAW 顯影 機內顯影 RAW 不裁切',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
-        { kind: 'steps', items: ['在重播模式下開啟 DNG，開始 RAW 處理。', '要變更底片風格，開啟影像控制清單。', '要設定粒紋感、光暈、邊框或加印日期，開啟清單最後的 **GRK** 列。', '執行 RAW 處理。'] },
+        { kind: 'steps', items: ['在重播模式下開啟 DNG，開始 RAW 處理。', '要變更底片風格，開啟影像控制清單。', '要設定粒紋感、光暈、邊框或加印日期，開啟清單最後的 **GRK** 列。每個模組都會列出其設定，例如粒紋大小或底片光暈的顏色。', '執行 RAW 處理。'] },
         { kind: 'p', text: 'RAW 處理會從 DNG 記錄的 GRKit 設定開始。GRK 的數值只套用於這次 RAW 處理，構圖比例保持不變。' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: '在電腦上' },
@@ -512,6 +546,8 @@ export const zhHant: DocsContent = {
       title: '全部 GRKit 設定',
       lead: 'MENU › 自定義設定 › GRKit 小節。',
       keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 設定 選單 開機啟用 ADJ 選單順序 可選項 順序 距離單位 電量 關機畫面 播放效果圖示 RAW 不裁切 曝光預覽',
+      published: '2026-12-03',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['設定', '作用'], rows: [
@@ -537,6 +573,8 @@ export const zhHant: DocsContent = {
       title: '記憶卡寫入問題',
       lead: '安裝頁無法寫入記憶卡或無法準備 GRKit.zip 時，請參考以下步驟。',
       keywords: "write failed couldn't write to the card partly written cannot be prepared zip download failed connect sd card button missing chrome edge safari firefox iphone ipad android phone locked full permission card reader not found can't read the card 寫入失敗 只寫入一部分 無法準備 下載失敗 連接 SD 卡 按鈕 瀏覽器 手機 鎖定 空間不足 權限 讀卡機 找不到記憶卡 無法讀取記憶卡",
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'browser', text: '沒有「連接 SD 卡」按鈕' },
         { kind: 'p', text: '寫入記憶卡需要使用電腦版 Chrome 或 Edge。使用其他瀏覽器或手機時，請下載 GRKit.zip，再依照[其他瀏覽器](doc:install#zip)的步驟操作。' },
@@ -567,6 +605,8 @@ export const zhHant: DocsContent = {
       title: 'App 無法連線',
       lead: 'App 在連線前卡住，或要求更新 GRKit 時，請參考以下步驟。',
       keywords: 'app phone iphone android bluetooth wi-fi wifi pairing pair connect connection check connection grkit 1.7.0 or later needed install or update grkit camera not responding update failed did not finish ota 手機 藍牙 無線 配對 連線 檢查連線 無法連線 需要 GRKit 1.7.0 或更新版本 安裝或更新 相機沒有回應 更新失敗 更新沒有完成',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'p', text: '某個步驟失敗時，App 會顯示原因和處理方式，請先依照 App 的提示操作。' },
         { kind: 'h2', id: 'needs-grkit', text: '「需要 GRKit 1.7.0 或更新版本」' },
@@ -597,6 +637,8 @@ export const zhHant: DocsContent = {
       title: '傳送報告',
       lead: '附上這些資訊和檔案，能更快找出原因。',
       keywords: 'report support help contact bug problem form version firmware report.txt boot.txt install.err files logs feedback latest 報告 問題回報 回報 支援 協助 問題 表單 版本 韌體 檔案 記錄檔 意見回饋 最新版',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'h2', id: 'test', text: '先確認是不是 GRKit 的問題' },
         { kind: 'p', text: '有些問題其實來自相機或記憶卡。請先做以下測試，並把結果寫進報告。' },
@@ -631,6 +673,8 @@ export const zhHant: DocsContent = {
       searchTitle: '理光 GR 照片加印日期',
       lead: '像底片相機的資料後背一樣，在每張照片印上日期。',
       keywords: 'date stamp imprint time clock data back font classic gr1s gr ii position upright vertical 日期 加印 時間 時鐘 資料後背 字體 經典 位置 擺正 直拍',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 加印日期'], ['JPEG', '照片印上日期'], ['DNG', '保留原始資料']] },
         { kind: 'screen', screens: ['date-imprint'] },
@@ -649,6 +693,8 @@ export const zhHant: DocsContent = {
       searchTitle: '理光 GR 柔光與底片光暈',
       lead: '柔光和底片光暈會在照片亮部周圍加上一層光。',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter 光暈 柔光 底片光暈 高光 紅色 橙色 金色 白色 猩紅色 特弱 柔光鏡',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 光暈'], ['JPEG', '照片帶有光暈'], ['DNG', '保留原始資料']] },
         { kind: 'screen', screens: ['glow', 'halation-options'] },
@@ -667,6 +713,8 @@ export const zhHant: DocsContent = {
       searchTitle: '理光 GR 照片加白邊或黑邊',
       lead: '在每張照片外圍加上白色或黑色邊框，不會裁掉任何像素。',
       keywords: 'border frame white black thin wide instant polaroid mat 邊框 白邊 黑邊 細 寬 拍立得',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 邊框'], ['JPEG', '邊框加在照片外圍'], ['DNG', '保留原始資料']] },
         { kind: 'screen', screens: ['border'] },
@@ -684,6 +732,8 @@ export const zhHant: DocsContent = {
       searchTitle: '理光 GR 底片顆粒',
       lead: '四種強度、四種大小的底片顆粒，可選相機內建或底片風格的顆粒。',
       keywords: 'grain noise film grain strength size auto iso style system print slide spektrafilm 粒紋 粒紋感 顆粒 底片顆粒 雜訊 強度 大小 自動 風格 系統 相紙 正片',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 粒紋感'], ['JPEG', '照片帶有顆粒'], ['DNG', '保留原始資料']] },
         { kind: 'screen', screens: ['grain', 'grain-options'] },
@@ -703,6 +753,8 @@ export const zhHant: DocsContent = {
       title: '螢幕圖示',
       lead: '拍攝畫面和重播模式中各個 GRKit 圖示的意思。',
       keywords: 'icon icons status viewfinder live view display show icon playback info battery percentage 圖示 螢幕 拍攝畫面 圖示顯示 重播 播放效果圖示 電量百分比',
+      published: '2026-12-08',
+      updated: '2026-12-08',
       blocks: [
         { kind: 'screen', screens: ['screen-icons'] },
         { kind: 'table', head: ['圖示', '顯示內容', '如何隱藏'], rows: [

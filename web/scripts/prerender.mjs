@@ -87,7 +87,8 @@ async function edgeWorker(headers, apkPath) {
 
 const template = readFileSync(join(dist, 'index.html'), 'utf8');
 const manifest = JSON.parse(readFileSync(join(dist, '.vite', 'manifest.json'), 'utf8'));
-const { render, APK_PATH, DOCS_SITE_PAGES, LANGUAGES, LANGUAGE_PATHS, STRINGS, VERSION, docTrail, pageText } = await renderer();
+const { render, APK_PATH, APP_STORE_URL, DOCS_SITE_PAGES, LANGUAGES, LANGUAGE_PATHS, REPOSITORY, STRINGS, VERSION, docFacts, docTrail, pageText } =
+  await renderer();
 const codes = LANGUAGES.map((language) => language.code);
 const pageUrl = (code, page = 'home') => `${SITE}${pageText(code, page).path}`;
 
@@ -145,12 +146,28 @@ function pageChunks(code, page) {
   return [...files];
 }
 
+/**
+ * The project behind the site. The home page describes it in full, and the other pages name it as
+ * the author and publisher, with its `@id` and its name.
+ */
+const ORGANIZATION_ID = `${SITE}/#organization`;
+const organization = {
+  '@type': 'Organization',
+  '@id': ORGANIZATION_ID,
+  name: 'GRKit',
+  url: `${SITE}/`,
+  logo: `${SITE}/app-icon.svg`,
+  sameAs: [REPOSITORY],
+};
+const organizationRef = { '@type': 'Organization', '@id': ORGANIZATION_ID, name: 'GRKit' };
+
 function structuredData(code) {
   const strings = STRINGS[code];
   const data = {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'WebSite', '@id': `${SITE}/#website`, name: 'GRKit', url: `${SITE}/`, inLanguage: codes },
+      { '@type': 'WebSite', '@id': `${SITE}/#website`, name: 'GRKit', url: `${SITE}/`, inLanguage: codes, publisher: organizationRef },
+      organization,
       {
         '@type': 'SoftwareApplication',
         name: 'GRKit',
@@ -163,7 +180,8 @@ function structuredData(code) {
         image: `${SITE}/og.jpg`,
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-        sameAs: ['https://github.com/ahonn/grkit'],
+        author: organizationRef,
+        sameAs: [REPOSITORY],
       },
     ],
   };
@@ -174,8 +192,59 @@ function structuredData(code) {
 const jsonLd = (data) => JSON.stringify(data).replaceAll('<', '\\u003c');
 
 /**
- * The structured data of a docs page: its place under the docs, and for a doc, the article. Search
- * results can show the trail in place of the address.
+ * An article on the site. `Article` and not a subtype such as `TechArticle`: AI search audits such
+ * as Ahrefs look for `Article`, `NewsArticle`, or `BlogPosting` only.
+ */
+function article(code, page, headline, dates) {
+  const text = pageText(code, page);
+  return {
+    '@type': 'Article',
+    headline,
+    description: text.description,
+    url: pageUrl(code, page),
+    mainEntityOfPage: pageUrl(code, page),
+    inLanguage: code,
+    image: `${SITE}/og.jpg`,
+    ...(dates?.published ? { datePublished: dates.published } : {}),
+    ...(dates?.updated ? { dateModified: dates.updated } : {}),
+    author: organizationRef,
+    publisher: organizationRef,
+    isPartOf: { '@id': `${SITE}/#website` },
+    about: { '@type': 'SoftwareApplication', name: 'GRKit' },
+  };
+}
+
+/** The structured data of the installer, which explains how to write GRKit to a card. */
+function installStructuredData(code) {
+  return jsonLd({ '@context': 'https://schema.org', ...article(code, 'install', STRINGS[code].installTitle) });
+}
+
+/**
+ * The structured data of the page of the phone app. It names no price: the app changes from free
+ * to paid, and a stale price in the search results is worse than none.
+ */
+function appStructuredData(code) {
+  const text = pageText(code, 'app');
+  return jsonLd({
+    '@context': 'https://schema.org',
+    '@type': 'MobileApplication',
+    name: 'GRKit',
+    url: pageUrl(code, 'app'),
+    description: text.description,
+    inLanguage: code,
+    image: `${SITE}/og.jpg`,
+    applicationCategory: 'PhotographyApplication',
+    operatingSystem: 'iOS, Android',
+    installUrl: APP_STORE_URL,
+    author: organizationRef,
+    publisher: organizationRef,
+  });
+}
+
+/**
+ * The structured data of a docs page: its place under the docs, and for a doc, the article, and
+ * for the common questions, each question with its answer. Search results can show the trail in
+ * place of the address.
  */
 function docsStructuredData(code, page) {
   const trail = docTrail(code, page);
@@ -190,16 +259,20 @@ function docsStructuredData(code, page) {
   };
   const graph = [breadcrumbs];
   if (page !== 'docs') {
-    const text = pageText(code, page);
-    graph.push({
-      '@type': 'TechArticle',
-      headline: trail.at(-1).name,
-      description: text.description,
-      url: pageUrl(code, page),
-      inLanguage: code,
-      isPartOf: { '@id': `${SITE}/#website` },
-      about: { '@type': 'SoftwareApplication', name: 'GRKit' },
-    });
+    const facts = docFacts(code, page);
+    graph.push(article(code, page, trail.at(-1).name, facts));
+    if (facts.questions.length > 0) {
+      graph.push({
+        '@type': 'FAQPage',
+        url: pageUrl(code, page),
+        inLanguage: code,
+        mainEntity: facts.questions.map(({ question, answer }) => ({
+          '@type': 'Question',
+          name: question,
+          acceptedAnswer: { '@type': 'Answer', text: answer },
+        })),
+      });
+    }
   }
   return jsonLd({ '@context': 'https://schema.org', '@graph': graph });
 }
@@ -224,6 +297,8 @@ function htmlPage(code, { page, index, share = false }) {
     ...(index ? [`<link rel="alternate" hreflang="x-default" href="${pageUrl('en', page)}" />`] : []),
     ...(page === 'home' ? [`<script type="application/ld+json">${structuredData(code)}</script>`] : []),
     ...(isDocsPage(page) ? [`<script type="application/ld+json">${docsStructuredData(code, page)}</script>`] : []),
+    ...(page === 'install' ? [`<script type="application/ld+json">${installStructuredData(code)}</script>`] : []),
+    ...(page === 'app' ? [`<script type="application/ld+json">${appStructuredData(code)}</script>`] : []),
     ...pageChunks(code, page).map((file) => `<link rel="modulepreload" crossorigin href="/${file}" />`),
   ].join('\n    ');
   html = replaceOne(html, /<\/head>/, `  ${head}\n  </head>`);
@@ -284,11 +359,20 @@ notFound = replaceOne(
 );
 writeFileSync(join(dist, '404.html'), notFound);
 
+/**
+ * The `<lastmod>` line of a doc that has a date. Other pages have none: a date that is not the day
+ * of the last change makes search engines ignore the dates of the whole sitemap.
+ */
+function lastmod(code, page) {
+  const updated = isDocsPage(page) ? docFacts(code, page)?.updated : undefined;
+  return updated ? `    <lastmod>${updated}</lastmod>\n` : '';
+}
+
 const urls = PAGES.filter((kind) => kind.index)
   .flatMap(({ page }) =>
     codes.map(
       (code) =>
-        `  <url>\n    <loc>${pageUrl(code, page)}</loc>\n${codes
+        `  <url>\n    <loc>${pageUrl(code, page)}</loc>\n${lastmod(code, page)}${codes
           .map((other) => `    <xhtml:link rel="alternate" hreflang="${other}" href="${pageUrl(other, page)}"/>`)
           .join('\n')}\n    <xhtml:link rel="alternate" hreflang="x-default" href="${pageUrl('en', page)}"/>\n  </url>`,
     ),

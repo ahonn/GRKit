@@ -184,11 +184,6 @@ static GRKIT_ICON_COMPACT u32 module_layer_value(volatile u32 *h,u32 i) {
     if((l[2]&MODULE_LAYER_FULL_DISP) && native_display()!=DISPLAY_FULL) return 0;
     return l[1]==NO_SETTING ? 1 : setting_value(h,l[1]);
 }
-static GRKIT_ICON_COMPACT u32 layers_active(volatile u32 *h) {
-    u32 i;
-    for(i=0;i<module_layers(h);++i) if(module_layer_value(h,i)) return 1;
-    return 0;
-}
 /* Paint module layer i with `value`, which is not 0. A host test maps the
    function address. */
 #ifndef MODULE_PAINT
@@ -272,20 +267,23 @@ static GRKIT_ICON_COMPACT void module_layers_paint(volatile u32 *h,const Surface
     }
 }
 /* Whether module_layers_paint paints a layer: as there, a layer bound to
-   CORE.ASPECT paints only with the area of a Framing ratio, `composition`,
-   and a layer bound to CORE.CROP only with the frame of a crop. */
-static GRKIT_ICON_COMPACT u32 layers_painted(volatile u32 *h,u32 preview,u32 composition) {
+   CORE.ASPECT needs a visible ratio and CORE.CROP needs a visible frame.
+   In live view the aspect setting already includes the native geometry.
+   The ADJ preview supplies the aspect of the highlighted ratio instead. */
+static GRKIT_ICON_COMPACT u32 layers_painted(volatile u32 *h,u32 preview,u32 aspect) {
     u32 i, handle, framed=2;
-    u16 crop_frame[4];
     for(i=0;i<module_layers(h);++i) {
         handle=MODULE_LAYER(h,i)[1];
-        if(handle==GRKIT_CORE_ASPECT && !composition) continue;
+        if(handle==GRKIT_CORE_ASPECT && !aspect) continue;
         if(!layer_paint_value(h,i,preview)) continue;
         if(handle!=GRKIT_CORE_CROP) return 1;
-        if(framed==2) framed=crop_frame_of(h,preview,photo_boxes[layer_area(composition)],crop_frame)!=0;
+        if(framed==2) framed=crop_frame_of(h,preview,0,0)!=0;
         if(framed) return 1;
     }
     return 0;
+}
+static GRKIT_ICON_COMPACT u32 layers_active(volatile u32 *h) {
+    return layers_painted(h,0,1);
 }
 /* Status is screen information, independent of the capture area's geometry. */
 static GRKIT_ICON_COMPACT u32 status_shown(volatile u32 *h) {
@@ -308,7 +306,7 @@ static GRKIT_ICON_COMPACT u32 crop_badge_shown(volatile u32 *h) {
 static GRKIT_ICON_COMPACT u32 native_grid_hidden(volatile u32 *h) {
     u32 owner=h[GRKIT_HOST_FRAME_OWNER/4], preview=h[GRKIT_HOST_FRAME_PREVIEW/4], ratio=FRAME_PREVIEW_RATIO(preview);
     if(!owner || BYTE(owner,LIVEVIEW_MOVIE)) return 0;
-    if(!preview) return layers_painted(h,0,aspect_value(h));
+    if(!preview) return layers_active(h);
     return ratio && ratio<=sizeof(photo_boxes)/sizeof(photo_boxes[0]) && layers_painted(h,1,composition_area(h,ratio-1));
 }
 /* Whether the live view has something to draw: layers, status, the crop
@@ -556,7 +554,7 @@ static GRKIT_ICON_COMPACT void prepare_canvas(volatile u32 *h,u32 canvas) {
     /* Canvas::Draw clears the full native bitmap before drawing its children.
        Use this path even for Off to remove the previous drawing on the next draw. */
     if((h[GRKIT_HOST_FRAME_CANVAS/4]==canvas &&
-        (overlay_active(h) || h[GRKIT_HOST_FRAME_BITMAP/4])) ||
+        (h[GRKIT_HOST_FRAME_BITMAP/4] || overlay_active(h))) ||
        (canvas && preview_canvas(h)==canvas) || playback_clears(h,canvas))
         BYTE(canvas,0xa0)=1;
 }

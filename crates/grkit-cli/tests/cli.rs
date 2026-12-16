@@ -1180,3 +1180,36 @@ fn sign_records_the_official_looks_with_their_covers() {
         index.files[&grkit_core::release_index::package_path("gr3", path)].sha256 == *hash
     }));
 }
+
+#[test]
+fn mono_lut_command_writes_a_camera_grf_without_overwriting() {
+    let scratch = tempfile::tempdir().unwrap();
+    let lut = scratch.path().join("FP4P125.CUB");
+    let out = scratch.path().join("EFFECTS");
+    fs::write(
+        &lut,
+        b"TITLE \"Camera Test\"\nLUT_1D_SIZE 2\n0 0 0\n1 1 1\n",
+    )
+    .unwrap();
+    let args = [
+        "effects",
+        "mono-lut",
+        "--lut",
+        text(&lut),
+        "--id",
+        "fp4-plus",
+        "--out",
+        text(&out),
+    ];
+    let result = success(&args);
+    assert_eq!(result["effect_id"], "fp4-plus");
+    let grf = out.join(effects::filename("fp4-plus").unwrap());
+    let original = fs::read(&grf).unwrap();
+    let (effect, _) = effects::decode(&original).unwrap();
+    assert_eq!(effect.name, "Camera Test");
+    assert!(effect.monochrome());
+
+    fs::write(&lut, b"LUT_1D_SIZE 2\n1 1 1\n0 0 0\n").unwrap();
+    assert!(!run(&args).status.success());
+    assert_eq!(fs::read(grf).unwrap(), original);
+}

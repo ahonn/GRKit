@@ -15,7 +15,7 @@ static u32 tone_shown(volatile u32 *h,u8 *records) {
         for(i=0;i<h[GRKIT_HOST_COUNT/4] && i<GRKIT_TEXT_RECORDS;++i) records[k++]=(u8)i;
         return k;
     }
-    effects_order(h,order,n);
+    n=effects_order(h,order);
     for(i=0;i<n;++i) {
         if(effects_off(h,order[i])) continue;
         record=effects_record(h,order[i]);

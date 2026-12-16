@@ -120,6 +120,7 @@ pub struct Camera {
     pub gone: bool,
     /// The Look of the one photo of the card, `100RICOH/R0000001.JPG`.
     pub photo: Option<&'static str>,
+    pub photos_unavailable: bool,
 }
 
 pub fn definition(id: &str) -> Value {
@@ -171,6 +172,7 @@ impl Camera {
             grkit_version: Some("1.7.0"),
             gone: false,
             photo: None,
+            photos_unavailable: false,
         }
     }
 
@@ -568,6 +570,9 @@ pub fn start_phone_with(
                 }
             },
             ("GET", ["", "v1", "params", "settings"]) => {
+                response(404, json!({"status": 404, "code": "not_found"}))
+            }
+            ("GET", ["", "v1", "photos"]) if camera.photos_unavailable => {
                 response(404, json!({"status": 404, "code": "not_found"}))
             }
             ("GET", ["", "v1", "photos"]) => {
