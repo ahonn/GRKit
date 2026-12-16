@@ -3920,7 +3920,7 @@ button.row-body {
   line-height: 1.55;
 }
 
-.docs-note strong {
+.docs-note > strong {
   display: block;
   font: 700 15px var(--display);
 }
@@ -3929,7 +3929,7 @@ button.row-body {
   background: var(--selected);
 }
 
-.docs-note.warning strong {
+.docs-note.warning > strong {
   color: var(--warning);
 }
 
