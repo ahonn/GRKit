@@ -1643,6 +1643,7 @@ menu_develop_top_kind_fill:
 .ltorg
 #endif
 #include "crop.S"
+#include "focus.S"
 /* The exposure compensation of recipes (runtime/native_look.h) goes to the
    setter of the EV buttons, FW_EXPOSURE_SET, which keeps a value within the
    limits of the camera, then sets it as the UserData setting does. C uses

@@ -322,6 +322,11 @@ pub fn header(plan: &PatchPlan, body: &FirmwareImage, version: &str) -> Result<S
         "#define POINT_PICTURE_XMP {:#x}U",
         crate::components::Point::PictureXmp.bit()
     )?;
+    writeln!(
+        result,
+        "#define POINT_FOCUS {:#x}U",
+        crate::components::Point::Focus.bit()
+    )?;
     // The capabilities of the core in handle order: the setting name,
     // and the points whose patches apply it.
     let capabilities = &grkit_core::capabilities::CAPABILITIES;

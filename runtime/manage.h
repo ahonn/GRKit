@@ -94,7 +94,14 @@
    setting, CORE.FOLLOW, follows Partial Color Base in the table. Off is the
    default.
 
-   The header keeps a copy of these eleven settings (GRKIT_HOST_MANAGE_COPY,
+   Focus Settings, a group of GRKit Settings, holds the settings of the AF
+   (runtime/focus.h): Low-Light AF (CORE.LOWAF), AF-C Fast (CORE.AFCFAST),
+   AF to Snap (CORE.AFSNAP), and Snap Distances (CORE.SNAPSET). They follow
+   Follow Film in the table, Off and Native by default. The focus distance
+   after an AF lock shows without a setting (runtime/viewfinder.h). Without the AF hooks (POINT_FOCUS), INSTALL lists none
+   of them. A change applies at once.
+
+   The header keeps a copy of these fifteen settings (GRKIT_HOST_MANAGE_COPY,
    manage_copy), which the resident loader saves in the file of the user
    modes of the mode dial. On a user mode with a snapshot, the core holds
    the main state file (runtime/mode_dial.h), but not that file, so a change
@@ -139,6 +146,12 @@
 #define MANAGE_KEEP_LOOK 52U
 /* The handle + 1 of CORE.FOLLOW, Follow Film, or 0 without it. */
 #define MANAGE_FOLLOW 56U
+/* The handles + 1 of the focus settings, or 0 without them: Low-Light AF,
+   AF-C Fast, AF to Snap, and Snap Distances. */
+#define MANAGE_LOW_AF 60U
+#define MANAGE_AFC_FAST 64U
+#define MANAGE_AF_SNAP 68U
+#define MANAGE_SNAP_SET 72U
 /* The handle + 1 of CORE.ORDER of module 0, or 0 without it. Module i has
    CORE.ORDER at handle base + MANAGE_ORDER_WORDS * i, then CORE.ORDER2.
    The two settings hold the values of the page of the module after its
@@ -150,12 +163,12 @@
    (runtime/modules.h: choice_sequence), so the nibbles order each page with
    options: its MANAGE_OPTION_VALUES - 1 values after the first row but the
    last one, which follows. */
-#define MANAGE_ORDERS 60U
+#define MANAGE_ORDERS 76U
 #define MANAGE_ORDER_WORDS 2U
 #define MANAGE_ORDER_NIBBLES 7U
 #define MANAGE_ORDER_VALUES (MANAGE_ORDER_NIBBLES * MANAGE_ORDER_WORDS)
 #define MANAGE_ORDER_LIMIT (1U << 4U * MANAGE_ORDER_NIBBLES)
-#define MANAGE_HEADER 64U
+#define MANAGE_HEADER 80U
 /* Each module: its status at this start, the address of the title texts of
    its page or 0, the global index of its tile 0 or MANAGE_NO_TILE, the start
    and the end of its code, the capabilities that it uses, and the number of
@@ -249,6 +262,16 @@
 /* The setting of Follow Film: 0 Off, the default, 1 On. */
 #define MANAGE_FOLLOW_KEY "CORE.FOLLOW"
 #define MANAGE_FOLLOW_VALUES 2U
+/* The focus settings (runtime/focus.h): 0 Off, the default, 1 On. Snap
+   Distances: 0 Native, the default, 1 Close. */
+#define MANAGE_LOW_AF_KEY "CORE.LOWAF"
+#define MANAGE_AFC_FAST_KEY "CORE.AFCFAST"
+#define MANAGE_AF_SNAP_KEY "CORE.AFSNAP"
+#define MANAGE_SNAP_SET_KEY "CORE.SNAPSET"
+#define MANAGE_FOCUS_VALUES 2U
+/* The focus settings in the order of their handles from MANAGE_LOW_AF. */
+#define FOCUS_SETTINGS 4U
+#define MANAGE_FOCUS_KEYS {MANAGE_LOW_AF_KEY, MANAGE_AFC_FAST_KEY, MANAGE_AF_SNAP_KEY, MANAGE_SNAP_SET_KEY}
 
 #ifdef MENU_TEXT
 /* The module list at a camera address. A host test maps it. */
@@ -395,7 +418,8 @@ static void manage_off_changed(volatile u32 *h) {
 }
 /* Keep the switch, Enable at Start, Distance Unit, Uncropped RAW, Simplified
    Info. Battery, Custom Picture, Show Text, Effect Icons in Playback, Battery
-   Percentage, Partial Color Base, and Follow Film in their copy, each as its
+   Percentage, Partial Color Base, Follow Film, and the focus settings in
+   their copy, each as its
    value + 1, after a change of one of them. A copy that changes counts as a
    change of the file of the user modes, which the loader saves independently
    of the main state file. Off of the mode dial is not the switch and changes
@@ -409,8 +433,12 @@ _Static_assert(MANAGE_START==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_START &&
                MANAGE_PLAYBACK_INFO==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_PLAYBACK_INFO &&
                MANAGE_BATTERY_PERCENT==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_BATTERY_PERCENT &&
                MANAGE_KEEP_LOOK==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_KEEP_LOOK &&
-               MANAGE_FOLLOW==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_FOLLOW_FILM && GRKIT_MANAGE_COPY_SWITCH==0U &&
-               GRKIT_MANAGE_COPY_WORDS==11U, "The copy follows the handles of the module list");
+               MANAGE_FOLLOW==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_FOLLOW_FILM &&
+               MANAGE_LOW_AF==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_LOW_AF &&
+               MANAGE_AFC_FAST==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_AFC_FAST &&
+               MANAGE_AF_SNAP==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_AF_SNAP &&
+               MANAGE_SNAP_SET==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_SNAP_SET && GRKIT_MANAGE_COPY_SWITCH==0U &&
+               GRKIT_MANAGE_COPY_WORDS==15U, "The copy follows the handles of the module list");
 static void manage_copy(volatile u32 *h) {
     u32 i, at, value, changed=0;
     if(!h[GRKIT_HOST_MANAGE/4]) return;
@@ -839,6 +867,26 @@ static void follow_set(volatile u32 *h,u32 value) {
     }
 }
 static const u16 *follow_label(volatile u32 *h) { return text(h,TEXT_FOLLOW_FILM); }
+/* The focus settings (runtime/focus.h). focus_changed applies a change at
+   once. */
+static void focus_changed(volatile u32 *h);
+#define FOCUS_SETTING_ACCESS(name,offset,label) \
+    static u32 name##_handle(volatile u32 *h) { return h[GRKIT_HOST_MANAGE/4] ? manage_word(h,offset) : 0; } \
+    static u32 name##_on(volatile u32 *h) { u32 at=name##_handle(h); return at && setting_value(h,at-1)==1U; } \
+    static void name##_set(volatile u32 *h,u32 value) { \
+        u32 at=name##_handle(h); \
+        if(!at || value>=MANAGE_FOCUS_VALUES) return; \
+        setting_store(h,at-1,value); manage_copy(h); focus_changed(h); } \
+    static const u16 *name##_label(volatile u32 *h) { return text(h,TEXT_FOCUS+(label)); }
+FOCUS_SETTING_ACCESS(low_af,MANAGE_LOW_AF,1U)
+FOCUS_SETTING_ACCESS(afc_fast,MANAGE_AFC_FAST,2U)
+FOCUS_SETTING_ACCESS(af_snap,MANAGE_AF_SNAP,3U)
+FOCUS_SETTING_ACCESS(snap_set,MANAGE_SNAP_SET,4U)
+#undef FOCUS_SETTING_ACCESS
+/* Snap Distances lists Native, then Close. */
+static u32 snap_set_values(volatile u32 *h) { (void)h; return MANAGE_FOCUS_VALUES; }
+static u32 snap_set_value(volatile u32 *h) { return snap_set_on(h); }
+static const u16 *snap_set_value_text(volatile u32 *h,u32 value) { return text(h,TEXT_FOCUS+5U+(value?1U:0U)); }
 #define START_SETTING {start_label,start_values,start_value_text,start_value,start_set}
 #define UNIT_SETTING {unit_label,unit_values,unit_value_text,unit_value,unit_set}
 #define KEEP_LOOK_SETTING {keep_look_label,keep_look_values,keep_look_value_text,keep_look_value,keep_look_set}
@@ -855,9 +903,13 @@ ONOFF_ROWS(goodbye_text,goodbye_text_shown)
 ONOFF_ROWS(playback_info,playback_info_on)
 ONOFF_ROWS(battery_percent,battery_percent_on)
 ONOFF_ROWS(follow,follow_on)
+ONOFF_ROWS(low_af,low_af_on)
+ONOFF_ROWS(afc_fast,afc_fast_on)
+ONOFF_ROWS(af_snap,af_snap_on)
 #define ONOFF_SETTING(name) {name##_label,onoff_values,switch_value_text,name##_row,name##_choose}
-static const Setting core_settings[9]={START_SETTING,UNIT_SETTING,ONOFF_SETTING(raw),ONOFF_SETTING(battery),
+#define SNAP_SET_SETTING {snap_set_label,snap_set_values,snap_set_value_text,snap_set_value,snap_set_set}
+static const Setting core_settings[13]={START_SETTING,UNIT_SETTING,ONOFF_SETTING(raw),ONOFF_SETTING(battery),
     ONOFF_SETTING(goodbye),ONOFF_SETTING(goodbye_text),ONOFF_SETTING(playback_info),ONOFF_SETTING(battery_percent),
-    KEEP_LOOK_SETTING};
+    KEEP_LOOK_SETTING,ONOFF_SETTING(low_af),ONOFF_SETTING(afc_fast),ONOFF_SETTING(af_snap),SNAP_SET_SETTING};
 #endif
 #endif

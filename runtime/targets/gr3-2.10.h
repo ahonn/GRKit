@@ -263,4 +263,16 @@
 #define FW_TRANSFER_MISS FIRMWARE(0x5359d290)
 #define FW_TRANSFER_DONE FIRMWARE(0x5359d54c)
 
+/* The AF (runtime/focus.h): the millisecond count of the kernel (u64), the
+   lock byte of the last AF, which FocusModel::OnInfoUpdate writes before
+   the AF state, the focus mode getter of the settings object (FW_SETTINGS),
+   and the AF tables of Low-Light AF: the margin bases, the
+   rise counts, and the rise floors. */
+#define FOCUS_TICKS FIRMWARE(0x557f25b8)
+#define FOCUS_HIT FIRMWARE(0x55068253)
+#define FW_FOCUS_MODE FIRMWARE(0x5326c5f8)
+#define FOCUS_BASE_TABLE FIRMWARE(0x53c16bb0)
+#define FOCUS_FALLS_TABLE FIRMWARE(0x53c16cc0)
+#define FOCUS_FLOOR_TABLE FIRMWARE(0x53c16d14)
+
 #endif

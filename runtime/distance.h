@@ -14,18 +14,30 @@
    layout while the ID stays: a list of the Snap distances would show the
    texts of one unit in the widths of the other. So the string view entry
    (menu_string_text) lays out a Snap distance again when the view showed it
-   in the other unit, or in a unit that the core did not note. */
+   in the other unit, or in a unit that the core did not note. A change of
+   the texts of the focus settings forgets each view
+   (runtime/focus.h: focus_texts_changed). */
 #define SNAP_DISTANCE_TEXTS 8U
 static const u16 snap_feet[SNAP_DISTANCE_TEXTS][4]={
     {'1','\'',0},{'1','\'',0},{'3','\'',0},{'5','\'',0},
     {'7','\'',0},{'8','\'',0},{'1','1','\'',0},{'1','6','\'',0}};
-/* The text descriptor of text ID `id` in feet, or 0 for the native text. The
-   descriptor is in the services block (SERVICES_DISTANCE). */
+_Static_assert(SNAP_DISTANCE_TEXTS==FOCUS_SNAP_SLOTS,"The focus settings have a text for each Snap distance");
+/* The text descriptor of text ID `id`, or 0 for the native text: the
+   distance of the focus settings (runtime/focus.h: focus_label_mm) in the
+   unit, else the feet label. The descriptor is in the services block
+   (SERVICES_DISTANCE), the text of a distance in GRKIT_HOST_FOCUS_TEXT. */
 static u32 distance_text(volatile u32 *h,u32 id) {
     u32 i=id-SNAP_DISTANCE_TEXT;
     volatile u32 *at;
-    if(i>=SNAP_DISTANCE_TEXTS || !h[GRKIT_HOST_SERVICES/4] || !unit_feet(h)) return 0;
+    u16 *focus;
+    if(i>=SNAP_DISTANCE_TEXTS || !h[GRKIT_HOST_SERVICES/4]) return 0;
     at=services_word(h,SERVICES_DISTANCE+DISTANCE_TEXTS+8U*i);
+    focus=(u16 *)(h+GRKIT_HOST_FOCUS_TEXT/4U)+i*FOCUS_TEXT_UNITS;
+    if(focus_distance_text(focus,focus_label_mm(h,i),unit_feet(h))) {
+        descriptor(at,focus);
+        return (u32)at;
+    }
+    if(!unit_feet(h)) return 0;
     descriptor(at,snap_feet[i]);
     return (u32)at;
 }

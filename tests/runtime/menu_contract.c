@@ -462,8 +462,33 @@ static unsigned view_call(unsigned fn, unsigned a, unsigned b, unsigned c, unsig
 static unsigned develop_guard;
 /* The guard and the service of the power report (runtime/battery_percent.h). */
 static unsigned power_guard, power_service;
+/* The AF of the camera (runtime/focus.h): the settings domain, its control
+   and payload with the lens distance at TEST_FOCUS, the millisecond ticks,
+   and the lock byte of the last AF. */
+#define TEST_FOCUS 0x5c000000U
+static unsigned focus_memory[0x1000 / 4], focus_domain, focus_ticks, focus_hit;
+static void test_focus_lens(int mm)
+{
+    focus_domain = TEST_FOCUS;
+    focus_memory[0x518 / 4] = TEST_FOCUS + 0x600;
+    focus_memory[0x600 / 4] = TEST_FOCUS + 0x700;
+    focus_memory[(0x700 + FOCUS_LENS_MM) / 4] = (unsigned)mm;
+}
+/* An AF that ends with a lock or without one. */
+static void test_focus_af(unsigned hit)
+{
+    focus_ticks += 100;
+    menu_focus_state(FOCUS_RUNNING);
+    ((unsigned char *)&focus_hit)[FOCUS_HIT & 3U] = (unsigned char)hit;
+    focus_ticks += 300;
+    menu_focus_state(FOCUS_DONE);
+}
 static unsigned *object_at(unsigned address)
 {
+    if (address == FW_SETTINGS_DOMAIN) return &focus_domain;
+    if (address == (FOCUS_TICKS & ~3U)) return &focus_ticks;
+    if (address == (FOCUS_HIT & ~3U)) return &focus_hit;
+    if (address - TEST_FOCUS < sizeof focus_memory) return &focus_memory[(address - TEST_FOCUS) / 4];
     if (address == (FW_POWER_GUARD & ~3U)) return &power_guard;
     if (address == FW_POWER_HOLDER + POWER_SERVICE) return &power_service;
 #ifdef FW_DEVELOP_GUARD
@@ -690,6 +715,8 @@ u32 menu_destroy_original(u32 controller) { return controller; }
 void menu_refresh_original(u32 controller) { (void)controller; }
 void menu_changed_original(u32 controller) { (void)controller; ++native_changes; }
 void menu_apply_original(u32 controller) { (void)controller; ++native_applies; }
+/* The firmware AF tables are not in host memory: no test turns on Low-Light AF. */
+void focus_scale(u32 at, u32 count) { (void)at; (void)count; }
 
 /* Each block starts from this state: the label table, the official modules,
    five effect records with their icons, and no other memory, setting, call,
@@ -2736,7 +2763,7 @@ static void the_date_imprint_settings_page_reads_and_stores_values(void)
 static void install_module_list(void)
 {
     u32 entry;
-    _Static_assert(MANAGE_STRIDE == 60 && MANAGE_HEADER == 64, "The test list matches manage.h");
+    _Static_assert(MANAGE_STRIDE == 60 && MANAGE_HEADER == 80, "The test list matches manage.h");
     settings_memory[0] = 12;
     for (u32 i = 0; i < 3; ++i) {
         settings_memory[2 + (3 + 3 * i) * 3 + 1] = 0;
@@ -7021,15 +7048,23 @@ static void battery_shows_in_the_simple_display(void)
     assert(!battery_simple(h) && test_header[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_BATTERY] == 0 + 1);
     services_word(h, SERVICES_MENU + MENU_ROWS_CURRENT)[0] = 0;
     h[GRKIT_HOST_SETTINGS / 4] = 0;
-    /* With each row, an update that waits keeps ADJ Order as the seventh. */
+    /* With each row, an update that waits keeps ADJ Order as the eighth,
+       and Focus Settings comes before Shutdown Screen. */
     h[GRKIT_HOST_UPDATE / 4] = GRKIT_UPDATE_WAITING;
     manage_memory[MANAGE_GOODBYE / 4] = 15 + 1;
+    manage_memory[MANAGE_LOW_AF / 4] = 20 + 1;
+    settings_memory[2 + 20 * 3 + 2] = MANAGE_FOCUS_VALUES;
     settings_start(h, CORE_PAGE);
     assert(settings_rows(h) == CORE_ROWS && core_row_setting(h, 0) == &update_setting &&
-           core_row_setting(h, 5) == dial_menu_setting() && core_row_setting(h, 6) == &adj_order_setting &&
-           same(core_page_settings[6].label(h), "ADJ Order"));
-    assert(menu_settings_row_controller(0, 6) == MENU_ACTION_TARGET + 6);
+           core_row_setting(h, 4) == core_group_settings + CORE_GROUP_FOCUS &&
+           same(core_page_settings[4].label(h), "Focus Settings") &&
+           core_row_setting(h, 5) == core_group_settings + CORE_GROUP_SHUTDOWN &&
+           same(core_page_settings[5].label(h), "Shutdown Screen") &&
+           core_row_setting(h, 6) == dial_menu_setting() && core_row_setting(h, 7) == &adj_order_setting &&
+           same(core_page_settings[7].label(h), "ADJ Order"));
+    assert(menu_settings_row_controller(0, 7) == MENU_ACTION_TARGET + 7);
     manage_memory[MANAGE_GOODBYE / 4] = 0;
+    manage_memory[MANAGE_LOW_AF / 4] = 0;
     h[GRKIT_HOST_UPDATE / 4] = 0;
     h[GRKIT_HOST_SETTINGS / 4] = 0;
     /* Without Distance Unit, Display Settings has Simplified Info. Battery
@@ -7464,6 +7499,99 @@ static void snap_distances_show_in_feet(void)
     unit_set(h, MANAGE_UNIT_METERS);
     assert(!menu_text_override(view, SNAP_DISTANCE_TEXT));
     for (i = 0; i < SCALE_SITES; ++i) assert(menu_scale_icon(i, 0x100 + i) == 0x100 + i);
+}
+/* A focus distance reads 48cm, 1.6m, 12m, 5.2ft, or 39ft, and none past
+   100 m. The Snap setting that AF to Snap moved shows the lens distance,
+   and Snap Distances Close the Close distance of each other setting. */
+static void focus_distances_show_their_texts(void)
+{
+    volatile u32 *h = test_header;
+    u32 view = TEST_OBJECTS + 0x100, text;
+    u16 out[FOCUS_TEXT_UNITS], *slots = (u16 *)(h + GRKIT_HOST_FOCUS_TEXT / 4);
+    focus_distance_text(out, 480, 0);
+    assert(same(out, "48cm"));
+    focus_distance_text(out, 1600, 0);
+    assert(same(out, "1.6m"));
+    focus_distance_text(out, 12000, 0);
+    assert(same(out, "12m"));
+    focus_distance_text(out, 1585, 1);
+    assert(same(out, "5.2ft"));
+    focus_distance_text(out, 11900, 1);
+    assert(same(out, "39ft"));
+    assert(!focus_distance_text(out, 0, 0) && !focus_distance_text(out, FOCUS_DISTANCE_MOST + 1, 1) && !out[0]);
+    install_stock_tab(10, 3);
+    settings_memory[0] = 17;
+    settings_memory[2 + 14 * 3 + 2] = MANAGE_UNIT_VALUES;
+    manage_memory[MANAGE_UNIT / 4] = 14 + 1;
+    settings_memory[2 + 15 * 3 + 2] = MANAGE_FOCUS_VALUES;
+    manage_memory[MANAGE_SNAP_SET / 4] = 15 + 1;
+    settings_memory[2 + 16 * 3 + 1] = 1;
+    settings_memory[2 + 16 * 3 + 2] = MANAGE_FOCUS_VALUES;
+    manage_memory[MANAGE_AF_SNAP / 4] = 16 + 1;
+    h[GRKIT_HOST_FOCUS_SNAP / 4] = 150;
+    h[GRKIT_HOST_FOCUS_SNAP / 4 + 2] = 2300;
+    text = menu_text_override(view, SNAP_DISTANCE_TEXT + 3);
+    assert(text && WORD(text, 4) == (u32)(uintptr_t)(slots + 3 * FOCUS_TEXT_UNITS) && same(slots + 3 * FOCUS_TEXT_UNITS, "2.3m"));
+    assert(!menu_text_override(view, SNAP_DISTANCE_TEXT));
+    snap_set_set(h, 1);
+    text = menu_text_override(view, SNAP_DISTANCE_TEXT);
+    assert(text && WORD(text, 4) == (u32)(uintptr_t)(slots + 0 * FOCUS_TEXT_UNITS) && same(slots + 0 * FOCUS_TEXT_UNITS, "30cm"));
+    unit_set(h, MANAGE_UNIT_FEET);
+    text = menu_text_override(view, SNAP_DISTANCE_TEXT + 3);
+    assert(text && WORD(text, 4) == (u32)(uintptr_t)(slots + 3 * FOCUS_TEXT_UNITS) && same(slots + 3 * FOCUS_TEXT_UNITS, "7.5ft"));
+    unit_set(h, MANAGE_UNIT_METERS);
+    /* AF to Snap Off ends the moved distance. */
+    af_snap_set(h, 0);
+    assert(!h[GRKIT_HOST_FOCUS_SNAP / 4]);
+    snap_set_set(h, 0);
+    manage_memory[MANAGE_SNAP_SET / 4] = 0;
+    manage_memory[MANAGE_AF_SNAP / 4] = 0;
+}
+/* AF to Snap gives the first Snap after the last AF lock its distance,
+   from 200 mm to the hyperfocal distance, with the shutter button up only,
+   so that Full Press Snap keeps its own distance. Infinity, another Snap
+   setting, and a new lock end it, and an AF without a lock leaves the Snap
+   distance. AF-C Fast changes the AF data only after the AF ends. */
+static void af_to_snap_takes_the_last_lock(void)
+{
+    volatile u32 *h = test_header;
+    volatile u32 *snap = h + GRKIT_HOST_FOCUS_SNAP / 4;
+    settings_memory[0] = 2;
+    settings_memory[2 + 0 * 3 + 2] = MANAGE_FOCUS_VALUES;
+    manage_memory[MANAGE_AF_SNAP / 4] = 0 + 1;
+    settings_memory[2 + 1 * 3 + 2] = MANAGE_FOCUS_VALUES;
+    manage_memory[MANAGE_AFC_FAST / 4] = 1 + 1;
+    af_snap_set(h, 1);
+    test_focus_lens(1200);
+    test_focus_af(1);
+    test_half_pressed = 1;
+    assert(menu_focus_snap(200, 2000) == 2000 && !snap[0]);
+    test_half_pressed = 0;
+    assert(menu_focus_snap(200, 2000) == 1200 && menu_focus_snap(200, 2000) == 1200);
+    assert(menu_focus_snap((u32)-1, -1) == -1 && !snap[0]);
+    assert(menu_focus_snap(200, 2000) == 2000);
+    test_focus_lens(1000000);
+    test_focus_af(1);
+    assert(menu_focus_snap(250, 2500) == FOCUS_HYPERFOCAL_MM());
+    assert(menu_focus_snap(150, 1500) == 1500 && !snap[0]);
+    test_focus_lens(800);
+    test_focus_af(1);
+    test_focus_af(0);
+    assert(menu_focus_snap(100, 1000) == 1000 && !snap[0]);
+    /* AF-C Fast waits for the end of an AF without the shutter button,
+       such as one of touch AF. */
+    focus_ticks += 100;
+    menu_focus_state(FOCUS_RUNNING);
+    afc_fast_set(h, 1);
+    assert(!h[GRKIT_HOST_FOCUS_AFC / 4]);
+    focus_ticks += 300;
+    menu_focus_state(FOCUS_DONE);
+    focus_sync(h);
+    assert(h[GRKIT_HOST_FOCUS_AFC / 4] == 1);
+    afc_fast_set(h, 0);
+    af_snap_set(h, 0);
+    manage_memory[MANAGE_AF_SNAP / 4] = 0;
+    manage_memory[MANAGE_AFC_FAST / 4] = 0;
 }
 /* A string view lays out a Snap distance again when it showed the distance
    in the other unit or in a unit that the core did not note, and a manual
@@ -8127,6 +8255,8 @@ int main(void)
     battery_percent_reads_the_power_report();
     playback_lists_the_grkit_settings_of_a_photo();
     snap_distances_show_in_feet();
+    focus_distances_show_their_texts();
+    af_to_snap_takes_the_last_lock();
     a_unit_change_lays_out_the_distances_again();
 #endif
     each_selection_change_counts_once();

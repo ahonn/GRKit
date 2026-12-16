@@ -350,17 +350,22 @@ static void read_manage_copy(void)
                                                                MANAGE_RAW_KEY, MANAGE_BATTERY_KEY,
                                                                MANAGE_GOODBYE_KEY, MANAGE_GOODBYE_TEXT_KEY,
                                                                MANAGE_PLAYBACK_INFO_KEY, MANAGE_BATTERY_PERCENT_KEY,
-                                                               MANAGE_KEEP_LOOK_KEY, MANAGE_FOLLOW_KEY};
+                                                               MANAGE_KEEP_LOOK_KEY, MANAGE_FOLLOW_KEY,
+                                                               MANAGE_LOW_AF_KEY, MANAGE_AFC_FAST_KEY,
+                                                               MANAGE_AF_SNAP_KEY, MANAGE_SNAP_SET_KEY};
     static const u32 values[GRKIT_MANAGE_COPY_WORDS] = {2U, MANAGE_START_VALUES, MANAGE_UNIT_VALUES, MANAGE_RAW_VALUES,
                                                         MANAGE_BATTERY_VALUES, MANAGE_GOODBYE_VALUES,
                                                         MANAGE_GOODBYE_TEXT_VALUES, MANAGE_PLAYBACK_INFO_VALUES,
                                                         MANAGE_BATTERY_PERCENT_VALUES, MANAGE_KEEP_LOOK_VALUES,
-                                                        MANAGE_FOLLOW_VALUES};
+                                                        MANAGE_FOLLOW_VALUES, MANAGE_FOCUS_VALUES,
+                                                        MANAGE_FOCUS_VALUES, MANAGE_FOCUS_VALUES,
+                                                        MANAGE_FOCUS_VALUES};
     _Static_assert(GRKIT_MANAGE_COPY_SWITCH == 0U && GRKIT_MANAGE_COPY_START == 1U && GRKIT_MANAGE_COPY_UNIT == 2U &&
                        GRKIT_MANAGE_COPY_RAW == 3U && GRKIT_MANAGE_COPY_BATTERY == 4U &&
                        GRKIT_MANAGE_COPY_GOODBYE == 5U && GRKIT_MANAGE_COPY_GOODBYE_TEXT == 6U &&
                        GRKIT_MANAGE_COPY_PLAYBACK_INFO == 7U && GRKIT_MANAGE_COPY_BATTERY_PERCENT == 8U &&
-                       GRKIT_MANAGE_COPY_KEEP_LOOK == 9U && GRKIT_MANAGE_COPY_FOLLOW_FILM == 10U,
+                       GRKIT_MANAGE_COPY_KEEP_LOOK == 9U && GRKIT_MANAGE_COPY_FOLLOW_FILM == 10U &&
+                       GRKIT_MANAGE_COPY_LOW_AF == 11U && GRKIT_MANAGE_COPY_SNAP_SET == 14U,
                    "the keys follow the words of the copy");
     long n = read_text(dial_sets_path, recipes_text, sizeof(recipes_text));
     if (n < 0) n = read_text(dial_sets_tmp_path, recipes_text, sizeof(recipes_text));
@@ -374,8 +379,8 @@ static void read_manage_copy(void)
 }
 /* Write the copy of the switch, Enable at Start, Distance Unit, Uncropped RAW,
    Simplified Info. Battery, Custom Picture, Show Text,
-   Effect Icons in Playback, Battery Percentage, Partial Color Base, and
-   Follow Film into the
+   Effect Icons in Playback, Battery Percentage, Partial Color Base,
+   Follow Film, and the focus settings into the
    header: the values of this start in `table`, which apply_state restored,
    for the handles of the module list. No count of changes moves, so the
    file of the user modes saves only after a change on the camera. Without a

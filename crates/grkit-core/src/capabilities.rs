@@ -49,10 +49,15 @@ pub enum Point {
     /// applies this point whenever it loads a module, so that each module
     /// records its settings, also without Film Look.
     PictureXmp,
+    /// The AF of the camera (`runtime/focus.h`): the AF state, the Snap
+    /// distance that the lens takes, and the AF data of Low-Light AF and
+    /// AF-C Fast. INSTALL applies this point whenever it loads a module, as
+    /// the focus settings are settings of the core.
+    Focus,
 }
 
 impl Point {
-    pub const ALL: [Point; 11] = [
+    pub const ALL: [Point; 12] = [
         Point::MenuPage,
         Point::Tuning,
         Point::ViewfinderOverlay,
@@ -64,6 +69,7 @@ impl Point {
         Point::ModeDial,
         Point::PictureCanvas,
         Point::PictureXmp,
+        Point::Focus,
     ];
 
     pub fn name(self) -> &'static str {
@@ -79,6 +85,7 @@ impl Point {
             Point::ModeDial => "mode.dial",
             Point::PictureCanvas => "picture.canvas",
             Point::PictureXmp => "picture.xmp",
+            Point::Focus => "focus",
         }
     }
 

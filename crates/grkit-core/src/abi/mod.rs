@@ -191,6 +191,15 @@ pub const EFFECTS_LISTED: usize = 64;
 /// The chunk addresses that the header holds (`GRKIT_HOST_ICON_CHUNKS`).
 pub const ICON_CHUNK_SLOTS: usize = 6;
 
+/// The AF tables whose address a Low-Light AF hook offsets
+/// (`HOST_FOCUS_DELTAS`, runtime/focus.h): the margin base table, the rise
+/// counts, and the rise floors.
+pub const FOCUS_TABLES: usize = 3;
+/// The bytes of the tuned AF tables (`HOST_FOCUS_TABLE`).
+pub const FOCUS_TABLE_BYTES: usize = 512;
+/// The entries of the AF log (`HOST_FOCUS_LOG`) and the bytes of each.
+pub const FOCUS_LOG_ENTRIES: usize = 32;
+pub const FOCUS_LOG_ENTRY: usize = 16;
 /// The placeholder for the header address in ARM code. The installer replaces
 /// each literal word with this value by the address of the `registry` array.
 pub const HEADER_REFERENCE: u32 = 0x58012340;
@@ -276,8 +285,11 @@ const _: () = assert!(DIAL_SET_EFFECT > crate::recipes::layout::CODE_MASK);
 /// (`MANAGE_COPY_GOODBYE_TEXT`), Effect Icons in Playback
 /// (`MANAGE_COPY_PLAYBACK_INFO`), Battery Percentage
 /// (`MANAGE_COPY_BATTERY_PERCENT`), Partial Color Base
-/// (`MANAGE_COPY_KEEP_LOOK`), and Follow Film (`MANAGE_COPY_FOLLOW_FILM`),
-/// each as its value + 1, or 0 without a copy.
+/// (`MANAGE_COPY_KEEP_LOOK`), Follow Film (`MANAGE_COPY_FOLLOW_FILM`), and
+/// the focus settings: Low-Light AF (`MANAGE_COPY_LOW_AF`), AF-C Fast
+/// (`MANAGE_COPY_AFC_FAST`), AF to Snap (`MANAGE_COPY_AF_SNAP`), and Snap
+/// Distances (`MANAGE_COPY_SNAP_SET`), each as its value + 1, or 0 without a
+/// copy.
 pub const MANAGE_COPY_SWITCH: usize = 0;
 pub const MANAGE_COPY_START: usize = 1;
 pub const MANAGE_COPY_UNIT: usize = 2;
@@ -289,7 +301,11 @@ pub const MANAGE_COPY_PLAYBACK_INFO: usize = 7;
 pub const MANAGE_COPY_BATTERY_PERCENT: usize = 8;
 pub const MANAGE_COPY_KEEP_LOOK: usize = 9;
 pub const MANAGE_COPY_FOLLOW_FILM: usize = 10;
-pub const MANAGE_COPY_WORDS: usize = 11;
+pub const MANAGE_COPY_LOW_AF: usize = 11;
+pub const MANAGE_COPY_AFC_FAST: usize = 12;
+pub const MANAGE_COPY_AF_SNAP: usize = 13;
+pub const MANAGE_COPY_SNAP_SET: usize = 14;
+pub const MANAGE_COPY_WORDS: usize = 15;
 
 /// The immutable main-state export in the module array. Offsets are bytes.
 /// CORE follows state_keys(), which excludes the final CORE.RECIPE handle.
@@ -668,8 +684,8 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     HOST_DIAL_SHARED_OFF: 4;
     /// The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW,
     /// Simplified Info. Battery, Custom Picture, Show Text, Effect Icons in
-    /// Playback, Battery Percentage, Partial Color Base, and Follow Film,
-    /// `MANAGE_COPY_WORDS`
+    /// Playback, Battery Percentage, Partial Color Base, Follow Film, and the
+    /// focus settings, `MANAGE_COPY_WORDS`
     /// words (runtime/manage.h), right after
     /// HOST_DIAL_SHARED_OFF, in the same file. INSTALL takes them from the copy
     /// before the main state file, and writes the values of the start here.
@@ -759,6 +775,45 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// Address of the text area, an array of its own: the menu text, then
     /// the live-view labels (`TEXT_AREA_SIZE`). INSTALL writes it.
     HOST_TEXT_AREA: 4;
+    /// Low-Light AF (runtime/focus.h): 1 while the AF hooks use the tuned
+    /// AF data, else 0. The AF hooks of the camera read it (runtime/menu.S).
+    HOST_FOCUS_LOW: 4;
+    /// AF-C Fast (runtime/focus.h): 1 while each AF-C search takes the
+    /// drive of the continuous AF, else 0.
+    HOST_FOCUS_AFC: 4;
+    /// The offsets that the AF table hooks add to the address of a stock AF
+    /// table, `FOCUS_TABLES` words: 0 for the stock table, else the tuned
+    /// table of the core minus the stock table (runtime/focus.h).
+    HOST_FOCUS_DELTAS: 4 * FOCUS_TABLES;
+    /// The tuned copies of the AF tables (runtime/focus.h), in the order of
+    /// `HOST_FOCUS_DELTAS`, at the offsets of the build header.
+    HOST_FOCUS_TABLE: FOCUS_TABLE_BYTES;
+    /// The AF of the camera (runtime/focus.h): the millisecond of the start
+    /// of the AF that runs, or 0 while none runs.
+    HOST_FOCUS_START: 4;
+    /// The last AF lock: its number (0 before one), the millisecond of its
+    /// end, the focus distance of the lens in mm, and a reserved word.
+    HOST_FOCUS_LOCK: 16;
+    /// AF to Snap (runtime/focus.h): the Snap distance in cm whose focus
+    /// takes the lens distance of an AF lock, or 0; the number of that
+    /// lock; and the distance in mm.
+    HOST_FOCUS_SNAP: 12;
+    /// The texts of the Snap distances of the focus settings
+    /// (runtime/distance.h): for each Snap distance text, up to 7 UTF-16
+    /// units and a NUL.
+    HOST_FOCUS_TEXT: 128;
+    /// The focus distance in the live view (runtime/focus.h): bit 0 while
+    /// GRKit is on and the focus mode is an AF mode, bit 1 while the live view shows the distance of the
+    /// last AF lock (runtime/viewfinder.h), and bit 2 while GRKit was Off at
+    /// the last apply of the focus settings. The App task writes them.
+    HOST_FOCUS_SHOWN: 4;
+    /// The AF log (runtime/focus.h): the number of entries written, then
+    /// `FOCUS_LOG_ENTRIES` entries of `FOCUS_LOG_ENTRY` bytes, entry n at
+    /// n % `FOCUS_LOG_ENTRIES`: the millisecond of the AF start, its
+    /// duration in ms (u16), its result (u8: 0 failed, 1 locked), the
+    /// tuning (u8: bit 0 Low-Light AF, bit 1 AF-C Fast), the lens distance
+    /// in mm, and the entry number.
+    HOST_FOCUS_LOG: 4 + FOCUS_LOG_ENTRY * FOCUS_LOG_ENTRIES;
 });
 
 /// The values of GRKIT_HOST_UPDATE.
@@ -1633,6 +1688,15 @@ pub fn header() -> String {
     writeln!(out, "#define GRKIT_STATUS_ICONS_MAX {STATUS_ICONS_MAX}").unwrap();
     comment(
         &mut out,
+        "The AF tables of Low-Light AF, the bytes of their copies, and the entries of the AF log and the \
+         bytes of each (runtime/focus.h).",
+    );
+    writeln!(out, "#define GRKIT_FOCUS_TABLES {FOCUS_TABLES}U").unwrap();
+    writeln!(out, "#define GRKIT_FOCUS_TABLE_BYTES {FOCUS_TABLE_BYTES}U").unwrap();
+    writeln!(out, "#define GRKIT_FOCUS_LOG_ENTRIES {FOCUS_LOG_ENTRIES}U").unwrap();
+    writeln!(out, "#define GRKIT_FOCUS_LOG_ENTRY {FOCUS_LOG_ENTRY}U").unwrap();
+    comment(
+        &mut out,
         "The recipes (runtime/recipes.h): the most recipes, the most recipes \
          that are on, the most undo steps, and the words of one recipe. The \
          recipes that are on come first. In the recipe file, word w of recipe n has \
@@ -1743,8 +1807,8 @@ pub fn header() -> String {
         &mut out,
         "The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW, \
          Simplified Info. Battery, Custom Picture, Show Text, Effect Icons in \
-         Playback, Battery Percentage, Partial Color Base, and Follow Film \
-         (GRKIT_HOST_MANAGE_COPY, \
+         Playback, Battery Percentage, Partial Color Base, Follow Film, and \
+         the focus settings (GRKIT_HOST_MANAGE_COPY, \
          runtime/manage.h): each as its value + 1, or \
          0 without a copy. In the file of the sets, word w has the key \
          GRKIT_MANAGE_COPY_KEY + w.",
@@ -1761,6 +1825,10 @@ pub fn header() -> String {
         ("BATTERY_PERCENT", MANAGE_COPY_BATTERY_PERCENT as u32),
         ("KEEP_LOOK", MANAGE_COPY_KEEP_LOOK as u32),
         ("FOLLOW_FILM", MANAGE_COPY_FOLLOW_FILM as u32),
+        ("LOW_AF", MANAGE_COPY_LOW_AF as u32),
+        ("AFC_FAST", MANAGE_COPY_AFC_FAST as u32),
+        ("AF_SNAP", MANAGE_COPY_AF_SNAP as u32),
+        ("SNAP_SET", MANAGE_COPY_SNAP_SET as u32),
         ("WORDS", MANAGE_COPY_WORDS as u32),
         ("KEY", crate::runtime::MANAGE_COPY_KEY),
     ] {
