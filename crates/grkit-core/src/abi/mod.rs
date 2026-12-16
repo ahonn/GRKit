@@ -638,6 +638,13 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// CORE.FLASH_GN: the guide number of the GF-2 Flash Mode of GR III and
     /// GR IIIx, 0 for the GF-2 and 1 to 9 for GN 4 to 24 (runtime/flash_gf2.h).
     HOST_FLASH_GN: 4;
+    /// CORE.FLASH_SYNC: 0 the flash fires at the start of the exposure, 1
+    /// at its end (runtime/flash.h).
+    HOST_FLASH_SYNC: 4;
+    /// The µs by which the core delayed the trigger of the flash of the
+    /// last shot for CORE.FLASH_SYNC 1, or 0: the hold of the trigger after
+    /// it ends that much earlier (runtime/flash.h: flash_sync_hold).
+    HOST_FLASH_SYNC_DELAY: 4;
     /// CORE.FLASH_RANGE: 0 without a plan of CORE.FLASH_MODE 1, 1 with the
     /// subject within the range of the flash, 2 out of it (runtime/flash.h).
     /// The core sets it, and keeps no copy.

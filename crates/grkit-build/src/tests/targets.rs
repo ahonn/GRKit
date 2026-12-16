@@ -98,13 +98,14 @@ fn each_camera_offers_what_its_runtime_has() {
         assert!(layout.sites.len() == target.family.hooks.len());
         // Each extension point has hooks: those of the capabilities, and
         // those of the module pages, layers, and filters. The flash power
-        // has hooks only on a camera with the flash exposure. The flash
+        // and the flash sync have hooks only on a camera with the flash
+        // exposure. The flash
         // exposure and the flash program have hooks on each camera: the
         // GF-2 Flash Mode on GR III and GR IIIx.
         for point in grkit_core::capabilities::Point::ALL {
-            use grkit_core::capabilities::Point::FlashPower;
+            use grkit_core::capabilities::Point::{FlashPower, FlashSync};
             let offered = match point {
-                FlashPower => camera.flash == grkit_core::camera::Flash::Exposure,
+                FlashPower | FlashSync => camera.flash == grkit_core::camera::Flash::Exposure,
                 _ => true,
             };
             assert_eq!(

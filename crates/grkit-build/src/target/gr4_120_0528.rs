@@ -383,6 +383,11 @@ const SITES: &[Site] = &[
     // CORE.FLASH_POWER: the BL that sends the command of the flash when the
     // camera turns off.
     ("flash_power_off", 0x53a94b10, "5afeffeb"),
+    // CORE.FLASH_SYNC: the length of the timer of the flash trigger of a
+    // shot, `sub r3, r3, #5`, then the hold of the trigger after it fires
+    // while the exposure lasts, `sub r3, r2, #1488`.
+    ("flash_sync", 0x536770e0, "053043e2"),
+    ("flash_sync_hold", 0x53676f50, "5d3e42e2"),
     // CORE.EXPPRV: the BLs of the auto exposure of the live view to the
     // getter of the exposure program, then to the getter of the exposure bias.
     ("exposure_program_0", 0x536889d8, "2b6600eb"),

@@ -18,6 +18,7 @@ tiles = [
 # to -2 EV. CORE.FLASH_MODE: 0 camera, 1 distance. CORE.FLASH_AMBIENT: 0
 # to 2 are -1 to -3 EV, 3 the flash first. CORE.FLASH_SLOWEST: 0 camera, 1
 # to 3 are 1/60, 1/125, and 1/250 s. CORE.FLASH_POWER: 0 off, 1 keep on.
+# CORE.FLASH_SYNC: 0 at the start of the exposure, 1 at its end.
 # CORE.FLASH_RANGE: the core sets it from each plan of the distance mode, 0
 # none, as without a GF-2, 1 within the range of the flash, 2 out of it; it
 # is not a page row.
@@ -27,6 +28,7 @@ uses = [
     "CORE.FLASH_AMBIENT",
     "CORE.FLASH_SLOWEST",
     "CORE.FLASH_POWER",
+    "CORE.FLASH_SYNC",
     "CORE.FLASH_RANGE",
 ]
 
@@ -37,6 +39,7 @@ settings = [
     "CORE.FLASH_MODE",
     "CORE.FLASH_AMBIENT",
     "CORE.FLASH_SLOWEST",
+    "CORE.FLASH_SYNC",
     "CORE.FLASH_POWER",
 ]
 # The compensation from +1 EV to -2 EV.

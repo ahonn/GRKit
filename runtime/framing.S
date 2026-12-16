@@ -16,6 +16,10 @@
 #if defined(FLASH_RECORD) != defined(HOOK_FLASH_PROGRAM)
 #error "FLASH_RECORD and the flash_program hook go together"
 #endif
+#if defined(FLASH_SYNC_END) != defined(HOOK_FLASH_SYNC) || \
+    defined(FLASH_SYNC_END) != defined(HOOK_FLASH_SYNC_HOLD)
+#error "FLASH_SYNC_END and the flash_sync* hooks go together"
+#endif
 #if defined(FLASH_GF2_RECORD) != defined(HOOK_FLASH_GF2) || \
     defined(FLASH_GF2_RECORD) != defined(HOOK_FLASH_GF2_PROGRAM) || \
     defined(FLASH_GF2_RECORD) != defined(HOOK_FLASH_GF2_DISTANCE)
@@ -529,6 +533,36 @@ flash_power_off:
     pop {r0-r3,r12,lr}
     bxne lr
     ldr pc, =HOOK_FLASH_POWER_OFF_TARGET
+.ltorg
+#endif
+#ifdef HOOK_FLASH_SYNC
+/* CORE.FLASH_SYNC (runtime/flash.h). flash_sync replaces
+   `sub r3, r3, #5`, the length of the timer that fires the flash: that of
+   flash_sync_timer, from the camera's length r3 - 5 and the length of the
+   timer that ends the exposure (FLASH_SYNC_END). flash_sync_hold replaces `sub r3, r2, #1488` of the
+   hold of the trigger until the end of the exposure (r2, its length in
+   µs): the hold is shorter by flash_sync_delay. Both keep r0 to r2. */
+.arm
+.global flash_sync
+.type flash_sync, %function
+flash_sync:
+    push {r0-r2,r4,r12,lr}
+    sub r0, r3, #5
+    ldr r1, [r11, #FLASH_SYNC_END]
+    bl flash_sync_timer
+    mov r3, r0
+    pop {r0-r2,r4,r12,lr}
+    bx lr
+.global flash_sync_hold
+.type flash_sync_hold, %function
+flash_sync_hold:
+    push {r0-r2,r4,r12,lr}
+    bl flash_sync_delay
+    mov r3, r0
+    pop {r0-r2,r4,r12,lr}
+    sub r3, r2, r3
+    sub r3, r3, #1488
+    bx lr
 .ltorg
 #endif
 #ifdef HOOK_FLASH_GF2

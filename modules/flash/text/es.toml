@@ -16,6 +16,10 @@ values = ["-1.0 EV", "-2.0 EV", "-3.0 EV", "Prioridad flash"]
 label = "Obturación más lenta"
 values = ["Cámara", "1/60", "1/125", "1/250"]
 
+[settings."CORE.FLASH_SYNC"]
+label = "Sincro flash"
+values = ["1.ª cortinilla", "2.ª cortinilla"]
+
 [settings."CORE.FLASH_POWER"]
 label = "GF-2 al apagar"
 values = ["Apagar", "Mantener"]

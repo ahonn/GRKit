@@ -676,7 +676,7 @@ export const en: DocsContent = {
       title: 'Flash',
       searchTitle: 'Flash compensation and GF-2 settings on RICOH GR III, IIIx, and IV',
       lead: 'Flash compensation, a flash exposure from the subject distance, and a darker background for a flash on the hot shoe.',
-      keywords: 'flash gf-2 hot shoe speedlite compensation guide number gn distance background slowest shutter night fill',
+      keywords: 'flash gf-2 hot shoe speedlite compensation guide number gn distance background slowest shutter sync second curtain rear curtain night fill',
       published: '2026-12-16',
       updated: '2026-12-16',
       blocks: [
@@ -699,6 +699,7 @@ export const en: DocsContent = {
           ['Flash Exposure', 'Camera, Distance', '**Distance** fires the GF-2 at full output and sets the exposure from the subject distance. Tv keeps your shutter speed, Av your aperture, and M both.'],
           ['Background', '-1.0, -2.0, -3.0 EV, Flash First', 'With Distance, how dark the background is. **Flash First** uses the **Slowest Shutter** speed, or 1/125 s with Camera.'],
           ['Slowest Shutter', 'Camera, 1/60, 1/125, 1/250', 'With Camera, the shutter speed in P and Av is not slower than this. With Distance, it is the slowest shutter speed for the background.'],
+          ['Flash Sync', '1st Curtain, 2nd Curtain', '**2nd Curtain** fires the flash near the end of the exposure, so that the light trails of a moving subject fall behind it. When the exposure is too short for that, the flash fires at its start.'],
           ['GF-2 at Power Off', 'Off, Keep On', '**Keep On** does not turn the GF-2 off when the camera turns off.'],
         ] },
         { kind: 'p', text: 'With Snap Distance Priority or a manual output, Distance keeps the exposure of the camera. It also keeps it when no exposure within 1 EV fits the subject, for example a subject too far for the GF-2.' },

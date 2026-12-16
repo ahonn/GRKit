@@ -38,6 +38,19 @@
    a command that turns it off. The hook runtime/framing.S: flash_power_off
    skips that command while flash_power_kept is not 0.
 
+   Sync (CORE.FLASH_SYNC). The exposure control of a shot starts two timers
+   together: the first ends the exposure, the second fires the flash near
+   its start. With FLASH_SYNC 1, the hook
+   runtime/framing.S: flash_sync makes the second end FLASH_SYNC_LEAD µs
+   before the first, so the flash fires at the end of the exposure
+   (flash_sync_timer). An exposure too short for that keeps the time of the
+   camera. After the trigger, the same timer holds it for 1.5 ms or, for
+   some shots, until 1.5 ms before the end of the exposure as timed from a
+   trigger at its start. The hook flash_sync_hold makes that hold shorter
+   by the delay, so that it ends when it does without the delay. The end
+   of the exposure stops both timers, so each hold must end first:
+   FLASH_SYNC_LEAD is longer than 1.5 ms.
+
    The plan uses whole numbers in 1/256 EV (APEX: Sv 5 is ISO 100, Av is
    2 log2 of the f-number, Tv is log2 of 1 / the shutter speed), as the core
    has no floating point. Without FLASH_RECORD and FLASH_GF2_RECORD (a host
@@ -261,6 +274,19 @@ static u32 flash_slowest(const FlashShot *s,FlashPlan *p) {
 }
 #endif
 
+/* The time from the end of the exposure at which CORE.FLASH_SYNC 1 fires
+   the flash, in µs. It is longer than the 1.5 ms hold of the trigger. */
+#define FLASH_SYNC_LEAD 2000U
+
+/* The delay of the flash trigger in µs for the value `sync` of
+   CORE.FLASH_SYNC: 0, or with 1 the delay that fires it FLASH_SYNC_LEAD
+   µs before `end` (the timer that ends the exposure) in place of at
+   `front` (the camera's timer), when that is later. */
+static __attribute__((unused)) u32 flash_sync_delay_of(u32 sync,u32 front,u32 end) {
+    if(sync!=1 || end<FLASH_SYNC_LEAD || end-FLASH_SYNC_LEAD<=front) return 0;
+    return end-FLASH_SYNC_LEAD-front;
+}
+
 #if defined(FLASH_RECORD) || defined(FLASH_GF2_RECORD)
 static u32 flash_setting(volatile u32 *h,u32 handle) {
     return CAPABILITY_USED(h,handle) ? setting_value(h,handle) : 0;
@@ -362,5 +388,23 @@ void flash_program_done(u32 program) {
 u32 flash_power_kept(void) {
     return flash_setting(framing_header(),GRKIT_CORE_FLASH_POWER)==1;
 }
+
+#ifdef FLASH_SYNC_END
+/* The length of the timer that fires the flash in µs: `front`, that of the
+   camera, or with CORE.FLASH_SYNC 1, FLASH_SYNC_LEAD µs before `end`, the
+   length of the timer that ends the exposure, when that is later. It keeps
+   the delay for flash_sync_delay. */
+u32 flash_sync_timer(u32 front,u32 end) {
+    volatile u32 *h=framing_header();
+    u32 delay=flash_sync_delay_of(flash_setting(h,GRKIT_CORE_FLASH_SYNC),front,end);
+    h[GRKIT_HOST_FLASH_SYNC_DELAY/4]=delay;
+    return front+delay;
+}
+
+/* The delay of the flash of the last shot in µs (flash_sync_timer). */
+u32 flash_sync_delay(void) {
+    return framing_header()[GRKIT_HOST_FLASH_SYNC_DELAY/4];
+}
+#endif
 #endif
 #endif

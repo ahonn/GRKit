@@ -10,8 +10,8 @@
 use crate::abi::{
     HOST_ADJ_OPEN, HOST_ASPECT_MODE, HOST_BORDER, HOST_BORDER_COLOR, HOST_CROP, HOST_CROP_MODE,
     HOST_FLASH_AMBIENT, HOST_FLASH_COMP, HOST_FLASH_GN, HOST_FLASH_MODE, HOST_FLASH_POWER,
-    HOST_FLASH_RANGE, HOST_FLASH_SLOWEST, HOST_FRAME_RATIO, HOST_GRAIN, HOST_GRAIN_SIZE,
-    HOST_MODULE, MODULE_PAGES_MAX,
+    HOST_FLASH_RANGE, HOST_FLASH_SLOWEST, HOST_FLASH_SYNC, HOST_FRAME_RATIO, HOST_GRAIN,
+    HOST_GRAIN_SIZE, HOST_MODULE, MODULE_PAGES_MAX,
 };
 
 /// An extension point: the firmware changes that a group of features needs.
@@ -70,10 +70,13 @@ pub enum Point {
     /// (`runtime/manage.h`). INSTALL applies this point whenever it loads a
     /// module, as `PictureXmp`.
     LiveExposure,
+    /// The time of the trigger of the flash on the hot shoe in the exposure
+    /// of a shot (`runtime/flash.h`). GR IV only.
+    FlashSync,
 }
 
 impl Point {
-    pub const ALL: [Point; 15] = [
+    pub const ALL: [Point; 16] = [
         Point::MenuPage,
         Point::Tuning,
         Point::ViewfinderOverlay,
@@ -89,6 +92,7 @@ impl Point {
         Point::FlashProgram,
         Point::FlashPower,
         Point::LiveExposure,
+        Point::FlashSync,
     ];
 
     pub fn name(self) -> &'static str {
@@ -108,6 +112,7 @@ impl Point {
             Point::FlashProgram => "flash.program",
             Point::FlashPower => "flash.power",
             Point::LiveExposure => "live.exposure",
+            Point::FlashSync => "flash.sync",
         }
     }
 
@@ -167,7 +172,7 @@ impl Capability {
 }
 
 /// The capabilities in handle order.
-pub const CAPABILITIES: [Capability; 19] = [
+pub const CAPABILITIES: [Capability; 20] = [
     Capability {
         // The effect of still pictures and the live view: 0 Off, then effect
         // n - 1 of the installed effects (runtime/tone.h). The core gives
@@ -324,6 +329,15 @@ pub const CAPABILITIES: [Capability; 19] = [
         values: 10,
         state: State::Word(HOST_FLASH_GN),
         points: &[Point::FlashProgram],
+    },
+    Capability {
+        // When the flash on the hot shoe fires in the exposure of a shot
+        // (runtime/flash.h): 0 at its start, as the camera does, 1 at its
+        // end, so that the light of a moving subject trails behind it.
+        key: "FLASH_SYNC",
+        values: 2,
+        state: State::Word(HOST_FLASH_SYNC),
+        points: &[Point::FlashSync],
     },
     Capability {
         // The last plan of FLASH_MODE 1 (runtime/flash.h and

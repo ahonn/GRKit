@@ -490,6 +490,12 @@
 /* The instruction that the flash exposure hook displaces: the last add of
    the flash exposure in EV (runtime/framing.S: flash_exposure). */
 #define FLASH_EXPOSURE_DISPLACED vadd.f32 s0, s16, s0
+/* The exposure control of a shot starts two timers together: the first
+   ends the exposure, the second fires the flash. At the hook of the second
+   (runtime/framing.S: flash_sync), the camera fires the flash r3 - 5 µs
+   after that start, near the start of the exposure, and the frame word
+   FLASH_SYNC_END holds the length of the first. */
+#define FLASH_SYNC_END -0x58
 /* The exposure of a shot with the flash (runtime/flash.h): the word of the
    exposure program object that holds the exposure record, and the fields
    of that record. A float field is an APEX value; Sv 5 is ISO 100. The

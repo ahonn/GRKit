@@ -177,6 +177,9 @@ void overlay_label(const Surface *s, u32 label, u32 left, u32 top);
                   ABI 2.12.
      CORE.FLASH_POWER  2 values: 1 keeps the flash on the hot shoe on when
                   the camera turns off. GR IV only. Since ABI 2.12.
+     CORE.FLASH_SYNC  2 values: when the flash on the hot shoe fires, 0 at
+                  the start of the exposure, 1 at its end. GR IV only.
+                  Since ABI 2.12.
      CORE.FLASH_GN  10 values: the guide number that the GF-2 Flash Mode
                   plans for, 0 that of the GF-2 (about 3), 1 to 9 GN 4, 6,
                   8, 10, 12, 14, 16, 20, 24 at ISO 100 in metres. Only GR
@@ -349,7 +352,10 @@ typedef struct {
    page of a setting with options has GRKIT_CHOICE_OFF_ROW and at most 16
    values. */
 #define GRKIT_CHOICE_OPTIONS 4U
-#define GRKIT_SETTING_ROWS 5U
+/* The most rows of a native settings page: 8 since ABI 2.12, 5 before. A
+   runtime before ABI 2.12 does not install a page with more than 5. The
+   children of a group have at most 20 rows in all. */
+#define GRKIT_SETTING_ROWS 8U
 /* The abbreviation of a value (GrkitPage.row_abbreviations): up to four
    characters, 0 after the last, as GRKIT_ABBREVIATION('S', 'L', 'D', 0). */
 #define GRKIT_ABBREVIATION(a, b, c, d) \

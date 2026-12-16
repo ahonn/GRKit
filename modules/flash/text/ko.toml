@@ -16,6 +16,10 @@ values = ["-1.0 EV", "-2.0 EV", "-3.0 EV", "플래시 우선"]
 label = "최저 셔터 속도"
 values = ["카메라", "1/60", "1/125", "1/250"]
 
+[settings."CORE.FLASH_SYNC"]
+label = "플래시 동조"
+values = ["선막", "후막"]
+
 [settings."CORE.FLASH_POWER"]
 label = "전원 끌 때 GF-2"
 values = ["끄기", "켜 두기"]

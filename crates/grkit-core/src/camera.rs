@@ -72,8 +72,8 @@ pub enum Flash {
     /// `Point::FlashExposure`.
     Gf2Mode,
     /// GR IV: the flash exposure and the exposure of a shot with the GF-2
-    /// (`Point::FlashExposure`, `Point::FlashProgram`, and
-    /// `Point::FlashPower`).
+    /// (`Point::FlashExposure`, `Point::FlashProgram`, `Point::FlashPower`,
+    /// and `Point::FlashSync`).
     Exposure,
 }
 

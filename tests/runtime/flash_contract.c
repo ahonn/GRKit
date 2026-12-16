@@ -162,6 +162,13 @@ int main(void)
     assert(!flash_slowest(&s, &p));
     s.tv = 1280; s.mode = FLASH_MODE_AV;
     assert(flash_slowest(&s, &p) && p.av == 1024 && p.error == -512);
+    /* CORE.FLASH_SYNC 1 fires FLASH_SYNC_LEAD µs before the end of a 1 s
+       exposure; 0, or an exposure too short to fire later, keeps the time
+       of the camera. */
+    assert(flash_sync_delay_of(1, 3048, 1003053) == 1003053 - FLASH_SYNC_LEAD - 3048);
+    assert(flash_sync_delay_of(0, 3048, 1003053) == 0);
+    assert(flash_sync_delay_of(1, 3048, 3048 + FLASH_SYNC_LEAD) == 0);
+    assert(flash_sync_delay_of(1, 0, FLASH_SYNC_LEAD - 1) == 0);
     gf2();
     return 0;
 }

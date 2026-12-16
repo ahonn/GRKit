@@ -13,8 +13,8 @@ use crate::components::{
     b, bl, bl_shared, HookSpec,
     Part::{Framing, Menu, Processing},
     Point::{
-        CaptureAspect, CaptureCrop, FlashExposure, FlashPower, FlashProgram, LiveExposure,
-        MenuPage, ModeDial, PictureCanvas, PipelineGrain, PipelineGrainSize, Tuning,
+        CaptureAspect, CaptureCrop, FlashExposure, FlashPower, FlashProgram, FlashSync,
+        LiveExposure, MenuPage, ModeDial, PictureCanvas, PipelineGrain, PipelineGrainSize, Tuning,
     },
 };
 
@@ -81,12 +81,16 @@ const PROCESSING: &[HookSpec] = &[
 /// The flash on the hot shoe (`runtime/framing.S`): the last add of the
 /// function that computes the flash exposure of a shot in EV, which adds the
 /// flash compensation; the BL to the exposure program of a shot with the
-/// flash, after which the core sets the exposure; and the BL that sends the
-/// command which turns off the flash when the camera turns off.
+/// flash, after which the core sets the exposure; the BL that sends the
+/// command which turns off the flash when the camera turns off; and, in the
+/// exposure control of a shot, the length of the timer that fires the flash
+/// and the hold of the trigger after it fires, which set when it fires.
 const FLASH: &[HookSpec] = &[
     bl("flash_exposure", Framing, FlashExposure),
     bl("flash_program", Framing, FlashProgram),
     bl("flash_power_off", Framing, FlashPower),
+    bl("flash_sync", Framing, FlashSync),
+    bl("flash_sync_hold", Framing, FlashSync),
 ];
 
 /// Exposure Preview (`runtime/framing.S: exposure_program`): the four BLs of

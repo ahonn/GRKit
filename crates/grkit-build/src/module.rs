@@ -308,7 +308,8 @@ pub struct PageSpec {
     /// Row 0 shows the Off icon instead of tile 0.
     #[serde(default)]
     pub off_row: bool,
-    /// The rows of the native settings page: 1 to 5 keys of `settings`, the
+    /// The rows of the native settings page: 1 to 8 keys of `settings`
+    /// (`grkit_core::runtime::NATIVE_SETTING_ROWS`), the
     /// first the page setting. The text names each in `[settings.<KEY>]`.
     #[serde(default)]
     pub settings: Vec<String>,
@@ -998,6 +999,15 @@ fn group_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String) -
         let rows = setting_rows(directory, m, &child_page, &setting, values)?;
         children.push((setting, values, rows));
     }
+    ensure!(
+        children
+            .iter()
+            .map(|(_, _, rows)| rows.len())
+            .sum::<usize>()
+            <= grkit_core::runtime::MODULE_SETTING_ROWS,
+        "The children of a group page have at most {} settings rows in all",
+        grkit_core::runtime::MODULE_SETTING_ROWS
+    );
     let keys: std::collections::BTreeSet<_> = children
         .iter()
         .flat_map(|(_, _, rows)| rows.iter().map(|row| &row.key))

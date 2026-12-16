@@ -16,6 +16,10 @@ values = ["-1.0 EV", "-2.0 EV", "-3.0 EV", "フラッシュ優先"]
 label = "低速シャッター限界"
 values = ["カメラ", "1/60", "1/125", "1/250"]
 
+[settings."CORE.FLASH_SYNC"]
+label = "シンクロ"
+values = ["先幕", "後幕"]
+
 [settings."CORE.FLASH_POWER"]
 label = "電源OFF時のGF-2"
 values = ["OFF", "ONのまま"]

@@ -16,6 +16,10 @@ values = ["-1.0 EV", "-2.0 EV", "-3.0 EV", "閃光優先"]
 label = "閃光最慢快門"
 values = ["相機", "1/60", "1/125", "1/250"]
 
+[settings."CORE.FLASH_SYNC"]
+label = "閃光同步"
+values = ["前簾", "後簾"]
+
 [settings."CORE.FLASH_POWER"]
 label = "關機時 GF-2"
 values = ["關閉", "保持開啟"]

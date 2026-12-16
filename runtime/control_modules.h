@@ -11,9 +11,11 @@
    the generic callbacks, and puts the selection back. A change checks each
    field before the first store, so an invalid request changes nothing. */
 
-/* The settings of a module: at most four children of a group, each with
-   GRKIT_SETTING_ROWS rows. */
-#define CONTROL_MODULE_ROWS (4U*(SETTING_ROWS-1U))
+/* The settings of a module over its pages, which the module build checks
+   (grkit_core::runtime::MODULE_SETTING_ROWS): fewer than four children of
+   GRKIT_SETTING_ROWS rows, so that the frames of the commands fit the frame
+   limit of the core. */
+#define CONTROL_MODULE_ROWS 20U
 /* The core builds with a frame limit, and the poll runs on the stack of the
    App task: each command keeps its own frame out of the frame of the poll. */
 #define CONTROL_FRAME __attribute__((noinline))

@@ -38,6 +38,7 @@ pub const SETTINGS: &[(&str, &str)] = &[
     ("CORE.FLASH_AMBIENT", "FlashBackground"),
     ("CORE.FLASH_SLOWEST", "FlashSlowestShutter"),
     ("CORE.FLASH_GN", "FlashGuideNumber"),
+    ("CORE.FLASH_SYNC", "FlashSync"),
 ];
 
 /// The core handle of a `CORE.KEY` setting, or 0 for a module setting.
