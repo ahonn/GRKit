@@ -6,11 +6,13 @@
 //! DNG in it, `R0000001.JPG`, and a photo taken as both is one photo, read
 //! from its JPEG. A higher folder or file number is newer.
 //!
-//! Each read of the card is a request to the camera's other system, so an
+//! Each read of the card is a request to the camera's other system, and an
+//! answer holds the card while it reads: other requests wait for it. So an
 //! answer reads at most `READS` photos that the service has not read, and
-//! keeps what it read of each photo. It lists the newest folder
-//! again for each answer, as the camera adds photos to it; it keeps the
-//! listing of each older folder.
+//! keeps what it read of each photo. It keeps the listing of each folder
+//! too. The camera adds photos only to the newest folder, with higher
+//! numbers, so only the first answer of a list (without `before`) lists the
+//! newest folder again; a later answer reads older photos only.
 
 use std::{
     collections::{BTreeMap, HashMap},
@@ -26,8 +28,9 @@ use grkit_protocol::photos::{Photo, PhotosResponse, LIMIT_MAX};
 
 use crate::directory;
 
-/// The most photos that one answer reads.
-pub const READS: usize = 100;
+/// The most photos that one answer reads: few enough that the other
+/// requests of the phone do not wait too long for the card.
+pub const READS: usize = 50;
 
 /// One photo of a folder: the stem of its name, and the file to read.
 #[derive(Clone)]
@@ -50,8 +53,16 @@ pub struct Query {
 pub struct Photos {
     /// What each photo read has, by its path.
     infos: Mutex<HashMap<String, Info>>,
-    /// The photos of each folder but the newest.
-    folders: Mutex<HashMap<String, Vec<Shot>>>,
+    /// The listing of each folder.
+    folders: Mutex<HashMap<String, Listing>>,
+}
+
+/// The photos of a folder, oldest first.
+struct Listing {
+    shots: Vec<Shot>,
+    /// Whether a newer folder existed when it was listed: the camera then
+    /// adds no more photos to it.
+    complete: bool,
 }
 
 impl Photos {
@@ -78,7 +89,8 @@ impl Photos {
                     continue;
                 }
             }
-            let shots = self.shots(&dcim, folder, index == 0)?;
+            let newest = index == 0;
+            let shots = self.shots(&dcim, folder, newest, newest && query.before.is_none())?;
             for shot in shots.iter().rev() {
                 if let Some((before, stem)) = &query.before {
                     if folder == before && shot.stem >= *stem {
@@ -119,12 +131,16 @@ impl Photos {
         Ok(answer)
     }
 
-    /// The photos of a folder, oldest first: the newest folder is listed
-    /// again, another one once.
-    fn shots(&self, dcim: &Path, folder: &str, newest: bool) -> io::Result<Vec<Shot>> {
-        if !newest {
-            if let Some(shots) = self.folders.lock().unwrap().get(folder) {
-                return Ok(shots.clone());
+    /// The photos of a folder, oldest first. `again` lists the folder again.
+    /// A listing made while the folder was the newest misses the photos taken
+    /// after it, which are newer than each photo in it: it serves the newest
+    /// folder, and an older one is listed once more.
+    fn shots(&self, dcim: &Path, folder: &str, newest: bool, again: bool) -> io::Result<Vec<Shot>> {
+        if !again {
+            if let Some(listing) = self.folders.lock().unwrap().get(folder) {
+                if listing.complete || newest {
+                    return Ok(listing.shots.clone());
+                }
             }
         }
         let mut stems = BTreeMap::new();
@@ -145,12 +161,13 @@ impl Photos {
             .into_iter()
             .map(|(stem, file)| Shot { stem, file })
             .collect();
-        if !newest {
-            self.folders
-                .lock()
-                .unwrap()
-                .insert(folder.to_owned(), shots.clone());
-        }
+        self.folders.lock().unwrap().insert(
+            folder.to_owned(),
+            Listing {
+                shots: shots.clone(),
+                complete: !newest,
+            },
+        );
         Ok(shots)
     }
 
@@ -325,6 +342,41 @@ mod tests {
         // The codes read are kept: the next answer reads only the rest.
         let answer = photos.list(root.path(), &look).unwrap();
         assert_eq!(answer.next, None);
+    }
+
+    #[test]
+    fn a_folder_listed_while_newest_is_listed_again_once_a_newer_one_exists() {
+        let look = crate::looks::base_code("verita-200d-2383-v1");
+        let root = card(&[
+            ("100RICOH", "R0000001.JPG", look),
+            ("100RICOH", "R0000002.JPG", look),
+        ]);
+        let photos = Photos::default();
+        let first = query(Some("look=verita-200d-2383-v1&limit=1")).unwrap();
+        assert_eq!(
+            paths(&photos.list(root.path(), &first).unwrap()),
+            ["100RICOH/R0000002.JPG"]
+        );
+        // The camera takes one more photo, then starts a new folder.
+        let dir = root.path().join("DCIM");
+        std::fs::write(dir.join("100RICOH/R0000003.JPG"), photo(look)).unwrap();
+        std::fs::create_dir(dir.join("101RICOH")).unwrap();
+        std::fs::write(dir.join("101RICOH/R0000004.JPG"), photo(look)).unwrap();
+        let rest = query(Some("look=verita-200d-2383-v1&before=100RICOH/R0000002")).unwrap();
+        assert_eq!(
+            paths(&photos.list(root.path(), &rest).unwrap()),
+            ["100RICOH/R0000001.JPG"]
+        );
+        let all = query(Some("look=verita-200d-2383-v1")).unwrap();
+        assert_eq!(
+            paths(&photos.list(root.path(), &all).unwrap()),
+            [
+                "101RICOH/R0000004.JPG",
+                "100RICOH/R0000003.JPG",
+                "100RICOH/R0000002.JPG",
+                "100RICOH/R0000001.JPG"
+            ]
+        );
     }
 
     #[test]
