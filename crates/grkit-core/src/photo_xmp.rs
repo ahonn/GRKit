@@ -18,7 +18,8 @@ pub const NAMESPACE: &str = "https://grkit.app/ns/1.0/";
 
 /// Each setting that changes the picture, as `MODULE.KEY`, and its property.
 /// `CORE.ASPECT` and `CORE.CROP` name only a crop: in their frame-only modes
-/// the packet leaves them out (`runtime/photo_xmp.h`).
+/// the packet leaves them out. The flash settings are in the packet only
+/// while a module uses them (`runtime/photo_xmp.h`).
 pub const SETTINGS: &[(&str, &str)] = &[
     ("CORE.GRAIN", "Grain"),
     ("CORE.GRAIN_SIZE", "GrainSize"),
@@ -32,6 +33,12 @@ pub const SETTINGS: &[(&str, &str)] = &[
     ("DATE.STYLE", "DateImprint"),
     ("DATE.LOOK", "DateLook"),
     ("DATE.POSITION", "DatePosition"),
+    ("CORE.FLASH_COMP", "FlashCompensation"),
+    ("CORE.FLASH_MODE", "FlashExposure"),
+    ("CORE.FLASH_AMBIENT", "FlashBackground"),
+    ("CORE.FLASH_SLOWEST", "FlashSlowestShutter"),
+    ("CORE.FLASH_GN", "FlashGuideNumber"),
+    ("CORE.FLASH_SYNC", "FlashSync"),
 ];
 
 /// The core handle of a `CORE.KEY` setting, or 0 for a module setting.

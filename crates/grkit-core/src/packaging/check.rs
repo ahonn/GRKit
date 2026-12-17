@@ -152,6 +152,11 @@ impl DataCheck {
             "{} has no Film Look yet, so a package for it cannot have effects",
             camera.name
         );
+        ensure!(
+            module_ids.iter().all(|id| modules::installs_on(id, camera)),
+            "{} cannot install each module of the package",
+            camera.name
+        );
         // The effects show only on the page of Film Look, which shows only
         // with effects.
         let needs_effects =

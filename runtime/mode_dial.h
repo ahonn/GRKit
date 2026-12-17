@@ -168,6 +168,11 @@ static u32 dial_shared_off(volatile u32 *h,u32 position) {
 static volatile u32 *dial_set(volatile u32 *h,u32 u) {
     return h+GRKIT_HOST_DIAL_SETS/4+(u-1U)*GRKIT_DIAL_SET_WORDS;
 }
+/* The word of core setting k in a set. The file of the user modes keeps
+   each word at its index, so a word keeps its place when a capability is
+   added (grkit_core::abi::DIAL_SET_KEYS). */
+static const u16 dial_core_words[GRKIT_CORE_SETTING_COUNT]=GRKIT_DIAL_SET_CORE_WORDS;
+#define DIAL_SET_EFFECT_WORD (dial_core_words[CORE_SETTING(GRKIT_CORE_TONE)])
 static u32 dial_set_pairs(volatile u32 *h,u32 u) {
     u32 n=dial_set(h,u)[GRKIT_DIAL_SET_COUNT];
     return n && n<=GRKIT_DIAL_SET_PAIRS+1U ? n-1U : DIAL_NO_SET;
@@ -211,12 +216,14 @@ static u32 dial_core_value(volatile u32 *h,u32 k) {
     return core_setting_values[k] ? h[core_setting_words[k]/4] : 0U;
 }
 /* Whether the copy and the sets hold capability k: each one with a value,
-   but not CORE.RECIPE, and not CORE.ADJ and CORE.ADJ_MODULE, which say where
-   the next ADJ opens and follow ADJ, not the dial. */
+   but not CORE.RECIPE, not CORE.ADJ and CORE.ADJ_MODULE, which say where
+   the next ADJ opens and follow ADJ, not the dial, and not one that the core
+   sets (GRKIT_CORE_LIVE_BITS). */
 static u32 dial_core_holds(u32 k) {
     u32 handle=GRKIT_CORE_SETTING_BASE+k;
     if(handle==GRKIT_CORE_TONE) return 1U;
-    return core_setting_values[k] && handle!=GRKIT_CORE_ADJ && handle!=GRKIT_CORE_ADJ_MODULE;
+    return core_setting_values[k] && handle!=GRKIT_CORE_ADJ && handle!=GRKIT_CORE_ADJ_MODULE &&
+           !(GRKIT_CORE_LIVE_BITS>>k&1U);
 }
 /* Whether a set holds setting k of the settings table `t`, as the copy of
    the shared settings does: a module setting that the state file saves (it
@@ -298,14 +305,14 @@ static u32 dial_set_handle(volatile u32 *h,volatile u32 *t,u32 id) {
 static void dial_save(volatile u32 *h,u32 u) {
     volatile u32 *s=dial_set(h,u), *t=settings_table(h);
     u32 i, n=0, record=h[GRKIT_HOST_ACTIVE/4], effect=0, fn=0, toning=0;
-    for(i=0;i<GRKIT_CORE_SETTING_COUNT;++i) s[GRKIT_DIAL_SET_CORE+i]=dial_core_holds(i) ? dial_core_value(h,i) : 0U;
+    for(i=0;i<GRKIT_CORE_SETTING_COUNT;++i) s[dial_core_words[i]]=dial_core_holds(i) ? dial_core_value(h,i) : 0U;
     /* The effect by its code, which finds it when the effects change. */
     if(record_index(h,record)<GRKIT_TEXT_RECORDS) {
         effect=GRKIT_DIAL_SET_EFFECT|recipe_effect_code(record);
         fn=recipe_fn_read(record);
         toning=record_toning(h,record);
     }
-    s[GRKIT_DIAL_SET_CORE+CORE_SETTING(GRKIT_CORE_TONE)]=effect;
+    s[DIAL_SET_EFFECT_WORD]=effect;
     s[GRKIT_DIAL_SET_FN]=fn;
     s[GRKIT_DIAL_SET_TONING]=toning;
     for(i=0;t && i<t[0] && n<GRKIT_DIAL_SET_PAIRS;++i) {
@@ -327,7 +334,7 @@ static void dial_save(volatile u32 *h,u32 u) {
 static void dial_set_apply(volatile u32 *h,u32 u) {
     volatile u32 *s=dial_set(h,u), *t=settings_table(h);
     u32 n=dial_set_pairs(h,u), i, k, value, record, changed=0, index=GRKIT_TEXT_RECORDS;
-    u32 effect=s[GRKIT_DIAL_SET_CORE+CORE_SETTING(GRKIT_CORE_TONE)];
+    u32 effect=s[DIAL_SET_EFFECT_WORD];
     if(effect) index=recipe_effect(h,effect&GRKIT_RECIPE_CODE_MASK);
     if(index<GRKIT_TEXT_RECORDS) {
         record=recipe_record(h,index);
@@ -354,7 +361,7 @@ static void dial_set_apply(volatile u32 *h,u32 u) {
     for(i=0;i<GRKIT_CORE_SETTING_COUNT;++i) {
         if(!dial_core_holds(i)) continue;
         if(GRKIT_CORE_SETTING_BASE+i==GRKIT_CORE_TONE) value=index<GRKIT_TEXT_RECORDS ? index+1U : 0;
-        else value=s[GRKIT_DIAL_SET_CORE+i];
+        else value=s[dial_core_words[i]];
         if(dial_core_value(h,i)!=value) setting_store(h,GRKIT_CORE_SETTING_BASE+i,value);
     }
 }

@@ -31,6 +31,7 @@ describe('downloadProps', () => {
       glow: 'off',
       border: 'off',
       grain: 'off',
+      flashGr3: 'off',
       recipes: 'off',
     });
   });

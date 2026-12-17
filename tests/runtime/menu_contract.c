@@ -2763,7 +2763,7 @@ static void the_date_imprint_settings_page_reads_and_stores_values(void)
 static void install_module_list(void)
 {
     u32 entry;
-    _Static_assert(MANAGE_STRIDE == 60 && MANAGE_HEADER == 80, "The test list matches manage.h");
+    _Static_assert(MANAGE_STRIDE == 60 && MANAGE_HEADER == 84, "The test list matches manage.h");
     settings_memory[0] = 12;
     for (u32 i = 0; i < 3; ++i) {
         settings_memory[2 + (3 + 3 * i) * 3 + 1] = 0;
@@ -2924,15 +2924,15 @@ static void the_adj_order_page_moves_modules(void)
         volatile u32 *block = settings_block(test_header);
         static const u32 row_texts[] = SETTINGS_ROW_TEXTS, pages[] = SETTINGS_PAGES;
         const u32 kind = 0x21c, view = TEST_OBJECTS + 0x2c00;
-        _Static_assert(sizeof(row_texts) / sizeof(row_texts[0]) == SETTING_ROWS, "A label for each row");
-        ((volatile u8 *)block)[SUBMENU_KIND_ROWS] = SETTING_ROWS;
+        _Static_assert(sizeof(row_texts) / sizeof(row_texts[0]) == SETTINGS_LABEL_ROWS, "A label for each row");
+        ((volatile u8 *)block)[SUBMENU_KIND_ROWS] = SETTINGS_LABEL_ROWS;
         block[SUBMENU_KIND_ROW_KINDS / 4] = kind;
-        assert(menu_settings_row_controller(kind, SETTING_ROWS - 1) == pages[SETTINGS_ALIAS]);
+        assert(menu_settings_row_controller(kind, SETTINGS_LABEL_ROWS - 1) == pages[SETTINGS_ALIAS]);
         assert(menu_settings_controller(pages[SETTINGS_ALIAS]) == pages[SETTINGS_ALIAS]);
-        assert(test_header[GRKIT_HOST_SETTINGS / 4] == (MANAGE_MODULE + 1 | (SETTING_ROWS - 1) << SETTINGS_OPEN_ROW));
-        assert(settings_alias(test_header, SETTINGS_ALIAS) == SETTING_ROWS - 1 && settings_alias(test_header, 1) == 1);
+        assert(test_header[GRKIT_HOST_SETTINGS / 4] == (MANAGE_MODULE + 1 | (SETTINGS_LABEL_ROWS - 1) << SETTINGS_OPEN_ROW));
+        assert(settings_alias(test_header, SETTINGS_ALIAS) == SETTINGS_LABEL_ROWS - 1 && settings_alias(test_header, 1) == 1);
         assert(menu_text_override(view, row_texts[SETTINGS_ALIAS]) ==
-               ((u32)(block + SETTINGS_LABELS / 4 + SETTING_ROWS * 2) | 1U));
+               ((u32)(block + SETTINGS_LABELS / 4 + SETTINGS_LABEL_ROWS * 2) | 1U));
         /* The last row is past the modules of the group: its value page
            moves no module, where that of the first row would. */
         assert(menu_settings_apply(2, 0, SETTINGS_ALIAS) == 1);
@@ -2942,10 +2942,10 @@ static void the_adj_order_page_moves_modules(void)
         /* The return reads the rows of the page again: its two modules.
            The six rows of this case are set again. */
         assert(((volatile u8 *)block)[SUBMENU_KIND_ROWS] == 2);
-        ((volatile u8 *)block)[SUBMENU_KIND_ROWS] = SETTING_ROWS;
+        ((volatile u8 *)block)[SUBMENU_KIND_ROWS] = SETTINGS_LABEL_ROWS;
         assert(menu_text_override(view, row_texts[SETTINGS_ALIAS]) == ((u32)(block + SETTINGS_LABELS / 4 + 2) | 1U));
-        assert(menu_text_override(view, row_texts[SETTING_ROWS - 1]) ==
-               ((u32)(block + SETTINGS_LABELS / 4 + SETTING_ROWS * 2) | 1U));
+        assert(menu_text_override(view, row_texts[SETTINGS_LABEL_ROWS - 1]) ==
+               ((u32)(block + SETTINGS_LABELS / 4 + SETTINGS_LABEL_ROWS * 2) | 1U));
         /* The value page of the first row is its own. */
         assert(menu_settings_row_controller(pages[SETTINGS_ALIAS], 0) == pages[SETTINGS_ALIAS]);
         assert(menu_settings_controller(pages[SETTINGS_ALIAS]) == pages[SETTINGS_ALIAS]);
@@ -3743,11 +3743,11 @@ static void the_service_reads_and_sets_grkit_settings(void)
     install_menu_pages();
     volatile u32 *h = test_header;
     u32 length, words[2];
-    const u32 handles[13] = {MANAGE_START,         MANAGE_RAW,      MANAGE_UNIT,          MANAGE_BATTERY,
-                             MANAGE_BATTERY_PERCENT, MANAGE_PLAYBACK_INFO, MANAGE_GOODBYE, MANAGE_GOODBYE_TEXT,
-                             MANAGE_FOLLOW,        MANAGE_LOW_AF,   MANAGE_AFC_FAST,      MANAGE_AF_SNAP,
-                             MANAGE_SNAP_SET};
-    for (u32 i = 0; i < 13; ++i) manage_memory[handles[i] / 4] = 0;
+    const u32 handles[14] = {MANAGE_START,          MANAGE_RAW,           MANAGE_UNIT,      MANAGE_BATTERY,
+                             MANAGE_BATTERY_PERCENT, MANAGE_PLAYBACK_INFO, MANAGE_GOODBYE,   MANAGE_GOODBYE_TEXT,
+                             MANAGE_FOLLOW,          MANAGE_EXPOSURE_PREVIEW, MANAGE_LOW_AF, MANAGE_AFC_FAST,
+                             MANAGE_AF_SNAP,         MANAGE_SNAP_SET};
+    for (u32 i = 0; i < 14; ++i) manage_memory[handles[i] / 4] = 0;
     settings_memory[0] = 23;
     settings_memory[2 + 18 * 3 + 1] = MANAGE_START_KEEP;
     settings_memory[2 + 18 * 3 + 2] = MANAGE_START_VALUES;
@@ -3765,9 +3765,9 @@ static void the_service_reads_and_sets_grkit_settings(void)
     manage_memory[MANAGE_SNAP_SET / 4] = 22 + 1;
     assert(look_command(GRKIT_CONTROL_SETTINGS_READ, 0, 0, &length) == 0 && length == 4 * GRKIT_CONTROL_SETTINGS);
     const u32 none = GRKIT_CONTROL_SETTING_NONE;
-    const u32 read[13] = {MANAGE_START_KEEP, none, MANAGE_UNIT_METERS, none, none, none, none, 1, 0,
-                          none, none, none, 0};
-    for (u32 i = 0; i < 13; ++i) assert(control_words[i] == read[i]);
+    const u32 read[14] = {MANAGE_START_KEEP, none, MANAGE_UNIT_METERS, none, none, none, none, 1, 0,
+                          none, none, none, none, 0};
+    for (u32 i = 0; i < 14; ++i) assert(control_words[i] == read[i]);
     words[0] = 0;
     assert(look_command(GRKIT_CONTROL_SETTINGS_READ, words, 1, &length) == GRKIT_CONTROL_BAD_LENGTH);
     /* A setting that the camera does not have, a value or an index out of
@@ -4987,7 +4987,7 @@ static void the_guides_menu_page_lists_enable_options_and_settings(void)
     /* The page shows: the change to the borrowed submenu. */
     assert(menu_settings_controller(SETTINGS_SUBMENU) == SETTINGS_SUBMENU);
     page = settings_page(h);
-    assert(page == listed_settings && settings_rows(h) == SETTING_ROWS);
+    assert(page == listed_settings && settings_rows(h) == SETTINGS_LABEL_ROWS);
     assert(same(page[0].label(h), "Enable") && same(page[1].label(h), "Options"));
     assert(same(page[2].label(h), "Style") && same(page[3].label(h), "Color"));
     assert(same(page[4].label(h), "Opacity") && same(page[5].label(h), "Hide with DISP"));
@@ -4998,9 +4998,9 @@ static void the_guides_menu_page_lists_enable_options_and_settings(void)
     /* The entry has room for the controllers and kinds of five rows. The
        last row keeps its label in the entry, and its value method after
        it. */
-    for (u32 i = 0; i < SETTING_ROWS - 1; ++i) assert(block[SUBMENU_KIND_CONTROLLERS / 4 + i] == pages[i]);
-    assert(((volatile u16 *)((volatile u8 *)block + SUBMENU_KIND_LABELS))[SETTING_ROWS - 1] == row_texts[SETTING_ROWS - 1]);
-    assert(block[SUBMENU_KIND_VALUES / 4 + 2 * (SETTING_ROWS - 1)] == (u32)(unsigned long)menu_settings_value_5);
+    for (u32 i = 0; i < SETTINGS_LABEL_ROWS - 1; ++i) assert(block[SUBMENU_KIND_CONTROLLERS / 4 + i] == pages[i]);
+    assert(((volatile u16 *)((volatile u8 *)block + SUBMENU_KIND_LABELS))[SETTINGS_LABEL_ROWS - 1] == row_texts[SETTINGS_LABEL_ROWS - 1]);
+    assert(block[SUBMENU_KIND_VALUES / 4 + 2 * (SETTINGS_LABEL_ROWS - 1)] == (u32)(unsigned long)menu_settings_value_5);
     assert(block[SUBMENU_KIND_ROW_KINDS / 4] == kind);
     /* The value method of the last row shows its value. */
     object_memory[ROW_VALUE_VIEW / 4] = view + 5;
@@ -5010,9 +5010,9 @@ static void the_guides_menu_page_lists_enable_options_and_settings(void)
     assert(menu_text_override(view + 5, SETTINGS_TITLE_TEXT) == ((u32)(block + SETTINGS_VIEWS / 4 + 5 * 3 + 1) | 1U));
     /* OK on the last row opens the value page of SETTINGS_ALIAS for the
        last row: its title, its values, and its setting. */
-    assert(menu_settings_row_controller(kind, SETTING_ROWS - 1) == pages[SETTINGS_ALIAS]);
+    assert(menu_settings_row_controller(kind, SETTINGS_LABEL_ROWS - 1) == pages[SETTINGS_ALIAS]);
     assert(menu_settings_controller(pages[SETTINGS_ALIAS]) == pages[SETTINGS_ALIAS]);
-    assert(h[GRKIT_HOST_SETTINGS / 4] >> SETTINGS_OPEN_ROW == SETTING_ROWS - 1);
+    assert(h[GRKIT_HOST_SETTINGS / 4] >> SETTINGS_OPEN_ROW == SETTINGS_LABEL_ROWS - 1);
     assert(menu_settings_count(0, 0, SETTINGS_ALIAS) == 3);
     /* A value page shows at most the rows that each SelectMenu has views for. */
     assert(settings_memory[2 + 17 * 3 + 2] == 2);
@@ -5049,13 +5049,53 @@ static void the_guides_menu_page_lists_enable_options_and_settings(void)
 #endif
     settings_memory[2 + 17 * 3 + 2] = 2;
     assert(menu_text_override(view, row_texts[SETTINGS_ALIAS]) ==
-           ((u32)(block + SETTINGS_LABELS / 4 + SETTING_ROWS * 2) | 1U));
+           ((u32)(block + SETTINGS_LABELS / 4 + SETTINGS_LABEL_ROWS * 2) | 1U));
     assert(menu_settings_apply(1, 0, SETTINGS_ALIAS) == 1 && settings_memory[2 + 17 * 3 + 1] == 1);
     assert(menu_settings_current(1, 0, SETTINGS_ALIAS) == 2 && menu_settings_current(0, 0, SETTINGS_ALIAS) == 1);
     settings_memory[2 + 17 * 3 + 1] = 0;
     /* The return to the page ends it, and the page reads its rows again. */
     assert(menu_settings_controller(SETTINGS_SUBMENU) == SETTINGS_SUBMENU);
-    assert(!(h[GRKIT_HOST_SETTINGS / 4] & SETTINGS_OPEN_ROWS) && settings_rows(h) == SETTING_ROWS);
+    assert(!(h[GRKIT_HOST_SETTINGS / 4] & SETTINGS_OPEN_ROWS) && settings_rows(h) == SETTINGS_LABEL_ROWS);
+}
+/* A module page has up to GRM_SETTING_ROWS settings rows, more than the
+   entry has room for: a later row reads its own setting, and OK on it opens
+   the value page of SETTINGS_ALIAS for that row. */
+static void a_module_page_shows_eight_settings_rows(void)
+{
+    install_menu_pages();
+    static const u32 pages[] = SETTINGS_PAGES;
+    volatile u32 *h = test_header;
+    const u32 guides = TEST_PAGE + 2 * TEST_PAGE_SIZE, rows = *page_at(guides + PAGE_SETTING_LIST), list = guides + 0x100;
+    const Setting *page;
+    /* Rows 4 to 7 repeat the four rows of Guides. */
+    for (u32 r = 0; r < GRM_SETTING_ROWS; ++r)
+        for (u32 w = 0; w < 16; w += 4) *page_at(list + r * 16 + w) = *page_at(rows + (r & 3) * 16 + w);
+    *page_at(guides + PAGE_SETTING_ROWS) = GRM_SETTING_ROWS;
+    *page_at(guides + PAGE_SETTING_LIST) = list;
+    settings_start(h, 2);
+    page = settings_page(h);
+    assert(page == choice_settings && settings_rows(h) == GRM_SETTING_ROWS);
+    assert(same(page[5].label(h), "Color") && same(page[7].label(h), "Hide with DISP"));
+    page[7].set(h, 1);
+    assert(settings_memory[2 + 17 * 3 + 1] == 1 && page[3].get(h) == 1);
+    assert(menu_settings_row_controller(0x21c, GRM_SETTING_ROWS - 1) == pages[SETTINGS_ALIAS]);
+    assert(h[GRKIT_HOST_SETTINGS / 4] >> SETTINGS_OPEN_ROW == GRM_SETTING_ROWS - 1);
+    settings_memory[2 + 17 * 3 + 1] = 0;
+    menu_settings_controller(ADJ_CONTROLLER);
+    /* In MENU, Enable and Options take the place of the page setting. */
+    services_word(h, SERVICES_MENU)[MENU_ROWS_LISTED / 4] = 2;
+    services_word(h, SERVICES_MENU)[MENU_ROWS_PAGE / 4] = 2;
+    settings_open(h, LISTED_PAGE, 0);
+    page = settings_page(h);
+    assert(page == listed_settings && listed_rows(h) == SETTING_ROWS);
+    assert(same(page[2].label(h), "Color") && same(page[SETTING_ROWS - 1].label(h), "Hide with DISP"));
+    page[SETTING_ROWS - 1].set(h, 1);
+    assert(settings_memory[2 + 17 * 3 + 1] == 1);
+    assert(menu_settings_row_controller(0x21c, SETTING_ROWS - 1) == pages[SETTINGS_ALIAS]);
+    settings_memory[2 + 17 * 3 + 1] = 0;
+    menu_settings_controller(ADJ_CONTROLLER);
+    *page_at(guides + PAGE_SETTING_ROWS) = 4;
+    *page_at(guides + PAGE_SETTING_LIST) = rows;
 }
 
 static void the_options_page_toggles_its_values(void)
@@ -5432,7 +5472,7 @@ static void the_order_page_orders_the_values_of_a_setting(void)
     /* Without the settings of the order, the page has no Order row. */
     settings_open(h, LISTED_PAGE, 0);
     page = settings_page(h);
-    assert(settings_rows(h) == SETTING_ROWS && same(page[2].label(h), "Style"));
+    assert(settings_rows(h) == SETTINGS_LABEL_ROWS && same(page[2].label(h), "Style"));
     settings_memory[0] = 24;
     for (u32 k = 18; k < 24; ++k) {
         settings_memory[2 + k * 3 + 1] = 0;
@@ -5441,7 +5481,7 @@ static void the_order_page_orders_the_values_of_a_setting(void)
     manage_memory[MANAGE_ORDERS / 4] = 18 + 1;
     /* Order takes a row of its own: the four settings stay. */
     settings_open(h, LISTED_PAGE, 0);
-    assert(settings_rows(h) == SETTING_ROWS + 1 && same(page[1].label(h), "Options"));
+    assert(settings_rows(h) == SETTINGS_LABEL_ROWS + 1 && same(page[1].label(h), "Options"));
     assert(same(page[2].label(h), "Order") && same(page[3].label(h), "Style") && same(page[6].label(h), "Hide with DISP"));
     assert(page[2].values(h) == 5 && same(page[2].value_text(h, 1), "2. Center"));
     second = option_label(h, 1);
@@ -5681,8 +5721,8 @@ static int dial_base(void)
            !services_word(h, SERVICES_DIAL + DIAL_ACTIVE)[0];
 }
 /* The settings of a snapshot of the tests: effect b with Fn adjustments and
-   Toning, Framing XPan, Grain Extra Strong of size 2, Guides Thirds, and
-   Date Imprint style 3. */
+   Toning, Framing XPan, Grain Extra Strong of size 2, Flash compensation
+   value 4, Guides Thirds, and Date Imprint style 3. */
 static void dial_saved_settings(void)
 {
     volatile u32 *h = test_header;
@@ -5692,6 +5732,7 @@ static void dial_saved_settings(void)
     setting_store(h, GRKIT_CORE_ASPECT, 1);
     setting_store(h, GRKIT_CORE_GRAIN, 4);
     setting_store(h, GRKIT_CORE_GRAIN_SIZE, 2);
+    setting_store(h, GRKIT_CORE_FLASH_COMP, 4);
     setting_store(h, 0, 1);
     setting_store(h, 1, 3);
     assert(h[GRKIT_HOST_ACTIVE / 4] == dial_record(1) && h[GRKIT_HOST_FRAME_RATIO / 4] == 1);
@@ -5701,7 +5742,8 @@ static int dial_saved_applies(void)
     volatile u32 *h = test_header;
     return h[GRKIT_HOST_ACTIVE / 4] == dial_record(1) && recipe_fn_read(dial_record(1)) == DIAL_FN &&
            BYTE(dial_record(1), GRKIT_RECORD_TONING) == 3 && h[GRKIT_HOST_FRAME_RATIO / 4] == 1 &&
-           h[GRKIT_HOST_GRAIN / 4] == 4 && h[GRKIT_HOST_GRAIN_SIZE / 4] == 2 && GUIDE_STYLE == 1 && DATE_STYLE == 3;
+           h[GRKIT_HOST_GRAIN / 4] == 4 && h[GRKIT_HOST_GRAIN_SIZE / 4] == 2 && h[GRKIT_HOST_FLASH_COMP / 4] == 4 &&
+           GUIDE_STYLE == 1 && DATE_STYLE == 3;
 }
 /* Back to the shared settings of dial_base, without a move of the dial. */
 static void dial_saved_base(void)
@@ -5907,6 +5949,10 @@ static void the_mode_dial_saves_the_current_settings_in_a_user_mode(void)
     assert(set[GRKIT_DIAL_SET_CORE + 1] == 1 && set[GRKIT_DIAL_SET_CORE + 2] == 4 && set[GRKIT_DIAL_SET_CORE + 3] == 2);
     assert(!set[GRKIT_DIAL_SET_CORE + CORE_SETTING(GRKIT_CORE_ADJ)]);
     assert(!set[GRKIT_DIAL_SET_CORE + CORE_SETTING(GRKIT_CORE_ADJ_MODULE)]);
+    /* A capability after the first ones has its word after the pairs, so
+       the words of a set of GRKit 1.7 keep their places. */
+    assert(dial_core_words[CORE_SETTING(GRKIT_CORE_FLASH_COMP)] == GRKIT_DIAL_SET_MORE &&
+           set[GRKIT_DIAL_SET_MORE] == 4);
     h[GRKIT_HOST_ADJ_OPEN / 4] = 0;
     h[GRKIT_HOST_MODULE / 4] = 0;
     /* The values of U2 list the snapshot by its name, with the mark on it;
@@ -7100,6 +7146,34 @@ static void battery_shows_in_the_simple_display(void)
     assert(!battery_simple(h));
     settings_memory[2 + 15 * 3 + 1] = 0;
 }
+/* Exposure Preview is a row of Shooting Settings after Uncropped RAW while
+   the module list has it, as on a build with the hooks of the live
+   exposure: On, the default, then Off. A change keeps the copy, which the
+   hooks read (runtime/framing.S): 1 is Off. Without it, as on GR III,
+   Shooting Settings has Uncropped RAW only. */
+static void exposure_preview_is_a_row_of_shooting_settings(void)
+{
+    volatile u32 *h = test_header;
+    const Setting *row;
+    /* Uncropped RAW is setting 12, and Exposure Preview setting 13. */
+    install_stock_tab(10, 3);
+    settings_memory[0] = 14;
+    settings_memory[2 + 12 * 3 + 2] = MANAGE_RAW_VALUES;
+    settings_memory[2 + 13 * 3 + 1] = MANAGE_EXPOSURE_PREVIEW_ON;
+    settings_memory[2 + 13 * 3 + 2] = MANAGE_EXPOSURE_PREVIEW_VALUES;
+    manage_memory[MANAGE_RAW / 4] = 12 + 1;
+    manage_memory[MANAGE_EXPOSURE_PREVIEW / 4] = 13 + 1;
+    assert(core_group_rows(h, CORE_GROUP_SHOOTING) == 2);
+    row = core_group_row(h, CORE_GROUP_SHOOTING, 1);
+    assert(same(row->label(h), "Exposure Preview") && row->get(h) == 0 && same(row->value_text(h, 0), "On"));
+    row->set(h, 1);
+    assert(!exposure_preview_on(h) && settings_memory[2 + 13 * 3 + 1] == MANAGE_EXPOSURE_PREVIEW_OFF &&
+           h[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_EXPOSURE_PREVIEW] == 1);
+    row->set(h, 0);
+    assert(exposure_preview_on(h) && h[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_EXPOSURE_PREVIEW] == 2);
+    manage_memory[MANAGE_EXPOSURE_PREVIEW / 4] = 0;
+    assert(core_group_rows(h, CORE_GROUP_SHOOTING) == 1 && exposure_preview_on(h));
+}
 /* Custom Picture is a row of Shutdown Screen: On, then Off, the picture of
    the firmware. A change saves, also in the copy of the
    file of the user modes. */
@@ -8243,6 +8317,7 @@ int main(void)
     group_back_keeps_the_shared_native_parent_return_target();
     group_back_returns_to_the_menu_of_the_camera();
     the_framing_menu_page_lists_each_ratio_on_a_long_value_page();
+    a_module_page_shows_eight_settings_rows();
     the_guides_menu_page_lists_enable_options_and_settings();
     the_options_page_toggles_its_values();
 #if defined(FW_CHECK_ITEM) && defined(FW_MENU_TABS)
@@ -8262,6 +8337,7 @@ int main(void)
     a_full_tab_gets_no_new_section();
     the_section_starts_with_the_switch();
     battery_shows_in_the_simple_display();
+    exposure_preview_is_a_row_of_shooting_settings();
     the_shutdown_screen_has_its_row();
     the_shutdown_screen_takes_a_usable_file();
     the_shutdown_screen_checks_its_file_at_the_start();

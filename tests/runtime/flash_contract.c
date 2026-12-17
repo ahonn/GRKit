@@ -1,0 +1,174 @@
+#include <assert.h>
+#include <math.h>
+#include <string.h>
+
+typedef unsigned char u8;
+typedef unsigned int u32;
+/* The modes of the exposure record (runtime/targets/gr4.h). */
+#define FLASH_MODE_P 0
+#define FLASH_MODE_TV 1
+#define FLASH_MODE_AV 2
+#define FLASH_MODE_M_AUTO_ISO 3
+/* The codes of the GF-2 Flash Mode (runtime/targets/gr3.h). */
+typedef unsigned short u16;
+#define FLASH_GF2_CODE_ZERO 68
+#define FLASH_GF2_SV_100 32
+#define FLASH_GF2_TV_FASTEST 164
+#define FLASH_GF2_GUIDE 25
+#define FLASH_GF2_GUIDE_ND 9
+#define FLASH_GF2_AV_WIDEST 92
+#define FLASH_GF2_AV_NARROWEST 132
+#include "flash_gf2.h"
+
+static double ev(int v) { return v / 256.0; }
+
+static float as_float(u32 bits)
+{
+    float f;
+    memcpy(&f, &bits, sizeof f);
+    return f;
+}
+
+/* The shot of the emulator scene: P, Ev 10.08 at ISO 100, the subject at
+   443 mm, ISO Auto 100 to 12800, f/2.8 to f/16. */
+static FlashShot scene(void)
+{
+    FlashShot s = {0};
+    s.tv = 1812; s.av = 768; s.sv = 1280; s.ev = 2580;
+    s.sv_low = 1280; s.sv_high = 3072; s.av_low = 768; s.av_high = 2048;
+    s.tv_high = FLASH_TV_SYNC; s.mode = FLASH_MODE_P; s.distance = 443;
+    return s;
+}
+
+/* The flash at full output and the scene add up to a correct exposure of the
+   subject, and the background is `background` EV below it. */
+static void check_exposure(const FlashShot *s, const FlashPlan *p, double background)
+{
+    double y = ev(p->av - p->sv) + 5;
+    double flash = 2 * log2(3.0 / (s->distance / 1000.0)) - ev(s->comp);
+    double scene = pow(2, ev(s->ev) - ev(p->tv) - y);
+    assert(fabs(log2(pow(2, flash - y) + scene)) < 0.02);
+    if (background > 0) assert(fabs(log2(scene) + background) < 0.02);
+}
+
+/* The GF-2 Flash Mode of GR III. */
+static void gf2(void)
+{
+    static const int guide_numbers[9] = {4, 6, 8, 10, 12, 14, 16, 20, 24};
+    u32 d, gn;
+    /* CORE.FLASH_GN: the distance times GN(GF-2) / GN, within 1 mm of the
+       rounded product, so that the plan takes 16 log2 GN as its guide
+       number. The plan takes at most 8 m, 65 m for GN 24. */
+    for (gn = 1; gn <= 9; ++gn)
+        for (d = 1; d < 65536; d += 7) {
+            double exact = d * pow(2, FLASH_GF2_GUIDE / 16.0) / guide_numbers[gn - 1];
+            assert(fabs(flash_gf2_scaled(d, gn, 0) - floor(exact + 0.5)) <= 1);
+        }
+    assert(flash_gf2_scaled(2500, 0, 0) == 2500 && flash_gf2_scaled(0xffffffffU, 0, 0) == 0xffffffffU);
+    /* CORE.FLASH_COMP: the distance times 2^(EV / 2), at most 0xffffffff,
+       after the guide number. */
+    assert(flash_gf2_scaled(2000, 0, 3) == 2828 && flash_gf2_scaled(2000, 0, 9) == 1000);
+    assert(flash_gf2_scaled(2000, 0, 1) == 2245 && flash_gf2_scaled(0xffffffffU, 0, 3) == 0xffffffffU);
+    assert(flash_gf2_scaled(2000, 5, 6) == flash_gf2_scaled(flash_gf2_scaled(2000, 5, 0), 0, 6));
+    /* Distance takes the Snap focus distance without a distance of the
+       camera, 0 or from 8 m on; Camera keeps it. */
+    assert(flash_gf2_planned(0, 1, 250, 0, 0) == 2500 && flash_gf2_planned(8000, 1, 250, 0, 0) == 2500);
+    assert(flash_gf2_planned(0, 0, 250, 0, 0) == 0 && flash_gf2_planned(1200, 1, 250, 0, 0) == 1200);
+    assert(flash_gf2_planned(0, 1, 0xffffffffU, 0, 0) == 0 && flash_gf2_planned(0, 1, 250, 3, 0) == 923);
+    assert(flash_gf2_planned(0, 1, 250, 0, 3) == 3536);
+    /* The Tv code (8 Tv + 68): the background 1 to 3 EV darker than the
+       camera's in Distance, the flash first at 1/125 s or the slowest
+       shutter speed, which applies also with Camera but not with slow sync,
+       and at most 1/4000 s. */
+    assert(flash_gf2_tv(108, 0, 0, 0, 0) == 108 && flash_gf2_tv(108, 1, 0, 0, 0) == 116);
+    assert(flash_gf2_tv(108, 1, 2, 0, 0) == 132 && flash_gf2_tv(160, 1, 1, 0, 0) == 164);
+    assert(flash_gf2_tv(108, 1, 3, 0, 0) == 124 && flash_gf2_tv(140, 1, 3, 0, 0) == 140);
+    assert(flash_gf2_tv(108, 1, 3, 3, 0) == 132 && flash_gf2_tv(108, 0, 0, 1, 0) == 116);
+    assert(flash_gf2_tv(130, 0, 0, 2, 0) == 130 && flash_gf2_tv(28, 0, 0, 3, 1) == 28);
+    /* The range, with ISO Auto from ISO 200 to 6400 (Sv codes 40 to 80):
+       at 2.5 m the plan of f/2.8 and Sv 52 is within it; at 7 m Sv 76 too,
+       but not with ISO 3200 at most; from 8 m on the plan takes 8 m. Near,
+       the lowest ISO stops it: at 1 m, ISO 100 at most misses by 1/8 EV,
+       ISO 200 by 5/8 EV after the aperture takes half; at 30 cm 1.5 EV. */
+    assert(flash_gf2_distance_code(1000) == 0 && flash_gf2_distance_code(500) == -16);
+    assert(!flash_gf2_out_of_range(2500, 0, 1, 0, 40, 80) && !flash_gf2_out_of_range(7000, 0, 1, 0, 40, 80));
+    assert(flash_gf2_out_of_range(7000, 0, 1, 0, 40, 64) && !flash_gf2_out_of_range(8000, 0, 1, 0, 40, 80));
+    assert(flash_gf2_out_of_range(16000, 0, 1, 0, 40, 80) && !flash_gf2_out_of_range(1000, 0, 1, 0, 32, 80));
+    assert(flash_gf2_out_of_range(1000, 0, 1, 0, 40, 80) && flash_gf2_out_of_range(300, 0, 1, 0, 40, 80));
+    /* With ISO 200 fixed, 1 m takes about f/4.2 and 2.5 m would need f/1.7. */
+    assert(!flash_gf2_out_of_range(1000, 0, 0, 40, 0, 0) && flash_gf2_out_of_range(2500, 0, 0, 40, 0, 0));
+}
+
+int main(void)
+{
+    FlashShot s = scene();
+    FlashPlan p;
+    int i;
+    /* Floats and 1/256 EV. */
+    assert(flash_ev(0x41214000U) == 2580);
+    assert(flash_ev(0xc0000000U) == -512 && flash_ev(0) == 0);
+    for (i = -4096; i <= 4096; i += 37) assert(as_float(flash_float(i)) == i / 256.0f);
+    for (i = 100; i <= 8000; i += 97) assert(fabs(ev(flash_log2((u32)i)) - log2(i)) < 0.005);
+    /* P: the background 1 EV darker wants 1/24 s, so 1/30 s; ISO 100 and a
+       smaller aperture than f/5.6 take the rest. */
+    assert(flash_plan(&s, &p));
+    assert(p.tv == 1280 && p.sv == 1280 && p.av > FLASH_AV_P && p.nd == 0);
+    check_exposure(&s, &p, 0);
+    /* Indoors at 3 m: f/5.6 with a higher ISO, and the background 1 EV
+       darker. */
+    s.distance = 3000; s.ev = 8 * 256;
+    assert(flash_plan(&s, &p));
+    assert(p.av == FLASH_AV_P && p.sv > 1280);
+    check_exposure(&s, &p, 1);
+    /* 2 EV darker, and +1 EV of flash compensation. */
+    s.background = 1; s.comp = 256;
+    assert(flash_plan(&s, &p));
+    check_exposure(&s, &p, 2);
+    /* The flash first: the slowest shutter speed chosen. */
+    s.background = FLASH_AMBIENT_FIRST; s.slowest = 2; s.comp = 0;
+    assert(flash_plan(&s, &p) && p.tv == 1792);
+    check_exposure(&s, &p, 0);
+    /* Av keeps the aperture, Tv the shutter speed, M both. */
+    s = scene(); s.distance = 3000; s.ev = 8 * 256; s.mode = FLASH_MODE_AV; s.av = 1024;
+    assert(flash_plan(&s, &p) && p.av == 1024);
+    check_exposure(&s, &p, 0);
+    s.mode = FLASH_MODE_TV; s.tv = 2048;
+    assert(flash_plan(&s, &p) && p.tv == 2048);
+    check_exposure(&s, &p, 0);
+    s.mode = FLASH_MODE_M_AUTO_ISO;
+    assert(flash_plan(&s, &p) && p.tv == 2048 && p.av == 1024);
+    check_exposure(&s, &p, 0);
+    /* Too close in bright light at ISO 100 and f/16: the ND filter. */
+    s = scene(); s.distance = 100; s.ev = 15 * 256;
+    assert(flash_plan(&s, &p) && p.nd == 1);
+    /* Too far in the dark at the highest ISO and f/2.8: the camera's own. */
+    s = scene(); s.distance = 8000; s.ev = 0; s.sv_high = 1792;
+    assert(!flash_plan(&s, &p) && flash_out_of_range(0, &p));
+    /* Without a subject distance, the Snap focus distance; Infinity is none. */
+    assert(flash_distance(443, 250) == 443);
+    assert(flash_distance(0, 250) == 2500 && flash_distance(0xffffffffU, 150) == 1500);
+    assert(flash_distance(30000, 0xffffffffU) == 30000 && flash_distance(0, 0xffffffffU) == 0);
+    /* CORE.FLASH_RANGE: a plan more than 1/2 EV off is out of range. */
+    p.error = -FLASH_RANGE_ERROR;
+    assert(!flash_out_of_range(1, &p));
+    p.error = -FLASH_RANGE_ERROR - 1;
+    assert(flash_out_of_range(1, &p));
+    /* The slowest shutter speed of the camera mode: the sensitivity, then in
+       P the aperture, take the stops, 1 EV each here, and 1 EV is left. */
+    s = scene(); s.tv = 1280; s.av = 1024; s.sv = 2816; s.slowest = 3;
+    assert(flash_slowest(&s, &p));
+    assert(p.tv == 2048 && p.sv == 3072 && p.av == 768 && p.error == -256);
+    s.tv = 2100;
+    assert(!flash_slowest(&s, &p));
+    s.tv = 1280; s.mode = FLASH_MODE_AV;
+    assert(flash_slowest(&s, &p) && p.av == 1024 && p.error == -512);
+    /* CORE.FLASH_SYNC 1 fires FLASH_SYNC_LEAD µs before the end of a 1 s
+       exposure; 0, or an exposure too short to fire later, keeps the time
+       of the camera. */
+    assert(flash_sync_delay_of(1, 3048, 1003053) == 1003053 - FLASH_SYNC_LEAD - 3048);
+    assert(flash_sync_delay_of(0, 3048, 1003053) == 0);
+    assert(flash_sync_delay_of(1, 3048, 3048 + FLASH_SYNC_LEAD) == 0);
+    assert(flash_sync_delay_of(1, 0, FLASH_SYNC_LEAD - 1) == 0);
+    gf2();
+    return 0;
+}

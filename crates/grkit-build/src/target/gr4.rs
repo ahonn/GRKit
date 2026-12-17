@@ -13,8 +13,8 @@ use crate::components::{
     b, bl, bl_shared, HookSpec,
     Part::{Framing, Menu, Processing},
     Point::{
-        CaptureAspect, CaptureCrop, Focus, MenuPage, ModeDial, PictureCanvas, PipelineGrain,
-        PipelineGrainSize, Tuning,
+        CaptureAspect, CaptureCrop, FlashExposure, FlashPower, FlashProgram, FlashSync, Focus,
+        LiveExposure, MenuPage, ModeDial, PictureCanvas, PipelineGrain, PipelineGrainSize, Tuning,
     },
 };
 
@@ -54,6 +54,8 @@ const GROUPS: &[&[HookSpec]] = &[
     common::DNG_XMP,
     common::TRANSFER,
     FOCUS,
+    FLASH,
+    LIVE_EXPOSURE,
 ];
 
 /// Image Control processing (`runtime/targets/gr4-processing.S`): the BL to
@@ -75,6 +77,33 @@ const PROCESSING: &[HookSpec] = &[
     bl("module_packet", Processing, Tuning),
     bl("module_gamma_flag", Processing, Tuning),
     bl("module_gamma_curves", Processing, Tuning),
+];
+
+/// The flash on the hot shoe (`runtime/framing.S`): the last add of the
+/// function that computes the flash exposure of a shot in EV, which adds the
+/// flash compensation; the BL to the exposure program of a shot with the
+/// flash, after which the core sets the exposure; the BL that sends the
+/// command which turns off the flash when the camera turns off; and, in the
+/// exposure control of a shot, the length of the timer that fires the flash
+/// and the hold of the trigger after it fires, which set when it fires.
+const FLASH: &[HookSpec] = &[
+    bl("flash_exposure", Framing, FlashExposure),
+    bl("flash_program", Framing, FlashProgram),
+    bl("flash_power_off", Framing, FlashPower),
+    bl("flash_sync", Framing, FlashSync),
+    bl("flash_sync_hold", Framing, FlashSync),
+];
+
+/// Exposure Preview (`runtime/framing.S: exposure_program`): the four BLs of
+/// the auto exposure of the live view to the getter of the exposure program,
+/// then its BL to the getter of the exposure bias. Other callers of the two
+/// getters keep the values of the camera.
+const LIVE_EXPOSURE: &[HookSpec] = &[
+    bl("exposure_program_0", Framing, LiveExposure),
+    bl("exposure_program_1", Framing, LiveExposure),
+    bl("exposure_program_2", Framing, LiveExposure),
+    bl("exposure_program_3", Framing, LiveExposure),
+    bl("exposure_bias", Framing, LiveExposure),
 ];
 
 /// The queue completion of a crop shot (`runtime/crop_queue.S`): the release

@@ -29,7 +29,7 @@ pub const TEXT_GROUP_VALUE: usize = TEXT_SETTINGS - 2 * GROUP_UNITS;
 /// The units of the longest string with its NUL, and of each summary slot.
 pub const SUMMARY_UNITS: usize = 32;
 /// The number of strings in each language (`GRKIT_TEXT_STRINGS`).
-pub const STRINGS: usize = 106;
+pub const STRINGS: usize = 107;
 /// The project address that About GRKit shows.
 const PROJECT: &str = "github.com/ahonn/grkit";
 /// The longest effect name in a record.
@@ -145,6 +145,9 @@ struct Words {
     /// The Follow Film row of Film Look: a choice of an effect with a film
     /// sets the Grain and Halation settings of that film.
     follow_film: &'static str,
+    /// The Exposure Preview row of Shooting Settings: Off keeps the live view
+    /// of stills bright in M and with exposure compensation.
+    exposure_preview: &'static str,
     /// The focus settings of the core (runtime/focus.h): the Focus Settings
     /// row of GRKit Settings and the title of its page, its rows Low-Light
     /// AF, AF-C Fast, AF to Snap, and Snap Distances, then the values Native
@@ -243,6 +246,7 @@ const ENGLISH: Words = Words {
     adjustments: "Parameters",
     film: "Film Stock",
     follow_film: "Follow Film",
+    exposure_preview: "Exposure Preview",
     focus: [
         "Focus Settings",
         "Low-Light AF",
@@ -342,6 +346,7 @@ const SIMPLIFIED_CHINESE: Words = Words {
     adjustments: "效果参数",
     film: "胶卷",
     follow_film: "跟随胶卷",
+    exposure_preview: "曝光预览",
     focus: [
         "对焦设置",
         "弱光 AF",
@@ -441,6 +446,7 @@ const TRADITIONAL_CHINESE: Words = Words {
     adjustments: "效果參數",
     film: "膠卷",
     follow_film: "跟隨膠卷",
+    exposure_preview: "曝光預覽",
     focus: [
         "對焦設定",
         "弱光 AF",
@@ -542,6 +548,7 @@ const JAPANESE: Words = Words {
     adjustments: "パラメーター",
     film: "フィルム銘柄",
     follow_film: "フィルムに連動",
+    exposure_preview: "露出プレビュー",
     focus: [
         "フォーカス設定",
         "低輝度AF",
@@ -646,6 +653,7 @@ const KOREAN: Words = Words {
     adjustments: "파라미터",
     film: "필름 종류",
     follow_film: "필름 연동",
+    exposure_preview: "노출 미리보기",
     focus: [
         "초점 설정",
         "저조도 AF",
@@ -745,6 +753,7 @@ const SPANISH: Words = Words {
     adjustments: "Parámetros",
     film: "Película",
     follow_film: "Seguir película",
+    exposure_preview: "Previsualizar exposición",
     focus: [
         "Ajustes de enfoque",
         "AF con poca luz",
@@ -989,6 +998,11 @@ pub const RUNS: &[Run] = &[
         "The Follow Film row of Film Look. Its values are TEXT_OFF and TEXT_ON.",
     ),
     run(
+        "EXPOSURE_PREVIEW",
+        1,
+        "The Exposure Preview row of Shooting Settings. Its values are TEXT_OFF and TEXT_ON.",
+    ),
+    run(
         "FOCUS",
         7,
         "The Focus Settings row of GRKit Settings and the title of its page, its \
@@ -1098,6 +1112,7 @@ fn run_strings(w: &Words, name: &str, version: &str) -> Vec<String> {
         "PLAYBACK_INFO" => words(&[w.playback_info]),
         "BATTERY_PERCENT" => words(&[w.battery_percent]),
         "FOLLOW_FILM" => words(&[w.follow_film]),
+        "EXPOSURE_PREVIEW" => words(&[w.exposure_preview]),
         "FOCUS" => words(&w.focus),
         "UPDATE" => words(&w.update),
         _ => unreachable!("Unknown menu text run {name}"),

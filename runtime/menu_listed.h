@@ -66,6 +66,7 @@ static const u16 *group_value(volatile u32 *h,u32 row) {
     static const u16 *group_label_##n(volatile u32 *h) { return group_label(h,n); } \
     static const u16 *group_text_##n(volatile u32 *h,u32 value) { (void)value; return group_value(h,n); }
 GROUP_SETTING(0) GROUP_SETTING(1) GROUP_SETTING(2) GROUP_SETTING(3)
+_Static_assert(GRM_PAGE_CHILDREN==4U,"A function set for each child of a group");
 static const Setting group_settings[SETTING_ROWS]={
     {group_label_0,one_value,group_text_0,no_value,no_set},
     {group_label_1,one_value,group_text_1,no_value,no_set},
@@ -379,7 +380,9 @@ static void listed_set(volatile u32 *h,u32 row,u32 value) {
     static u32 listed_get_##n(volatile u32 *h) { return listed_get(h,n); } \
     static void listed_set_##n(volatile u32 *h,u32 value) { listed_set(h,n,value); }
 LISTED_ROW(0) LISTED_ROW(1) LISTED_ROW(2) LISTED_ROW(3) LISTED_ROW(4) LISTED_ROW(5) LISTED_ROW(6)
-static const Setting listed_settings[LISTED_ROWS]={
+LISTED_ROW(7) LISTED_ROW(8) LISTED_ROW(9)
+/* The array has no size, so the assert below finds a missing row. */
+static const Setting listed_settings[]={
     {listed_label_0,listed_values_0,listed_text_0,listed_get_0,listed_set_0},
     {listed_label_1,listed_values_1,listed_text_1,listed_get_1,listed_set_1},
     {listed_label_2,listed_values_2,listed_text_2,listed_get_2,listed_set_2},
@@ -387,7 +390,11 @@ static const Setting listed_settings[LISTED_ROWS]={
     {listed_label_4,listed_values_4,listed_text_4,listed_get_4,listed_set_4},
     {listed_label_5,listed_values_5,listed_text_5,listed_get_5,listed_set_5},
     {listed_label_6,listed_values_6,listed_text_6,listed_get_6,listed_set_6},
+    {listed_label_7,listed_values_7,listed_text_7,listed_get_7,listed_set_7},
+    {listed_label_8,listed_values_8,listed_text_8,listed_get_8,listed_set_8},
+    {listed_label_9,listed_values_9,listed_text_9,listed_get_9,listed_set_9},
 };
+_Static_assert(sizeof listed_settings/sizeof *listed_settings==LISTED_ROWS,"A function set for each listed row");
 /* Whether row `row` of a page opens the Fn adjustments instead of a value
    page. */
 static u32 settings_fn_row(volatile u32 *h,const Setting *page,u32 row) {

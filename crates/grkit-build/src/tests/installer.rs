@@ -169,13 +169,17 @@ fn generated_header_gives_the_points_of_each_patch() -> Result<()> {
     // CORE.ADJ_MODULE need no point. CORE.CROP and CORE.CROP_MODE need the
     // overlay point (bit 2) and the capture crop point (bit 7), and
     // CORE.BORDER and CORE.BORDER_COLOR the canvas point (bit 9) and the
-    // picture encode point. CORE.RECIPE needs no point: the mode dial point
+    // picture encode point. CORE.FLASH_COMP needs the flash exposure point
+    // (bit 11), CORE.FLASH_MODE, CORE.FLASH_AMBIENT, and CORE.FLASH_SLOWEST
+    // the flash program point (bit 12), CORE.FLASH_POWER the flash power
+    // point (bit 13), CORE.FLASH_SYNC the flash sync point (bit 15), and
+    // CORE.FLASH_GN and CORE.FLASH_RANGE the flash program point. CORE.RECIPE needs no point: the mode dial point
     // (bit 8) installs with the core, whatever the modules use.
     assert!(header.contains(
-        "static const char *const core_setting_names[] = {\"CORE.TONE\",\"CORE.ASPECT\",\"CORE.GRAIN\",\"CORE.GRAIN_SIZE\",\"CORE.ASPECT_MODE\",\"CORE.ADJ\",\"CORE.ADJ_MODULE\",\"CORE.CROP\",\"CORE.CROP_MODE\",\"CORE.BORDER\",\"CORE.BORDER_COLOR\",\"CORE.RECIPE\"};"
+        "static const char *const core_setting_names[] = {\"CORE.TONE\",\"CORE.ASPECT\",\"CORE.GRAIN\",\"CORE.GRAIN_SIZE\",\"CORE.ASPECT_MODE\",\"CORE.ADJ\",\"CORE.ADJ_MODULE\",\"CORE.CROP\",\"CORE.CROP_MODE\",\"CORE.BORDER\",\"CORE.BORDER_COLOR\",\"CORE.FLASH_COMP\",\"CORE.FLASH_MODE\",\"CORE.FLASH_AMBIENT\",\"CORE.FLASH_SLOWEST\",\"CORE.FLASH_POWER\",\"CORE.FLASH_GN\",\"CORE.FLASH_SYNC\",\"CORE.FLASH_RANGE\",\"CORE.RECIPE\"};"
     ));
     assert!(header.contains(
-        "static const u32 core_setting_points[] = {0x12,0xc,0x20,0x40,0xc,0x0,0x0,0x84,0x84,0x210,0x210,0x0};"
+        "static const u32 core_setting_points[] = {0x12,0xc,0x20,0x40,0xc,0x0,0x0,0x84,0x84,0x210,0x210,0x800,0x1000,0x1000,0x1000,0x2000,0x1000,0x8000,0x1000,0x0};"
     ));
     Ok(())
 }

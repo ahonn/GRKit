@@ -109,8 +109,8 @@ static u32 choice_orders(volatile u32 *h) {
 }
 /* Value i of the setting of the open page in the order of its values: the
    order of the page (GrkitPage.order, ABI 2.9), a byte for each value, or
-   the order of the setting (runtime/settings.h: setting_rows). Only a page
-   of a setting of its module has an order (runtime/module_link.h). */
+   the order of the setting (runtime/settings.h: setting_rows). A page of a
+   used setting has an order since ABI 2.12 (runtime/module_link.h). */
 #define PAGE_ORDER GRM_PAGE_ORDER
 #define PAGE_ORDER_AT GRM_PAGE_ORDER_AT
 /* Byte i of an order. */
@@ -316,13 +316,24 @@ CHOICE_SETTING(1)
 CHOICE_SETTING(2)
 CHOICE_SETTING(3)
 CHOICE_SETTING(4)
-static const Setting choice_settings[SETTING_ROWS]={
+CHOICE_SETTING(5)
+CHOICE_SETTING(6)
+CHOICE_SETTING(7)
+/* A row for each settings row of a module, then the empty end. The array
+   has no size, so the assert below finds a missing row. */
+static const Setting choice_settings[]={
     {choice_label_0,choice_rows,choice_value_0,choice_committed,choice_apply},
     {choice_label_1,choice_values_1,choice_value_1,choice_get_1,choice_set_1},
     {choice_label_2,choice_values_2,choice_value_2,choice_get_2,choice_set_2},
     {choice_label_3,choice_values_3,choice_value_3,choice_get_3,choice_set_3},
     {choice_label_4,choice_values_4,choice_value_4,choice_get_4,choice_set_4},
+    {choice_label_5,choice_values_5,choice_value_5,choice_get_5,choice_set_5},
+    {choice_label_6,choice_values_6,choice_value_6,choice_get_6,choice_set_6},
+    {choice_label_7,choice_values_7,choice_value_7,choice_get_7,choice_set_7},
+    {0},
 };
+_Static_assert(sizeof choice_settings/sizeof *choice_settings==SETTING_ROWS && SETTING_ROWS==GRM_SETTING_ROWS+1U,
+               "A function set for each settings row of a module");
 /* The page setting as the one row of a native value page, for the MENU row
    of a page without settings rows. Its values are the rows of the page. */
 static const u16 *choice_one_label(volatile u32 *h) { return choice_title(h); }

@@ -114,8 +114,8 @@ static const char rtos_cameras[] = "GR III\0GR III\0GR IIIx\0GR IIIx";
 #define LEGACY_STATE_PATH "/media/storage1/SCRIPT/PLUGINS/STATE.TXT"
 #define LEGACY_STATE_TMP_PATH "/media/storage1/SCRIPT/PLUGINS/STATE.TMP"
 #define LEGACY_EFFECTS_PATH "/media/storage1/SCRIPT/PLUGINS/EFFECTS"
-#define CORE_STATE_COUNT 11U
-#define CORE_STATE_IDS 861965461,484706023,790270076,977751003,826089556,458876999,697053196,660632122,618415657,862826181,360900158
+#define CORE_STATE_COUNT 18U
+#define CORE_STATE_IDS 861965461,484706023,790270076,977751003,826089556,458876999,697053196,660632122,618415657,862826181,360900158,609169099,346689626,34171261,112067390,514337793,672064233,809375371
 #define LEGACY_STATE_COUNT 6U
 #define LEGACY_STATE_FROM 495043802U,684634731U,161811731U,541741532U,957718554U,733922165U
 #define LEGACY_STATE_TO 861965461U,484706023U,604351797U,157666443U,247126882U,790270076U
@@ -132,9 +132,11 @@ static const char rtos_cameras[] = "GR III\0GR III\0GR IIIx\0GR IIIx";
 #define POINT_PICTURE_ENCODE 0x10U
 #define POINT_MODE_DIAL 0x100U
 #define POINT_PICTURE_XMP 0x400U
-#define POINT_FOCUS 0x800U
-static const char *const core_setting_names[] = { /* 12 values, SHA-256 9114df8232f7f59c933a17fad0ab2ed6ccf5789eb21336a3c799382ed51963a4 */ };
-static const u32 core_setting_points[] = {0x12,0xc,0x20,0x40,0xc,0x0,0x0,0x84,0x84,0x210,0x210,0x0};
+#define POINT_FOCUS 0x10000U
+#define POINT_LIVE_EXPOSURE 0x4000U
+#define BUILD_POINTS 0x0U
+static const char *const core_setting_names[] = { /* 20 values, SHA-256 8786475eec07b894d5523eefc46ae226bdc3525a8cea1c62b47034dfb213d436 */ };
+static const u32 core_setting_points[] = {0x12,0xc,0x20,0x40,0xc,0x0,0x0,0x84,0x84,0x210,0x210,0x800,0x1000,0x1000,0x1000,0x2000,0x1000,0x8000,0x1000,0x0};
 #define RTOS_EXECUTABLE_END 0x55000000U
 #define CORE_VIEWFINDER 0x0U
 #define CORE_EXPORT_COUNT 0U
@@ -152,8 +154,8 @@ static const u8 update_pixels[] __attribute__((aligned(4))) = { /* 6400 values, 
 static const u8 scale_feet_pixels[] __attribute__((aligned(4))) = { /* 2400 values, SHA-256 3035b84a34c34a48cf875d679bf732869c4b70c8e01f9a1a6c904e721f5bc1ef */ };
 static const u8 scale_sixteen_pixels[] __attribute__((aligned(4))) = { /* 2400 values, SHA-256 39ce4c2f7f5579af5c39910e572b3987d7875b3aa451cf90726fb42d0a56148b */ };
 static const u8 recipe_card_pixels[] __attribute__((aligned(4))) = { /* 6400 values, SHA-256 08f40ffcc7f1ac6a7839fba8956becc7493be6a5f2f7cb4a23f4752dda76fff8 */ };
-#define MENU_TEXT_BYTES 12008U
-static const u8 menu_text[] __attribute__((aligned(4))) = { /* 12008 values, SHA-256 235da185145759c103db204a3104060d2f2230baa00f6d27a806d0474c90fceb */ };
+#define MENU_TEXT_BYTES 12156U
+static const u8 menu_text[] __attribute__((aligned(4))) = { /* 12156 values, SHA-256 bed3ba80599e900bf3323d680e58a463ac22ca90847defa7614fa754dcb76996 */ };
 #define LABELS_BYTES 88444U
 static const u8 overlay_labels[] __attribute__((aligned(4))) = { /* 88444 values, SHA-256 24c97386b6168f4e6ebdc8616cda7a62a9415b8e8bf32b0355e47a73aec4d2fb */ };
 static const u8 stock_tables[] __attribute__((aligned(4))) = { /* 312 values, SHA-256 43c6a333770e97d39d0749933c4cc8fd3d39ab51233e06eaefe7dda15bae5cb6 */ };

@@ -220,7 +220,7 @@ pub const MODULE_LAYERS_MAX: usize = 16;
 pub const MODULE_FILTERS_MAX: usize = 8;
 /// The most registered viewfinder indicators and visible status-row cells.
 pub const INDICATORS_MAX: usize = 16;
-pub const STATUS_ICONS_MAX: usize = 6;
+pub const STATUS_ICONS_MAX: usize = 8;
 /// The camera recipes of `CORE.RECIPE` (runtime/recipes.h): the most recipes
 /// that the camera holds, the most of them that are on, the most undo steps,
 /// and the words of one recipe. The recipes that are on come first; the
@@ -240,15 +240,20 @@ pub const DIAL_USER_MODES: usize = 3;
 /// The GRKit settings that Save Current Settings keeps in a user mode of the
 /// mode dial, its snapshot (`HOST_DIAL_SETS`, runtime/mode_dial.h): a set of
 /// `DIAL_SET_WORDS` words. Word `DIAL_SET_COUNT` holds the number of its
-/// pairs + 1, or 0 without a set. A word for each capability follows at
-/// `DIAL_SET_CORE`, in the order of `capabilities::CAPABILITIES`: the effect
-/// as `DIAL_SET_EFFECT` with the recipe code of its ID
-/// (`recipes::effect_code`), or 0 for Off, and the value of each other
-/// capability. Then the Fn adjustments of the effect (`DIAL_SET_FN`, base-9
-/// digits as a recipe holds them) and its Toning byte (`DIAL_SET_TONING`),
-/// and from `DIAL_SET_PAIR` the pairs of a state file ID of a setting and
-/// its value: the saved module settings and the Enable of each listed
-/// module.
+/// pairs + 1, or 0 without a set. Each capability has a word
+/// (`dial_set_core_word`): the effect as `DIAL_SET_EFFECT` with the recipe
+/// code of its ID (`recipes::effect_code`), or 0 for Off, and the value of
+/// each other capability. The first `DIAL_SET_FIRST` keys of
+/// `DIAL_SET_KEYS` have the words from `DIAL_SET_CORE`. Then the Fn
+/// adjustments of the effect (`DIAL_SET_FN`, base-9 digits as a recipe holds
+/// them), its Toning byte (`DIAL_SET_TONING`), and from `DIAL_SET_PAIR` the
+/// pairs of a state file ID of a setting and its value: the saved module
+/// settings and the Enable of each listed module. The other keys have the
+/// words from `DIAL_SET_MORE`, after the pairs.
+///
+/// The file of the user modes keeps each word at its index, so the place of
+/// a word never changes: GRKit 1.7 wrote the first `DIAL_SET_FIRST` keys,
+/// and a new capability adds its key at the end of `DIAL_SET_KEYS`.
 ///
 /// The settings table holds at most `DIAL_SET_PAIRS` such settings: it keeps
 /// a choice for each listed effect, at most 64 (runtime/effects.h), and the
@@ -258,11 +263,52 @@ pub const DIAL_USER_MODES: usize = 3;
 pub const DIAL_SET_PAIRS: usize = 93;
 pub const DIAL_SET_COUNT: usize = 0;
 pub const DIAL_SET_CORE: usize = 1;
-pub const DIAL_SET_FN: usize = DIAL_SET_CORE + crate::capabilities::CAPABILITIES.len();
+/// The keys of the capabilities in the order of their words in a set. Add a
+/// new key at the end only.
+pub const DIAL_SET_KEYS: [&str; capabilities::CAPABILITIES.len()] = [
+    "TONE",
+    "ASPECT",
+    "GRAIN",
+    "GRAIN_SIZE",
+    "ASPECT_MODE",
+    "ADJ",
+    "ADJ_MODULE",
+    "CROP",
+    "CROP_MODE",
+    "BORDER",
+    "BORDER_COLOR",
+    "RECIPE",
+    "FLASH_COMP",
+    "FLASH_MODE",
+    "FLASH_AMBIENT",
+    "FLASH_SLOWEST",
+    "FLASH_POWER",
+    "FLASH_GN",
+    "FLASH_SYNC",
+    "FLASH_RANGE",
+];
+/// The keys whose words come before the Fn adjustments, as in GRKit 1.7.
+pub const DIAL_SET_FIRST: usize = 12;
+pub const DIAL_SET_FN: usize = DIAL_SET_CORE + DIAL_SET_FIRST;
 pub const DIAL_SET_TONING: usize = DIAL_SET_FN + 1;
 pub const DIAL_SET_PAIR: usize = DIAL_SET_TONING + 1;
-pub const DIAL_SET_WORDS: usize = DIAL_SET_PAIR + 2 * DIAL_SET_PAIRS;
+pub const DIAL_SET_MORE: usize = DIAL_SET_PAIR + 2 * DIAL_SET_PAIRS;
+pub const DIAL_SET_WORDS: usize = DIAL_SET_MORE + DIAL_SET_KEYS.len() - DIAL_SET_FIRST;
 pub const DIAL_SET_EFFECT: u32 = 0x8000;
+
+/// The word of capability `index` of `capabilities::CAPABILITIES` in a set.
+pub fn dial_set_core_word(index: usize) -> usize {
+    let key = capabilities::CAPABILITIES[index].key;
+    let place = DIAL_SET_KEYS
+        .iter()
+        .position(|k| *k == key)
+        .expect("DIAL_SET_KEYS holds each capability");
+    if place < DIAL_SET_FIRST {
+        DIAL_SET_CORE + place
+    } else {
+        DIAL_SET_MORE + place - DIAL_SET_FIRST
+    }
+}
 /// What each user mode of the mode dial does (`HOST_DIAL_SLOTS`,
 /// runtime/mode_dial.h), `DIAL_SLOT_WORDS` words each: its value
 /// (`DIAL_SLOT_VALUE`): GRKit On with the shared settings (`DIAL_VALUE_ON`),
@@ -286,10 +332,12 @@ const _: () = assert!(DIAL_SET_EFFECT > crate::recipes::layout::CODE_MASK);
 /// (`MANAGE_COPY_PLAYBACK_INFO`), Battery Percentage
 /// (`MANAGE_COPY_BATTERY_PERCENT`), Partial Color Base
 /// (`MANAGE_COPY_KEEP_LOOK`), Follow Film (`MANAGE_COPY_FOLLOW_FILM`), and
-/// the focus settings: Low-Light AF (`MANAGE_COPY_LOW_AF`), AF-C Fast
-/// (`MANAGE_COPY_AFC_FAST`), AF to Snap (`MANAGE_COPY_AF_SNAP`), and Snap
-/// Distances (`MANAGE_COPY_SNAP_SET`), each as its value + 1, or 0 without a
-/// copy.
+/// Exposure Preview (`MANAGE_COPY_EXPOSURE_PREVIEW`), and the focus settings:
+/// Low-Light AF (`MANAGE_COPY_LOW_AF`), AF-C Fast (`MANAGE_COPY_AFC_FAST`),
+/// AF to Snap (`MANAGE_COPY_AF_SNAP`), and Snap Distances
+/// (`MANAGE_COPY_SNAP_SET`), each as its value + 1, or 0 without a copy. The
+/// hooks of Exposure Preview read its word (runtime/framing.S:
+/// exposure_program).
 pub const MANAGE_COPY_SWITCH: usize = 0;
 pub const MANAGE_COPY_START: usize = 1;
 pub const MANAGE_COPY_UNIT: usize = 2;
@@ -301,15 +349,17 @@ pub const MANAGE_COPY_PLAYBACK_INFO: usize = 7;
 pub const MANAGE_COPY_BATTERY_PERCENT: usize = 8;
 pub const MANAGE_COPY_KEEP_LOOK: usize = 9;
 pub const MANAGE_COPY_FOLLOW_FILM: usize = 10;
-pub const MANAGE_COPY_LOW_AF: usize = 11;
-pub const MANAGE_COPY_AFC_FAST: usize = 12;
-pub const MANAGE_COPY_AF_SNAP: usize = 13;
-pub const MANAGE_COPY_SNAP_SET: usize = 14;
-pub const MANAGE_COPY_WORDS: usize = 15;
+pub const MANAGE_COPY_EXPOSURE_PREVIEW: usize = 11;
+pub const MANAGE_COPY_LOW_AF: usize = 12;
+pub const MANAGE_COPY_AFC_FAST: usize = 13;
+pub const MANAGE_COPY_AF_SNAP: usize = 14;
+pub const MANAGE_COPY_SNAP_SET: usize = 15;
+pub const MANAGE_COPY_WORDS: usize = 16;
 
 /// The immutable main-state export in the module array. Offsets are bytes.
-/// CORE follows state_keys(), which excludes the final CORE.RECIPE handle.
-pub const PERSIST_CORE_COUNT: usize = capabilities::CAPABILITIES.len() - 1;
+/// CORE follows state_keys(): the capabilities before the live ones and
+/// CORE.RECIPE.
+pub const PERSIST_CORE_COUNT: usize = capabilities::KEYED;
 pub const PERSIST_EFFECT_WORDS: usize = 3;
 pub const PERSIST_MODULE_WORDS: usize = 2;
 packed_fields!(PERSIST_FIELDS, PERSIST_SIZE {
@@ -633,6 +683,34 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     HOST_BORDER: 4;
     /// CORE.BORDER_COLOR: 0 white, 1 black.
     HOST_BORDER_COLOR: 4;
+    /// CORE.FLASH_COMP: the flash compensation in steps of 1/3 EV, 0 for
+    /// 0 EV (runtime/flash.h and runtime/flash_gf2.h).
+    HOST_FLASH_COMP: 4;
+    /// CORE.FLASH_MODE: 0 the camera sets the flash exposure, 1 the core
+    /// sets it from the distance of the subject (runtime/flash.h).
+    HOST_FLASH_MODE: 4;
+    /// CORE.FLASH_AMBIENT: 0 to 2 a background 1 to 3 EV darker than a
+    /// correct exposure, 3 the flash first.
+    HOST_FLASH_AMBIENT: 4;
+    /// CORE.FLASH_SLOWEST: 0 the camera's slowest shutter speed with the
+    /// flash, 1 to 3 1/60, 1/125, and 1/250 s.
+    HOST_FLASH_SLOWEST: 4;
+    /// CORE.FLASH_POWER: 1 keeps the flash on when the camera turns off.
+    HOST_FLASH_POWER: 4;
+    /// CORE.FLASH_GN: the guide number of the GF-2 Flash Mode of GR III and
+    /// GR IIIx, 0 for the GF-2 and 1 to 9 for GN 4 to 24 (runtime/flash_gf2.h).
+    HOST_FLASH_GN: 4;
+    /// CORE.FLASH_SYNC: 0 the flash fires at the start of the exposure, 1
+    /// at its end (runtime/flash.h).
+    HOST_FLASH_SYNC: 4;
+    /// The µs by which the core delayed the trigger of the flash of the
+    /// last shot for CORE.FLASH_SYNC 1, or 0: the hold of the trigger after
+    /// it ends that much earlier (runtime/flash.h: flash_sync_hold).
+    HOST_FLASH_SYNC_DELAY: 4;
+    /// CORE.FLASH_RANGE: 0 without a plan of CORE.FLASH_MODE 1, 1 with the
+    /// subject within the range of the flash, 2 out of it (runtime/flash.h).
+    /// The core sets it, and keeps no copy.
+    HOST_FLASH_RANGE: 4;
     /// The recipes (runtime/recipes.h): RECIPE_WORDS words for each of the
     /// RECIPE_SLOTS recipes. A recipe whose word 0 is 0 is empty. The resident
     /// loader saves each word that is not 0 in the recipe file
@@ -684,8 +762,8 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     HOST_DIAL_SHARED_OFF: 4;
     /// The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW,
     /// Simplified Info. Battery, Custom Picture, Show Text, Effect Icons in
-    /// Playback, Battery Percentage, Partial Color Base, Follow Film, and the
-    /// focus settings, `MANAGE_COPY_WORDS`
+    /// Playback, Battery Percentage, Partial Color Base, Follow Film, Exposure
+    /// Preview, and the focus settings, `MANAGE_COPY_WORDS`
     /// words (runtime/manage.h), right after
     /// HOST_DIAL_SHARED_OFF, in the same file. INSTALL takes them from the copy
     /// before the main state file, and writes the values of the start here.
@@ -1762,11 +1840,13 @@ pub fn header() -> String {
         "The snapshot of a user mode of the mode dial: the GRKit settings that \
          Save Current Settings keeps in it (runtime/mode_dial.h, \
          grkit_core::abi::DIAL_SET_WORDS): GRKIT_DIAL_SET_WORDS \
-         words, the number of pairs + 1 (0 without a set), a word for each \
-         capability, the Fn adjustments and the Toning of the effect, then \
-         GRKIT_DIAL_SET_PAIRS pairs of a state file ID and a value. The effect \
-         word is 0 for Off, else GRKIT_DIAL_SET_EFFECT with the recipe code of \
-         the effect. In their file, word w of user mode u (0 for U1) has the key \
+         words, the number of pairs + 1 (0 without a set), a word for each of \
+         the first capabilities, the Fn adjustments and the Toning of the \
+         effect, GRKIT_DIAL_SET_PAIRS pairs of a state file ID and a value, \
+         then a word for each other capability. Capability n has the word \
+         GRKIT_DIAL_SET_CORE_WORDS[n]. The effect word is 0 for Off, else \
+         GRKIT_DIAL_SET_EFFECT with the recipe code of the effect. In their \
+         file, word w of user mode u (0 for U1) has the key \
          GRKIT_DIAL_SET_KEY_BASE + u * GRKIT_DIAL_SET_KEY_STRIDE + w, and a word \
          is at most GRKIT_DIAL_SET_VALUE_MAX.",
     );
@@ -1777,6 +1857,7 @@ pub fn header() -> String {
         ("FN", DIAL_SET_FN as u32),
         ("TONING", DIAL_SET_TONING as u32),
         ("PAIR", DIAL_SET_PAIR as u32),
+        ("MORE", DIAL_SET_MORE as u32),
         ("WORDS", DIAL_SET_WORDS as u32),
         ("EFFECT", DIAL_SET_EFFECT),
         ("KEY_BASE", crate::runtime::DIAL_SET_KEY_BASE),
@@ -1785,6 +1866,15 @@ pub fn header() -> String {
     ] {
         writeln!(out, "#define GRKIT_DIAL_SET_{name} {value}U").unwrap();
     }
+    let words: Vec<_> = (0..capabilities::CAPABILITIES.len())
+        .map(|index| format!("{}U", dial_set_core_word(index)))
+        .collect();
+    writeln!(
+        out,
+        "#define GRKIT_DIAL_SET_CORE_WORDS {{{}}}",
+        words.join(", ")
+    )
+    .unwrap();
     comment(
         &mut out,
         "What a user mode does (GRKIT_HOST_DIAL_SLOTS, runtime/mode_dial.h): \
@@ -1808,7 +1898,7 @@ pub fn header() -> String {
         "The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW, \
          Simplified Info. Battery, Custom Picture, Show Text, Effect Icons in \
          Playback, Battery Percentage, Partial Color Base, Follow Film, and \
-         the focus settings (GRKIT_HOST_MANAGE_COPY, \
+         Exposure Preview, and the focus settings (GRKIT_HOST_MANAGE_COPY, \
          runtime/manage.h): each as its value + 1, or \
          0 without a copy. In the file of the sets, word w has the key \
          GRKIT_MANAGE_COPY_KEY + w.",
@@ -1825,6 +1915,7 @@ pub fn header() -> String {
         ("BATTERY_PERCENT", MANAGE_COPY_BATTERY_PERCENT as u32),
         ("KEEP_LOOK", MANAGE_COPY_KEEP_LOOK as u32),
         ("FOLLOW_FILM", MANAGE_COPY_FOLLOW_FILM as u32),
+        ("EXPOSURE_PREVIEW", MANAGE_COPY_EXPOSURE_PREVIEW as u32),
         ("LOW_AF", MANAGE_COPY_LOW_AF as u32),
         ("AFC_FAST", MANAGE_COPY_AFC_FAST as u32),
         ("AF_SNAP", MANAGE_COPY_AF_SNAP as u32),
@@ -1975,7 +2066,8 @@ pub fn header() -> String {
             capabilities::CAPABILITIES
                 .iter()
                 .map(|c| match c.state {
-                    capabilities::State::Word(word) => word.to_string(),
+                    capabilities::State::Word(word) | capabilities::State::Live(word) =>
+                        word.to_string(),
                     capabilities::State::Effect | capabilities::State::Recipes => "0".into(),
                 })
                 .collect()
@@ -1995,6 +2087,21 @@ pub fn header() -> String {
     .unwrap();
     comment(
         &mut out,
+        "The bits of the CORE settings that the core sets (capabilities::State::Live): \
+         no page shows them, and the sets of the mode dial do not keep them.",
+    );
+    writeln!(
+        out,
+        "#define GRKIT_CORE_LIVE_BITS {:#x}U",
+        capabilities::CAPABILITIES
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| matches!(c.state, capabilities::State::Live(_)))
+            .fold(0u32, |bits, (i, _)| bits | 1 << i)
+    )
+    .unwrap();
+    comment(
+        &mut out,
         "The state file ID of each CORE setting that has a header word, or 0 \
          (grkit_core::runtime::state_key_id).",
     );
@@ -2007,7 +2114,9 @@ pub fn header() -> String {
                 .map(|c| match c.state {
                     capabilities::State::Word(_) =>
                         format!("{}U", crate::runtime::state_key_id(&c.name())),
-                    capabilities::State::Effect | capabilities::State::Recipes => "0U".into(),
+                    capabilities::State::Effect
+                    | capabilities::State::Live(_)
+                    | capabilities::State::Recipes => "0U".into(),
                 })
                 .collect()
         )
@@ -2516,6 +2625,46 @@ mod tests {
         check(PERSIST_FIELDS, PERSIST_SIZE, true);
         check(CONTROL_FIELDS, CONTROL_SIZE, true);
         assert_eq!(PERSIST_CORE_COUNT, capabilities::state_keys().len());
+    }
+
+    #[test]
+    fn a_dial_set_keeps_the_words_of_grkit_1_7() {
+        // The file of the user modes of GRKit 1.7 holds these words, so a
+        // newer core must read them at the same places.
+        assert_eq!(
+            DIAL_SET_KEYS[..DIAL_SET_FIRST],
+            [
+                "TONE",
+                "ASPECT",
+                "GRAIN",
+                "GRAIN_SIZE",
+                "ASPECT_MODE",
+                "ADJ",
+                "ADJ_MODULE",
+                "CROP",
+                "CROP_MODE",
+                "BORDER",
+                "BORDER_COLOR",
+                "RECIPE"
+            ]
+        );
+        assert_eq!(
+            (DIAL_SET_FN, DIAL_SET_TONING, DIAL_SET_PAIR, DIAL_SET_MORE),
+            (13, 14, 15, 201)
+        );
+        // Each capability has its own word outside the Fn adjustments, the
+        // Toning, and the pairs.
+        let mut words: Vec<_> = (0..capabilities::CAPABILITIES.len())
+            .map(dial_set_core_word)
+            .collect();
+        assert_eq!(words[0], DIAL_SET_CORE, "the effect");
+        words.sort_unstable();
+        words.dedup();
+        assert_eq!(words.len(), capabilities::CAPABILITIES.len());
+        assert!(words
+            .iter()
+            .all(|&w| (DIAL_SET_CORE..DIAL_SET_FN).contains(&w)
+                || (DIAL_SET_MORE..DIAL_SET_WORDS).contains(&w)));
     }
 
     #[test]
