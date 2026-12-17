@@ -47,6 +47,9 @@ pub(super) struct UpdateStore {
     restart_request: Signal<bool>,
     /// The person opened the update: its steps show in the sheet.
     shown: Signal<bool>,
+    /// The person reconnects an update whose send stopped: a camera that
+    /// then has nothing to install is said in the sheet.
+    retry: Signal<bool>,
     /// Why an update stopped after its send, for Updates to say:
     /// the sheet closes once the camera has the update.
     notice: Signal<Option<UpdateError>>,
@@ -68,6 +71,7 @@ impl UpdateStore {
             phase: signal(UpdatePhase::Idle),
             restart_request: signal(false),
             shown: signal(false),
+            retry: signal(false),
             notice: signal(None),
             journal: signal(None),
             staged: stored(None),
@@ -105,6 +109,21 @@ impl AppState {
     /// The update phase of this phone.
     pub fn flow_phase(self) -> UpdatePhase {
         self.update.phase.get()
+    }
+
+    /// The phase the update sheet shows. A reconnect that the person started
+    /// after a send stopped shows as the send, not as a restart.
+    pub fn sheet_phase(self) -> UpdatePhase {
+        match self.flow_phase() {
+            UpdatePhase::Restarting {
+                kind,
+                step: RestartStep::Reconnecting,
+            } if self.update.retry.get() => UpdatePhase::Sending {
+                progress: -1.0,
+                kind,
+            },
+            phase => phase,
+        }
     }
 
     /// The update state of the camera: one that waits on the camera, one
@@ -381,6 +400,7 @@ impl AppState {
     /// camera off before its confirmation.
     fn end_update_task(self) {
         self.update.restart_request.set(false);
+        self.update.retry.set(false);
         self.update.run.set(UpdateRun::Idle);
     }
 
@@ -574,11 +594,24 @@ impl AppState {
     }
 
     pub fn retry_update(self) {
-        self.dismiss_error();
-        if self.records().intent().is_some() {
-            self.reconnect_for_update();
-        } else {
+        if self.records().intent().is_none() {
+            self.dismiss_error();
             self.begin_update(self.update.kind.get());
+            return;
+        }
+        // The send stopped: the sheet stays on its step while the update
+        // reconnects, and then shows what the camera has.
+        self.update.retry.set(true);
+        self.update.shown.set(true);
+        self.update.phase.set(UpdatePhase::Sending {
+            progress: -1.0,
+            kind: self.update.kind.get(),
+        });
+        self.sheet.set(Some(Sheet::Sending));
+        self.reconnect_for_update();
+        if !self.update_running() {
+            self.update.retry.set(false);
+            self.fail_update(UpdateError::ConnectionLost);
         }
     }
 

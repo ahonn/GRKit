@@ -20,7 +20,7 @@ pub(super) fn update_sheet(
     error: Option<UpdateError>,
     installed: Option<String>,
 ) -> impl IntoElement {
-    let phase = app.flow_phase();
+    let phase = app.sheet_phase();
     let step = match (&error, &installed) {
         (Some(error), _) => error.failed_step(),
         (_, Some(_)) => UpdateStep::Done,

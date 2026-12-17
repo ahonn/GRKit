@@ -92,6 +92,15 @@ impl AppState {
                 }
                 Err(_) => Read::Failed,
             };
+            // The reconnect that the person started ends at the first answer
+            // that decides: a later restart shows as one. An update that ends
+            // keeps it until the sheet shows the end.
+            let retried = self.update.retry.get();
+            if let Read::Decided(transition, _) = &read
+                && !matches!(transition, Transition::Cancelled | Transition::NotInstalled)
+            {
+                self.update.retry.set(false);
+            }
             match read {
                 Read::Decided(transition, version) => match transition {
                     Transition::WaitForConfirmation => {
@@ -135,9 +144,11 @@ impl AppState {
                         // install, as when another phone cancelled it: the
                         // pages show the camera as it is. After a send that
                         // stopped, the sheet that still shows its error
-                        // says that nothing waits on the camera.
+                        // says that nothing waits on the camera, as does a
+                        // reconnect that the person started from it.
                         if self.update.shown.get()
-                            && matches!(self.update.phase.get(), UpdatePhase::Failed(_))
+                            && (retried
+                                || matches!(self.update.phase.get(), UpdatePhase::Failed(_)))
                         {
                             let version = if version.is_empty() {
                                 intent.baseline.clone()
