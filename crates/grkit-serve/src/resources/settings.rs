@@ -1,5 +1,5 @@
-//! The rows of MENU > GRKit Settings and Follow Film of the Film Look page
-//! (`runtime/manage.h`), read and set through the mailbox
+//! The rows of MENU > GRKit Settings, with Focus Settings, and Follow Film of
+//! the Film Look page (`runtime/manage.h`), read and set through the mailbox
 //! (`CONTROL_SETTINGS_READ`, `CONTROL_SETTINGS_SET`), and the picture of
 //! Shutdown Screen on the card (`grkit_core::goodbye`).
 use super::{lock, problem, try_lock, write_checked, RequestContext, Resources, Result};
@@ -36,6 +36,10 @@ const SETTINGS: [(&str, Kind); CONTROL_SETTINGS as usize] = [
     ("showText", Kind::Switch),
     ("followFilm", Kind::Switch),
     ("exposurePreview", Kind::Switch),
+    ("lowLightAf", Kind::Switch),
+    ("afcFast", Kind::Switch),
+    ("afToSnap", Kind::Switch),
+    ("snapDistances", Kind::Named(&["native", "close"])),
 ];
 
 const CODES: Codes = Codes {
@@ -285,8 +289,8 @@ mod tests {
     use crate::runtime_backend::RuntimeBackend;
     use std::sync::{Arc, Mutex};
 
-    /// A camera with Enable at Start, Distance Unit, Show Text, and Follow
-    /// Film.
+    /// A camera with Enable at Start, Distance Unit, Show Text, Follow Film,
+    /// and Snap Distances.
     struct Fake {
         values: Values,
         answer: u32,
@@ -321,14 +325,16 @@ mod tests {
             })
         }
     }
-    type Values = Arc<Mutex<[u32; 10]>>;
+    type Values = Arc<Mutex<[u32; 14]>>;
     fn api(answer: u32) -> (Resources, Values) {
         let (api, values, _) = api_with_checks(answer);
         (api, values)
     }
     fn api_with_checks(answer: u32) -> (Resources, Values, Checks) {
         let none = CONTROL_SETTING_NONE;
-        let values = Arc::new(Mutex::new([2, none, 0, none, none, none, none, 1, 0, none]));
+        let values = Arc::new(Mutex::new([
+            2, none, 0, none, none, none, none, 1, 0, none, none, none, none, 0,
+        ]));
         let checks = Checks::default();
         let fake = Fake {
             values: values.clone(),
@@ -369,13 +375,13 @@ mod tests {
         let read = call(&api, root, "GET /v1/params/settings", b"");
         assert_eq!(
             json_of(&read),
-            json!({"settings":{"start":"last","distanceUnit":"meters","showText":true,"followFilm":false}})
+            json!({"settings":{"start":"last","distanceUnit":"meters","showText":true,"followFilm":false,"snapDistances":"native"}})
         );
-        let patch = br#"{"showText":false,"distanceUnit":"feet","start":"on","followFilm":true}"#;
+        let patch = br#"{"showText":false,"distanceUnit":"feet","start":"on","followFilm":true,"snapDistances":"close"}"#;
         let changed = call(&api, root, "PATCH /v1/params/settings", patch);
         assert_eq!(
             json_of(&changed),
-            json!({"settings":{"start":"on","distanceUnit":"feet","showText":false,"followFilm":true}})
+            json!({"settings":{"start":"on","distanceUnit":"feet","showText":false,"followFilm":true,"snapDistances":"close"}})
         );
         // A bad key or value, or a setting that the camera does not have,
         // changes nothing.
@@ -383,6 +389,7 @@ mod tests {
         for (body, status, code) in [
             (&br#"{"start":"later"}"#[..], 400, "invalid_setting"),
             (br#"{"showText":1}"#, 400, "invalid_setting"),
+            (br#"{"snapDistances":"far"}"#, 400, "invalid_setting"),
             (br#"{"other":true}"#, 400, "invalid_setting"),
             (br#"[]"#, 400, "invalid_setting"),
             (
@@ -390,6 +397,7 @@ mod tests {
                 409,
                 "setting_unavailable",
             ),
+            (br#"{"lowLightAf":true}"#, 409, "setting_unavailable"),
         ] {
             let reply = call(&api, root, "PATCH /v1/params/settings", body);
             assert_eq!(

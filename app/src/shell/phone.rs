@@ -181,6 +181,7 @@ fn pushed(app: AppState, tab: Tab, depth: usize, route: Route) -> AnyElement {
         Route::ShootingSettings => grkit_settings::shooting_page(app, back).into_element(),
         Route::DisplaySettings => grkit_settings::display_page(app, back).into_element(),
         Route::ShutdownScreen => grkit_settings::shutdown_page(app, back).into_element(),
+        Route::FocusSettings => grkit_settings::focus_page(app, back).into_element(),
         Route::ShutdownCrop => grkit_settings::crop_page(app, back).into_element(),
         Route::SharedLink => crate::pages::shared_page(app, back).into_element(),
         Route::RecipeText => crate::pages::text_recipes_page(app, back).into_element(),

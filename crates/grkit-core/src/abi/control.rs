@@ -124,8 +124,8 @@ pub const CONTROL_MODULES_ORDER: u32 = 18;
 /// Look page (runtime/manage.h), no payload. The response is a word for each
 /// `CONTROL_SETTING_*` in order: `CONTROL_SETTING_NONE` when the camera
 /// does not have the setting, else its value (Enable at Start:
-/// `MANAGE_START_*`; Distance Unit: 0 meters, 1 feet; the others: 0 Off, 1
-/// On).
+/// `MANAGE_START_*`; Distance Unit: 0 meters, 1 feet; Snap Distances: 0
+/// Native, 1 Close; the others: 0 Off, 1 On).
 pub const CONTROL_SETTINGS_READ: u32 = 19;
 /// Set one GRKit setting as its MENU row does: the `CONTROL_SETTING_*` and
 /// the value, as `CONTROL_SETTINGS_READ` gives them.
@@ -159,7 +159,12 @@ pub const CONTROL_SETTING_GOODBYE_TEXT: u32 = 7;
 pub const CONTROL_SETTING_FOLLOW_FILM: u32 = 8;
 /// Exposure Preview: none on a build without its hooks.
 pub const CONTROL_SETTING_EXPOSURE_PREVIEW: u32 = 9;
-pub const CONTROL_SETTINGS: u32 = 10;
+/// The settings of the Focus Settings group (runtime/focus.h).
+pub const CONTROL_SETTING_LOW_LIGHT_AF: u32 = 10;
+pub const CONTROL_SETTING_AFC_FAST: u32 = 11;
+pub const CONTROL_SETTING_AF_TO_SNAP: u32 = 12;
+pub const CONTROL_SETTING_SNAP_DISTANCES: u32 = 13;
+pub const CONTROL_SETTINGS: u32 = 14;
 pub const CONTROL_SETTING_NONE: u32 = u32::MAX;
 pub const CONTROL_MODULES_HEADER: usize = 24;
 pub const CONTROL_MODULE_ENTRY: usize = 20;

@@ -142,6 +142,7 @@ pub enum Route {
     ShootingSettings,
     DisplaySettings,
     ShutdownScreen,
+    FocusSettings,
     /// The picture made from a picked photo, before it goes to the camera.
     ShutdownCrop,
     /// The film looks of another GR camera, made from its firmware file.
@@ -178,6 +179,7 @@ impl Route {
             | Route::ShootingSettings
             | Route::DisplaySettings
             | Route::ShutdownScreen
+            | Route::FocusSettings
             | Route::ShutdownCrop => true,
             Route::SoftwareUpdate
             | Route::ReleaseHistory

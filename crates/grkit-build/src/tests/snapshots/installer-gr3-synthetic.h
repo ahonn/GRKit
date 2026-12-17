@@ -16,23 +16,23 @@ static const char version_marker[] __attribute__((used)) = "GRKIT_VERSION=0.0.0"
 #define CODE_RELOCATION_COUNT 0x1U
 #define TAIL_SYMBOL 0U
 #define TAIL_BYTES 0x0U
-static const u32 relocation_words[] = { /* 2712 values, SHA-256 df241719f11fc399e8f7f45226e46344e4f441100da42120114ddaad360de89b */ };
+static const u32 relocation_words[] = { /* 2584 values, SHA-256 27aa2d514b953af8805fffd9083f9526939dae7bb25acc0ab5ce379f0c926c32 */ };
 static const struct relocation_window relocation_windows[] = {
-{0x53010500,0,576,1,0,1},
-{0x53010600,576,512,1,0,1},
-{0x530003f0,1088,24,0,0,0},
-{0x55002b6c,1112,64,0,1,1},
-{0x55018fcc,1176,64,0,1,1},
-{0x53010100,1240,768,1,0,1},
-{0x53dcf500,2008,192,1,0,1},
-{0x550186f4,2200,64,0,1,1},
-{0x55018d54,2264,64,1,1,1},
-{0x55018cb0,2328,64,0,1,1},
-{0x55018e0c,2392,64,0,1,1},
-{0x53dc2774,2456,64,0,0,1},
-{0x53dc28f8,2520,64,0,0,1},
-{0x53dc299c,2584,64,1,0,1},
-{0x53dc2404,2648,64,0,0,1},
+{0x53010600,0,512,1,0,1},
+{0x53010700,512,448,1,0,1},
+{0x530003f0,960,24,0,0,0},
+{0x55002b6c,984,64,0,1,1},
+{0x55018fcc,1048,64,0,1,1},
+{0x53010200,1112,768,1,0,1},
+{0x53dcf500,1880,192,1,0,1},
+{0x550186f4,2072,64,0,1,1},
+{0x55018d54,2136,64,1,1,1},
+{0x55018cb0,2200,64,0,1,1},
+{0x55018e0c,2264,64,0,1,1},
+{0x53dc2774,2328,64,0,0,1},
+{0x53dc28f8,2392,64,0,0,1},
+{0x53dc299c,2456,64,1,0,1},
+{0x53dc2404,2520,64,0,0,1},
 };
 static const u32 relocation_symbols[] = { /* 16 values, SHA-256 b33a69ee2119784114664bdbbc220541d13945193ec966d2c738e1e4a9cc42e1 */ };
 static const struct relocation_source relocation_sources[] = {
@@ -132,6 +132,7 @@ static const char rtos_cameras[] = "GR III\0GR III\0GR IIIx\0GR IIIx";
 #define POINT_PICTURE_ENCODE 0x10U
 #define POINT_MODE_DIAL 0x100U
 #define POINT_PICTURE_XMP 0x400U
+#define POINT_FOCUS 0x10000U
 #define POINT_LIVE_EXPOSURE 0x4000U
 #define BUILD_POINTS 0x0U
 static const char *const core_setting_names[] = { /* 20 values, SHA-256 8786475eec07b894d5523eefc46ae226bdc3525a8cea1c62b47034dfb213d436 */ };
@@ -153,8 +154,8 @@ static const u8 update_pixels[] __attribute__((aligned(4))) = { /* 6400 values, 
 static const u8 scale_feet_pixels[] __attribute__((aligned(4))) = { /* 2400 values, SHA-256 3035b84a34c34a48cf875d679bf732869c4b70c8e01f9a1a6c904e721f5bc1ef */ };
 static const u8 scale_sixteen_pixels[] __attribute__((aligned(4))) = { /* 2400 values, SHA-256 39ce4c2f7f5579af5c39910e572b3987d7875b3aa451cf90726fb42d0a56148b */ };
 static const u8 recipe_card_pixels[] __attribute__((aligned(4))) = { /* 6400 values, SHA-256 08f40ffcc7f1ac6a7839fba8956becc7493be6a5f2f7cb4a23f4752dda76fff8 */ };
-#define MENU_TEXT_BYTES 11394U
-static const u8 menu_text[] __attribute__((aligned(4))) = { /* 11394 values, SHA-256 48df0ca34ea5b8fe5a11716ac340193684bfa9af17bde284675af8267ae7d1ba */ };
+#define MENU_TEXT_BYTES 12156U
+static const u8 menu_text[] __attribute__((aligned(4))) = { /* 12156 values, SHA-256 bed3ba80599e900bf3323d680e58a463ac22ca90847defa7614fa754dcb76996 */ };
 #define LABELS_BYTES 88444U
 static const u8 overlay_labels[] __attribute__((aligned(4))) = { /* 88444 values, SHA-256 24c97386b6168f4e6ebdc8616cda7a62a9415b8e8bf32b0355e47a73aec4d2fb */ };
 static const u8 stock_tables[] __attribute__((aligned(4))) = { /* 312 values, SHA-256 43c6a333770e97d39d0749933c4cc8fd3d39ab51233e06eaefe7dda15bae5cb6 */ };

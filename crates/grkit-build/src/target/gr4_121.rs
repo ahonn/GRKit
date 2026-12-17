@@ -371,6 +371,17 @@ const SITES: &[Site] = &[
     ("picture_dng_set", 0x5382b2d0, "0dc0a0e1"),
     // The end test of the list of sizes that the camera resizes for a phone.
     ("picture_transfer_size", 0x537d9244, "000052e3"),
+    // The AF (runtime/focus.h): the store of the AF state, the junction of
+    // ApplySnapDistance, the branch past the root of the margin, the MOVTs of
+    // the AF tables, and the drive choices.
+    ("focus_state", 0x533ad298, "0000c3e5"),
+    ("focus_snap", 0x533adc7c, "0500a0e1"),
+    ("focus_margin", 0x53628954, "0900008a"),
+    ("focus_base", 0x536288fc, "ee0345e3"),
+    ("focus_falls_0", 0x53628514, "ee1345e3"),
+    ("focus_falls_1", 0x5362859c, "ee1345e3"),
+    ("focus_floor_0", 0x53628808, "ee1345e3"),
+    ("focus_afc", 0x53616ed8, "0100a013"),
     // CORE.FLASH_COMP: the last add of the flash exposure in EV,
     // `vadd.f32 s0, s16, s0`.
     ("flash_exposure", 0x5369d880, "000a38ee"),

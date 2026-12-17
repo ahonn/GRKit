@@ -694,4 +694,29 @@
    (runtime/goodbye.h). */
 #define FW_GOODBYE_PATH 0x40U
 
+/* The AF (runtime/focus.h), as on GR III (gr3.h), with the settings payload
+   of GR IV. Its AF tables have four columns, which a model byte selects,
+   and Low-Light AF tunes each column: the margin bases (8 rows), the rise
+   counts (1 row), and row 0 of the rise floors. The copy of the rise floors
+   reaches past them into the margin bases, so each index that the code can
+   form reads the stock value there. GR IV has no drive level 3. The lens is
+   18.3 mm. */
+#define FOCUS_LENS_MM 0x6b8
+#define FOCUS_SNAP_CM r6
+#define FOCUS_AFC_REG r0
+#define FOCUS_BASE_REG r0
+#define FOCUS_FALLS_REG r1
+#define FOCUS_FLOOR_REG r1
+#define FOCUS_BASE_BYTES 128U
+#define FOCUS_BASE_TUNED 32U
+#define FOCUS_FALLS_BYTES 16U
+#define FOCUS_FALLS_TUNED 4U
+#define FOCUS_FLOOR_BYTES 256U
+#define FOCUS_FLOOR_TUNED 4U
+#define FOCUS_HYPERFOCAL_MM() 5998
+/* Whether the focus mode of the settings is an AF mode: not 9 (MF), 10
+   (Snap), or 11 (Infinity), as ApplySnapDistance reads it. */
+#define FOCUS_MODE_AF() ({ u32 focus_mode_=CALL1(FW_FOCUS_MODE)(CALL0(FW_SETTINGS)()); \
+    focus_mode_<9U || focus_mode_>11U; })
+
 #endif

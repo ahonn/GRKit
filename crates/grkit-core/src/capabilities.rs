@@ -73,10 +73,15 @@ pub enum Point {
     /// The time of the trigger of the flash on the hot shoe in the exposure
     /// of a shot (`runtime/flash.h`). GR IV only.
     FlashSync,
+    /// The AF of the camera (`runtime/focus.h`): the AF state, the Snap
+    /// distance that the lens takes, and the AF data of Low-Light AF and
+    /// AF-C Fast. INSTALL applies this point whenever it loads a module, as
+    /// the focus settings are settings of the core.
+    Focus,
 }
 
 impl Point {
-    pub const ALL: [Point; 16] = [
+    pub const ALL: [Point; 17] = [
         Point::MenuPage,
         Point::Tuning,
         Point::ViewfinderOverlay,
@@ -93,6 +98,7 @@ impl Point {
         Point::FlashPower,
         Point::LiveExposure,
         Point::FlashSync,
+        Point::Focus,
     ];
 
     pub fn name(self) -> &'static str {
@@ -113,6 +119,7 @@ impl Point {
             Point::FlashPower => "flash.power",
             Point::LiveExposure => "live.exposure",
             Point::FlashSync => "flash.sync",
+            Point::Focus => "focus",
         }
     }
 

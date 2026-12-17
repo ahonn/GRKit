@@ -6,6 +6,7 @@
 #include "viewfinder_indicators.h"
 #include "recipe_detail_names.h"
 #include "playback_photo.h"
+#include "focus_text.h"
 #ifndef LABEL_MAP
 #define LABEL_MAP(address) ((const volatile u8 *)(address))
 #endif
@@ -17,6 +18,9 @@ static GRKIT_ICON_COMPACT u32 label_field(const volatile u8 *table,u32 at,u32 by
 }
 static GRKIT_ICON_COMPACT u32 label_width(u32 label) {
     return label<GRKIT_LABEL_COUNT ? label_field(LABEL_MAP(GRKIT_LABELS(framing_header())),label*8,2) : 0;
+}
+static GRKIT_ICON_COMPACT u32 label_height(u32 label) {
+    return label<GRKIT_LABEL_COUNT ? label_field(LABEL_MAP(GRKIT_LABELS(framing_header())),label*8+2,2) : 0;
 }
 /* The entries of the label table: the labels, then the glyphs of printable
    ASCII from GRKIT_GLYPH_FIRST, the small glyphs of the same characters
@@ -309,10 +313,40 @@ static GRKIT_ICON_COMPACT u32 native_grid_hidden(volatile u32 *h) {
     if(!preview) return layers_active(h);
     return ratio && ratio<=sizeof(photo_boxes)/sizeof(photo_boxes[0]) && layers_painted(h,1,composition_area(h,ratio-1));
 }
+/* The focus distance (runtime/focus.h): the lens distance after an AF lock,
+   while the shutter button stays half-pressed and no AF runs, right-aligned
+   in the row under the status row. The status row ends where the camera
+   shows the distance of Snap, manual focus, and Full Press Snap, which can
+   show in an AF mode too. The crop badge (runtime/crop.h) takes that row
+   at the right, so with a crop the distance goes under the badge. The lock
+   is the end of the last AF. */
+#define FOCUS_DISTANCE_TOP (LABEL_TOP+32U)
+#define FOCUS_DISTANCE_BADGE_GAP 6U
+#define FOCUS_DISTANCE_LEFT (STATUS_RIGHT+8U)
+#define FOCUS_DISTANCE_RIGHT 712U
+static GRKIT_ICON_COMPACT u32 focus_distance_wanted(volatile u32 *h) {
+    u32 lock=h[GRKIT_HOST_FOCUS_LOCK/4];
+    return lock && lock==h[GRKIT_HOST_FOCUS_LOG/4] && !h[GRKIT_HOST_FOCUS_START/4] && SHUTTER_HALF_PRESSED();
+}
+/* At each bind: whether the distance shows or hides now. */
+static GRKIT_ICON_COMPACT u32 focus_distance_update(volatile u32 *h) {
+    u32 shown=h[GRKIT_HOST_FOCUS_SHOWN/4],drawn;
+    if(!shown) return 0;
+    drawn=(shown&FOCUS_SHOWN_ON) && focus_distance_wanted(h) ? FOCUS_SHOWN_DRAWN : 0;
+    if((shown&FOCUS_SHOWN_DRAWN)==drawn) return 0;
+    h[GRKIT_HOST_FOCUS_SHOWN/4]=(shown&~FOCUS_SHOWN_DRAWN)|drawn;
+    return 1;
+}
+static GRKIT_ICON_COMPACT u32 focus_distance_shown(volatile u32 *h) {
+    u32 owner=h[GRKIT_HOST_FRAME_OWNER/4];
+    return (h[GRKIT_HOST_FOCUS_SHOWN/4]&FOCUS_SHOWN_DRAWN) && owner && !BYTE(owner,LIVEVIEW_MOVIE) &&
+           native_display()==DISPLAY_FULL;
+}
 /* Whether the live view has something to draw: layers, status, the crop
-   badge, or the cue. */
+   badge, the cue, or the focus distance. */
 static GRKIT_ICON_COMPACT u32 overlay_active(volatile u32 *h) {
-    return cue_shown(h) || layers_active(h) || status_shown(h) || crop_badge_shown(h)<GRKIT_LABEL_COUNT;
+    return cue_shown(h) || layers_active(h) || status_shown(h) || crop_badge_shown(h)<GRKIT_LABEL_COUNT ||
+           focus_distance_shown(h);
 }
 /* The camera binds the live view several times in each frame. A live view
    without a drawing looks for something to draw (overlay_active reads each
@@ -337,6 +371,7 @@ static GRKIT_ICON_COMPACT void viewfinder_bind(volatile u32 *h,u32 controller) {
     if(h[GRKIT_HOST_FRAME_CANVAS/4]) {
         u32 changes=h[GRKIT_HOST_STATE_CHANGES/4], changed=h[GRKIT_HOST_FRAME_CHANGES/4]!=changes;
         u32 redraw=cue_update(h,controller) || changed;
+        redraw=focus_distance_update(h) || redraw;
         h[GRKIT_HOST_FRAME_CHANGES/4]=changes;
         if(h[GRKIT_HOST_FRAME_BITMAP/4]) {
             idle=0;
@@ -824,7 +859,7 @@ static GRKIT_ICON_COMPACT void preview_paint(volatile u32 *h,u32 canvas,u32 bitm
     }
 }
 static GRKIT_ICON_COMPACT void paint_canvas(volatile u32 *h,u32 canvas,u32 bitmap) {
-    u32 owner=h[GRKIT_HOST_FRAME_OWNER/4],full,data,cue,status,framing,area;
+    u32 owner=h[GRKIT_HOST_FRAME_OWNER/4],full,data,cue,status,focus,framing,area;
     Surface surface;
     if(canvas && canvas==preview_canvas(h)) { preview_paint(h,canvas,bitmap); return; }
     if(canvas!=h[GRKIT_HOST_FRAME_CANVAS/4] || !owner) return;
@@ -838,9 +873,10 @@ static GRKIT_ICON_COMPACT void paint_canvas(volatile u32 *h,u32 canvas,u32 bitma
        aspect. It hides only while DISP turns the live view off. */
     cue=full && cue_shown(h) && native_display()!=DISPLAY_OFF ? full : 0;
     status=full && status_shown(h) ? full : 0;
+    focus=full && focus_distance_shown(h) ? full : 0;
     framing=aspect_value(h);
     area=layer_area(framing);
-    if(!data && !cue && !status) return;
+    if(!data && !cue && !status && !focus) return;
     if(data) {
         surface.data=data; surface.stride=HALF(bitmap,0x18); surface.area=area; surface.box=photo_boxes[area];
         module_layers_paint(h,&surface,0,framing);
@@ -853,6 +889,20 @@ static GRKIT_ICON_COMPACT void paint_canvas(volatile u32 *h,u32 canvas,u32 bitma
         /* Centered, on the baseline of the native focus distance. */
         surface.data=cue; surface.stride=HALF(bitmap,0x18); surface.area=area; surface.box=photo_boxes[area];
         overlay_label(&surface,cue_label(h),360-label_width(cue_label(h))/2,LABEL_TOP);
+    }
+    if(focus) {
+        /* In the unit of Distance Unit: its copy is 2 for Feet. */
+        u16 text[FOCUS_TEXT_UNITS];
+        u32 feet=h[GRKIT_HOST_MANAGE_COPY/4+GRKIT_MANAGE_COPY_UNIT]==2U;
+        surface.data=focus; surface.stride=HALF(bitmap,0x18); surface.area=0; surface.box=photo_boxes[0];
+        if(focus_distance_text(text,focus_lens_mm(),feet)) {
+            u32 width=overlay_text_width(text,FOCUS_TEXT_UNITS);
+            u32 left=FOCUS_DISTANCE_RIGHT-width>FOCUS_DISTANCE_LEFT ? FOCUS_DISTANCE_RIGHT-width : FOCUS_DISTANCE_LEFT;
+            u32 badge=crop_badge_shown(h);
+            u32 top=badge<GRKIT_LABEL_COUNT ? CROP_BADGE_TOP+label_height(badge)+FOCUS_DISTANCE_BADGE_GAP
+                                            : FOCUS_DISTANCE_TOP;
+            overlay_text(&surface,text,FOCUS_TEXT_UNITS,left,top,FOCUS_DISTANCE_RIGHT);
+        }
     }
     ++h[GRKIT_HOST_FRAME_DRAWS/4];
 }

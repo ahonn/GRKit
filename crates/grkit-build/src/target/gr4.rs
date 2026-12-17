@@ -13,7 +13,7 @@ use crate::components::{
     b, bl, bl_shared, HookSpec,
     Part::{Framing, Menu, Processing},
     Point::{
-        CaptureAspect, CaptureCrop, FlashExposure, FlashPower, FlashProgram, FlashSync,
+        CaptureAspect, CaptureCrop, FlashExposure, FlashPower, FlashProgram, FlashSync, Focus,
         LiveExposure, MenuPage, ModeDial, PictureCanvas, PipelineGrain, PipelineGrainSize, Tuning,
     },
 };
@@ -53,6 +53,7 @@ const GROUPS: &[&[HookSpec]] = &[
     common::GOODBYE,
     common::DNG_XMP,
     common::TRANSFER,
+    FOCUS,
     FLASH,
     LIVE_EXPOSURE,
 ];
@@ -212,4 +213,21 @@ const DEVELOP_KEEP: &[HookSpec] = &[
     bl("menu_develop_mark_10", Menu, Tuning),
     bl("menu_develop_filter_init", Menu, Tuning),
     bl("menu_develop_filter_text", Menu, Tuning),
+];
+
+/// The AF of the camera (`runtime/focus.h`): the store of the AF state in
+/// FocusModel::OnInfoUpdate, the junction of ApplySnapDistance where r1 holds
+/// the Snap distance in mm, and the AF data of Low-Light AF and AF-C Fast:
+/// the branch past the root of the margin, the MOVT of the address of the
+/// margin base table, of the rise counts (two sites), and of the rise
+/// floors, and the drive choice of AF-C. GR IV has no drive level 3.
+const FOCUS: &[HookSpec] = &[
+    bl("focus_state", Menu, Focus),
+    bl("focus_snap", Menu, Focus),
+    b("focus_margin", Menu, Focus),
+    b("focus_base", Menu, Focus),
+    b("focus_falls_0", Menu, Focus),
+    b("focus_falls_1", Menu, Focus),
+    b("focus_floor_0", Menu, Focus),
+    b("focus_afc", Menu, Focus),
 ];

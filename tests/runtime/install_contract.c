@@ -56,6 +56,7 @@ typedef unsigned int u32;
 #define POINT_MODE_DIAL 0x100U
 #define POINT_PICTURE_XMP 0x400U
 #define POINT_LIVE_EXPOSURE 0x4000U
+#define POINT_FOCUS 0x10000U
 /* The points that a patch of the build serves (grkit-build loader.rs): a test
    leaves out the live exposure, as on GR III. */
 static u32 build_points = ~0U;
@@ -889,12 +890,12 @@ static void install_writes_the_settings_and_the_contexts(void)
     /* The settings of the modules, the choices of the GRKit section, the
        switch, Enable at Start, Distance Unit, Uncropped RAW, Simplified Info.
        Battery, Custom Picture, Show Text, Effect Icons in Playback, Battery
-       Percentage, Partial Color Base, Follow Film, and Exposure Preview, the
-       order of the values of each module, then the saved values that no setting takes: CORE.GRAIN, which no module uses, and unknown keys,
+       Percentage, Partial Color Base, Follow Film, Exposure Preview, and the
+       four focus settings, the order of the values of each module, then the saved values that no setting takes: CORE.GRAIN, which no module uses, and unknown keys,
        including a value 0, and CORE.MONO, which INSTALL sets for a camera
        with a monochrome sensor. The saved unit is a setting, not a kept
        value: apply_state restores it. */
-    assert(word(ARRAY_AT) == 30 && word(ARRAY_AT + 4) == 0);
+    assert(word(ARRAY_AT) == 34 && word(ARRAY_AT + 4) == 0);
     expect_setting(0, id_of("GUIDES.STYLE"), 0, 6);
     expect_setting(1, id_of("GUIDES.COLOR"), 0, 3);
     expect_setting(2, 0, 0, 2);
@@ -917,17 +918,19 @@ static void install_writes_the_settings_and_the_contexts(void)
     expect_setting(19, id_of("CORE.KCLOOK"), 0, MANAGE_KEEP_LOOK_VALUES);
     expect_setting(20, id_of("CORE.FOLLOW"), 0, MANAGE_FOLLOW_VALUES);
     expect_setting(21, id_of("CORE.EXPPRV"), MANAGE_EXPOSURE_PREVIEW_ON, MANAGE_EXPOSURE_PREVIEW_VALUES);
-    expect_setting(22, id_of("CORE.ORDER.GUIDES"), 0x321, MANAGE_ORDER_LIMIT);
-    expect_setting(23, id_of("CORE.ORDER2.GUIDES"), 0, MANAGE_ORDER_LIMIT);
-    expect_setting(24, id_of("CORE.ORDER.DATE"), 0, MANAGE_ORDER_LIMIT);
-    expect_setting(25, id_of("CORE.ORDER2.DATE"), 0x7, MANAGE_ORDER_LIMIT);
-    expect_setting(26, 12345, 7, 8);
-    expect_setting(27, 23456, 0, 1);
-    expect_setting(28, id_of("CORE.GRAIN"), 1, 2);
-    expect_setting(29, id_of("CORE.MONO"), 0, 1);
+    static const char *const focus_keys[] = MANAGE_FOCUS_KEYS;
+    for (u32 k = 0; k < FOCUS_SETTINGS; ++k) expect_setting(22 + k, id_of(focus_keys[k]), 0, MANAGE_FOCUS_VALUES);
+    expect_setting(26, id_of("CORE.ORDER.GUIDES"), 0x321, MANAGE_ORDER_LIMIT);
+    expect_setting(27, id_of("CORE.ORDER2.GUIDES"), 0, MANAGE_ORDER_LIMIT);
+    expect_setting(28, id_of("CORE.ORDER.DATE"), 0, MANAGE_ORDER_LIMIT);
+    expect_setting(29, id_of("CORE.ORDER2.DATE"), 0x7, MANAGE_ORDER_LIMIT);
+    expect_setting(30, 12345, 7, 8);
+    expect_setting(31, 23456, 0, 1);
+    expect_setting(32, id_of("CORE.GRAIN"), 1, 2);
+    expect_setting(33, id_of("CORE.MONO"), 0, 1);
     /* The contexts: the first setting, the count, reserved, then the handle
        of each used setting. */
-    u32 context = ARRAY_AT + 4 * SETTINGS_WORDS(30);
+    u32 context = ARRAY_AT + 4 * SETTINGS_WORDS(34);
     assert(word(context) == 0 && word(context + 4) == 3 && word(context + 8) == 0);
     assert(word(context + 12) == GRKIT_CORE_ASPECT && word(context + 16) == GRM_NO_SETTING);
     u32 date_context = context + 4 * CONTEXT_WORDS(2);
@@ -943,7 +946,7 @@ static void install_writes_the_settings_and_the_contexts(void)
     assert(word(module_list + MANAGE_SETTINGS) == 4);
     assert(word(module_list + MANAGE_SWITCH) == 10 + 1);
     assert(word(module_list + MANAGE_START) == 11 + 1);
-    assert(word(module_list + MANAGE_ORDERS) == 22 + 1);
+    assert(word(module_list + MANAGE_ORDERS) == 26 + 1);
     assert(word(module_list + MANAGE_UNIT) == 12 + 1);
     assert(word(module_list + MANAGE_RAW) == 13 + 1);
     assert(word(module_list + MANAGE_BATTERY) == 14 + 1);
@@ -953,6 +956,7 @@ static void install_writes_the_settings_and_the_contexts(void)
     assert(word(module_list + MANAGE_BATTERY_PERCENT) == 18 + 1);
     assert(word(module_list + MANAGE_KEEP_LOOK) == 19 + 1);
     assert(word(module_list + MANAGE_FOLLOW) == 20 + 1);
+    for (u32 k = 0; k < FOCUS_SETTINGS; ++k) assert(word(module_list + MANAGE_LOW_AF + 4 * k) == 22 + k + 1);
     /* Exposure Preview installs the hooks of the live exposure. A build
        without them, or that dropped them, has no handle for it. */
     assert(word(module_list + MANAGE_EXPOSURE_PREVIEW) == 21 + 1 && (needed_points & POINT_LIVE_EXPOSURE));

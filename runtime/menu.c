@@ -1260,6 +1260,7 @@ static void control_publish(volatile u32 *h);
 #include "control.h"
 #include "menu_section.h"
 #include "menu_about.h"
+#include "focus.h"
 #include "distance.h"
 /* Whether the simple information of the live view shows the battery icon as
    the full information does (runtime/menu.S: menu_battery_mode). */
@@ -1276,6 +1277,7 @@ A32_ENTRY void menu_viewfinder(u32 event) {
         persist_ready(h);
         dial_ready(h);
         goodbye_ready(h);
+        focus_sync(h);
     }
 }
 /* The App task dispatches its expired timers (menu.S: menu_timer_dispatch)
@@ -1286,12 +1288,13 @@ A32_ENTRY void menu_viewfinder(u32 event) {
    when it has work; the poll then runs on its own timer while the work
    lasts. It also copies whether the Wi-Fi access point is on
    (GRKIT_HOST_WLAN), with which the resident loader starts and stops the
-   service. */
+   service, and applies the focus settings (runtime/focus.h: focus_sync). */
 A32_ENTRY void menu_timers_due(void) {
     volatile u32 *h=menu_header();
     u32 wlan=MENU_WLAN_ON() ? 1U : 0U;
     if(h[GRKIT_HOST_WLAN/4]!=wlan) h[GRKIT_HOST_WLAN/4]=wlan;
     if(h[GRKIT_HOST_SERVICES/4]) persist_due(h);
+    focus_sync(h);
 }
 /* The text descriptor for `view` and text ID `id`, or 0 for the native text.
    Bit 0 selects the font of the menu language. GRKit gives the texts of one

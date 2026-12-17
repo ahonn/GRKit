@@ -765,4 +765,36 @@
    (runtime/goodbye.h). */
 #define FW_GOODBYE_INDEXES 0x7c0cU
 
+/* The AF (runtime/focus.h). The settings payload (FW_SETTINGS_DOMAIN: +0x518
+   -> control -> payload) holds the focus distance of the lens in mm at
+   FOCUS_LENS_MM. The hooks of runtime/menu.S keep the registers of their
+   sites: ApplySnapDistance holds the Snap distance in cm in FOCUS_SNAP_CM at
+   its junction, the drive choice of AF-C sets FOCUS_AFC_REG, and the MOVTs
+   of the AF tables set FOCUS_BASE_REG, FOCUS_FALLS_REG, and FOCUS_FLOOR_REG.
+   The drive level function has level 3 for the darkest light (FOCUS_LEVEL).
+   The copies of the AF tables have FOCUS_*_BYTES bytes of the stock table,
+   in which Low-Light AF scales the first FOCUS_BASE_TUNED margin bases by
+   0.32, sets the first FOCUS_FALLS_TUNED rise counts to 2, and sets the
+   first FOCUS_FLOOR_TUNED rise floors to 0.014: the values that nils-fl/
+   RicohGR measured on GR IIIx 1.60. The focal length gives the hyperfocal
+   distance at f/2.8 and a circle of 0.02 mm. */
+#define FOCUS_LENS_MM 0x698
+#define FOCUS_SNAP_CM r4
+#define FOCUS_AFC_REG r3
+#define FOCUS_BASE_REG r0
+#define FOCUS_FALLS_REG r3
+#define FOCUS_FLOOR_REG r2
+#define FOCUS_LEVEL 1
+#define FOCUS_BASE_BYTES 32U
+#define FOCUS_BASE_TUNED 6U
+#define FOCUS_FALLS_BYTES 16U
+#define FOCUS_FALLS_TUNED 1U
+#define FOCUS_FLOOR_BYTES 128U
+#define FOCUS_FLOOR_TUNED 1U
+#define FOCUS_HYPERFOCAL_MM() (CROP_LENS_40MM() ? 12190 : 5998)
+/* Whether the focus mode of the settings is an AF mode: not 9 (MF), 10
+   (Snap), or 11 (Infinity), as ApplySnapDistance reads it. */
+#define FOCUS_MODE_AF() ({ u32 focus_mode_=CALL1(FW_FOCUS_MODE)(CALL0(FW_SETTINGS)()); \
+    focus_mode_<9U || focus_mode_>11U; })
+
 #endif

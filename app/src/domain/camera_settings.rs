@@ -1,6 +1,6 @@
 //! The GRKit settings of the camera's MENU (`/v1/params/settings`): Enable at
-//! Start, Shooting Settings, Display Settings, Shutdown Screen, and Follow
-//! Film of the Film Look page. A setting that the camera does not have is
+//! Start, Shooting Settings, Display Settings, Shutdown Screen, Focus
+//! Settings, and Follow Film of the Film Look page. A setting that the camera does not have is
 //! `None`, and the app does not show it.
 
 use serde_json::{Value, json};
@@ -42,6 +42,24 @@ impl DistanceUnit {
     }
 }
 
+/// Snap Distances: the camera's Snap distances, or the closer set of GRKit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SnapDistances {
+    Native,
+    Close,
+}
+
+impl SnapDistances {
+    pub const ALL: [SnapDistances; 2] = [SnapDistances::Native, SnapDistances::Close];
+
+    fn key(self) -> &'static str {
+        match self {
+            SnapDistances::Native => "native",
+            SnapDistances::Close => "close",
+        }
+    }
+}
+
 /// The on/off settings, by their key in the service.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingSwitch {
@@ -52,10 +70,13 @@ pub enum SettingSwitch {
     CustomPicture,
     ShowText,
     FollowFilm,
+    LowLightAf,
+    AfcFast,
+    AfToSnap,
 }
 
 impl SettingSwitch {
-    const ALL: [SettingSwitch; 7] = [
+    const ALL: [SettingSwitch; 10] = [
         SettingSwitch::UncroppedRaw,
         SettingSwitch::SimpleBattery,
         SettingSwitch::BatteryPercent,
@@ -63,6 +84,9 @@ impl SettingSwitch {
         SettingSwitch::CustomPicture,
         SettingSwitch::ShowText,
         SettingSwitch::FollowFilm,
+        SettingSwitch::LowLightAf,
+        SettingSwitch::AfcFast,
+        SettingSwitch::AfToSnap,
     ];
 
     fn key(self) -> &'static str {
@@ -74,6 +98,9 @@ impl SettingSwitch {
             SettingSwitch::CustomPicture => "customPicture",
             SettingSwitch::ShowText => "showText",
             SettingSwitch::FollowFilm => "followFilm",
+            SettingSwitch::LowLightAf => "lowLightAf",
+            SettingSwitch::AfcFast => "afcFast",
+            SettingSwitch::AfToSnap => "afToSnap",
         }
     }
 
@@ -86,6 +113,7 @@ impl SettingSwitch {
 pub struct CameraSettings {
     pub start: Option<StartMode>,
     pub unit: Option<DistanceUnit>,
+    pub snap: Option<SnapDistances>,
     switches: [Option<bool>; SettingSwitch::ALL.len()],
 }
 
@@ -100,6 +128,7 @@ impl CameraSettings {
         match change {
             SettingChange::Start(mode) => next.start = Some(mode),
             SettingChange::Unit(unit) => next.unit = Some(unit),
+            SettingChange::Snap(snap) => next.snap = Some(snap),
             SettingChange::Switch(switch, on) => next.switches[switch.index()] = Some(on),
         }
         next
@@ -111,6 +140,7 @@ impl CameraSettings {
 pub enum SettingChange {
     Start(StartMode),
     Unit(DistanceUnit),
+    Snap(SnapDistances),
     Switch(SettingSwitch, bool),
 }
 
@@ -165,7 +195,9 @@ impl SettingChange {
     fn same_field(self, other: Self) -> bool {
         match (self, other) {
             (Self::Switch(a, _), Self::Switch(b, _)) => a == b,
-            (Self::Start(_), Self::Start(_)) | (Self::Unit(_), Self::Unit(_)) => true,
+            (Self::Start(_), Self::Start(_))
+            | (Self::Unit(_), Self::Unit(_))
+            | (Self::Snap(_), Self::Snap(_)) => true,
             _ => false,
         }
     }
@@ -174,6 +206,7 @@ impl SettingChange {
         match self {
             Self::Start(_) => settings.start.is_some(),
             Self::Unit(_) => settings.unit.is_some(),
+            Self::Snap(_) => settings.snap.is_some(),
             Self::Switch(key, _) => settings.switch(key).is_some(),
         }
     }
@@ -183,6 +216,7 @@ impl SettingChange {
         match self {
             SettingChange::Start(mode) => json!({ "start": mode.key() }),
             SettingChange::Unit(unit) => json!({ "distanceUnit": unit.key() }),
+            SettingChange::Snap(snap) => json!({ "snapDistances": snap.key() }),
             SettingChange::Switch(switch, on) => json!({ switch.key(): on }),
         }
     }
@@ -204,6 +238,9 @@ pub fn parse_camera_settings(bytes: &[u8]) -> Result<CameraSettings, String> {
         unit: DistanceUnit::ALL
             .into_iter()
             .find(|unit| text("distanceUnit") == Some(unit.key())),
+        snap: SnapDistances::ALL
+            .into_iter()
+            .find(|snap| text("snapDistances") == Some(snap.key())),
         ..CameraSettings::default()
     };
     for switch in SettingSwitch::ALL {
@@ -219,7 +256,7 @@ mod tests {
     #[test]
     fn reads_the_settings_and_leaves_out_what_the_camera_lacks() {
         let settings = parse_camera_settings(
-            br#"{"settings":{"start":"last","distanceUnit":"feet","uncroppedRaw":true,"showText":false,"followFilm":true,"future":1}}"#,
+            br#"{"settings":{"start":"last","distanceUnit":"feet","uncroppedRaw":true,"showText":false,"followFilm":true,"snapDistances":"close","afToSnap":false,"future":1}}"#,
         )
         .unwrap();
         assert_eq!(settings.start, Some(StartMode::Last));
@@ -228,6 +265,12 @@ mod tests {
         assert_eq!(settings.switch(SettingSwitch::ShowText), Some(false));
         assert_eq!(settings.switch(SettingSwitch::FollowFilm), Some(true));
         assert_eq!(settings.switch(SettingSwitch::BatteryPercent), None);
+        assert_eq!(settings.snap, Some(SnapDistances::Close));
+        assert_eq!(settings.switch(SettingSwitch::AfToSnap), Some(false));
+        assert_eq!(settings.switch(SettingSwitch::LowLightAf), None);
+        let snap = SettingChange::Snap(SnapDistances::Native);
+        assert_eq!(snap.body(), json!({"snapDistances": "native"}));
+        assert_eq!(settings.with(snap).snap, Some(SnapDistances::Native));
         let change = SettingChange::Switch(SettingSwitch::BatteryPercent, true);
         assert_eq!(change.body(), json!({"batteryPercent": true}));
         assert_eq!(

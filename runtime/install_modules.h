@@ -149,16 +149,16 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
     /* The GRKit switch, Enable at Start, Distance Unit, Uncropped RAW,
        Simplified Info. Battery, Custom Picture, Show Text,
        Effect Icons in Playback, Battery Percentage, Partial Color Base,
-       Follow Film, and Exposure Preview follow the choices of the effects.
-       apply_state restores the saved values. The order of the values of each
-       module follows them. */
+       Follow Film, Exposure Preview, and the focus settings follow the
+       choices of the effects. apply_state restores the saved values. The
+       order of the values of each module follows them. */
     u32 switch_handle = setting_total + MANAGE_PER_MODULE * module_count + listed_count;
     u32 start_handle = switch_handle + 1, unit_handle = start_handle + 1, raw_handle = unit_handle + 1;
     u32 battery_handle = raw_handle + 1, goodbye_handle = battery_handle + 1;
     u32 goodbye_text_handle = goodbye_handle + 1, playback_info_handle = goodbye_text_handle + 1;
     u32 battery_percent_handle = playback_info_handle + 1, keep_look_handle = battery_percent_handle + 1;
     u32 follow_handle = keep_look_handle + 1, exposure_preview_handle = follow_handle + 1;
-    u32 order_handle = exposure_preview_handle + 1;
+    u32 focus_handle = exposure_preview_handle + 1, order_handle = focus_handle + FOCUS_SETTINGS;
     {
         u32 off = SETTINGS_ENTRY(switch_handle);
         table_buf[off] = grm_state_id(MANAGE_SWITCH_KEY);
@@ -208,6 +208,13 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
         table_buf[off] = grm_state_id(MANAGE_EXPOSURE_PREVIEW_KEY);
         table_buf[off + 1] = MANAGE_EXPOSURE_PREVIEW_ON;
         table_buf[off + 2] = MANAGE_EXPOSURE_PREVIEW_VALUES;
+        static const char *const focus_keys[FOCUS_SETTINGS] = MANAGE_FOCUS_KEYS;
+        for (u32 k = 0; k < FOCUS_SETTINGS; ++k) {
+            off = SETTINGS_ENTRY(focus_handle + k);
+            table_buf[off] = grm_state_id(focus_keys[k]);
+            table_buf[off + 1] = 0;
+            table_buf[off + 2] = MANAGE_FOCUS_VALUES;
+        }
     }
     for (u32 i = 0; i < module_count; ++i)
         for (u32 k = 0; k < MANAGE_ORDER_WORDS; ++k) {
@@ -561,6 +568,9 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
        list has no handle, so MENU shows no row and the copy stays 0. */
     store(list_at + MANAGE_EXPOSURE_PREVIEW,
           (BUILD_POINTS & ~dropped_points & POINT_LIVE_EXPOSURE) ? exposure_preview_handle + 1 : 0);
+    /* Without the AF hooks, no focus setting shows (runtime/menu_settings.h). */
+    for (u32 k = 0; k < FOCUS_SETTINGS; ++k)
+        store(list_at + MANAGE_LOW_AF + 4U * k, (dropped_points & POINT_FOCUS) ? 0 : focus_handle + k + 1);
     store(list_at + MANAGE_ORDERS, order_handle + 1);
     for (u32 i = 0; i < module_count; ++i) {
         u32 entry = list_at + MANAGE_HEADER + i * MANAGE_STRIDE, n = 0;
@@ -629,11 +639,13 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
    where the dial acts at a start (runtime/mode_dial.h), install with the
    modules, whatever they use and whatever their Enable is. So does the XMP
    packet of pictures, where each module records its settings, also
-   without Film Look, and the live exposure of Exposure Preview, a setting
-   of the core (runtime/manage.h). */
+   without Film Look, the live exposure of Exposure Preview, a setting of
+   the core (runtime/manage.h), and the AF hooks of the focus settings
+   (runtime/focus.h). */
 static int install_modules(u32 code, u32 array, u32 pixels, const u32 *icon_bases)
 {
-    u32 points = needed_points | POINT_MODE_DIAL | POINT_VIEWFINDER_OVERLAY | POINT_PICTURE_XMP | POINT_LIVE_EXPOSURE;
+    u32 points = needed_points | POINT_MODE_DIAL | POINT_VIEWFINDER_OVERLAY | POINT_PICTURE_XMP | POINT_LIVE_EXPOSURE |
+                 POINT_FOCUS;
     u32 broken = 0;
     for (;;) {
         needed_points = points;

@@ -112,8 +112,9 @@ static u32 menu_return(volatile u32 *h) {
 /* The groups, in the order of GRKit Settings, and the page of group g. */
 #define CORE_GROUP_SHOOTING 0U
 #define CORE_GROUP_DISPLAY 1U
-#define CORE_GROUP_SHUTDOWN 2U
-#define CORE_GROUPS 3U
+#define CORE_GROUP_FOCUS 2U
+#define CORE_GROUP_SHUTDOWN 3U
+#define CORE_GROUPS 4U
 #define GROUP_PAGE(g) (CORE_PAGE+1U+(g))
 #define CORE_ROW_DIAL 0U
 #define CORE_ROW_ADJ 1U
@@ -150,6 +151,8 @@ static const u8 core_groups[CORE_GROUPS][CORE_GROUP_MAX]={
     /* Display Settings: Distance Unit, Simplified Info. Battery, Battery
        Percentage, Effect Icons in Playback. */
     {1U,3U,7U,6U},
+    /* Focus Settings: Low-Light AF, AF-C Fast, AF to Snap, Snap Distances. */
+    {10U,11U,12U,13U},
     /* Shutdown Screen: Custom Picture, Show Text. */
     {4U,5U,0xffU,0xffU},
 };
@@ -169,6 +172,10 @@ static u32 core_setting_shown(volatile u32 *h,u32 index) {
     case 7U: return battery_percent_handle(h)!=0;
     case 8U: return keep_look_handle(h)!=0;
     case 9U: return exposure_preview_handle(h)!=0;
+    case 10U: return low_af_handle(h)!=0;
+    case 11U: return afc_fast_handle(h)!=0;
+    case 12U: return af_snap_handle(h)!=0;
+    case 13U: return snap_set_handle(h)!=0;
     default: return 0;
     }
 }
@@ -191,9 +198,10 @@ static u32 core_group_rows(volatile u32 *h,u32 g) {
 }
 _Static_assert(CORE_GROUP_MAX<=SETTING_ROWS,"A group page has a row for each setting");
 /* The name of group g: TEXT_DISPLAY holds Display Settings, then Shooting
-   Settings and Shutdown Screen. */
+   Settings and Shutdown Screen, and TEXT_FOCUS Focus Settings. */
 static const u16 *core_group_label(volatile u32 *h,u32 g) {
-    static const u8 names[CORE_GROUPS]={1U,0U,2U};
+    static const u8 names[CORE_GROUPS]={1U,0U,0U,2U};
+    if(g==CORE_GROUP_FOCUS) return text(h,TEXT_FOCUS);
     return text(h,TEXT_DISPLAY+names[g<CORE_GROUPS ? g : 0U]);
 }
 /* The group whose page is open, or CORE_GROUPS. */
@@ -205,12 +213,13 @@ static u32 core_group_open(volatile u32 *h) {
     static const u16 *core_group_label_##g(volatile u32 *h) { return core_group_label(h,g); } \
     static u32 core_group_select_##g(volatile u32 *h,u32 controller,u32 value) { \
         (void)h; (void)controller; (void)value; return MENU_GROUP_PAGE_TARGET+(g); }
-CORE_GROUP_SETTING(0) CORE_GROUP_SETTING(1) CORE_GROUP_SETTING(2)
-_Static_assert(CORE_GROUPS==3U,"A setting for each group");
+CORE_GROUP_SETTING(0) CORE_GROUP_SETTING(1) CORE_GROUP_SETTING(2) CORE_GROUP_SETTING(3)
+_Static_assert(CORE_GROUPS==4U,"A setting for each group");
 static const Setting core_group_settings[CORE_GROUPS]={
     {core_group_label_0,one_value,adj_order_text,no_value,no_set,core_group_select_0,SETTING_ACTION},
     {core_group_label_1,one_value,adj_order_text,no_value,no_set,core_group_select_1,SETTING_ACTION},
     {core_group_label_2,one_value,adj_order_text,no_value,no_set,core_group_select_2,SETTING_ACTION},
+    {core_group_label_3,one_value,adj_order_text,no_value,no_set,core_group_select_3,SETTING_ACTION},
 };
 /* Update: an update over Wi-Fi waits for the confirmation on the camera
    (GRKIT_HOST_UPDATE). The row shows from the resident loader's notice of
@@ -267,8 +276,8 @@ static const Setting *core_row_setting(volatile u32 *h,u32 row) {
         const Setting *s=core_row_setting(h,n); return s ? s->value_text(h,value) : no_value_text; } \
     static u32 core_get_##n(volatile u32 *h) { const Setting *s=core_row_setting(h,n); return s ? s->get(h) : 0; } \
     static void core_set_##n(volatile u32 *h,u32 value) { const Setting *s=core_row_setting(h,n); if(s) s->set(h,value); }
-CORE_ROW(0) CORE_ROW(1) CORE_ROW(2) CORE_ROW(3) CORE_ROW(4) CORE_ROW(5) CORE_ROW(6)
-_Static_assert(CORE_ROWS==7U,"A row of the page for each row of GRKit Settings");
+CORE_ROW(0) CORE_ROW(1) CORE_ROW(2) CORE_ROW(3) CORE_ROW(4) CORE_ROW(5) CORE_ROW(6) CORE_ROW(7)
+_Static_assert(CORE_ROWS==8U,"A row of the page for each row of GRKit Settings");
 static const Setting core_page_settings[CORE_ROWS]={
     {core_label_0,core_values_0,core_text_0,core_get_0,core_set_0},
     {core_label_1,core_values_1,core_text_1,core_get_1,core_set_1},
@@ -277,6 +286,7 @@ static const Setting core_page_settings[CORE_ROWS]={
     {core_label_4,core_values_4,core_text_4,core_get_4,core_set_4},
     {core_label_5,core_values_5,core_text_5,core_get_5,core_set_5},
     {core_label_6,core_values_6,core_text_6,core_get_6,core_set_6},
+    {core_label_7,core_values_7,core_text_7,core_get_7,core_set_7},
 };
 /* The rows of the page of the open group (core_group_open). */
 #define CORE_GROUP_ROW(n) \
@@ -297,6 +307,7 @@ static const Setting core_group_page_settings[CORE_GROUP_MAX]={
     {core_group_row_label_2,core_group_row_values_2,core_group_row_text_2,core_group_row_get_2,core_group_row_set_2},
     {core_group_row_label_3,core_group_row_values_3,core_group_row_text_3,core_group_row_get_3,core_group_row_set_3},
 };
+_Static_assert(CORE_GROUP_MAX==4U,"A row of the group page for each setting of a group");
 /* The settings of page `module`, or 0. */
 static const Setting *settings_of(volatile u32 *h,u32 module,u32 one) {
     if(module==LISTED_PAGE) return listed_settings;

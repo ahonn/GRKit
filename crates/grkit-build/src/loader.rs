@@ -324,6 +324,11 @@ pub fn header(plan: &PatchPlan, body: &FirmwareImage, version: &str) -> Result<S
     )?;
     writeln!(
         result,
+        "#define POINT_FOCUS {:#x}U",
+        crate::components::Point::Focus.bit()
+    )?;
+    writeln!(
+        result,
         "#define POINT_LIVE_EXPOSURE {:#x}U",
         crate::components::Point::LiveExposure.bit()
     )?;
