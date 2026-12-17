@@ -426,7 +426,9 @@ static u32 add_module(const char *folder, const char *file, const struct spec *s
     static u8 bytes[MODULE_FILE_MAX];
     u32 settings = 0, uses = items(s->uses), imports = items(s->imports);
     u32 paint[SPEC_ITEMS], apply[SPEC_ITEMS], import_at[SPEC_ITEMS], keys[SPEC_ITEMS], use_names[SPEC_ITEMS];
-    u32 layer_at[SPEC_ITEMS], filter_at[SPEC_ITEMS], indicator_at[SPEC_ITEMS];
+    /* A module can ask for more indicators than the camera shows. */
+    u32 layer_at[SPEC_ITEMS], filter_at[SPEC_ITEMS], indicator_at[GRKIT_STATUS_ICONS_MAX];
+    assert(s->indicator_count <= GRKIT_STATUS_ICONS_MAX);
     u32 abi = (GRM_ABI_MAJOR + (s->new_abi ? 1U : 0U)) << 16 | (s->legacy_abi ? 1U : GRM_ABI_MINOR);
     while (settings < SPEC_ITEMS && s->settings[settings].key) ++settings;
     memset(code_words, 0, sizeof code_words);
