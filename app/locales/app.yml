@@ -4359,6 +4359,18 @@ grkit.raw_note:
   zh-Hant: "使用畫幅、裁切或畫面比例時，RAW 仍保留完整畫面。"
   ja: "フレーミング、クロップ、画面比率を使っても、RAW は全体を残します。"
   ko: "프레이밍, 크롭, 화면비를 써도 RAW는 전체 화면을 남깁니다."
+grkit.exposure_preview:
+  en: "Exposure Preview"
+  zh-Hans: "曝光预览"
+  zh-Hant: "曝光預覽"
+  ja: "露出プレビュー"
+  ko: "노출 미리보기"
+grkit.exposure_preview_note:
+  en: "Off keeps the live view bright in M and with exposure compensation."
+  zh-Hans: "关闭后，M 档和曝光补偿时取景画面保持明亮。"
+  zh-Hant: "關閉後，M 檔和曝光補償時取景畫面保持明亮。"
+  ja: "オフにすると、M モードや露出補正中もライブビューが明るいままです。"
+  ko: "끄면 M 모드나 노출 보정 중에도 라이브 뷰가 밝게 유지됩니다."
 grkit.unit:
   en: "Distance Unit"
   zh-Hans: "距离单位"

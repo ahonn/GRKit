@@ -59,7 +59,10 @@ fn settings_rows(app: AppState, settings: &CameraSettings) -> Vec<ListRow> {
                 .menu(start_menu(app, start)),
         );
     }
-    if settings.switch(SettingSwitch::UncroppedRaw).is_some() {
+    if [SettingSwitch::UncroppedRaw, SettingSwitch::ExposurePreview]
+        .into_iter()
+        .any(|s| settings.switch(s).is_some())
+    {
         rows.push(
             list_row(tr("grkit.shooting", &[])).page(move || app.push(Route::ShootingSettings)),
         );
@@ -263,9 +266,16 @@ pub fn shooting_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl Int
         app,
         "grkit.shooting",
         |app| {
-            switch_row(app, SettingSwitch::UncroppedRaw, "grkit.raw")
-                .into_iter()
-                .collect()
+            let rows = [
+                switch_row(app, SettingSwitch::UncroppedRaw, "grkit.raw"),
+                switch_row(
+                    app,
+                    SettingSwitch::ExposurePreview,
+                    "grkit.exposure_preview",
+                )
+                .map(|row| row.subtitle(tr("grkit.exposure_preview_note", &[]))),
+            ];
+            rows.into_iter().flatten().collect()
         },
         Some("grkit.raw_note"),
         on_dismiss,

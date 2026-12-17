@@ -64,6 +64,7 @@ impl SnapDistances {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SettingSwitch {
     UncroppedRaw,
+    ExposurePreview,
     SimpleBattery,
     BatteryPercent,
     PlaybackIcons,
@@ -76,8 +77,9 @@ pub enum SettingSwitch {
 }
 
 impl SettingSwitch {
-    const ALL: [SettingSwitch; 10] = [
+    const ALL: [SettingSwitch; 11] = [
         SettingSwitch::UncroppedRaw,
+        SettingSwitch::ExposurePreview,
         SettingSwitch::SimpleBattery,
         SettingSwitch::BatteryPercent,
         SettingSwitch::PlaybackIcons,
@@ -92,6 +94,7 @@ impl SettingSwitch {
     fn key(self) -> &'static str {
         match self {
             SettingSwitch::UncroppedRaw => "uncroppedRaw",
+            SettingSwitch::ExposurePreview => "exposurePreview",
             SettingSwitch::SimpleBattery => "simpleBattery",
             SettingSwitch::BatteryPercent => "batteryPercent",
             SettingSwitch::PlaybackIcons => "playbackIcons",
@@ -256,7 +259,7 @@ mod tests {
     #[test]
     fn reads_the_settings_and_leaves_out_what_the_camera_lacks() {
         let settings = parse_camera_settings(
-            br#"{"settings":{"start":"last","distanceUnit":"feet","uncroppedRaw":true,"showText":false,"followFilm":true,"snapDistances":"close","afToSnap":false,"future":1}}"#,
+            br#"{"settings":{"start":"last","distanceUnit":"feet","uncroppedRaw":true,"showText":false,"followFilm":true,"snapDistances":"close","afToSnap":false,"exposurePreview":false,"future":1}}"#,
         )
         .unwrap();
         assert_eq!(settings.start, Some(StartMode::Last));
@@ -268,6 +271,7 @@ mod tests {
         assert_eq!(settings.snap, Some(SnapDistances::Close));
         assert_eq!(settings.switch(SettingSwitch::AfToSnap), Some(false));
         assert_eq!(settings.switch(SettingSwitch::LowLightAf), None);
+        assert_eq!(settings.switch(SettingSwitch::ExposurePreview), Some(false));
         let snap = SettingChange::Snap(SnapDistances::Native);
         assert_eq!(snap.body(), json!({"snapDistances": "native"}));
         assert_eq!(settings.with(snap).snap, Some(SnapDistances::Native));

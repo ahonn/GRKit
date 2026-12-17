@@ -697,7 +697,7 @@ fn catalog_grf(state: &State, look: &CatalogLook) -> Result<Vec<u8>, SiteError> 
 /// The GRKit settings of the demo camera.
 fn demo_settings() -> CameraSettings {
     parse_camera_settings(
-        br#"{"settings":{"start":"last","distanceUnit":"meters","uncroppedRaw":false,
+        br#"{"settings":{"start":"last","distanceUnit":"meters","uncroppedRaw":false,"exposurePreview":true,
             "simpleBattery":true,"batteryPercent":true,"playbackIcons":true,
             "customPicture":true,"showText":true,"followFilm":false,
             "lowLightAf":false,"afcFast":false,"afToSnap":true,"snapDistances":"native"}}"#,
