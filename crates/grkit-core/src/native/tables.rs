@@ -317,6 +317,9 @@ pub const EXPOSURE_STEP_SETTING: &str = "CommonExposureStep";
 pub const ISO_UPPER_SETTING: &str = "StillSvAutoUpper";
 pub const ISO_LOWER_SETTING: &str = "StillSvAutoLower";
 pub const ISO_STEP_SETTING: &str = "CommonSvStep";
+/// The Snap focus distance in centimetres. Flash exposure by distance takes
+/// it when the camera has no distance of the subject (`runtime/flash.h`).
+pub const SNAP_DISTANCE_SETTING: &str = "StillSnapDistanceCm";
 /// The largest exposure compensation, in thirds of a stop (5 stops).
 pub const EXPOSURE_THIRDS_MAX: u32 = 15;
 /// The nominal ISO of each third stop from ISO 100: index n is Sv 5 + n/3.

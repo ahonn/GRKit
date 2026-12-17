@@ -407,6 +407,20 @@ const SITES: &[Site] = &[
     ("picture_dng_set", 0x535fdce4, "0dc0a0e1"),
     // The end test of the list of sizes that the camera resizes for a phone.
     ("picture_transfer_size", 0x535a003c, "000052e3"),
+    // CORE.FLASH_RANGE: the BL to the exposure program of a shot.
+    ("flash_gf2_program", 0x53486074, "50feffeb"),
+    // CORE.FLASH_AMBIENT and CORE.FLASH_SLOWEST: the BL of the program to
+    // the plan of the GF-2 Flash Mode.
+    ("flash_gf2", 0x53485be0, "661800eb"),
+    // CORE.FLASH_GN, CORE.FLASH_COMP, and CORE.FLASH_MODE: the BL of that
+    // plan to the getter of the subject distance.
+    ("flash_gf2_distance", 0x5348be0c, "2c2300eb"),
+    // CORE.EXPPRV: the BLs of the auto exposure of the live view to the
+    // getter of the exposure program, then to the getter of the exposure bias.
+    ("exposure_program_0", 0x53471c78, "328800eb"),
+    ("exposure_program_1", 0x53473c7c, "318000eb"),
+    ("exposure_program_2", 0x53474e60, "b87b00eb"),
+    ("exposure_bias", 0x53473c60, "e98100eb"),
 ];
 
 const CONTEXTS: &[(u32, &str)] = &[

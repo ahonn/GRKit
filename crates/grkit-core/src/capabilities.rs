@@ -9,7 +9,9 @@
 
 use crate::abi::{
     HOST_ADJ_OPEN, HOST_ASPECT_MODE, HOST_BORDER, HOST_BORDER_COLOR, HOST_CROP, HOST_CROP_MODE,
-    HOST_FRAME_RATIO, HOST_GRAIN, HOST_GRAIN_SIZE, HOST_MODULE, MODULE_PAGES_MAX,
+    HOST_FLASH_AMBIENT, HOST_FLASH_COMP, HOST_FLASH_GN, HOST_FLASH_MODE, HOST_FLASH_POWER,
+    HOST_FLASH_RANGE, HOST_FLASH_SLOWEST, HOST_FLASH_SYNC, HOST_FRAME_RATIO, HOST_GRAIN,
+    HOST_GRAIN_SIZE, HOST_MODULE, MODULE_PAGES_MAX,
 };
 
 /// An extension point: the firmware changes that a group of features needs.
@@ -49,10 +51,32 @@ pub enum Point {
     /// applies this point whenever it loads a module, so that each module
     /// records its settings, also without Film Look.
     PictureXmp,
+    /// The flash exposure of a shot with a flash on the hot shoe: on GR IV,
+    /// the value that sets the flash output (`runtime/flash.h`); on GR III
+    /// and GR IIIx, the subject distance that the GF-2 Flash Mode plans with
+    /// (`runtime/flash_gf2.h`).
+    FlashExposure,
+    /// The exposure of a shot with a flash on the hot shoe: the shutter
+    /// speed, aperture, sensitivity, and ND filter that the camera sets for
+    /// it (`runtime/flash.h`). On GR III and GR IIIx, the exposure of the
+    /// GF-2 Flash Mode, and the subject distance that it plans with
+    /// (`runtime/flash_gf2.h`).
+    FlashProgram,
+    /// The command that turns off the flash on the hot shoe when the camera
+    /// turns off (`runtime/flash.h`). GR IV only.
+    FlashPower,
+    /// The exposure that the auto exposure of the still live view reads: the
+    /// exposure program and the exposure bias, for Exposure Preview
+    /// (`runtime/manage.h`). INSTALL applies this point whenever it loads a
+    /// module, as `PictureXmp`.
+    LiveExposure,
+    /// The time of the trigger of the flash on the hot shoe in the exposure
+    /// of a shot (`runtime/flash.h`). GR IV only.
+    FlashSync,
 }
 
 impl Point {
-    pub const ALL: [Point; 11] = [
+    pub const ALL: [Point; 16] = [
         Point::MenuPage,
         Point::Tuning,
         Point::ViewfinderOverlay,
@@ -64,6 +88,11 @@ impl Point {
         Point::ModeDial,
         Point::PictureCanvas,
         Point::PictureXmp,
+        Point::FlashExposure,
+        Point::FlashProgram,
+        Point::FlashPower,
+        Point::LiveExposure,
+        Point::FlashSync,
     ];
 
     pub fn name(self) -> &'static str {
@@ -79,6 +108,11 @@ impl Point {
             Point::ModeDial => "mode.dial",
             Point::PictureCanvas => "picture.canvas",
             Point::PictureXmp => "picture.xmp",
+            Point::FlashExposure => "flash.exposure",
+            Point::FlashProgram => "flash.program",
+            Point::FlashPower => "flash.power",
+            Point::LiveExposure => "live.exposure",
+            Point::FlashSync => "flash.sync",
         }
     }
 
@@ -105,6 +139,11 @@ pub enum State {
     /// The active Image Control record. The state file keeps its ImageTone
     /// code, so the value stays with its effect when the effects change.
     Effect,
+    /// A header word at this byte offset that the core sets from what the
+    /// camera does, such as the result of a plan. It is not a page row, and
+    /// the state files and the sets of the mode dial do not keep it. A module
+    /// reads it in the conditions of its indicators.
+    Live(usize),
     /// No value of its own: the page rows are the camera recipes
     /// (`runtime/recipes.h`), which the state file keeps as recipe entries
     /// (`runtime::RECIPE_KEY_BASE`). It has no state key.
@@ -133,7 +172,7 @@ impl Capability {
 }
 
 /// The capabilities in handle order.
-pub const CAPABILITIES: [Capability; 12] = [
+pub const CAPABILITIES: [Capability; 20] = [
     Capability {
         // The effect of still pictures and the live view: 0 Off, then effect
         // n - 1 of the installed effects (runtime/tone.h). The core gives
@@ -233,6 +272,84 @@ pub const CAPABILITIES: [Capability; 12] = [
         points: &[Point::PictureCanvas, Point::PictureEncode],
     },
     Capability {
+        // The flash compensation of a shot with a flash whose output the
+        // camera sets (runtime/flash.h), or of the GF-2 Flash Mode of GR III
+        // and GR IIIx (runtime/flash_gf2.h), in steps of 1/3 EV: 0 is 0 EV,
+        // 1 to 3 are +1/3 to +1 EV, and 4 to 9 are -1/3 to -2 EV.
+        key: "FLASH_COMP",
+        values: 10,
+        state: State::Word(HOST_FLASH_COMP),
+        points: &[Point::FlashExposure],
+    },
+    Capability {
+        // How the flash exposure of a shot is set (runtime/flash.h): 0 by
+        // the camera, 1 by the distance of the subject, with the flash at
+        // full output and the exposure that the core plans for it. On GR III
+        // and GR IIIx (runtime/flash_gf2.h), 1 gives the GF-2 Flash Mode
+        // the background of FLASH_AMBIENT, the Snap focus distance without a
+        // subject distance, and FLASH_RANGE.
+        key: "FLASH_MODE",
+        values: 2,
+        state: State::Word(HOST_FLASH_MODE),
+        points: &[Point::FlashProgram],
+    },
+    Capability {
+        // The background of a shot with FLASH_MODE 1 (runtime/flash.h and
+        // runtime/flash_gf2.h): 0 to 2 are 1 to 3 EV darker than a correct
+        // exposure, 3 is the flash first, at the slowest shutter speed of
+        // FLASH_SLOWEST.
+        key: "FLASH_AMBIENT",
+        values: 4,
+        state: State::Word(HOST_FLASH_AMBIENT),
+        points: &[Point::FlashProgram],
+    },
+    Capability {
+        // The slowest shutter speed of a shot with the flash
+        // (runtime/flash.h and runtime/flash_gf2.h): 0 that of the camera, 1
+        // to 3 are 1/60, 1/125, and 1/250 s.
+        key: "FLASH_SLOWEST",
+        values: 4,
+        state: State::Word(HOST_FLASH_SLOWEST),
+        points: &[Point::FlashProgram],
+    },
+    Capability {
+        // The flash on the hot shoe when the camera turns off
+        // (runtime/flash.h): 0 the camera turns it off, 1 it stays on.
+        key: "FLASH_POWER",
+        values: 2,
+        state: State::Word(HOST_FLASH_POWER),
+        points: &[Point::FlashPower],
+    },
+    Capability {
+        // The guide number of the GF-2 Flash Mode of GR III and GR IIIx
+        // (runtime/flash_gf2.h): 0 that of the GF-2, about 3, then 1 to 9
+        // are GN 4, 6, 8, 10, 12, 14, 16, 20, and 24 at ISO 100 in metres.
+        // The camera plans the exposure for it.
+        key: "FLASH_GN",
+        values: 10,
+        state: State::Word(HOST_FLASH_GN),
+        points: &[Point::FlashProgram],
+    },
+    Capability {
+        // When the flash on the hot shoe fires in the exposure of a shot
+        // (runtime/flash.h): 0 at its start, as the camera does, 1 at its
+        // end, so that the light of a moving subject trails behind it.
+        key: "FLASH_SYNC",
+        values: 2,
+        state: State::Word(HOST_FLASH_SYNC),
+        points: &[Point::FlashSync],
+    },
+    Capability {
+        // The last plan of FLASH_MODE 1 (runtime/flash.h and
+        // runtime/flash_gf2.h): 0 none, as without a GF-2, 1 within the range
+        // of the flash, 2 out of it: the plan missed the exposure of the
+        // subject by more than 1/2 EV.
+        key: "FLASH_RANGE",
+        values: 3,
+        state: State::Live(HOST_FLASH_RANGE),
+        points: &[Point::FlashProgram],
+    },
+    Capability {
         // The camera recipes (runtime/recipes.h). The core gives the rows of
         // its page: undo, the recipes, and save. A recipe sets the other
         // capabilities only while a module uses them, so applying one needs
@@ -243,6 +360,16 @@ pub const CAPABILITIES: [Capability; 12] = [
         points: &[],
     },
 ];
+
+/// The number of capabilities with a state key, which come first.
+pub const KEYED: usize = {
+    let mut n = 0;
+    while n < CAPABILITIES.len() && matches!(CAPABILITIES[n].state, State::Word(_) | State::Effect)
+    {
+        n += 1;
+    }
+    n
+};
 
 /// A state file of the resident loader in `card::DATA_FOLDER`. The loader
 /// restores the files in the order of `ALL`, so the settings of the main file
@@ -309,7 +436,7 @@ pub fn state_keys() -> Vec<StateEntry> {
             let (word, max) = match capability.state {
                 State::Word(offset) => (Some(offset), capability.values - 1),
                 State::Effect => (None, 0xffff),
-                State::Recipes => return None,
+                State::Live(_) | State::Recipes => return None,
             };
             Some(StateEntry {
                 name: capability.name(),
@@ -332,7 +459,7 @@ mod tests {
         for (i, capability) in CAPABILITIES.iter().enumerate() {
             assert!(CAPABILITIES[..i].iter().all(|c| c.key != capability.key));
             match capability.state {
-                State::Word(_) => assert!(capability.values >= 2),
+                State::Word(_) | State::Live(_) => assert!(capability.values >= 2),
                 State::Effect | State::Recipes => assert_eq!(capability.values, 0),
             }
         }
@@ -341,8 +468,9 @@ mod tests {
         // The capabilities without a state key come last, so the state key
         // of index n is capability n (CORE_STATE_IDS in runtime/installer.c).
         let keyed = state_keys().len();
+        assert_eq!(keyed, KEYED);
         assert!(CAPABILITIES[keyed..]
             .iter()
-            .all(|capability| capability.state == State::Recipes));
+            .all(|capability| matches!(capability.state, State::Live(_) | State::Recipes)));
     }
 }

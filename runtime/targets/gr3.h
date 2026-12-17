@@ -592,6 +592,57 @@
 #define SHOT_PROGRAM_CODES 2,4,3,0,1,1,1,1,1
 #define SHOT_METERING (SHOT_SETTINGS + 0x8e)
 
+/* The GF-2 Flash Mode (runtime/flash_gf2.h). The word of the exposure
+   program object (runtime/framing.S: flash_gf2_program) and of the object
+   of the plan of the GF-2 Flash Mode (flash_gf2) that holds the exposure
+   record, then the fields of that record. The exposure of the shot is in
+   codes of 1/8 EV: Tv and Av are 8 Tv + 68 and 8 Av + 68 (APEX, as
+   FLASH_GF2_CODE_ZERO is Tv 0 and Av 0), and Sv is 8 (Sv - 1), so
+   FLASH_GF2_SV_100 is ISO 100. The program runs the plan of the GF-2 Flash
+   Mode for a shot with the flash (FLASH_GF2_UNLIT 0) that the camera does
+   not set (FLASH_GF2_LINKED 0) while the mode is on (FLASH_GF2_ON). */
+#define FLASH_GF2_PROGRAM_RECORD 0x28
+#define FLASH_GF2_RECORD 0x10
+#define FLASH_GF2_FLASH_MODE 0xa2      /* u16: FLASH_GF2_SLOW_SYNC and the
+                                          next are the slow-sync modes */
+#define FLASH_GF2_SLOW_SYNC 2
+#define FLASH_GF2_UNLIT 0xad           /* u8: not 0 for a shot without the
+                                          flash */
+#define FLASH_GF2_ISO_AUTO 0x12c       /* u8: not 0 with ISO Auto */
+#define FLASH_GF2_ISO_LOWEST 0x12e     /* u16 Sv codes: the range of ISO Auto */
+#define FLASH_GF2_ISO_HIGHEST 0x130
+#define FLASH_GF2_TV 0x166             /* u16 codes: the exposure of the shot */
+#define FLASH_GF2_AV 0x168
+#define FLASH_GF2_SV 0x16a
+#define FLASH_GF2_LINKED 0x18d         /* u8: not 0 for a flash whose output
+                                          the camera sets */
+#define FLASH_GF2_ND 0x65b             /* u8: 1 with the ND filter in */
+#define FLASH_GF2_DISTANCE 0x680       /* u32: the subject distance in mm */
+#define FLASH_GF2_ON 0x6d0             /* u8: not 0 in the GF-2 Flash Mode */
+#define FLASH_GF2_CODE_ZERO 68
+#define FLASH_GF2_SV_100 32
+/* The fastest shutter speed, 1/4000 s. */
+#define FLASH_GF2_TV_FASTEST 164
+/* The guide number that the plan takes, 16 log2 of GN 2.95 at ISO 100 in
+   metres, and with the ND filter on, 2 EV less. */
+#define FLASH_GF2_GUIDE 25
+#define FLASH_GF2_GUIDE_ND 9
+/* The Av codes of the aperture of the lens, f/2.8 to f/16. */
+#define FLASH_GF2_AV_WIDEST 92
+#define FLASH_GF2_AV_NARROWEST 132
+/* Exposure Preview (runtime/framing.S: exposure_program): the fields of the
+   same record that the auto exposure of the live view reads. The live view
+   takes the exposure of the shot for M and the modes of a long exposure,
+   EXPOSURE_MODE_M and the next three. The bias is 64 - 8 EV of the
+   exposure compensation. */
+#define EXPOSURE_MOVIE 0x3a            /* u8: 0 for stills, else a movie */
+#define EXPOSURE_PROGRAM_HALF 0x8e     /* u16: EXPOSURE_MODE_P and the others */
+#define EXPOSURE_MODE_P 0
+#define EXPOSURE_MODE_M_AUTO_ISO 4
+#define EXPOSURE_MODE_M 5
+#define EXPOSURE_BIAS_CODE 0x16c       /* u16 */
+#define EXPOSURE_BIAS_CODE_ZERO 64
+
 /* The native processing applies saturation before the tone curves. GR IV
    applies it after them, so a native look moves it (runtime/picture.c). */
 #define NATIVE_SATURATION_BEFORE_CURVES 1

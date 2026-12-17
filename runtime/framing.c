@@ -52,6 +52,12 @@ static u32 native_display(void) { return FRAMING_DISPLAY_MODE(); }
 #include "settings.h"
 #include "services.h"
 #include "viewfinder.h"
+#ifdef FLASH_EXPOSURE_DISPLACED
+#include "flash.h"
+#endif
+#ifdef FLASH_GF2_RECORD
+#include "flash_gf2.h"
+#endif
 /* The core exports these services to modules (runtime/sdk/grkit.h). INSTALL
    links each module call to it by name (grkit_core::grm::EXPORTS). The menu
    component exports setting_set, because a setting of CORE.ASPECT changes

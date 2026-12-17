@@ -379,6 +379,27 @@ const SITES: &[Site] = &[
     ("picture_dng_set", 0x538037f8, "0dc0a0e1"),
     // The end test of the list of sizes that the camera resizes for a phone.
     ("picture_transfer_size", 0x537b21c4, "000052e3"),
+    // CORE.FLASH_COMP: the last add of the flash exposure in EV,
+    // `vadd.f32 s0, s16, s0`.
+    ("flash_exposure", 0x53678578, "000a38ee"),
+    // CORE.FLASH_MODE and CORE.FLASH_SLOWEST: the BL to the exposure program
+    // of a shot with the flash.
+    ("flash_program", 0x5367aaa8, "41ffffeb"),
+    // CORE.FLASH_POWER: the BL that sends the command of the flash when the
+    // camera turns off.
+    ("flash_power_off", 0x53a7371c, "5afeffeb"),
+    // CORE.FLASH_SYNC: the length of the timer of the flash trigger of a
+    // shot, `sub r3, r3, #5`, then the hold of the trigger after it fires
+    // while the exposure lasts, `sub r3, r2, #1488`.
+    ("flash_sync", 0x536579c0, "053043e2"),
+    ("flash_sync_hold", 0x53657830, "5d3e42e2"),
+    // CORE.EXPPRV: the BLs of the auto exposure of the live view to the
+    // getter of the exposure program, then to the getter of the exposure bias.
+    ("exposure_program_0", 0x536692b8, "bf6600eb"),
+    ("exposure_program_1", 0x5366b13c, "1e5f00eb"),
+    ("exposure_program_2", 0x5366c430, "615a00eb"),
+    ("exposure_program_3", 0x5366c6dc, "b65900eb"),
+    ("exposure_bias", 0x5366b12c, "6a6100eb"),
 ];
 
 /// The stock instructions around the processing hooks.

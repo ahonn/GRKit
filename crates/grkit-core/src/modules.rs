@@ -6,7 +6,7 @@
 
 use std::fmt::Write;
 
-use crate::{abi::MODULES_MAX, camera, language::Language};
+use crate::{camera, language::Language};
 
 pub struct Official {
     /// The module ID (`grkit_core::grm`), which is also its file name.
@@ -18,6 +18,9 @@ pub struct Official {
     /// The module shows only with effects (`CORE.TONE`), so the site adds the
     /// selected effects only with it.
     pub needs_effects: bool,
+    /// The module sets what the runtime sets of a shot with the flash on the
+    /// hot shoe, so only a camera with this `Camera::flash` can install it.
+    pub flash: Option<camera::Flash>,
 }
 
 /// The official modules, in the default order of ADJ and MENU (the `order`
@@ -28,67 +31,96 @@ pub const OFFICIAL: &[Official] = &[
         folder: "recipes",
         key: "recipes",
         needs_effects: false,
+        flash: None,
     },
     Official {
         id: "FILMLOOK",
         folder: "film-look",
         key: "filmLook",
         needs_effects: true,
+        flash: None,
     },
     Official {
         id: "FRAMING",
         folder: "framing",
         key: "framing",
         needs_effects: false,
+        flash: None,
     },
     Official {
         id: "CROP",
         folder: "crop",
         key: "crop",
         needs_effects: false,
+        flash: None,
     },
     Official {
         id: "GUIDES",
         folder: "guides",
         key: "guides",
         needs_effects: false,
+        flash: None,
     },
     Official {
         id: "DATE",
         folder: "date",
         key: "dateStamp",
         needs_effects: false,
+        flash: None,
     },
     Official {
         id: "GLOW",
         folder: "glow",
         key: "glow",
         needs_effects: false,
+        flash: None,
     },
     Official {
         id: "BORDER",
         folder: "border",
         key: "border",
         needs_effects: false,
+        flash: None,
     },
     Official {
         id: "GRAIN",
         folder: "grain",
         key: "grain",
         needs_effects: false,
+        flash: None,
+    },
+    Official {
+        id: "FLASH",
+        folder: "flash",
+        key: "flash",
+        needs_effects: false,
+        flash: Some(camera::Flash::Exposure),
+    },
+    Official {
+        id: "FLASHGR3",
+        folder: "flash-gr3",
+        key: "flashGr3",
+        needs_effects: false,
+        flash: Some(camera::Flash::Gf2Mode),
     },
 ];
 
-// A person's module (`GRKIT/MODULES`) needs a place next to every official
-// module.
-const _: () = assert!(
-    OFFICIAL.len() < MODULES_MAX,
-    "the official modules leave no place for a person's module"
-);
+// GRKit lists each official module that a camera installs. The MENU
+// Customize tab has no room for more module rows (runtime/menu_section.h), so
+// the official modules of a camera can take every place: a person's module
+// (`GRKIT/MODULES`) then loads only in the place of an official module that
+// the card does not have. The test `each_camera_installs_at_most_modules_max`
+// checks the count of each camera.
 
 /// The official module of an ID.
 pub fn official(id: &str) -> Option<&'static Official> {
     OFFICIAL.iter().find(|module| module.id == id)
+}
+
+/// Whether `camera` can install the module of `id`: a module that is not
+/// official installs on each camera.
+pub fn installs_on(id: &str, camera: &camera::Camera) -> bool {
+    official(id).is_none_or(|module| module.flash.is_none_or(|flash| flash == camera.flash))
 }
 
 /// `web/src/generated/modules.ts`: the official modules and the modules of
@@ -119,7 +151,9 @@ fn site_module() -> String {
     for camera in camera::CAMERAS {
         let keys: Vec<String> = OFFICIAL
             .iter()
-            .filter(|module| camera.effects || !module.needs_effects)
+            .filter(|module| {
+                (camera.effects || !module.needs_effects) && installs_on(module.id, camera)
+            })
             .map(|module| format!("'{}'", module.key))
             .collect();
         writeln!(out, "  {}: [{}],", camera.id, keys.join(", ")).unwrap();
@@ -183,6 +217,7 @@ pub fn site_titles(title: impl Fn(&Official, Language) -> String) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::abi::MODULES_MAX;
 
     #[test]
     fn official_modules_have_folders_and_valid_ids() {
@@ -202,6 +237,24 @@ mod tests {
         // Each module folder is official.
         let folders = std::fs::read_dir(&root).unwrap().count();
         assert_eq!(folders, OFFICIAL.len());
+    }
+
+    #[test]
+    fn each_camera_installs_at_most_modules_max() {
+        for camera in camera::CAMERAS {
+            let count = OFFICIAL
+                .iter()
+                .filter(|module| installs_on(module.id, camera))
+                .count();
+            assert!(
+                count <= MODULES_MAX,
+                "{} installs {count} modules",
+                camera.id
+            );
+        }
+        // Each camera installs one Flash module.
+        assert!(!installs_on("FLASH", &camera::GR3) && installs_on("FLASHGR3", &camera::GR3X));
+        assert!(installs_on("FLASH", &camera::GR4) && !installs_on("FLASHGR3", &camera::GR4));
     }
 
     #[test]

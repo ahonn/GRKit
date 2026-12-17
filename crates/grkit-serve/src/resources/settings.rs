@@ -35,6 +35,7 @@ const SETTINGS: [(&str, Kind); CONTROL_SETTINGS as usize] = [
     ("customPicture", Kind::Switch),
     ("showText", Kind::Switch),
     ("followFilm", Kind::Switch),
+    ("exposurePreview", Kind::Switch),
 ];
 
 const CODES: Codes = Codes {
@@ -320,14 +321,14 @@ mod tests {
             })
         }
     }
-    type Values = Arc<Mutex<[u32; 9]>>;
+    type Values = Arc<Mutex<[u32; 10]>>;
     fn api(answer: u32) -> (Resources, Values) {
         let (api, values, _) = api_with_checks(answer);
         (api, values)
     }
     fn api_with_checks(answer: u32) -> (Resources, Values, Checks) {
         let none = CONTROL_SETTING_NONE;
-        let values = Arc::new(Mutex::new([2, none, 0, none, none, none, none, 1, 0]));
+        let values = Arc::new(Mutex::new([2, none, 0, none, none, none, none, 1, 0, none]));
         let checks = Checks::default();
         let fake = Fake {
             values: values.clone(),

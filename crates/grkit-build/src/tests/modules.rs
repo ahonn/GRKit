@@ -97,8 +97,8 @@ fn official_modules_name_no_firmware_address() {
     }
 }
 
-/// The official modules load together on a color camera: what they need of
-/// the core, summed over all of them, fits what the core holds. INSTALL
+/// The official modules of each camera load together on it: what they need
+/// of the core, summed over all of them, fits what the core holds. INSTALL
 /// skips a module that does not fit with error 54.
 #[test]
 fn official_modules_fit_together() -> Result<()> {
@@ -106,36 +106,45 @@ fn official_modules_fit_together() -> Result<()> {
         INDICATORS_MAX, MODULES_MAX, MODULE_FILTERS_MAX, MODULE_LAYERS_MAX, MODULE_PAGES_MAX,
         MODULE_TILES_MAX, STATUS_ICONS_MAX,
     };
-    let folders = module_folders();
-    let (mut pages, mut layers, mut filters, mut indicators, mut status_icons, mut tiles) =
-        (0, 0, 0, 0, 0, 0);
-    for folder in &folders {
-        let m = module::generate(folder)?.0;
-        // A group page takes a page for itself and one for each child.
-        pages += m.page.as_ref().map_or(0, |page| 1 + page.children.len());
-        layers += m.layers.len();
-        filters += m.filters.len();
-        indicators += m.indicators.len();
-        status_icons += m
-            .indicators
+    let manifests = module_folders()
+        .iter()
+        .map(|folder| Ok(module::generate(folder)?.0))
+        .collect::<Result<Vec<_>>>()?;
+    for camera in grkit_core::camera::CAMERAS {
+        let (mut modules, mut pages, mut layers, mut filters) = (0, 0, 0, 0);
+        let (mut indicators, mut status_icons, mut tiles) = (0, 0, 0);
+        for m in manifests
             .iter()
-            .filter(|i| matches!(i.placement, module::IndicatorPlacement::StatusRow))
-            .count();
-        tiles += m.tiles.len();
-    }
-    for (what, need, room) in [
-        ("modules", folders.len(), MODULES_MAX),
-        ("pages", pages, MODULE_PAGES_MAX),
-        ("layers", layers, MODULE_LAYERS_MAX),
-        ("plane filters", filters, MODULE_FILTERS_MAX),
-        ("indicators", indicators, INDICATORS_MAX),
-        ("status-row icons", status_icons, STATUS_ICONS_MAX),
-        ("tiles", tiles, MODULE_TILES_MAX),
-    ] {
-        assert!(
-            need <= room,
-            "The official modules need {need} {what}, the core holds {room}"
-        );
+            .filter(|m| grkit_core::modules::installs_on(&m.id, camera))
+        {
+            modules += 1;
+            // A group page takes a page for itself and one for each child.
+            pages += m.page.as_ref().map_or(0, |page| 1 + page.children.len());
+            layers += m.layers.len();
+            filters += m.filters.len();
+            indicators += m.indicators.len();
+            status_icons += m
+                .indicators
+                .iter()
+                .filter(|i| matches!(i.placement, module::IndicatorPlacement::StatusRow))
+                .count();
+            tiles += m.tiles.len();
+        }
+        for (what, need, room) in [
+            ("modules", modules, MODULES_MAX),
+            ("pages", pages, MODULE_PAGES_MAX),
+            ("layers", layers, MODULE_LAYERS_MAX),
+            ("plane filters", filters, MODULE_FILTERS_MAX),
+            ("indicators", indicators, INDICATORS_MAX),
+            ("status-row icons", status_icons, STATUS_ICONS_MAX),
+            ("tiles", tiles, MODULE_TILES_MAX),
+        ] {
+            assert!(
+                need <= room,
+                "The official modules of {} need {need} {what}, the core holds {room}",
+                camera.name
+            );
+        }
     }
     Ok(())
 }

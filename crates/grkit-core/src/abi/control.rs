@@ -157,7 +157,9 @@ pub const CONTROL_SETTING_GOODBYE: u32 = 6;
 pub const CONTROL_SETTING_GOODBYE_TEXT: u32 = 7;
 /// Follow Film: none while no module uses CORE.TONE.
 pub const CONTROL_SETTING_FOLLOW_FILM: u32 = 8;
-pub const CONTROL_SETTINGS: u32 = 9;
+/// Exposure Preview: none on a build without its hooks.
+pub const CONTROL_SETTING_EXPOSURE_PREVIEW: u32 = 9;
+pub const CONTROL_SETTINGS: u32 = 10;
 pub const CONTROL_SETTING_NONE: u32 = u32::MAX;
 pub const CONTROL_MODULES_HEADER: usize = 24;
 pub const CONTROL_MODULE_ENTRY: usize = 20;

@@ -156,6 +156,39 @@ void overlay_label(const Surface *s, u32 label, u32 left, u32 top);
                   the JPEG grows; plane filters see the picture without the
                   border. Since ABI 2.6.
      CORE.BORDER_COLOR  2 values: 0 white, 1 black. Since ABI 2.6.
+     CORE.FLASH_COMP  10 values: the flash compensation of a shot with a
+                  flash whose output the camera sets, in steps of 1/3 EV:
+                  0 is 0 EV, 1 to 3 are +1/3 to +1 EV, 4 to 9 are -1/3 to
+                  -2 EV. On GR III and GR IIIx, the GF-2 Flash Mode keeps
+                  the flash at full output and gives the subject the
+                  compensation with the aperture and the sensitivity.
+                  Since ABI 2.12.
+     CORE.FLASH_MODE  2 values: how the flash exposure of a shot is set,
+                  0 by the camera, 1 by the subject distance: the flash at
+                  full output, and the core sets the exposure. On GR III
+                  and GR IIIx, 1 gives the GF-2 Flash Mode of the camera the
+                  background of CORE.FLASH_AMBIENT and the Snap focus
+                  distance when it has no subject distance. Since ABI 2.12.
+     CORE.FLASH_AMBIENT  4 values: the background of CORE.FLASH_MODE 1,
+                  0 to 2 are 1 to 3 EV darker than a correct exposure,
+                  3 the flash first. Since ABI 2.12.
+     CORE.FLASH_SLOWEST  4 values: the slowest shutter speed with the flash,
+                  0 that of the camera, 1 to 3 1/60, 1/125, 1/250 s. Since
+                  ABI 2.12.
+     CORE.FLASH_POWER  2 values: 1 keeps the flash on the hot shoe on when
+                  the camera turns off. GR IV only. Since ABI 2.12.
+     CORE.FLASH_SYNC  2 values: when the flash on the hot shoe fires, 0 at
+                  the start of the exposure, 1 at its end. GR IV only.
+                  Since ABI 2.12.
+     CORE.FLASH_GN  10 values: the guide number that the GF-2 Flash Mode
+                  plans for, 0 that of the GF-2 (about 3), 1 to 9 GN 4, 6,
+                  8, 10, 12, 14, 16, 20, 24 at ISO 100 in metres. Only GR
+                  III and GR IIIx apply it. Since ABI 2.12.
+     CORE.FLASH_RANGE  3 values, set by the core from each plan of
+                  CORE.FLASH_MODE 1: 0 none, as without a GF-2, 1 within the
+                  range of the flash, 2 out of it (the plan misses the
+                  subject by more than 1/2 EV). No page shows it; an
+                  indicator can read it. Since ABI 2.12.
      CORE.RECIPE  no value: the camera recipes, which hold and set the
                   other capabilities that loaded modules use. A page of
                   CORE.RECIPE gets its rows from the core. Since ABI 2.6. */
@@ -319,7 +352,10 @@ typedef struct {
    page of a setting with options has GRKIT_CHOICE_OFF_ROW and at most 16
    values. */
 #define GRKIT_CHOICE_OPTIONS 4U
-#define GRKIT_SETTING_ROWS 5U
+/* The most rows of a native settings page: 8 since ABI 2.12, 5 before. A
+   runtime before ABI 2.12 does not install a page with more than 5. The
+   children of a group have at most 20 rows in all. */
+#define GRKIT_SETTING_ROWS 8U
 /* The abbreviation of a value (GrkitPage.row_abbreviations): up to four
    characters, 0 after the last, as GRKIT_ABBREVIATION('S', 'L', 'D', 0). */
 #define GRKIT_ABBREVIATION(a, b, c, d) \
@@ -349,11 +385,11 @@ typedef struct GrkitPage {
        value 0 is Off. */
     u32 fn_value;
     u32 fn_setting;
-    /* Since ABI 2.9; optional, CHOICE and SETTINGS pages of a setting of this
-       module only. The order of the values of the page setting in ADJ and
-       MENU: `rows` values, each once, or 0 for the order of the values. The
-       value of a setting stays its number, so a value added last can show
-       between others. */
+    /* Since ABI 2.9; optional, CHOICE and SETTINGS pages only: of a setting
+       of this module, or since ABI 2.12 also of a used setting. The order of
+       the values of the page setting in ADJ and MENU: `rows` values, each
+       once, or 0 for the order of the values. The value of a setting stays
+       its number, so a value added last can show between others. */
     const u8 *order;
     /* Since ABI 2.11; optional. For each row of `settings`, the order of
        the values of its setting in MENU and in the app, as `order` gives

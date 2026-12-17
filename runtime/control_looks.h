@@ -45,7 +45,7 @@ static u32 control_looks_read(volatile u32 *h,u8 *out,u32 *length) {
         if((word&RECIPE_USED) && RECIPE_LOOK(word)==RECIPE_LOOK_EFFECT) ++codes;
     }
     for(i=1;i<=GRKIT_DIAL_USER_MODES;++i)
-        if(dial_has_set(h,i) && dial_set(h,i)[GRKIT_DIAL_SET_CORE+CORE_SETTING(GRKIT_CORE_TONE)]&GRKIT_DIAL_SET_EFFECT) ++codes;
+        if(dial_has_set(h,i) && dial_set(h,i)[DIAL_SET_EFFECT_WORD]&GRKIT_DIAL_SET_EFFECT) ++codes;
     names=GRKIT_CONTROL_PAYLOAD_BYTES-at-4*codes;
     for(i=0;i<GRKIT_RECIPE_SLOTS;++i) {
         u32 word=h[GRKIT_HOST_RECIPES/4+i*GRKIT_RECIPE_WORDS], use, w;
@@ -59,7 +59,7 @@ static u32 control_looks_read(volatile u32 *h,u8 *out,u32 *length) {
         }
     }
     for(i=1;i<=GRKIT_DIAL_USER_MODES;++i) {
-        u32 effect=dial_has_set(h,i) ? dial_set(h,i)[GRKIT_DIAL_SET_CORE+CORE_SETTING(GRKIT_CORE_TONE)] : 0;
+        u32 effect=dial_has_set(h,i) ? dial_set(h,i)[DIAL_SET_EFFECT_WORD] : 0;
         if(effect&GRKIT_DIAL_SET_EFFECT) {
             control_put(out+at,(effect&~GRKIT_DIAL_SET_EFFECT)|i<<GRKIT_CONTROL_USE_ORIGIN_SHIFT|GRKIT_CONTROL_USE_DIAL);
             at+=4;

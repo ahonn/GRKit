@@ -773,6 +773,22 @@ fn native_state_contract_reads_the_pairs_of_the_loader() {
 }
 
 #[test]
+fn native_flash_plan_exposes_the_subject_and_the_background() {
+    let Some(compiler) = compiler() else {
+        return;
+    };
+    let temporary = tempfile::tempdir().unwrap();
+    let executable = temporary.path().join("flash_contract");
+    compile(
+        &compiler,
+        &root().join("tests/runtime/flash_contract.c"),
+        &executable,
+        &[],
+    );
+    checked(&mut Command::new(&executable));
+}
+
+#[test]
 fn native_control_mailbox_contract_bounds_and_serializes_requests() {
     let Some(compiler) = compiler() else {
         return;

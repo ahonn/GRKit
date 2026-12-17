@@ -94,7 +94,19 @@
    setting, CORE.FOLLOW, follows Partial Color Base in the table. Off is the
    default.
 
-   The header keeps a copy of these eleven settings (GRKIT_HOST_MANAGE_COPY,
+   Exposure Preview, a row of Shooting Settings on a camera whose build has
+   its hooks (POINT_LIVE_EXPOSURE): On, the default, is the live view
+   of the camera. Off keeps the live view of stills at a normal brightness
+   in M and with exposure compensation, so that a person with a flash can
+   compose in the dark with a fast shutter speed and a low ISO. Pictures
+   still take the exposure that is set, and movies do not change. The hooks
+   of the auto exposure of the live view read the copy of the setting
+   (runtime/framing.S: exposure_program), so a change applies at the next
+   frame. Its setting, CORE.EXPPRV, follows Follow Film in the table. A
+   build without the hooks has no row: the module list has no handle for
+   it.
+
+   The header keeps a copy of these twelve settings (GRKIT_HOST_MANAGE_COPY,
    manage_copy), which the resident loader saves in the file of the user
    modes of the mode dial. On a user mode with a snapshot, the core holds
    the main state file (runtime/mode_dial.h), but not that file, so a change
@@ -139,6 +151,8 @@
 #define MANAGE_KEEP_LOOK 52U
 /* The handle + 1 of CORE.FOLLOW, Follow Film, or 0 without it. */
 #define MANAGE_FOLLOW 56U
+/* The handle + 1 of CORE.EXPPRV, Exposure Preview, or 0 without it. */
+#define MANAGE_EXPOSURE_PREVIEW 60U
 /* The handle + 1 of CORE.ORDER of module 0, or 0 without it. Module i has
    CORE.ORDER at handle base + MANAGE_ORDER_WORDS * i, then CORE.ORDER2.
    The two settings hold the values of the page of the module after its
@@ -150,12 +164,12 @@
    (runtime/modules.h: choice_sequence), so the nibbles order each page with
    options: its MANAGE_OPTION_VALUES - 1 values after the first row but the
    last one, which follows. */
-#define MANAGE_ORDERS 60U
+#define MANAGE_ORDERS 64U
 #define MANAGE_ORDER_WORDS 2U
 #define MANAGE_ORDER_NIBBLES 7U
 #define MANAGE_ORDER_VALUES (MANAGE_ORDER_NIBBLES * MANAGE_ORDER_WORDS)
 #define MANAGE_ORDER_LIMIT (1U << 4U * MANAGE_ORDER_NIBBLES)
-#define MANAGE_HEADER 64U
+#define MANAGE_HEADER 68U
 /* Each module: its status at this start, the address of the title texts of
    its page or 0, the global index of its tile 0 or MANAGE_NO_TILE, the start
    and the end of its code, the capabilities that it uses, and the number of
@@ -249,6 +263,13 @@
 /* The setting of Follow Film: 0 Off, the default, 1 On. */
 #define MANAGE_FOLLOW_KEY "CORE.FOLLOW"
 #define MANAGE_FOLLOW_VALUES 2U
+/* The setting of Exposure Preview: 0 Off, the exposure of the shot does not
+   change the brightness of the live view of stills, 1 On, as the camera,
+   the default. */
+#define MANAGE_EXPOSURE_PREVIEW_KEY "CORE.EXPPRV"
+#define MANAGE_EXPOSURE_PREVIEW_OFF 0U
+#define MANAGE_EXPOSURE_PREVIEW_ON 1U
+#define MANAGE_EXPOSURE_PREVIEW_VALUES 2U
 
 #ifdef MENU_TEXT
 /* The module list at a camera address. A host test maps it. */
@@ -395,11 +416,11 @@ static void manage_off_changed(volatile u32 *h) {
 }
 /* Keep the switch, Enable at Start, Distance Unit, Uncropped RAW, Simplified
    Info. Battery, Custom Picture, Show Text, Effect Icons in Playback, Battery
-   Percentage, Partial Color Base, and Follow Film in their copy, each as its
-   value + 1, after a change of one of them. A copy that changes counts as a
-   change of the file of the user modes, which the loader saves independently
-   of the main state file. Off of the mode dial is not the switch and changes
-   no copy. */
+   Percentage, Partial Color Base, Follow Film, and Exposure Preview in their
+   copy, each as its value + 1, after a change of one of them. A copy that
+   changes counts as a change of the file of the user modes, which the loader
+   saves independently of the main state file. Off of the mode dial is not
+   the switch and changes no copy. */
 _Static_assert(MANAGE_START==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_START &&
                MANAGE_UNIT==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_UNIT &&
                MANAGE_RAW==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_RAW &&
@@ -409,8 +430,10 @@ _Static_assert(MANAGE_START==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_START &&
                MANAGE_PLAYBACK_INFO==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_PLAYBACK_INFO &&
                MANAGE_BATTERY_PERCENT==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_BATTERY_PERCENT &&
                MANAGE_KEEP_LOOK==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_KEEP_LOOK &&
-               MANAGE_FOLLOW==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_FOLLOW_FILM && GRKIT_MANAGE_COPY_SWITCH==0U &&
-               GRKIT_MANAGE_COPY_WORDS==11U, "The copy follows the handles of the module list");
+               MANAGE_FOLLOW==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_FOLLOW_FILM &&
+               MANAGE_EXPOSURE_PREVIEW==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_EXPOSURE_PREVIEW &&
+               GRKIT_MANAGE_COPY_SWITCH==0U && GRKIT_MANAGE_COPY_WORDS==12U,
+               "The copy follows the handles of the module list");
 static void manage_copy(volatile u32 *h) {
     u32 i, at, value, changed=0;
     if(!h[GRKIT_HOST_MANAGE/4]) return;
@@ -839,6 +862,26 @@ static void follow_set(volatile u32 *h,u32 value) {
     }
 }
 static const u16 *follow_label(volatile u32 *h) { return text(h,TEXT_FOLLOW_FILM); }
+static u32 exposure_preview_handle(volatile u32 *h) {
+    return h[GRKIT_HOST_MANAGE/4] ? manage_word(h,MANAGE_EXPOSURE_PREVIEW) : 0;
+}
+/* Whether the live view shows the exposure of the shot: without the
+   setting, as the camera. */
+static u32 exposure_preview_on(volatile u32 *h) {
+    u32 at=exposure_preview_handle(h);
+    return !at || setting_value(h,at-1)!=MANAGE_EXPOSURE_PREVIEW_OFF;
+}
+/* The hooks read the copy, the value + 1 (runtime/framing.S:
+   EXPOSURE_PREVIEW_COPY_OFF), so a change applies at the next frame. */
+_Static_assert(MANAGE_EXPOSURE_PREVIEW_OFF+1U==1U,"runtime/framing.S reads 1 in the copy as Off");
+static void exposure_preview_set(volatile u32 *h,u32 value) {
+    u32 at=exposure_preview_handle(h);
+    if(at && value<MANAGE_EXPOSURE_PREVIEW_VALUES) {
+        setting_store(h,at-1,value);
+        manage_copy(h);
+    }
+}
+static const u16 *exposure_preview_label(volatile u32 *h) { return text(h,TEXT_EXPOSURE_PREVIEW); }
 #define START_SETTING {start_label,start_values,start_value_text,start_value,start_set}
 #define UNIT_SETTING {unit_label,unit_values,unit_value_text,unit_value,unit_set}
 #define KEEP_LOOK_SETTING {keep_look_label,keep_look_values,keep_look_value_text,keep_look_value,keep_look_set}
@@ -855,9 +898,10 @@ ONOFF_ROWS(goodbye_text,goodbye_text_shown)
 ONOFF_ROWS(playback_info,playback_info_on)
 ONOFF_ROWS(battery_percent,battery_percent_on)
 ONOFF_ROWS(follow,follow_on)
+ONOFF_ROWS(exposure_preview,exposure_preview_on)
 #define ONOFF_SETTING(name) {name##_label,onoff_values,switch_value_text,name##_row,name##_choose}
-static const Setting core_settings[9]={START_SETTING,UNIT_SETTING,ONOFF_SETTING(raw),ONOFF_SETTING(battery),
+static const Setting core_settings[10]={START_SETTING,UNIT_SETTING,ONOFF_SETTING(raw),ONOFF_SETTING(battery),
     ONOFF_SETTING(goodbye),ONOFF_SETTING(goodbye_text),ONOFF_SETTING(playback_info),ONOFF_SETTING(battery_percent),
-    KEEP_LOOK_SETTING};
+    KEEP_LOOK_SETTING,ONOFF_SETTING(exposure_preview)};
 #endif
 #endif

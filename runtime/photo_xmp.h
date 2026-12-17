@@ -16,8 +16,8 @@
      crop of the whole picture until the DNG writer has the shot.
 
    The includer defines u8, u16, u32, core_divide, the header fields, WORD,
-   settings_table, setting_value, runtime/develop_settings.h, runtime/crop.h,
-   and runtime/xmp.h (xmp_put_name). */
+   settings_table, setting_value, runtime/develop_settings.h, runtime/crop.h
+   (with CAPABILITY_USED), and runtime/xmp.h (xmp_put_name). */
 #include "photo_xmp_read.h"
 
 static const u32 photo_xmp_core_ids[] = {GRKIT_CORE_SETTING_IDS};
@@ -118,15 +118,24 @@ static __attribute__((unused)) u32 photo_xmp_value(volatile u32 *h, u32 handle) 
 }
 /* The longest menu text that a value takes, in UTF-16 units. */
 #define PHOTO_XMP_LABEL_UNITS 64U
+/* Whether the packet leaves out a flash setting: while no module uses it,
+   as on a camera without the flash module, a photo had no flash of GRKit. */
+static __attribute__((unused)) u32 photo_xmp_flash_unused(volatile u32 *h, u32 handle) {
+    return (handle == GRKIT_CORE_FLASH_COMP || handle == GRKIT_CORE_FLASH_MODE ||
+            handle == GRKIT_CORE_FLASH_AMBIENT || handle == GRKIT_CORE_FLASH_SLOWEST ||
+            handle == GRKIT_CORE_FLASH_GN || handle == GRKIT_CORE_FLASH_SYNC) &&
+           !CAPABILITY_USED(h, handle);
+}
 /* ` grkit:Name="text"` of each setting that changes the picture. Framing
-   and Crop name a crop, so their frame-only modes leave them out. A value
-   without a menu text is a number. */
+   and Crop name a crop, so their frame-only modes leave them out, and the
+   flash settings are left out while no module uses them. A value without a
+   menu text is a number. */
 static __attribute__((unused)) u32 photo_xmp_properties(volatile u32 *h, u8 *out, u32 at, u32 size) {
     const volatile u16 *label;
     u32 i, handle, value;
     for (i = 0; i < sizeof(photo_xmp_settings) / sizeof(photo_xmp_settings[0]); ++i) {
         handle = photo_xmp_handle(h, &photo_xmp_settings[i]);
-        if (handle == PHOTO_XMP_NO_SETTING) continue;
+        if (handle == PHOTO_XMP_NO_SETTING || photo_xmp_flash_unused(h, handle)) continue;
         if (handle == GRKIT_CORE_ASPECT && setting_value(h, GRKIT_CORE_ASPECT_MODE)) continue;
         if (handle == GRKIT_CORE_CROP && photo_xmp_value(h, GRKIT_CORE_CROP_MODE) == CROP_MODE_FRAME_ONLY) continue;
         value = photo_xmp_value(h, handle);

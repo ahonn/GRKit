@@ -57,11 +57,15 @@ pub const MODULE_SETTING_VALUES: usize = 65536;
 /// lists them on a long value page (runtime/menu_settings.h: settings_long),
 /// which holds MENU_VALUES_MAX (runtime/services.h).
 pub const NATIVE_SETTING_VALUES: usize = 64;
-/// The most settings rows of a module page (`GRM_SETTING_ROWS`). A page has 0,
-/// or 2 to this many rows. The native settings page shows one row more
+/// The most settings rows of a module page (`GRM_SETTING_ROWS`), 5 before ABI
+/// 2.12. A page has 0, or 2 to this many rows. The native settings page shows one row more
 /// (`SETTING_ROWS` in `runtime/core.h`): in MENU, the Enable row of the
 /// module comes first.
-pub const NATIVE_SETTING_ROWS: usize = 5;
+pub const NATIVE_SETTING_ROWS: usize = 8;
+/// The most settings rows of a module over its pages, each child of a group
+/// with at least one (`CONTROL_MODULE_ROWS` in `runtime/control_modules.h`):
+/// the Wi-Fi service lists that many.
+pub const MODULE_SETTING_ROWS: usize = 20;
 /// The words of the tail array: the picture scratch, the profile table, and
 /// the curves (`abi::TAIL_SIZE`).
 pub const TAIL_WORDS: usize = crate::abi::TAIL_SIZE / 4;
@@ -120,6 +124,11 @@ mod tests {
             ("grm_format.h", "GRM_SETTING_ROWS", NATIVE_SETTING_ROWS),
             ("sdk/grkit.h", "GRKIT_SETTING_ROWS", NATIVE_SETTING_ROWS),
             ("core.h", "SETTING_ROWS", NATIVE_SETTING_ROWS + 1),
+            (
+                "control_modules.h",
+                "CONTROL_MODULE_ROWS",
+                MODULE_SETTING_ROWS,
+            ),
         ] {
             let text = std::fs::read_to_string(root.join(file)).unwrap();
             let value = text

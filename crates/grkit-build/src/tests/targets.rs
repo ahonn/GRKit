@@ -97,14 +97,24 @@ fn each_camera_offers_what_its_runtime_has() {
         );
         assert!(layout.sites.len() == target.family.hooks.len());
         // Each extension point has hooks: those of the capabilities, and
-        // those of the module pages, layers, and filters.
+        // those of the module pages, layers, and filters. The flash power
+        // and the flash sync have hooks only on a camera with the flash
+        // exposure. The flash
+        // exposure and the flash program have hooks on each camera: the
+        // GF-2 Flash Mode on GR III and GR IIIx.
         for point in grkit_core::capabilities::Point::ALL {
-            assert!(
+            use grkit_core::capabilities::Point::{FlashPower, FlashSync};
+            let offered = match point {
+                FlashPower | FlashSync => camera.flash == grkit_core::camera::Flash::Exposure,
+                _ => true,
+            };
+            assert_eq!(
                 target
                     .family
                     .hooks
                     .iter()
                     .any(|hook| hook.point_mask() & point.bit() != 0),
+                offered,
                 "{} {point:?}",
                 camera.id
             );
@@ -149,6 +159,10 @@ fn framing_or_border_without_film_look_still_records_shot_parameters() {
                 // Framing and Crop both record sizes that the camera does
                 // not resize for a phone.
                 Point::CaptureAspect.bit() | Point::CaptureCrop.bit()
+            } else if other.symbol == "flash_gf2_distance" {
+                // The distance of the GF-2 Flash Mode sets its flash
+                // exposure too: the flash compensation.
+                Point::FlashProgram.bit() | Point::FlashExposure.bit()
             } else if other.symbol == "grain_gate" {
                 // Film Look gives the gate the Shading and Clarity of its effect.
                 Point::PipelineGrain.bit() | Point::Tuning.bit()

@@ -487,6 +487,60 @@
 #define CROP_SHOT_COPY 0x4688
 /* The instruction that the shot hook displaces (runtime/framing.S). */
 #define CROP_SHOT_DISPLACED mov r1, r5
+/* The instruction that the flash exposure hook displaces: the last add of
+   the flash exposure in EV (runtime/framing.S: flash_exposure). */
+#define FLASH_EXPOSURE_DISPLACED vadd.f32 s0, s16, s0
+/* The exposure control of a shot starts two timers together: the first
+   ends the exposure, the second fires the flash. At the hook of the second
+   (runtime/framing.S: flash_sync), the camera fires the flash r3 - 5 µs
+   after that start, near the start of the exposure, and the frame word
+   FLASH_SYNC_END holds the length of the first. */
+#define FLASH_SYNC_END -0x58
+/* The exposure of a shot with the flash (runtime/flash.h): the word of the
+   exposure program object that holds the exposure record, and the fields
+   of that record. A float field is an APEX value; Sv 5 is ISO 100. The
+   auto exposure of the live view reads FLASH_PROGRAM_MODE and FLASH_BIAS
+   of the same record (runtime/framing.S: exposure_program). */
+#define FLASH_RECORD 0x28
+#define FLASH_MOVIE 0x8                /* u8: 0 for stills, else a movie */
+#define FLASH_SV_HIGHEST 0x10          /* float: the camera's range of Sv */
+#define FLASH_SV_LOWEST 0x14
+#define FLASH_PROGRAM_MODE 0x39        /* u8: FLASH_MODE_P and the others */
+#define FLASH_MODE_P 0
+#define FLASH_MODE_TV 1
+#define FLASH_MODE_AV 2
+#define FLASH_MODE_M_AUTO_ISO 3
+#define FLASH_MODE_M 4
+#define FLASH_KIND 0x3e                /* u16: the flash on the hot shoe */
+#define FLASH_KIND_GF2 0x10
+#define FLASH_FOCUS 0x40               /* u16: FLASH_FOCUS_SNAP_PRIORITY is
+                                          Snap Distance Priority */
+#define FLASH_FOCUS_SNAP_PRIORITY 7
+#define FLASH_EV 0x64                  /* float: the Ev of the scene at ISO 100 */
+#define FLASH_TV_HIGHEST 0x70          /* float: the camera's range of Tv */
+#define FLASH_TV_LOWEST 0x74
+#define FLASH_ISO_AUTO 0x9c            /* u8: not 0 with ISO Auto */
+#define FLASH_ISO_AUTO_LOW 0xa0        /* float: the Sv range of ISO Auto */
+#define FLASH_ISO_AUTO_HIGH 0xa4
+#define FLASH_TV 0xd0                  /* float: the exposure of the shot */
+#define FLASH_AV 0xd4
+#define FLASH_SV 0xd8
+#define FLASH_BIAS 0xdc                /* float: the exposure compensation and
+                                          the EV that the program falls short
+                                          of a correct exposure */
+/* Exposure Preview (runtime/framing.S: exposure_program). */
+#define EXPOSURE_MOVIE FLASH_MOVIE
+#define EXPOSURE_PROGRAM_BYTE FLASH_PROGRAM_MODE
+#define EXPOSURE_MODE_P FLASH_MODE_P
+#define EXPOSURE_MODE_M_AUTO_ISO FLASH_MODE_M_AUTO_ISO
+#define EXPOSURE_MODE_M FLASH_MODE_M
+#define EXPOSURE_BIAS_FLOAT FLASH_BIAS
+#define FLASH_AV_LOWEST 0xec           /* float: the range of the lens */
+#define FLASH_AV_HIGHEST 0xf0
+#define FLASH_ND_MODE 0x55d            /* u8: 0 ND Auto, 1 on, 2 off */
+#define FLASH_ND 0x560                 /* u8: 1 with the ND filter in */
+#define FLASH_DISTANCE 0x584           /* u32: the subject distance in mm */
+#define FLASH_MANUAL 0x5dc             /* u8: not 0 with a manual output */
 /* The queue completion of a crop shot (runtime/crop_queue.S). The back end
    of a shot: the byte that the release stop sets (CROP_BACKEND_RELEASED),
    the byte that the completion check requires to be zero, the owner of its

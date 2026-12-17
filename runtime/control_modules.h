@@ -11,9 +11,11 @@
    the generic callbacks, and puts the selection back. A change checks each
    field before the first store, so an invalid request changes nothing. */
 
-/* The settings of a module: at most four children of a group, each with
-   GRKIT_SETTING_ROWS rows. */
-#define CONTROL_MODULE_ROWS (4U*(SETTING_ROWS-1U))
+/* The settings of a module over its pages, which the module build checks
+   (grkit_core::runtime::MODULE_SETTING_ROWS): fewer than four children of
+   GRKIT_SETTING_ROWS rows, so that the frames of the commands fit the frame
+   limit of the core. */
+#define CONTROL_MODULE_ROWS 20U
 /* The core builds with a frame limit, and the poll runs on the stack of the
    App task: each command keeps its own frame out of the frame of the poll. */
 #define CONTROL_FRAME __attribute__((noinline))
@@ -469,6 +471,7 @@ static const ControlSetting control_settings[GRKIT_CONTROL_SETTINGS]={
     {goodbye_handle,goodbye_custom,goodbye_set,MANAGE_GOODBYE_VALUES},
     {goodbye_text_handle,goodbye_text_shown,goodbye_text_set,MANAGE_GOODBYE_TEXT_VALUES},
     {control_follow_handle,follow_on,follow_set,MANAGE_FOLLOW_VALUES},
+    {exposure_preview_handle,exposure_preview_on,exposure_preview_set,MANAGE_EXPOSURE_PREVIEW_VALUES},
 };
 static CONTROL_FRAME u32 control_settings_read(volatile u32 *h,u32 length,u8 *out,u32 *size) {
     u32 i;
