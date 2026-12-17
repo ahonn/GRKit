@@ -151,7 +151,7 @@ struct Words {
     /// The focus settings of the core (runtime/focus.h): the Focus Settings
     /// row of GRKit Settings and the title of its page, its rows Low-Light
     /// AF, AF-C Fast, AF to Snap, and Snap Distances, then the values Native
-    /// and Close of Snap Distances. The values of the other rows are the Off
+    /// and Near of Snap Distances. The values of the other rows are the Off
     /// and On of the switch.
     focus: [&'static str; 7],
     /// The guides of an options page: OK turns the option on or off, MENU
@@ -257,7 +257,7 @@ const ENGLISH: Words = Words {
         "AF to Snap",
         "Snap Distances",
         "Native",
-        "Close",
+        "Near",
     ],
     turn: "",
     back: "Back",
@@ -1016,7 +1016,7 @@ pub const RUNS: &[Run] = &[
         7,
         "The Focus Settings row of GRKit Settings and the title of its page, its \
          rows Low-Light AF, AF-C Fast, AF to Snap, and Snap Distances, then the \
-         values Native and Close of Snap Distances.",
+         values Native and Near of Snap Distances.",
     ),
     run(
         "UPDATE",

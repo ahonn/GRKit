@@ -1561,7 +1561,7 @@
 #define TEXT_EXPOSURE_PREVIEW 96
 /* The Focus Settings row of GRKit Settings and the title of its page, its rows
    Low-Light AF, AF-C Fast, AF to Snap, and Snap Distances, then the values
-   Native and Close of Snap Distances. */
+   Native and Near of Snap Distances. */
 #define TEXT_FOCUS 97
 /* The GRKit Settings row of an update over Wi-Fi that waits for its
    confirmation, then its value Install, then the text of its confirm before

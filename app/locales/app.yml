@@ -4450,7 +4450,7 @@ grkit.native:
   ja: "標準"
   ko: "기본"
 grkit.close:
-  en: "Close"
+  en: "Near"
   zh-Hans: "近距离"
   zh-Hant: "近距離"
   ja: "近距離"

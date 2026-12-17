@@ -29,7 +29,7 @@
    lock, and that distance, so that a later apply of the same setting, such
    as after a shot, keeps it. Another Snap setting, Infinity, a new lock,
    and GRKit Off end it. The texts of that Snap setting show the distance
-   (runtime/distance.h). Snap Distances Close gives the Snap settings the
+   (runtime/distance.h). Snap Distances Near gives the Snap settings the
    distances of focus_close.
 
    The live view shows the lens distance after a lock while the shutter
@@ -61,7 +61,7 @@ _Static_assert(GRKIT_HOST_FOCUS_TEXT_WORDS*4U==FOCUS_SNAP_SLOTS*FOCUS_TEXT_UNITS
 /* runtime/focus.S */
 extern void focus_scale(u32 at,u32 count);
 
-/* The Snap distances of Snap Distances Close in mm, for each Snap distance
+/* The Snap distances of Snap Distances Near in mm, for each Snap distance
    text, for the 28 mm and the 40 mm lens. 0.5 and 0.7 m fill the gap of the
    native distances below 1 m. With Infinity, the depth of field of the
    distances joins from about 0.45 m on with the 28 mm lens at f/2.8, and
