@@ -27,6 +27,9 @@
 #define DATE_LIGHT_COLOR 0U /* Y, Cb, and Cr */
 #define DATE_LIGHT_LUMA 1U  /* Y of a color picture: a row without its own chroma */
 #define DATE_LIGHT_MONO 2U  /* Y of a monochrome picture */
+/* The luma range below white over which the color of the light fades
+   (fade): 64, so the weight of a pair is in 64ths. */
+#define DATE_FADE 64
 /* light_pair for `blocks` blocks of DATE_BLOCK_PAIRS pixel pairs of the
    classic look (or monochrome): luma and its interleaved Cb Cr from the
    first pair, and the core and halo light of each pixel. */
@@ -313,6 +316,23 @@ __asm__(
     "    vld1.8 {d24, d25}, [r6]\n"
     "    vuzp.32 d24, d25\n"
     "    vld2.8 {d22, d23}, [r1]\n"
+    /* fade: d16 the weight of each pair, from its brighter Y; then each
+       chroma byte moves by that weight toward its lit value (faded). */
+    "    vpmax.u8 d16, d8, d9\n"
+    "    vmvn d16, d16\n"
+    "    vmov.i8 d17, #" DATE_STR(DATE_FADE) "\n"
+    "    vmin.u8 d16, d16, d17\n"
+    "    vmovl.u8 q9, d16\n"
+    "    vsubl.u8 q10, d24, d22\n"
+    "    vmul.i16 q10, q10, q9\n"
+    "    vrshr.s16 q10, q10, #6\n"
+    "    vaddw.u8 q10, q10, d22\n"
+    "    vmovn.i16 d24, q10\n"
+    "    vsubl.u8 q10, d25, d23\n"
+    "    vmul.i16 q10, q10, q9\n"
+    "    vrshr.s16 q10, q10, #6\n"
+    "    vaddw.u8 q10, q10, d23\n"
+    "    vmovn.i16 d25, q10\n"
     "    vmovn.i16 d30, q7\n"
     "    vmov d31, d30\n"
     "    vbsl d30, d24, d22\n"
@@ -380,7 +400,8 @@ static void blur_line(u8 *line,u32 step,u32 n,u32 r,u8 *copy) {
    mostly opaque yellow, as on GR1s color negatives. Both are white light in
    the luma only on a monochrome picture. Their characters render into a small
    coverage mask (at most STAMP_CELLS rows); the halo is a box blur of it. The
-   mask is then scaled up and added to the picture with a screen blend. The
+   mask is then scaled up and added to the picture with a screen blend, and
+   its color fades over the parts that are almost white (fade). The
    GR II look prints flat pixel digits, as the date imprint of that camera
    does. */
 #define LOOK_CLASSIC 0U
@@ -587,6 +608,13 @@ static u32 date_text(char *o,const u8 *dt,u32 style,u32 pad) {
 static u32 clamp255(int v) { return v<0 ? 0 : v>255 ? 255 : (u32)v; }
 /* Screen blend of light l over value v: v + (255 - v) * l / 255. */
 static u32 screen(u32 v,u32 l) { return v+((((255-v)*l)*257+32768)>>16); }
+/* On film the light of the date cannot show where the picture is already
+   white, so the color of the light fades over the brightest part of a pair
+   (luma y): full up to 255 - DATE_FADE, none at 255. Darker parts keep the
+   whole light. The weight f is in 64ths. */
+static u32 fade(u32 y) { return 255-y<DATE_FADE ? 255-y : DATE_FADE; }
+/* Chroma byte `was` moved by weight f toward the lit chroma byte `lit`. */
+static u32 faded(u32 was,u32 lit,u32 f) { return (u32)((int)was+((((int)lit-(int)was)*(int)f+32)>>6)); }
 /* GR1s digits on color film: mostly opaque yellow (RGB 245, 235, 100) with a
    yellow glow, as its color negatives show them. */
 #define DOTS_R 245
@@ -597,7 +625,7 @@ static void light_pair(const Plane *p,u32 x,u32 y,const u32 *core,const u32 *hal
     /* A picture byte store may alias the plane and the light, so the pair
        reads them into locals first. A stamp lights thousands of pairs. */
     volatile u8 *luma=GRKIT_BYTES(p->y+y*p->pitch+x), *crow=GRKIT_BYTES(chroma_row(p,y)+x);
-    const u32 k[2]={core[0],core[1]}, h[2]={halo[0],halo[1]};
+    const u32 k[2]={core[0],core[1]}, h[2]={halo[0],halo[1]}, y0=luma[0], y1=luma[1];
     u32 i,yv[2];
     int cb=(int)crow[0]-128, cr=(int)crow[1]-128, sb=0, sr=0;
     /* The chroma terms of the pair, for both pixels. */
@@ -620,11 +648,17 @@ static void light_pair(const Plane *p,u32 x,u32 y,const u32 *core,const u32 *hal
         sb+=(int)(-11059*(int)r-21709*(int)g+32768*(int)b);
         sr+=(int)(32768*(int)r-27439*(int)g-5329*(int)b);
     }
+    if(look==LOOK_DOTS) {
+        /* The opaque yellow is light too: it does not darken the picture. */
+        if(yv[0]<y0) yv[0]=y0;
+        if(yv[1]<y1) yv[1]=y1;
+    }
     luma[0]=(u8)yv[0];
     luma[1]=(u8)yv[1];
     if(!mono && chroma) {
-        crow[0]=(u8)clamp255(128+((sb+65536)>>17));
-        crow[1]=(u8)clamp255(128+((sr+65536)>>17));
+        u32 f=fade(y0>y1 ? y0 : y1);
+        crow[0]=(u8)faded((u32)(cb+128),clamp255(128+((sb+65536)>>17)),f);
+        crow[1]=(u8)faded((u32)(cr+128),clamp255(128+((sr+65536)>>17)),f);
     }
 }
 /* Add the light of `pairs` pixel pairs of row y from column x (even): the

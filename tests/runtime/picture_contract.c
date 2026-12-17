@@ -1475,6 +1475,25 @@ int main(void)
         struct box b = changes(0, 0);
         assert(b.lighter && b.lift <= 15 && dark_lift >= 100);
     }
+    /* Film that is already white cannot show the date, in either look. */
+    for (u32 look = 0; look < 2; ++look) {
+        encode_setup();
+        fill_planes(255, 128, 128);
+        STAMP_STYLE = 1;
+        STAMP_LOOK = look;
+        picture_encode(0, MESSAGE);
+        for (u32 i = 0; i < 3; ++i) assert(changes(i, 0).lit == 0);
+    }
+    STAMP_LOOK = 0;
+    /* Almost white, the classic date keeps little of its color. */
+    encode_setup();
+    fill_planes(235, 128, 128);
+    STAMP_STYLE = 1;
+    picture_encode(0, MESSAGE);
+    for (u32 i = 0; i < planes[0].pitch * planes[0].height; ++i) {
+        int c = BYTE(planes[0].c, i);
+        assert(c >= 128 - 2 && c <= 128 + 2 && BYTE(planes[0].y, i) >= 235);
+    }
     /* 16:9 Framing (a crop also where the camera has 16:9): the screennail
        stamp stays above the bottom bar. */
     encode_setup();
