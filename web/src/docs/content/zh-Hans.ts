@@ -718,7 +718,7 @@ export const zhHans: DocsContent = {
       lead: '把风格和相机设定存成配方，一步切换。',
       keywords: 'save preset look settings apply undo rename delete 配方 保存 预设 风格 设置 应用 撤销 重命名 删除',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-17',
       blocks: [
         { kind: 'p', text: '配方会保存胶片风格或影像控制、颗粒感、光晕、边框、白平衡和校正设定，以及曝光补偿、自动 ISO 上限、测光和 ND 滤镜这些曝光设定。加印日期、画幅、裁切和辅助线不会存入配方。' },
         { kind: 'screen', screens: ['recipes'] },
@@ -727,6 +727,7 @@ export const zhHans: DocsContent = {
           '**应用：**高亮一个配方即可预览，然后按 {{OK}}。**撤销**会恢复相机设定。',
           '**关闭：**第一行会关闭胶片风格、颗粒感、光晕和边框，并将影像控制设为标准、白平衡设为自动。',
           '**重命名或删除：**在配方上按 {{Fn}}。',
+          '**更新：**在 MENU › GRKit › 配方中选一个配方，再选**更新**，即可用当前设定覆盖它，名称不变。',
           '**添加更多：**在[安装页面](site:install)选择热门配方。',
         ] },
       ],

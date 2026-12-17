@@ -29,7 +29,7 @@ pub const TEXT_GROUP_VALUE: usize = TEXT_SETTINGS - 2 * GROUP_UNITS;
 /// The units of the longest string with its NUL, and of each summary slot.
 pub const SUMMARY_UNITS: usize = 32;
 /// The number of strings in each language (`GRKIT_TEXT_STRINGS`).
-pub const STRINGS: usize = 107;
+pub const STRINGS: usize = 108;
 /// The project address that About GRKit shows.
 const PROJECT: &str = "github.com/ahonn/grkit";
 /// The longest effect name in a record.
@@ -185,6 +185,9 @@ struct Words {
     /// The Apply row of the page of a recipe in MENU.
     recipe_apply: &'static str,
     recipe_view: &'static str,
+    /// The row of the page of a recipe in MENU that writes the current
+    /// settings into the recipe.
+    recipe_update: &'static str,
     /// The message after an apply that left out a setting of a module that
     /// is not loaded, for each module of `recipes::setting_modules`: Glow,
     /// then Border.
@@ -270,6 +273,7 @@ const ENGLISH: Words = Words {
     recipe_actions: ["Rename", "Delete"],
     recipe_apply: "Apply",
     recipe_view: "View",
+    recipe_update: "Update",
     recipe_no_module: [
         "Glow needs the Glow module",
         "Border needs the Border module",
@@ -370,6 +374,7 @@ const SIMPLIFIED_CHINESE: Words = Words {
     recipe_actions: ["重命名", "删除"],
     recipe_apply: "应用",
     recipe_view: "查看",
+    recipe_update: "更新",
     recipe_no_module: [
         "光晕需要光晕模块",
         "边框需要边框模块",
@@ -470,6 +475,7 @@ const TRADITIONAL_CHINESE: Words = Words {
     recipe_actions: ["重命名", "刪除"],
     recipe_apply: "套用",
     recipe_view: "檢視",
+    recipe_update: "更新",
     recipe_no_module: [
         "光暈需要光暈模組",
         "邊框需要邊框模組",
@@ -572,6 +578,7 @@ const JAPANESE: Words = Words {
     recipe_actions: ["名称変更", "消去"],
     recipe_apply: "適用",
     recipe_view: "詳細",
+    recipe_update: "更新",
     recipe_no_module: [
         "グローにはグローモジュールが必要",
         "ボーダーにはボーダーモジュールが必要",
@@ -677,6 +684,7 @@ const KOREAN: Words = Words {
     recipe_actions: ["이름 변경", "삭제"],
     recipe_apply: "적용",
     recipe_view: "보기",
+    recipe_update: "업데이트",
     recipe_no_module: [
         "글로우에는 글로우 모듈이 필요함",
         "테두리에는 테두리 모듈이 필요함",
@@ -777,6 +785,7 @@ const SPANISH: Words = Words {
     recipe_actions: ["Renombrar", "Borrar"],
     recipe_apply: "Aplicar",
     recipe_view: "Ver",
+    recipe_update: "Actualizar",
     recipe_no_module: [
         "Glow requiere el módulo Glow",
         "Borde requiere el módulo Borde",
@@ -907,13 +916,13 @@ pub const RUNS: &[Run] = &[
     ),
     run(
         "RECIPE",
-        18,
+        19,
         "The page of recipes: the Undo and Save rows, the text before a saved name, \
          the text before and after the name to delete, the message when the recipes are \
          full, the text of a missing effect, the name of a recipe without a look, the \
          message of a value that the camera does not have, \
          the message of an apply whose Grain has no effect, then the two buttons of Fn on a camera recipe: Rename and Delete, then the \
-         mark after the name of a recipe whose effect is not installed, the Apply and View rows \
+         mark after the name of a recipe whose effect is not installed, the Apply, View, and Update rows \
          of the Recipes page of MENU, and the message of an apply that left out the settings of a \
          module that is not loaded, for each module of the recipe settings.",
     ),
@@ -1090,6 +1099,7 @@ fn run_strings(w: &Words, name: &str, version: &str) -> Vec<String> {
             w.recipe_missing_mark,
             w.recipe_apply,
             w.recipe_view,
+            w.recipe_update,
         ]))
         .chain(words(&w.recipe_no_module))
         .collect(),

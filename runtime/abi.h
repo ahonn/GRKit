@@ -1511,62 +1511,62 @@
    the message of a value that the camera does not have, the message of an
    apply whose Grain has no effect, then the two buttons of Fn on a camera
    recipe: Rename and Delete, then the mark after the name of a recipe whose
-   effect is not installed, the Apply and View rows of the Recipes page of
-   MENU, and the message of an apply that left out the settings of a module
-   that is not loaded, for each module of the recipe settings. */
+   effect is not installed, the Apply, View, and Update rows of the Recipes
+   page of MENU, and the message of an apply that left out the settings of a
+   module that is not loaded, for each module of the recipe settings. */
 #define TEXT_RECIPE 30
 /* The names of the native Image Control types, in the order of
    runtime/native.h. */
-#define TEXT_NATIVE_TYPE 48
+#define TEXT_NATIVE_TYPE 49
 /* Enable at Start, which decides the switch at each start: its MENU row, then
    its Keep Last value. Its On and Off are TEXT_ON and TEXT_OFF. */
-#define TEXT_START 69
+#define TEXT_START 70
 /* The Mode Dial row of GRKit Settings in MENU, then Save Current Settings, the
    action of a user mode, then the text before and after the name of a user
    mode in the confirm before Save Current Settings overwrites its native slot. */
-#define TEXT_DIAL 71
+#define TEXT_DIAL 72
 /* GRKit Settings, the MENU row and the title of the settings page of the core,
    then its Distance Unit row and the values Meters and Feet. */
-#define TEXT_UNIT 75
+#define TEXT_UNIT 76
 /* The settings row that orders the options of a module page. */
-#define TEXT_ORDER 79
+#define TEXT_ORDER 80
 /* The Partial Color row of the parameter page of a monochrome effect, in the
    place of the native Filter Effect row. */
-#define TEXT_KEEP_COLOR 80
+#define TEXT_KEEP_COLOR 81
 /* The Partial Color Base row of Shooting Settings, then its values Standard,
    Vivid, and Positive Film: the look whose colors a kept color has. */
-#define TEXT_KEEP_LOOK 81
+#define TEXT_KEEP_LOOK 82
 /* The Uncropped RAW row of GRKit Settings. Its On and Off are TEXT_ON and
    TEXT_OFF. */
-#define TEXT_RAW 85
+#define TEXT_RAW 86
 /* The Simplified Info. Battery row of Display Settings. Its values are
    TEXT_OFF and TEXT_ON. */
-#define TEXT_BATTERY 86
+#define TEXT_BATTERY 87
 /* The rows of the groups of GRKit Settings and the titles of their pages:
    Display Settings, Shooting Settings, then Shutdown Screen. */
-#define TEXT_DISPLAY 87
+#define TEXT_DISPLAY 88
 /* The Custom Picture row of Shutdown Screen, then its Show Text row. The
    values of both are TEXT_OFF and TEXT_ON. */
-#define TEXT_GOODBYE 90
+#define TEXT_GOODBYE 91
 /* The Effect Icons in Playback row of Display Settings. Its values are
    TEXT_OFF and TEXT_ON. */
-#define TEXT_PLAYBACK_INFO 92
+#define TEXT_PLAYBACK_INFO 93
 /* The Battery Percentage row of Display Settings. Its values are TEXT_OFF and
    TEXT_ON. */
-#define TEXT_BATTERY_PERCENT 93
+#define TEXT_BATTERY_PERCENT 94
 /* The Follow Film row of Film Look. Its values are TEXT_OFF and TEXT_ON. */
-#define TEXT_FOLLOW_FILM 94
+#define TEXT_FOLLOW_FILM 95
 /* The Exposure Preview row of Shooting Settings. Its values are TEXT_OFF and
    TEXT_ON. */
-#define TEXT_EXPOSURE_PREVIEW 95
+#define TEXT_EXPOSURE_PREVIEW 96
 /* The Focus Settings row of GRKit Settings and the title of its page, its rows
    Low-Light AF, AF-C Fast, AF to Snap, and Snap Distances, then the values
    Native and Close of Snap Distances. */
-#define TEXT_FOCUS 96
+#define TEXT_FOCUS 97
 /* The GRKit Settings row of an update over Wi-Fi that waits for its
    confirmation, then its value Install, then the text of its confirm before
    and after the version. */
-#define TEXT_UPDATE 103
-#define GRKIT_TEXT_STRINGS 107
+#define TEXT_UPDATE 104
+#define GRKIT_TEXT_STRINGS 108
 
 #endif

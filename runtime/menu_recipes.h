@@ -16,7 +16,8 @@
    - OK on Off applies it (RECIPE_ENTRY_OFF) and returns to the Recipes
      page, as Apply does.
    - OK on a recipe shows the page of the recipe in place of the list, with
-     the name of the recipe as its title: Apply, View, Rename, and Delete.
+     the name of the recipe as its title: Apply, View, Update, Rename, and
+     Delete.
      MENU there returns to the list, with the cursor on the recipe. A list
      that has the mark starts with the cursor on the mark
      (recipes_row_cursor).
@@ -27,6 +28,9 @@
        live view paints the settings of the recipe on its canvas
        (runtime/menu_about.h, runtime/viewfinder.h: view_paint). MENU there
        returns to the actions with the cursor on View.
+     - Update writes the current settings into the recipe, as Save
+       Settings captures them (recipe_update), and returns to the Recipes
+       page. The recipe keeps its name, its place, and whether ADJ shows it.
      - Rename opens the keyboard of the camera with the name, and the
        keyboard returns to the page of the recipe.
      - Delete asks with the confirm box of the core, Execute or Cancel, the
@@ -51,6 +55,7 @@
 #define RECIPE_TEXT_APPLY (TEXT_RECIPE+13U)
 
 #define RECIPE_TEXT_VIEW (TEXT_RECIPE+14U)
+#define RECIPE_TEXT_UPDATE (TEXT_RECIPE+15U)
 
 /* MENU_ROWS_PAGE_STATE: RECIPE_PAGE_SHOWN with the recipe whose page shows,
    with RECIPE_PAGE_VIEWED after View, which puts the cursor on View when the
@@ -58,8 +63,11 @@
    puts its cursor without a recipe that the settings match, or 0. */
 #define RECIPE_PAGE_SHOWN 0x10000U
 #define RECIPE_PAGE_VIEWED 0x40000U
-#define RECIPE_PAGE_ACTIONS 4U
+#define RECIPE_PAGE_ACTIONS 5U
+#define RECIPE_ACTION_APPLY 0U
 #define RECIPE_ACTION_VIEW 1U
+#define RECIPE_ACTION_UPDATE 2U
+#define RECIPE_ACTION_RENAME 3U
 static volatile u32 *recipe_page_state(volatile u32 *h) { return services_word(h,SERVICES_MENU+MENU_ROWS_PAGE_STATE); }
 /* The recipe whose page shows, or RECIPE_NONE while the list shows. */
 static u32 recipe_page_shown(volatile u32 *h) {
@@ -117,13 +125,14 @@ static void recipe_menu_deleted(u32 executed,u32 e) {
     recipe_delete(h,e);
     recipe_list_again(h,e);
 }
-/* An action on recipe e: 0 Apply, 1 View, 2 Rename, 3 Delete. */
+/* An action on recipe e: Apply, View, Update, Rename, or Delete. */
 static void recipe_action(volatile u32 *h,u32 controller,u32 e,u32 action) {
     volatile u16 *to;
     u32 at;
     if(e>=recipe_entries(h)) return;
-    if(action==0U) {
-        recipe_apply(h,e);
+    if(action==RECIPE_ACTION_APPLY || action==RECIPE_ACTION_UPDATE) {
+        if(action==RECIPE_ACTION_APPLY) recipe_apply(h,e);
+        else recipe_update(h,e);
         recipe_page_state(h)[0]=0;
         settings_value_again(h,1);
     }
@@ -135,7 +144,7 @@ static void recipe_action(volatile u32 *h,u32 controller,u32 e,u32 action) {
         services_word(h,SERVICES_MENU+MENU_ROWS_ABOUT)[0]=MENU_ABOUT_RECIPE;
         CALL3(FW_CHANGE_CONTROLLER)(controller,INFO_CONTROLLER,check_word(h,CHECK_ID)[0]);
     }
-    else if(action==2U) ui_keyboard_on(h,controller,recipe_keyboard_text(h,e),UI_KEYBOARD_SHORT,recipe_menu_renamed,e);
+    else if(action==RECIPE_ACTION_RENAME) ui_keyboard_on(h,controller,recipe_keyboard_text(h,e),UI_KEYBOARD_SHORT,recipe_menu_renamed,e);
     else {
         to=recipe_text_at(h,RECIPE_BOX_AT);
         at=recipe_append(to,0,text(h,RECIPE_TEXT_DELETE));
@@ -152,7 +161,8 @@ static u32 recipes_row_values(volatile u32 *h) {
     return recipe_page_shown(h)!=RECIPE_NONE ? RECIPE_PAGE_ACTIONS : recipe_entries(h)+1U;
 }
 static const u16 *recipes_row_text(volatile u32 *h,u32 value) {
-    static const u32 actions[RECIPE_PAGE_ACTIONS]={RECIPE_TEXT_APPLY,RECIPE_TEXT_VIEW,RECIPE_TEXT_RENAME,RECIPE_TEXT_REMOVE};
+    static const u32 actions[RECIPE_PAGE_ACTIONS]={RECIPE_TEXT_APPLY,RECIPE_TEXT_VIEW,RECIPE_TEXT_UPDATE,
+                                                      RECIPE_TEXT_RENAME,RECIPE_TEXT_REMOVE};
     if(recipe_page_shown(h)==RECIPE_NONE)
         return value<=recipe_entries(h) ? recipe_list_text(h,recipe_list_entry(value)) : no_value_text;
     return value<RECIPE_PAGE_ACTIONS ? text(h,actions[value]) : no_value_text;

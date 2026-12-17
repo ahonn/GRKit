@@ -538,7 +538,7 @@ export const es: DocsContent = {
       lead: 'Guarda un look con los ajustes de la cámara y cambia a él en un solo paso.',
       keywords: 'receta guardar preset look ajustes aplicar deshacer renombrar borrar',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-17',
       blocks: [
         { kind: 'p', text: 'Una receta contiene Film Look o Control de imagen, grano, resplandor, balance de blancos, los ajustes de corrección y exposición, y el borde.' },
         { kind: 'screen', screens: ['recipes'] },
@@ -547,6 +547,7 @@ export const es: DocsContent = {
           '**Aplicar:** resalta una receta para previsualizarla y pulsa {{OK}}. **Deshacer** restaura los ajustes de la cámara.',
           '**Off:** la primera fila desactiva Film Look, Grano, Glow y Borde, y deja la cámara en Estándar con balance de blancos automático.',
           '**Renombrar o borrar:** pulsa {{Fn}} sobre una receta.',
+          '**Actualizar:** en MENU › GRKit › Recetas, elige una receta y selecciona **Actualizar** para guardar en ella los ajustes actuales. El nombre no cambia.',
           '**Añadir más:** selecciona recetas populares en la [página de instalación](site:install).',
         ] },
       ],

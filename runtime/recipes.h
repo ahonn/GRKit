@@ -651,6 +651,24 @@ static u32 recipe_same_base(const volatile u32 *a,const u32 *b) {
         return NATIVE_TYPE(a[RECIPE_NATIVE_WORD])==NATIVE_TYPE(b[RECIPE_NATIVE_WORD]);
     return RECIPE_LOOK(a[0])==RECIPE_LOOK(b[0]);
 }
+/* The current settings as a save holds them, in w: a whole look with the
+   exposure settings, and with Off for each module that does not run. The
+   number of the automatic name: none for the first recipe of a look, else
+   the largest number of the other recipes of that look plus 1 (2 after the
+   first). Recipe `self`, which the save replaces, does not count. */
+static void recipe_capture_saved(volatile u32 *h,u32 *w,u32 self) {
+    u32 n=recipe_count(h), i, number=0, other;
+    recipe_capture(h,w);
+    recipe_hold_off(w);
+    for(i=0;i<n;++i) {
+        if(i==self || !recipe_same_base(recipe_at(h,i),w)) continue;
+        other=recipe_at(h,i)[0];
+        if(number<RECIPE_NUMBER(other)) number=RECIPE_NUMBER(other);
+        if(number<1U) number=1U;
+    }
+    if(number) number=number<RECIPE_NUMBER_MAX ? number+1U : RECIPE_NUMBER_MAX;
+    w[0]|=number<<RECIPE_NUMBER_SHIFT;
+}
 /* Save the current settings as a new recipe that is on, after the other
    recipes that are on: its entry, or RECIPE_FULL while GRKIT_RECIPE_ON_MAX
    recipes are on or all slots are taken. The recipes that are off move down
@@ -660,20 +678,9 @@ static u32 recipe_same_base(const volatile u32 *a,const u32 *b) {
    (recipe_kept), so a recipe that the keyboard takes back never reaches the
    recipe file, also when the camera turns off with the keyboard open. */
 static u32 recipe_save(volatile u32 *h) {
-    u32 n=recipe_count(h), e=recipe_entries(h), w[GRKIT_RECIPE_WORDS], i, number=0, other;
+    u32 n=recipe_count(h), e=recipe_entries(h), w[GRKIT_RECIPE_WORDS], i;
     if(n>=GRKIT_RECIPE_SLOTS || e>=GRKIT_RECIPE_ON_MAX) return RECIPE_FULL;
-    /* A whole look with the exposure settings, and with Off for each
-       module that does not run. */
-    recipe_capture(h,w);
-    recipe_hold_off(w);
-    for(i=0;i<n;++i) {
-        if(!recipe_same_base(recipe_at(h,i),w)) continue;
-        other=recipe_at(h,i)[0];
-        if(number<RECIPE_NUMBER(other)) number=RECIPE_NUMBER(other);
-        if(number<1U) number=1U;
-    }
-    if(number) number=number<RECIPE_NUMBER_MAX ? number+1U : RECIPE_NUMBER_MAX;
-    w[0]|=number<<RECIPE_NUMBER_SHIFT;
+    recipe_capture_saved(h,w,RECIPE_NONE);
     for(i=n;i>e;--i) recipe_slot_move(h,i,i-1U);
     /* A new recipe has the automatic name and a new ID. */
     recipe_slot_clear(h,e);
@@ -683,6 +690,20 @@ static u32 recipe_save(volatile u32 *h) {
 }
 /* The new recipe of recipe_save stays: the loader saves the recipes. */
 static void recipe_kept(volatile u32 *h) { GRKIT_RECIPES_CHANGED(h); }
+/* Write the current settings into entry e, as recipe_save captures them.
+   The recipe keeps its name, its ID, its place, and whether ADJ shows it.
+   It keeps the number of its automatic name while its look stays. */
+static void recipe_update(volatile u32 *h,u32 e) {
+    u32 w[GRKIT_RECIPE_WORDS], i, was;
+    if(e>=recipe_entries(h)) return;
+    was=recipe_at(h,e)[0];
+    recipe_capture_saved(h,w,e);
+    if(recipe_same_base(recipe_at(h,e),w))
+        w[0]=(w[0]&~(RECIPE_NUMBER_MAX<<RECIPE_NUMBER_SHIFT))|(was&RECIPE_NUMBER_MAX<<RECIPE_NUMBER_SHIFT);
+    w[0]|=was&RECIPE_HIDDEN;
+    for(i=0;i<GRKIT_RECIPE_WORDS;++i) recipe_at(h,e)[i]=w[i];
+    GRKIT_RECIPES_CHANGED(h);
+}
 /* Move slot `from` to slot `to` with its name and ID: the slots between
    them move by one. */
 static void recipe_shift(volatile u32 *h,u32 from,u32 to) {

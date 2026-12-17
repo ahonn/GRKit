@@ -4798,12 +4798,12 @@ static void the_recipes_menu_page_chooses_a_recipe_then_an_action(void)
     assert(listed_get(h, 3) == 3);
     /* MENU on the list returns to the page as MENU does. */
     assert(!recipes->select(h, 0, SETTING_BACK) && !recipes->select(h, 0, 4));
-    /* OK on Street shows its page: its name, Apply, View, Rename, and
-       Delete, the cursor on Apply and no mark. */
+    /* OK on Street shows its page: its name, Apply, View, Update, Rename,
+       and Delete, the cursor on Apply and no mark. */
     assert(recipes->select(h, 0, 2));
     assert(*state == (RECIPE_PAGE_SHOWN | 1U) && same(recipes->title(h), "Street"));
-    assert(listed_values(h, 3) == 4 && same(listed_text(h, 3, 0), "Apply") && same(listed_text(h, 3, 1), "View"));
-    assert(same(listed_text(h, 3, 2), "Rename") && same(listed_text(h, 3, 3), "Delete"));
+    assert(listed_values(h, 3) == 5 && same(listed_text(h, 3, 0), "Apply") && same(listed_text(h, 3, 1), "View"));
+    assert(same(listed_text(h, 3, 2), "Update") && same(listed_text(h, 3, 3), "Rename") && same(listed_text(h, 3, 4), "Delete"));
     assert(recipes->cursor(h) == 0 && recipes->get(h) == RECIPE_NONE);
     menu[MENU_ROWS_CURRENT / 4] = settings_pages[3];
     assert(settings_text(h, 0, settings_row_texts[3]) == (u32)services_word(h, SERVICES_MENU + MENU_ROWS_PAGE_TEXTS) + 1U);
@@ -4826,7 +4826,7 @@ static void the_recipes_menu_page_chooses_a_recipe_then_an_action(void)
     assert(services_word(h, SERVICES_DETAILS + DETAIL_VIEW_CONTROLLER)[0] == TEST_OBJECTS + 0xc00);
     assert(menu_settings_controller(settings_pages[3]) == settings_pages[3]);
     assert(!menu[MENU_ROWS_ABOUT / 4] && !services_word(h, SERVICES_DETAILS + DETAIL_VIEW_CONTROLLER)[0]);
-    assert(recipes->cursor(h) == RECIPE_ACTION_VIEW && listed_values(h, 3) == 4 && same(recipes->title(h), "Street"));
+    assert(recipes->cursor(h) == RECIPE_ACTION_VIEW && listed_values(h, 3) == 5 && same(recipes->title(h), "Street"));
     /* MENU returns to the list with the cursor on Corner, which the
        settings match: the camera shows the mark only on the row where the
        cursor starts. Without a match, the cursor is on Street. */
@@ -4865,20 +4865,34 @@ static void the_recipes_menu_page_chooses_a_recipe_then_an_action(void)
     assert(recipes->select(h, 0, 0));
     assert(h[GRKIT_HOST_GRAIN / 4] == 0 && recipe_undo_count(h) == 1 && !*state);
     assert(listed_get(h, 3) == 2 && same(listed_text(h, 3, listed_get(h, 3)), "Night"));
+    /* Update writes the current settings into the recipe and returns to the
+       Recipes page, whose row shows it. The name and the place stay, and
+       the loader saves the recipes. */
+    volatile u32 *night = h + GRKIT_HOST_RECIPES / 4 + GRKIT_RECIPE_WORDS;
+    const u32 recipe_changes = h[GRKIT_HOST_RECIPE_CHANGES / 4], night_id = *recipe_id_at(h, 1);
+    h[GRKIT_HOST_GRAIN / 4] = 3;
+    night[0] |= RECIPE_HIDDEN;
+    assert(listed_get(h, 3) == RECIPE_NONE);
+    assert(recipes->select(h, 0, 2) && recipes->select(h, 0, RECIPE_ACTION_UPDATE));
+    assert(!*state && RECIPE_GRAIN_LEVEL(night[0]) == 3 && *recipe_id_at(h, 1) == night_id);
+    assert(night[0] & RECIPE_HIDDEN);
+    night[0] &= ~RECIPE_HIDDEN;
+    assert(h[GRKIT_HOST_RECIPE_CHANGES / 4] == recipe_changes + 1 && recipe_undo_count(h) == 1);
+    assert(listed_get(h, 3) == 2 && same(listed_text(h, 3, 2), "Night") && recipe_entries(h) == 3);
     /* Delete asks first: Cancel keeps the recipe, and Execute returns to
        the list with the cursor on the recipe after it. */
-    assert(recipes->select(h, 0, 2) && recipes->select(h, controller, 3));
+    assert(recipes->select(h, 0, 2) && recipes->select(h, controller, 4));
     recipe_menu_deleted(0, 1);
     assert(recipe_entries(h) == 3 && *state == (RECIPE_PAGE_SHOWN | 1U));
     recipe_menu_deleted(1, 1);
     assert(recipe_entries(h) == 2 && *state == 2 && recipes->cursor(h) == 2 && same(listed_text(h, 3, 2), "Corner"));
     /* The last recipe: the cursor goes to the one before it. */
-    assert(recipes->select(h, 0, 2) && recipes->select(h, controller, 3));
+    assert(recipes->select(h, 0, 2) && recipes->select(h, controller, 4));
     recipe_menu_deleted(1, 1);
     assert(recipe_entries(h) == 1 && *state == 1 && recipes->cursor(h) == 1);
     /* After the last recipe, the page returns to the Recipes page, which
        has Enable, Recipes, and Save Settings. */
-    assert(recipes->select(h, 0, 1) && recipes->select(h, controller, 3));
+    assert(recipes->select(h, 0, 1) && recipes->select(h, controller, 4));
     recipe_menu_deleted(1, 0);
     assert(!recipe_entries(h) && !*state && recipe_count(h) == 1);
     settings_open(h, LISTED_PAGE, 0);

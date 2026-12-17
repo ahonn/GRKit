@@ -538,7 +538,7 @@ export const zhHant: DocsContent = {
       lead: '把風格和相機設定一起儲存，一步切換。',
       keywords: 'save preset look settings apply undo rename delete 配方 儲存 預設 風格 設定 套用 復原 重命名 刪除',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-17',
       blocks: [
         { kind: 'p', text: '配方包含底片風格或影像控制、粒紋感、光暈、白平衡、校正和曝光設定，以及邊框。' },
         { kind: 'screen', screens: ['recipes'] },
@@ -547,6 +547,7 @@ export const zhHant: DocsContent = {
           '**套用：** 反白一個配方預覽效果，然後按 {{OK}}。**復原**會還原相機設定。',
           '**關閉：** 選擇第一列會關閉底片風格、粒紋感、光暈和邊框，並改用「標準」和自動白平衡。',
           '**重命名或刪除：** 在配方上按 {{Fn}}。',
+          '**更新：** 在 MENU › GRKit › 配方中選一個配方，再選**更新**，就會以目前的設定覆蓋它，名稱不變。',
           '**加入更多：** 在[安裝頁](site:install)選擇熱門配方。',
         ] },
       ],
