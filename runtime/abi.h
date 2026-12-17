@@ -150,24 +150,27 @@
 /* The snapshot of a user mode of the mode dial: the GRKit settings that Save
    Current Settings keeps in it (runtime/mode_dial.h,
    grkit_core::abi::DIAL_SET_WORDS): GRKIT_DIAL_SET_WORDS words, the number of
-   pairs + 1 (0 without a set), a word for each capability, the Fn adjustments
-   and the Toning of the effect, then GRKIT_DIAL_SET_PAIRS pairs of a state
-   file ID and a value. The effect word is 0 for Off, else
-   GRKIT_DIAL_SET_EFFECT with the recipe code of the effect. In their file,
-   word w of user mode u (0 for U1) has the key GRKIT_DIAL_SET_KEY_BASE + u *
-   GRKIT_DIAL_SET_KEY_STRIDE + w, and a word is at most
+   pairs + 1 (0 without a set), a word for each of the first capabilities, the
+   Fn adjustments and the Toning of the effect, GRKIT_DIAL_SET_PAIRS pairs of a
+   state file ID and a value, then a word for each other capability. Capability
+   n has the word GRKIT_DIAL_SET_CORE_WORDS[n]. The effect word is 0 for Off,
+   else GRKIT_DIAL_SET_EFFECT with the recipe code of the effect. In their
+   file, word w of user mode u (0 for U1) has the key GRKIT_DIAL_SET_KEY_BASE +
+   u * GRKIT_DIAL_SET_KEY_STRIDE + w, and a word is at most
    GRKIT_DIAL_SET_VALUE_MAX. */
 #define GRKIT_DIAL_SET_PAIRS 93U
 #define GRKIT_DIAL_SET_COUNT 0U
 #define GRKIT_DIAL_SET_CORE 1U
-#define GRKIT_DIAL_SET_FN 21U
-#define GRKIT_DIAL_SET_TONING 22U
-#define GRKIT_DIAL_SET_PAIR 23U
+#define GRKIT_DIAL_SET_FN 13U
+#define GRKIT_DIAL_SET_TONING 14U
+#define GRKIT_DIAL_SET_PAIR 15U
+#define GRKIT_DIAL_SET_MORE 201U
 #define GRKIT_DIAL_SET_WORDS 209U
 #define GRKIT_DIAL_SET_EFFECT 32768U
 #define GRKIT_DIAL_SET_KEY_BASE 992000000U
 #define GRKIT_DIAL_SET_KEY_STRIDE 1000U
 #define GRKIT_DIAL_SET_VALUE_MAX 999999999U
+#define GRKIT_DIAL_SET_CORE_WORDS {1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U, 9U, 10U, 11U, 201U, 202U, 203U, 204U, 205U, 206U, 207U, 208U, 12U}
 /* What a user mode does (GRKIT_HOST_DIAL_SLOTS, runtime/mode_dial.h):
    GRKIT_DIAL_SLOT_WORDS words, its value, GRKIT_DIAL_VALUE_ON,
    GRKIT_DIAL_VALUE_OFF, or GRKIT_DIAL_VALUE_SNAPSHOT, and a fingerprint of the

@@ -231,15 +231,20 @@ pub const DIAL_USER_MODES: usize = 3;
 /// The GRKit settings that Save Current Settings keeps in a user mode of the
 /// mode dial, its snapshot (`HOST_DIAL_SETS`, runtime/mode_dial.h): a set of
 /// `DIAL_SET_WORDS` words. Word `DIAL_SET_COUNT` holds the number of its
-/// pairs + 1, or 0 without a set. A word for each capability follows at
-/// `DIAL_SET_CORE`, in the order of `capabilities::CAPABILITIES`: the effect
-/// as `DIAL_SET_EFFECT` with the recipe code of its ID
-/// (`recipes::effect_code`), or 0 for Off, and the value of each other
-/// capability. Then the Fn adjustments of the effect (`DIAL_SET_FN`, base-9
-/// digits as a recipe holds them) and its Toning byte (`DIAL_SET_TONING`),
-/// and from `DIAL_SET_PAIR` the pairs of a state file ID of a setting and
-/// its value: the saved module settings and the Enable of each listed
-/// module.
+/// pairs + 1, or 0 without a set. Each capability has a word
+/// (`dial_set_core_word`): the effect as `DIAL_SET_EFFECT` with the recipe
+/// code of its ID (`recipes::effect_code`), or 0 for Off, and the value of
+/// each other capability. The first `DIAL_SET_FIRST` keys of
+/// `DIAL_SET_KEYS` have the words from `DIAL_SET_CORE`. Then the Fn
+/// adjustments of the effect (`DIAL_SET_FN`, base-9 digits as a recipe holds
+/// them), its Toning byte (`DIAL_SET_TONING`), and from `DIAL_SET_PAIR` the
+/// pairs of a state file ID of a setting and its value: the saved module
+/// settings and the Enable of each listed module. The other keys have the
+/// words from `DIAL_SET_MORE`, after the pairs.
+///
+/// The file of the user modes keeps each word at its index, so the place of
+/// a word never changes: GRKit 1.7 wrote the first `DIAL_SET_FIRST` keys,
+/// and a new capability adds its key at the end of `DIAL_SET_KEYS`.
 ///
 /// The settings table holds at most `DIAL_SET_PAIRS` such settings: it keeps
 /// a choice for each listed effect, at most 64 (runtime/effects.h), and the
@@ -249,11 +254,52 @@ pub const DIAL_USER_MODES: usize = 3;
 pub const DIAL_SET_PAIRS: usize = 93;
 pub const DIAL_SET_COUNT: usize = 0;
 pub const DIAL_SET_CORE: usize = 1;
-pub const DIAL_SET_FN: usize = DIAL_SET_CORE + crate::capabilities::CAPABILITIES.len();
+/// The keys of the capabilities in the order of their words in a set. Add a
+/// new key at the end only.
+pub const DIAL_SET_KEYS: [&str; capabilities::CAPABILITIES.len()] = [
+    "TONE",
+    "ASPECT",
+    "GRAIN",
+    "GRAIN_SIZE",
+    "ASPECT_MODE",
+    "ADJ",
+    "ADJ_MODULE",
+    "CROP",
+    "CROP_MODE",
+    "BORDER",
+    "BORDER_COLOR",
+    "RECIPE",
+    "FLASH_COMP",
+    "FLASH_MODE",
+    "FLASH_AMBIENT",
+    "FLASH_SLOWEST",
+    "FLASH_POWER",
+    "FLASH_GN",
+    "FLASH_SYNC",
+    "FLASH_RANGE",
+];
+/// The keys whose words come before the Fn adjustments, as in GRKit 1.7.
+pub const DIAL_SET_FIRST: usize = 12;
+pub const DIAL_SET_FN: usize = DIAL_SET_CORE + DIAL_SET_FIRST;
 pub const DIAL_SET_TONING: usize = DIAL_SET_FN + 1;
 pub const DIAL_SET_PAIR: usize = DIAL_SET_TONING + 1;
-pub const DIAL_SET_WORDS: usize = DIAL_SET_PAIR + 2 * DIAL_SET_PAIRS;
+pub const DIAL_SET_MORE: usize = DIAL_SET_PAIR + 2 * DIAL_SET_PAIRS;
+pub const DIAL_SET_WORDS: usize = DIAL_SET_MORE + DIAL_SET_KEYS.len() - DIAL_SET_FIRST;
 pub const DIAL_SET_EFFECT: u32 = 0x8000;
+
+/// The word of capability `index` of `capabilities::CAPABILITIES` in a set.
+pub fn dial_set_core_word(index: usize) -> usize {
+    let key = capabilities::CAPABILITIES[index].key;
+    let place = DIAL_SET_KEYS
+        .iter()
+        .position(|k| *k == key)
+        .expect("DIAL_SET_KEYS holds each capability");
+    if place < DIAL_SET_FIRST {
+        DIAL_SET_CORE + place
+    } else {
+        DIAL_SET_MORE + place - DIAL_SET_FIRST
+    }
+}
 /// What each user mode of the mode dial does (`HOST_DIAL_SLOTS`,
 /// runtime/mode_dial.h), `DIAL_SLOT_WORDS` words each: its value
 /// (`DIAL_SLOT_VALUE`): GRKit On with the shared settings (`DIAL_VALUE_ON`),
@@ -1730,11 +1776,13 @@ pub fn header() -> String {
         "The snapshot of a user mode of the mode dial: the GRKit settings that \
          Save Current Settings keeps in it (runtime/mode_dial.h, \
          grkit_core::abi::DIAL_SET_WORDS): GRKIT_DIAL_SET_WORDS \
-         words, the number of pairs + 1 (0 without a set), a word for each \
-         capability, the Fn adjustments and the Toning of the effect, then \
-         GRKIT_DIAL_SET_PAIRS pairs of a state file ID and a value. The effect \
-         word is 0 for Off, else GRKIT_DIAL_SET_EFFECT with the recipe code of \
-         the effect. In their file, word w of user mode u (0 for U1) has the key \
+         words, the number of pairs + 1 (0 without a set), a word for each of \
+         the first capabilities, the Fn adjustments and the Toning of the \
+         effect, GRKIT_DIAL_SET_PAIRS pairs of a state file ID and a value, \
+         then a word for each other capability. Capability n has the word \
+         GRKIT_DIAL_SET_CORE_WORDS[n]. The effect word is 0 for Off, else \
+         GRKIT_DIAL_SET_EFFECT with the recipe code of the effect. In their \
+         file, word w of user mode u (0 for U1) has the key \
          GRKIT_DIAL_SET_KEY_BASE + u * GRKIT_DIAL_SET_KEY_STRIDE + w, and a word \
          is at most GRKIT_DIAL_SET_VALUE_MAX.",
     );
@@ -1745,6 +1793,7 @@ pub fn header() -> String {
         ("FN", DIAL_SET_FN as u32),
         ("TONING", DIAL_SET_TONING as u32),
         ("PAIR", DIAL_SET_PAIR as u32),
+        ("MORE", DIAL_SET_MORE as u32),
         ("WORDS", DIAL_SET_WORDS as u32),
         ("EFFECT", DIAL_SET_EFFECT),
         ("KEY_BASE", crate::runtime::DIAL_SET_KEY_BASE),
@@ -1753,6 +1802,15 @@ pub fn header() -> String {
     ] {
         writeln!(out, "#define GRKIT_DIAL_SET_{name} {value}U").unwrap();
     }
+    let words: Vec<_> = (0..capabilities::CAPABILITIES.len())
+        .map(|index| format!("{}U", dial_set_core_word(index)))
+        .collect();
+    writeln!(
+        out,
+        "#define GRKIT_DIAL_SET_CORE_WORDS {{{}}}",
+        words.join(", ")
+    )
+    .unwrap();
     comment(
         &mut out,
         "What a user mode does (GRKIT_HOST_DIAL_SLOTS, runtime/mode_dial.h): \
@@ -2499,6 +2557,46 @@ mod tests {
         check(PERSIST_FIELDS, PERSIST_SIZE, true);
         check(CONTROL_FIELDS, CONTROL_SIZE, true);
         assert_eq!(PERSIST_CORE_COUNT, capabilities::state_keys().len());
+    }
+
+    #[test]
+    fn a_dial_set_keeps_the_words_of_grkit_1_7() {
+        // The file of the user modes of GRKit 1.7 holds these words, so a
+        // newer core must read them at the same places.
+        assert_eq!(
+            DIAL_SET_KEYS[..DIAL_SET_FIRST],
+            [
+                "TONE",
+                "ASPECT",
+                "GRAIN",
+                "GRAIN_SIZE",
+                "ASPECT_MODE",
+                "ADJ",
+                "ADJ_MODULE",
+                "CROP",
+                "CROP_MODE",
+                "BORDER",
+                "BORDER_COLOR",
+                "RECIPE"
+            ]
+        );
+        assert_eq!(
+            (DIAL_SET_FN, DIAL_SET_TONING, DIAL_SET_PAIR, DIAL_SET_MORE),
+            (13, 14, 15, 201)
+        );
+        // Each capability has its own word outside the Fn adjustments, the
+        // Toning, and the pairs.
+        let mut words: Vec<_> = (0..capabilities::CAPABILITIES.len())
+            .map(dial_set_core_word)
+            .collect();
+        assert_eq!(words[0], DIAL_SET_CORE, "the effect");
+        words.sort_unstable();
+        words.dedup();
+        assert_eq!(words.len(), capabilities::CAPABILITIES.len());
+        assert!(words
+            .iter()
+            .all(|&w| (DIAL_SET_CORE..DIAL_SET_FN).contains(&w)
+                || (DIAL_SET_MORE..DIAL_SET_WORDS).contains(&w)));
     }
 
     #[test]

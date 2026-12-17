@@ -5681,8 +5681,8 @@ static int dial_base(void)
            !services_word(h, SERVICES_DIAL + DIAL_ACTIVE)[0];
 }
 /* The settings of a snapshot of the tests: effect b with Fn adjustments and
-   Toning, Framing XPan, Grain Extra Strong of size 2, Guides Thirds, and
-   Date Imprint style 3. */
+   Toning, Framing XPan, Grain Extra Strong of size 2, Flash compensation
+   value 4, Guides Thirds, and Date Imprint style 3. */
 static void dial_saved_settings(void)
 {
     volatile u32 *h = test_header;
@@ -5692,6 +5692,7 @@ static void dial_saved_settings(void)
     setting_store(h, GRKIT_CORE_ASPECT, 1);
     setting_store(h, GRKIT_CORE_GRAIN, 4);
     setting_store(h, GRKIT_CORE_GRAIN_SIZE, 2);
+    setting_store(h, GRKIT_CORE_FLASH_COMP, 4);
     setting_store(h, 0, 1);
     setting_store(h, 1, 3);
     assert(h[GRKIT_HOST_ACTIVE / 4] == dial_record(1) && h[GRKIT_HOST_FRAME_RATIO / 4] == 1);
@@ -5701,7 +5702,8 @@ static int dial_saved_applies(void)
     volatile u32 *h = test_header;
     return h[GRKIT_HOST_ACTIVE / 4] == dial_record(1) && recipe_fn_read(dial_record(1)) == DIAL_FN &&
            BYTE(dial_record(1), GRKIT_RECORD_TONING) == 3 && h[GRKIT_HOST_FRAME_RATIO / 4] == 1 &&
-           h[GRKIT_HOST_GRAIN / 4] == 4 && h[GRKIT_HOST_GRAIN_SIZE / 4] == 2 && GUIDE_STYLE == 1 && DATE_STYLE == 3;
+           h[GRKIT_HOST_GRAIN / 4] == 4 && h[GRKIT_HOST_GRAIN_SIZE / 4] == 2 && h[GRKIT_HOST_FLASH_COMP / 4] == 4 &&
+           GUIDE_STYLE == 1 && DATE_STYLE == 3;
 }
 /* Back to the shared settings of dial_base, without a move of the dial. */
 static void dial_saved_base(void)
@@ -5907,6 +5909,10 @@ static void the_mode_dial_saves_the_current_settings_in_a_user_mode(void)
     assert(set[GRKIT_DIAL_SET_CORE + 1] == 1 && set[GRKIT_DIAL_SET_CORE + 2] == 4 && set[GRKIT_DIAL_SET_CORE + 3] == 2);
     assert(!set[GRKIT_DIAL_SET_CORE + CORE_SETTING(GRKIT_CORE_ADJ)]);
     assert(!set[GRKIT_DIAL_SET_CORE + CORE_SETTING(GRKIT_CORE_ADJ_MODULE)]);
+    /* A capability after the first ones has its word after the pairs, so
+       the words of a set of GRKit 1.7 keep their places. */
+    assert(dial_core_words[CORE_SETTING(GRKIT_CORE_FLASH_COMP)] == GRKIT_DIAL_SET_MORE &&
+           set[GRKIT_DIAL_SET_MORE] == 4);
     h[GRKIT_HOST_ADJ_OPEN / 4] = 0;
     h[GRKIT_HOST_MODULE / 4] = 0;
     /* The values of U2 list the snapshot by its name, with the mark on it;
