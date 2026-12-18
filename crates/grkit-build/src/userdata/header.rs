@@ -3,7 +3,7 @@
 //! needs: the stored type values, the model check, and the type icons.
 
 use super::patterns::{movw_movt, Image};
-use super::{extract, recipe_setting, Kind, Setting};
+use super::{extract, movie_setting, recipe_setting, Kind, Setting};
 use crate::arm::decode::*;
 use crate::firmware::FirmwareImage;
 use anyhow::{bail, ensure, Result};
@@ -281,7 +281,7 @@ pub fn native_header(image: &FirmwareImage) -> Result<String> {
     let family = native::Family::of_target(target.name)
         .ok_or_else(|| anyhow::anyhow!("{} has no native family", target.name))?;
     let table = extract(image, |name| {
-        recipe_setting(name) || name == native::SNAP_DISTANCE_SETTING
+        recipe_setting(name) || movie_setting(name) || name == native::SNAP_DISTANCE_SETTING
     })?;
     let get = |name: &str| -> Result<&Setting> {
         table
@@ -485,6 +485,53 @@ pub fn native_header(image: &FirmwareImage) -> Result<String> {
         "{}: two types have one stored value",
         target.name
     );
+    // The Image Control of movies: the stored values and the labels of still
+    // pictures, without some types and parameters. Recipes write a type
+    // that movies have and each of its parameters that movies have; the
+    // other types leave the Image Control of movies as it is.
+    let movie_active = get(native::MOVIE_ACTIVE_SET_SETTING)?;
+    ensure!(
+        movie_active.kind == active.kind,
+        "{}: the active sets of movies and still pictures differ",
+        target.name
+    );
+    let Kind::Labels(movie_labels) = &get(native::MOVIE_TYPE_SETTING)?.kind else {
+        bail!("{}: the type of movies is not a label setting", target.name);
+    };
+    let mut movie_types = 0u32;
+    let mut movie_fields = Vec::new();
+    for (index, image_type) in native::TYPES.iter().enumerate() {
+        let label = movie_labels.iter().find(|(l, _)| l == image_type.label);
+        if let Some((_, value)) = label {
+            ensure!(
+                present[index]
+                    && !image_type.monochrome
+                    && u32::try_from(*value) == Ok(codes[index]),
+                "{}: the movie type {} is not the type of still pictures",
+                target.name,
+                image_type.label
+            );
+            movie_types |= 1 << index;
+        }
+        for parameter in 0..parameters {
+            let name = native::parameter_name(family, index, parameter)
+                .filter(|_| label.is_some())
+                .map(|name| name.replacen("Still", "Movie", 1))
+                .filter(|name| table.settings.contains_key(name));
+            movie_fields.push(match name {
+                Some(name) => {
+                    let labels = native::type_parameter_labels(family, index, parameter).unwrap();
+                    check_labels(&name, &labels)?
+                }
+                None => 0,
+            });
+        }
+    }
+    ensure!(
+        movie_labels.len() == movie_types.count_ones() as usize,
+        "{}: the firmware has a movie type that the model does not",
+        target.name
+    );
     let icons = type_icons(image, &codes)?;
     // The white balance modes, their shifts, and the color temperature.
     let mode_setting = get(native::WHITE_BALANCE_SETTING)?;
@@ -596,7 +643,12 @@ pub fn native_header(image: &FirmwareImage) -> Result<String> {
          of NATIVE_PARAMETER_SET_STRIDES. NATIVE_TYPE_ICONS gives the native icon\n   \
          ID of each type, as the native Image Control list shows it, or 0. On GR\n   \
          IV, the byte at NATIVE_SENSOR_COLOR_FIELD of the model record\n   \
-         (FW_MODEL_RECORD) is 1 on GR IV Monochrome. */\n",
+         (FW_MODEL_RECORD) is 1 on GR IV Monochrome. The Image Control of\n   \
+         movies has its active set, its type, and the parameters of each type\n   \
+         in the main set in the NATIVE_MOVIE_ fields, with the stored values of\n   \
+         still pictures. Bit t of NATIVE_MOVIE_TYPES is set for each type t\n   \
+         that movies have, and each offset of a parameter that movies do not\n   \
+         have is 0. */\n",
         target.name
     );
     out.push_str("#ifndef GRKIT_TARGET_NATIVE_H\n#define GRKIT_TARGET_NATIVE_H\n");
@@ -618,6 +670,13 @@ pub fn native_header(image: &FirmwareImage) -> Result<String> {
     out.push_str(&format!(
         "#define NATIVE_PARAMETER_FIELDS {}\n",
         list(&fields)
+    ));
+    out.push_str(&format!(
+        "#define NATIVE_MOVIE_ACTIVE_SET_FIELD {}U\n#define NATIVE_MOVIE_TYPE_FIELD {}U\n\
+         #define NATIVE_MOVIE_TYPES {movie_types:#x}U\n#define NATIVE_MOVIE_PARAMETER_FIELDS {}\n",
+        byte_field(native::MOVIE_ACTIVE_SET_SETTING)?,
+        byte_field(native::MOVIE_TYPE_SETTING)?,
+        list(&movie_fields)
     ));
     out.push_str(&format!(
         "#define NATIVE_SETS {sets}U\n#define NATIVE_TYPE_SET_STRIDE {type_stride}U\n\

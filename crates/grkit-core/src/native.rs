@@ -1,6 +1,8 @@
 //! The native picture settings that camera recipes hold: the Image Control
 //! type of the main set and its parameters, the white balance, and the
-//! correction and noise reduction settings of still pictures.
+//! correction and noise reduction settings of still pictures. The type and
+//! its parameters also go to the Image Control of movies, where movies have
+//! them.
 //!
 //! Recipes write them through the RTOS shell command `UserData Set <name>
 //! <label>` and read them from the settings record (`runtime/recipes.h`).

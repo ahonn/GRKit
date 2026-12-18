@@ -539,9 +539,10 @@ export const ja: DocsContent = {
       lead: 'ルックとカメラの設定を保存し、ワンステップで切り替えられます。',
       keywords: 'save preset look settings apply undo rename delete レシピ 保存 プリセット 適用 元に戻す 名称変更 消去',
       published: '2026-12-03',
-      updated: '2026-12-17',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'p', text: 'レシピには、フィルムルックまたはイメージコントロール、粒状感、グロー、ホワイトバランス、補正と露出の設定、ボーダーが保存されます。' },
+        { kind: 'p', text: 'レシピのイメージコントロールとそのパラメーターは動画にも適用されます。動画モードにないイメージコントロールは適用されません。' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**保存：** ルックを設定し、ADJ › GRK › レシピで**設定を保存**を選びます。',
@@ -559,13 +560,14 @@ export const ja: DocsContent = {
       lead: 'ダイヤルの位置ごとに GRKit をオン・オフでき、U1、U2、U3 にルックを保存できます。',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn モードダイヤル USER モード ユーザーモード 現在の設定を保存',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'facts', items: [['場所', 'MENU › GRKit › GRKit 設定 › モードダイヤル']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
         { kind: 'p', text: 'P、Av、Tv、M、Sn（GR IV）は、GRKit の設定を 1 つ共有します。オン・オフは位置ごとに設定できます。' },
         { kind: 'h2', id: 'user', text: 'U1、U2、U3' },
         { kind: 'list', items: ['**オン**は共有の GRKit 設定を使います。', '**オフ**はこの位置を GRKit なしで動かします。', '**現在の設定を保存**は、カメラと GRKit の設定をこの位置に保存します。'] },
+        { kind: 'p', text: 'U1〜U3 で GRKit がオンのときは、動画にもその位置のイメージコントロールが使われます。' },
         { kind: 'note', tone: 'warning', title: 'カメラのメニューで保存する場合', text: 'カメラのメニューで USER モードを保存し直すと、その位置の GRKit のルックは失われます。ルックを残すには、**現在の設定を保存**を使ってください。' },
       ],
     },

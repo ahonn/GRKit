@@ -374,7 +374,7 @@
 #define SERVICES_UNDO (SERVICES_PREVIEW + PREVIEW_SIZE)
 #define UNDO_WORDS 0U
 #define UNDO_KEPT (4U * GRKIT_RECIPE_WORDS)
-#define UNDO_KEPT_MAX 44U
+#define UNDO_KEPT_MAX 68U
 #define UNDO_STEP_SIZE (UNDO_KEPT + 4U + 4U * UNDO_KEPT_MAX)
 /* A RAW development (runtime/develop_settings.h): a mark that is
    DEVELOP_COPY_VALID once a development started; the state of its GRKit

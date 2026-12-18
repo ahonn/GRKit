@@ -539,9 +539,10 @@ export const es: DocsContent = {
       lead: 'Guarda un look con los ajustes de la cámara y cambia a él en un solo paso.',
       keywords: 'receta guardar preset look ajustes aplicar deshacer renombrar borrar',
       published: '2026-12-03',
-      updated: '2026-12-17',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'p', text: 'Una receta contiene Film Look o Control de imagen, grano, resplandor, balance de blancos, los ajustes de corrección y exposición, y el borde.' },
+        { kind: 'p', text: 'Los vídeos también usan el Control de imagen de la receta y sus parámetros, si el modo de vídeo tiene ese tipo.' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**Guardar:** configura tu look y selecciona **Guardar ajustes** en ADJ › GRK › Recetas.',
@@ -559,13 +560,14 @@ export const es: DocsContent = {
       lead: 'Activa o desactiva GRKit en cada posición del dial y guarda un look en U1, U2 o U3.',
       keywords: 'modo de usuario cuadro u1 u2 u3 cargar guardar ajustes actuales dial de modo p av tv m sn',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'facts', items: [['Dónde', 'MENU › GRKit › Ajustes de GRKit › Dial de modo']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
         { kind: 'p', text: 'P, Av, Tv, M y Sn (GR IV) comparten un mismo conjunto de ajustes de GRKit. Cada posición tiene su propio On u Off.' },
         { kind: 'h2', id: 'user', text: 'U1, U2 y U3' },
         { kind: 'list', items: ['**On** usa los ajustes de GRKit compartidos.', '**Off** ejecuta la posición sin GRKit.', '**Guardar ajustes actuales** guarda los ajustes de la cámara y de GRKit en esta posición.'] },
+        { kind: 'p', text: 'Con GRKit activado en U1, U2 o U3, los vídeos usan el Control de imagen de esa posición.' },
         { kind: 'note', tone: 'warning', title: 'Guardar desde el menú de la cámara', text: 'Si vuelves a guardar un modo de usuario desde el menú de la cámara, esa posición pierde su look de GRKit. Usa **Guardar ajustes actuales** para conservarlo.' },
       ],
     },

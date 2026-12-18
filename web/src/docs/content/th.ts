@@ -539,9 +539,10 @@ export const th: DocsContent = {
       lead: 'บันทึกฟิล์มลุคพร้อมการตั้งค่ากล้อง แล้วสลับใช้งานได้ในขั้นตอนเดียว',
       keywords: 'บันทึก พรีเซ็ต ฟิล์มลุค สูตรสี การตั้งค่า ใช้งาน ย้อนกลับ เปลี่ยนชื่อ ลบ',
       published: '2026-12-04',
-      updated: '2026-12-17',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'p', text: 'สูตรสีจะเก็บค่า Film Look หรือ Image Control รวมถึงเกรน แสงฟุ้ง สมดุลแสงขาว การแก้ไขภาพ การรับแสง และกรอบภาพ' },
+        { kind: 'p', text: 'วิดีโอจะใช้ Image Control และพารามิเตอร์ของสูตรสีด้วย หากโหมดวิดีโอมี Image Control แบบนั้น' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**บันทึก:** ปรับลุคตามต้องการ แล้วเลือก **Save Settings** ใน ADJ › GRK › Recipes',
@@ -559,13 +560,14 @@ export const th: DocsContent = {
       lead: 'เปิดหรือปิด GRKit แยกตามตำแหน่งบนแป้นหมุน และบันทึกลุคลงใน U1, U2 หรือ U3',
       keywords: 'โหมดผู้ใช้ กล่องบันทึกโหมด u1 u2 u3 เรียกใช้ บันทึกการตั้งค่าปัจจุบัน p av tv m sn',
       published: '2026-12-04',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'facts', items: [['ตำแหน่งเมนู', 'MENU › GRKit › GRKit Settings › Mode Dial']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
         { kind: 'p', text: 'โหมด P, Av, Tv, M และ Sn (GR IV) ใช้การตั้งค่า GRKit ชุดเดียวกัน แต่เลือก On หรือ Off แยกกันได้ในแต่ละตำแหน่ง' },
         { kind: 'h2', id: 'user', text: 'U1, U2 และ U3' },
         { kind: 'list', items: ['**On** ใช้การตั้งค่า GRKit ชุดที่ใช้ร่วมกัน', '**Off** ใช้โหมดนี้โดยไม่เปิด GRKit', '**Save Current Settings** บันทึกการตั้งค่าของกล้องและ GRKit ลงในตำแหน่งนี้'] },
+        { kind: 'p', text: 'เมื่อเปิด GRKit ที่ U1, U2 หรือ U3 วิดีโอจะใช้ Image Control ของตำแหน่งนั้นด้วย' },
         { kind: 'note', tone: 'warning', title: 'การบันทึกในเมนูกล้อง', text: 'ถ้าบันทึกโหมดผู้ใช้ซ้ำในเมนูกล้อง ลุค GRKit ที่บันทึกไว้ในตำแหน่งนั้นจะหายไป ถ้าต้องการเก็บลุคไว้ ให้ใช้ **Save Current Settings**' },
       ],
     },

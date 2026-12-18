@@ -719,9 +719,10 @@ export const en: DocsContent = {
       lead: 'Save a look with its camera settings and switch to it in one step.',
       keywords: 'save preset look settings apply undo update rename delete',
       published: '2026-12-03',
-      updated: '2026-12-17',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'p', text: 'A recipe holds Film Look or Image Control, Grain, Glow, Border, the white balance, and the correction settings. It also holds the exposure settings: the exposure compensation, the upper limit of Auto ISO, the metering, and the ND filter. It does not hold Date Imprint, Framing, Crop, or Guides.' },
+        { kind: 'p', text: 'Videos take the Image Control of a recipe too, with its parameters, if the camera offers that type for videos.' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**Save:** set your look, then select **Save Settings** in ADJ › GRK › Recipes.',
@@ -739,13 +740,14 @@ export const en: DocsContent = {
       lead: 'Turn GRKit on or off at each dial position, and save a look to U1, U2, or U3.',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'facts', items: [['Where', 'MENU › GRKit › GRKit Settings › Mode Dial']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
         { kind: 'p', text: 'P, Av, Tv, M, and Sn (GR IV) share one set of GRKit settings. Each position has its own On or Off.' },
         { kind: 'h2', id: 'user', text: 'U1, U2, and U3' },
         { kind: 'list', items: ['**On** uses the shared GRKit settings.', '**Off** runs the position without GRKit.', '**Save Current Settings** saves the camera and GRKit settings to this position.'] },
+        { kind: 'p', text: 'While GRKit is on at U1, U2, or U3, videos use the Image Control of that position.' },
         { kind: 'note', tone: 'warning', title: 'Saving in the camera menu', text: 'If you save a user mode again in the camera menu, that position drops its GRKit look. Use **Save Current Settings** to keep it.' },
       ],
     },

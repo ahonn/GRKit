@@ -539,9 +539,10 @@ export const ko: DocsContent = {
       lead: '룩과 카메라 설정을 저장하고 한 번에 전환합니다.',
       keywords: 'save preset look settings apply undo rename delete 레시피 저장 프리셋 룩 설정 적용 실행 취소 이름 변경 삭제',
       published: '2026-12-03',
-      updated: '2026-12-17',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'p', text: '레시피에는 필름 룩 또는 화상 컨트롤, 입자감, 글로우, 화이트 밸런스, 보정 및 노출 설정, 테두리가 담깁니다.' },
+        { kind: 'p', text: '레시피의 화상 컨트롤과 파라미터는 동영상에도 적용됩니다. 동영상 모드에 없는 화상 컨트롤은 적용되지 않습니다.' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**저장:** 룩을 맞춘 뒤 ADJ › GRK › 레시피에서 **설정 저장**을 선택합니다.',
@@ -559,13 +560,14 @@ export const ko: DocsContent = {
       lead: '다이얼 위치마다 GRKit을 켜거나 끄고, 룩을 U1, U2, U3에 저장합니다.',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn 모드 다이얼 USER모드 사용자 모드 현재 설정 저장',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'facts', items: [['위치', 'MENU › GRKit › GRKit 설정 › 모드 다이얼']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
         { kind: 'p', text: 'P, Av, Tv, M, Sn(GR IV)은 GRKit 설정 하나를 함께 사용합니다. 위치마다 켜짐 또는 꺼짐을 따로 설정합니다.' },
         { kind: 'h2', id: 'user', text: 'U1, U2, U3' },
         { kind: 'list', items: ['**켜짐**은 함께 쓰는 GRKit 설정을 사용합니다.', '**꺼짐**은 이 위치를 GRKit 없이 실행합니다.', '**현재 설정 저장**은 카메라 설정과 GRKit 설정을 이 위치에 저장합니다.'] },
+        { kind: 'p', text: 'U1~U3에서 GRKit이 켜져 있으면 동영상에도 그 위치의 화상 컨트롤이 쓰입니다.' },
         { kind: 'note', tone: 'warning', title: '카메라 메뉴에서 저장할 때', text: '카메라 메뉴에서 USER모드를 다시 저장하면 그 위치의 GRKit 룩이 사라집니다. 룩을 유지하려면 **현재 설정 저장**을 사용합니다.' },
       ],
     },

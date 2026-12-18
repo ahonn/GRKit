@@ -539,9 +539,10 @@ export const zhHant: DocsContent = {
       lead: '把風格和相機設定一起儲存，一步切換。',
       keywords: 'save preset look settings apply undo rename delete 配方 儲存 預設 風格 設定 套用 復原 重命名 刪除',
       published: '2026-12-03',
-      updated: '2026-12-17',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'p', text: '配方包含底片風格或影像控制、粒紋感、光暈、白平衡、校正和曝光設定，以及邊框。' },
+        { kind: 'p', text: '配方的影像控制和參數也會套用到影片，前提是影片模式有這種影像控制。' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**儲存：** 設定你的風格，然後在 ADJ › GRK › 配方中選擇**儲存設定**。',
@@ -559,13 +560,14 @@ export const zhHant: DocsContent = {
       lead: '在每個轉盤位置開啟或關閉 GRKit，並把風格儲存到 U1、U2 或 U3。',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn 模式轉盤 USER 模式 使用者模式 儲存目前設定',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'facts', items: [['位置', 'MENU › GRKit › GRKit 設定 › 模式轉盤']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
         { kind: 'p', text: 'P、Av、Tv、M 和 Sn（GR IV）共用一組 GRKit 設定。每個位置各有自己的開啟或關閉。' },
         { kind: 'h2', id: 'user', text: 'U1、U2 和 U3' },
         { kind: 'list', items: ['**開啟**使用共用的 GRKit 設定。', '**關閉**讓這個位置不使用 GRKit。', '**儲存目前設定**把相機和 GRKit 設定儲存到這個位置。'] },
+        { kind: 'p', text: 'U1、U2、U3 開啟 GRKit 時，影片也會使用這個位置的影像控制。' },
         { kind: 'note', tone: 'warning', title: '在相機功能表中儲存', text: '如果在相機功能表中再次儲存 USER 模式，這個位置會失去它的 GRKit 風格。要保留風格，請使用**儲存目前設定**。' },
       ],
     },

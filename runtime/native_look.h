@@ -21,6 +21,11 @@
    set or a Custom set. A write selects the main set first, so a recipe
    saved from a Custom set sets its type in the main set.
 
+   Movies have an Image Control of their own. A write gives them the type
+   and its parameters too, where movies have them (native_run_type), and so
+   does a user mode of the mode dial, which holds none for movies
+   (native_movie_follow).
+
    GR IV Monochrome (the model record of FW_MODEL_RECORD) has its own types
    and no white balance. StillImageControlNo0 has no label for its types, so
    a write calls the type setter (FW_IMAGE_CONTROL_SET) with the stored
@@ -133,6 +138,8 @@ static const u16 native_parameter_fields[NATIVE_TYPES*NATIVE_PARAMETERS]={NATIVE
 static const u8 native_parameter_strides[NATIVE_TYPES*NATIVE_PARAMETERS]={NATIVE_PARAMETER_SET_STRIDES};
 static const u16 native_shift_fields[NATIVE_MODES*2U]={NATIVE_SHIFT_FIELDS};
 static const char *const native_prefixes[]={NATIVE_PREFIXES};
+static const u16 native_movie_parameter_fields[NATIVE_TYPES*NATIVE_PARAMETERS]={NATIVE_MOVIE_PARAMETER_FIELDS};
+static const char *const native_movie_prefixes[]={NATIVE_MOVIE_PREFIXES};
 static const char *const native_keys[NATIVE_PARAMETERS]={NATIVE_PARAMETER_KEYS};
 static const char *const native_type_labels[NATIVE_TYPES]={NATIVE_OF(TYPE_LABELS)};
 static const u8 native_type_prefixes[NATIVE_TYPES]={NATIVE_OF(TYPE_PREFIXES)};
@@ -482,10 +489,11 @@ static void native_set(const char *name,const char *label) {
     const char *argv[4]={"UserData","Set",name,label};
     if(label) NATIVE_SET(argv);
 }
-/* Set parameter p of type t to stored value v. */
-static void native_set_parameter(u32 t,u32 p,u32 v) {
+/* Set parameter p of type t of still pictures (`movie` 0) or of movies to
+   stored value v. */
+static void native_set_parameter(u32 movie,u32 t,u32 p,u32 v) {
     char name[NATIVE_NAME_BYTES];
-    u32 at=native_cat(name,0,native_prefixes[native_type_prefixes[t]]);
+    u32 at=native_cat(name,0,(movie ? native_movie_prefixes : native_prefixes)[native_type_prefixes[t]]);
     at=native_cat(name,at,native_type_labels[t]);
     native_cat(name,at,native_keys[p]);
     native_set(name,native_label(p,v));
@@ -496,7 +504,10 @@ static void native_set_parameter(u32 t,u32 p,u32 v) {
    in the settings record: the active set, the type of the main set, each
    parameter of a type in the main set, the white balance mode, the shifts
    of a mode, the color temperature, each correction setting, and each
-   exposure setting. native_sync gives each field the value that the words
+   exposure setting. Movies have an Image Control of their own: the type
+   and its parameters also go to the active set, the type, and the
+   parameters of movies, for a type that movies have and each of its
+   parameters that movies have (NATIVE_MOVIE_TYPES). native_sync gives each field the value that the words
    `to` set, or for a field that `to` does not hold, its value in `base`, a
    settings record or a copy of one (runtime/recipe_preview.h,
    runtime/recipe_undo.h). The mode decides which fields it writes:
@@ -510,10 +521,10 @@ static void native_set_parameter(u32 t,u32 p,u32 v) {
      loads the settings of another position, stays.
    `live` is the settings record, or 0 when it is not readable: then each
    field that `to` holds is written. The order is that of the native menu:
-   the active set, the type, its parameters, the white balance mode, its
-   shifts, the color temperature, the corrections, then the exposure. A
-   Custom set that becomes active again comes last, after the fields of the
-   main set, which is active while they change.
+   the active set, the type, its parameters, the same of movies, the white
+   balance mode, its shifts, the color temperature, the corrections, then
+   the exposure. A Custom set that becomes active again comes after the
+   fields of its main set, which is active while they change.
    A value of `base` goes back exactly; the exposure floats too.
    With `keep`, each field that `to` holds keeps its value in `before`, the
    settings before the write, for an undo (native_keep). */
@@ -524,8 +535,10 @@ static void native_set_parameter(u32 t,u32 p,u32 v) {
 /* The bytes of the fields that one write of the words holds at most: the
    active set, the type, the parameters of the type, the white balance
    mode, its shifts, the color temperature, each correction, the
-   compensation and the ISO limit (floats), metering, and the ND filter. */
-#define NATIVE_KEEP_MAX (2U+NATIVE_PARAMETERS+1U+2U+2U+NATIVE_CORRECTIONS+8U+2U)
+   compensation and the ISO limit (floats), metering, and the ND filter. The
+   active set, the type, and its parameters count twice: movies have them
+   too. */
+#define NATIVE_KEEP_MAX (2U*(2U+NATIVE_PARAMETERS)+1U+2U+2U+NATIVE_CORRECTIONS+8U+2U)
 typedef struct {
     u32 live, base, mode;
     const volatile u32 *from, *to;
@@ -594,10 +607,21 @@ static u32 native_parameter_held(const volatile u32 *w,u32 t,u32 p) {
     default: return NATIVE_UNHELD;
     }
 }
-/* The stored code of the type that the words w set, or NATIVE_UNHELD; the
-   same for the white balance mode. */
-static u32 native_type_held(const volatile u32 *w) {
+/* The type + 1 that the words w set for still pictures (`movie` 0) or for
+   movies, 0 for none: movies do not take a type that they do not have. */
+static u32 native_type_of(const volatile u32 *w,u32 movie) {
     u32 t=w ? NATIVE_TYPE(w[NATIVE_LOOK_WORD]) : 0;
+    return t && movie && !(NATIVE_MOVIE_TYPES>>(t-1U)&1U) ? 0 : t;
+}
+/* The field offset of parameter p of type t of still pictures or movies, or
+   0. Movies have a parameter only if still pictures have it. */
+static u32 native_ic_field(u32 movie,u32 t,u32 p) {
+    return movie ? native_movie_parameter_fields[t*NATIVE_PARAMETERS+p] : native_field(t,p);
+}
+/* The stored code of the type that the words w set, or NATIVE_UNHELD; the
+   same for the white balance mode. Movies have the codes of still pictures. */
+static u32 native_type_held(const volatile u32 *w,u32 movie) {
+    u32 t=native_type_of(w,movie);
     return t ? native_type_codes[t-1U] : NATIVE_UNHELD;
 }
 static u32 native_mode_held(const volatile u32 *w) {
@@ -625,17 +649,22 @@ static u32 native_exposure_held(const NativeSync *s,const volatile u32 *w) {
     return w ? native_exposure_fit(s->live,w[NATIVE_EXPOSURE_WORD]) : 0;
 }
 
-/* Set the active set to set v, whose label is No and its number. */
-static void native_set_active(u32 v) {
+/* Set the active set of still pictures (`movie` 0) or of movies to set v,
+   whose label is No and its number. */
+static void native_set_active(u32 movie,u32 v) {
     char label[4]={'N','o',(char)('0'+v),0};
-    if(v<NATIVE_SETS) native_set(NATIVE_ACTIVE_SET_SETTING,label);
+    if(v<NATIVE_SETS) native_set(movie ? NATIVE_MOVIE_ACTIVE_SET_SETTING : NATIVE_ACTIVE_SET_SETTING,label);
 }
 /* Set the type of the main set to stored code `code`. GR IV Monochrome
-   sets its types with the type setter. */
-static void native_set_type(u32 code) {
+   sets its types with the type setter; movies take no Monochrome type. */
+static void native_set_type(u32 movie,u32 code) {
     u32 t;
     for(t=0;t<NATIVE_TYPES && (native_type_codes[t]!=code || code==0xffU);++t) {}
     if(t>=NATIVE_TYPES) return;
+    if(movie) {
+        if(NATIVE_MOVIE_TYPES>>t&1U) native_set(NATIVE_MOVIE_TYPE_SETTING,native_type_labels[t]);
+        return;
+    }
 #ifdef NATIVE_SET_TYPE
     if(t>=NATIVE_FIRST_MONOCHROME) { NATIVE_SET_TYPE(code); return; }
 #endif
@@ -669,14 +698,16 @@ static void native_set_correction(u32 c,u32 v) {
     if(v<native_correction_counts[c]) native_set(native_correction_names[c],native_correction_labels[c][v]);
 }
 
-/* Write the parameters of type t - 1 (none for 0). */
-static void native_sync_type(const NativeSync *s,u32 t) {
-    u32 p, v;
+/* Write the parameters of type t - 1 (none for 0) of still pictures or
+   movies. */
+static void native_sync_type(const NativeSync *s,u32 movie,u32 t) {
+    u32 p, v, at;
     if(!t--) return;
-    for(p=0;p<NATIVE_PARAMETERS;++p)
-        if(native_field(t,p) &&
-           native_due_field(s,native_field(t,p),1,native_parameter_held(s->to,t,p),native_parameter_held(s->from,t,p),&v))
-            native_set_parameter(t,p,v);
+    for(p=0;p<NATIVE_PARAMETERS;++p) {
+        at=native_ic_field(movie,t,p);
+        if(at && native_due_field(s,at,1,native_parameter_held(s->to,t,p),native_parameter_held(s->from,t,p),&v))
+            native_set_parameter(movie,t,p,v);
+    }
 }
 /* Write the shifts of mode m - 1 (none for 0). */
 static void native_sync_shifts(const NativeSync *s,u32 m) {
@@ -718,23 +749,34 @@ static void native_sync_steps(const NativeSync *s,u32 iso,u32 x,u32 y) {
     }
     else NATIVE_SET_EV(want);
 }
-static void native_run(const NativeSync *s) {
+/* Write the active set, the type, and its parameters of still pictures
+   (`movie` 0) or of movies. Return the Custom set to make active again
+   after the fields of the main set, or NATIVE_UNHELD. */
+static u32 native_run_type(const NativeSync *s,u32 movie) {
     NativeSync once;
     const volatile u32 *from=s->from, *to=s->to;
-    u32 tt=to ? NATIVE_TYPE(to[NATIVE_LOOK_WORD]) : 0, ft=from ? NATIVE_TYPE(from[NATIVE_LOOK_WORD]) : 0;
-    u32 tm=to ? NATIVE_MODE(to[NATIVE_LOOK_WORD]) : 0, fm=from ? NATIVE_MODE(from[NATIVE_LOOK_WORD]) : 0;
-    u32 v, c, x, y, active=NATIVE_UNHELD;
+    u32 tt=native_type_of(to,movie), ft=native_type_of(from,movie), v, active=NATIVE_UNHELD;
     /* A type is one of the main set, so it makes the main set active, before
        its fields. Only a change of the set writes it. Field by field: the
        core links no memcpy for a copy of the whole. */
     once.live=s->live; once.base=s->base; once.from=from; once.to=to; once.keep=s->keep; once.before=s->before;
     once.mode=s->mode==NATIVE_APPLY ? NATIVE_FOLLOW : s->mode;
-    if(s->live && native_due_field(&once,NATIVE_ACTIVE_SET_FIELD,1,tt ? 0U : NATIVE_UNHELD,ft ? 0U : NATIVE_UNHELD,&v))
+    if(s->live && native_due_field(&once,movie ? NATIVE_MOVIE_ACTIVE_SET_FIELD : NATIVE_ACTIVE_SET_FIELD,1,
+                                   tt ? 0U : NATIVE_UNHELD,ft ? 0U : NATIVE_UNHELD,&v))
         active=v;
-    if(!active) native_set_active(0);
-    if(native_due_field(s,NATIVE_TYPE_FIELD,1,native_type_held(to),native_type_held(from),&v)) native_set_type(v);
-    native_sync_type(s,tt);
-    if(ft!=tt) native_sync_type(s,ft);
+    if(!active) native_set_active(movie,0);
+    if(native_due_field(s,movie ? NATIVE_MOVIE_TYPE_FIELD : NATIVE_TYPE_FIELD,1,native_type_held(to,movie),
+                        native_type_held(from,movie),&v))
+        native_set_type(movie,v);
+    native_sync_type(s,movie,tt);
+    if(ft!=tt) native_sync_type(s,movie,ft);
+    return active;
+}
+static void native_run(const NativeSync *s) {
+    const volatile u32 *from=s->from, *to=s->to;
+    u32 tm=to ? NATIVE_MODE(to[NATIVE_LOOK_WORD]) : 0, fm=from ? NATIVE_MODE(from[NATIVE_LOOK_WORD]) : 0;
+    u32 v, c, x, y, active=native_run_type(s,0), movie=native_run_type(s,1);
+    if(movie!=NATIVE_UNHELD && movie) native_set_active(1,movie);
     if(native_due_field(s,NATIVE_MODE_FIELD,1,native_mode_held(to),native_mode_held(from),&v)) native_set_mode(v);
     native_sync_shifts(s,tm);
     if(fm!=tm) native_sync_shifts(s,fm);
@@ -756,16 +798,32 @@ static void native_run(const NativeSync *s) {
        v<NATIVE_COUNT(native_nd_labels))
         native_set(NATIVE_ND_SETTING,native_nd_labels[v]);
     /* A Custom set comes back after the fields of the main set. */
-    if(active!=NATIVE_UNHELD && active) native_set_active(active);
+    if(active!=NATIVE_UNHELD && active) native_set_active(0,active);
 }
 static void native_sync(u32 live,u32 base,const volatile u32 *from,const volatile u32 *to,u32 mode) {
     NativeSync s={live,live ? base : 0,mode,from,to,0,0};
     native_run(&s);
 }
 
+/* Give movies the type and the parameters of still pictures that the
+   settings record holds, from their active set, where movies have them:
+   the firmware loads no Image Control of movies with a user mode
+   (runtime/mode_dial.h: dial_land). Only a field that differs is written,
+   and a type that movies do not have changes nothing. */
+static void native_movie_follow(void) {
+    u32 record=native_record(), w[GRKIT_RECIPE_WORDS];
+    NativeSync s;
+    if(!record) return;
+    w[NATIVE_LEVELS_WORD]=0; w[NATIVE_LOOK_WORD]=0; w[NATIVE_EXTRA_WORD]=0; w[NATIVE_EXPOSURE_WORD]=0;
+    native_read_at(w,1,record);
+    s.live=record; s.base=record; s.mode=NATIVE_FOLLOW; s.from=0; s.to=w; s.keep=0; s.before=0;
+    (void)native_run_type(&s,1);
+}
+
 /* Write the native settings of the words that the camera supports
    (native_supported): the type, its parameters, its native grain, and its
-   Solarization type, then the white balance mode, its shifts, and the color
+   Solarization type, of still pictures and of movies (native_run_type),
+   then the white balance mode, its shifts, and the color
    temperature of ColorTemp1, then each correction setting that is not
    Unset, then each exposure setting that the recipe holds, as the camera
    takes it (native_exposure_fit). Each one is written, also when it has

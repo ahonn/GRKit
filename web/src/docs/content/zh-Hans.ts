@@ -719,9 +719,10 @@ export const zhHans: DocsContent = {
       lead: '把风格和相机设定存成配方，一步切换。',
       keywords: 'save preset look settings apply undo rename delete 配方 保存 预设 风格 设置 应用 撤销 重命名 删除',
       published: '2026-12-03',
-      updated: '2026-12-17',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'p', text: '配方会保存胶片风格或影像控制、颗粒感、光晕、边框、白平衡和校正设定，以及曝光补偿、自动 ISO 上限、测光和 ND 滤镜这些曝光设定。加印日期、画幅、裁切和辅助线不会存入配方。' },
+        { kind: 'p', text: '配方的影像控制和参数也会用于视频，前提是视频模式有这种影像控制。' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**保存：**设置好风格，然后在 ADJ › GRK › 配方中选择**保存设置**。',
@@ -739,13 +740,14 @@ export const zhHans: DocsContent = {
       lead: '在每个转盘位置开启或关闭 GRKit，并把风格保存到 U1、U2 或 U3。',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn 模式转盘 USER 模式 用户模式 保存当前设置',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'facts', items: [['位置', 'MENU › GRKit › GRKit 设置 › 模式转盘']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
         { kind: 'p', text: 'P、Av、Tv、M 和 Sn（GR IV）共用一组 GRKit 设置。每个位置可以单独开启或关闭。' },
         { kind: 'h2', id: 'user', text: 'U1、U2 和 U3' },
         { kind: 'list', items: ['**开启**使用共用的 GRKit 设置。', '**关闭**让这个位置不使用 GRKit。', '**保存当前设置**把相机设定和 GRKit 设置保存到这个位置。'] },
+        { kind: 'p', text: 'U1、U2、U3 开启 GRKit 时，视频也使用这个位置的影像控制。' },
         { kind: 'note', tone: 'warning', title: '在相机菜单中保存', text: '如果在相机菜单中再次保存 USER 模式，这个位置会丢失它的 GRKit 风格。要保留，请使用**保存当前设置**。' },
       ],
     },

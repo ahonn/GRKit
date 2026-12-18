@@ -47,7 +47,7 @@ static u8 *mapped(u32 address)
    Set is kept as "name=label". */
 #include "firmware.h"
 static u32 settings_present;
-static char native_calls[64][96];
+static char native_calls[128][96];
 static u32 native_call_count;
 /* With `dispatch_live`, each UserData Set also stores its value in the
    settings record, as the dispatcher of the camera does (native_dispatch,
@@ -56,7 +56,7 @@ static u32 dispatch_live;
 static void native_dispatch(const char *name, const char *label);
 static void native_record_call(const char *const *argv)
 {
-    assert(native_call_count < 64);
+    assert(native_call_count < 128);
     assert(!strcmp(argv[0], "UserData") && !strcmp(argv[1], "Set"));
     /* The exposure compensation goes to the setter of the EV buttons, which
        keeps it within the limits of the camera (NATIVE_SET_EV). */
@@ -74,7 +74,7 @@ static void native_record_call(const char *const *argv)
 static u32 camera_monochrome;
 static void native_record_type(u32 code)
 {
-    assert(native_call_count < 64);
+    assert(native_call_count < 128);
     snprintf(native_calls[native_call_count++], 96, "TYPE=%u", code);
     if (dispatch_live) native_record_bytes[NATIVE_TYPE_FIELD] = (u8)code;
 }
@@ -97,7 +97,7 @@ static void native_record_ev(u32 bits)
     memcpy(&nearest_bits, &nearest, 4);
     if (nearest_bits == bits) native_decimal(text, n, 6);
     else snprintf(text, sizeof text, "%.9g", f);
-    assert(native_call_count < 64);
+    assert(native_call_count < 128);
     snprintf(native_calls[native_call_count++], 96, "CommonXv=%s", text);
     if (!dispatch_live) return;
     if (f < (float)ev_min / 6.0f) f = (float)ev_min / 6.0f;
@@ -1831,19 +1831,28 @@ static void native_dispatch(const char *name, const char *label)
         native_record_bytes[NATIVE_ACTIVE_SET_FIELD] = (u8)(label[2] - '0');
         return;
     }
-    if (!strcmp(name, NATIVE_TYPE_SETTING)) {
-        native_record_bytes[NATIVE_TYPE_FIELD] = native_type_codes[label_value(native_type_labels, NATIVE_TYPES, label)];
+    if (!strcmp(name, NATIVE_MOVIE_ACTIVE_SET_SETTING)) {
+        assert(label[0] == 'N' && label[1] == 'o' && label[2] >= '0' && label[2] < '0' + (int)NATIVE_SETS && !label[3]);
+        native_record_bytes[NATIVE_MOVIE_ACTIVE_SET_FIELD] = (u8)(label[2] - '0');
         return;
     }
-    for (u32 t = 0; t < NATIVE_TYPES; ++t)
-        for (u32 p = 0; p < NATIVE_PARAMETERS; ++p) {
-            if (!native_field(t, p) || !native_type_labels[t]) continue;
-            snprintf(built, sizeof built, "%s%s%s", native_prefixes[native_type_prefixes[t]], native_type_labels[t], native_keys[p]);
-            if (strcmp(built, name)) continue;
-            native_record_bytes[native_field(t, p)] =
-                (u8)label_value(native_labels + native_label_starts[p], native_label_counts[p], label);
-            return;
-        }
+    if (!strcmp(name, NATIVE_TYPE_SETTING) || !strcmp(name, NATIVE_MOVIE_TYPE_SETTING)) {
+        u32 t = label_value(native_type_labels, NATIVE_TYPES, label);
+        assert(strcmp(name, NATIVE_MOVIE_TYPE_SETTING) || NATIVE_MOVIE_TYPES >> t & 1U);
+        native_record_bytes[strcmp(name, NATIVE_TYPE_SETTING) ? NATIVE_MOVIE_TYPE_FIELD : NATIVE_TYPE_FIELD] = native_type_codes[t];
+        return;
+    }
+    for (u32 movie = 0; movie < 2; ++movie)
+        for (u32 t = 0; t < NATIVE_TYPES; ++t)
+            for (u32 p = 0; p < NATIVE_PARAMETERS; ++p) {
+                if (!native_ic_field(movie, t, p) || !native_type_labels[t]) continue;
+                snprintf(built, sizeof built, "%s%s%s", (movie ? native_movie_prefixes : native_prefixes)[native_type_prefixes[t]],
+                         native_type_labels[t], native_keys[p]);
+                if (strcmp(built, name)) continue;
+                native_record_bytes[native_ic_field(movie, t, p)] =
+                    (u8)label_value(native_labels + native_label_starts[p], native_label_counts[p], label);
+                return;
+            }
     if (!strcmp(name, NATIVE_WHITE_BALANCE_SETTING)) {
         native_record_bytes[NATIVE_MODE_FIELD] = (u8)native_mode_codes[label_value(native_mode_labels, NATIVE_MODES, label)];
         return;
@@ -1898,9 +1907,11 @@ static void preview_camera(void)
     header[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
     select_effect(TEST_COUNT);
     native_record_bytes[NATIVE_TYPE_FIELD] = native_type_codes[TYPE_STANDARD];
+    native_record_bytes[NATIVE_MOVIE_TYPE_FIELD] = native_type_codes[TYPE_STANDARD];
     for (u32 t = 0; t < NATIVE_TYPES; ++t)
         for (u32 p = 0; p < NATIVE_LEVELS; ++p)
-            if (native_field(t, p)) native_record_bytes[native_field(t, p)] = 4;
+            for (u32 movie = 0; movie < 2; ++movie)
+                if (native_ic_field(movie, t, p)) native_record_bytes[native_ic_field(movie, t, p)] = 4;
     native_record_bytes[NATIVE_MODE_FIELD] = (u8)native_mode_codes[0];
     for (u32 m = 0; m < NATIVE_MODES; ++m)
         if (native_mode_shifts[m]) {
@@ -1947,6 +1958,12 @@ static int called_parameter(u32 t, u32 p, const char *label)
 {
     char call[96];
     snprintf(call, sizeof call, "%s%s%s=%s", native_prefixes[native_type_prefixes[t]], native_type_labels[t], native_keys[p], label);
+    return called(call);
+}
+static int called_movie_parameter(u32 t, u32 p, const char *label)
+{
+    char call[96];
+    snprintf(call, sizeof call, "%s%s%s=%s", native_movie_prefixes[native_type_prefixes[t]], native_type_labels[t], native_keys[p], label);
     return called(call);
 }
 static int same_as_base(void) { return !memcmp(native_record_bytes, preview_base, sizeof preview_base); }
@@ -2199,6 +2216,56 @@ static void undo_restores_the_settings_record(void)
     assert(native_record_bytes[NATIVE_TYPE_FIELD] == native_type_codes[TYPE_POSITIVE]);
 }
 
+/* Movies take the type of a recipe and its parameters where they have
+   them: Negative Film without Clarity, and no Soft Monotone. Undo gives
+   their Image Control back. */
+static void movies_take_the_native_type(void)
+{
+    const u32 soft = 3U;
+    preview_camera();
+    preview_recipes();
+    native_record_bytes[NATIVE_MOVIE_ACTIVE_SET_FIELD] = 1;
+    memcpy(preview_base, native_record_bytes, sizeof preview_base);
+    assert(recipe_apply(header, 0) == RECIPE_READY);
+    assert(native_record_bytes[NATIVE_MOVIE_ACTIVE_SET_FIELD] == 0);
+    assert(native_record_bytes[NATIVE_MOVIE_TYPE_FIELD] == native_type_codes[TYPE_NEGATIVE]);
+    assert(called_movie_parameter(TYPE_NEGATIVE, NATIVE_PARAMETER_SATURATION, "P2"));
+    assert(called_parameter(TYPE_NEGATIVE, NATIVE_PARAMETER_CLARITYCONTROL, "OFF"));
+    assert(!called_movie_parameter(TYPE_NEGATIVE, NATIVE_PARAMETER_CLARITYCONTROL, "OFF"));
+    native_call_count = 0;
+    recipe_undo(header);
+    assert(same_as_base() && called("MovieActiveImageControlSet=No1"));
+
+    assert(!(NATIVE_MOVIE_TYPES >> soft & 1U) && native_field(soft, NATIVE_PARAMETER_CONTRAST));
+    native_record_bytes[NATIVE_TYPE_FIELD] = native_type_codes[soft];
+    assert(recipe_save(header) == 4);
+    memcpy(native_record_bytes, preview_base, sizeof preview_base);
+    native_call_count = 0;
+    assert(recipe_apply(header, 4) == RECIPE_READY);
+    assert(native_record_bytes[NATIVE_TYPE_FIELD] == native_type_codes[soft]);
+    for (u32 i = 0; i < native_call_count; ++i) assert(strncmp(native_calls[i], "Movie", 5));
+}
+
+/* A user mode gives movies the type and the parameters of still pictures
+   from their active set; a second follow writes nothing. */
+static void movies_follow_the_still_type(void)
+{
+    preview_camera();
+    native_record_bytes[NATIVE_ACTIVE_SET_FIELD] = 1;
+    native_record_bytes[NATIVE_TYPE_FIELD + NATIVE_TYPE_SET_STRIDE] = native_type_codes[TYPE_NEGATIVE];
+    set_parameter(1, TYPE_NEGATIVE, NATIVE_PARAMETER_CONTRAST, 6);
+    native_record_bytes[NATIVE_MOVIE_ACTIVE_SET_FIELD] = 2;
+    native_call_count = 0;
+    native_movie_follow();
+    assert(native_record_bytes[NATIVE_MOVIE_ACTIVE_SET_FIELD] == 0);
+    assert(native_record_bytes[NATIVE_MOVIE_TYPE_FIELD] == native_type_codes[TYPE_NEGATIVE]);
+    assert(native_record_bytes[native_ic_field(1, TYPE_NEGATIVE, NATIVE_PARAMETER_CONTRAST)] == 6);
+    for (u32 i = 0; i < native_call_count; ++i) assert(!strncmp(native_calls[i], "Movie", 5) || !strncmp(native_calls[i], "AfterReleaseMovie", 17));
+    native_call_count = 0;
+    native_movie_follow();
+    assert(!native_call_count);
+}
+
 /* The exposure compensation goes through the setter of the EV buttons,
    which keeps it within the limits of the camera; undo gives back the
    float as it was. */
@@ -2328,6 +2395,8 @@ int main(void)
     preview_commits_with_the_undo_step_before_it();
     preview_needs_a_recipe_that_applies();
     undo_restores_the_settings_record();
+    movies_take_the_native_type();
+    movies_follow_the_still_type();
     exposure_keeps_the_limits_of_the_camera();
     float_texts_parse_to_their_float();
 #ifdef FW_IMAGE_CONTROL_SET
