@@ -31,6 +31,8 @@ public final class CameraBridge {
      * drop, so the failure alone cannot tell a drop from a refusal.
      */
     private static final long LINK_LOSS_WAIT_MS = 1_000;
+    /** The camera's Wi-Fi data write is 56 bytes in one request; the default MTU carries 20. */
+    private static final int REQUESTED_MTU = 517;
     private static final String TAG = "GRKit";
     private static final long JOIN_POLL_MS = 250;
     /** The activity is in front: no system dialog covers it. */
@@ -341,7 +343,9 @@ public final class CameraBridge {
 
     /**
      * Open the link a Bluetooth setup runs on: pause scanning, let the scan
-     * settle, then connect and discover. Rust runs the setup steps on it
+     * settle, then connect, ask for a larger MTU, discover, and watch Camera
+     * Power. The setup's first encrypted read then follows other traffic on
+     * the link, not the connect itself. Rust runs the setup steps on it
      * through {@link #gatt} and passes every timing value.
      */
     private static void bleConnect(JSONObject args, long attempt) throws Exception {
@@ -354,7 +358,14 @@ public final class CameraBridge {
         BluetoothDevice device;
         try { device = adapter.getRemoteDevice(args.getString("id")); }
         catch (IllegalArgumentException error) { throw new Failure("not-nearby"); }
-        connectWithRetries(device, args, attempt);
+        Session link = connectWithRetries(device, args, attempt);
+        try { link.watchPower(uuid(args.getString("power_uuid"))); }
+        catch (Exception error) {
+            // The setup has no link to close yet: this connect closes it.
+            link.close();
+            if (errorName(error).equals("connection-lost") && link.disconnected) throw new Failure("ble-disconnected");
+            throw error;
+        }
     }
 
     /**
@@ -422,6 +433,7 @@ public final class CameraBridge {
             try {
                 link.connect();
                 link.timeoutMs = gattTimeoutMs;
+                link.exchangeMtu();
                 link.discover();
                 return link;
             } catch (Exception error) {
@@ -577,14 +589,40 @@ public final class CameraBridge {
         }
         void connect() throws Exception {
             begin("connect", null);
-            gatt = device.connectGatt(activity, false, this, BluetoothDevice.TRANSPORT_LE);
+            gatt = device.connectGatt(activity, false, this, BluetoothDevice.TRANSPORT_LE,
+                    BluetoothDevice.PHY_LE_1M_MASK);
             if (gatt == null) throw new Failure("ble-connect-failed");
             if (await().status != BluetoothGatt.GATT_SUCCESS) throw new Failure("ble-connect-failed");
+        }
+        /** Ask for a larger MTU before discovery; a stack that will not ask, or a refusal, keeps the default. */
+        void exchangeMtu() throws Exception {
+            begin("mtu", null);
+            if (!gatt.requestMtu(REQUESTED_MTU)) return;
+            await();
         }
         void discover() throws Exception {
             begin("discover", null);
             if (!gatt.discoverServices()) throw new Failure("connection-lost");
             success(await());
+        }
+        /**
+         * Subscribe to Camera Power and read it once, before the setup's
+         * first read. Best effort: a camera without it, or one that refuses
+         * either operation, goes on to the setup. A timeout closes the link
+         * as any other operation's does.
+         */
+        void watchPower(UUID uuid) throws Exception {
+            BluetoothGattCharacteristic value;
+            try { value = characteristic(uuid); }
+            catch (Failure missing) { return; }
+            try { subscribe(uuid); }
+            catch (Exception refused) {
+                if (!errorName(refused).equals("connection-lost") || disconnected) throw refused;
+                android.util.Log.i(TAG, "Camera Power subscription failed");
+            }
+            begin("read", uuid);
+            if (!gatt.readCharacteristic(value)) throw new Failure("connection-lost");
+            if (await().status != BluetoothGatt.GATT_SUCCESS) android.util.Log.i(TAG, "Camera Power read failed");
         }
         BluetoothGattCharacteristic characteristic(UUID uuid) throws Failure {
             if (gatt != null) for (BluetoothGattService service : gatt.getServices()) {
@@ -709,6 +747,7 @@ public final class CameraBridge {
                 event("disconnected", JSONObject.quote(device.getAddress()));
             }
         }
+        @Override public void onMtuChanged(BluetoothGatt source, int mtu, int status) { deliver("mtu", null, status, null); }
         @Override public void onServicesDiscovered(BluetoothGatt source, int status) { deliver("discover", null, status, null); }
         @Override public void onCharacteristicRead(BluetoothGatt source, BluetoothGattCharacteristic value, byte[] bytes, int status) {
             deliver("read", value.getUuid(), status, bytes.clone());

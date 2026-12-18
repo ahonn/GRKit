@@ -564,6 +564,8 @@ impl Radio for AndroidRadio {
                     "attempts": timing::BLE_CONNECT_ATTEMPTS,
                     "retry_delay_ms": millis(timing::BLE_CONNECT_RETRY_DELAY),
                     "gatt_timeout_ms": millis(timing::GATT_TIMEOUT),
+                    // Watched before the first read of the setup.
+                    "power_uuid": uuids::CAMERA_POWER,
                 }),
                 connected: false,
             };
