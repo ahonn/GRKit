@@ -241,15 +241,15 @@ static void menu_row_fill(u32 slot,u32 row) {
     else if(kind==MENU_ROW_LISTED) {
         /* A loaded page shows the value that it gives (MenuListing), such
            as the children of a group that are on, else a choice page its
-           value; a settings-only page has no summary value. Each shows Off
-           while the module or switch is Off. Another module shows its
-           Enable value. */
+           value, and a settings-only page the value of its first row, as
+           Flash its compensation. Each shows Off while the module or switch
+           is Off. Another module shows its Enable value. */
         page=listed_page(h,module);
         if(page<module_pages(h)) {
             const MenuPage *m=menu_page(h,page);
             label=m->title(h);
             value=manage_halted(h,module) ? on_off_text(h,1) : m->menu && m->menu->value ? m->menu->value(h) :
-                  choice_direct(h) ? no_text : m->label(h,m->committed(h));
+                  choice_direct(h) ? child_summary(h) : m->label(h,m->committed(h));
         }
         else { label=manage_name(h,module); value=on_off_text(h,manage_off(h,module)); }
     }

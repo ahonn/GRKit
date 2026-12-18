@@ -3839,8 +3839,9 @@ static void settings_entry_enable_preserves_each_value(void)
 }
 
 /* A settings-only page has no choice labels. MENU still fills its actual
-   section row: a title with an empty value, or Off while disabled. */
-static void a_settings_section_row_has_no_choice_value(void)
+   section row: a title with the value of its first row, or Off while
+   disabled. */
+static void a_settings_section_row_shows_its_first_value(void)
 {
     install_menu_pages();
     volatile u32 *h = test_header, *menu = services_word(h, SERVICES_MENU), *row = menu_row(h, 0);
@@ -3861,8 +3862,9 @@ static void a_settings_section_row_has_no_choice_value(void)
         menu_row_fill(0, TEST_OBJECTS + 0x800);
         assert(row[MENU_ROW_LABEL_TEXT_AT / 4] == ((6 + 1) | 0x100));
         assert(row[MENU_ROW_LABEL_TEXT_AT / 4 + 1] == (u32)menu_page(h, GUIDES_MODULE)->title(h));
-        assert(row[MENU_ROW_VALUE_TEXT_AT / 4] == ((disabled ? 4U : 1U) | 0x100));
-        assert(row[MENU_ROW_VALUE_TEXT_AT / 4 + 1] == (u32)(disabled ? on_off_text(h, 1) : no_text));
+        assert(row[MENU_ROW_VALUE_TEXT_AT / 4] == ((disabled ? 4U : 7U) | 0x100));
+        assert(row[MENU_ROW_VALUE_TEXT_AT / 4 + 1] == (u32)(disabled ? on_off_text(h, 1) : child_summary(h)));
+        assert(same(child_summary(h), "Center"));
         assert(GUIDE_STYLE == 2);
     }
 }
@@ -4861,9 +4863,13 @@ static void the_recipes_menu_page_chooses_a_recipe_then_an_action(void)
     ui_word(h, UI_KEYBOARD)[0] = 0;
     menu[MENU_ROWS_CURRENT / 4] = SETTINGS_SUBMENU;
     /* Apply applies the recipe and returns to the Recipes page, whose row
-       shows it. */
+       shows it and has the cursor. */
     assert(recipes->select(h, 0, 0));
     assert(h[GRKIT_HOST_GRAIN / 4] == 0 && recipe_undo_count(h) == 1 && !*state);
+    assert(menu[MENU_ROWS_MOVED / 4] == MENU_MOVED_SETTING);
+    assert(menu_settings_controller(SETTINGS_SUBMENU) == SETTINGS_SUBMENU);
+    assert(menu[MENU_ROWS_BACK_ROW / 4] == 3 + 1 && !menu[MENU_ROWS_MOVED / 4]);
+    menu[MENU_ROWS_BACK_ROW / 4] = 0;
     assert(listed_get(h, 3) == 2 && same(listed_text(h, 3, listed_get(h, 3)), "Night"));
     /* Update writes the current settings into the recipe and returns to the
        Recipes page, whose row shows it. The name and the place stay, and
@@ -4875,6 +4881,8 @@ static void the_recipes_menu_page_chooses_a_recipe_then_an_action(void)
     assert(listed_get(h, 3) == RECIPE_NONE);
     assert(recipes->select(h, 0, 2) && recipes->select(h, 0, RECIPE_ACTION_UPDATE));
     assert(!*state && RECIPE_GRAIN_LEVEL(night[0]) == 3 && *recipe_id_at(h, 1) == night_id);
+    assert(menu[MENU_ROWS_MOVED / 4] == MENU_MOVED_SETTING);
+    menu[MENU_ROWS_MOVED / 4] = 0;
     assert(night[0] & RECIPE_HIDDEN);
     night[0] &= ~RECIPE_HIDDEN;
     assert(h[GRKIT_HOST_RECIPE_CHANGES / 4] == recipe_changes + 1 && recipe_undo_count(h) == 1);
@@ -8322,7 +8330,7 @@ int main(void)
     /* The MENU page blocks after the first continue the screen that the block
        before them leaves. */
     settings_entry_enable_preserves_each_value();
-    a_settings_section_row_has_no_choice_value();
+    a_settings_section_row_shows_its_first_value();
     group_icons_follow_child_values();
     page_order_lists_values_in_its_order();
     choice_off_row_shows_the_page_off_icon();

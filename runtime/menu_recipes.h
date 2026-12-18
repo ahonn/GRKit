@@ -21,7 +21,8 @@
      MENU there returns to the list, with the cursor on the recipe. A list
      that has the mark starts with the cursor on the mark
      (recipes_row_cursor).
-     - Apply applies the recipe and returns to the Recipes page. MENU shows
+     - Apply applies the recipe and returns to the Recipes page, with the
+       cursor on Recipes, as Update and OK on Off do. MENU shows
        no message after it: a recipe that cannot apply changes nothing.
      - View opens the camera information page, as About GRKit does, with
        the name of the recipe as its title and its own lines hidden. The
@@ -104,6 +105,14 @@ static u32 recipe_list_matching(volatile u32 *h) {
 static u32 recipe_list_value(u32 e) { return e==RECIPE_ENTRY_OFF ? RECIPE_LIST_OFF : e+1U; }
 
 /* ---- The page of a recipe --------------------------------------------------- */
+/* Return to the Recipes page with the cursor on the Recipes row, as MENU
+   does. The page and its value page share the native submenu, so the OK
+   on the value page left the row of the value as the cursor of the page. */
+static void recipe_page_again(volatile u32 *h) {
+    recipe_page_state(h)[0]=0;
+    services_word(h,SERVICES_MENU+MENU_ROWS_MOVED)[0]=MENU_MOVED_SETTING;
+    settings_value_again(h,1);
+}
 /* Show the list again, with the cursor on recipe e, or return to the
    Recipes page without a recipe. */
 static void recipe_list_again(volatile u32 *h,u32 e) {
@@ -133,8 +142,7 @@ static void recipe_action(volatile u32 *h,u32 controller,u32 e,u32 action) {
     if(action==RECIPE_ACTION_APPLY || action==RECIPE_ACTION_UPDATE) {
         if(action==RECIPE_ACTION_APPLY) recipe_apply(h,e);
         else recipe_update(h,e);
-        recipe_page_state(h)[0]=0;
-        settings_value_again(h,1);
+        recipe_page_again(h);
     }
     else if(action==RECIPE_ACTION_VIEW) {
         recipe_details_build(h,e);
@@ -201,8 +209,7 @@ static u32 recipes_row_select(volatile u32 *h,u32 controller,u32 value) {
         e=recipe_list_entry(value);
         if(e==RECIPE_ENTRY_OFF) {
             recipe_apply(h,e);
-            recipe_page_state(h)[0]=0;
-            settings_value_again(h,1);
+            recipe_page_again(h);
             return 1;
         }
         menu_recipe_name(h,e);
