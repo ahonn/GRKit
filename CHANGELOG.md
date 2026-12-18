@@ -1,3 +1,23 @@
+## 1.8.0 (2026-12-18)
+
+### Features
+
+- Set every picture setting of Grain, Glow, Border, and Date Imprint in RAW development, such as the grain size and style, the halation color, the border color, and the date font and position, not only the strength. Each value of these settings has its own icon in the GRK list, a letter or a short word such as L for a large grain or SLD for the Slide style.
+- Add Exposure Preview to GRKit Settings: turn it off to keep the live view bright in M and with exposure compensation.
+- Add Focus Settings with Low-Light AF, faster AF-C, AF to Snap, and closer Snap distances, and show the focus distance after AF.
+- Add a Flash module for GR III and GR IIIx: flash compensation and a guide number for third-party flashes in GF-2 Flash Mode, a darker background, and a slowest shutter speed.
+- Add a Flash module to GR IV with flash compensation, flash exposure by distance with an out-of-range warning, a slowest shutter speed, second-curtain sync, and an option that keeps the GF-2 on when the camera turns off.
+- Use Film Look on GR IV Monochrome, which lists only the black-and-white looks, and turn a .cube LUT into a monochrome look with `grkit effects mono-lut`.
+- Apply the Film Look and the Image Control of recipes and user modes to movies too, and choose the Film Look in ADJ of movie mode, with its preview and Fn adjustments.
+- Show and set Guides in movie mode too, over the 16:9 picture.
+- Add Update to each recipe in MENU › GRKit › Recipes: it saves the current settings into the recipe and keeps its name.
+
+### Fixes
+
+- Skip unused JPEG filter work with System Grain, and avoid repeated viewfinder clears when the camera already shows the selected crop.
+- Fade the color of the Date Imprint over white parts of the picture, as the date of a film camera does.
+- Keep Looks, recipes, and settings loading in the app while it lists the photos of a card with many photos.
+
 ## 1.7.5 (2026-12-12)
 
 ### Fixes
