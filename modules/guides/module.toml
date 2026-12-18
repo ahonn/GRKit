@@ -70,10 +70,12 @@ paint = "guides_paint"
 setting = "STYLE"
 order = 20
 follow_disp = true
+movie = true
 enabled = { setting = "DISP", equals = 0 }
 
 [[layers]]
 paint = "guides_paint_always"
 setting = "STYLE"
 order = 20
+movie = true
 enabled = { setting = "DISP", equals = 1 }

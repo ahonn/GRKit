@@ -204,8 +204,7 @@ static const u16 *text(volatile u32 *h,u32 id) {
 }
 
 /* A wrapped stock navigation result places the private entry across that edge. */
-static u32 wrapped_edge(u32 kind,u32 old,u32 next,u32 movie) {
-    if(movie==1) return 0;
+static u32 wrapped_edge(u32 kind,u32 old,u32 next) {
     if(kind==EV_RIGHT && next<=old) return 2;
     if(kind==EV_LEFT && next>=old) return 1;
     return 0;
@@ -255,14 +254,17 @@ static void level_reapply(volatile u32 *h) {
     if(h[GRKIT_HOST_LEVEL_SCREEN/4] && h[GRKIT_HOST_LEVEL_MODE/4])
         MENU_LEVEL_ALARM(h[GRKIT_HOST_LEVEL_SCREEN/4],h[GRKIT_HOST_LEVEL_MODE/4]);
 }
-/* A native Image Control type is selected on the native ADJ slot: the
-   GRKit effect ends. */
+#include "tone.h"
+/* A native Image Control type is selected on the native ADJ slot, of still
+   pictures or of movies: the GRKit effect ends. */
 static void native_ic_selected(volatile u32 *h) {
     h[GRKIT_HOST_ACTIVE/4]=0;
     GRKIT_STATE_CHANGED(h);
     level_reapply(h);
 }
-#include "tone.h"
+/* Whether `id` is the native parameter page of an Image Control, which the Fn
+   adjustments open, of still pictures or of movies. */
+static u32 parameters_page(u32 id) { return id==IC_PARAMETERS_CONTROLLER || id==IC_MOVIE_PARAMETERS_CONTROLLER; }
 /* Before runtime/develop.h, which includes toning.h for Toning in a
    development. */
 #define TONING_HALF(address) HALF(address,0)
@@ -319,15 +321,16 @@ static void menu_closed(volatile u32 *h) {
 }
 #include "ui_keyboard.h"
 #include "modules.h"
-/* Only the still-viewfinder slot consults module state. Playback continues
-   to resolve the icon recorded in the photo metadata. */
+/* Only the viewfinder slot consults module state. Playback continues to
+   resolve the icon recorded in the photo metadata. */
 static u32 selected_icon(volatile u32 *h) {
     return viewfinder_slot_icon(h,INDICATOR_IMAGE_CONTROL,GRKIT_ICON_OFF);
 }
+/* The movie live view shows the same icon, as movies take the same effect. */
 A32_ENTRY u32 menu_viewfinder_icon_select(u32 native_icon,u32 movie) {
     volatile u32 *h=menu_header();
-    u32 start=profile_begin(h),icon=movie ? native_icon :
-        viewfinder_slot_icon(h,INDICATOR_IMAGE_CONTROL,native_icon);
+    u32 start=profile_begin(h),icon=viewfinder_slot_icon(h,INDICATOR_IMAGE_CONTROL,native_icon);
+    (void)movie;
     profile_end(h,start,GRKIT_PROFILE_MENU_ICON);
     return icon;
 }
@@ -360,13 +363,9 @@ static void native_focus(u32 controller) {
     if(CALL2(FW_ADJ_SLOT_TYPE)(controller,BYTE(controller,ADJ_SLOT))!=ADJ_IC_SLOT_TYPE)
         menu_header()[GRKIT_HOST_PREVIEW/4]=0;
 }
-/* Fn opens the native parameter page from an effect row in the still
-   context. The native Fn hint shows only where this works. */
-static u32 parameters_available(u32 controller) {
-    /* The page edits the adjustments of the effect (menu_parameter_*), so the
-       native Image Control type does not matter. */
-    return parameters_row(menu_header()) && ADJ_MOVIE(controller)!=1;
-}
+/* ADJ shows in movie mode or in still mode: movie mode shows only the pages
+   that movies have (runtime/modules.h: visible_modules). */
+static void menu_mode(volatile u32 *h,u32 controller) { h[GRKIT_HOST_MENU_MOVIE/4]=ADJ_MOVIE(controller)==1; }
 /* Native slot indices stay in 0..4. The toolbar of a GRKit session has six
    cells: the native ones, then GRKit, and a cell before GRKit for each
    entry of a module (`entries`), so it starts further left. */
@@ -492,13 +491,6 @@ static void toolbar(u32 controller) {
     volatile u32 *h=menu_header();
     u32 widget=h[GRKIT_HOST_TOOLBAR_WIDGET/4], pages[MANAGE_PINS], entries;
     if(widget && h[GRKIT_HOST_TOOLBAR_OWNER/4]!=controller) return;
-    if(ADJ_MOVIE(controller)==1) {
-        if(widget) toolbar_visible(widget,0);
-        pin_cells(h,controller,0);
-        toolbar_layout(controller,0,0);
-        title_fit(controller,0);
-        return;
-    }
     if(!widget) {
         widget=toolbar_cell(controller,grkit_touch,GRKIT_ICON_GRKIT);
         if(!widget) return;
@@ -520,10 +512,11 @@ static volatile u32 *parameter_title(volatile u32 *h) {
 }
 A32_ENTRY void menu_refresh(u32 controller) {
     volatile u32 *h=menu_header();
+    menu_mode(h,controller);
     /* ADJ runs, so no parameter page shows its title. */
     parameter_title(h)[0]=0;
     if(private_mode(controller)) { render(controller); return; }
-    if(RETURN_STATE(h[GRKIT_HOST_RETURN/4])==RETURN_PARAMETERS && ADJ_MOVIE(controller)!=1) {
+    if(RETURN_STATE(h[GRKIT_HOST_RETURN/4])==RETURN_PARAMETERS) {
         u32 root=h[GRKIT_HOST_RETURN/4]&RETURN_ROOT, row=h[GRKIT_HOST_MENU_CURSOR/4];
         h[GRKIT_HOST_RETURN/4]=0;
         /* The page has ended. A record that no page started stays unused. */
@@ -552,7 +545,7 @@ A32_ENTRY void menu_refresh(u32 controller) {
         /* ADJ opens on GRKit, as a native ADJ opens on its last entry. The
            native refresh first sets the list of the native slot, so that
            leaving GRKit restores the value of that slot. */
-        if(ADJ_MOVIE(controller)!=1) {
+        {
             u32 open=h[GRKIT_HOST_ADJ_OPEN/4], pages[MANAGE_PINS];
             menu_refresh_original(controller);
             /* CORE.ADJ 2 + k: the entry k of a module was open. */
@@ -637,7 +630,7 @@ static u32 fn_setting(volatile u32 *h,u32 controller);
 static void fn_guide(u32 controller) {
     volatile u32 *h=menu_header();
     u32 guide=WORD(controller,ADJ_FN_GUIDE), turns=!parameters_row(h) && fn_setting(h,controller)!=PAGE_NO_FN;
-    u32 shown=parameters_row(h) ? parameters_available(controller) :
+    u32 shown=parameters_row(h) ? 1 :
         turns || settings_target(h,controller)!=MODULE_TOTAL;
     if(shown) {
         CALL4(FW_GUIDE_SET_CONTENT)(guide,FN_GUIDE_TEXT,10,turns ? GRKIT_ICON_ROTATE : FN_GUIDE_ICON);
@@ -744,7 +737,7 @@ static void leave(u32 controller) {
     {
         /* The refresh gave the native entry its own title. */
         u32 pages[MANAGE_PINS];
-        title_fit(controller,ADJ_MOVIE(controller)==1 ? 0 : pins(h,pages));
+        title_fit(controller,pins(h,pages));
     }
 }
 static void enter(u32 controller,u32 edge) {
@@ -779,10 +772,10 @@ static void enter_pin(u32 controller,u32 k) {
     render(controller);
 }
 static void grkit_touch(u32 controller) {
-    if((!private_mode(controller) || pin_shown(controller)) && ADJ_MOVIE(controller)!=1) enter(controller,3);
+    if(!private_mode(controller) || pin_shown(controller)) enter(controller,3);
 }
 static void pin_touch(u32 controller,u32 k) {
-    if(ADJ_MOVIE(controller)!=1 && pin_shown(controller)!=k+1) enter_pin(controller,k);
+    if(pin_shown(controller)!=k+1) enter_pin(controller,k);
 }
 static void pin_touch_0(u32 controller) { pin_touch(controller,0); }
 static void pin_touch_1(u32 controller) { pin_touch(controller,1); }
@@ -1026,7 +1019,7 @@ static void develop_keep_done(volatile u32 *h,u32 id);
 static void menu_parameter_controller(volatile u32 *h,u32 id) {
     u32 record=h[GRKIT_HOST_PARAMETERS/4];
     develop_keep_done(h,id);
-    if(!record || record&1U || id==IC_PARAMETERS_CONTROLLER || id==SHOOTING_CONTROLLER) return;
+    if(!record || record&1U || parameters_page(id) || id==SHOOTING_CONTROLLER) return;
     h[GRKIT_HOST_PARAMETERS/4]=0;
 }
 /* Show the Standard rows of the base set, or the rows with Toning
@@ -1442,18 +1435,20 @@ static u32 confirm_selection(volatile u32 *h) {
    for event 0x1b with argument 2. Refresh the model snapshot first: a cancel
    restores its type persistently. */
 static u32 open_parameters(u32 controller) {
-    if(!parameters_available(controller)) return 0;
+    volatile u32 *h=menu_header();
+    u32 page=tone_movie(h) ? IC_MOVIE_PARAMETERS_CONTROLLER : IC_PARAMETERS_CONTROLLER;
+    if(!parameters_row(h)) return 0;
     /* leave() clears the level, so read it first. */
-    u32 root=menu_header()[GRKIT_HOST_MENU_LEVEL/4]==MENU_ROOT ? RETURN_ROOT : 0;
+    u32 root=h[GRKIT_HOST_MENU_LEVEL/4]==MENU_ROOT ? RETURN_ROOT : 0;
     CALL1(FW_ADJ_SNAPSHOT)(controller);
     /* The page edits the adjustments of the committed effect. Bit 0 marks a
        page that has not started yet. */
-    menu_header()[GRKIT_HOST_PARAMETERS/4]=menu_header()[GRKIT_HOST_ACTIVE/4]|1U;
+    h[GRKIT_HOST_PARAMETERS/4]=h[GRKIT_HOST_ACTIVE/4]|1U;
     leave(controller);
     /* The page returns to ADJ (0x2000000) with the native Image Control slot
        focused, where OK would confirm Standard. Come back to GRKit instead. */
-    menu_header()[GRKIT_HOST_RETURN/4]=RETURN_OPENING|root;
-    CALL3(FW_CHANGE_CONTROLLER)(controller,IC_PARAMETERS_CONTROLLER,0x2000000);
+    h[GRKIT_HOST_RETURN/4]=RETURN_OPENING|root;
+    CALL3(FW_CHANGE_CONTROLLER)(controller,page,0x2000000);
     return 1;
 }
 /* A page keeps its highlighted row when ADJ leaves it for another entry or
@@ -1480,7 +1475,7 @@ static void native_slot(u32 controller,u32 slot) {
     if(BYTE(controller,ADJ_SLOT)!=slot) CALL2(FW_ADJ_SELECT_SLOT)(controller,slot);
     native_focus(controller);
     /* The native entry shows its own title. */
-    title_fit(controller,ADJ_MOVIE(controller)==1 ? 0 : pins(menu_header(),pages));
+    title_fit(controller,pins(menu_header(),pages));
 }
 /* A touch on a native entry. */
 A32_ENTRY void menu_native_touch(u32 controller,u32 slot) {
@@ -1530,6 +1525,7 @@ A32_ENTRY void menu_exit(u32 controller) {
         toolbar_layout(controller,0,0);
         title_fit(controller,0);
     }
+    h[GRKIT_HOST_MENU_MOVIE/4]=0;
     menu_closed(menu_header());
 }
 A32_ENTRY u32 menu_destroy(u32 controller) {
@@ -1559,6 +1555,7 @@ A32_ENTRY u32 menu_destroy(u32 controller) {
         if(!menu_closing(h)) exit_commit(h);
         h[GRKIT_HOST_MENU_CONTROLLER/4]=0; h[GRKIT_HOST_MENU_LEVEL/4]=0;
     }
+    h[GRKIT_HOST_MENU_MOVIE/4]=0;
     menu_closed(h);
     recipe_preview_show(h,RECIPE_NONE);
     h[GRKIT_HOST_PREVIEW/4]=0;
@@ -1609,6 +1606,7 @@ A32_ENTRY u32 menu_event(u32 controller,const u16 *event) {
     h[GRKIT_HOST_MENU_EVENT_RING/4+(h[GRKIT_HOST_MENU_EVENTS/4]&(GRKIT_HOST_MENU_EVENT_RING_WORDS-1))]=kind | ((kind==EV_FN || kind==EV_SWITCH || kind==EV_SWITCH_END) ? ((u32)*(u8 *)WORD((u32)event,4)<<16) :
         kind==EV_TOUCH ? (u32)BYTE(WORD((u32)event,4),0x50)<<16 : 0);
     ++h[GRKIT_HOST_MENU_EVENTS/4];
+    menu_mode(h,controller);
     /* The request that closes ADJ for the Wi-Fi service is no OK of GRKit. */
     if(kind==EV_OK_REQUEST && menu_closing(h)) return 0;
     /* An ADJ that opened before INSTALL drew its slots without GRKit: the
@@ -1660,8 +1658,7 @@ A32_ENTRY u32 menu_event(u32 controller,const u16 *event) {
             native_ic_selected(h);
         /* Right from the last native entry shows the first entry of a
            module, else GRKit; Left from the first one shows GRKit. */
-        if(ADJ_MOVIE(controller)!=1 &&
-           ((kind==EV_RIGHT && BYTE(controller,ADJ_SLOT)==4) ||
+        if(((kind==EV_RIGHT && BYTE(controller,ADJ_SLOT)==4) ||
             (kind==EV_LEFT && BYTE(controller,ADJ_SLOT)==0))) {
             u32 pages[MANAGE_PINS];
             if(kind==EV_RIGHT && pins(h,pages)) enter_pin(controller,0);
@@ -1672,13 +1669,13 @@ A32_ENTRY u32 menu_event(u32 controller,const u16 *event) {
             u32 old=BYTE(controller,ADJ_SLOT), pages[MANAGE_PINS];
             u32 result=menu_event_original(controller,event);
             u32 next=BYTE(controller,ADJ_SLOT);
-            u32 edge=wrapped_edge(kind,old,next,ADJ_MOVIE(controller));
+            u32 edge=wrapped_edge(kind,old,next);
             if(edge==1 && pins(h,pages)) enter_pin(controller,0);
             else if(edge) enter(controller,edge);
             else if(next!=old) {
                 native_focus(controller);
                 /* The native entry shows its own title. */
-                title_fit(controller,ADJ_MOVIE(controller)==1 ? 0 : pins(h,pages));
+                title_fit(controller,pins(h,pages));
             }
             return result;
         }

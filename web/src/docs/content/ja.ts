@@ -361,11 +361,12 @@ export const ja: DocsContent = {
       lead: 'ライブプレビュー付きのフィルムルックに加え、自分の LUT や Lightroom プリセットも使えます。',
       keywords: 'lut cube xmp preset portra tri-x import image control フィルムルック プリセット 読み込み イメージコントロール',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-17',
       blocks: [
         { kind: 'facts', items: [['場所', 'ADJ › GRK › フィルムルック'], ['JPEG', 'ルックを適用'], ['DNG', 'RAW 画像はそのまま']] },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: 'ルックにカーソルを合わせるとプレビューでき、{{OK}} で確定、{{Fn}} で調整ができます。{{Fn}} で開く**パラメーター**では、彩度やコントラストなどイメージコントロールのパラメーターを設定できます。ここで設定した値は、そのルックにだけ適用されます。フィルムルックをオフにすると、元のイメージコントロールの設定に戻ります。' },
+        { kind: 'p', text: '動画にも写真と同じフィルムルックが適用されます。動画モードの ADJ からも切り替えられます。' },
         { kind: 'h2', id: 'follow', text: 'フィルムに連動' },
         { kind: 'p', text: 'ルックの中には、フィルムをもとにしたものがあります。MENU のフィルムルックのページまたはアプリで**フィルムに連動**をオンにすると、こうしたルックを選んだときに、粒状感とハレーションがそのフィルムに合わせて設定されます。粒状感のサイズは**オート**になり、撮影時の ISO 感度ではなくフィルムの感度に応じた大きさになります。粒状感のスタイルは、リバーサルフィルムなら**リバーサル**、ネガフィルムなら**プリント**に変わります（**システム**のときは変わりません）。ハレーションの色は、ハレーション防止層が弱いフィルムでは**スカーレット**、それ以外では**オレンジ**になります。粒状感とハレーションのオン・オフと強度はそのままです。フィルムのデータがないルック（自分で追加したルックなど）やレシピを選んでも、設定は変わりません。' },
         { kind: 'list', items: [
@@ -460,7 +461,7 @@ export const ja: DocsContent = {
       lead: '別の比率や焦点距離で撮影したり、構図の線を追加したりできます。',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry フレーミング アスペクト比 比率 マスク ハーフ クロップ 焦点距離 切り抜き ズーム 枠のみ 構図ガイド グリッド 9分割 画面中央 黄金比 対角線 黄金螺旋 ダイナミックシンメトリー',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'framing' },
         { kind: 'h2', id: 'framing', text: 'フレーミング' },
@@ -472,7 +473,7 @@ export const ja: DocsContent = {
         { kind: 'screen', screens: ['crop', 'crop-gr3x'] },
         { kind: 'p', text: '{{Fn}} を押すと、**モード**と**マスク**を設定できます。**枠のみ**は枠を表示し、写真全体を残します。**切り抜き + 枠**は写真を切り抜き、切り抜く前の画面にその枠を表示します。DNG にセンサー全体の画像を残すには、[RAW クロップなし](doc:settings)をオンにします。' },
         { kind: 'h2', id: 'guides', text: '構図ガイド' },
-        { kind: 'p', text: '9分割、画面中央、黄金比、対角線、黄金螺旋、ダイナミックシンメトリーがあります。線は画面にのみ表示され、写真には入りません。{{Fn}} を押すと、**色**、**不透明度**、**DISPで非表示**を設定できます。' },
+        { kind: 'p', text: '9分割、画面中央、黄金比、対角線、黄金螺旋、ダイナミックシンメトリーがあります。線は画面にのみ表示され、写真には入りません。動画モードでも 16:9 の画面に合わせて表示され、動画には記録されません。動画モードの ADJ でも設定でき、写真と動画で同じスタイルを使います。{{Fn}} を押すと、**色**、**不透明度**、**DISPで非表示**を設定できます。' },
       ],
     },
     effects: {
@@ -538,9 +539,10 @@ export const ja: DocsContent = {
       lead: 'ルックとカメラの設定を保存し、ワンステップで切り替えられます。',
       keywords: 'save preset look settings apply undo rename delete レシピ 保存 プリセット 適用 元に戻す 名称変更 消去',
       published: '2026-12-03',
-      updated: '2026-12-17',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'p', text: 'レシピには、フィルムルックまたはイメージコントロール、粒状感、グロー、ホワイトバランス、補正と露出の設定、ボーダーが保存されます。' },
+        { kind: 'p', text: 'レシピのイメージコントロールとそのパラメーターは動画にも適用されます。動画モードにないイメージコントロールは適用されません。' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**保存：** ルックを設定し、ADJ › GRK › レシピで**設定を保存**を選びます。',
@@ -558,13 +560,14 @@ export const ja: DocsContent = {
       lead: 'ダイヤルの位置ごとに GRKit をオン・オフでき、U1、U2、U3 にルックを保存できます。',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn モードダイヤル USER モード ユーザーモード 現在の設定を保存',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'facts', items: [['場所', 'MENU › GRKit › GRKit 設定 › モードダイヤル']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
         { kind: 'p', text: 'P、Av、Tv、M、Sn（GR IV）は、GRKit の設定を 1 つ共有します。オン・オフは位置ごとに設定できます。' },
         { kind: 'h2', id: 'user', text: 'U1、U2、U3' },
         { kind: 'list', items: ['**オン**は共有の GRKit 設定を使います。', '**オフ**はこの位置を GRKit なしで動かします。', '**現在の設定を保存**は、カメラと GRKit の設定をこの位置に保存します。'] },
+        { kind: 'p', text: 'U1〜U3 で GRKit がオンのときは、動画にもその位置のイメージコントロールが使われます。' },
         { kind: 'note', tone: 'warning', title: 'カメラのメニューで保存する場合', text: 'カメラのメニューで USER モードを保存し直すと、その位置の GRKit のルックは失われます。ルックを残すには、**現在の設定を保存**を使ってください。' },
       ],
     },

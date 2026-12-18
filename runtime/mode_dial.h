@@ -15,6 +15,9 @@
      (GRKIT_DIAL_VALUE_OFF), or applies its snapshot
      (GRKIT_DIAL_VALUE_SNAPSHOT).
    - Another position, such as Movie, runs GRKit with the shared settings.
+   - A user mode where GRKit runs also gives movies the Image Control of its
+     still pictures: the firmware loads none for movies with a user mode
+     (runtime/native_look.h: native_movie_follow).
    GRKit off by the dial is a flag of this session (DIAL_SUSPENDED), not the
    switch: the modules stop as with the switch Off (runtime/manage.h:
    manage_halted), and nothing saves it. The Enable row of ADJ turns GRKit
@@ -554,6 +557,9 @@ static void dial_land(volatile u32 *h,u32 position) {
         return;
     }
     if(u) value=dial_value(h,u);
+    /* A user mode holds the Image Control of still pictures only: movies
+       take it too. */
+    if(u && value!=GRKIT_DIAL_VALUE_OFF) native_movie_follow();
     if(value==GRKIT_DIAL_VALUE_SNAPSHOT) {
         dial_suspend(h,0);
         dial_enter(h,u);

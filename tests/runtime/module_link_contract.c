@@ -423,8 +423,10 @@ int main(void)
 
     /* Layers: an unknown flag, a setting that the module does not have. A
        layer without a setting is valid. */
-    reset(); code_words[LAYER + 1] = 8;
+    reset(); code_words[LAYER + 1] = 16;
     assert(registrations() == GRM_BAD_DESCRIPTOR);
+    reset(); code_words[LAYER + 1] = GRM_LAYER_MOVIE;
+    assert(registrations() == 0 && layers[0].flags == GRM_LAYER_MOVIE);
     /* A layer follows DISP, or shows only with the full display, not both. */
     reset(); code_words[LAYER + 1] = GRM_LAYER_FOLLOW_DISP | GRM_LAYER_FULL_DISP;
     assert(registrations() == GRM_BAD_DESCRIPTOR);

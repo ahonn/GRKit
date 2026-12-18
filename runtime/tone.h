@@ -6,6 +6,9 @@
    active-record pointer (GRKIT_HOST_ACTIVE) selects one. The installer
    converts the effects only when a loaded module uses CORE.TONE.
 
+   Movies take the same effect: their live view and their frames apply the
+   active record too, although the camera has an Image Control for each.
+
    A module page of CORE.TONE, such as that of Image Control, gets its rows
    from the core: the effect names, their icons, the live-view preview of the
    highlighted row, and the Fn adjustments of each effect. The options rows
@@ -33,6 +36,8 @@ static __attribute__((unused)) u32 tone_value(volatile u32 *h) {
     u32 i=record_index(h,h[GRKIT_HOST_ACTIVE/4]);
     return i<GRKIT_TEXT_RECORDS ? i+1 : 0;
 }
+/* Whether ADJ shows in movie mode (runtime/menu.c: menu_mode). */
+static __attribute__((unused)) u32 tone_movie(volatile u32 *h) { return h[GRKIT_HOST_MENU_MOVIE/4]; }
 /* The number of values: Off and each effect. */
 static __attribute__((unused)) u32 tone_values(volatile u32 *h) {
     u32 n=h[GRKIT_HOST_COUNT/4];

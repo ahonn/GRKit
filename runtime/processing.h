@@ -218,9 +218,8 @@ soft_done:
 
 // Store r0, the record of a non-live-view build (0 for native processing),
 // the posture of the electronic level, and the effective capture crop in
-// the shot ring under the shot settings pointer r7. The live view (context
-// kind 1) stores nothing. A reader
-// in another task checks the key again after it reads the record, so the key
+// the shot ring under the shot settings pointer r7. The live view and movies
+// (context kinds 1 and 2) store nothing. A reader in another task checks the key again after it reads the record, so the key
 // is cleared while the entry changes. FW_LEVEL is a static object whose second
 // word points to the electronic level, or holds 0 before the level exists.
 // Preserves all registers.
@@ -231,6 +230,7 @@ soft_done:
     push {r0-r3, r12, lr}
     ldrb r2, [PROCESSING_CONTEXT, #0x2ac]
     cmp r2, #1
+    cmpne r2, #2
     beq shot_done
     ldr r1, =GRKIT_HEADER_REFERENCE
     // The shot ring is in the picture scratch, at the start of the tail.
@@ -307,20 +307,26 @@ module_parameters:
 #endif
     tst r3, #GRKIT_CORE_TONE_BIT
     moveq r0, #0
-    // Context 1 is the live view (ImageTuningLiveview); 0 is the still path.
+    // Context 1 is the live view (ImageTuningLiveview), 0 is the still path,
+    // and 2 is movies: their live view and the recorded frames.
     ldrb r2, [PROCESSING_CONTEXT, #0x2ac]
-    cmp r2, #1
+    cmp r2, #2
     bhi parameters_stock
     // Menu previews change only the live view. Still captures keep the committed record.
-    bne parameters_committed
+    cmp r2, #0
+    beq parameters_still
     ldr r3, =GRKIT_HEADER_REFERENCE
     ldr r3, [r3, #GRKIT_HOST_PREVIEW]
     cmp r3, #0
     movne r0, r3
-parameters_committed:
+    // +0x2ad is 1 while a movie records, which keeps the effect.
+    cmp r2, #2
+    beq parameters_committed
+parameters_still:
     ldrb r2, [PROCESSING_CONTEXT, #0x2ad]
     cmp r2, #0
     bne parameters_stock
+parameters_committed:
     ldrb r2, [PROCESSING_CONTEXT, #0x2b2]
     cmp r2, #0
     bne parameters_stock
@@ -436,8 +442,8 @@ develop_done:
     // Fn Highlight below 0 also softens the curves of the record
     // (.Lsoft_curves). Keep the packet of this build and its level, 4 minus
     // the native value of the highlight halfword (+0x1e8), at least 0: the
-    // live view (context kind 1) in the first pair, the other builds in the
-    // second.
+    // live view and movies (context kinds 1 and 2) in the first pair, the
+    // other builds in the second.
     ldrh r2, [r1, #-0x18]
     rsbs r2, r2, #4
     movlt r2, #0
@@ -446,6 +452,7 @@ develop_done:
     add r12, r12, r3
     ldrb r3, [PROCESSING_CONTEXT, #0x2ac]
     cmp r3, #1
+    cmpne r3, #2
     addne r12, r12, #8
     str r4, [r12]
     str r2, [r12, #4]

@@ -281,6 +281,10 @@ pub const PICTURE: &[HookSpec] = &[
     b("picture_encode_entry", Framing, PictureEncode),
     bl("picture_capture_tone", Framing, Tuning),
     bl("picture_capture_parameters", Framing, Tuning),
+    // The same two maker-note BLs in the setter of a movie, which records the
+    // effect that its frames apply (CORE.TONE).
+    bl("picture_movie_tone", Framing, Tuning),
+    bl("picture_movie_parameters", Framing, Tuning),
     // The JPEG header setup of a write and of an in-camera rewrite: the BL to
     // the APP1 Exif setup, after which the XMP segment with the name of the
     // look goes before APP7.

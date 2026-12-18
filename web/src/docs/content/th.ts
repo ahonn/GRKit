@@ -361,11 +361,12 @@ export const th: DocsContent = {
       lead: 'ดูพรีวิวฟิล์มลุคแบบเรียลไทม์ และใช้ LUT กับพรีเซ็ต Lightroom ของคุณเองได้',
       keywords: 'lut cube xmp preset portra tri-x import image control พรีเซ็ต นำเข้า ฟิล์มลุค',
       published: '2026-12-04',
-      updated: '2026-12-08',
+      updated: '2026-12-17',
       blocks: [
         { kind: 'facts', items: [['ตำแหน่ง', 'ADJ › GRK › Film Look'], ['JPEG', 'ใช้ฟิล์มลุค'], ['DNG', 'ข้อมูล Raw ยังอยู่เหมือนเดิม']] },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: 'เลื่อนไปที่ฟิล์มลุคเพื่อดูตัวอย่าง กด {{OK}} เพื่อใช้ลุคนั้น หรือกด {{Fn}} เพื่อปรับแต่ง {{Fn}} จะเปิดหน้า **Parameters** ซึ่งเป็นค่าของ Image Control เช่น Saturation และ Contrast ค่าที่ตั้งตรงนี้ใช้กับลุคนั้นลุคเดียว เมื่อปิดลุค กล้องจะกลับไปใช้การตั้งค่า Image Control เดิมของคุณ' },
+        { kind: 'p', text: 'วิดีโอใช้ Film Look เดียวกับภาพนิ่ง และเปลี่ยนได้จาก ADJ ในโหมดวิดีโอด้วย' },
         { kind: 'h2', id: 'follow', text: 'Follow Film' },
         { kind: 'p', text: 'ฟิล์มลุคบางตัวทำมาจากฟิล์มจริง ถ้าเปิด **Follow Film** ในหน้า Film Look ของ MENU หรือในแอป เวลาเลือกลุคเหล่านี้ กล้องจะตั้ง Grain Size เป็น **Auto** ซึ่งจะอิงความไวแสงของฟิล์ม ไม่ใช่ ISO ของภาพที่ถ่าย Grain Style จะเปลี่ยนเป็น **Slide** สำหรับฟิล์มสไลด์ หรือ **Print** สำหรับฟิล์มเนกาทีฟ แต่ถ้าเป็น **System** จะไม่เปลี่ยน ส่วน Halation Color จะเปลี่ยนเป็น **Scarlet** สำหรับฟิล์มที่ชั้น anti-halation กันแสงได้น้อย นอกนั้นเป็น **Orange** ทั้งนี้ Grain และ Halation จะเปิดหรือปิดอยู่ตามเดิมด้วยความแรงเดิม ลุคที่ไม่มีข้อมูลฟิล์ม เช่น ลุคที่เพิ่มเอง รวมถึงสูตรสี จะใช้การตั้งค่าของตัวเองตามเดิม' },
         { kind: 'list', items: [
@@ -460,7 +461,7 @@ export const th: DocsContent = {
       lead: 'ถ่ายด้วยอัตราส่วนภาพหรือทางยาวโฟกัสแบบอื่น หรือเพิ่มเส้นช่วยจัดองค์ประกอบ',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry จัดเฟรม อัตราส่วนภาพ ครอบตัด ทางยาวโฟกัส เส้นช่วยจัดองค์ประกอบ กริด กฎสามส่วน จุดตัดเก้าช่อง',
       published: '2026-12-04',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'framing' },
         { kind: 'h2', id: 'framing', text: 'Framing' },
@@ -472,7 +473,7 @@ export const th: DocsContent = {
         { kind: 'screen', screens: ['crop', 'crop-gr3x'] },
         { kind: 'p', text: 'กด {{Fn}} เพื่อตั้งค่า **Mode** และ **Mask** ตัวเลือก **Frame Only** จะแสดงกรอบโดยไม่ครอบตัดภาพ ส่วน **Crop + Frame** จะครอบตัดภาพและแสดงกรอบตัดบนมุมมองแบบเต็มภาพ หากต้องการเก็บภาพเต็มจากเซนเซอร์ไว้ในไฟล์ DNG ให้เปิด [Uncropped RAW](doc:settings)' },
         { kind: 'h2', id: 'guides', text: 'Guides' },
-        { kind: 'p', text: 'Thirds, Center, Golden Ratio, Diagonals, Golden Spiral และ Dynamic Symmetry เส้นเหล่านี้จะแสดงอยู่บนหน้าจอเท่านั้น ไม่ติดไปในรูปภาพ กด {{Fn}} เพื่อตั้งค่า **Color**, **Opacity** และ **Hide with DISP**' },
+        { kind: 'p', text: 'Thirds, Center, Golden Ratio, Diagonals, Golden Spiral และ Dynamic Symmetry เส้นเหล่านี้จะแสดงอยู่บนหน้าจอเท่านั้น ไม่ติดไปในรูปภาพ ในโหมดวิดีโอก็แสดงตามภาพ 16:9 เช่นกัน และจะไม่ถูกบันทึกลงในวิดีโอ ตั้งค่าเส้นช่วยได้จาก ADJ ในโหมดวิดีโอด้วย โดยทั้งสองโหมดใช้รูปแบบเดียวกัน กด {{Fn}} เพื่อตั้งค่า **Color**, **Opacity** และ **Hide with DISP**' },
       ],
     },
     effects: {
@@ -538,9 +539,10 @@ export const th: DocsContent = {
       lead: 'บันทึกฟิล์มลุคพร้อมการตั้งค่ากล้อง แล้วสลับใช้งานได้ในขั้นตอนเดียว',
       keywords: 'บันทึก พรีเซ็ต ฟิล์มลุค สูตรสี การตั้งค่า ใช้งาน ย้อนกลับ เปลี่ยนชื่อ ลบ',
       published: '2026-12-04',
-      updated: '2026-12-17',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'p', text: 'สูตรสีจะเก็บค่า Film Look หรือ Image Control รวมถึงเกรน แสงฟุ้ง สมดุลแสงขาว การแก้ไขภาพ การรับแสง และกรอบภาพ' },
+        { kind: 'p', text: 'วิดีโอจะใช้ Image Control และพารามิเตอร์ของสูตรสีด้วย หากโหมดวิดีโอมี Image Control แบบนั้น' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**บันทึก:** ปรับลุคตามต้องการ แล้วเลือก **Save Settings** ใน ADJ › GRK › Recipes',
@@ -558,13 +560,14 @@ export const th: DocsContent = {
       lead: 'เปิดหรือปิด GRKit แยกตามตำแหน่งบนแป้นหมุน และบันทึกลุคลงใน U1, U2 หรือ U3',
       keywords: 'โหมดผู้ใช้ กล่องบันทึกโหมด u1 u2 u3 เรียกใช้ บันทึกการตั้งค่าปัจจุบัน p av tv m sn',
       published: '2026-12-04',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'facts', items: [['ตำแหน่งเมนู', 'MENU › GRKit › GRKit Settings › Mode Dial']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
         { kind: 'p', text: 'โหมด P, Av, Tv, M และ Sn (GR IV) ใช้การตั้งค่า GRKit ชุดเดียวกัน แต่เลือก On หรือ Off แยกกันได้ในแต่ละตำแหน่ง' },
         { kind: 'h2', id: 'user', text: 'U1, U2 และ U3' },
         { kind: 'list', items: ['**On** ใช้การตั้งค่า GRKit ชุดที่ใช้ร่วมกัน', '**Off** ใช้โหมดนี้โดยไม่เปิด GRKit', '**Save Current Settings** บันทึกการตั้งค่าของกล้องและ GRKit ลงในตำแหน่งนี้'] },
+        { kind: 'p', text: 'เมื่อเปิด GRKit ที่ U1, U2 หรือ U3 วิดีโอจะใช้ Image Control ของตำแหน่งนั้นด้วย' },
         { kind: 'note', tone: 'warning', title: 'การบันทึกในเมนูกล้อง', text: 'ถ้าบันทึกโหมดผู้ใช้ซ้ำในเมนูกล้อง ลุค GRKit ที่บันทึกไว้ในตำแหน่งนั้นจะหายไป ถ้าต้องการเก็บลุคไว้ ให้ใช้ **Save Current Settings**' },
       ],
     },

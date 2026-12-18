@@ -127,8 +127,9 @@ static void post_matrix(volatile u32 *h,u32 object,u32 context,u32 settings) {
         }
     }
     /* The hue sectors of Partial Color (runtime/keep_color.h) remove the chroma
-       of the other hues in the live view too: it keeps its chroma rows. */
-    if((features&GRKIT_FEATURE_SELECTIVE) && !(features&GRKIT_FEATURE_HUE) && BYTE(settings,PICTURE_LIVE_CONTEXT)==1)
+       of the other hues in the live view and in movies (contexts 1 and 2)
+       too: they keep their chroma rows. */
+    if((features&GRKIT_FEATURE_SELECTIVE) && !(features&GRKIT_FEATURE_HUE) && BYTE(settings,PICTURE_LIVE_CONTEXT)!=0)
         for(i=3;i<9;++i) WORD(object,i*4)=0;
 }
 void picture_post(u32 object,u32 context,u32 settings) {
@@ -727,6 +728,12 @@ static u32 orientation_turns(u32 orientation) {
 #include "canvas_shot.h"
 /* The record of a shot, or 0: the Fn adjustments of the shot (tag 0x247). */
 u32 picture_capture_record(u32 shot) { return shot_record(framing_header(),shot); }
+/* For picture_movie_tone and picture_movie_parameters: the effect that the
+   frames of a movie apply (runtime/processing.h), or 0. */
+u32 picture_movie_record(void) {
+    volatile u32 *h=framing_header();
+    return h[GRKIT_HOST_CAPABILITIES/4]&GRKIT_CORE_TONE_BIT ? h[GRKIT_HOST_ACTIVE/4] : 0;
+}
 /* For picture_capture_tone: the record whose code the picture records, or 0.
    A capture or a RAW development has the entry of its build in the shot
    ring. A write without one in playback (GRKIT_HOST_FRAME_FILE is not 0
@@ -748,20 +755,24 @@ u32 picture_capture_tone_record(u32 shot) {
 #ifndef PICTURE_IFD_SET_SHORT
 #define PICTURE_IFD_SET_SHORT(entry,index,value) (((void (*)(u32,u32,u32))FW_IFD_SET_SHORT)(entry,index,value))
 #endif
-/* For picture_capture_parameters: the maker-note adjustments (tag 0x247) of a
-   GRKit shot. The native fill reads the settings of the native Image Control
-   type. The record's Fn adjustments replace the nine Standard elements:
-   saturation, hue, key, contrast, highlight, shadow, sharpness, then shading
-   and clarity. An element holds the shown value, the native value less 4
-   (-4 to 4), as camera photos show. */
-void picture_record_parameters(u32 entry,u32 shot) {
+/* The maker-note adjustments (tag 0x247) of a GRKit effect. The native fill
+   reads the settings of the native Image Control type. The record's Fn
+   adjustments replace the nine Standard elements: saturation, hue, key,
+   contrast, highlight, shadow, sharpness, then shading and clarity. An
+   element holds the shown value, the native value less 4 (-4 to 4), as
+   camera photos show. */
+static void record_parameters(u32 entry,u32 record) {
     static const u8 elements[9]={0,1,2,3,4,5,6,9,10};
     volatile u32 *h=framing_header();
-    u32 record=picture_capture_record(shot), running=PICTURE_DEVELOPING(), i;
+    u32 running=PICTURE_DEVELOPING(), i;
     if(!record) return;
     for(i=0;i<sizeof(elements);++i)
         PICTURE_IFD_SET_SHORT(entry,elements[i],(develop_parameter(h,record,i,running)-4)&0xffffU);
 }
+/* For picture_capture_parameters: the adjustments of a GRKit shot. */
+void picture_record_parameters(u32 entry,u32 shot) { record_parameters(entry,picture_capture_record(shot)); }
+/* For picture_movie_parameters: the adjustments of the effect of a movie. */
+void picture_movie_parameters_record(u32 entry) { record_parameters(entry,picture_movie_record()); }
 /* For grain_gate (runtime/picture.S): the stage flag of the grain stage of a
    recorded picture. The stage gate runs before the parameter build of the
    shot, so it reads the Shading and Clarity of the native Image Control type.

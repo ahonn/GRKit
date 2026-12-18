@@ -398,21 +398,28 @@ grain_fill:
    the ImageTone BL in PentaxMakernoteEntryDataSetter. r1 is the IFD entry, and
    r2 the shot settings. FW_IFD_SET_SHORT(entry, 0, value) stores the u16 tag
    value. A shot without a private record keeps the native tag. A playback
-   edit keeps the effect of its photo (picture_capture_tone_record). */
-.global picture_capture_tone
-picture_capture_tone:
+   edit keeps the effect of its photo (picture_capture_tone_record). The maker
+   note of a movie has its own ImageTone BL, with the same registers:
+   picture_movie_tone records the effect of movies (picture_movie_record). */
+.macro CAPTURE_TONE_STUB name, record, target
+.global \name
+\name:
     push {r0-r4, lr}
     mov r0, r2
-    bl picture_capture_tone_record
+    bl \record
     mov r12, r0
     pop {r0-r4, lr}
     cmp r12, #0
-    ldreq pc, =HOOK_PICTURE_CAPTURE_TONE_TARGET
+    ldreq pc, =\target
     mov r0, r1
     mov r1, #0
     add r12, r12, #(GRKIT_RECORD_CODE & ~0xff)
     ldrh r2, [r12, #(GRKIT_RECORD_CODE & 0xff)]
     ldr pc, =FW_IFD_SET_SHORT
+.ltorg
+.endm
+CAPTURE_TONE_STUB picture_capture_tone, picture_capture_tone_record, HOOK_PICTURE_CAPTURE_TONE_TARGET
+CAPTURE_TONE_STUB picture_movie_tone, picture_movie_record, HOOK_PICTURE_MOVIE_TONE_TARGET
 
 /* JPEG header setup of a write and of an in-camera rewrite: the BL to the
    APP1 Exif setup, r0 = writer, r1 = image information. After a successful
@@ -501,18 +508,25 @@ picture_transfer_size:
 
 /* Capture: the maker-note adjustments (tag 0x247) of a GRKit shot. Replaces
    the BL to the native fill: r0 = the setter + 8, r1 is the IFD entry, and r2
-   the shot settings. The native fill runs first, and its result returns. */
-.global picture_capture_parameters
-picture_capture_parameters:
+   the shot settings. The native fill runs first, and its result returns. The
+   maker note of a movie has its own BL to the fill: picture_movie_parameters
+   writes the adjustments of the effect of movies. */
+.macro CAPTURE_PARAMETERS_STUB name, record, target
+.global \name
+\name:
     push {r1, r2, r4, lr}
-    ldr r12, =HOOK_PICTURE_CAPTURE_PARAMETERS_TARGET
+    ldr r12, =\target
     blx r12
     mov r4, r0
     ldr r0, [sp]
     ldr r1, [sp, #4]
-    bl picture_record_parameters
+    bl \record
     mov r0, r4
     pop {r1, r2, r4, pc}
+.ltorg
+.endm
+CAPTURE_PARAMETERS_STUB picture_capture_parameters, picture_record_parameters, HOOK_PICTURE_CAPTURE_PARAMETERS_TARGET
+CAPTURE_PARAMETERS_STUB picture_movie_parameters, picture_movie_parameters_record, HOOK_PICTURE_MOVIE_PARAMETERS_TARGET
 
 // JpegEncodeMacroProcess::Execute entry: r0 = process, r1 = message. The stub
 // keeps every argument and replays the displaced `mov ip, sp`. With a canvas

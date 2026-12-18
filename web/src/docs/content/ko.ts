@@ -361,11 +361,12 @@ export const ko: DocsContent = {
       lead: '라이브 미리 보기가 되는 필름 룩에 가지고 있는 LUT와 Lightroom 프리셋을 더할 수 있습니다.',
       keywords: 'lut cube xmp preset portra tri-x import image control 필름 룩 프리셋 가져오기 화상 컨트롤 라이트룸',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-17',
       blocks: [
         { kind: 'facts', items: [['위치', 'ADJ › GRK › 필름 룩'], ['JPEG', '룩 적용'], ['DNG', 'RAW 데이터 유지']] },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: '룩에 커서를 맞추면 미리 볼 수 있습니다. {{OK}}를 누르면 룩이 확정되고, {{Fn}}을 누르면 룩을 조정할 수 있습니다. {{Fn}}으로 여는 **파라미터**에서는 채도, 콘트라스트 등 화상 컨트롤의 파라미터를 설정하며, 이 값은 해당 룩에만 적용됩니다. 룩을 끄면 원래 화상 컨트롤 설정으로 돌아갑니다.' },
+        { kind: 'p', text: '동영상에도 사진과 같은 필름 룩이 적용됩니다. 동영상 모드의 ADJ에서도 바꿀 수 있습니다.' },
         { kind: 'h2', id: 'follow', text: '필름 연동' },
         { kind: 'p', text: '일부 룩은 실제 필름을 바탕으로 만들어졌습니다. MENU의 필름 룩 페이지나 앱에서 **필름 연동**을 켜 두면, 이런 룩을 고를 때 입자감과 헐레이션이 해당 필름에 맞게 바뀝니다. 입자감 크기는 **자동**이 되며, 이때 자동은 촬영 ISO가 아닌 필름 감도를 따릅니다. 입자감 스타일은 슬라이드 필름이면 **슬라이드**, 네거티브 필름이면 **인화**로 바뀌지만, **시스템**으로 설정되어 있으면 그대로입니다. 헐레이션 색상은 헐레이션 방지층이 약한 필름이면 **주홍**, 그 밖의 필름이면 **주황**이 됩니다. 입자감과 헐레이션의 켜짐/꺼짐 상태와 강도는 바뀌지 않습니다. 직접 추가한 룩처럼 필름 데이터가 없는 룩과 레시피에는 필름 연동이 적용되지 않고 각자의 설정이 유지됩니다.' },
         { kind: 'list', items: [
@@ -460,7 +461,7 @@ export const ko: DocsContent = {
       lead: '다른 비율이나 초점 거리로 촬영하거나 구도 선을 더합니다.',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry 프레이밍 비율 화상비율 마스크 하프 프레임 크롭 초점 거리 줌 프레임만 구도 가이드 격자 9분할 화면 중앙 황금비 대각선 황금 나선 동적 대칭',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'framing' },
         { kind: 'h2', id: 'framing', text: '프레이밍' },
@@ -472,7 +473,7 @@ export const ko: DocsContent = {
         { kind: 'screen', screens: ['crop', 'crop-gr3x'] },
         { kind: 'p', text: '{{Fn}}을 눌러 **모드**와 **마스크**를 설정합니다. **프레임만**은 프레임을 표시하고 사진 전체를 유지합니다. **자르기 + 프레임**은 사진을 자르고, 자르지 않은 화면에 그 프레임을 표시합니다. DNG에 센서 전체 이미지를 유지하려면 [RAW 크롭 없음](doc:settings)을 켭니다.' },
         { kind: 'h2', id: 'guides', text: '구도 가이드' },
-        { kind: 'p', text: '9분할, 화면 중앙, 황금비, 대각선, 황금 나선, 동적 대칭. 선은 화면에만 표시되고 사진에는 들어가지 않습니다. {{Fn}}을 눌러 **색상**, **불투명도**, **DISP로 숨기기**를 설정합니다.' },
+        { kind: 'p', text: '9분할, 화면 중앙, 황금비, 대각선, 황금 나선, 동적 대칭. 선은 화면에만 표시되고 사진에는 들어가지 않습니다. 동영상 모드에서도 16:9 화면에 맞춰 표시되며, 동영상에는 기록되지 않습니다. 동영상 모드의 ADJ에서도 설정할 수 있으며, 두 모드는 같은 스타일을 사용합니다. {{Fn}}을 눌러 **색상**, **불투명도**, **DISP로 숨기기**를 설정합니다.' },
       ],
     },
     effects: {
@@ -538,9 +539,10 @@ export const ko: DocsContent = {
       lead: '룩과 카메라 설정을 저장하고 한 번에 전환합니다.',
       keywords: 'save preset look settings apply undo rename delete 레시피 저장 프리셋 룩 설정 적용 실행 취소 이름 변경 삭제',
       published: '2026-12-03',
-      updated: '2026-12-17',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'p', text: '레시피에는 필름 룩 또는 화상 컨트롤, 입자감, 글로우, 화이트 밸런스, 보정 및 노출 설정, 테두리가 담깁니다.' },
+        { kind: 'p', text: '레시피의 화상 컨트롤과 파라미터는 동영상에도 적용됩니다. 동영상 모드에 없는 화상 컨트롤은 적용되지 않습니다.' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**저장:** 룩을 맞춘 뒤 ADJ › GRK › 레시피에서 **설정 저장**을 선택합니다.',
@@ -558,13 +560,14 @@ export const ko: DocsContent = {
       lead: '다이얼 위치마다 GRKit을 켜거나 끄고, 룩을 U1, U2, U3에 저장합니다.',
       keywords: 'user mode box u1 u2 u3 recall save current settings p av tv m sn 모드 다이얼 USER모드 사용자 모드 현재 설정 저장',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'facts', items: [['위치', 'MENU › GRKit › GRKit 설정 › 모드 다이얼']] },
         { kind: 'screen', screens: ['mode-dial', 'mode-dial-gr4'] },
         { kind: 'p', text: 'P, Av, Tv, M, Sn(GR IV)은 GRKit 설정 하나를 함께 사용합니다. 위치마다 켜짐 또는 꺼짐을 따로 설정합니다.' },
         { kind: 'h2', id: 'user', text: 'U1, U2, U3' },
         { kind: 'list', items: ['**켜짐**은 함께 쓰는 GRKit 설정을 사용합니다.', '**꺼짐**은 이 위치를 GRKit 없이 실행합니다.', '**현재 설정 저장**은 카메라 설정과 GRKit 설정을 이 위치에 저장합니다.'] },
+        { kind: 'p', text: 'U1~U3에서 GRKit이 켜져 있으면 동영상에도 그 위치의 화상 컨트롤이 쓰입니다.' },
         { kind: 'note', tone: 'warning', title: '카메라 메뉴에서 저장할 때', text: '카메라 메뉴에서 USER모드를 다시 저장하면 그 위치의 GRKit 룩이 사라집니다. 룩을 유지하려면 **현재 설정 저장**을 사용합니다.' },
       ],
     },

@@ -848,7 +848,7 @@ static void the_viewfinder_shows_the_committed_record(void)
     }
     test_language = 0;
     assert(menu_viewfinder_icon_select(0x166, 0) == 0x8003);
-    assert(menu_viewfinder_icon_select(0x166, 1) == 0x166);
+    assert(menu_viewfinder_icon_select(0x166, 1) == 0x8003);
     test_header[GRKIT_HOST_ACTIVE / 4] += 4;
     assert(menu_viewfinder_icon_select(0x167, 0) == 0x167);
     test_header[GRKIT_HOST_ACTIVE / 4] = 0;
@@ -1028,12 +1028,11 @@ static void icons_toolbar_and_edges_map_their_ids(void)
     assert(menu_icon(0x166) == 0);
     assert(menu_icon(0x8005) == 0);
     assert(menu_icon(0xffff) == 0);
-    assert(wrapped_edge(EV_RIGHT, 3, 0, 0) == 2);
-    assert(wrapped_edge(EV_LEFT, 1, 4, 0) == 1);
-    assert(wrapped_edge(EV_RIGHT, 1, 2, 0) == 0);
-    assert(wrapped_edge(EV_LEFT, 3, 2, 0) == 0);
-    assert(wrapped_edge(EV_RIGHT, 4, 0, 1) == 0);
-    assert(wrapped_edge(0x35, 4, 0, 0) == 0);
+    assert(wrapped_edge(EV_RIGHT, 3, 0) == 2);
+    assert(wrapped_edge(EV_LEFT, 1, 4) == 1);
+    assert(wrapped_edge(EV_RIGHT, 1, 2) == 0);
+    assert(wrapped_edge(EV_LEFT, 3, 2) == 0);
+    assert(wrapped_edge(0x35, 4, 0) == 0);
     assert(advance_from_private(EV_RIGHT, 1) == 1);
     assert(advance_from_private(EV_LEFT, 1) == 0);
     assert(advance_from_private(EV_RIGHT, 2) == 0);
@@ -1549,10 +1548,11 @@ static void the_framing_page_sets_the_ratios_of_the_target(void)
     frame_preview(test_header, ADJ_A, 0);
     assert(test_header[GRKIT_HOST_FRAME_PREVIEW / 4] == 1);
     assert(preview_invalidations == 3);
-    /* The movie ADJ has no preview and no redraw for it. */
+    /* The movie ADJ previews without a ratio: 2.35:1 stays a module value. */
+    test_header[GRKIT_HOST_MENU_CURSOR / 4] = 2;
     frame_preview(test_header, ADJ_A, 1);
-    assert(test_header[GRKIT_HOST_FRAME_PREVIEW / 4] == 0);
-    assert(preview_invalidations == 3);
+    assert(test_header[GRKIT_HOST_FRAME_PREVIEW / 4] == 1 && test_header[GRKIT_HOST_MODULE_PREVIEW / 4 + 1] == 4);
+    assert(preview_invalidations == 4);
     test_header[GRKIT_HOST_MENU_CURSOR / 4] = CROP_ROW;
     assert(menu_back(test_header));
     assert(test_header[GRKIT_HOST_MENU_LEVEL / 4] == MENU_ROOT && test_header[GRKIT_HOST_MENU_CURSOR / 4] == FRAMING_ROW);
@@ -1721,9 +1721,12 @@ static void the_guides_page_commits_only_its_style(void)
     frame_preview(test_header, ADJ_A, 0);
     assert(test_header[GRKIT_HOST_FRAME_PREVIEW / 4] == 1);
     assert(test_header[GRKIT_HOST_MODULE_PREVIEW / 4] == 1 && test_header[GRKIT_HOST_MODULE_PREVIEW / 4 + 1] == 0);
-    /* The movie live view previews nothing. */
+    /* The movie ADJ previews the highlighted style too, without a ratio. */
+    test_header[GRKIT_HOST_FRAME_RATIO / 4] = CROP_RATIO;
     frame_preview(test_header, ADJ_A, 1);
-    assert(!test_header[GRKIT_HOST_FRAME_PREVIEW / 4] && !test_header[GRKIT_HOST_MODULE_PREVIEW / 4]);
+    assert(test_header[GRKIT_HOST_FRAME_PREVIEW / 4] == 1);
+    assert(test_header[GRKIT_HOST_MODULE_PREVIEW / 4] == 1 && test_header[GRKIT_HOST_MODULE_PREVIEW / 4 + 1] == 0);
+    test_header[GRKIT_HOST_FRAME_RATIO / 4] = 0;
     assert(menu_back(test_header));
     assert(test_header[GRKIT_HOST_MENU_LEVEL / 4] == MENU_ROOT && test_header[GRKIT_HOST_MENU_CURSOR / 4] == GUIDES_ROW);
     /* Other ADJ pages keep the committed style on the canvas, even without a
@@ -2883,6 +2886,21 @@ static void the_adj_order_page_moves_modules(void)
         assert(count_root(test_header) == roots_before - 1 && root_module(test_header, 0) == 2);
         assert(toolbar_pages(test_header, pages) == 1 && pages[0] == 3);
         {
+            /* Movie mode keeps the entry while movies have the page, as
+               with a layer on their live view, and hides it otherwise. */
+            u32 *layer = (u32 *)&test_header[GRKIT_HOST_MODULE_LAYERS / 4];
+            u32 setting = layer[1], flags = layer[2];
+            test_movie = 1;
+            menu_mode(test_header, TEST_OBJECTS);
+            assert(!toolbar_pages(test_header, pages));
+            layer[1] = test_header[GRKIT_HOST_MODULE_PAGES / 4 + 3 * 4 + 1];
+            layer[2] = flags | GRM_LAYER_MOVIE;
+            assert(toolbar_pages(test_header, pages) == 1 && pages[0] == 3);
+            layer[1] = setting; layer[2] = flags;
+            test_movie = 0;
+            menu_mode(test_header, TEST_OBJECTS);
+        }
+        {
             /* The entry of Date Imprint has no GRKit list behind it: OK on a
                value closes ADJ, as on a native entry. The same page from the
                GRKit list returns there. */
@@ -3287,6 +3305,48 @@ static void film_look_lists_the_installed_effects_that_are_on(void)
     assert(!effects_off(test_header, 2) && effects_changed(test_header) && count(test_header) == 3);
     effects_turn(test_header, 2, 1);
     assert(!effects_changed(test_header));
+}
+
+/* Movies take the Film Look of still pictures. While ADJ shows in movie
+   mode, GRKit shows only the pages that movies have, at the places of still
+   mode. Its page of Film Look sets the same effect, and a native type that
+   is selected in movie mode ends it, as in still mode. */
+static void movies_take_the_film_look(void)
+{
+    volatile u32 *h = test_header;
+    const u32 second = 0x59005000 + GRKIT_RECORD_SIZE;
+    reset();
+    install_effect_list();
+    h[GRKIT_HOST_EFFECTS / 4] = TEST_EFFECTS;
+    h[GRKIT_HOST_CAPABILITIES / 4] |= GRKIT_CORE_TONE_BIT;
+    h[GRKIT_HOST_MENU_LEVEL / 4] = MENU_ROOT;
+    test_movie = 1;
+    menu_mode(h, TEST_OBJECTS);
+    assert(count(h) == 1 && root_module(h, 0) == IMAGE_MODULE);
+    /* Off: the native icon in the movie live view. */
+    assert(!tone_committed(h) && menu_viewfinder_icon_select(0x166, 1) == 0x166);
+    menu_confirm(h);
+    h[GRKIT_HOST_MENU_CURSOR / 4] = 2;
+    menu_confirm(h);
+    assert(h[GRKIT_HOST_ACTIVE / 4] == second && tone_committed(h) == 2);
+    assert(menu_viewfinder_icon_select(0x166, 1) == GRKIT_ICON_EFFECT(1));
+    /* Still mode shows the same effect. */
+    test_movie = 0;
+    menu_mode(h, TEST_OBJECTS);
+    assert(tone_committed(h) == 2);
+    test_movie = 1;
+    menu_mode(h, TEST_OBJECTS);
+    native_ic_selected(h);
+    assert(!h[GRKIT_HOST_ACTIVE / 4]);
+    /* A page whose setting a layer on the live view of movies uses shows
+       too: Guides, not Framing. */
+    h[GRKIT_HOST_MODULE_LAYERS / 4 + 2] |= GRM_LAYER_MOVIE;
+    assert(visible_modules(h) == (1U << IMAGE_MODULE | 1U << GUIDES_MODULE));
+    h[GRKIT_HOST_MODULE_LAYERS / 4 + 2] &= ~GRM_LAYER_MOVIE;
+    /* Without a page that movies have, About shows alone, as in still mode. */
+    h[GRKIT_HOST_MODULE_PAGES / 4 + 1] = GRKIT_CORE_GRAIN;
+    assert(visible_modules(h) == 1U << ABOUT_MODULE);
+    test_movie = 0;
 }
 
 /* The Wi-Fi service reads the effect list and sets the choices through the
@@ -7792,7 +7852,7 @@ static void registered_icons_use_committed_values_and_restore_the_native_slot(vo
     assert(menu_viewfinder_icon_select(0x166,0)==0x8001);
     h[GRKIT_HOST_PREVIEW/4]=h[GRKIT_HOST_RECORDS/4]+3*GRKIT_RECORD_SIZE;
     assert(menu_viewfinder_icon_select(0x166,0)==0x8001);
-    assert(menu_viewfinder_icon_select(0x166,1)==0x166);
+    assert(menu_viewfinder_icon_select(0x166,1)==0x8001);
     h[GRKIT_HOST_ACTIVE/4]=0;
     assert(menu_viewfinder_icon_select(0x167,0)==0x167);
     h[GRKIT_HOST_ACTIVE/4]=h[GRKIT_HOST_RECORDS/4];
@@ -8327,6 +8387,7 @@ int main(void)
     enable_applies_at_once();
     the_switch_stops_each_module_at_once();
     film_look_lists_the_installed_effects_that_are_on();
+    movies_take_the_film_look();
     the_service_reads_and_sets_the_effect_choices();
     a_hidden_color_effect_shows_in_no_list();
     the_service_reads_and_changes_the_recipes();

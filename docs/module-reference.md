@@ -99,6 +99,8 @@ A layer paints over the still live view. The core calls `paint` for each draw of
 
 While the page of a layer setting is open in ADJ, the core paints the layer with the highlighted value on the ADJ canvas. On the ADJ canvas, a condition on the previewed setting reads the highlighted value. The other conditions read committed values. `live_only` keeps a layer off the ADJ canvas.
 
+`movie` also paints a layer on the live view of movies, from ABI 2.12. There the layer area is the 16:9 picture, without a Framing ratio or a crop, and a layer bound to `CORE.ASPECT` or `CORE.CROP` does not paint. The lines show on the screen only, not in the movie. ADJ of movie mode shows the page of a layer setting that a `movie` layer has, and previews it in that area.
+
 Layers paint in ascending `order`. A layer with the same order as another paints after the layers of earlier modules. Select an order relative to the official layers in `modules/*/module.toml`. For example, the Framing mask paints at 10 and Guides at 20.
 
 A layer gets the displayed area in `Surface`. The comment on `Surface` in `runtime/sdk/grkit.h` gives how Framing and Crop change that area.
@@ -185,7 +187,7 @@ A capability is a public setting of the core, `CORE.<KEY>`. A module uses one by
 
 The values of each capability are in `crates/grkit-core/src/capabilities.rs` and in the comment on settings in `runtime/sdk/grkit.h`. These rules are camera behavior that the code does not state in one place:
 
-- `CORE.TONE`: the page gives only its title. The core gives the rows: the effects, their icons, the preview, and the Fn adjustments. The value of an effect is valid only during one start, because the effects and their order can change. Keep no value across a restart.
+- `CORE.TONE`: the page gives only its title. The core gives the rows: the effects, their icons, the preview, and the Fn adjustments. The value of an effect is valid only during one start, because the effects and their order can change. Keep no value across a restart. Movies take the same effect, and ADJ of movie mode shows the same page.
 - `CORE.RECIPE`: the page gives its title and four tiles: the module, Undo, Save, and a recipe without an effect icon or a native Image Control icon. The core gives the rows. A recipe holds each setting of the picture, and sets only the capabilities that loaded modules use. `setting_get` returns 0, and `setting_set` does nothing. With `options`, Options lists each recipe that is on and selects the recipes that ADJ shows.
 - `CORE.ASPECT`: a page shows only the ratios that the camera offers. `setting_set` with an unsupported ratio does nothing. A nonzero ratio sets the native aspect to 3:2. Off clears the ratio and keeps the current native aspect.
 - `CORE.ASPECT_MODE`: Crop crops JPEG photos to the ratio. Guides Only shows the ratio in the native 3:2 live view and does not crop. A later change to another native aspect hides this frame. A change of only the mode keeps the native aspect. When Framing crops a shot, the DNG keeps the native 3:2 area as its default crop. Embedded previews can show the selected ratio.

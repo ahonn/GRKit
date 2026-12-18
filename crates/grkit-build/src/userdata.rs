@@ -226,6 +226,20 @@ pub fn recipe_setting(name: &str) -> bool {
         || NAMES.contains(&name)
 }
 
+/// Whether recipes write a setting of the Image Control of movies: the
+/// active set, and the type and the parameters of the main set.
+pub fn movie_setting(name: &str) -> bool {
+    [
+        native::MOVIE_ACTIVE_SET_SETTING,
+        native::MOVIE_TYPE_SETTING,
+        "AfterReleaseMovieImageControlNo0",
+        "MovieFwupImageControlNo0",
+    ]
+    .iter()
+    .any(|prefix| name.starts_with(prefix))
+        && !name.ends_with("UserCustomName")
+}
+
 /// GR IV: the type setter of set No0 and the model record pointer, which the
 /// build header names `FW_IMAGE_CONTROL_SET` and `FW_MODEL_RECORD`.
 pub fn monochrome_check(image: &FirmwareImage) -> Result<(u32, u32)> {

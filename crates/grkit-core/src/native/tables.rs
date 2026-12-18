@@ -231,6 +231,16 @@ impl Prefix {
             Prefix::Fwup => "StillFwupImageControlNo0Param",
         }
     }
+
+    /// The same for the Image Control of movies, which has the parameter
+    /// names of still pictures with `Movie` in place of `Still`.
+    pub fn movie_text(self) -> &'static str {
+        match self {
+            Prefix::Main => "MovieImageControlNo0Param",
+            Prefix::AfterRelease => "AfterReleaseMovieImageControlNo0Param",
+            Prefix::Fwup => "MovieFwupImageControlNo0Param",
+        }
+    }
 }
 
 /// A white balance mode.
@@ -354,6 +364,11 @@ pub const TYPE_SETTING: &str = "StillImageControlNo0";
 pub const ACTIVE_SET_SETTING: &str = "StillActiveImageControlSet";
 /// The label of the main set for `StillActiveImageControlSet`.
 pub const MAIN_SET: &str = "No0";
+/// The same settings of movies. Movies have an Image Control of their own,
+/// with the stored values and the labels of still pictures, but not each
+/// type and parameter (`grkit_build::userdata`).
+pub const MOVIE_TYPE_SETTING: &str = "MovieImageControlNo0";
+pub const MOVIE_ACTIVE_SET_SETTING: &str = "MovieActiveImageControlSet";
 pub const WHITE_BALANCE_SETTING: &str = "StillWhiteBalance";
 
 /// The setting name of parameter `parameter` of type `image_type` in a

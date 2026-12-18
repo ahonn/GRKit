@@ -707,6 +707,9 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// last shot for CORE.FLASH_SYNC 1, or 0: the hold of the trigger after
     /// it ends that much earlier (runtime/flash.h: flash_sync_hold).
     HOST_FLASH_SYNC_DELAY: 4;
+    /// 1 while ADJ shows in movie mode: GRKit then shows only the pages of
+    /// settings that movies have (runtime/tone.h: tone_movie).
+    HOST_MENU_MOVIE: 4;
     /// CORE.FLASH_RANGE: 0 without a plan of CORE.FLASH_MODE 1, 1 with the
     /// subject within the range of the flash, 2 out of it (runtime/flash.h).
     /// The core sets it, and keeps no copy.

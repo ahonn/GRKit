@@ -79,6 +79,18 @@ pub fn header() -> String {
     writeln!(out, "#define NATIVE_MAIN_SET {}", c_string(MAIN_SET)).unwrap();
     writeln!(
         out,
+        "#define NATIVE_MOVIE_TYPE_SETTING {}",
+        c_string(MOVIE_TYPE_SETTING)
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "#define NATIVE_MOVIE_ACTIVE_SET_SETTING {}",
+        c_string(MOVIE_ACTIVE_SET_SETTING)
+    )
+    .unwrap();
+    writeln!(
+        out,
         "#define NATIVE_WHITE_BALANCE_SETTING {}",
         c_string(WHITE_BALANCE_SETTING)
     )
@@ -93,6 +105,12 @@ pub fn header() -> String {
         out,
         "#define NATIVE_PREFIXES {}",
         c_strings(Prefix::ALL.iter().map(|prefix| Some(prefix.text())))
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "#define NATIVE_MOVIE_PREFIXES {}",
+        c_strings(Prefix::ALL.iter().map(|prefix| Some(prefix.movie_text())))
     )
     .unwrap();
     writeln!(

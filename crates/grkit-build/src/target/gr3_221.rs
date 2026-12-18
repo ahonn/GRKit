@@ -210,6 +210,9 @@ const SITES: &[Site] = &[
     // the BL to the adjustments fill of tag 0x247 (handler 0x5360a450).
     ("picture_capture_tone", 0x5360abe8, "e1fdfeeb"),
     ("picture_capture_parameters", 0x5360a45c, "3302ffeb"),
+    // The movie maker note: the same two BLs in its own setter.
+    ("picture_movie_tone", 0x5361ec34, "ceadfeeb"),
+    ("picture_movie_parameters", 0x5361e830, "3eb1feeb"),
     // The JPEG header setup (0x536063ac for a write, 0x5360660c for a rewrite):
     // the BL to the APP1 Exif setup (0x53606210), which sets the APP7 offset
     // at writer +0x48.

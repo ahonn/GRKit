@@ -15,7 +15,7 @@
    Then it writes back each field that the apply wrote and that differs
    (native_sync, NATIVE_RESTORE): the active set, a Custom set included,
    the type of the main set and the parameters of the type of the recipe,
-   the white balance mode and the shifts of the mode of the recipe, the
+   of still pictures and of movies, the white balance mode and the shifts of the mode of the recipe, the
    color temperature, the corrections, and the exposure settings.
 
    Without the services block or the settings record, a step keeps nothing,
