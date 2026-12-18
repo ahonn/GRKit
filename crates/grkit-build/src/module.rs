@@ -458,6 +458,9 @@ pub struct LayerSpec {
     /// Not on the ADJ canvas.
     #[serde(default)]
     pub live_only: bool,
+    /// Also on the live view of movies, in its 16:9 area.
+    #[serde(default)]
+    pub movie: bool,
 }
 
 /// `text/<language>.toml`: the text of the page in one menu language.
@@ -1741,6 +1744,7 @@ fn layers(m: &Manifest, c: &mut String) -> Result<Vec<String>> {
             (layer.follow_disp, "GRKIT_LAYER_FOLLOW_DISP"),
             (layer.full_disp, "GRKIT_LAYER_FULL_DISP"),
             (layer.live_only, "GRKIT_LAYER_LIVE_ONLY"),
+            (layer.movie, "GRKIT_LAYER_MOVIE"),
         ]
         .into_iter()
         .filter_map(|(set, flag)| set.then_some(flag))

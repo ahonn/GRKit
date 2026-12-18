@@ -530,12 +530,13 @@ static void recipe_details_build(volatile u32 *h,u32 e) {
         if((icon=detail_module_icon(h,setting,DETAIL_SETTING_VALUE(meta)))!=0) item[DETAIL_ITEM_ICON/4]=icon;
     }
 }
+/* The live view of movies has no Framing ratio: its preview has ratio 0
+   and shows the layers on that view (runtime/viewfinder.h: movie_view). */
 static void frame_preview_set(volatile u32 *h,u32 controller,u32 movie) {
     u32 module=h[GRKIT_HOST_MENU_LEVEL/4]==MENU_MODULE ? h[GRKIT_HOST_MODULE/4] : 0;
     u32 slot=module, choice=h[GRKIT_HOST_MENU_LEVEL/4]==MENU_MODULE && slot<module_pages(h);
-    u32 ratio=framing_selection(h), handle, value;
+    u32 ratio=movie ? 0 : framing_selection(h), handle, value;
     h[GRKIT_HOST_MODULE_PREVIEW/4]=0;
-    if(movie) { h[GRKIT_HOST_FRAME_PREVIEW/4]=0; return; }
     if(choice) {
         menu_page(h,module);
         if(choice_group(h)) choice=0;
@@ -544,7 +545,7 @@ static void frame_preview_set(volatile u32 *h,u32 controller,u32 movie) {
             value=choice_row_value(h,h[GRKIT_HOST_MENU_CURSOR/4]);
             h[GRKIT_HOST_MODULE_PREVIEW/4]=handle+1;
             h[GRKIT_HOST_MODULE_PREVIEW/4+1]=value;
-            if(handle==GRKIT_CORE_ASPECT) ratio=value;
+            if(handle==GRKIT_CORE_ASPECT && !movie) ratio=value;
         }
     }
     /* A highlighted Off keeps the canvas for the next row. */
@@ -606,7 +607,7 @@ static void frame_preview(volatile u32 *h,u32 controller,u32 movie) {
     u32 canvas=controller ? WORD(controller,ADJ_CANVAS) : 0;
     recipe_preview_follow(h,movie);
     frame_preview_set(h,controller,movie);
-    if(canvas && !movie && (frame!=h[GRKIT_HOST_FRAME_PREVIEW/4] || at!=controller ||
+    if(canvas && (frame!=h[GRKIT_HOST_FRAME_PREVIEW/4] || at!=controller ||
                   handle!=h[GRKIT_HOST_MODULE_PREVIEW/4] || value!=h[GRKIT_HOST_MODULE_PREVIEW/4+1]))
         MENU_PREVIEW_INVALIDATE(canvas);
 #ifdef CROP_NATIVE_BITS
@@ -657,14 +658,26 @@ static u32 manage_adj_modules(volatile u32 *h) { return h[GRKIT_HOST_ADJ_MODULES
    or one row for a page of actions, unless a soft Off stopped its module,
    and the GRKit switch while a module loaded. A page of CORE.TONE has rows
    only with effects. Without such a page, About shows alone, so that the
-   root has a row. */
+   root has a row. In movie mode ADJ is the same, but a module page shows
+   only for a setting that movies have: CORE.TONE and the setting of a layer
+   on the live view of movies (movie_layer_setting). */
+static u32 movie_layer_setting(volatile u32 *h,u32 handle) {
+    u32 n=h[GRKIT_HOST_MODULE_LAYER_COUNT/4], i;
+    if(n>GRKIT_MODULE_LAYERS_MAX) return 0;
+    for(i=0;i<n;++i) {
+        volatile u32 *l=h+GRKIT_HOST_MODULE_LAYERS/4+i*4;
+        if(l[1]==handle && (l[2]&GRM_LAYER_MOVIE)) return 1;
+    }
+    return 0;
+}
 static u32 visible_modules(volatile u32 *h) {
-    u32 choice=h[GRKIT_HOST_MODULE_CHOICE/4], mask=0, slot, listed;
+    u32 choice=h[GRKIT_HOST_MODULE_CHOICE/4], mask=0, slot, listed, movie=tone_movie(h);
     for(slot=0;slot<module_pages(h);++slot) {
         menu_page(h,MODULE_PAGE(slot));
         if(choice_menu_only(h)) continue;
         listed=page_listed(h,slot);
         if(listed<MANAGE_MODULES && manage_stopped(h,listed)) continue;
+        if(movie && CHOICE_ENTRY(h)[1]!=GRKIT_CORE_TONE && !movie_layer_setting(h,CHOICE_ENTRY(h)[1])) continue;
         if(page_shown(h,menu_page(h,MODULE_PAGE(slot)))) mask|=1U<<MODULE_PAGE(slot);
     }
     if(manage_switch_shown(h)) mask|=1U<<SWITCH_MODULE;

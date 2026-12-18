@@ -361,11 +361,12 @@ export const es: DocsContent = {
       lead: 'Looks de película con previsualización en directo, además de tus propias LUT y ajustes preestablecidos de Lightroom.',
       keywords: 'lut cube xmp preset portra tri-x importar control de imagen',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-17',
       blocks: [
         { kind: 'facts', items: [['Dónde', 'ADJ › GRK › Film Look'], ['JPEG', 'Usa el look'], ['DNG', 'Los datos en bruto se conservan']] },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: 'Resalta un look para previsualizarlo. Pulsa {{OK}} para aplicarlo o {{Fn}} para ajustarlo: {{Fn}} abre **Parámetros**, con los parámetros del Control de imagen, como Saturación y Contraste. Los valores que cambies ahí solo afectan a ese look, y al desactivarlo recuperas tus ajustes de Control de imagen.' },
+        { kind: 'p', text: 'Los vídeos usan el mismo Film Look que las fotos. También puedes cambiarlo en ADJ en el modo de vídeo.' },
         { kind: 'h2', id: 'follow', text: 'Seguir película' },
         { kind: 'p', text: 'Algunos looks se basan en una película concreta. Activa **Seguir película** en la página Film Look del MENU o en la app. A partir de entonces, al elegir uno de esos looks, el Tamaño del grano pasa a **Auto**, que sigue la sensibilidad de la película y no el ISO de la toma. El Estilo del grano cambia a **Diapositiva** si es una película de diapositivas o a **Copia en papel** si es un negativo, aunque **Sistema** no cambia. El Color de Halation pasa a **Escarlata** si la película tiene una capa antihalo débil y, si no, a **Naranja**. Grano y Halation siguen activados o desactivados, con la misma intensidad. Los looks sin datos de película, como los que añades tú, y las recetas conservan sus ajustes.' },
         { kind: 'list', items: [
@@ -460,7 +461,7 @@ export const es: DocsContent = {
       lead: 'Dispara con otra proporción o distancia focal, o añade líneas de composición.',
       keywords: 'framing xpan proporción relación de aspecto formato de imagen 2.35 16:9 4:3 5:4 7:6 1:1 3:4 máscara medio formato recorte distancia focal 35mm 40mm 50mm 70mm zoom solo encuadre guías cuadrícula tercios centro áurea diagonales espiral simetría dinámica',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'framing' },
         { kind: 'h2', id: 'framing', text: 'Encuadre' },
@@ -472,7 +473,7 @@ export const es: DocsContent = {
         { kind: 'screen', screens: ['crop', 'crop-gr3x'] },
         { kind: 'p', text: 'Pulsa {{Fn}} para ajustar **Modo** y **Máscara**. **Solo marco** muestra el encuadre y conserva la foto completa. **Recortar + marco** recorta la foto y muestra su encuadre en la vista sin recortar. Para conservar toda la imagen del sensor en el DNG, activa [RAW sin recortar](doc:settings).' },
         { kind: 'h2', id: 'guides', text: 'Guías' },
-        { kind: 'p', text: 'Tercios, Centro, Proporción áurea, Diagonales, Espiral áurea y Simetría dinámica. Las líneas aparecen solo en la pantalla, no en la foto. Pulsa {{Fn}} para ajustar **Color**, **Opacidad** y **Ocultar con DISP**.' },
+        { kind: 'p', text: 'Tercios, Centro, Proporción áurea, Diagonales, Espiral áurea y Simetría dinámica. Las líneas aparecen solo en la pantalla, no en la foto. También se muestran en el modo de vídeo, sobre la imagen 16:9, y no se graban. También puedes elegirlas en ADJ del modo de vídeo. Ambos modos usan el mismo estilo. Pulsa {{Fn}} para ajustar **Color**, **Opacidad** y **Ocultar con DISP**.' },
       ],
     },
     effects: {

@@ -758,7 +758,7 @@ A32_ENTRY u32 menu_settings_controller(u32 id) {
     }
     /* The Fn adjustments that a row of the page opened return to the page,
        also after a half-press, which shows the shooting screen over them. */
-    if((id==IC_PARAMETERS_CONTROLLER || (id==SHOOTING_CONTROLLER && menu_parameter_session())) &&
+    if((parameters_page(id) || (id==SHOOTING_CONTROLLER && menu_parameter_session())) &&
        h[GRKIT_HOST_SETTINGS/4]&SETTINGS_FN) return id;
     /* The keyboard that a page opened returns to it (ui_keyboard_prepare). */
     if(id==KEYBOARD_CONTROLLER && h[GRKIT_HOST_SERVICES/4] && ui_keyboard_borrowed(h)) return id;
@@ -771,7 +771,7 @@ A32_ENTRY u32 menu_settings_controller(u32 id) {
        and ADJ keep that return. Any other screen, such as playback or MENU,
        ends it, so the next ADJ opens as a native ADJ does and its Fn works. */
     if(RETURN_STATE(h[GRKIT_HOST_RETURN/4])==RETURN_PARAMETERS && id!=ADJ_CONTROLLER &&
-       id!=IC_PARAMETERS_CONTROLLER && id!=SHOOTING_CONTROLLER) h[GRKIT_HOST_RETURN/4]=0;
+       !parameters_page(id) && id!=SHOOTING_CONTROLLER) h[GRKIT_HOST_RETURN/4]=0;
     return id;
 }
 /* A MENU group and its child reuse the same SubMenuController instance.
@@ -790,7 +790,7 @@ static void settings_note_return(volatile u32 *h,u32 controller) {
     target=MENU_OBJECT_WORD(controller,SETTINGS_RETURN_TARGET);
     /* The targets of GRKit rows (0x2000f00 and later) are no controller. */
     if(target>>12!=SETTINGS_SUBMENU>>12 || (target&0xf00U)==0xf00U || settings_shows(target) ||
-       target==ADJ_CONTROLLER || target==KEYBOARD_CONTROLLER || target==IC_PARAMETERS_CONTROLLER) return;
+       target==ADJ_CONTROLLER || target==KEYBOARD_CONTROLLER || parameters_page(target)) return;
     services_word(h,SERVICES_MENU+MENU_ROWS_RETURN)[0]=target;
 }
 /* `arg` is the third argument of ChangeController (CONTROLLER_BACK for a

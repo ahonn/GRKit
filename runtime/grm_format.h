@@ -37,6 +37,7 @@
 #define GRM_LAYER_FOLLOW_DISP 1U
 #define GRM_LAYER_FULL_DISP 2U
 #define GRM_LAYER_LIVE_ONLY 4U
+#define GRM_LAYER_MOVIE 8U /* ABI 2.12 */
 /* The largest layer order: the core sorts layers by order << 16. */
 #define GRM_MAX_LAYER_ORDER 0xffffU
 /* The menu languages, the tile size, the most tiles of one module, and the

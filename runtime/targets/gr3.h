@@ -38,6 +38,10 @@
    controller of its Standard parameter page (still mode). */
 #define ADJ_IC_SLOT_TYPE 12
 #define IC_PARAMETERS_CONTROLLER 0x2000014
+/* The same page for movies, and the page of MENU that selects the Image
+   Control of movies. */
+#define IC_MOVIE_PARAMETERS_CONTROLLER 0x2000016
+#define IC_MOVIE_CONTROLLER 0x2000013
 /* The shooting screen: a half-press on a page changes to it, and the release
    changes back to the page. */
 #define SHOOTING_CONTROLLER 0x8000000

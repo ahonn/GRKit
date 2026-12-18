@@ -460,11 +460,12 @@ export const en: DocsContent = {
       lead: 'Film looks with a live preview, plus your own LUTs and Lightroom presets.',
       keywords: 'lut cube xmp preset portra tri-x import image control',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-17',
       blocks: [
         { kind: 'facts', items: [['Where', 'ADJ › GRK › Film Look'], ['JPEG', 'Uses the look'], ['DNG', 'Raw data stays']] },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: 'Highlight a look to preview it. Press {{OK}} to keep it, or {{Fn}} to adjust it. {{Fn}} opens **Parameters**, the parameters of Image Control, such as Saturation and Contrast. The values that you set there belong to that look only. Your Image Control settings come back when you turn the look off.' },
+        { kind: 'p', text: 'Videos use the same Film Look as photos. You can also choose it in ADJ in movie mode.' },
         { kind: 'h2', id: 'follow', text: 'Follow Film' },
         { kind: 'p', text: 'Some looks come from a film stock. Turn on **Follow Film** on the Film Look page in MENU, or in the app. Then choosing such a look sets Grain Size to **Auto**, which follows the film speed, not the ISO of the shot. Grain Style changes to **Slide** for a slide film or **Print** for a negative, but **System** stays. Halation Color changes to **Scarlet** for a film with a weak anti-halation layer, else to **Orange**. Grain and Halation stay on or off, at their strength. A look without film data, such as one you add, and a recipe keep their settings.' },
         { kind: 'list', items: [
@@ -559,7 +560,7 @@ export const en: DocsContent = {
       lead: 'Shoot in another ratio or focal length, or add composition lines.',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'framing' },
         { kind: 'h2', id: 'framing', text: 'Framing' },
@@ -571,7 +572,7 @@ export const en: DocsContent = {
         { kind: 'screen', screens: ['crop', 'crop-gr3x'] },
         { kind: 'p', text: 'Press {{Fn}} to set **Mode** and **Mask**. **Frame Only** shows the frame and keeps the whole photo. **Crop + Frame** crops the photo and shows its frame in the uncropped view. To keep the whole sensor picture in the DNG, turn on [Uncropped RAW](doc:settings).' },
         { kind: 'h2', id: 'guides', text: 'Guides' },
-        { kind: 'p', text: 'Thirds, Center, Golden Ratio, Diagonals, Thirds + Center, Golden Spiral, and Dynamic Symmetry. The lines are on the screen only, not in the photo. Press {{Fn}} to set **Color** (Black, White, or Yellow), **Opacity** (50% or 100%), and **Hide with DISP**. For Golden Spiral, **Spiral Center** sets the corner where the spiral ends.' },
+        { kind: 'p', text: 'Thirds, Center, Golden Ratio, Diagonals, Thirds + Center, Golden Spiral, and Dynamic Symmetry. The lines are on the screen only, not in the photo. They also show in movie mode, over the 16:9 picture, and are not recorded. ADJ in movie mode has Guides too. Both modes use the same style. Press {{Fn}} to set **Color** (Black, White, or Yellow), **Opacity** (50% or 100%), and **Hide with DISP**. For Golden Spiral, **Spiral Center** sets the corner where the spiral ends.' },
       ],
     },
     effects: {

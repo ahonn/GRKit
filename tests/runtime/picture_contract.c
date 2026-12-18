@@ -963,6 +963,13 @@ static void capture_tone_contract(void)
     assert(picture_capture_tone_record(SHOT + 0x300) == 0);
     ((volatile u8 *)header)[GRKIT_HOST_FRAME_FILE] = 0;
     playback_tone = 0;
+    /* A movie records the effect, with CORE.TONE. */
+    header[GRKIT_HOST_ACTIVE / 4] = record(1);
+    assert(picture_movie_record() == 0);
+    header[GRKIT_HOST_CAPABILITIES / 4] |= GRKIT_CORE_TONE_BIT;
+    assert(picture_movie_record() == record(1));
+    header[GRKIT_HOST_ACTIVE / 4] = 0;
+    assert(picture_movie_record() == 0);
 }
 /* A module page for the English texts of the packet (runtime/photo_xmp.h):
    the page of CORE.GRAIN, with a row of CORE.BORDER_COLOR, and a child page

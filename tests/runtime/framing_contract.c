@@ -1146,6 +1146,16 @@ static void crop_frames_the_layers(void)
     assert(crop_calls == 1 && crop_area == 4);
     assert_frame(crop_box_seen, 0, 0, 720, 480, 4, 65536);
     assert_frame(guides_box_seen, 0, 0, 720, 480, 4, 65536);
+    /* ADJ of movie mode previews the layers of the live view of movies in
+       its 16:9 area: Guides, without the crop. */
+    for (u32 i = 0; i < header[GRKIT_HOST_MODULE_LAYER_COUNT/4]; ++i)
+        if (MODULE_LAYER(header, i)[0] == TEST_GUIDES_PAINT) MODULE_LAYER(header, i)[2] |= MODULE_LAYER_MOVIE;
+    header[GRKIT_HOST_MENU_MOVIE/4] = 1;
+    header[GRKIT_HOST_MODULE_PREVIEW/4] = 0;
+    framing_paint(TEST_CANVAS, TEST_BITMAP);
+    assert(crop_calls == 1);
+    assert_box(guides_box_seen, 0, 37, 720, 442);
+    header[GRKIT_HOST_MENU_MOVIE/4] = 0;
 }
 /* While ADJ previews the crop page, the bind takes the highlighted crop:
    the camera's factor and the shot follow it, and the end of the preview
@@ -2235,6 +2245,15 @@ int main(void)
     assert(capture_requests==4 && capture_aspect==2);
     reset(); WORD(TEST_OWNER,4)=TEST_CANVAS+4; assert_rejected();
     reset(); BYTE(TEST_OWNER,LIVEVIEW_MOVIE)=1; assert_rejected();
+    /* A layer with MODULE_LAYER_MOVIE paints on the live view of movies, in
+       its 16:9 area and without the ratio: Guides, not the Framing mask. */
+    reset(); GUIDE_STYLE=1;
+    header[GRKIT_HOST_MODULE_LAYERS/4+4+2]|=MODULE_LAYER_MOVIE;
+    BYTE(TEST_OWNER,LIVEVIEW_MOVIE)=1;
+    memset(guides_box_seen,0,sizeof(guides_box_seen));
+    framing_paint(TEST_CANVAS,TEST_BITMAP);
+    assert_box(guides_box_seen,0,37,720,442);
+    assert(pixels[20*TEST_STRIDE+360]==SENTINEL);
     reset(); BYTE(TEST_CANVAS,0x9e)=0; assert_rejected();
     reset(); WORD(TEST_CANVAS,0x20)=1; assert_rejected();
     reset(); WORD(TEST_CANVAS,0x24)=1; assert_rejected();

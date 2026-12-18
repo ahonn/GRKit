@@ -460,11 +460,12 @@ export const zhHans: DocsContent = {
       lead: '可实时预览的胶片风格，也能使用你自己的 LUT 和 Lightroom 预设。',
       keywords: 'lut cube xmp preset portra tri-x import image control 胶片风格 预设 导入 影像控制',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-17',
       blocks: [
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 胶片风格'], ['JPEG', '应用风格'], ['DNG', '保留原始数据']] },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: '选中一个风格即可预览，按 {{OK}} 确认，按 {{Fn}} 调整。{{Fn}} 会打开**效果参数**，即饱和度、对比度等影像控制参数，调整的数值只对当前风格生效。关闭胶片风格后，原来的影像控制设定即恢复。' },
+        { kind: 'p', text: '视频和照片使用同一个胶片风格，在视频模式的 ADJ 中也可以切换。' },
         { kind: 'h2', id: 'follow', text: '跟随胶卷' },
         { kind: 'p', text: '部分风格以某款胶卷为原型。在 MENU 的胶片风格页面或 App 中打开**跟随胶卷**后，选择这类风格时，颗粒感的大小会切换为**自动**，按胶卷的感光度而非拍摄时的 ISO 决定。颗粒感的风格会切换为**正片**（反转片）或**相纸**（负片），原本为**系统**的则保持不变。胶片光晕的颜色会切换为**猩红色**（防光晕层较弱的胶卷），其余为**橙色**。颗粒感和胶片光晕的开关状态与强度都不变。没有胶卷数据的风格（例如自己添加的）和配方不受影响，保留原有设置。' },
         { kind: 'list', items: [
@@ -559,7 +560,7 @@ export const zhHans: DocsContent = {
       lead: '用其他比例或焦距拍摄，或添加构图线。',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry 画幅 比例 遮罩 半格 宽画幅 裁切 焦距 变焦 仅显示取景框 仅辅助构图 辅助线 构图 三分法 中心 黄金分割 对角线 黄金螺线 动态对称',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'framing' },
         { kind: 'h2', id: 'framing', text: '画幅' },
@@ -571,7 +572,7 @@ export const zhHans: DocsContent = {
         { kind: 'screen', screens: ['crop', 'crop-gr3x'] },
         { kind: 'p', text: '按 {{Fn}} 设置**模式**和**遮罩**。**仅显示取景框**只显示取景框，保留完整照片。**裁切 + 取景框**裁切照片，并在未裁切的画面中显示取景框。要在 DNG 中保留完整的传感器画面，请打开 [RAW 不裁切](doc:settings)。' },
         { kind: 'h2', id: 'guides', text: '辅助线' },
-        { kind: 'p', text: '可选三分法、中心、黄金分割、对角线、三分法+中心、黄金螺线和动态对称。辅助线只显示在屏幕上，不会拍进照片。按 {{Fn}} 可设置**颜色**（黑色、白色或黄色）、**不透明度**（50% 或 100%）和**随 DISP 隐藏**。选择黄金螺线时，可用**螺旋中心**指定螺线收拢在哪个角。' },
+        { kind: 'p', text: '可选三分法、中心、黄金分割、对角线、三分法+中心、黄金螺线和动态对称。辅助线只显示在屏幕上，不会拍进照片。视频模式下也会按 16:9 画面显示，同样不会录进视频。视频模式的 ADJ 里也能设置辅助线，两种模式共用同一个样式。按 {{Fn}} 可设置**颜色**（黑色、白色或黄色）、**不透明度**（50% 或 100%）和**随 DISP 隐藏**。选择黄金螺线时，可用**螺旋中心**指定螺线收拢在哪个角。' },
       ],
     },
     effects: {

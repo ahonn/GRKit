@@ -74,6 +74,7 @@ typedef struct {
 #define GRKIT_LAYER_FOLLOW_DISP 1U /* off while DISP hides the native information */
 #define GRKIT_LAYER_FULL_DISP 2U   /* on only while DISP shows the full information */
 #define GRKIT_LAYER_LIVE_ONLY 4U   /* not on the ADJ canvas */
+#define GRKIT_LAYER_MOVIE 8U       /* also on the live view of movies (ABI 2.12) */
 typedef struct {
     u32 size;
     u32 flags;
@@ -128,7 +129,9 @@ void overlay_label(const Surface *s, u32 label, u32 left, u32 top);
      CORE.TONE    the effect of still pictures and the live view: 0 Off,
                   then each installed effect in the order of Image Control.
                   The core installs the effects only for a module that uses
-                  it. A page of CORE.TONE gets its rows from the core.
+                  it. A page of CORE.TONE gets its rows from the core. In
+                  movie mode the page sets the effect of movies, which this
+                  value does not show.
      CORE.GRAIN   5 values: the grain of recorded pictures, 0 Off, 1 weak,
                   2 medium, 3 strong, 4 extra strong.
      CORE.GRAIN_SIZE  4 values: the grain size, 0 Auto (by the ISO of the

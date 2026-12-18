@@ -361,11 +361,12 @@ export const zhHant: DocsContent = {
       lead: '可實時預覽的底片風格，還能加入你自己的 LUT 和 Lightroom 預設集。',
       keywords: 'lut cube xmp preset portra tri-x import image control 底片風格 底片模擬 濾鏡 預設集 匯入 影像控制',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-17',
       blocks: [
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 底片風格'], ['JPEG', '套用風格'], ['DNG', '保留原始資料']] },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: '反白一個風格即可預覽，按 {{OK}} 確定，按 {{Fn}} 可調整。{{Fn}} 會開啟**效果參數**，也就是影像控制的飽和度、對比度等參數。這裡設定的數值只套用在這個風格，關閉風格後，原本的影像控制設定就會恢復。' },
+        { kind: 'p', text: '影片和照片使用同一個底片風格，在影片模式的 ADJ 中也可以切換。' },
         { kind: 'h2', id: 'follow', text: '跟隨膠卷' },
         { kind: 'p', text: '有些風格是依照特定膠卷製作的。在 MENU 的底片風格頁面或 App 中開啟**跟隨膠卷**後，選擇這類風格時，粒紋感和底片光暈會跟著膠卷設定。粒紋感大小會設為**自動**，並依膠卷的感光度而非拍攝時的 ISO 決定。粒紋感風格會改為**正片**（反轉片）或**相紙**（負片），原本是**系統**時則不變。底片光暈顏色會改為**猩紅色**（防光暈層較弱的膠卷）或**橙色**（其他膠卷）。粒紋感和底片光暈的開關與強度都維持不變。沒有膠卷資料的風格（例如你自己加入的）和配方，不會更改這些設定。' },
         { kind: 'list', items: [
@@ -460,7 +461,7 @@ export const zhHant: DocsContent = {
       lead: '以其他比例或焦距拍攝，或加上構圖線。',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry 構圖比例 畫面比例 遮罩 寬景 半格 裁切 焦距 變焦 僅顯示取景框 僅輔助構圖 輔助線 格線 三分法 中心 黃金分割 黃金螺旋 對角線 動態對稱',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'framing' },
         { kind: 'h2', id: 'framing', text: '構圖比例' },
@@ -472,7 +473,7 @@ export const zhHant: DocsContent = {
         { kind: 'screen', screens: ['crop', 'crop-gr3x'] },
         { kind: 'p', text: '按 {{Fn}} 設定**模式**和**遮罩**。**僅顯示取景框**會顯示取景框並保留完整照片。**裁切 + 取景框**會裁切照片，並在未裁切的畫面中顯示取景框。要在 DNG 中保留完整感光元件畫面，請開啟 [RAW 不裁切](doc:settings)。' },
         { kind: 'h2', id: 'guides', text: '輔助線' },
-        { kind: 'p', text: '三分法、中心、黃金分割、對角線、黃金螺旋和動態對稱。這些線只顯示在螢幕上，不會出現在照片中。按 {{Fn}} 設定**顏色**、**不透明度**和**隨 DISP 隱藏**。' },
+        { kind: 'p', text: '三分法、中心、黃金分割、對角線、黃金螺旋和動態對稱。這些線只顯示在螢幕上，不會出現在照片中。在錄影模式下也會依 16:9 畫面顯示，同樣不會錄進影片。錄影模式的 ADJ 也能設定輔助線，兩種模式共用同一個樣式。按 {{Fn}} 設定**顏色**、**不透明度**和**隨 DISP 隱藏**。' },
       ],
     },
     effects: {

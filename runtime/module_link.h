@@ -427,7 +427,7 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
             u32 flags = grm_word(layer + GRM_LAYER_FLAGS_AT), paint = grm_word(layer + GRM_LAYER_PAINT_AT);
             u32 setting = grm_word(layer + GRM_LAYER_SETTING_AT);
             /* A Thumb function, or an ARM one at a word address. */
-            if ((flags & ~(GRM_LAYER_FOLLOW_DISP | GRM_LAYER_FULL_DISP | GRM_LAYER_LIVE_ONLY)) ||
+            if ((flags & ~(GRM_LAYER_FOLLOW_DISP | GRM_LAYER_FULL_DISP | GRM_LAYER_LIVE_ONLY | GRM_LAYER_MOVIE)) ||
                 (flags & (GRM_LAYER_FOLLOW_DISP | GRM_LAYER_FULL_DISP)) == (GRM_LAYER_FOLLOW_DISP | GRM_LAYER_FULL_DISP) ||
                 (setting != GRM_NO_SETTING && !grm_setting_reference(setting, setting_count, use_count)) ||
                 grm_word(layer + GRM_LAYER_ORDER_AT) > GRM_MAX_LAYER_ORDER ||

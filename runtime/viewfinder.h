@@ -177,13 +177,24 @@ static GRKIT_ICON_COMPACT u32 module_layers(volatile u32 *h) {
 #define MODULE_LAYER_FOLLOW_DISP 1U
 #define MODULE_LAYER_FULL_DISP 2U
 #define MODULE_LAYER_LIVE_ONLY 4U
+#define MODULE_LAYER_MOVIE 8U
 #define NO_SETTING 0xffffffffU
+/* The photo area of the live view of movies, 16:9 (FRAMING_PHOTO_BOXES). */
+#define MOVIE_AREA 2U
+/* Whether the live view is that of movies, or ADJ of movie mode previews
+   on it. Only a layer with MODULE_LAYER_MOVIE paints there, in MOVIE_AREA,
+   without a ratio or crop. */
+static GRKIT_ICON_COMPACT u32 movie_view(volatile u32 *h) {
+    u32 owner=h[GRKIT_HOST_FRAME_OWNER/4];
+    return (owner && BYTE(owner,LIVEVIEW_MOVIE)) || (h[GRKIT_HOST_MENU_MOVIE/4] && h[GRKIT_HOST_FRAME_PREVIEW/4]);
+}
 /* The value of module layer i in the live view: its setting, or 1 without
    one. A layer is off while DISP hides what its flags need, and while a soft
    Off stops its module. */
 static GRKIT_ICON_COMPACT u32 module_layer_value(volatile u32 *h,u32 i) {
     volatile u32 *l=MODULE_LAYER(h,i);
     if(services_suspended(h,l[0]) || !viewfinder_layer_enabled(h,l[3],0)) return 0;
+    if(!(l[2]&MODULE_LAYER_MOVIE) && movie_view(h)) return 0;
     if((l[2]&MODULE_LAYER_FOLLOW_DISP) && native_display()>DISPLAY_SIMPLE) return 0;
     if((l[2]&MODULE_LAYER_FULL_DISP) && native_display()!=DISPLAY_FULL) return 0;
     return l[1]==NO_SETTING ? 1 : setting_value(h,l[1]);
@@ -259,7 +270,7 @@ static GRKIT_ICON_COMPACT void module_layers_paint(volatile u32 *h,const Surface
     u16 crop_frame[4];
     Surface frame=*surface, focal=*surface, cropped=*surface;
     frame.area=composition; frame.box=photo_boxes[composition];
-    framed=crop_frame_of(h,preview,surface->box,crop_frame);
+    framed=movie_view(h) ? 0 : crop_frame_of(h,preview,surface->box,crop_frame);
     if(framed) { focal.box=crop_frame; cropped.box=crop_frame; }
     cropped.area=framed;
     for(i=0;i<module_layers(h);++i) {
@@ -848,8 +859,8 @@ static GRKIT_ICON_COMPACT void preview_paint(volatile u32 *h,u32 canvas,u32 bitm
     if(!data) return;
     surface.data=data; surface.stride=HALF(bitmap,0x18);
     if(ratio && ratio<=sizeof(photo_boxes)/sizeof(photo_boxes[0]) && module_layers(h)) {
-        composition=composition_area(h,ratio-1);
-        area=layer_area(composition);
+        composition=movie_view(h) ? 0 : composition_area(h,ratio-1);
+        area=movie_view(h) ? MOVIE_AREA : layer_area(composition);
         surface.area=area; surface.box=photo_boxes[area];
         module_layers_paint(h,&surface,1,composition);
     }
@@ -867,15 +878,15 @@ static GRKIT_ICON_COMPACT void paint_canvas(volatile u32 *h,u32 canvas,u32 bitma
     h[GRKIT_HOST_FRAME_BITMAP/4]=bitmap;
     /* The LCD still canvas is registered in native slot zero. Unsupported
        canvas sizes and bitmap formats leave the native image untouched. */
-    full=WORD(owner,4)==canvas && BYTE(owner,LIVEVIEW_MOVIE)==0 ? canvas_bitmap(canvas,bitmap) : 0;
+    full=WORD(owner,4)==canvas ? canvas_bitmap(canvas,bitmap) : 0;
     data=full && layers_active(h) ? canvas_pixels(canvas,bitmap) : 0;
     /* The cue does not depend on the photo area, so it shows in each native
        aspect. It hides only while DISP turns the live view off. */
     cue=full && cue_shown(h) && native_display()!=DISPLAY_OFF ? full : 0;
     status=full && status_shown(h) ? full : 0;
     focus=full && focus_distance_shown(h) ? full : 0;
-    framing=aspect_value(h);
-    area=layer_area(framing);
+    framing=movie_view(h) ? 0 : aspect_value(h);
+    area=movie_view(h) ? MOVIE_AREA : layer_area(framing);
     if(!data && !cue && !status && !focus) return;
     if(data) {
         surface.data=data; surface.stride=HALF(bitmap,0x18); surface.area=area; surface.box=photo_boxes[area];

@@ -361,11 +361,12 @@ export const th: DocsContent = {
       lead: 'ดูพรีวิวฟิล์มลุคแบบเรียลไทม์ และใช้ LUT กับพรีเซ็ต Lightroom ของคุณเองได้',
       keywords: 'lut cube xmp preset portra tri-x import image control พรีเซ็ต นำเข้า ฟิล์มลุค',
       published: '2026-12-04',
-      updated: '2026-12-08',
+      updated: '2026-12-17',
       blocks: [
         { kind: 'facts', items: [['ตำแหน่ง', 'ADJ › GRK › Film Look'], ['JPEG', 'ใช้ฟิล์มลุค'], ['DNG', 'ข้อมูล Raw ยังอยู่เหมือนเดิม']] },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: 'เลื่อนไปที่ฟิล์มลุคเพื่อดูตัวอย่าง กด {{OK}} เพื่อใช้ลุคนั้น หรือกด {{Fn}} เพื่อปรับแต่ง {{Fn}} จะเปิดหน้า **Parameters** ซึ่งเป็นค่าของ Image Control เช่น Saturation และ Contrast ค่าที่ตั้งตรงนี้ใช้กับลุคนั้นลุคเดียว เมื่อปิดลุค กล้องจะกลับไปใช้การตั้งค่า Image Control เดิมของคุณ' },
+        { kind: 'p', text: 'วิดีโอใช้ Film Look เดียวกับภาพนิ่ง และเปลี่ยนได้จาก ADJ ในโหมดวิดีโอด้วย' },
         { kind: 'h2', id: 'follow', text: 'Follow Film' },
         { kind: 'p', text: 'ฟิล์มลุคบางตัวทำมาจากฟิล์มจริง ถ้าเปิด **Follow Film** ในหน้า Film Look ของ MENU หรือในแอป เวลาเลือกลุคเหล่านี้ กล้องจะตั้ง Grain Size เป็น **Auto** ซึ่งจะอิงความไวแสงของฟิล์ม ไม่ใช่ ISO ของภาพที่ถ่าย Grain Style จะเปลี่ยนเป็น **Slide** สำหรับฟิล์มสไลด์ หรือ **Print** สำหรับฟิล์มเนกาทีฟ แต่ถ้าเป็น **System** จะไม่เปลี่ยน ส่วน Halation Color จะเปลี่ยนเป็น **Scarlet** สำหรับฟิล์มที่ชั้น anti-halation กันแสงได้น้อย นอกนั้นเป็น **Orange** ทั้งนี้ Grain และ Halation จะเปิดหรือปิดอยู่ตามเดิมด้วยความแรงเดิม ลุคที่ไม่มีข้อมูลฟิล์ม เช่น ลุคที่เพิ่มเอง รวมถึงสูตรสี จะใช้การตั้งค่าของตัวเองตามเดิม' },
         { kind: 'list', items: [
@@ -460,7 +461,7 @@ export const th: DocsContent = {
       lead: 'ถ่ายด้วยอัตราส่วนภาพหรือทางยาวโฟกัสแบบอื่น หรือเพิ่มเส้นช่วยจัดองค์ประกอบ',
       keywords: 'framing xpan ratio aspect 2.35 16:9 4:3 5:4 7:6 1:1 3:4 mask half frame crop focal length 35mm 40mm 50mm 70mm zoom frame only guides grid thirds center golden diagonals spiral dynamic symmetry จัดเฟรม อัตราส่วนภาพ ครอบตัด ทางยาวโฟกัส เส้นช่วยจัดองค์ประกอบ กริด กฎสามส่วน จุดตัดเก้าช่อง',
       published: '2026-12-04',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'framing' },
         { kind: 'h2', id: 'framing', text: 'Framing' },
@@ -472,7 +473,7 @@ export const th: DocsContent = {
         { kind: 'screen', screens: ['crop', 'crop-gr3x'] },
         { kind: 'p', text: 'กด {{Fn}} เพื่อตั้งค่า **Mode** และ **Mask** ตัวเลือก **Frame Only** จะแสดงกรอบโดยไม่ครอบตัดภาพ ส่วน **Crop + Frame** จะครอบตัดภาพและแสดงกรอบตัดบนมุมมองแบบเต็มภาพ หากต้องการเก็บภาพเต็มจากเซนเซอร์ไว้ในไฟล์ DNG ให้เปิด [Uncropped RAW](doc:settings)' },
         { kind: 'h2', id: 'guides', text: 'Guides' },
-        { kind: 'p', text: 'Thirds, Center, Golden Ratio, Diagonals, Golden Spiral และ Dynamic Symmetry เส้นเหล่านี้จะแสดงอยู่บนหน้าจอเท่านั้น ไม่ติดไปในรูปภาพ กด {{Fn}} เพื่อตั้งค่า **Color**, **Opacity** และ **Hide with DISP**' },
+        { kind: 'p', text: 'Thirds, Center, Golden Ratio, Diagonals, Golden Spiral และ Dynamic Symmetry เส้นเหล่านี้จะแสดงอยู่บนหน้าจอเท่านั้น ไม่ติดไปในรูปภาพ ในโหมดวิดีโอก็แสดงตามภาพ 16:9 เช่นกัน และจะไม่ถูกบันทึกลงในวิดีโอ ตั้งค่าเส้นช่วยได้จาก ADJ ในโหมดวิดีโอด้วย โดยทั้งสองโหมดใช้รูปแบบเดียวกัน กด {{Fn}} เพื่อตั้งค่า **Color**, **Opacity** และ **Hide with DISP**' },
       ],
     },
     effects: {
