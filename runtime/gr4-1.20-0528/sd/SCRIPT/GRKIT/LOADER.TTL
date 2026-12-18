@@ -211,6 +211,34 @@ if rfh >= 0 fileclose rfh
 filedelete 'C:\SCRIPT\GRKIT\MODULES\GRAIN.GRM'
 filerename 'C:\SCRIPT\GRKITFIX\R13' 'C:\SCRIPT\GRKIT\MODULES\GRAIN.GRM'
 :next_13
+filesearch 'C:\SCRIPT\GRKITFIX\R14'
+if result <> 0 goto back_14
+filesearch 'C:\SCRIPT\GRKITOLD\MODULES\FLASH.GRM'
+if result = 0 goto next_14
+filerename 'C:\SCRIPT\GRKIT\MODULES\FLASH.GRM' 'C:\SCRIPT\GRKITFIX\R14'
+filesearch 'C:\SCRIPT\GRKITFIX\R14'
+if result = 0 goto next_14
+:back_14
+filedelete 'C:\SCRIPT\GRKIT\MODULES\FLASH.GRM'
+filecreate rfh 'C:\SCRIPT\GRKIT\MODULES\FLASH.GRM'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\MODULES\FLASH.GRM'
+filerename 'C:\SCRIPT\GRKITFIX\R14' 'C:\SCRIPT\GRKIT\MODULES\FLASH.GRM'
+:next_14
+filesearch 'C:\SCRIPT\GRKITFIX\R15'
+if result <> 0 goto back_15
+filesearch 'C:\SCRIPT\GRKITOLD\MODULES\FLASHGR3.GRM'
+if result = 0 goto next_15
+filerename 'C:\SCRIPT\GRKIT\MODULES\FLASHGR3.GRM' 'C:\SCRIPT\GRKITFIX\R15'
+filesearch 'C:\SCRIPT\GRKITFIX\R15'
+if result = 0 goto next_15
+:back_15
+filedelete 'C:\SCRIPT\GRKIT\MODULES\FLASHGR3.GRM'
+filecreate rfh 'C:\SCRIPT\GRKIT\MODULES\FLASHGR3.GRM'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\MODULES\FLASHGR3.GRM'
+filerename 'C:\SCRIPT\GRKITFIX\R15' 'C:\SCRIPT\GRKIT\MODULES\FLASHGR3.GRM'
+:next_15
 filedelete 'C:\GRKIT\UPDATE.JSN'
 filecreate rfh 'C:\GRKIT\UPDATE.JSN'
 if rfh >= 0 fileclose rfh
