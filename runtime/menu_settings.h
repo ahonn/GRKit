@@ -503,8 +503,12 @@ A32_ENTRY u32 menu_select_event(u32 controller,const u16 *event) {
             back=kind==EV_SWITCH && menu_press(BYTE(WORD((u32)event,4),0),WORD(WORD((u32)event,4),4));
             /* Another switch leaves the page. */
             if(kind==EV_SWITCH && !back) return CALL2(WORD(native,4U*SELECT_EVENT_SLOT))(controller,(u32)event);
-            if(kind==EV_CONFIRM || back) eat[0]=1;
+            /* After the box acts: a done that changes to another
+               controller ends the wait (ui_page_box_leave), and the DONE
+               that follows would then return the page a second time, over
+               the cursor that the change set. */
             if(ui_modal(h)) ui_event(h,kind,back);
+            if(kind==EV_CONFIRM || back) eat[0]=1;
             return 1;
         }
         /* OK on a value, or MENU, of a setting that takes it

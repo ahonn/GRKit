@@ -37,8 +37,9 @@
      - Delete asks with the confirm box of the core, Execute or Cancel, the
        cursor on Cancel. Execute deletes the recipe and returns to the list
        with the cursor on the recipe after it, or on the last recipe, unless
-       the list has the mark. After the last recipe, it returns to the
-       Recipes page.
+       the list has the mark. With fewer than 2 recipes left, the Order row
+       goes, so it returns to the Recipes page instead, with the cursor on
+       Recipes.
    - Save Settings adds a recipe that is on, then opens the keyboard with
      its name. OK keeps the recipe; MENU on the keyboard takes it back
      (recipe_save_left). Its row shows the number of recipes that are on and the most
@@ -132,7 +133,11 @@ static void recipe_menu_deleted(u32 executed,u32 e) {
     volatile u32 *h=menu_header();
     if(!executed || e>=recipe_entries(h)) return;
     recipe_delete(h,e);
-    recipe_list_again(h,e);
+    /* The list shows on the borrowed page of its row (CHECK_SETTING). With
+       fewer than 2 recipes, the Order row goes and Recipes moves up a row,
+       so a start of that page again would show the row after it. */
+    if(recipe_entries(h)<2U) recipe_page_again(h);
+    else recipe_list_again(h,e);
 }
 /* An action on recipe e: Apply, View, Update, Rename, or Delete. */
 static void recipe_action(volatile u32 *h,u32 controller,u32 e,u32 action) {

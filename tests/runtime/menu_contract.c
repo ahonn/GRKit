@@ -4894,15 +4894,18 @@ static void the_recipes_menu_page_chooses_a_recipe_then_an_action(void)
     assert(recipe_entries(h) == 3 && *state == (RECIPE_PAGE_SHOWN | 1U));
     recipe_menu_deleted(1, 1);
     assert(recipe_entries(h) == 2 && *state == 2 && recipes->cursor(h) == 2 && same(listed_text(h, 3, 2), "Corner"));
-    /* The last recipe: the cursor goes to the one before it. */
+    /* With 1 recipe left, the Order row goes: the page returns to the
+       Recipes page with the cursor on Recipes, as after the last recipe. */
     assert(recipes->select(h, 0, 2) && recipes->select(h, controller, 4));
     recipe_menu_deleted(1, 1);
-    assert(recipe_entries(h) == 1 && *state == 1 && recipes->cursor(h) == 1);
-    /* After the last recipe, the page returns to the Recipes page, which
-       has Enable, Recipes, and Save Settings. */
+    assert(recipe_entries(h) == 1 && !*state && menu[MENU_ROWS_MOVED / 4] == MENU_MOVED_SETTING);
+    menu[MENU_ROWS_MOVED / 4] = 0;
+    /* After the last recipe, the Recipes page has Enable, Recipes, and Save
+       Settings. */
     assert(recipes->select(h, 0, 1) && recipes->select(h, controller, 4));
     recipe_menu_deleted(1, 0);
-    assert(!recipe_entries(h) && !*state && recipe_count(h) == 1);
+    assert(!recipe_entries(h) && !*state && recipe_count(h) == 1 && menu[MENU_ROWS_MOVED / 4] == MENU_MOVED_SETTING);
+    menu[MENU_ROWS_MOVED / 4] = 0;
     settings_open(h, LISTED_PAGE, 0);
     assert(settings_rows(h) == 3 && same(listed_label(h, 1), "Recipes") && same(listed_label(h, 2), "Save Settings"));
     assert(settings_flags(h, listed_settings, 2) == SETTING_ACTION);
