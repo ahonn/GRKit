@@ -769,9 +769,9 @@ export const en: DocsContent = {
     settings: {
       title: 'All GRKit settings',
       lead: 'MENU › Customize Settings › GRKit section.',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw exposure preview',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw exposure preview focus settings low-light af af-c fast af to snap snap distances focus distance',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['Setting', 'What it does'], rows: [
@@ -781,6 +781,7 @@ export const en: DocsContent = {
           ['Partial Color Base', 'Sets the colors of [Partial Color](doc:partial-color): Standard, Vivid, or Positive Film.'],
           ['Exposure Preview', 'Off keeps the live view bright in M and with exposure compensation, so you can compose at night for a [flash](doc:flash). The photo keeps the exposure that you set.'],
           ['Distance Unit', 'Shows focus distances in meters or feet.'],
+          ['[Focus Settings](doc:settings#focus)', 'Sets the autofocus and the Snap distances.'],
           ['Simplified Info. Battery', 'Shows the battery icon in the Simplified Info. Display.'],
           ['Effect Icons in Playback', 'Shows the GRKit settings of a photo in the playback mode. See [Screen icons](doc:screen-icons).'],
           ['Battery Percentage', 'Shows the battery charge as a number, in steps of 2%.'],
@@ -791,6 +792,15 @@ export const en: DocsContent = {
           ['About GRKit', 'Shows the GRKit version and the address of the project.'],
         ] },
         { kind: 'p', text: 'Each module also has a row. **Options** selects the choices that ADJ. mode shows, and **Order** sets their order.' },
+        { kind: 'h2', id: 'focus', text: 'Focus Settings' },
+        { kind: 'p', text: 'On GR III, GR IIIx, and GR IV. A change applies at once, and only while GRKit is on. The [GRKit app](doc:app) can change these settings too.' },
+        { kind: 'table', head: ['Setting', 'What it does'], rows: [
+          ['Low-Light AF', 'On helps the autofocus lock in dim light.'],
+          ['AF-C Fast', 'On makes Continuous AF faster when it searches for the subject again.'],
+          ['AF to Snap', 'On keeps the distance of the last autofocus when you change the focus to Snap, from 0.2 m to about 6 m (12 m on GR IIIx). The Snap distance on the screen shows it. Another Snap Focus Distance, Infinity, or a new autofocus goes back to the distance of the camera. Full Press Snap keeps its own distance.'],
+          ['Snap Distances', '**Near** gives the Snap Focus Distances shorter values: 0.3, 0.5, 0.7, 1, 1.4, 2, and 3 m (4 m on GR IIIx). Infinity stays.'],
+        ] },
+        { kind: 'p', text: 'After the autofocus locks, the screen shows the focus distance while you hold the shutter button halfway. It has no setting: it uses the **Distance Unit**, and DISP hides it with the other information.' },
       ],
     },
     'screen-icons': {

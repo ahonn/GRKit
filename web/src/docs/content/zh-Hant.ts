@@ -589,9 +589,9 @@ export const zhHant: DocsContent = {
     settings: {
       title: '全部 GRKit 設定',
       lead: 'MENU › 自定義設定 › GRKit 小節。',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 設定 選單 開機啟用 ADJ 選單順序 可選項 順序 距離單位 電量 關機畫面 播放效果圖示 RAW 不裁切 曝光預覽',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 設定 選單 開機啟用 ADJ 選單順序 可選項 順序 距離單位 電量 關機畫面 播放效果圖示 RAW 不裁切 曝光預覽 對焦設定 弱光 AF AF-C 快速 AF 轉 Snap Snap 距離 快照 合焦距離',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['設定', '作用'], rows: [
@@ -601,6 +601,7 @@ export const zhHant: DocsContent = {
           ['局部色彩風格', '選擇[局部色彩](doc:partial-color)保留下來的顏色用哪種風格：標準、鮮豔或正片。'],
           ['曝光預覽', '關閉後，在 M 模式或使用曝光補償時，即時取景維持正常亮度，夜間使用[閃光燈](doc:flash)拍攝時也方便構圖。照片仍以你設定的曝光拍攝。'],
           ['距離單位', '以公尺或英尺顯示對焦距離。'],
+          ['[對焦設定](doc:settings#focus)', '調整自動對焦和快照距離。'],
           ['簡單資訊電量', '在簡單資訊顯示中顯示電池圖示。'],
           ['播放效果圖示', '在重播模式中顯示照片的 GRKit 設定，詳見[螢幕圖示](doc:screen-icons)。'],
           ['電量百分比', '以百分比數字顯示電池電量，以 2% 為單位。'],
@@ -611,6 +612,15 @@ export const zhHant: DocsContent = {
           ['關於 GRKit', '顯示 GRKit 版本和專案網址。'],
         ] },
         { kind: 'p', text: '每個模組也有一列。**可選項**選擇 ADJ 模式顯示的選項，**順序**設定它們的順序。' },
+        { kind: 'h2', id: 'focus', text: '對焦設定' },
+        { kind: 'p', text: '適用於 GR III、GR IIIx 和 GR IV。修改後立即生效，且只在 GRKit 開啟時有作用，也可以在 [GRKit App](doc:app) 中修改。' },
+        { kind: 'table', head: ['設定', '作用'], rows: [
+          ['弱光 AF', '開啟後，暗處更容易合焦。'],
+          ['AF-C 快速', '開啟後，連續 AF 重新搜尋主體時更快。'],
+          ['AF 轉 Snap', '開啟後，自動對焦合焦後把對焦切換到快照，鏡頭會停在剛才的合焦距離（0.2 m 至約 6 m，GR IIIx 約 12 m），螢幕上的快照距離也會跟著顯示。改用其他快照對焦距離、選擇 ∞ 或再次自動對焦後，恢復為相機設定的距離。全按快照仍使用自己的距離。'],
+          ['Snap 距離', '**近距離**把快照對焦距離改成較近的一組：0.3、0.5、0.7、1、1.4、2、3 m（GR IIIx 最遠為 4 m），∞ 保留。'],
+        ] },
+        { kind: 'p', text: '自動對焦合焦後，持續半按快門，螢幕會顯示合焦距離。它沒有開關，單位依**距離單位**而定，按 DISP 隱藏其他資訊時也會一併隱藏。' },
       ],
     },
     'write-errors': {

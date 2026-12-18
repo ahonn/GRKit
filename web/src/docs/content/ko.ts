@@ -589,9 +589,9 @@ export const ko: DocsContent = {
     settings: {
       title: '전체 GRKit 설정',
       lead: 'MENU › 사용자 설정 › GRKit 항목.',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 메뉴 시작 시 사용 ADJ 메뉴 순서 옵션 순서 거리 단위 배터리 종료 화면 재생 효과 아이콘 RAW 크롭 없음 노출 미리보기',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 메뉴 시작 시 사용 ADJ 메뉴 순서 옵션 순서 거리 단위 배터리 종료 화면 재생 효과 아이콘 RAW 크롭 없음 노출 미리보기 초점 설정 저조도 AF AF-C 고속 AF로 스냅 스냅 거리 초점 거리',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['설정', '기능'], rows: [
@@ -601,6 +601,7 @@ export const ko: DocsContent = {
           ['파트 컬러 색상', '[파트 컬러](doc:partial-color)의 색감을 스탠다드, 비비드, 포지티브 필름 중에서 고릅니다.'],
           ['노출 미리보기', '끄면 M 모드나 노출 보정을 쓸 때도 라이브 뷰가 평소 밝기로 유지되어, 밤에 [플래시](doc:flash)로 찍을 때도 구도를 잡기 쉽습니다. 사진은 설정한 노출로 찍힙니다.'],
           ['거리 단위', '초점을 맞춘 거리를 미터 또는 피트로 표시합니다.'],
+          ['[초점 설정](doc:settings#focus)', '자동 초점과 스냅 거리를 조정합니다.'],
           ['간이 정보 배터리', '간이 정보 표시에 배터리 아이콘을 표시합니다.'],
           ['재생 효과 아이콘', '재생 모드에서 사진에 적용된 GRKit 설정을 표시합니다([화면 아이콘](doc:screen-icons) 참고).'],
           ['배터리 잔량 % 표시', '배터리 잔량을 2% 단위 숫자로 표시합니다.'],
@@ -611,6 +612,15 @@ export const ko: DocsContent = {
           ['GRKit 정보', '설치된 GRKit 버전과 프로젝트 주소를 표시합니다.'],
         ] },
         { kind: 'p', text: '모듈마다 행도 있습니다. **옵션**은 ADJ 모드에 표시할 항목을 선택하고, **순서**는 그 순서를 정합니다.' },
+        { kind: 'h2', id: 'focus', text: '초점 설정' },
+        { kind: 'p', text: 'GR III, GR IIIx, GR IV에서 쓸 수 있습니다. 변경하면 바로 적용되며 GRKit이 켜져 있을 때만 동작합니다. [GRKit 앱](doc:app)에서도 바꿀 수 있습니다.' },
+        { kind: 'table', head: ['설정', '기능'], rows: [
+          ['저조도 AF', '켜면 어두운 곳에서 초점이 더 잘 맞습니다.'],
+          ['AF-C 고속', '켜면 연속 AF가 피사체를 다시 찾을 때 더 빨라집니다.'],
+          ['AF로 스냅', '켜면 자동 초점으로 초점을 맞춘 뒤 초점을 스냅으로 바꿨을 때 렌즈가 그 거리에 그대로 머뭅니다(0.2 m부터 약 6 m, GR IIIx는 약 12 m). 화면의 스냅 거리에도 그 거리가 표시됩니다. 다른 스냅 초점 거리나 ∞를 선택하거나 다시 자동 초점을 맞추면 카메라에 설정된 거리로 돌아갑니다. 풀 프레스 스냅은 자체 거리를 그대로 씁니다.'],
+          ['스냅 거리', '**근거리**는 스냅 초점 거리를 더 가까운 0.3, 0.5, 0.7, 1, 1.4, 2, 3 m(GR IIIx는 최대 4 m)로 바꿉니다. ∞는 그대로입니다.'],
+        ] },
+        { kind: 'p', text: '자동 초점이 맞으면 셔터 버튼을 반누름하고 있는 동안 화면에 초점 거리가 표시됩니다. 따로 설정은 없으며, 단위는 **거리 단위**를 따르고 DISP로 다른 정보를 숨기면 함께 숨겨집니다.' },
       ],
     },
     'write-errors': {

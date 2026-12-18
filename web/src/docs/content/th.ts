@@ -589,9 +589,9 @@ export const th: DocsContent = {
     settings: {
       title: 'การตั้งค่า GRKit ทั้งหมด',
       lead: 'MENU › Customize Settings › หมวด GRKit',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw เมนู เปิดใช้ตอนเปิดกล้อง ลำดับ ADJ ลำดับตัวเลือก หน่วยวัดระยะ แบตเตอรี่ หน้าจอปิดเครื่อง ไอคอนโหมดเล่นภาพ RAW ไม่ครอบตัด exposure preview',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw เมนู เปิดใช้ตอนเปิดกล้อง ลำดับ ADJ ลำดับตัวเลือก หน่วยวัดระยะ แบตเตอรี่ หน้าจอปิดเครื่อง ไอคอนโหมดเล่นภาพ RAW ไม่ครอบตัด exposure preview focus settings low-light af af-c fast af to snap snap distances ตั้งค่าโฟกัส โฟกัสในที่แสงน้อย ระยะ snap ระยะโฟกัส',
       published: '2026-12-04',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['การตั้งค่า', 'หน้าที่'], rows: [
@@ -601,6 +601,7 @@ export const th: DocsContent = {
           ['Partial Color Base', 'ตั้งค่าสีพื้นฐานของ [Partial Color](doc:partial-color): Standard, Vivid หรือ Positive Film'],
           ['Exposure Preview', 'เมื่อตั้งเป็น Off ภาพไลฟ์วิวจะสว่างตามปกติในโหมด M และเมื่อชดเชยแสง จึงจัดองค์ประกอบได้ง่ายเมื่อถ่ายด้วย[แฟลช](doc:flash)ตอนกลางคืน ส่วนภาพถ่ายยังใช้ค่าแสงที่ตั้งไว้'],
           ['Distance Unit', 'แสดงระยะโฟกัสเป็นเมตรหรือฟุต'],
+          ['[Focus Settings](doc:settings#focus)', 'ปรับออโต้โฟกัสและระยะ Snap'],
           ['ไอคอนแบตเตอรี่ใน Simplified Info. Display', 'แสดงไอคอนแบตเตอรี่บนหน้าจอ Simplified Info. Display'],
           ['Effect Icons in Playback', 'แสดงการตั้งค่า GRKit ของภาพในโหมดเล่นภาพ ดูที่[ไอคอนบนหน้าจอ](doc:screen-icons)'],
           ['Battery Percentage', 'แสดงแบตเตอรี่ที่เหลือเป็นเปอร์เซ็นต์ ขยับทีละ 2%'],
@@ -611,6 +612,15 @@ export const th: DocsContent = {
           ['About GRKit', 'แสดงเวอร์ชัน GRKit และที่อยู่เว็บของโปรเจกต์'],
         ] },
         { kind: 'p', text: 'แต่ละโมดูลมีแถวตั้งค่าของตัวเอง ใช้ **Options** เพื่อเลือกรายการที่จะแสดงในโหมด ADJ. แล้วใช้ **Order** เพื่อจัดลำดับรายการเหล่านั้น' },
+        { kind: 'h2', id: 'focus', text: 'Focus Settings' },
+        { kind: 'p', text: 'ใช้ได้กับ GR III, GR IIIx และ GR IV เมื่อเปลี่ยนค่าแล้วจะมีผลทันที และทำงานเฉพาะตอนที่เปิด GRKit อยู่ เปลี่ยนค่าเหล่านี้จาก[แอป GRKit](doc:app) ได้เช่นกัน' },
+        { kind: 'table', head: ['การตั้งค่า', 'หน้าที่'], rows: [
+          ['Low-Light AF', 'เมื่อตั้งเป็น On ออโต้โฟกัสจะจับโฟกัสในที่แสงน้อยได้ง่ายขึ้น'],
+          ['AF-C Fast', 'เมื่อตั้งเป็น On โหมด Continuous AF จะค้นหาวัตถุใหม่ได้เร็วขึ้น'],
+          ['AF to Snap', 'เมื่อตั้งเป็น On หลังจากออโต้โฟกัสจับโฟกัสได้แล้วเปลี่ยนโฟกัสเป็น Snap เลนส์จะค้างอยู่ที่ระยะนั้น (ตั้งแต่ 0.2 m ถึงประมาณ 6 m หรือ 12 m บน GR IIIx) และระยะ Snap บนหน้าจอจะแสดงระยะนั้นด้วย เมื่อเลือก Snap Focus Distance ค่าอื่น เลือก ∞ หรือออโต้โฟกัสใหม่ กล้องจะกลับไปใช้ระยะที่ตั้งไว้ในกล้อง ส่วน Full Press Snap ยังใช้ระยะของตัวเอง'],
+          ['Snap Distances', '**Near** เปลี่ยน Snap Focus Distance เป็นชุดระยะที่ใกล้ขึ้น ได้แก่ 0.3, 0.5, 0.7, 1, 1.4, 2 และ 3 m (ไกลสุด 4 m บน GR IIIx) ส่วน ∞ ยังอยู่เหมือนเดิม'],
+        ] },
+        { kind: 'p', text: 'เมื่อออโต้โฟกัสจับโฟกัสได้ หน้าจอจะแสดงระยะโฟกัสตลอดช่วงที่กดปุ่มชัตเตอร์ค้างไว้ครึ่งหนึ่ง ส่วนนี้ไม่มีการตั้งค่าแยก หน่วยจะเป็นไปตาม **Distance Unit** และเมื่อกด DISP เพื่อซ่อนข้อมูลอื่น ระยะนี้จะถูกซ่อนไปด้วย' },
       ],
     },
     'write-errors': {

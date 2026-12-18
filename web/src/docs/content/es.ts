@@ -589,9 +589,9 @@ export const es: DocsContent = {
     settings: {
       title: 'Todos los ajustes de GRKit',
       lead: 'MENU › Ajustes de personalización › sección GRKit.',
-      keywords: 'menú activar al iniciar orden de adj opciones orden unidad de distancia batería pantalla de apagado imagen personalizada iconos reproducción raw sin recortar previsualizar exposición',
+      keywords: 'menú activar al iniciar orden de adj opciones orden unidad de distancia batería pantalla de apagado imagen personalizada iconos reproducción raw sin recortar previsualizar exposición ajustes de enfoque af con poca luz af-c rápido af a snap distancias snap distancia de enfoque',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['Ajuste', 'Qué hace'], rows: [
@@ -601,6 +601,7 @@ export const es: DocsContent = {
           ['Base de color', 'Elige los colores de [Conservar color](doc:partial-color): Estándar, Intenso o Película positiva.'],
           ['Previsualizar exposición', 'En Off, la imagen en directo mantiene un brillo normal en M y con compensación de exposición, para que puedas encuadrar de noche con [flash](doc:flash). La foto conserva la exposición que ajustes.'],
           ['Unidad de distancia', 'Muestra las distancias de enfoque en metros o pies.'],
+          ['[Ajustes de enfoque](doc:settings#focus)', 'Ajusta el autofoco y las distancias snap.'],
           ['Batería en info. simple', 'Muestra el icono de la batería en la pantalla de información simplificada.'],
           ['Iconos efecto reproduc.', 'En el modo de reproducción, muestra los ajustes de GRKit con los que se tomó cada foto. Consulta [Iconos de pantalla](doc:screen-icons).'],
           ['Porcentaje de batería', 'Muestra la carga de la batería en cifras, en intervalos del 2%.'],
@@ -611,6 +612,15 @@ export const es: DocsContent = {
           ['Acerca de GRKit', 'Muestra la versión de GRKit y la dirección web del proyecto.'],
         ] },
         { kind: 'p', text: 'Cada módulo tiene además una fila. **Opciones** selecciona las opciones que muestra el modo ADJ, y **Orden** fija su orden.' },
+        { kind: 'h2', id: 'focus', text: 'Ajustes de enfoque' },
+        { kind: 'p', text: 'En la GR III, la GR IIIx y la GR IV. Los cambios se aplican al momento y solo con GRKit activado. También puedes cambiarlos desde la [app de GRKit](doc:app).' },
+        { kind: 'table', head: ['Ajuste', 'Qué hace'], rows: [
+          ['AF con poca luz', 'En On, el autofoco enfoca con más facilidad cuando hay poca luz.'],
+          ['AF-C rápido', 'En On, el AF continuo vuelve a buscar al sujeto más rápido.'],
+          ['AF a Snap', 'En On, si enfocas con el autofoco y luego cambias el enfoque a Snap, el objetivo conserva esa distancia, de 0,2 m a unos 6 m (12 m en la GR IIIx), y la distancia snap de la pantalla la muestra. Al elegir otra distancia de enfoque snap o Infinito, o al volver a enfocar con el autofoco, se recupera la distancia ajustada en la cámara. El Snap con pulsación completa mantiene su propia distancia.'],
+          ['Distancias Snap', '**Cercanas** acorta las distancias de enfoque snap: 0,3, 0,5, 0,7, 1, 1,4, 2 y 3 m (4 m en la GR IIIx). Infinito no cambia.'],
+        ] },
+        { kind: 'p', text: 'Cuando el autofoco enfoca, la pantalla muestra la distancia de enfoque mientras mantienes el disparador pulsado hasta la mitad. No tiene ajuste propio: usa la **Unidad de distancia**, y DISP la oculta junto con el resto de la información.' },
       ],
     },
     'write-errors': {

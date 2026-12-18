@@ -589,9 +589,9 @@ export const ja: DocsContent = {
     settings: {
       title: 'GRKit のすべての設定',
       lead: 'MENU › カスタマイズ設定 › GRKit。',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 設定 メニュー 起動時に有効 ADJ メニューの順番 オプション 順番 距離の単位 電池 終了画面 再生時の効果アイコン RAW クロップなし 露出プレビュー',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 設定 メニュー 起動時に有効 ADJ メニューの順番 オプション 順番 距離の単位 電池 終了画面 再生時の効果アイコン RAW クロップなし 露出プレビュー フォーカス設定 低輝度AF AF-C高速 AFでスナップ スナップ距離 ピント距離',
       published: '2026-12-03',
-      updated: '2026-12-08',
+      updated: '2026-12-18',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['設定', '内容'], rows: [
@@ -601,6 +601,7 @@ export const ja: DocsContent = {
           ['パートカラーの色', '[パートカラー](doc:partial-color)の色味をスタンダード、ビビッド、ポジフィルム調から選びます。'],
           ['露出プレビュー', 'オフにすると、M モードや露出補正のときもライブビューがふだんの明るさのままになり、夜に[フラッシュ](doc:flash)で撮るときも構図を決めやすくなります。写真は設定した露出で撮影されます。'],
           ['距離の単位', 'ピントの距離をメートルまたはフィートで表示します。'],
+          ['[フォーカス設定](doc:settings#focus)', 'オートフォーカスとスナップ距離を調整します。'],
           ['簡易情報の電池', '簡易情報表示に電池アイコンを表示します。'],
           ['再生時の効果アイコン', '再生モードで、写真の GRKit の設定を表示します。詳しくは[画面のアイコン](doc:screen-icons)をご覧ください。'],
           ['バッテリー残量の%表示', 'バッテリー残量を 2% 刻みの数値で表示します。'],
@@ -611,6 +612,15 @@ export const ja: DocsContent = {
           ['GRKit について', 'GRKit のバージョンと、プロジェクトのアドレスを表示します。'],
         ] },
         { kind: 'p', text: 'モジュールごとに行があります。**オプション**で ADJ モードに表示する項目を選び、**順番**でその並び順を設定します。' },
+        { kind: 'h2', id: 'focus', text: 'フォーカス設定' },
+        { kind: 'p', text: 'GR III、GR IIIx、GR IV で使えます。変更はすぐに反映され、GRKit がオンのときだけ働きます。[GRKit アプリ](doc:app)からも変更できます。' },
+        { kind: 'table', head: ['設定', '内容'], rows: [
+          ['低輝度AF', 'オンにすると、暗い場所でピントが合いやすくなります。'],
+          ['AF-C高速', 'オンにすると、コンティニュアス AF が被写体を探し直すときの動きが速くなります。'],
+          ['AFでスナップ', 'オンにすると、オートフォーカスでピントを合わせたあとフォーカスをスナップに切り替えたとき、レンズがその距離のままになります（0.2 m から約 6 m、GR IIIx は約 12 m）。画面のスナップ距離にもその距離が表示されます。別のスナップ撮影距離や ∞ を選ぶか、もう一度オートフォーカスすると、カメラの設定の距離に戻ります。フルプレススナップは自身の距離を使います。'],
+          ['スナップ距離', '**近距離**にすると、スナップ撮影距離が近めの 0.3、0.5、0.7、1、1.4、2、3 m（GR IIIx は最長 4 m）になります。∞ はそのままです。'],
+        ] },
+        { kind: 'p', text: 'オートフォーカスでピントが合うと、シャッターボタンを半押ししているあいだ、画面にピントの距離が表示されます。設定項目はなく、単位は**距離の単位**に従い、DISP でほかの情報を隠すと一緒に消えます。' },
       ],
     },
     'write-errors': {
