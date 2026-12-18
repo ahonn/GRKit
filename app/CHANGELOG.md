@@ -1,3 +1,17 @@
+## 1.4.0 (2026-12-18)
+
+### Features
+
+- Turn the camera's Exposure Preview on or off in GRKit Settings › Shooting Settings.
+- Change the camera's Focus Settings, such as AF to Snap and Snap Distances, in GRKit Settings.
+
+### Fixes
+
+- Reconnect to a saved camera on Android without picking it again.
+- Make clear which messages are about GRKit on the camera, and show the app's own version as App Version in Settings.
+- Keep changes when you adjust several camera settings quickly, and show a failed save only when the camera did not make the change.
+- Stop showing a finished update as not installed while the camera starts, and say when an interrupted send left nothing to install.
+
 ## 1.3.0 (2026-12-12)
 
 ### Features
