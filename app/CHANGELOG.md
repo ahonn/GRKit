@@ -1,3 +1,9 @@
+## 1.4.1 (2026-12-19)
+
+### Fixes
+
+- Finish sending a GRKit update to the camera when the card is busy or slow.
+
 ## 1.4.0 (2026-12-18)
 
 ### Features
