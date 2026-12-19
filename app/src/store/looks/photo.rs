@@ -318,7 +318,7 @@ impl AppState {
             let mut found = 0;
             for _ in 0..ANSWERS_MAX {
                 let before = next.with(|n| n.borrow().get(&key).cloned());
-                let reads = self.looks.camera_reads.with(|r| r.clone());
+                let reads = self.camera_reads();
                 let answer = {
                     let _one_at_a_time = reads.lock().await;
                     self.api()

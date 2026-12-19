@@ -97,6 +97,11 @@ impl From<ServiceError> for UpdateError {
                 bytes_needed: Some(bytes_needed),
                 ..
             }) => UpdateError::CardFull { bytes_needed },
+            // The request did not start: the update can ask again.
+            ServiceError::Problem(Problem {
+                code: ProblemCode::CardBusy,
+                ..
+            }) => UpdateError::CardBusy,
             // The body says what to do; the detail is for the log only.
             error => {
                 app_warn!("Update request failed: {error}");
@@ -189,6 +194,17 @@ mod tests {
                 serde_json::json!({"code": "card_full", "detail": "x", "bytesNeeded": 1024})
             )),
             UpdateError::CardFull { bytes_needed: 1024 }
+        );
+    }
+
+    #[test]
+    fn a_card_that_another_request_holds_can_be_asked_again() {
+        assert_eq!(
+            stage_error(ServiceError::Problem(crate::domain::service::read_problem(
+                503,
+                br#"{"code":"card_busy","detail":"Another request is using the card. Try again."}"#,
+            ))),
+            UpdateError::CardBusy
         );
     }
 

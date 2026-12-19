@@ -16,10 +16,12 @@ const READ: ServiceClient = ServiceClient::new(Duration::from_secs(5));
 const STAGE: ServiceClient = ServiceClient::new(Duration::from_secs(180));
 const CANCEL: ServiceClient = ServiceClient::new(Duration::from_secs(15));
 
-/// `GET path` as `T`. A 503 is a card that is not ready yet.
+/// `GET path` as `T`. A 503 is a card that another request holds, or one
+/// that is not ready yet.
 async fn read<T: serde::de::DeserializeOwned>(path: &str) -> Result<T, UpdateError> {
     match READ.get(path).await {
         Ok(response) => Ok(decode(&response)?),
+        Err(error) if error.code() == Some(ProblemCode::CardBusy) => Err(UpdateError::CardBusy),
         Err(error) if error.status() == Some(503) => {
             Err(UpdateError::Service(tr("error.card_ready_body", &[])))
         }

@@ -99,9 +99,18 @@ pub struct LooksStore {
     photo: photo::PhotoState,
     /// The picture over each Look (`picture`).
     picture: picture::PictureState,
-    /// Held while a preview reads a Look file from the camera: one read at
-    /// a time, so a card of many Looks does not load the camera.
+    /// Held while a preview reads a Look file or a photo from the camera:
+    /// one read at a time, so a card of many Looks does not load the
+    /// camera. An update holds it for its send (`AppState::camera_reads`).
     camera_reads: Stored<std::rc::Rc<futures_util::lock::Mutex<()>>>,
+}
+
+impl AppState {
+    /// The lock of the reads that load the card (`LooksStore::camera_reads`).
+    /// An update holds it for its send.
+    pub(in crate::store) fn camera_reads(self) -> std::rc::Rc<futures_util::lock::Mutex<()>> {
+        self.looks.camera_reads.with(|r| r.clone())
+    }
 }
 
 impl LooksStore {

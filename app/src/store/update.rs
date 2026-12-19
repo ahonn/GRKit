@@ -231,6 +231,8 @@ impl AppState {
 
     fn fail_update(self, error: UpdateError) {
         if self.update.shown.get() {
+            // The diagnostic log tells why each update stopped.
+            app_warn!("update stopped: {error:?}");
             self.update.phase.set(UpdatePhase::Failed(error.clone()));
             self.sheet.set(Some(Sheet::Error(error)));
         } else {

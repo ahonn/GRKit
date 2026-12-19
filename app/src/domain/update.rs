@@ -16,6 +16,9 @@ pub enum UpdateError {
         bytes_needed: u64,
     },
     Service(String),
+    /// Another request held the card each time the update asked for it:
+    /// nothing was sent.
+    CardBusy,
     /// The release could not be fetched: the network or the site.
     Download(String),
     /// The camera has a module that the update does not have.
@@ -47,6 +50,7 @@ impl UpdateError {
             | UpdateError::PackageInvalid => UpdateStep::Download,
             UpdateError::CardFull { .. }
             | UpdateError::Service(_)
+            | UpdateError::CardBusy
             | UpdateError::Refused
             | UpdateError::ConnectionLost
             | UpdateError::NotSent { .. } => UpdateStep::Send,
