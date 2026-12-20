@@ -461,6 +461,12 @@ develop_done:
     // the Image Control type. Write them as its Standard branch does: the
     // Shading (+0x1f4) and Clarity (+0x1f6) of the record, no grain (CORE.GRAIN
     // gives its own), and no HDR Tone. Else the native type's values apply.
+    // Movies (context kind 2) keep the native bytes: the start of a recording
+    // waits until the Shading byte is the one that the movie live view
+    // started with, and a different byte holds the camera in that wait.
+    ldrb r2, [PROCESSING_CONTEXT, #0x2ac]
+    cmp r2, #2
+    beq parameters_settings_done
     ldrh r2, [r1, #-0xc]
     ldrh r3, [r1, #-0xa]
     strb r2, [r7, #SETTINGS_SHADING]
@@ -468,6 +474,7 @@ develop_done:
     mov r2, #0
     strb r2, [r7, #SETTINGS_GRAIN]
     strb r2, [r7, #SETTINGS_HDR]
+parameters_settings_done:
 #ifdef PROCESSING_KEPT_BYTE
     pop {r2}
     strb r2, [PROCESSING_OBJECT, #PROCESSING_KEPT_BYTE]
