@@ -7940,6 +7940,18 @@ static void crop_waits_on_its_timer(void)
 #ifdef FW_QUEUE_COMPLETE
     test_header[GRKIT_HOST_CROP_QUEUE_FLAGS / 4] = 0;
 #endif
+    /* A timer that fires in the live view of movies ends without a change. */
+    test_crop_bits = 0x12345678U;
+    test_half_pressed = 1;
+    crop_follow(test_header);
+    test_half_pressed = 0;
+    test_header[GRKIT_HOST_FRAME_OWNER / 4] = TEST_OBJECTS;
+    BYTE(TEST_OBJECTS, LIVEVIEW_MOVIE) = 1;
+    ui_timer_fired(0, timer[0]);
+    assert(test_crop_sets == sets + 1 && test_crop_bits == 0x12345678U && !timer[0]);
+    BYTE(TEST_OBJECTS, LIVEVIEW_MOVIE) = 0;
+    test_header[GRKIT_HOST_FRAME_OWNER / 4] = 0;
+    test_crop_bits = 0x3f800000U;
 }
 /* GR IIIx names the crops by the focal lengths of its 40 mm lens, in the
    texts and in the tiles after those of the other cameras. The other

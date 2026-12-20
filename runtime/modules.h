@@ -592,9 +592,13 @@ static void crop_follow(volatile u32 *h) {
 static u32 crop_wait_fired(volatile u32 *h,u32 id) {
 #ifdef CROP_NATIVE_BITS
     volatile u32 *timer=services_word(h,SERVICES_CROP_TIMER);
+    u32 owner=h[GRKIT_HOST_FRAME_OWNER/4];
     if(!id || id!=timer[0]) return 0;
     timer[0]=0;
-    crop_follow(h);
+    /* The live view of movies takes the camera's factor, and a change of
+       the factor there could block the App task. The next bind of the
+       still live view applies the change (runtime/framing.c: bind_canvas). */
+    if(!owner || !BYTE(owner,LIVEVIEW_MOVIE)) crop_follow(h);
     return 1;
 #else
     (void)h; (void)id;
