@@ -463,6 +463,37 @@ static void pack_load(void)
     pack = h;
     cache.used = (at + size + 7U) & ~7U;
 }
+static int opens_inside(u32 at, u32 end);
+static void opens_moved(u32 from, u32 span);
+/* Take the entry `i` out of the pack that this start read, and give its
+   bytes back to the cache: the bytes after them move down. The file of the
+   entry changed, as each module does in an update. Without that, the old
+   modules fill the cache, the new ones do not fit, and the next pack is
+   without them. An entry that another one overlaps, or whose bytes a cached
+   or an open file still has, stays. */
+static void pack_drop(u32 i)
+{
+    struct pack_header *h = (struct pack_header *)(cache.bytes + pack_at);
+    struct pack_entry *e = &h->entry[i];
+    u32 span = (e->size + 7U) & ~7U, end = e->offset + span;
+    u32 from = (u32)((const u8 *)(h + 1) - cache.bytes) + end;
+    if ((e->offset & 7U) || end > h->bytes || from > cache.used) return;
+    for (u32 k = 0; k < h->count; ++k) {
+        const struct pack_entry *x = &h->entry[k];
+        if (k != i && x->dos[0] && x->offset < end && x->offset + x->size > e->offset) return;
+    }
+    for (u32 k = 0; k < cache.files; ++k) {
+        if (cache.file[k].offset >= from - span && cache.file[k].offset < from) return;
+    }
+    if (opens_inside(from - span, from)) return;
+    fast_copy(cache.bytes + from - span, cache.bytes + from, cache.used - from);
+    cache.used -= span;
+    for (u32 k = 0; k < h->count; ++k) if (h->entry[k].offset >= end) h->entry[k].offset -= span;
+    for (u32 k = 0; k < cache.files; ++k) if (cache.file[k].offset >= from) cache.file[k].offset -= span;
+    opens_moved(from, span);
+    h->bytes -= span;
+    e->dos[0] = 0;
+}
 /* The packed file `dos` with this size and stamp, entered in the cache, or 0. */
 static struct cached_file *pack_file(const char *dos, u32 size, u32 stamp)
 {
@@ -470,7 +501,8 @@ static struct cached_file *pack_file(const char *dos, u32 size, u32 stamp)
     if (!pack || cache.files >= CACHE_FILES) return 0;
     for (u32 i = 0; i < pack->count; ++i) {
         const struct pack_entry *e = &pack->entry[i];
-        if (e->size != size || e->stamp != stamp || !same_name(e->dos, dos)) continue;
+        if (!same_name(e->dos, dos)) continue;
+        if (e->size != size || e->stamp != stamp) { pack_drop(i); return 0; }
         struct cached_file *c = &cache.file[cache.files++];
         copy_name(c->dos, dos);
         c->offset = (u32)((const u8 *)(pack + 1) - cache.bytes) + e->offset;
@@ -654,32 +686,60 @@ static int entries_have_layout(const char *dos, const struct listing *l)
     }
     return entry_layout == 1;
 }
+/* The firmware's READDIR can give one entry again and again for seconds on
+   one handle, while a new handle of the same folder lists all of it. A folder
+   does not have one name twice in a row, so such a name ends the pass, and
+   the folder is listed again with a new handle. The last pass drops the
+   repeated entries and goes on, so the listing is still complete. */
+#define LIST_PASSES 4U
+/* Names of this size or longer are not compared. */
+#define LAST_NAME 64U
+/* Whether the entry has the name of the entry before it, which `last` keeps. */
+static int entry_repeats(char *last)
+{
+    u32 n = 0;
+    while (n < LAST_NAME && dir_entry[n] && dir_entry[n] == (u8)last[n]) ++n;
+    if (n && n < LAST_NAME && !dir_entry[n] && !last[n]) return 1;
+    for (n = 0; n < LAST_NAME && dir_entry[n]; ++n) last[n] = (char)dir_entry[n];
+    last[n < LAST_NAME ? n : 0] = 0;
+    return 0;
+}
 static int list_directory(const char *dos, struct listing *l)
 {
-    u32 dno = 0;
-    int dot = 0, dot_directory = 1;
-    if (FS_OPENDIR(dos, &dno)) return -1;
-    l->count = 0;
-    for (;;) {
-        fast_zero(dir_entry, sizeof dir_entry);
-        if (FS_READDIR(dno, dir_entry)) break;
-        int directory = (dir_entry[ENTRY_ATTRIBUTE] & ATTRIBUTE_DIRECTORY) != 0;
-        if (dir_entry[0] == '.' && !dir_entry[1]) { dot = 1; dot_directory &= directory; }
-        if (l->count >= LIST_NAMES) continue;
-        u32 n = 0;
-        while (n + 1 < NAME_SIZE && dir_entry[n]) { l->names[l->count][n] = (char)dir_entry[n]; ++n; }
-        l->names[l->count][n] = 0;
-        l->directory[l->count] = (u8)directory;
-        l->unstamped[l->count] = 0;
-        l->size[l->count] = entry_word(ENTRY_SIZE);
-        /* Not the access date, which a read can change. */
-        l->stamp[l->count] = entry_word(ENTRY_TIMES) ^ (entry_word(ENTRY_TIMES + 8) * 0x9e3779b1U) ^
-                             (entry_word(ENTRY_TIMES + 12) * 0x85ebca6bU);
-        ++l->count;
+    for (u32 pass = 1;; ++pass) {
+        u32 dno = 0;
+        int dot = 0, dot_directory = 1, repeated = 0;
+        char last[LAST_NAME];
+        last[0] = 0;
+        if (FS_OPENDIR(dos, &dno)) return -1;
+        l->count = 0;
+        for (;;) {
+            fast_zero(dir_entry, sizeof dir_entry);
+            if (FS_READDIR(dno, dir_entry)) break;
+            if (entry_repeats(last)) {
+                if (pass == LIST_PASSES) continue;
+                repeated = 1;
+                break;
+            }
+            int directory = (dir_entry[ENTRY_ATTRIBUTE] & ATTRIBUTE_DIRECTORY) != 0;
+            if (dir_entry[0] == '.' && !dir_entry[1]) { dot = 1; dot_directory &= directory; }
+            if (l->count >= LIST_NAMES) continue;
+            u32 n = 0;
+            while (n + 1 < NAME_SIZE && dir_entry[n]) { l->names[l->count][n] = (char)dir_entry[n]; ++n; }
+            l->names[l->count][n] = 0;
+            l->directory[l->count] = (u8)directory;
+            l->unstamped[l->count] = 0;
+            l->size[l->count] = entry_word(ENTRY_SIZE);
+            /* Not the access date, which a read can change. */
+            l->stamp[l->count] = entry_word(ENTRY_TIMES) ^ (entry_word(ENTRY_TIMES + 8) * 0x9e3779b1U) ^
+                                 (entry_word(ENTRY_TIMES + 12) * 0x85ebca6bU);
+            ++l->count;
+        }
+        FS_CLOSEDIR(dno);
+        if (repeated) continue;
+        l->meta = dot ? dot_directory : entries_have_layout(dos, l);
+        return 0;
     }
-    FS_CLOSEDIR(dno);
-    l->meta = dot ? dot_directory : entries_have_layout(dos, l);
-    return 0;
 }
 
 /* ---- open-file table ------------------------------------------------------ */
@@ -696,6 +756,25 @@ struct open_file {
 #define OPEN_FILES 12U
 #define FIRST_FD 3U
 static struct open_file open_files[OPEN_FILES];
+/* An open file has cache bytes from `at` to before `end` (pack_drop). */
+static int opens_inside(u32 at, u32 end)
+{
+    for (u32 i = 0; i < OPEN_FILES; ++i) {
+        const struct open_file *o = &open_files[i];
+        if (o->kind == CACHED_FILE && o->bytes >= cache.bytes + at && o->bytes < cache.bytes + end) return 1;
+        if (o->kind != FREE && o->same && o->same_offset >= at && o->same_offset < end) return 1;
+    }
+    return 0;
+}
+/* The cache bytes from `from` on moved down by `span` (pack_drop). */
+static void opens_moved(u32 from, u32 span)
+{
+    for (u32 i = 0; i < OPEN_FILES; ++i) {
+        struct open_file *o = &open_files[i];
+        if (o->kind == CACHED_FILE && o->bytes >= cache.bytes + from) o->bytes -= span;
+        if (o->kind != FREE && o->same && o->same_offset >= from) o->same_offset -= span;
+    }
+}
 
 static struct open_file *opened(u32 fd)
 {
