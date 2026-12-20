@@ -494,15 +494,18 @@ static void pack_drop(u32 i)
     h->bytes -= span;
     e->dos[0] = 0;
 }
-/* The packed file `dos` with this size and stamp, entered in the cache, or 0. */
+/* The packed file `dos` with this size and stamp, entered in the cache, or 0.
+   Without it, the entries of its name go out of the pack (pack_drop): the
+   entry of the file as it was, and those of its namesakes in other folders,
+   such as the modules of the folder that an update over Wi-Fi replaced. */
 static struct cached_file *pack_file(const char *dos, u32 size, u32 stamp)
 {
     pack_load();
     if (!pack || cache.files >= CACHE_FILES) return 0;
+    const char *name = dos + folder_length(dos) + 1;
     for (u32 i = 0; i < pack->count; ++i) {
         const struct pack_entry *e = &pack->entry[i];
-        if (!same_name(e->dos, dos)) continue;
-        if (e->size != size || e->stamp != stamp) { pack_drop(i); return 0; }
+        if (e->size != size || e->stamp != stamp || !same_name(e->dos, dos)) continue;
         struct cached_file *c = &cache.file[cache.files++];
         copy_name(c->dos, dos);
         c->offset = (u32)((const u8 *)(pack + 1) - cache.bytes) + e->offset;
@@ -511,6 +514,10 @@ static struct cached_file *pack_file(const char *dos, u32 size, u32 stamp)
         c->listed = 1;
         c->packed = 1;
         return c;
+    }
+    for (u32 i = 0; i < pack->count; ++i) {
+        const char *other = pack->entry[i].dos;
+        if (other[0] && same_name(other + folder_length(other) + 1, name)) pack_drop(i);
     }
     return 0;
 }
