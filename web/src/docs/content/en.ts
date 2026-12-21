@@ -771,7 +771,7 @@ export const en: DocsContent = {
       lead: 'MENU › Customize Settings › GRKit section.',
       keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw exposure preview focus settings low-light af af-c fast af to snap snap distances focus distance',
       published: '2026-12-03',
-      updated: '2026-12-18',
+      updated: '2026-12-21',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['Setting', 'What it does'], rows: [
@@ -797,7 +797,7 @@ export const en: DocsContent = {
         { kind: 'table', head: ['Setting', 'What it does'], rows: [
           ['Low-Light AF', 'On helps the autofocus lock in dim light.'],
           ['AF-C Fast', 'On makes Continuous AF faster when it searches for the subject again.'],
-          ['AF to Snap', 'On keeps the distance of the last autofocus when you change the focus to Snap, from 0.2 m to about 6 m (12 m on GR IIIx). The Snap distance on the screen shows it. Another Snap Focus Distance, Infinity, or a new autofocus goes back to the distance of the camera. Full Press Snap keeps its own distance.'],
+          ['AF to Snap', 'On keeps the distance of the last autofocus when you change the focus to Snap, from 0.1 m to about 6 m on GR III, from 0.18 m to about 12 m on GR IIIx, and from 0.2 m to about 6 m on GR IV. The Snap distance on the screen shows it. A closer autofocus, such as one in Macro Mode, leaves the Snap distance of the camera. Another Snap Focus Distance, Infinity, or a new autofocus goes back to the distance of the camera. Full Press Snap keeps its own distance.'],
           ['Snap Distances', '**Near** gives the Snap Focus Distances shorter values: 0.3, 0.5, 0.7, 1, 1.4, 2, and 3 m (4 m on GR IIIx). Infinity stays.'],
         ] },
         { kind: 'p', text: 'After the autofocus locks, the screen shows the focus distance while you hold the shutter button halfway. It has no setting: it uses the **Distance Unit**, and DISP hides it with the other information.' },

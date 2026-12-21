@@ -591,7 +591,7 @@ export const es: DocsContent = {
       lead: 'MENU › Ajustes de personalización › sección GRKit.',
       keywords: 'menú activar al iniciar orden de adj opciones orden unidad de distancia batería pantalla de apagado imagen personalizada iconos reproducción raw sin recortar previsualizar exposición ajustes de enfoque af con poca luz af-c rápido af a snap distancias snap distancia de enfoque',
       published: '2026-12-03',
-      updated: '2026-12-18',
+      updated: '2026-12-21',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['Ajuste', 'Qué hace'], rows: [
@@ -617,7 +617,7 @@ export const es: DocsContent = {
         { kind: 'table', head: ['Ajuste', 'Qué hace'], rows: [
           ['AF con poca luz', 'En On, el autofoco enfoca con más facilidad cuando hay poca luz.'],
           ['AF-C rápido', 'En On, el AF continuo vuelve a buscar al sujeto más rápido.'],
-          ['AF a Snap', 'En On, si enfocas con el autofoco y luego cambias el enfoque a Snap, el objetivo conserva esa distancia, de 0,2 m a unos 6 m (12 m en la GR IIIx), y la distancia snap de la pantalla la muestra. Al elegir otra distancia de enfoque snap o Infinito, o al volver a enfocar con el autofoco, se recupera la distancia ajustada en la cámara. El Snap con pulsación completa mantiene su propia distancia.'],
+          ['AF a Snap', 'En On, si enfocas con el autofoco y luego cambias el enfoque a Snap, el objetivo conserva esa distancia, de 0,1 m a unos 6 m en la GR III, de 0,18 m a unos 12 m en la GR IIIx y de 0,2 m a unos 6 m en la GR IV, y la distancia snap de la pantalla la muestra. Si enfocas más cerca, por ejemplo en modo macro, se mantiene la distancia ajustada en la cámara. Al elegir otra distancia de enfoque snap o Infinito, o al volver a enfocar con el autofoco, se recupera la distancia ajustada en la cámara. El Snap con pulsación completa mantiene su propia distancia.'],
           ['Distancias Snap', '**Cercanas** acorta las distancias de enfoque snap: 0,3, 0,5, 0,7, 1, 1,4, 2 y 3 m (4 m en la GR IIIx). Infinito no cambia.'],
         ] },
         { kind: 'p', text: 'Cuando el autofoco enfoca, la pantalla muestra la distancia de enfoque mientras mantienes el disparador pulsado hasta la mitad. No tiene ajuste propio: usa la **Unidad de distancia**, y DISP la oculta junto con el resto de la información.' },

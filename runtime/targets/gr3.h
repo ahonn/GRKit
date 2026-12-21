@@ -781,7 +781,10 @@
    0.32, sets the first FOCUS_FALLS_TUNED rise counts to 2, and sets the
    first FOCUS_FLOOR_TUNED rise floors to 0.014: the values that nils-fl/
    RicohGR measured on GR IIIx 1.60. The focal length gives the hyperfocal
-   distance at f/2.8 and a circle of 0.02 mm. */
+   distance at f/2.8 and a circle of 0.02 mm. FOCUS_SNAP_LEAST_MM is the
+   closest distance that AF to Snap gives the lens: the near limit of the
+   lens driver without macro, to which it moves a closer Snap distance.
+   With macro, the camera focuses with AF and applies no Snap distance. */
 #define FOCUS_LENS_MM 0x698
 #define FOCUS_SNAP_CM r4
 #define FOCUS_AFC_REG r3
@@ -796,6 +799,7 @@
 #define FOCUS_FLOOR_BYTES 128U
 #define FOCUS_FLOOR_TUNED 1U
 #define FOCUS_HYPERFOCAL_MM() (CROP_LENS_40MM() ? 12190 : 5998)
+#define FOCUS_SNAP_LEAST_MM() (CROP_LENS_40MM() ? 178 : 97)
 /* Whether the focus mode of the settings is an AF mode: not 9 (MF), 10
    (Snap), or 11 (Infinity), as ApplySnapDistance reads it. */
 #define FOCUS_MODE_AF() ({ u32 focus_mode_=CALL1(FW_FOCUS_MODE)(CALL0(FW_SETTINGS)()); \

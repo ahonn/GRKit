@@ -7722,10 +7722,11 @@ static void focus_distances_show_their_texts(void)
     manage_memory[MANAGE_AF_SNAP / 4] = 0;
 }
 /* AF to Snap gives the first Snap after the last AF lock its distance,
-   from 200 mm to the hyperfocal distance, with the shutter button up only,
-   so that Full Press Snap keeps its own distance. Infinity, another Snap
-   setting, and a new lock end it, and an AF without a lock leaves the Snap
-   distance. AF-C Fast changes the AF data only after the AF ends. */
+   at most the hyperfocal distance, with the shutter button up only, so that
+   Full Press Snap keeps its own distance. Infinity, another Snap setting,
+   and a new lock end it, and a lock closer than FOCUS_SNAP_LEAST_MM or an
+   AF without a lock leaves the Snap distance. AF-C Fast changes the AF data only after the AF
+   ends. */
 static void af_to_snap_takes_the_last_lock(void)
 {
     volatile u32 *h = test_header;
@@ -7747,6 +7748,9 @@ static void af_to_snap_takes_the_last_lock(void)
     test_focus_lens(1000000);
     test_focus_af(1);
     assert(menu_focus_snap(250, 2500) == FOCUS_HYPERFOCAL_MM());
+    test_focus_lens(FOCUS_SNAP_LEAST_MM() - 1);
+    test_focus_af(1);
+    assert(menu_focus_snap(250, 2500) == 2500 && !snap[0]);
     assert(menu_focus_snap(150, 1500) == 1500 && !snap[0]);
     test_focus_lens(800);
     test_focus_af(1);

@@ -591,7 +591,7 @@ export const th: DocsContent = {
       lead: 'MENU › Customize Settings › หมวด GRKit',
       keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw เมนู เปิดใช้ตอนเปิดกล้อง ลำดับ ADJ ลำดับตัวเลือก หน่วยวัดระยะ แบตเตอรี่ หน้าจอปิดเครื่อง ไอคอนโหมดเล่นภาพ RAW ไม่ครอบตัด exposure preview focus settings low-light af af-c fast af to snap snap distances ตั้งค่าโฟกัส โฟกัสในที่แสงน้อย ระยะ snap ระยะโฟกัส',
       published: '2026-12-04',
-      updated: '2026-12-18',
+      updated: '2026-12-21',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['การตั้งค่า', 'หน้าที่'], rows: [
@@ -617,7 +617,7 @@ export const th: DocsContent = {
         { kind: 'table', head: ['การตั้งค่า', 'หน้าที่'], rows: [
           ['Low-Light AF', 'เมื่อตั้งเป็น On ออโต้โฟกัสจะจับโฟกัสในที่แสงน้อยได้ง่ายขึ้น'],
           ['AF-C Fast', 'เมื่อตั้งเป็น On โหมด Continuous AF จะค้นหาวัตถุใหม่ได้เร็วขึ้น'],
-          ['AF to Snap', 'เมื่อตั้งเป็น On หลังจากออโต้โฟกัสจับโฟกัสได้แล้วเปลี่ยนโฟกัสเป็น Snap เลนส์จะค้างอยู่ที่ระยะนั้น (ตั้งแต่ 0.2 m ถึงประมาณ 6 m หรือ 12 m บน GR IIIx) และระยะ Snap บนหน้าจอจะแสดงระยะนั้นด้วย เมื่อเลือก Snap Focus Distance ค่าอื่น เลือก ∞ หรือออโต้โฟกัสใหม่ กล้องจะกลับไปใช้ระยะที่ตั้งไว้ในกล้อง ส่วน Full Press Snap ยังใช้ระยะของตัวเอง'],
+          ['AF to Snap', 'เมื่อตั้งเป็น On หลังจากออโต้โฟกัสจับโฟกัสได้แล้วเปลี่ยนโฟกัสเป็น Snap เลนส์จะค้างอยู่ที่ระยะนั้น (GR III ตั้งแต่ 0.1 m ถึงประมาณ 6 m, GR IIIx ตั้งแต่ 0.18 m ถึงประมาณ 12 m และ GR IV ตั้งแต่ 0.2 m ถึงประมาณ 6 m) และระยะ Snap บนหน้าจอจะแสดงระยะนั้นด้วย หากโฟกัสใกล้กว่านั้น เช่น ใน Macro Mode กล้องจะใช้ระยะ Snap ที่ตั้งไว้ในกล้องตามเดิม เมื่อเลือก Snap Focus Distance ค่าอื่น เลือก ∞ หรือออโต้โฟกัสใหม่ กล้องจะกลับไปใช้ระยะที่ตั้งไว้ในกล้อง ส่วน Full Press Snap ยังใช้ระยะของตัวเอง'],
           ['Snap Distances', '**Near** เปลี่ยน Snap Focus Distance เป็นชุดระยะที่ใกล้ขึ้น ได้แก่ 0.3, 0.5, 0.7, 1, 1.4, 2 และ 3 m (ไกลสุด 4 m บน GR IIIx) ส่วน ∞ ยังอยู่เหมือนเดิม'],
         ] },
         { kind: 'p', text: 'เมื่อออโต้โฟกัสจับโฟกัสได้ หน้าจอจะแสดงระยะโฟกัสตลอดช่วงที่กดปุ่มชัตเตอร์ค้างไว้ครึ่งหนึ่ง ส่วนนี้ไม่มีการตั้งค่าแยก หน่วยจะเป็นไปตาม **Distance Unit** และเมื่อกด DISP เพื่อซ่อนข้อมูลอื่น ระยะนี้จะถูกซ่อนไปด้วย' },

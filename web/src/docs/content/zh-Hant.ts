@@ -591,7 +591,7 @@ export const zhHant: DocsContent = {
       lead: 'MENU › 自定義設定 › GRKit 小節。',
       keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 設定 選單 開機啟用 ADJ 選單順序 可選項 順序 距離單位 電量 關機畫面 播放效果圖示 RAW 不裁切 曝光預覽 對焦設定 弱光 AF AF-C 快速 AF 轉 Snap Snap 距離 快照 合焦距離',
       published: '2026-12-03',
-      updated: '2026-12-18',
+      updated: '2026-12-21',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['設定', '作用'], rows: [
@@ -617,7 +617,7 @@ export const zhHant: DocsContent = {
         { kind: 'table', head: ['設定', '作用'], rows: [
           ['弱光 AF', '開啟後，暗處更容易合焦。'],
           ['AF-C 快速', '開啟後，連續 AF 重新搜尋主體時更快。'],
-          ['AF 轉 Snap', '開啟後，自動對焦合焦後把對焦切換到快照，鏡頭會停在剛才的合焦距離（0.2 m 至約 6 m，GR IIIx 約 12 m），螢幕上的快照距離也會跟著顯示。改用其他快照對焦距離、選擇 ∞ 或再次自動對焦後，恢復為相機設定的距離。全按快照仍使用自己的距離。'],
+          ['AF 轉 Snap', '開啟後，自動對焦合焦後把對焦切換到快照，鏡頭會停在剛才的合焦距離（GR III 為 0.1 m 至約 6 m，GR IIIx 為 0.18 m 至約 12 m，GR IV 為 0.2 m 至約 6 m），螢幕上的快照距離也會跟著顯示。合焦距離更近時（例如微距模式下），快照距離維持相機的設定。改用其他快照對焦距離、選擇 ∞ 或再次自動對焦後，恢復為相機設定的距離。全按快照仍使用自己的距離。'],
           ['Snap 距離', '**近距離**把快照對焦距離改成較近的一組：0.3、0.5、0.7、1、1.4、2、3 m（GR IIIx 最遠為 4 m），∞ 保留。'],
         ] },
         { kind: 'p', text: '自動對焦合焦後，持續半按快門，螢幕會顯示合焦距離。它沒有開關，單位依**距離單位**而定，按 DISP 隱藏其他資訊時也會一併隱藏。' },

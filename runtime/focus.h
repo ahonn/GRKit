@@ -21,10 +21,12 @@
 
    AF to Snap: at the junction of ApplySnapDistance (menu_focus_snap), which
    the camera reaches in Snap and Infinity only, the first Snap after a lock
-   takes the lens distance, from 200 mm to the hyperfocal distance at f/2.8,
+   takes the lens distance, at most the hyperfocal distance at f/2.8,
    instead of the distance of the Snap setting. The lock must be the last
    AF, and the shutter button must be up: Full Press Snap applies its
-   distance with the button down, and keeps the distance of its setting.
+   distance with the button down, and keeps the distance of its setting. A
+   lock closer than FOCUS_SNAP_LEAST_MM, which is one of macro, leaves the
+   Snap setting: the lens does not go there without macro.
    GRKIT_HOST_FOCUS_SNAP keeps the Snap setting in cm, the number of the
    lock, and that distance, so that a later apply of the same setting, such
    as after a shot, keeps it. Another Snap setting, Infinity, a new lock,
@@ -51,8 +53,6 @@ _Static_assert(FOCUS_BASE_BYTES<=FOCUS_COPY_FALLS && FOCUS_COPY_FALLS+FOCUS_FALL
                "The tuned tables fit their copies");
 /* 0.014 as a float: the tuned rise floor. */
 #define FOCUS_FLOOR_VALUE 0x3c656042U
-/* The closest distance that AF to Snap gives the lens, in mm. */
-#define FOCUS_SNAP_LEAST 200
 /* The Snap distance texts: 0.3, 0.4, 1, 1.5, 2, 2.5, 3.5, and 5 m. 0.4 m is
    the text of the 0.3 m setting in some states. */
 #define FOCUS_SNAP_SLOTS 8U
@@ -208,9 +208,9 @@ A32_ENTRY int menu_focus_snap(u32 cm,int mm) {
         lens=focus_lens_mm();
         snap[1]=lock[0];
         focus_snap_end(h);
-        if(lens>0) {
+        if(lens>=FOCUS_SNAP_LEAST_MM()) {
             most=FOCUS_HYPERFOCAL_MM();
-            snap[2]=(u32)(lens<FOCUS_SNAP_LEAST ? FOCUS_SNAP_LEAST : lens>most ? most : lens);
+            snap[2]=(u32)(lens>most ? most : lens);
             snap[0]=cm;
             focus_texts_changed(h);
             return (int)snap[2];
