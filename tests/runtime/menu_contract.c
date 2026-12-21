@@ -41,6 +41,9 @@ static unsigned test_crop_bits = 0x3f800000U, test_crop_sets;
 #undef SHUTTER_HALF_PRESSED
 static unsigned test_half_pressed;
 #define SHUTTER_HALF_PRESSED() (test_half_pressed)
+#undef FOCUS_SETTING_SNAP
+static unsigned test_focus_setting_snap;
+#define FOCUS_SETTING_SNAP() (test_focus_setting_snap)
 /* The controller factory gives the TopMenu instance, which the GRKit section
    takes out of it (runtime/menu_section.h). */
 #undef FW_CONTROLLER_FACTORY
@@ -7768,7 +7771,12 @@ static void af_to_snap_takes_the_last_lock(void)
     test_focus_af(1);
     test_focus_lens(2494);
     test_half_pressed = 1;
+    /* Full Press Snap can apply its distance before the AF of its press
+       starts: the focus setting is an AF setting then. */
+    assert(menu_focus_snap(100, 1000) == 1000 && !snap[0]);
+    test_focus_setting_snap = 1;
     assert(menu_focus_snap(100, 1000) == 600 && snap[0] == 100);
+    test_focus_setting_snap = 0;
     test_half_pressed = 0;
     assert(menu_focus_snap((u32)-1, -1) == -1 && !snap[0]);
     /* A change of a focus setting uses up the lock. */

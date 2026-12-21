@@ -725,5 +725,9 @@
    (Snap), or 11 (Infinity), as ApplySnapDistance reads it. */
 #define FOCUS_MODE_AF() ({ u32 focus_mode_=CALL1(FW_FOCUS_MODE)(CALL0(FW_SETTINGS)()); \
     focus_mode_<9U || focus_mode_>11U; })
+/* Whether the focus setting of still pictures is Snap: the stored setting,
+   which Full Press Snap and touch AF do not change for their time. */
+#define FOCUS_SETTING_SNAP() ({ u32 focus_settings_=CALL0(FW_SETTINGS)(); \
+    focus_settings_ && BYTE(focus_settings_,NATIVE_FOCUS_FIELD)==NATIVE_FOCUS_SNAP; })
 
 #endif

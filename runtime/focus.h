@@ -23,14 +23,17 @@
    the camera reaches in Snap and Infinity only, the first Snap after a lock
    takes the distance of the lock, at most the hyperfocal distance at f/2.8,
    instead of the distance of the Snap setting. The lock must be the last
-   AF, and with the shutter button down no AF must run: Full Press Snap
-   applies its distance while the AF of its press runs, and keeps the
-   distance of its setting. In Snap the camera holds a lock, such as one of
-   touch AF, until the shutter button goes up or a menu opens, and applies
-   the Snap distance then, with the button still down in the first case and
-   no AF. The focus mode getter does not tell the two apart, as Full Press
-   Snap makes Snap the mode for its time. The distance is the one that the lock kept, not
-   the one of the lens then: the camera can move the lens before the apply.
+   AF, and with the shutter button down no AF must run and the focus
+   setting must be Snap (FOCUS_SETTING_SNAP): Full Press Snap applies its
+   distance with the button down, before or while the AF of its press
+   runs, and keeps the distance of its setting. In Snap the camera holds a
+   lock, such as one of touch AF, until the shutter button goes up or a
+   menu opens, and applies the Snap distance then, with the button still
+   down in the first case and no AF. The focus mode getter does not tell
+   the two apart, as Full Press Snap makes Snap the mode for its time: the
+   stored focus setting does, as Full Press Snap is of the AF settings.
+   The distance is the one that the lock kept, not the one of the lens
+   then: the camera can move the lens before the apply.
    A change of a focus setting uses up the lock, so that AF to Snap takes no
    lock from before it was On. A
    lock closer than FOCUS_SNAP_LEAST_MM, which is one of macro, leaves the
@@ -213,7 +216,7 @@ A32_ENTRY int menu_focus_snap(u32 cm,int mm) {
         focus_snap_end(h);
         return mm;
     }
-    if(fresh && (!SHUTTER_HALF_PRESSED() || !focus_field(h,GRKIT_HOST_FOCUS_START)[0])) {
+    if(fresh && (!SHUTTER_HALF_PRESSED() || (!focus_field(h,GRKIT_HOST_FOCUS_START)[0] && FOCUS_SETTING_SNAP()))) {
         lens=(int)lock[2];
         snap[1]=lock[0];
         focus_snap_end(h);

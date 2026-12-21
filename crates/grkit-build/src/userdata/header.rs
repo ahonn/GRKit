@@ -281,7 +281,10 @@ pub fn native_header(image: &FirmwareImage) -> Result<String> {
     let family = native::Family::of_target(target.name)
         .ok_or_else(|| anyhow::anyhow!("{} has no native family", target.name))?;
     let table = extract(image, |name| {
-        recipe_setting(name) || movie_setting(name) || name == native::SNAP_DISTANCE_SETTING
+        recipe_setting(name)
+            || movie_setting(name)
+            || name == native::SNAP_DISTANCE_SETTING
+            || name == native::FOCUS_SETTING
     })?;
     let get = |name: &str| -> Result<&Setting> {
         table
@@ -654,6 +657,22 @@ pub fn native_header(image: &FirmwareImage) -> Result<String> {
         target.name,
         native::SNAP_DISTANCE_SETTING
     );
+    // The focus setting: a one-byte label setting with a Snap label.
+    let focus_snap = match &get(native::FOCUS_SETTING)?.kind {
+        Kind::Labels(labels) => labels
+            .iter()
+            .find(|(label, _)| label == native::FOCUS_SNAP_LABEL)
+            .map(|&(_, value)| value),
+        _ => None,
+    };
+    let Some(focus_snap) = focus_snap.filter(|value| (0..=0xff).contains(value)) else {
+        bail!(
+            "{}: {} has no {} label",
+            target.name,
+            native::FOCUS_SETTING,
+            native::FOCUS_SNAP_LABEL
+        );
+    };
     let list = |values: &[u32]| {
         values
             .iter()
@@ -673,7 +692,8 @@ pub fn native_header(image: &FirmwareImage) -> Result<String> {
          byte, the color temperature two, and the exposure compensation, the\n   \
          exposure step, the Auto ISO limits, and the ISO step are four-byte\n   \
          floats. The Snap focus distance (NATIVE_SNAP_DISTANCE_FIELD) is a\n   \
-         four-byte number of centimetres, -1 for Infinity. Each offset of a parameter that a type\n   \
+         four-byte number of centimetres, -1 for Infinity. The focus setting of\n   \
+         still pictures (NATIVE_FOCUS_FIELD) is NATIVE_FOCUS_SNAP for Snap. Each offset of a parameter that a type\n   \
          does not have is 0, and each code of a type or mode that the camera does\n   \
          not have is all ones. StillActiveImageControlSet (NATIVE_ACTIVE_SET_FIELD)\n   \
          selects one of NATIVE_SETS sets: 0 is the main set, and the others are the\n   \
@@ -751,6 +771,10 @@ pub fn native_header(image: &FirmwareImage) -> Result<String> {
     out.push_str(&format!(
         "#define NATIVE_SNAP_DISTANCE_FIELD {}U\n",
         snap.field.offset
+    ));
+    out.push_str(&format!(
+        "#define NATIVE_FOCUS_FIELD {}U\n#define NATIVE_FOCUS_SNAP {focus_snap}U\n",
+        byte_field(native::FOCUS_SETTING)?
     ));
     if native::TYPES
         .iter()
