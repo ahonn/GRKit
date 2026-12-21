@@ -569,6 +569,45 @@ pub fn native_header(image: &FirmwareImage) -> Result<String> {
         "{}: the color temperature is not a number of two bytes",
         target.name
     );
+    // The white balance of movies: the modes of still pictures with their
+    // stored values, the shifts of each mode, and the color temperature.
+    // Recipes write a mode that movies have, with its shifts.
+    let Kind::Labels(movie_mode_labels) = &get(native::MOVIE_WHITE_BALANCE_SETTING)?.kind else {
+        bail!(
+            "{}: the white balance of movies is not a label setting",
+            target.name
+        );
+    };
+    let (mut movie_modes, mut movie_shifts) = (0u32, Vec::new());
+    for (index, label) in native::mode_labels(family).into_iter().enumerate() {
+        let found = label.and_then(|label| movie_mode_labels.iter().find(|(l, _)| l == label));
+        if let Some((label, value)) = found {
+            ensure!(
+                u32::try_from(*value) == Ok(mode_codes[index]),
+                "{}: the movie white balance {label} is not that of still pictures",
+                target.name
+            );
+            movie_modes |= 1 << index;
+        }
+        match native::shift_names(family, index).filter(|_| found.is_some()) {
+            Some([ba, gm]) => {
+                movie_shifts.push(check_labels(&native::movie_name(&ba), &native::SHIFT_BA)?);
+                movie_shifts.push(check_labels(&native::movie_name(&gm), &native::SHIFT_GM)?);
+            }
+            None => movie_shifts.extend([0, 0]),
+        }
+    }
+    ensure!(
+        movie_mode_labels.len() == movie_modes.count_ones() as usize,
+        "{}: the firmware has a movie white balance mode that the model does not",
+        target.name
+    );
+    let movie_temperature = get(native::MOVIE_COLOR_TEMPERATURE)?;
+    ensure!(
+        movie_temperature.kind == Kind::Number && movie_temperature.field.width == 2,
+        "{}: the color temperature of movies is not a number of two bytes",
+        target.name
+    );
     let corrections: Vec<u32> = native::CORRECTIONS
         .iter()
         .map(|correction| check_labels(correction.name, &correction.labels))
@@ -648,7 +687,9 @@ pub fn native_header(image: &FirmwareImage) -> Result<String> {
          in the main set in the NATIVE_MOVIE_ fields, with the stored values of\n   \
          still pictures. Bit t of NATIVE_MOVIE_TYPES is set for each type t\n   \
          that movies have, and each offset of a parameter that movies do not\n   \
-         have is 0. */\n",
+         have is 0. The white balance of movies has its mode, the shifts of\n   \
+         each mode, and its color temperature in the NATIVE_MOVIE_ fields too. Bit\n   \
+         m of NATIVE_MOVIE_MODES is set for each mode m that movies have. */\n",
         target.name
     );
     out.push_str("#ifndef GRKIT_TARGET_NATIVE_H\n#define GRKIT_TARGET_NATIVE_H\n");
@@ -692,6 +733,13 @@ pub fn native_header(image: &FirmwareImage) -> Result<String> {
     out.push_str(&format!(
         "#define NATIVE_TEMPERATURE_FIELD {}U\n",
         temperature.field.offset
+    ));
+    out.push_str(&format!(
+        "#define NATIVE_MOVIE_MODE_FIELD {}U\n#define NATIVE_MOVIE_MODES {movie_modes:#x}U\n\
+         #define NATIVE_MOVIE_SHIFT_FIELDS {}\n#define NATIVE_MOVIE_TEMPERATURE_FIELD {}U\n",
+        byte_field(native::MOVIE_WHITE_BALANCE_SETTING)?,
+        list(&movie_shifts),
+        movie_temperature.field.offset
     ));
     out.push_str(&format!(
         "#define NATIVE_CORRECTION_FIELDS {}\n",

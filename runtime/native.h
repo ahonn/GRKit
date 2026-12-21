@@ -50,6 +50,8 @@
 #define NATIVE_MOVIE_ACTIVE_SET_SETTING "MovieActiveImageControlSet"
 #define NATIVE_WHITE_BALANCE_SETTING "StillWhiteBalance"
 #define NATIVE_COLOR_TEMPERATURE_SETTING "StillWhiteBalanceColorTemp"
+#define NATIVE_MOVIE_WHITE_BALANCE_SETTING "MovieWhiteBalance"
+#define NATIVE_MOVIE_COLOR_TEMPERATURE_SETTING "MovieWhiteBalanceColorTemp"
 #define NATIVE_PREFIXES "StillImageControlNo0Param","AfterReleaseStillImageControlNo0Param","StillFwupImageControlNo0Param"
 #define NATIVE_MOVIE_PREFIXES "MovieImageControlNo0Param","AfterReleaseMovieImageControlNo0Param","MovieFwupImageControlNo0Param"
 #define NATIVE_PARAMETER_KEYS "Saturation","ColorHue","ImageKey","Contrast","ContrastHighLight","ContrastShadow","Sharpness","Shading","ClarityControl","ColorToneMonotone","ColorToneBleechBypass","ColorToneRetro","ColorToneHdrIntense","HdrIntense","ColorToneCrossProcess","ColorToneCinema","FilterEffectCustom","Particle","ParticleSize","ParticleStrength","SolarizationType"

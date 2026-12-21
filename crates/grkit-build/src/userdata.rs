@@ -226,14 +226,16 @@ pub fn recipe_setting(name: &str) -> bool {
         || NAMES.contains(&name)
 }
 
-/// Whether recipes write a setting of the Image Control of movies: the
-/// active set, and the type and the parameters of the main set.
+/// Whether recipes write a setting of movies: the active set, the type and
+/// the parameters of the main set of the Image Control, and the white
+/// balance.
 pub fn movie_setting(name: &str) -> bool {
     [
         native::MOVIE_ACTIVE_SET_SETTING,
         native::MOVIE_TYPE_SETTING,
         "AfterReleaseMovieImageControlNo0",
         "MovieFwupImageControlNo0",
+        native::MOVIE_WHITE_BALANCE_SETTING,
     ]
     .iter()
     .any(|prefix| name.starts_with(prefix))

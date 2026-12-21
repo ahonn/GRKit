@@ -21,9 +21,11 @@
    set or a Custom set. A write selects the main set first, so a recipe
    saved from a Custom set sets its type in the main set.
 
-   Movies have an Image Control of their own. A write gives them the type
-   and its parameters too, where movies have them (native_run_type), and so
-   does a user mode of the mode dial, which holds none for movies
+   Movies have an Image Control and a white balance of their own. A write
+   gives them the type and its parameters too, where movies have them
+   (native_run_type), and the white balance mode, its shifts, and the color
+   temperature, for a mode that movies have (native_run_balance). So does a
+   user mode of the mode dial, which holds none for movies
    (native_movie_follow).
 
    GR IV Monochrome (the model record of FW_MODEL_RECORD) has its own types
@@ -139,6 +141,7 @@ static const u8 native_parameter_strides[NATIVE_TYPES*NATIVE_PARAMETERS]={NATIVE
 static const u16 native_shift_fields[NATIVE_MODES*2U]={NATIVE_SHIFT_FIELDS};
 static const char *const native_prefixes[]={NATIVE_PREFIXES};
 static const u16 native_movie_parameter_fields[NATIVE_TYPES*NATIVE_PARAMETERS]={NATIVE_MOVIE_PARAMETER_FIELDS};
+static const u16 native_movie_shift_fields[NATIVE_MODES*2U]={NATIVE_MOVIE_SHIFT_FIELDS};
 static const char *const native_movie_prefixes[]={NATIVE_MOVIE_PREFIXES};
 static const char *const native_keys[NATIVE_PARAMETERS]={NATIVE_PARAMETER_KEYS};
 static const char *const native_type_labels[NATIVE_TYPES]={NATIVE_OF(TYPE_LABELS)};
@@ -507,7 +510,10 @@ static void native_set_parameter(u32 movie,u32 t,u32 p,u32 v) {
    exposure setting. Movies have an Image Control of their own: the type
    and its parameters also go to the active set, the type, and the
    parameters of movies, for a type that movies have and each of its
-   parameters that movies have (NATIVE_MOVIE_TYPES). native_sync gives each field the value that the words
+   parameters that movies have (NATIVE_MOVIE_TYPES). Movies have a white
+   balance of their own too: the mode, its shifts, and the color
+   temperature also go to those of movies, for a mode that movies have
+   (NATIVE_MOVIE_MODES). native_sync gives each field the value that the words
    `to` set, or for a field that `to` does not hold, its value in `base`, a
    settings record or a copy of one (runtime/recipe_preview.h,
    runtime/recipe_undo.h). The mode decides which fields it writes:
@@ -522,8 +528,8 @@ static void native_set_parameter(u32 movie,u32 t,u32 p,u32 v) {
    `live` is the settings record, or 0 when it is not readable: then each
    field that `to` holds is written. The order is that of the native menu:
    the active set, the type, its parameters, the same of movies, the white
-   balance mode, its shifts, the color temperature, the corrections, then
-   the exposure. A Custom set that becomes active again comes after the
+   balance mode, its shifts, the color temperature, the same of movies, the
+   corrections, then the exposure. A Custom set that becomes active again comes after the
    fields of its main set, which is active while they change.
    A value of `base` goes back exactly; the exposure floats too.
    With `keep`, each field that `to` holds keeps its value in `before`, the
@@ -536,9 +542,9 @@ static void native_set_parameter(u32 movie,u32 t,u32 p,u32 v) {
    active set, the type, the parameters of the type, the white balance
    mode, its shifts, the color temperature, each correction, the
    compensation and the ISO limit (floats), metering, and the ND filter. The
-   active set, the type, and its parameters count twice: movies have them
-   too. */
-#define NATIVE_KEEP_MAX (2U*(2U+NATIVE_PARAMETERS)+1U+2U+2U+NATIVE_CORRECTIONS+8U+2U)
+   active set, the type, its parameters, and the white balance count twice:
+   movies have them too. */
+#define NATIVE_KEEP_MAX (2U*(2U+NATIVE_PARAMETERS)+2U*(1U+2U+2U)+NATIVE_CORRECTIONS+8U+2U)
 typedef struct {
     u32 live, base, mode;
     const volatile u32 *from, *to;
@@ -619,13 +625,20 @@ static u32 native_ic_field(u32 movie,u32 t,u32 p) {
     return movie ? native_movie_parameter_fields[t*NATIVE_PARAMETERS+p] : native_field(t,p);
 }
 /* The stored code of the type that the words w set, or NATIVE_UNHELD; the
-   same for the white balance mode. Movies have the codes of still pictures. */
+   same for the white balance mode. Movies have the codes of still pictures,
+   and do not take a mode that they do not have. */
 static u32 native_type_held(const volatile u32 *w,u32 movie) {
     u32 t=native_type_of(w,movie);
     return t ? native_type_codes[t-1U] : NATIVE_UNHELD;
 }
-static u32 native_mode_held(const volatile u32 *w) {
+/* The white balance mode + 1 that the words w set for still pictures
+   (`movie` 0) or for movies, 0 for none. */
+static u32 native_mode_of(const volatile u32 *w,u32 movie) {
     u32 m=w ? NATIVE_MODE(w[NATIVE_LOOK_WORD]) : 0;
+    return m && movie && !(NATIVE_MOVIE_MODES>>(m-1U)&1U) ? 0 : m;
+}
+static u32 native_mode_held(const volatile u32 *w,u32 movie) {
+    u32 m=native_mode_of(w,movie);
     return m ? native_mode_codes[m-1U] : NATIVE_UNHELD;
 }
 /* The shift (`gm` 0 for A-B, 1 for G-M) of mode m that the words w set,
@@ -634,7 +647,8 @@ static u32 native_shift_held(const volatile u32 *w,u32 m,u32 gm) {
     if(!w || NATIVE_MODE(w[NATIVE_LOOK_WORD])!=m+1U || !native_mode_shifts[m]) return NATIVE_UNHELD;
     return gm ? NATIVE_GM(w[NATIVE_LOOK_WORD]) : NATIVE_BA(w[NATIVE_LOOK_WORD]);
 }
-/* The color temperature in kelvin that the words w set, or NATIVE_UNHELD. */
+/* The color temperature in kelvin that the words w set, or NATIVE_UNHELD.
+   Movies have the mode of the color temperature. */
 static u32 native_temperature_held(const volatile u32 *w) {
     if(!w || NATIVE_MODE(w[NATIVE_LOOK_WORD])!=NATIVE_MODE_TEMPERATURE+1U) return NATIVE_UNHELD;
     return NATIVE_TEMPERATURE_MIN+NATIVE_TEMPERATURE(w[NATIVE_EXTRA_WORD])*NATIVE_TEMPERATURE_STEP;
@@ -670,29 +684,32 @@ static void native_set_type(u32 movie,u32 code) {
 #endif
     native_set(NATIVE_TYPE_SETTING,native_type_labels[t]);
 }
-/* Set the white balance mode to stored code `code`. */
-static void native_set_mode(u32 code) {
+/* Set the white balance mode of still pictures (`movie` 0) or of movies to
+   stored code `code`. */
+static void native_set_mode(u32 movie,u32 code) {
     u32 m;
     for(m=0;m<NATIVE_MODES && native_mode_codes[m]!=code;++m) {}
-    if(m<NATIVE_MODES) native_set(NATIVE_WHITE_BALANCE_SETTING,native_mode_labels[m]);
+    if(m>=NATIVE_MODES || (movie && !(NATIVE_MOVIE_MODES>>m&1U))) return;
+    native_set(movie ? NATIVE_MOVIE_WHITE_BALANCE_SETTING : NATIVE_WHITE_BALANCE_SETTING,native_mode_labels[m]);
 }
 /* Set the A-B (`gm` 0) or the G-M shift of mode m to stored value v. */
-static void native_set_shift(u32 m,u32 gm,u32 v) {
+static void native_set_shift(u32 movie,u32 m,u32 gm,u32 v) {
     char name[NATIVE_NAME_BYTES];
     u32 at;
     if(!native_mode_labels[m] || v>=NATIVE_SHIFTS) return;
-    at=native_cat(name,0,NATIVE_WHITE_BALANCE_SETTING);
+    at=native_cat(name,0,movie ? NATIVE_MOVIE_WHITE_BALANCE_SETTING : NATIVE_WHITE_BALANCE_SETTING);
     at=native_cat(name,at,native_mode_labels[m]);
     native_cat(name,at,gm ? "AdjustGM" : "AdjustBA");
     native_set(name,gm ? native_gm_labels[v] : native_ba_labels[v]);
 }
-static void native_set_temperature(u32 kelvin) {
+static void native_set_temperature(u32 movie,u32 kelvin) {
     char number[6];
     u32 i=5;
     if(kelvin<NATIVE_TEMPERATURE_MIN || kelvin>NATIVE_TEMPERATURE_MAX) return;
     number[5]=0;
     while(i--) { u32 rest=native_div10(kelvin); number[i]=(char)('0'+kelvin-10U*rest); kelvin=rest; }
-    native_set(NATIVE_COLOR_TEMPERATURE_SETTING,number[0]=='0' ? number+1 : number);
+    native_set(movie ? NATIVE_MOVIE_COLOR_TEMPERATURE_SETTING : NATIVE_COLOR_TEMPERATURE_SETTING,
+               number[0]=='0' ? number+1 : number);
 }
 static void native_set_correction(u32 c,u32 v) {
     if(v<native_correction_counts[c]) native_set(native_correction_names[c],native_correction_labels[c][v]);
@@ -709,13 +726,27 @@ static void native_sync_type(const NativeSync *s,u32 movie,u32 t) {
             native_set_parameter(movie,t,p,v);
     }
 }
-/* Write the shifts of mode m - 1 (none for 0). */
-static void native_sync_shifts(const NativeSync *s,u32 m) {
+/* Write the shifts of mode m - 1 (none for 0) of still pictures or movies. */
+static void native_sync_shifts(const NativeSync *s,u32 movie,u32 m) {
     u32 gm, v;
     if(!m-- || !native_mode_shifts[m]) return;
     for(gm=0;gm<2U;++gm)
-        if(native_due_field(s,native_shift_fields[2U*m+gm],1,native_shift_held(s->to,m,gm),native_shift_held(s->from,m,gm),&v))
-            native_set_shift(m,gm,v);
+        if(native_due_field(s,(movie ? native_movie_shift_fields : native_shift_fields)[2U*m+gm],1,
+                            native_shift_held(s->to,m,gm),native_shift_held(s->from,m,gm),&v))
+            native_set_shift(movie,m,gm,v);
+}
+/* Write the white balance mode, its shifts, and the color temperature of
+   still pictures (`movie` 0) or of movies. */
+static void native_run_balance(const NativeSync *s,u32 movie) {
+    u32 tm=native_mode_of(s->to,movie), fm=native_mode_of(s->from,movie), v;
+    if(native_due_field(s,movie ? NATIVE_MOVIE_MODE_FIELD : NATIVE_MODE_FIELD,1,native_mode_held(s->to,movie),
+                        native_mode_held(s->from,movie),&v))
+        native_set_mode(movie,v);
+    native_sync_shifts(s,movie,tm);
+    if(fm!=tm) native_sync_shifts(s,movie,fm);
+    if(native_due_field(s,movie ? NATIVE_MOVIE_TEMPERATURE_FIELD : NATIVE_TEMPERATURE_FIELD,2,
+                        native_temperature_held(s->to),native_temperature_held(s->from),&v))
+        native_set_temperature(movie,v);
 }
 /* Write the exposure compensation (`iso` 0) or the Auto ISO upper limit in
    their steps: sixths of a stop, and third stops from ISO 100. x and y are
@@ -774,14 +805,10 @@ static u32 native_run_type(const NativeSync *s,u32 movie) {
 }
 static void native_run(const NativeSync *s) {
     const volatile u32 *from=s->from, *to=s->to;
-    u32 tm=to ? NATIVE_MODE(to[NATIVE_LOOK_WORD]) : 0, fm=from ? NATIVE_MODE(from[NATIVE_LOOK_WORD]) : 0;
     u32 v, c, x, y, active=native_run_type(s,0), movie=native_run_type(s,1);
     if(movie!=NATIVE_UNHELD && movie) native_set_active(1,movie);
-    if(native_due_field(s,NATIVE_MODE_FIELD,1,native_mode_held(to),native_mode_held(from),&v)) native_set_mode(v);
-    native_sync_shifts(s,tm);
-    if(fm!=tm) native_sync_shifts(s,fm);
-    if(native_due_field(s,NATIVE_TEMPERATURE_FIELD,2,native_temperature_held(to),native_temperature_held(from),&v))
-        native_set_temperature(v);
+    native_run_balance(s,0);
+    native_run_balance(s,1);
     for(c=0;c<NATIVE_CORRECTIONS;++c)
         if(native_due_field(s,native_correction_fields[c],1,native_correction_held(to,c),native_correction_held(from,c),&v))
             native_set_correction(c,v);
@@ -806,10 +833,11 @@ static void native_sync(u32 live,u32 base,const volatile u32 *from,const volatil
 }
 
 /* Give movies the type and the parameters of still pictures that the
-   settings record holds, from their active set, where movies have them:
-   the firmware loads no Image Control of movies with a user mode
+   settings record holds, from their active set, where movies have them,
+   and the white balance of still pictures: the firmware loads no Image
+   Control and no white balance of movies with a user mode
    (runtime/mode_dial.h: dial_land). Only a field that differs is written,
-   and a type that movies do not have changes nothing. */
+   and a type or a mode that movies do not have changes nothing. */
 static void native_movie_follow(void) {
     u32 record=native_record(), w[GRKIT_RECIPE_WORDS];
     NativeSync s;
@@ -818,13 +846,15 @@ static void native_movie_follow(void) {
     native_read_at(w,1,record);
     s.live=record; s.base=record; s.mode=NATIVE_FOLLOW; s.from=0; s.to=w; s.keep=0; s.before=0;
     (void)native_run_type(&s,1);
+    native_run_balance(&s,1);
 }
 
 /* Write the native settings of the words that the camera supports
    (native_supported): the type, its parameters, its native grain, and its
    Solarization type, of still pictures and of movies (native_run_type),
    then the white balance mode, its shifts, and the color
-   temperature of ColorTemp1, then each correction setting that is not
+   temperature of ColorTemp1, of still pictures and of movies
+   (native_run_balance), then each correction setting that is not
    Unset, then each exposure setting that the recipe holds, as the camera
    takes it (native_exposure_fit). Each one is written, also when it has
    that value already. With `keep`, each field that it writes keeps its

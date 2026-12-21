@@ -370,6 +370,16 @@ pub const MAIN_SET: &str = "No0";
 pub const MOVIE_TYPE_SETTING: &str = "MovieImageControlNo0";
 pub const MOVIE_ACTIVE_SET_SETTING: &str = "MovieActiveImageControlSet";
 pub const WHITE_BALANCE_SETTING: &str = "StillWhiteBalance";
+/// The white balance of movies, which is not that of still pictures: the
+/// same modes with the stored values of still pictures, a shift setting for
+/// each mode, and a color temperature.
+pub const MOVIE_WHITE_BALANCE_SETTING: &str = "MovieWhiteBalance";
+pub const MOVIE_COLOR_TEMPERATURE: &str = "MovieWhiteBalanceColorTemp";
+
+/// The name of the setting of movies for a setting of still pictures.
+pub fn movie_name(name: &str) -> String {
+    name.replacen("Still", "Movie", 1)
+}
 
 /// The setting name of parameter `parameter` of type `image_type` in a
 /// family, or `None` where the type has no such parameter.

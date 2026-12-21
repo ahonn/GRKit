@@ -103,6 +103,18 @@ pub fn header() -> String {
     .unwrap();
     writeln!(
         out,
+        "#define NATIVE_MOVIE_WHITE_BALANCE_SETTING {}",
+        c_string(MOVIE_WHITE_BALANCE_SETTING)
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "#define NATIVE_MOVIE_COLOR_TEMPERATURE_SETTING {}",
+        c_string(MOVIE_COLOR_TEMPERATURE)
+    )
+    .unwrap();
+    writeln!(
+        out,
         "#define NATIVE_PREFIXES {}",
         c_strings(Prefix::ALL.iter().map(|prefix| Some(prefix.text())))
     )

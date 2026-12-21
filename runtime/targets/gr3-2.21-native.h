@@ -24,7 +24,9 @@
    in the main set in the NATIVE_MOVIE_ fields, with the stored values of
    still pictures. Bit t of NATIVE_MOVIE_TYPES is set for each type t
    that movies have, and each offset of a parameter that movies do not
-   have is 0. */
+   have is 0. The white balance of movies has its mode, the shifts of
+   each mode, and its color temperature in the NATIVE_MOVIE_ fields too. Bit
+   m of NATIVE_MOVIE_MODES is set for each mode m that movies have. */
 #ifndef GRKIT_TARGET_NATIVE_H
 #define GRKIT_TARGET_NATIVE_H
 #define NATIVE_FAMILY_GR3 1
@@ -45,6 +47,10 @@
 #define NATIVE_MODE_CODES 0,1,65535,65535,2,3,4,5,6,7,8,9,17,11,14,255,254,253
 #define NATIVE_SHIFT_FIELDS 404,378,406,380,0,0,0,0,408,382,410,384,412,386,414,388,416,390,418,392,420,394,422,396,424,398,426,400,428,402,0,0,0,0,0,0
 #define NATIVE_TEMPERATURE_FIELD 430U
+#define NATIVE_MOVIE_MODE_FIELD 1332U
+#define NATIVE_MOVIE_MODES 0x3fff1U
+#define NATIVE_MOVIE_SHIFT_FIELDS 1360,1334,0,0,0,0,0,0,1364,1338,1366,1340,1368,1342,1370,1344,1372,1346,1374,1348,1376,1350,1378,1352,1380,1354,1382,1356,1384,1358,0,0,0,0,0,0
+#define NATIVE_MOVIE_TEMPERATURE_FIELD 1386U
 #define NATIVE_CORRECTION_FIELDS 1232,1234,1134,1238
 #define NATIVE_EXPOSURE_FIELD 32U
 #define NATIVE_EXPOSURE_STEP_FIELD 48U

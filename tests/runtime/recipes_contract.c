@@ -1853,23 +1853,30 @@ static void native_dispatch(const char *name, const char *label)
                     (u8)label_value(native_labels + native_label_starts[p], native_label_counts[p], label);
                 return;
             }
-    if (!strcmp(name, NATIVE_WHITE_BALANCE_SETTING)) {
-        native_record_bytes[NATIVE_MODE_FIELD] = (u8)native_mode_codes[label_value(native_mode_labels, NATIVE_MODES, label)];
-        return;
-    }
-    for (u32 m = 0; m < NATIVE_MODES; ++m)
-        for (u32 gm = 0; gm < 2 && native_mode_shifts[m]; ++gm) {
-            snprintf(built, sizeof built, "%s%sAdjust%s", NATIVE_WHITE_BALANCE_SETTING, native_mode_labels[m], gm ? "GM" : "BA");
-            if (strcmp(built, name)) continue;
-            native_record_bytes[native_shift_fields[2 * m + gm]] =
-                (u8)label_value(gm ? native_gm_labels : native_ba_labels, NATIVE_SHIFTS, label);
+    for (u32 movie = 0; movie < 2; ++movie) {
+        const char *balance = movie ? NATIVE_MOVIE_WHITE_BALANCE_SETTING : NATIVE_WHITE_BALANCE_SETTING;
+        u32 at = movie ? NATIVE_MOVIE_TEMPERATURE_FIELD : NATIVE_TEMPERATURE_FIELD;
+        if (!strcmp(name, balance)) {
+            u32 m = label_value(native_mode_labels, NATIVE_MODES, label);
+            assert(!movie || NATIVE_MOVIE_MODES >> m & 1U);
+            native_record_bytes[movie ? NATIVE_MOVIE_MODE_FIELD : NATIVE_MODE_FIELD] = (u8)native_mode_codes[m];
             return;
         }
-    if (!strcmp(name, NATIVE_COLOR_TEMPERATURE_SETTING)) {
-        u32 kelvin = (u32)atoi(label);
-        native_record_bytes[NATIVE_TEMPERATURE_FIELD] = (u8)kelvin;
-        native_record_bytes[NATIVE_TEMPERATURE_FIELD + 1] = (u8)(kelvin >> 8);
-        return;
+        for (u32 m = 0; m < NATIVE_MODES; ++m)
+            for (u32 gm = 0; gm < 2 && native_mode_shifts[m]; ++gm) {
+                snprintf(built, sizeof built, "%s%sAdjust%s", balance, native_mode_labels[m], gm ? "GM" : "BA");
+                if (strcmp(built, name)) continue;
+                assert((movie ? native_movie_shift_fields : native_shift_fields)[2 * m + gm]);
+                native_record_bytes[(movie ? native_movie_shift_fields : native_shift_fields)[2 * m + gm]] =
+                    (u8)label_value(gm ? native_gm_labels : native_ba_labels, NATIVE_SHIFTS, label);
+                return;
+            }
+        if (!strcmp(name, movie ? NATIVE_MOVIE_COLOR_TEMPERATURE_SETTING : NATIVE_COLOR_TEMPERATURE_SETTING)) {
+            u32 kelvin = (u32)atoi(label);
+            native_record_bytes[at] = (u8)kelvin;
+            native_record_bytes[at + 1] = (u8)(kelvin >> 8);
+            return;
+        }
     }
     for (u32 c = 0; c < NATIVE_CORRECTIONS; ++c)
         if (!strcmp(name, native_correction_names[c])) {
@@ -1913,13 +1920,19 @@ static void preview_camera(void)
             for (u32 movie = 0; movie < 2; ++movie)
                 if (native_ic_field(movie, t, p)) native_record_bytes[native_ic_field(movie, t, p)] = 4;
     native_record_bytes[NATIVE_MODE_FIELD] = (u8)native_mode_codes[0];
+    native_record_bytes[NATIVE_MOVIE_MODE_FIELD] = (u8)native_mode_codes[0];
     for (u32 m = 0; m < NATIVE_MODES; ++m)
         if (native_mode_shifts[m]) {
             native_record_bytes[native_shift_fields[2 * m]] = 14;
             native_record_bytes[native_shift_fields[2 * m + 1]] = 14;
+            if (!native_movie_shift_fields[2 * m]) continue;
+            native_record_bytes[native_movie_shift_fields[2 * m]] = 14;
+            native_record_bytes[native_movie_shift_fields[2 * m + 1]] = 14;
         }
     native_record_bytes[NATIVE_TEMPERATURE_FIELD] = 5500 & 0xff;
     native_record_bytes[NATIVE_TEMPERATURE_FIELD + 1] = 5500 >> 8;
+    native_record_bytes[NATIVE_MOVIE_TEMPERATURE_FIELD] = 5500 & 0xff;
+    native_record_bytes[NATIVE_MOVIE_TEMPERATURE_FIELD + 1] = 5500 >> 8;
     set_float(NATIVE_EXPOSURE_STEP_FIELD, F_THIRD);
     set_float(NATIVE_ISO_STEP_FIELD, F_THIRD);
     exposure_camera(F_THIRD, F_SV_6400, F_SV_125, 0, 2);
@@ -1983,7 +1996,9 @@ static void preview_copy_holds_each_field(void)
     assert(NATIVE_TYPE_FIELD + (NATIVE_SETS - 1) * NATIVE_TYPE_SET_STRIDE < PREVIEW_IMAGE_BYTES);
     assert(NATIVE_ACTIVE_SET_FIELD < PREVIEW_IMAGE_BYTES && NATIVE_MODE_FIELD < PREVIEW_IMAGE_BYTES);
     assert(NATIVE_TEMPERATURE_FIELD + 2 <= PREVIEW_IMAGE_BYTES);
-    for (u32 i = 0; i < 2 * NATIVE_MODES; ++i) assert(native_shift_fields[i] < PREVIEW_IMAGE_BYTES);
+    assert(NATIVE_MOVIE_MODE_FIELD < PREVIEW_IMAGE_BYTES && NATIVE_MOVIE_TEMPERATURE_FIELD + 2 <= PREVIEW_IMAGE_BYTES);
+    for (u32 i = 0; i < 2 * NATIVE_MODES; ++i)
+        assert(native_shift_fields[i] < PREVIEW_IMAGE_BYTES && native_movie_shift_fields[i] < PREVIEW_IMAGE_BYTES);
     for (u32 c = 0; c < NATIVE_CORRECTIONS; ++c) assert(native_correction_fields[c] < PREVIEW_IMAGE_BYTES);
     assert(NATIVE_EXPOSURE_FIELD + 4 <= PREVIEW_IMAGE_BYTES && NATIVE_EXPOSURE_STEP_FIELD + 4 <= PREVIEW_IMAGE_BYTES);
     assert(NATIVE_ISO_UPPER_FIELD + 4 <= PREVIEW_IMAGE_BYTES && NATIVE_ISO_LOWER_FIELD + 4 <= PREVIEW_IMAGE_BYTES);
@@ -2036,9 +2051,12 @@ static void preview_shows_and_restores(void)
     assert(called("StillWhiteBalanceDaylightAdjustBA=NORMAL") && called("StillWhiteBalanceDaylightAdjustGM=NORMAL"));
     assert(called("CommonXv=0.3333333333") && called("StillAeMode=Multi"));
     assert(!called("StillWhiteBalanceShadeAdjustBA=NORMAL"));
+    assert(called("MovieWhiteBalance=Shade"));
     native_record_bytes[NATIVE_MODE_FIELD] = preview_base[NATIVE_MODE_FIELD];
+    native_record_bytes[NATIVE_MOVIE_MODE_FIELD] = preview_base[NATIVE_MOVIE_MODE_FIELD];
     assert(same_as_base());
     native_record_bytes[NATIVE_MODE_FIELD] = (u8)native_mode_codes[MODE_SHADE];
+    native_record_bytes[NATIVE_MOVIE_MODE_FIELD] = (u8)native_mode_codes[MODE_SHADE];
     assert(header[GRKIT_HOST_PREVIEW / 4] == record_at(1) && header[GRKIT_HOST_PREVIEW_FN / 4] == record_at(1));
     assert(preview_fn_byte(0) == 3 && preview_fn_byte(8) == 0 && fn_of(1, 0) == 0);
     assert(header[GRKIT_HOST_PARAMETER_CHANGES / 4] != built0);
@@ -2051,7 +2069,8 @@ static void preview_shows_and_restores(void)
     assert(header[GRKIT_HOST_PREVIEW / 4] == record_at(1) && header[GRKIT_HOST_PREVIEW_FN / 4] == record_at(1));
     assert(preview_fn_byte(0) == 6 && preview_fn_byte(8) == 2 && fn_of(1, 0) == 0 && fn_of(1, 8) == 0);
     assert(header[GRKIT_HOST_PARAMETER_CHANGES / 4] != built);
-    assert(native_call_count == 1 && !strncmp(native_calls[0], "StillWhiteBalance=", 18));
+    assert(native_call_count == 2 && !strncmp(native_calls[0], "StillWhiteBalance=", 18) &&
+           !strncmp(native_calls[1], "MovieWhiteBalance=", 18));
     assert(same_as_base());
 
     /* The end writes back what the preview changed, and the live view takes
@@ -2217,8 +2236,9 @@ static void undo_restores_the_settings_record(void)
 }
 
 /* Movies take the type of a recipe and its parameters where they have
-   them: Negative Film without Clarity, and no Soft Monotone. Undo gives
-   their Image Control back. */
+   them: Negative Film without Clarity, and no Soft Monotone. They take its
+   white balance too. Undo gives their Image Control and their white
+   balance back. */
 static void movies_take_the_native_type(void)
 {
     const u32 soft = 3U;
@@ -2232,6 +2252,9 @@ static void movies_take_the_native_type(void)
     assert(called_movie_parameter(TYPE_NEGATIVE, NATIVE_PARAMETER_SATURATION, "P2"));
     assert(called_parameter(TYPE_NEGATIVE, NATIVE_PARAMETER_CLARITYCONTROL, "OFF"));
     assert(!called_movie_parameter(TYPE_NEGATIVE, NATIVE_PARAMETER_CLARITYCONTROL, "OFF"));
+    assert(native_record_bytes[NATIVE_MOVIE_MODE_FIELD] == native_mode_codes[MODE_DAYLIGHT]);
+    assert(native_record_bytes[native_movie_shift_fields[2 * MODE_DAYLIGHT]] == 17);
+    assert(native_record_bytes[native_movie_shift_fields[2 * MODE_DAYLIGHT + 1]] == 16);
     native_call_count = 0;
     recipe_undo(header);
     assert(same_as_base() && called("MovieActiveImageControlSet=No1"));
@@ -2243,11 +2266,13 @@ static void movies_take_the_native_type(void)
     native_call_count = 0;
     assert(recipe_apply(header, 4) == RECIPE_READY);
     assert(native_record_bytes[NATIVE_TYPE_FIELD] == native_type_codes[soft]);
-    for (u32 i = 0; i < native_call_count; ++i) assert(strncmp(native_calls[i], "Movie", 5));
+    for (u32 i = 0; i < native_call_count; ++i)
+        assert(!strstr(native_calls[i], "Movie") || !strncmp(native_calls[i], NATIVE_MOVIE_WHITE_BALANCE_SETTING, 17));
 }
 
 /* A user mode gives movies the type and the parameters of still pictures
-   from their active set; a second follow writes nothing. */
+   from their active set, and their white balance; a second follow writes
+   nothing. */
 static void movies_follow_the_still_type(void)
 {
     preview_camera();
@@ -2255,8 +2280,12 @@ static void movies_follow_the_still_type(void)
     native_record_bytes[NATIVE_TYPE_FIELD + NATIVE_TYPE_SET_STRIDE] = native_type_codes[TYPE_NEGATIVE];
     set_parameter(1, TYPE_NEGATIVE, NATIVE_PARAMETER_CONTRAST, 6);
     native_record_bytes[NATIVE_MOVIE_ACTIVE_SET_FIELD] = 2;
+    native_record_bytes[NATIVE_MODE_FIELD] = (u8)native_mode_codes[MODE_SHADE];
+    native_record_bytes[native_shift_fields[2 * MODE_SHADE]] = 3;
     native_call_count = 0;
     native_movie_follow();
+    assert(native_record_bytes[NATIVE_MOVIE_MODE_FIELD] == native_mode_codes[MODE_SHADE]);
+    assert(native_record_bytes[native_movie_shift_fields[2 * MODE_SHADE]] == 3);
     assert(native_record_bytes[NATIVE_MOVIE_ACTIVE_SET_FIELD] == 0);
     assert(native_record_bytes[NATIVE_MOVIE_TYPE_FIELD] == native_type_codes[TYPE_NEGATIVE]);
     assert(native_record_bytes[native_ic_field(1, TYPE_NEGATIVE, NATIVE_PARAMETER_CONTRAST)] == 6);
