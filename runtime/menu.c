@@ -568,8 +568,10 @@ static u32 page_start(u32 row) { return (row*0xaaabU>>18)*PAGE; }
    page of six rows around the cursor. Each native ADJ list holds more than
    six rows. */
 static u32 list_capacity(u32 view) { return (WORD(view,LIST_ROWS+4)-WORD(view,LIST_ROWS))>>2; }
-/* Film Look can have more rows than the longest native slot: Off and up to
-   40 effects. Append row views of the native kind (style 0x19, height 0x3a,
+/* Film Look can have more rows than the longest native slot: Off and each
+   effect. The Image Control list of the development has its native rows
+   (17 on GR IV 1.21) and each effect: ADJ_ROWS_MAX holds them with the
+   most effects that GRKit installs, 50. Append row views of the native kind (style 0x19, height 0x3a,
    as the native list init makes them) until the list has `rows`, so that it
    scrolls them as a native list does. The native fill and marks run over
    the native capacity only (controller byte +0x271 on GR III, the row count
@@ -577,7 +579,7 @@ static u32 list_capacity(u32 view) { return (WORD(view,LIST_ROWS+4)-WORD(view,LI
    lives as long as the camera runs, so the rows are added once. */
 #define ADJ_ROW_STYLE 0x19U
 #define ADJ_ROW_HEIGHT 0x3aU
-#define ADJ_ROWS_MAX 64U
+#define ADJ_ROWS_MAX 96U
 /* Append row views of `style` and `height` until the list has `rows`. */
 static void list_grow_rows(u32 view,u32 rows,u32 style,u32 height) {
     u8 styles[ADJ_ROWS_MAX];
@@ -2380,8 +2382,13 @@ A32_ENTRY u32 menu_develop_count_after(u32 count,u32 controller) {
         return rows;
     }
     h[GRKIT_HOST_DEVELOP_ROWS/4]=count;
-    develop_grow(WORD(controller,DEVELOP_LIST_VIEW),count+develop_effects(h));
-    return count+develop_effects(h);
+    {
+        /* The list asserts on more rows than it has row views. */
+        u32 list=WORD(controller,DEVELOP_LIST_VIEW), rows=count+develop_effects(h), views;
+        develop_grow(list,rows);
+        views=list_capacity(list);
+        return views && rows>views ? views : rows;
+    }
 }
 /* The category and the value of an effect row: Standard; of a row of the
    GRKit list, the Image Control of the model. */
