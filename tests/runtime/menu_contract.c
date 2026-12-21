@@ -7739,8 +7739,13 @@ static void af_to_snap_takes_the_last_lock(void)
     af_snap_set(h, 1);
     test_focus_lens(1200);
     test_focus_af(1);
+    /* Full Press Snap: the shutter button is down and the AF of its press
+       runs. */
     test_half_pressed = 1;
+    menu_focus_state(FOCUS_RUNNING);
     assert(menu_focus_snap(200, 2000) == 2000 && !snap[0]);
+    ((unsigned char *)&focus_hit)[FOCUS_HIT & 3U] = 1;
+    menu_focus_state(FOCUS_DONE);
     test_half_pressed = 0;
     assert(menu_focus_snap(200, 2000) == 1200 && menu_focus_snap(200, 2000) == 1200);
     assert(menu_focus_snap((u32)-1, -1) == -1 && !snap[0]);
@@ -7755,6 +7760,21 @@ static void af_to_snap_takes_the_last_lock(void)
     test_focus_lens(800);
     test_focus_af(1);
     test_focus_af(0);
+    assert(menu_focus_snap(100, 1000) == 1000 && !snap[0]);
+    /* A lock that the camera held in Snap, as one of touch AF, counts when
+       the shutter button goes up, and gives its own distance after the lens
+       moved. */
+    test_focus_lens(600);
+    test_focus_af(1);
+    test_focus_lens(2494);
+    test_half_pressed = 1;
+    assert(menu_focus_snap(100, 1000) == 600 && snap[0] == 100);
+    test_half_pressed = 0;
+    assert(menu_focus_snap((u32)-1, -1) == -1 && !snap[0]);
+    /* A change of a focus setting uses up the lock. */
+    test_focus_af(1);
+    af_snap_set(h, 0);
+    af_snap_set(h, 1);
     assert(menu_focus_snap(100, 1000) == 1000 && !snap[0]);
     /* AF-C Fast waits for the end of an AF without the shutter button,
        such as one of touch AF. */
