@@ -101,12 +101,12 @@ pub const BATTERY_ICON_SLOTS: usize = 4;
 /// GRKit, Version, Modules, Modules with a line through it (Enable GRKit Off),
 /// the Fn hint of a row where Fn turns a setting, "ft" and "16" of the manual
 /// focus scale in feet (`runtime/distance.h`), the tile of a recipe without
-/// its caption, the tiles of recipes, the Update tile, and the pictures of
-/// Battery Percentage. Slot `s` has the icon ID `HOST_ICON_TOP - s`, so the
+/// its caption, the tiles of recipes, the Update tile, Modules with a dot (an
+/// update waits), and the pictures of Battery Percentage. Slot `s` has the icon ID `HOST_ICON_TOP - s`, so the
 /// menu finds a slot from an ID by one subtraction, and a new icon is one more
 /// entry. The installer writes the artwork of each slot
 /// (`runtime/installer.c`).
-pub const HOST_ICONS: [HostIcon; 12] = [
+pub const HOST_ICONS: [HostIcon; 13] = [
     host_icon("OFF", 1),
     host_icon("GRKIT", 1),
     host_icon("VERSION", 1),
@@ -118,6 +118,7 @@ pub const HOST_ICONS: [HostIcon; 12] = [
     host_icon("RECIPE_TILE", 1),
     host_icon("RECIPE_CARDS", RECIPE_CARD_SLOTS),
     host_icon("UPDATE", 1),
+    host_icon("MODULES_UPDATE", 1),
     host_icon("BATTERY", BATTERY_ICON_SLOTS),
 ];
 

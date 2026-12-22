@@ -443,7 +443,7 @@ fn runtime_layout_matches_target_capacity() {
     assert_eq!(runtime::MAX_COUNT, 50);
     assert_eq!(
         runtime::layout(0).unwrap(),
-        json!({"words": runtime::HEADER_SIZE / 4, "tail_words": runtime::TAIL_WORDS, "text_words": runtime::TEXT_WORDS, "icon_words": [26 * 1602]})
+        json!({"words": runtime::HEADER_SIZE / 4, "tail_words": runtime::TAIL_WORDS, "text_words": runtime::TEXT_WORDS, "icon_words": [27 * 1602]})
     );
     assert_eq!(
         runtime::layout(50).unwrap(),
@@ -451,7 +451,7 @@ fn runtime_layout_matches_target_capacity() {
             "words": (runtime::HEADER_SIZE + 50 * 0x1100) / 4,
             "tail_words": runtime::TAIL_WORDS,
             "text_words": runtime::TEXT_WORDS,
-            "icon_words": [64080, 36 * 1602]
+            "icon_words": [64080, 37 * 1602]
         })
     );
     assert!(runtime::layout(runtime::MAX_COUNT + 1).is_err());

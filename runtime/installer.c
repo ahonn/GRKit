@@ -972,6 +972,7 @@ static void write_host_icons(const struct arrays *a, u32 pixels)
             [GRKIT_ICON_SLOT_RECIPE_TILE ... GRKIT_ICON_SLOT_RECIPE_CARDS + GRKIT_ICON_SLOTS_RECIPE_CARDS - 1] =
                 recipe_card_pixels,
             [GRKIT_ICON_SLOT_UPDATE] = update_pixels,
+            [GRKIT_ICON_SLOT_MODULES_UPDATE] = modules_update_pixels,
         };
         u32 bytes = label ? SCALE_LABEL_WIDTH * SCALE_LABEL_HEIGHT * 4 : 6400;
         if (label) icon_sized(icon, pixels, SCALE_LABEL_WIDTH, SCALE_LABEL_HEIGHT);

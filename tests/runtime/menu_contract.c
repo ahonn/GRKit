@@ -3075,8 +3075,13 @@ static void the_switch_stops_each_module_at_once(void)
     h[GRKIT_HOST_UPDATE / 4] = GRKIT_UPDATE_WAITING;
     assert(count(h) == 3 && MODULE(SWITCH_MODULE).icon(h, SWITCH_ROW_UPDATE) == GRKIT_ICON_UPDATE &&
            !MODULE(SWITCH_MODULE).checked(h, SWITCH_ROW_UPDATE));
-    h[GRKIT_HOST_MENU_CURSOR / 4] = SWITCH_ROW_UPDATE;
-    assert(update_row(h));
+    assert(same(current_module(h)->title(h), "Enable"));
+    /* The root row then has the dot, and the page opens on the update under
+       the GRKit title. */
+    h[GRKIT_HOST_MENU_LEVEL / 4] = MENU_ROOT;
+    assert(MODULE(SWITCH_MODULE).icon(h, roots) == GRKIT_ICON_MODULES_UPDATE);
+    menu_open(h, SWITCH_MODULE);
+    assert(update_row(h) && same(current_module(h)->title(h), "GRKit"));
     MODULE(SWITCH_MODULE).apply(h, SWITCH_ROW_UPDATE);
     assert(!manage_all_off(h));
     /* Execute confirms it and asks for the cue of the live view. */
@@ -3109,6 +3114,17 @@ static void the_switch_stops_each_module_at_once(void)
     /* The root row shows the Modules tile with a line through it. */
     assert(same(MODULE(SWITCH_MODULE).summary(h), "Enable: Off") &&
            MODULE(SWITCH_MODULE).icon(h, 0) == GRKIT_ICON_MODULES_OFF);
+    /* An update can wait while GRKit is off. Its confirm moves the cursor to
+       Off, so the next OK does not turn GRKit on, and the dot goes away. */
+    h[GRKIT_HOST_UPDATE / 4] = GRKIT_UPDATE_WAITING;
+    assert(MODULE(SWITCH_MODULE).icon(h, 0) == GRKIT_ICON_MODULES_UPDATE);
+    menu_open(h, SWITCH_MODULE);
+    assert(update_row(h));
+    update_adj_done(1, 0);
+    assert(h[GRKIT_HOST_MENU_CURSOR / 4] == 0 && manage_all_off(h));
+    h[GRKIT_HOST_MENU_LEVEL / 4] = MENU_ROOT;
+    assert(MODULE(SWITCH_MODULE).icon(h, 0) == GRKIT_ICON_MODULES_OFF);
+    h[GRKIT_HOST_UPDATE / 4] = h[GRKIT_HOST_CUE_LABEL / 4] = h[GRKIT_HOST_LOAD_CUE / 4] = 0;
     /* Film Look keeps its effect, and the viewfinder shows the native
        icon. */
     h[GRKIT_HOST_ACTIVE / 4] = 0x59005000;

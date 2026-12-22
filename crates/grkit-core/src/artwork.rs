@@ -692,6 +692,23 @@ pub fn modules_off_pixels() -> Vec<u8> {
     rgba
 }
 
+/// The Modules tile with a red dot in its corner: the root row of Enable
+/// GRKit while an update waits for its confirmation.
+pub fn modules_update_pixels() -> Vec<u8> {
+    const CENTER: (f32, f32) = (32.0, 8.5);
+    const RADIUS: f32 = 3.5;
+    let mut rgba = modules_pixels();
+    for y in 3..15 {
+        for x in 26..38 {
+            let dx = x as f32 + 0.5 - CENTER.0;
+            let dy = y as f32 + 0.5 - CENTER.1;
+            let coverage = RADIUS + 0.5 - dx.hypot(dy);
+            blend(&mut rgba, x, y, [230, 48, 48], coverage);
+        }
+    }
+    rgba
+}
+
 /// The Update row of the MOD page: an arrow down into a tray, as a new
 /// version comes to the camera.
 pub fn update_pixels() -> Vec<u8> {

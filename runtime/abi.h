@@ -226,7 +226,7 @@
 /* Icon slots: the host icons, then the effect icons, then the module tiles, in
    chunks of GRKIT_ICONS_PER_CHUNK (GRKIT_HOST_ICON_CHUNKS).
    GRKIT_ICON_MODULE_TILE(n) is the icon ID of module tile n. */
-#define GRKIT_HOST_ICON_COUNT 26
+#define GRKIT_HOST_ICON_COUNT 27
 #define GRKIT_ICONS_PER_CHUNK 40
 #define GRKIT_MODULE_TILES_MAX 128
 #define GRKIT_EFFECTS_LISTED 64U
@@ -269,9 +269,12 @@
 #define GRKIT_ICON_SLOT_UPDATE 21
 #define GRKIT_ICON_SLOTS_UPDATE 1
 #define GRKIT_ICON_UPDATE 0x7fea
-#define GRKIT_ICON_SLOT_BATTERY 22
+#define GRKIT_ICON_SLOT_MODULES_UPDATE 22
+#define GRKIT_ICON_SLOTS_MODULES_UPDATE 1
+#define GRKIT_ICON_MODULES_UPDATE 0x7fe9
+#define GRKIT_ICON_SLOT_BATTERY 23
 #define GRKIT_ICON_SLOTS_BATTERY 4
-#define GRKIT_ICON_BATTERY(n) (0x7fe9-(n))
+#define GRKIT_ICON_BATTERY(n) (0x7fe8-(n))
 #define GRKIT_ICON_MODULE_TILE(n) (0x7000+(n))
 #define GRKIT_ICON_RECIPE(n) (0x7080+(n))
 #define GRKIT_ICON_CORE_LABEL(n) (0x70c0+(n))

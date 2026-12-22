@@ -94,7 +94,9 @@ static u32 update_row(volatile u32 *h) {
 static void update_adj_done(u32 executed,u32 controller) {
     volatile u32 *h=menu_header();
     if(update_confirm(h,executed)) {
-        if(h[GRKIT_HOST_MENU_CURSOR/4]>=count(h)) h[GRKIT_HOST_MENU_CURSOR/4]=count(h)-1;
+        /* The row is gone: the cursor goes to the value of the switch, which
+           a press must not change. */
+        h[GRKIT_HOST_MENU_CURSOR/4]=switch_committed(h);
         h[GRKIT_HOST_CUE_LABEL/4]=GRKIT_CUE_UPDATE_RESTART;
         h[GRKIT_HOST_LOAD_CUE/4]=GRKIT_CUE_PENDING;
         return;
