@@ -28,6 +28,13 @@
    (flash_distance). FLASH_MODE 0 keeps the exposure of the camera, with a
    shutter speed no slower than FLASH_SLOWEST in P and Av (flash_slowest).
 
+   Another flash (CORE.FLASH_GN, CORE.FLASH_OUTPUT). The camera sets the
+   output only of the GF-2. A flash with only the trigger contact looks
+   like no flash to the camera, which still fires the trigger with each
+   shot. With a guide number in FLASH_GN, FLASH_MODE 1 plans for that flash
+   at the output of FLASH_OUTPUT, which stays (flash_guide), while the
+   camera knows no flash. A GF-2 keeps its own plan.
+
    Range (CORE.FLASH_RANGE). The core sets it from each plan of FLASH_MODE
    1: 1 within the range of the flash, 2 when the plan misses the exposure
    of the subject by more than 1/2 EV or finds none, as when the subject is
@@ -74,6 +81,10 @@ static const u32 flash_comp_bits[10]={
 #define FLASH_LOG2_1000 2551
 /* The fastest shutter speed that the flash syncs with, 1/2500 s. */
 #define FLASH_TV_SYNC 2890
+/* The fastest shutter speed of a plan for a flash that the camera does not
+   set, 1/1000 s: the full output of such a flash can last longer than a
+   faster exposure. */
+#define FLASH_TV_OTHER 2551
 /* The slowest shutter speed with the flash while FLASH_SLOWEST is 0, 1/30 s:
    value n of FLASH_SLOWEST is 1/30 s n stops faster. */
 #define FLASH_TV_SLOWEST (5*FLASH_EV_ONE)
@@ -183,6 +194,9 @@ typedef struct {
     u32 mode,distance,nd_mode;
     int comp;
     u32 background,slowest;
+    /* Not 0 for a flash that the camera does not set: the value of
+       CORE.FLASH_GN, with `output` that of CORE.FLASH_OUTPUT. */
+    u32 gn,output;
 } FlashShot;
 
 typedef struct { int tv,av,sv,error; u32 nd; } FlashPlan;
@@ -196,9 +210,21 @@ typedef struct { int tv,av,sv,error; u32 nd; } FlashPlan;
    computes the output of the flash from this aperture and sensitivity, so
    it lowers the output of a flash that alone is too bright for them; a
    faster shutter speed, at most FLASH_TV_STRETCH, then takes the light of
-   the scene that is too much. error is the EV of the subject past a
-   correct exposure. */
+   the scene that is too much. A flash that the camera does not set
+   (`gn` not 0) has the guide number of the settings and keeps its output.
+   error is the EV of the subject past a correct exposure. */
 #define FLASH_TV_STRETCH (2*FLASH_EV_ONE)
+/* 2 log2 of the guide number of each value 1 to 13 of CORE.FLASH_GN: GN 4,
+   6, 8, 10, 12, 14, 16, 20, and 24, then GN 5, 7, 15, and 18. */
+#define FLASH_GUIDES 13U
+static const u16 flash_guides[FLASH_GUIDES]={1024,1324,1536,1701,1836,1949,2048,2213,2348,1189,1437,2000,2135};
+/* 2 log2 of the guide number of a plan: that of the GF-2 for `gn` 0, else
+   that of value `gn` of CORE.FLASH_GN at value `output` of
+   CORE.FLASH_OUTPUT, 1 EV less for each halving. */
+static int flash_guide(u32 gn,u32 output) {
+    if(gn-1U>=FLASH_GUIDES) return FLASH_GUIDE;
+    return (int)flash_guides[gn-1U]-(int)(output<=6U ? output : 0U)*FLASH_EV_ONE;
+}
 static void flash_plan_nd(const FlashShot *s,u32 nd,FlashPlan *p) {
     int flash,scene,tv,av,sv,y,lowest,most;
     u32 free_tv=s->mode==FLASH_MODE_P || s->mode==FLASH_MODE_AV;
@@ -206,7 +232,7 @@ static void flash_plan_nd(const FlashShot *s,u32 nd,FlashPlan *p) {
     /* The Av of a correct exposure by the flash alone at ISO 100, and the Ev
        of the scene, through the ND filter. */
     u32 distance=s->distance<100U ? 100U : s->distance>FLASH_DISTANCE_FAR ? FLASH_DISTANCE_FAR : s->distance;
-    flash=FLASH_GUIDE-2*(flash_log2(distance)-FLASH_LOG2_1000)-s->comp-(int)nd*FLASH_ND_EV;
+    flash=flash_guide(s->gn,s->output)-2*(flash_log2(distance)-FLASH_LOG2_1000)-s->comp-(int)nd*FLASH_ND_EV;
     scene=s->ev-(int)nd*FLASH_ND_EV;
     lowest=FLASH_TV_SLOWEST+(int)s->slowest*FLASH_EV_ONE;
     tv=s->tv;
@@ -220,8 +246,9 @@ static void flash_plan_nd(const FlashShot *s,u32 nd,FlashPlan *p) {
     sv=flash_clamp((free_av ? FLASH_AV_P : s->av)+FLASH_SV_100-y,s->sv_low,s->sv_high);
     av=free_av ? flash_clamp(sv+y-FLASH_SV_100,s->av_low,s->av_high) : s->av;
     y=av-sv+FLASH_SV_100;
-    /* The EV of the flash after the camera lowers its output. */
-    if(flash>y) flash=y;
+    /* The EV of the flash after the camera lowers its output. A flash that
+       the camera does not set keeps its output. */
+    if(!s->gn && flash>y) flash=y;
     if(free_tv && flash_sum(flash-y,scene-tv-y)>FLASH_EV_ONE/32) {
         most=tv+FLASH_TV_STRETCH<s->tv_high ? tv+FLASH_TV_STRETCH : s->tv_high;
         tv=flash<y ? scene-y-flash_rest(flash-y) : most;
@@ -352,20 +379,32 @@ static void flash_shot(volatile u32 *h,u32 r,FlashShot *s) {
     s->comp=flash_ev(flash_comp_bits[flash_setting(h,GRKIT_CORE_FLASH_COMP)]);
     s->background=flash_setting(h,GRKIT_CORE_FLASH_AMBIENT);
     s->slowest=flash_setting(h,GRKIT_CORE_FLASH_SLOWEST);
+    s->gn=s->output=0;
 }
 
 /* After the exposure program of a shot with the flash (`program`, its
-   object): the plan of FLASH_MODE 1, else FLASH_SLOWEST. Only for the GF-2
-   with the output that the camera sets, in P, Tv, Av, and M with ISO Auto,
-   and not with Snap Distance Priority. Each call sets CORE.FLASH_RANGE. */
+   object): the plan of FLASH_MODE 1, else FLASH_SLOWEST. For the GF-2 with
+   the output that the camera sets, in P, Tv, Av, and M with ISO Auto, and
+   not with Snap Distance Priority. With a guide number in CORE.FLASH_GN,
+   FLASH_MODE 1 also plans for a flash that the camera does not know
+   (FLASH_KIND_NONE), which a hot shoe without a flash looks like too: a
+   still picture then has the exposure of that flash at the output of
+   CORE.FLASH_OUTPUT, with a shutter speed of FLASH_TV_OTHER at most. Each
+   call sets CORE.FLASH_RANGE. */
 void flash_program_done(u32 program) {
     volatile u32 *h=framing_header();
-    u32 r=WORD(program,FLASH_RECORD),done=0,range=0;
+    u32 r=WORD(program,FLASH_RECORD),done=0,range=0,other=0;
     FlashShot s;
     FlashPlan p;
-    if(r && HALF(r,FLASH_KIND)==FLASH_KIND_GF2 && !BYTE(r,FLASH_MANUAL) &&
+    if(r && HALF(r,FLASH_KIND)==FLASH_KIND_NONE && !BYTE(r,FLASH_MOVIE) &&
+       flash_setting(h,GRKIT_CORE_FLASH_MODE)==1)
+        other=flash_setting(h,GRKIT_CORE_FLASH_GN);
+    if(r && (other || (HALF(r,FLASH_KIND)==FLASH_KIND_GF2 && !BYTE(r,FLASH_MANUAL))) &&
        BYTE(r,FLASH_PROGRAM_MODE)<=FLASH_MODE_M_AUTO_ISO) {
         flash_shot(h,r,&s);
+        s.gn=other;
+        s.output=other ? flash_setting(h,GRKIT_CORE_FLASH_OUTPUT) : 0;
+        if(other && s.tv_high>FLASH_TV_OTHER) s.tv_high=FLASH_TV_OTHER;
         p.nd=BYTE(r,FLASH_ND);
         if(flash_setting(h,GRKIT_CORE_FLASH_MODE)==1) {
             if(!s.distance || s.distance>=FLASH_DISTANCE_FAR) s.distance=flash_distance(s.distance,flash_snap());

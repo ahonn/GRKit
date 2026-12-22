@@ -517,6 +517,7 @@
 #define FLASH_MODE_M 4
 #define FLASH_KIND 0x3e                /* u16: the flash on the hot shoe */
 #define FLASH_KIND_GF2 0x10
+#define FLASH_KIND_NONE 0              /* no flash that the camera knows */
 #define FLASH_FOCUS 0x40               /* u16: FLASH_FOCUS_SNAP_PRIORITY is
                                           Snap Distance Priority */
 #define FLASH_FOCUS_SNAP_PRIORITY 7

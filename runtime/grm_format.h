@@ -178,10 +178,11 @@
 #define GRM_SUBSCRIBER 12U
 #define GRM_SUBSCRIBER_EVENTS_AT 4U
 #define GRM_SUBSCRIBER_HANDLE_AT 8U
-/* The most settings and used settings of one module, the longest setting key
-   with its NUL, and the most values of a setting. */
+/* The most settings and used settings of one module (8 used settings
+   before ABI 2.13), the longest setting key with its NUL, and the most
+   values of a setting. */
 #define GRM_SETTINGS 16U
-#define GRM_USES 8U
+#define GRM_USES 12U
 #define GRM_KEY 16U
 #define GRM_SETTING_VALUES 65536U
 /* A full setting name: module ID, '.', key, NUL. */

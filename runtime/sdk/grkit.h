@@ -186,12 +186,12 @@ void overlay_label(const Surface *s, u32 label, u32 left, u32 top);
      CORE.FLASH_GN  14 values: the guide number that the GF-2 Flash Mode
                   plans for, 0 that of the GF-2 (about 3), 1 to 9 GN 4, 6,
                   8, 10, 12, 14, 16, 20, 24 at ISO 100 in metres, and 10 to
-                  13 GN 5, 7, 15, 18. Only GR III and GR IIIx apply it.
-                  Since ABI 2.12, 10 values before ABI 2.13.
+                  13 GN 5, 7, 15, 18. On GR IV, 1 to 13 make
+                  CORE.FLASH_MODE 1 plan for a flash that the camera does
+                  not set. Since ABI 2.12, 10 values before ABI 2.13.
      CORE.FLASH_OUTPUT  7 values: the output of the flash of
                   CORE.FLASH_GN, 0 full, 1 to 6 are 1/2 to 1/64. The plan
-                  takes the guide number at that output. Only GR III and
-                  GR IIIx apply it. Since ABI 2.13.
+                  takes the guide number at that output. Since ABI 2.13.
      CORE.FLASH_RANGE  3 values, set by the core from each plan of
                   CORE.FLASH_MODE 1: 0 none, as without a GF-2, 1 within the
                   range of the flash, 2 out of it (the plan misses the

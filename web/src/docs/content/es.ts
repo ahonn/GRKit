@@ -519,11 +519,14 @@ export const es: DocsContent = {
         { kind: 'table', head: ['Ajuste', 'Opciones', 'Qué hace'], rows: [
           ['Comp. flash', '+1.0 a -2.0 EV', 'Cambia la potencia que fija la cámara. Una potencia manual no cambia.'],
           ['Exposición flash', 'Cámara, Distancia', '**Distancia** dispara el GF-2 a plena potencia y fija la exposición según la distancia al sujeto. Tv conserva tu velocidad, Av tu diafragma y M ambos.'],
+          ['Número guía', 'GF-2, NG 4 a NG 24', 'Con el GF-2, deja **GF-2**. Con otro flash, su número guía a ISO 100, en metros.'],
+          ['Potencia flash', '1/1 a 1/64', 'La potencia que has ajustado en el otro flash.'],
           ['Fondo', '-1.0, -2.0, -3.0 EV, Prioridad flash', 'Con Distancia, lo oscuro que queda el fondo. **Prioridad flash** usa la velocidad de **Obturación más lenta**, o 1/125 s con Cámara.'],
           ['Obturación más lenta', 'Cámara, 1/60, 1/125, 1/250', 'Con Cámara, la velocidad en P y Av no baja de este valor. Con Distancia, es la velocidad más lenta para el fondo.'],
           ['Sincro flash', '1.ª cortinilla, 2.ª cortinilla', 'Con **2.ª cortinilla**, el flash se dispara cerca del final de la exposición, y las estelas de luz de un sujeto en movimiento quedan detrás de él. Si la exposición es demasiado corta, se dispara al principio.'],
           ['GF-2 al apagar', 'Apagar, Mantener', 'Con **Mantener**, el GF-2 no se apaga al apagar la cámara.'],
         ] },
+        { kind: 'note', tone: 'plain', title: 'Otro flash', text: 'La cámara solo fija la potencia del GF-2 y no detecta otro flash en la zapata. Con otro flash, ponlo en manual, ajusta **Número guía** y **Potencia flash** a ese flash y pon **Exposición flash** en **Distancia**. Cada foto tendrá entonces la exposición para ese flash, con una velocidad de 1/1000 s como máximo en P y Av. Al quitar el flash, vuelve a poner **Número guía** en **GF-2**; si no, las fotos saldrán oscuras. Es una función nueva y aún no se ha probado con un flash en una cámara.' },
         { kind: 'p', text: 'Con la prioridad de distancia snap o con potencia manual, Distancia mantiene la exposición de la cámara. También la mantiene si ninguna exposición dentro de 1 EV sirve para el sujeto, por ejemplo si está demasiado lejos para el GF-2.' },
         { kind: 'h2', id: 'icons', text: 'Iconos en pantalla' },
         { kind: 'list', items: [

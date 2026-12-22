@@ -1,5 +1,6 @@
 #include <assert.h>
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef unsigned char u8;
@@ -150,6 +151,25 @@ int main(void)
     /* Too far in the dark at the highest ISO and f/2.8: the camera's own. */
     s = scene(); s.distance = 8000; s.ev = 0; s.sv_high = 1792;
     assert(!flash_plan(&s, &p) && flash_out_of_range(0, &p));
+    /* A flash that the camera does not set: GN 5 (value 10) at 2 m indoors
+       gives the subject a correct exposure, and GN 10 (value 4) at 1/4 of
+       its output has the same plan. */
+    s = scene(); s.distance = 2000; s.ev = 8 * 256; s.gn = 10;
+    assert(flash_plan(&s, &p));
+    {
+        double y = ev(p.av - p.sv) + 5, flash = 2 * log2(5.0 / 2.0), light = pow(2, ev(s.ev) - ev(p.tv) - y);
+        FlashPlan quarter;
+        assert(fabs(log2(pow(2, flash - y) + light)) < 0.02);
+        s.gn = 4; s.output = 2;
+        assert(flash_plan(&s, &quarter) && abs(quarter.av - p.av) <= 2 && quarter.sv == p.sv && quarter.tv == p.tv);
+    }
+    /* Its output stays: GN 20 at 50 cm is too much for ISO 100 and f/16
+       without the ND filter, where the camera would lower a GF-2. */
+    s = scene(); s.distance = 500; s.ev = 8 * 256; s.nd_mode = 2; s.gn = 8;
+    assert(!flash_plan(&s, &p) && p.error > FLASH_ERROR_MOST && flash_out_of_range(0, &p));
+    s.gn = 0;
+    assert(flash_plan(&s, &p) && !flash_out_of_range(1, &p));
+    assert(flash_guide(0, 3) == FLASH_GUIDE && flash_guide(4, 0) - flash_guide(4, 2) == 512 && flash_guide(14, 0) == FLASH_GUIDE);
     /* Without a subject distance, the Snap focus distance; Infinity is none. */
     assert(flash_distance(443, 250) == 443);
     assert(flash_distance(0, 250) == 2500 && flash_distance(0xffffffffU, 150) == 1500);

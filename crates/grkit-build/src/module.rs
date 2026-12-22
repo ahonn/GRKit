@@ -787,6 +787,11 @@ fn validate(m: &Manifest) -> Result<()> {
             );
         }
     }
+    ensure!(
+        m.uses.len() <= grkit_core::runtime::MODULE_USES,
+        "A module uses at most {} settings",
+        grkit_core::runtime::MODULE_USES
+    );
     for name in &m.uses {
         let full = name.strip_prefix('?').unwrap_or(name);
         let (module, key) = full

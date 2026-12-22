@@ -62,6 +62,9 @@ pub const NATIVE_SETTING_VALUES: usize = 64;
 /// (`SETTING_ROWS` in `runtime/core.h`): in MENU, the Enable row of the
 /// module comes first.
 pub const NATIVE_SETTING_ROWS: usize = 8;
+/// The most settings that a module names in `uses` (`GRM_USES`), 8 before
+/// ABI 2.13.
+pub const MODULE_USES: usize = 12;
 /// The most settings rows of a module over its pages, each child of a group
 /// with at least one (`CONTROL_MODULE_ROWS` in `runtime/control_modules.h`):
 /// the Wi-Fi service lists that many.
@@ -122,6 +125,7 @@ mod tests {
         }
         for (file, name, rows) in [
             ("grm_format.h", "GRM_SETTING_ROWS", NATIVE_SETTING_ROWS),
+            ("grm_format.h", "GRM_USES", MODULE_USES),
             ("sdk/grkit.h", "GRKIT_SETTING_ROWS", NATIVE_SETTING_ROWS),
             ("core.h", "SETTING_ROWS", NATIVE_SETTING_ROWS + 1),
             (

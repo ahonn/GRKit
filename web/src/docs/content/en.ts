@@ -699,11 +699,14 @@ export const en: DocsContent = {
         { kind: 'table', head: ['Setting', 'Choices', 'What it does'], rows: [
           ['Flash Comp.', '+1.0 to -2.0 EV', 'Changes the flash output that the camera sets. A manual output does not change.'],
           ['Flash Exposure', 'Camera, Distance', '**Distance** fires the GF-2 at full output and sets the exposure from the subject distance. Tv keeps your shutter speed, Av your aperture, and M both.'],
+          ['Guide Number', 'GF-2, GN 4 to GN 24', 'Keep **GF-2** for a GF-2. For another flash, its guide number at ISO 100, in meters.'],
+          ['Flash Output', '1/1 to 1/64', 'The output level that you set on another flash.'],
           ['Background', '-1.0, -2.0, -3.0 EV, Flash First', 'With Distance, how dark the background is. **Flash First** uses the **Slowest Shutter** speed, or 1/125 s with Camera.'],
           ['Slowest Shutter', 'Camera, 1/60, 1/125, 1/250', 'With Camera, the shutter speed in P and Av is not slower than this. With Distance, it is the slowest shutter speed for the background.'],
           ['Flash Sync', '1st Curtain, 2nd Curtain', '**2nd Curtain** fires the flash near the end of the exposure, so that the light trails of a moving subject fall behind it. When the exposure is too short for that, the flash fires at its start.'],
           ['GF-2 at Power Off', 'Off, Keep On', '**Keep On** does not turn the GF-2 off when the camera turns off.'],
         ] },
+        { kind: 'note', tone: 'plain', title: 'Another flash', text: 'The camera sets the output only of the GF-2, and it cannot tell that another flash is on the hot shoe. For another flash, set the flash to manual output. Then set **Guide Number** and **Flash Output** to match it, and **Flash Exposure** to **Distance**. Each still picture then has the exposure for that flash, with a shutter speed of 1/1000 s at most in P and Av. When you take the flash off, set **Guide Number** back to **GF-2**, or your pictures come out dark. This is new and not yet tested with a flash on a camera.' },
         { kind: 'p', text: 'With Snap Distance Priority or a manual output, Distance keeps the exposure of the camera. It also keeps it when no exposure within 1 EV fits the subject, for example a subject too far for the GF-2.' },
         { kind: 'h2', id: 'icons', text: 'Screen icons' },
         { kind: 'list', items: [

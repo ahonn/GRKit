@@ -329,7 +329,9 @@ pub const CAPABILITIES: [Capability; 21] = [
     },
     Capability {
         // The guide number of the GF-2 Flash Mode of GR III and GR IIIx
-        // (runtime/flash_gf2.h): 0 that of the GF-2, about 3, then 1 to 9
+        // (runtime/flash_gf2.h), and on GR IV of a flash that the camera
+        // does not set (runtime/flash.h): 0 that of the GF-2, about 3, on
+        // GR IV only the GF-2, then 1 to 9
         // are GN 4, 6, 8, 10, 12, 14, 16, 20, and 24 at ISO 100 in metres,
         // and 10 to 13 are GN 5, 7, 15, and 18 (ABI 2.13). The camera plans
         // the exposure for it.
@@ -348,8 +350,8 @@ pub const CAPABILITIES: [Capability; 21] = [
         points: &[Point::FlashSync],
     },
     Capability {
-        // The output of the flash of CORE.FLASH_GN (runtime/flash_gf2.h):
-        // 0 full, then 1 to 6 are 1/2 to 1/64. The camera plans the exposure
+        // The output of the flash of CORE.FLASH_GN (runtime/flash_gf2.h and
+        // runtime/flash.h): 0 full, then 1 to 6 are 1/2 to 1/64. The plan is
         // for the guide number at that output.
         key: "FLASH_OUTPUT",
         values: 7,

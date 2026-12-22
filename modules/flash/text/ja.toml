@@ -8,6 +8,14 @@ values = ["±0.0", "+0.3", "+0.7", "+1.0", "-0.3", "-0.7", "-1.0", "-1.3", "-1.7
 label = "調光方式"
 values = ["カメラ", "距離"]
 
+[settings."CORE.FLASH_GN"]
+label = "ガイドナンバー"
+values = ["GF-2", "GN 4", "GN 6", "GN 8", "GN 10", "GN 12", "GN 14", "GN 16", "GN 20", "GN 24", "GN 5", "GN 7", "GN 15", "GN 18"]
+
+[settings."CORE.FLASH_OUTPUT"]
+label = "フラッシュ出力"
+values = ["1/1", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64"]
+
 [settings."CORE.FLASH_AMBIENT"]
 label = "背景の明るさ"
 values = ["-1.0 EV", "-2.0 EV", "-3.0 EV", "フラッシュ優先"]
