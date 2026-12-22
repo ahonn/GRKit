@@ -615,7 +615,7 @@ export const ja: DocsContent = {
     settings: {
       title: 'GRKit のすべての設定',
       lead: 'MENU › カスタマイズ設定 › GRKit。',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 設定 メニュー 起動時に有効 ADJ メニューの順番 オプション 順番 距離の単位 電池 終了画面 再生時の効果アイコン RAW クロップなし 露出プレビュー フォーカス設定 低輝度AF AF-C高速 AFでスナップ スナップ距離 ピント距離 暗い場所 動く被写体 スナップ ストリート 夜景 タッチ',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 設定 メニュー 起動時に有効 ADJ メニューの順番 オプション 順番 距離の単位 電池 終了画面 再生時の効果アイコン RAW クロップなし 露出プレビュー フォーカス設定 低輝度AF AF-C高速 AFでスナップ スナップ距離 ピント距離 暗い場所 動く被写体 スナップ ストリート 夜景 タッチ UTC との時差 タイムゾーン 時差',
       published: '2026-12-03',
       updated: '2026-12-22',
       blocks: [
@@ -629,7 +629,7 @@ export const ja: DocsContent = {
         { kind: 'h2', id: 'grkit-settings', text: 'GRKit 設定' },
         { kind: 'table', head: ['設定', '内容'], rows: [
           ['起動時に有効', '起動のたびの GRKit の状態を設定します。オン、オフ、前回のままから選びます。'],
-          ['[撮影設定](doc:settings#shooting)', 'RAW クロップなし、パートカラーの色、露出プレビュー'],
+          ['[撮影設定](doc:settings#shooting)', 'RAW クロップなし、パートカラーの色、露出プレビュー、UTC との時差'],
           ['[表示設定](doc:settings#display)', '距離の単位、簡易情報の電池、バッテリー残量の%表示、再生時の効果アイコン'],
           ['[フォーカス設定](doc:settings#focus)', 'オートフォーカスとスナップ距離を調整します。'],
           ['[終了画面](doc:settings#shutdown)', 'カスタム画像、文字を表示'],
@@ -641,6 +641,7 @@ export const ja: DocsContent = {
           ['RAW クロップなし', '各 DNG にセンサー全体の画像を残します。'],
           ['パートカラーの色', '[パートカラー](doc:partial-color)の色味をスタンダード、ビビッド、ポジフィルム調から選びます。'],
           ['露出プレビュー', 'オフにすると、M モードや露出補正のときもライブビューがふだんの明るさのままになり、夜に[フラッシュ](doc:flash)で撮るときも構図を決めやすくなります。写真は設定した露出で撮影されます。'],
+          ['UTC との時差', 'カメラの時計と UTC との時差を、各 JPEG と DNG に記録します（OffsetTimeOriginal）。写真アプリで、撮影した場所の時刻が表示されます。**オフ**では記録しません。カメラはサマータイムに対応していないので、時刻が切り替わったら変更してください。'],
         ] },
         { kind: 'h2', id: 'display', text: '表示設定' },
         { kind: 'table', head: ['設定', '内容'], rows: [

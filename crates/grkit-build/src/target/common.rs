@@ -368,6 +368,16 @@ pub const DNG_XMP: &[HookSpec] = &[
     b("picture_dng_set", Framing, PictureXmp),
 ];
 
+/// The offset tags of UTC Offset (`runtime/picture.S`): the BL of the JPEG
+/// writer to the layout of its Exif segment, before which the Exif IFD gets
+/// the offset entries; and the start of the ExposureBiasValue entry of the
+/// Exif IFD of a DNG, before which the offset entries go. They install with
+/// the XMP packet of pictures.
+pub const EXIF_OFFSET: &[HookSpec] = &[
+    bl("picture_exif_prepare", Framing, PictureXmp),
+    b("picture_dng_offset", Framing, PictureXmp),
+];
+
 /// The smaller copy of a picture that the camera sends to a phone
 /// (`runtime/picture.S: picture_transfer_size`): the test for the end of the
 /// list of the sizes that the camera resizes. A Framing or Crop size is not

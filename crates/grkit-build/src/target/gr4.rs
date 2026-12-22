@@ -52,6 +52,7 @@ const GROUPS: &[&[HookSpec]] = &[
     common::BATTERY,
     common::GOODBYE,
     common::DNG_XMP,
+    common::EXIF_OFFSET,
     common::TRANSFER,
     FOCUS,
     FLASH,

@@ -337,7 +337,9 @@ const _: () = assert!(DIAL_SET_EFFECT > crate::recipes::layout::CODE_MASK);
 /// Exposure Preview (`MANAGE_COPY_EXPOSURE_PREVIEW`), and the focus settings:
 /// Low-Light AF (`MANAGE_COPY_LOW_AF`), AF-C Fast (`MANAGE_COPY_AFC_FAST`),
 /// AF to Snap (`MANAGE_COPY_AF_SNAP`), and Snap Distances
-/// (`MANAGE_COPY_SNAP_SET`), each as its value + 1, or 0 without a copy. The
+/// (`MANAGE_COPY_SNAP_SET`), and UTC Offset (`MANAGE_COPY_UTC_OFFSET`), each
+/// as its value + 1, or 0 without a copy. The picture code reads the word of
+/// UTC Offset (runtime/picture.c: picture_utc_offset). The
 /// hooks of Exposure Preview read its word (runtime/framing.S:
 /// exposure_program).
 pub const MANAGE_COPY_SWITCH: usize = 0;
@@ -356,7 +358,8 @@ pub const MANAGE_COPY_LOW_AF: usize = 12;
 pub const MANAGE_COPY_AFC_FAST: usize = 13;
 pub const MANAGE_COPY_AF_SNAP: usize = 14;
 pub const MANAGE_COPY_SNAP_SET: usize = 15;
-pub const MANAGE_COPY_WORDS: usize = 16;
+pub const MANAGE_COPY_UTC_OFFSET: usize = 16;
+pub const MANAGE_COPY_WORDS: usize = 17;
 
 /// The immutable main-state export in the module array. Offsets are bytes.
 /// CORE follows state_keys(): the capabilities before the live ones and
@@ -772,7 +775,7 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW,
     /// Simplified Info. Battery, Custom Picture, Show Text, Effect Icons in
     /// Playback, Battery Percentage, Partial Color Base, Follow Film, Exposure
-    /// Preview, and the focus settings, `MANAGE_COPY_WORDS`
+    /// Preview, the focus settings, and UTC Offset, `MANAGE_COPY_WORDS`
     /// words (runtime/manage.h), right after
     /// HOST_DIAL_SHARED_OFF, in the same file. INSTALL takes them from the copy
     /// before the main state file, and writes the values of the start here.
@@ -1907,7 +1910,7 @@ pub fn header() -> String {
         "The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW, \
          Simplified Info. Battery, Custom Picture, Show Text, Effect Icons in \
          Playback, Battery Percentage, Partial Color Base, Follow Film, and \
-         Exposure Preview, and the focus settings (GRKIT_HOST_MANAGE_COPY, \
+         Exposure Preview, the focus settings, and UTC Offset (GRKIT_HOST_MANAGE_COPY, \
          runtime/manage.h): each as its value + 1, or \
          0 without a copy. In the file of the sets, word w has the key \
          GRKIT_MANAGE_COPY_KEY + w.",
@@ -1929,6 +1932,7 @@ pub fn header() -> String {
         ("AFC_FAST", MANAGE_COPY_AFC_FAST as u32),
         ("AF_SNAP", MANAGE_COPY_AF_SNAP as u32),
         ("SNAP_SET", MANAGE_COPY_SNAP_SET as u32),
+        ("UTC_OFFSET", MANAGE_COPY_UTC_OFFSET as u32),
         ("WORDS", MANAGE_COPY_WORDS as u32),
         ("KEY", crate::runtime::MANAGE_COPY_KEY),
     ] {

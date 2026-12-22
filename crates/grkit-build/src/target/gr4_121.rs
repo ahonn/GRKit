@@ -372,6 +372,10 @@ const SITES: &[Site] = &[
     ("picture_dng_xmp", 0x53828b28, "981208e3"),
     // The tag setter of the DNG writer: its first instruction.
     ("picture_dng_set", 0x5382b2d0, "0dc0a0e1"),
+    // The BL of the JPEG writer to the layout of its Exif segment.
+    ("picture_exif_prepare", 0x53832208, "3fffffeb"),
+    // The DNG writer: `movw r1, #0x9204` of the ExposureBiasValue entry.
+    ("picture_dng_offset", 0x538297c0, "041209e3"),
     // The end test of the list of sizes that the camera resizes for a phone.
     ("picture_transfer_size", 0x537d9244, "000052e3"),
     // The AF (runtime/focus.h): the store of the AF state, the junction of

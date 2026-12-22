@@ -136,6 +136,37 @@ static uint32_t develop_file_read(uint32_t offset, uint8_t *buf, uint32_t size)
 #define PICTURE_DNG_DATA(address,size) ((u8 *)region((address), (size)))
 /* A 28 mm lens: the crop texts are those of the module. */
 #define CROP_LENS_40MM() 0
+/* The Exif entries of the firmware (runtime/picture.c: picture_exif_offset):
+   each new entry takes EXIF_ENTRY_SIZE bytes from EXIF_ENTRIES and room for
+   its data from EXIF_DATA. An append writes at the end of the IFD. */
+#define EXIF_FACTORY (ARENA + 0x9800)
+#define EXIF_ENTRIES (ARENA + 0xa000)
+#define EXIF_DATA (ARENA + 0xb000)
+#define EXIF_ENTRY_SIZE 0x20U
+static uint32_t exif_made;
+static uint32_t exif_entry(uint32_t tag, uint32_t type, uint32_t count)
+{
+    uint32_t entry = EXIF_ENTRIES + EXIF_ENTRY_SIZE * exif_made, data = EXIF_DATA + 0x10 * exif_made;
+    ++exif_made;
+    HALF(entry, 4) = (uint16_t)tag; HALF(entry, 6) = (uint16_t)type; WORD(entry, 8) = count;
+    WORD(entry, 0x10) = data; BYTE(entry, 0x14) = 1;
+    return entry;
+}
+static void exif_append(uint32_t ifd, uint32_t entry)
+{
+    uint32_t end = WORD(ifd, 0x10);
+    WORD(end, 0) = entry;
+    WORD(ifd, 0x10) = end + 4;
+}
+static void exif_data(uint32_t entry, const char *data, uint32_t count)
+{
+    assert(count <= WORD(entry, 8));
+    for (uint32_t i = 0; i < count; ++i) BYTE(WORD(entry, 0x10), i) = (uint8_t)data[i];
+}
+#define PICTURE_EXIF_FACTORY() EXIF_FACTORY
+#define PICTURE_EXIF_ENTRY(factory,tag,type,count) (assert((factory) == EXIF_FACTORY), exif_entry((tag), (type), (count)))
+#define PICTURE_IFD_APPEND(ifd,entry) exif_append((ifd), (entry))
+#define PICTURE_ENTRY_DATA(entry,data,count) exif_data((entry), (data), (count))
 #include "picture.c"
 static uint32_t services_memory[SERVICES_SIZE / 4];
 static volatile uint32_t *mapped_services(uint32_t address)
@@ -1198,10 +1229,86 @@ static void grain_style_contract(void)
     header[GRKIT_HOST_CAPABILITIES / 4] &= ~GRKIT_CORE_GRAIN_BIT;
 }
 
+/* UTC Offset (CORE.UTCOFF): the JPEG writer keeps its Exif IFD, so the
+   offset entries are added once, after DateTimeDigitized, and each write
+   then sets them. A write that is not of a shot, or with UTC Offset Off,
+   leaves them out and keeps ExifVersion 0230. A DNG gets new entries. */
+#define EXIF_WRITER (ARENA + 0xc000)
+#define EXIF_METADATA (ARENA + 0xe000)
+#define EXIF_INFO (ARENA + 0xe100)
+static uint32_t exif_find(uint32_t ifd, uint32_t tag)
+{
+    for (uint32_t at = WORD(ifd, 0xc); at < WORD(ifd, 0x10); at += 4)
+        if (HALF(WORD(at, 0), 4) == tag) return WORD(at, 0);
+    return 0;
+}
+static int exif_text(uint32_t entry, const char *text)
+{
+    for (uint32_t i = 0; i < WORD(entry, 8); ++i)
+        if (BYTE(WORD(entry, 0x10), i) != (uint8_t)text[i]) return 0;
+    return 1;
+}
+static void utc_offset_contract(void)
+{
+    static const uint16_t stock[] = {0x9000, 0x9003, 0x9004, 0x9101, 0x9204};
+    static const uint16_t added[] = {0x9000, 0x9003, 0x9004, 0x9010, 0x9011, 0x9012, 0x9101, 0x9204};
+    uint32_t ifd = EXIF_WRITER + EXIF_WRITER_IFD, version, at, k, made, dng = EXIF_WRITER + 0x200;
+    reset();
+    exif_made = 0;
+    WORD(ifd, 0xc) = WORD(ifd, 0x10) = ARENA + 0xd000;
+    for (k = 0; k < sizeof stock / sizeof stock[0]; ++k) exif_append(ifd, exif_entry(stock[k], 2, 4));
+    version = exif_find(ifd, 0x9000);
+    exif_data(version, "0230", 4);
+    /* The metadata gives the image information of a shot in the ring. */
+    WORD(EXIF_METADATA, 4 * 6) = EXIF_INFO;
+    WORD(EXIF_INFO, JPEG_INFO_SHOT) = SHOT;
+    still(record(1));
+    ((volatile u8 *)header)[GRKIT_HOST_FRAME_FILE] = 1;
+    /* Off: no entries. */
+    picture_exif_offset(EXIF_WRITER, EXIF_METADATA);
+    made = exif_made;
+    assert(!exif_find(ifd, 0x9011) && exif_text(version, "0230"));
+    /* +05:45 (value 25, copy 26): three entries in tag order. */
+    header[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_UTC_OFFSET] = 26;
+    picture_exif_offset(EXIF_WRITER, EXIF_METADATA);
+    assert(exif_made == made + 3 && WORD(ifd, 0x10) - WORD(ifd, 0xc) == 4 * 8);
+    for (at = WORD(ifd, 0xc), k = 0; at < WORD(ifd, 0x10); at += 4, ++k) assert(HALF(WORD(at, 0), 4) == added[k]);
+    for (k = 0; k < 3; ++k)
+        assert(exif_text(exif_find(ifd, 0x9010 + k), "+05:45") && BYTE(exif_find(ifd, 0x9010 + k), 0x14) == 1);
+    assert(exif_text(version, "0231"));
+    /* The next write sets them: -03:30 (value 11, copy 12). */
+    header[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_UTC_OFFSET] = 12;
+    picture_exif_offset(EXIF_WRITER, EXIF_METADATA);
+    assert(exif_made == made + 3 && exif_text(exif_find(ifd, 0x9011), "-03:30"));
+    /* An edit in playback, such as Resize, has no shot in the ring. */
+    WORD(EXIF_INFO, JPEG_INFO_SHOT) = SHOT + 0x500;
+    picture_exif_offset(EXIF_WRITER, EXIF_METADATA);
+    assert(!BYTE(exif_find(ifd, 0x9011), 0x14) && exif_text(version, "0230"));
+    /* A RAW development records them. */
+    developing = 1;
+    picture_exif_offset(EXIF_WRITER, EXIF_METADATA);
+    assert(BYTE(exif_find(ifd, 0x9011), 0x14) == 1 && exif_text(version, "0231"));
+    developing = 0;
+    /* GRKit Off: none. */
+    WORD(EXIF_INFO, JPEG_INFO_SHOT) = SHOT;
+    header[GRKIT_HOST_CAPABILITIES / 4] = 0;
+    picture_exif_offset(EXIF_WRITER, EXIF_METADATA);
+    assert(!BYTE(exif_find(ifd, 0x9010), 0x14) && exif_made == made + 3);
+    /* A DNG: the entries after DateTimeDigitized, with the offset. */
+    header[GRKIT_HOST_CAPABILITIES / 4] = 1;
+    WORD(dng, 0xc) = WORD(dng, 0x10) = ARENA + 0xd800;
+    picture_dng_offset_add(EXIF_FACTORY, dng);
+    assert(WORD(dng, 0x10) - WORD(dng, 0xc) == 12 && exif_text(exif_find(dng, 0x9012), "-03:30"));
+    header[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_UTC_OFFSET] = 1;
+    picture_dng_offset_add(EXIF_FACTORY, dng);
+    assert(WORD(dng, 0x10) - WORD(dng, 0xc) == 12);
+    ((volatile u8 *)header)[GRKIT_HOST_FRAME_FILE] = 0;
+}
 int main(void)
 {
     capture_tone_contract();
     jpeg_xmp_contract();
+    utc_offset_contract();
     grain_style_contract();
 #ifdef GRAIN_FILL_PITCH
     grain_contract();

@@ -12,8 +12,8 @@ use crate::language::Language;
 pub const TEXT_SIZE: usize = 32768;
 /// Where the Image Control summaries start in the text area. The label table
 /// must end before it. The summaries of `abi::MAX_COUNT` records end before the
-/// value of a group page (`abi`).
-pub const TEXT_SUMMARY: usize = 12288;
+/// value of a group page (`abi`), which leaves 104 bytes after them.
+pub const TEXT_SUMMARY: usize = 12416;
 /// The last 24 bytes of the text area: the parameter page title of a GRKit
 /// session. Words: the page, its vtable, the descriptor of the effect name,
 /// then the descriptor of the Partial Color row of a monochrome effect.
@@ -29,7 +29,7 @@ pub const TEXT_GROUP_VALUE: usize = TEXT_SETTINGS - 2 * GROUP_UNITS;
 /// The units of the longest string with its NUL, and of each summary slot.
 pub const SUMMARY_UNITS: usize = 32;
 /// The number of strings in each language (`GRKIT_TEXT_STRINGS`).
-pub const STRINGS: usize = 108;
+pub const STRINGS: usize = 109;
 /// The project address that About GRKit shows.
 const PROJECT: &str = "github.com/ahonn/grkit";
 /// The longest effect name in a record.
@@ -148,6 +148,10 @@ struct Words {
     /// The Exposure Preview row of Shooting Settings: Off keeps the live view
     /// of stills bright in M and with exposure compensation.
     exposure_preview: &'static str,
+    /// The UTC Offset row of Shooting Settings: the offset of the camera
+    /// clock from UTC in the Exif tags of each picture. Its values are Off
+    /// and the offsets, as "UTC+05:30", which need no text.
+    utc_offset: &'static str,
     /// The focus settings of the core (runtime/focus.h): the Focus Settings
     /// row of GRKit Settings and the title of its page, its rows Low-Light
     /// AF, AF-C Fast, AF to Snap, and Snap Distances, then the values Native
@@ -250,6 +254,7 @@ const ENGLISH: Words = Words {
     film: "Film Stock",
     follow_film: "Follow Film",
     exposure_preview: "Exposure Preview",
+    utc_offset: "UTC Offset",
     focus: [
         "Focus Settings",
         "Low-Light AF",
@@ -351,6 +356,7 @@ const SIMPLIFIED_CHINESE: Words = Words {
     film: "胶卷",
     follow_film: "跟随胶卷",
     exposure_preview: "曝光预览",
+    utc_offset: "UTC 时差",
     focus: [
         "对焦设置",
         "弱光 AF",
@@ -452,6 +458,7 @@ const TRADITIONAL_CHINESE: Words = Words {
     film: "膠卷",
     follow_film: "跟隨膠卷",
     exposure_preview: "曝光預覽",
+    utc_offset: "UTC 時差",
     focus: [
         "對焦設定",
         "弱光 AF",
@@ -555,6 +562,7 @@ const JAPANESE: Words = Words {
     film: "フィルム銘柄",
     follow_film: "フィルムに連動",
     exposure_preview: "露出プレビュー",
+    utc_offset: "UTC との時差",
     focus: [
         "フォーカス設定",
         "低輝度AF",
@@ -661,6 +669,7 @@ const KOREAN: Words = Words {
     film: "필름 종류",
     follow_film: "필름 연동",
     exposure_preview: "노출 미리보기",
+    utc_offset: "UTC 시차",
     focus: [
         "초점 설정",
         "저조도 AF",
@@ -762,6 +771,7 @@ const SPANISH: Words = Words {
     film: "Película",
     follow_film: "Seguir película",
     exposure_preview: "Previsualizar exposición",
+    utc_offset: "Desfase UTC",
     focus: [
         "Ajustes de enfoque",
         "AF con poca luz",
@@ -1025,6 +1035,12 @@ pub const RUNS: &[Run] = &[
          confirmation, then its value Install, then the text of its \
          confirm before and after the version.",
     ),
+    run(
+        "UTC_OFFSET",
+        1,
+        "The UTC Offset row of Shooting Settings. Its values are TEXT_OFF and \
+         the offsets, which the core writes (runtime/manage.h).",
+    ),
 ];
 
 /// The first string ID of each run, in table order.
@@ -1125,6 +1141,7 @@ fn run_strings(w: &Words, name: &str, version: &str) -> Vec<String> {
         "EXPOSURE_PREVIEW" => words(&[w.exposure_preview]),
         "FOCUS" => words(&w.focus),
         "UPDATE" => words(&w.update),
+        "UTC_OFFSET" => words(&[w.utc_offset]),
         _ => unreachable!("Unknown menu text run {name}"),
     }
 }

@@ -809,7 +809,7 @@ export const en: DocsContent = {
     settings: {
       title: 'All GRKit settings',
       lead: 'MENU › Customize Settings › GRKit section.',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw exposure preview focus settings low-light af af-c fast af to snap snap distances focus distance snap focus moving subject dark night street',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw exposure preview focus settings low-light af af-c fast af to snap snap distances focus distance snap focus moving subject dark night street utc offset time zone',
       published: '2026-12-03',
       updated: '2026-12-22',
       blocks: [
@@ -823,7 +823,7 @@ export const en: DocsContent = {
         { kind: 'h2', id: 'grkit-settings', text: 'GRKit Settings' },
         { kind: 'table', head: ['Setting', 'What it does'], rows: [
           ['Enable at Start', 'GRKit after each start: On, Off, or Keep Last.'],
-          ['[Shooting Settings](doc:settings#shooting)', 'Uncropped RAW, Partial Color Base, Exposure Preview'],
+          ['[Shooting Settings](doc:settings#shooting)', 'Uncropped RAW, Partial Color Base, Exposure Preview, UTC Offset'],
           ['[Display Settings](doc:settings#display)', 'Distance Unit, Simplified Info. Battery, Battery Percentage, Effect Icons in Playback'],
           ['[Focus Settings](doc:settings#focus)', 'Sets the autofocus and the Snap distances.'],
           ['[Shutdown Screen](doc:settings#shutdown)', 'Custom Picture, Show Text'],
@@ -835,6 +835,7 @@ export const en: DocsContent = {
           ['Uncropped RAW', 'Keeps the whole sensor picture in each DNG.'],
           ['Partial Color Base', 'Sets the colors of [Partial Color](doc:partial-color): Standard, Vivid, or Positive Film.'],
           ['Exposure Preview', 'Off keeps the live view bright in M and with exposure compensation, so you can compose at night for a [flash](doc:flash). The photo keeps the exposure that you set.'],
+          ['UTC Offset', 'Writes the offset of the camera clock from UTC into each JPEG and DNG, as OffsetTimeOriginal. Photos apps then show the local time of each photo. **Off** writes nothing. The camera has no daylight saving time, so change it when the clocks change.'],
         ] },
         { kind: 'h2', id: 'display', text: 'Display Settings' },
         { kind: 'table', head: ['Setting', 'What it does'], rows: [

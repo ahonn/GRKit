@@ -114,7 +114,18 @@
    Without the AF hooks (POINT_FOCUS), INSTALL lists none of them. A change
    applies at once.
 
-   The header keeps a copy of these sixteen settings (GRKIT_HOST_MANAGE_COPY,
+   UTC Offset, a row of Shooting Settings, gives the offset of the camera
+   clock from UTC. Each JPEG and DNG that the camera writes for a shot then
+   has it in the Exif tags OffsetTime, OffsetTimeOriginal, and
+   OffsetTimeDigitized (runtime/picture.c: picture_exif_offset). Off, the
+   default, writes no offset. Value v > 0 is utc_offsets[v - 1]
+   (runtime/utc_offset.h). The camera
+   has no time zone, so a change of the clock for daylight saving time needs
+   a change here too. Its setting, CORE.UTCOFF, follows the focus settings
+   in the table. A build without the Exif hook has no row: the module list
+   has no handle for it.
+
+   The header keeps a copy of these seventeen settings (GRKIT_HOST_MANAGE_COPY,
    manage_copy), which the resident loader saves in the file of the user
    modes of the mode dial. On a user mode with a snapshot, the core holds
    the main state file (runtime/mode_dial.h), but not that file, so a change
@@ -167,6 +178,8 @@
 #define MANAGE_AFC_FAST 68U
 #define MANAGE_AF_SNAP 72U
 #define MANAGE_SNAP_SET 76U
+/* The handle + 1 of CORE.UTCOFF, UTC Offset, or 0 without it. */
+#define MANAGE_UTC_OFFSET 80U
 /* The handle + 1 of CORE.ORDER of module 0, or 0 without it. Module i has
    CORE.ORDER at handle base + MANAGE_ORDER_WORDS * i, then CORE.ORDER2.
    The two settings hold the values of the page of the module after its
@@ -178,12 +191,12 @@
    (runtime/modules.h: choice_sequence), so the nibbles order each page with
    options: its MANAGE_OPTION_VALUES - 1 values after the first row but the
    last one, which follows. */
-#define MANAGE_ORDERS 80U
+#define MANAGE_ORDERS 84U
 #define MANAGE_ORDER_WORDS 2U
 #define MANAGE_ORDER_NIBBLES 7U
 #define MANAGE_ORDER_VALUES (MANAGE_ORDER_NIBBLES * MANAGE_ORDER_WORDS)
 #define MANAGE_ORDER_LIMIT (1U << 4U * MANAGE_ORDER_NIBBLES)
-#define MANAGE_HEADER 84U
+#define MANAGE_HEADER 88U
 /* Each module: its status at this start, the address of the title texts of
    its page or 0, the global index of its tile 0 or MANAGE_NO_TILE, the start
    and the end of its code, the capabilities that it uses, and the number of
@@ -294,6 +307,12 @@
 /* The focus settings in the order of their handles from MANAGE_LOW_AF. */
 #define FOCUS_SETTINGS 4U
 #define MANAGE_FOCUS_KEYS {MANAGE_LOW_AF_KEY, MANAGE_AFC_FAST_KEY, MANAGE_AF_SNAP_KEY, MANAGE_SNAP_SET_KEY}
+/* The setting of UTC Offset: 0 Off, the default, else 1 + the index of its
+   offset in utc_offsets. */
+#include "utc_offset.h"
+#define MANAGE_UTC_OFFSET_KEY "CORE.UTCOFF"
+#define MANAGE_UTC_OFFSET_OFF 0U
+#define MANAGE_UTC_OFFSET_VALUES (1U + UTC_OFFSETS)
 
 #ifdef MENU_TEXT
 /* The module list at a camera address. A host test maps it. */
@@ -440,8 +459,8 @@ static void manage_off_changed(volatile u32 *h) {
 }
 /* Keep the switch, Enable at Start, Distance Unit, Uncropped RAW, Simplified
    Info. Battery, Custom Picture, Show Text, Effect Icons in Playback, Battery
-   Percentage, Partial Color Base, Follow Film, Exposure Preview, and the
-   focus settings in their copy, each as its value + 1, after a change of
+   Percentage, Partial Color Base, Follow Film, Exposure Preview, the focus
+   settings, and UTC Offset in their copy, each as its value + 1, after a change of
    one of them. A copy that changes counts as a change of the file of the
    user modes, which the loader saves independently of the main state file.
    Off of the mode dial is not the switch and changes no copy. */
@@ -459,8 +478,9 @@ _Static_assert(MANAGE_START==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_START &&
                MANAGE_LOW_AF==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_LOW_AF &&
                MANAGE_AFC_FAST==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_AFC_FAST &&
                MANAGE_AF_SNAP==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_AF_SNAP &&
-               MANAGE_SNAP_SET==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_SNAP_SET && GRKIT_MANAGE_COPY_SWITCH==0U &&
-               GRKIT_MANAGE_COPY_WORDS==16U, "The copy follows the handles of the module list");
+               MANAGE_SNAP_SET==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_SNAP_SET &&
+               MANAGE_UTC_OFFSET==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_UTC_OFFSET && GRKIT_MANAGE_COPY_SWITCH==0U &&
+               GRKIT_MANAGE_COPY_WORDS==17U, "The copy follows the handles of the module list");
 static void manage_copy(volatile u32 *h) {
     u32 i, at, value, changed=0;
     if(!h[GRKIT_HOST_MANAGE/4]) return;
@@ -933,6 +953,41 @@ FOCUS_SETTING_ACCESS(snap_set,MANAGE_SNAP_SET,4U)
 static u32 snap_set_values(volatile u32 *h) { (void)h; return MANAGE_FOCUS_VALUES; }
 static u32 snap_set_value(volatile u32 *h) { return snap_set_on(h); }
 static const u16 *snap_set_value_text(volatile u32 *h,u32 value) { return text(h,TEXT_FOCUS+5U+(value?1U:0U)); }
+static u32 utc_offset_handle(volatile u32 *h) {
+    return h[GRKIT_HOST_MANAGE/4] ? manage_word(h,MANAGE_UTC_OFFSET) : 0;
+}
+static u32 utc_offset_value(volatile u32 *h) {
+    u32 at=utc_offset_handle(h), value;
+    if(!at) return MANAGE_UTC_OFFSET_OFF;
+    value=setting_value(h,at-1);
+    return value<MANAGE_UTC_OFFSET_VALUES ? value : MANAGE_UTC_OFFSET_OFF;
+}
+static void utc_offset_set(volatile u32 *h,u32 value) {
+    u32 at=utc_offset_handle(h);
+    if(at && value<MANAGE_UTC_OFFSET_VALUES) {
+        setting_store(h,at-1,value);
+        manage_copy(h);
+    }
+}
+static const u16 *utc_offset_label(volatile u32 *h) { return text(h,TEXT_UTC_OFFSET); }
+static u32 utc_offset_values(volatile u32 *h) { (void)h; return MANAGE_UTC_OFFSET_VALUES; }
+/* The text of value `value`: Off, else "UTC+05:30", in the entry of the
+   value of a long value page (runtime/menu_listed.h: value_entry), from
+   where the page shows it. */
+static volatile u32 *value_entry(volatile u32 *h,u32 k);
+static const u16 *utc_offset_value_text(volatile u32 *h,u32 value) {
+    volatile u16 *to;
+    char offset[UTC_OFFSET_CHARS];
+    u32 i;
+    if(value==MANAGE_UTC_OFFSET_OFF || value>=MANAGE_UTC_OFFSET_VALUES || !h[GRKIT_HOST_SERVICES/4])
+        return switch_value_text(h,1);
+    utc_offset_format(utc_offsets[value-1U],offset);
+    to=(volatile u16 *)(value_entry(h,value)+MENU_VALUE_TEXT/4);
+    to[0]='U'; to[1]='T'; to[2]='C';
+    for(i=0;i<UTC_OFFSET_CHARS;++i) to[3U+i]=(u16)offset[i];
+    return (const u16 *)to;
+}
+_Static_assert(MANAGE_UTC_OFFSET_VALUES<=MENU_VALUES_MAX,"A long value page holds each offset");
 #define START_SETTING {start_label,start_values,start_value_text,start_value,start_set}
 #define UNIT_SETTING {unit_label,unit_values,unit_value_text,unit_value,unit_set}
 #define KEEP_LOOK_SETTING {keep_look_label,keep_look_values,keep_look_value_text,keep_look_value,keep_look_set}
@@ -955,9 +1010,11 @@ ONOFF_ROWS(afc_fast,afc_fast_on)
 ONOFF_ROWS(af_snap,af_snap_on)
 #define ONOFF_SETTING(name) {name##_label,onoff_values,switch_value_text,name##_row,name##_choose}
 #define SNAP_SET_SETTING {snap_set_label,snap_set_values,snap_set_value_text,snap_set_value,snap_set_set}
-static const Setting core_settings[14]={START_SETTING,UNIT_SETTING,ONOFF_SETTING(raw),ONOFF_SETTING(battery),
+#define UTC_OFFSET_SETTING \
+    {utc_offset_label,utc_offset_values,utc_offset_value_text,utc_offset_value,utc_offset_set}
+static const Setting core_settings[15]={START_SETTING,UNIT_SETTING,ONOFF_SETTING(raw),ONOFF_SETTING(battery),
     ONOFF_SETTING(goodbye),ONOFF_SETTING(goodbye_text),ONOFF_SETTING(playback_info),ONOFF_SETTING(battery_percent),
     KEEP_LOOK_SETTING,ONOFF_SETTING(exposure_preview),ONOFF_SETTING(low_af),ONOFF_SETTING(afc_fast),
-    ONOFF_SETTING(af_snap),SNAP_SET_SETTING};
+    ONOFF_SETTING(af_snap),SNAP_SET_SETTING,UTC_OFFSET_SETTING};
 #endif
 #endif

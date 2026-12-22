@@ -2785,7 +2785,7 @@ static void the_date_imprint_settings_page_reads_and_stores_values(void)
 static void install_module_list(void)
 {
     u32 entry;
-    _Static_assert(MANAGE_STRIDE == 60 && MANAGE_HEADER == 84, "The test list matches manage.h");
+    _Static_assert(MANAGE_STRIDE == 60 && MANAGE_HEADER == 88, "The test list matches manage.h");
     settings_memory[0] = 12;
     for (u32 i = 0; i < 3; ++i) {
         settings_memory[2 + (3 + 3 * i) * 3 + 1] = 0;
@@ -7294,6 +7294,39 @@ static void exposure_preview_is_a_row_of_shooting_settings(void)
     manage_memory[MANAGE_EXPOSURE_PREVIEW / 4] = 0;
     assert(core_group_rows(h, CORE_GROUP_SHOOTING) == 1 && exposure_preview_on(h));
 }
+/* UTC Offset is a row of Shooting Settings while the module list has it:
+   Off, the default, then the 40 offsets west to east, on a long value page.
+   A change keeps the copy, which the picture code reads: the value + 1. */
+static void utc_offset_is_a_row_of_shooting_settings(void)
+{
+    volatile u32 *h = test_header;
+    const Setting *row;
+    u32 services = h[GRKIT_HOST_SERVICES / 4];
+    /* Uncropped RAW is setting 12, and UTC Offset setting 13. */
+    install_stock_tab(10, 3);
+    h[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
+    settings_memory[0] = 14;
+    settings_memory[2 + 12 * 3 + 2] = MANAGE_RAW_VALUES;
+    settings_memory[2 + 13 * 3 + 1] = MANAGE_UTC_OFFSET_OFF;
+    settings_memory[2 + 13 * 3 + 2] = MANAGE_UTC_OFFSET_VALUES;
+    manage_memory[MANAGE_RAW / 4] = 12 + 1;
+    manage_memory[MANAGE_UTC_OFFSET / 4] = 13 + 1;
+    assert(core_group_rows(h, CORE_GROUP_SHOOTING) == 2);
+    row = core_group_row(h, CORE_GROUP_SHOOTING, 1);
+    assert(same(row->label(h), "UTC Offset") && row->values(h) == 41 && row->get(h) == 0 &&
+           same(row->value_text(h, 0), "Off") && same(row->value_text(h, 1), "UTC-12:00") &&
+           same(row->value_text(h, 16), "UTC+00:00") && same(row->value_text(h, 25), "UTC+05:45") &&
+           same(row->value_text(h, 40), "UTC+14:00"));
+    row->set(h, 25);
+    assert(row->get(h) == 25 && h[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_UTC_OFFSET] == 26);
+    row->set(h, 41);
+    assert(row->get(h) == 25);
+    row->set(h, 0);
+    assert(h[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_UTC_OFFSET] == 1);
+    manage_memory[MANAGE_UTC_OFFSET / 4] = 0;
+    assert(core_group_rows(h, CORE_GROUP_SHOOTING) == 1);
+    h[GRKIT_HOST_SERVICES / 4] = services;
+}
 /* Custom Picture is a row of Shutdown Screen: On, then Off, the picture of
    the firmware. A change saves, also in the copy of the
    file of the user modes. */
@@ -8500,6 +8533,7 @@ int main(void)
     the_section_starts_with_the_switch();
     battery_shows_in_the_simple_display();
     exposure_preview_is_a_row_of_shooting_settings();
+    utc_offset_is_a_row_of_shooting_settings();
     the_shutdown_screen_has_its_row();
     the_shutdown_screen_takes_a_usable_file();
     the_shutdown_screen_checks_its_file_at_the_start();

@@ -177,6 +177,9 @@
    entry (runtime/picture.c: picture_dng_xmp_add). */
 #define FW_IFD_APPEND FIRMWARE(0x535d2608)
 #define FW_IFD_ENTRY_DATA FIRMWARE(0x535d2eb4)
+/* The getter of the entry factory of the Exif IFD (ExifEntryCreator)
+   (runtime/picture.c: picture_exif_offset). */
+#define FW_EXIF_CREATOR FIRMWARE(0x535d1540)
 /* The contents that playback opens (runtime/picture.c:
    picture_develop_record), and the file calls of the RTOS: open, read,
    close, and seek (file, 0, the 64-bit offset, the origin, the place for

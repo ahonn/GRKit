@@ -1136,3 +1136,119 @@ void picture_jpeg_xmp(u32 writer,u32 info) {
     xmp_finish_segment(out,segment,length);
     WORD(writer,JPEG_WRITER_APP7)=at+segment;
 }
+/* UTC Offset (runtime/manage.h: CORE.UTCOFF): OffsetTime,
+   OffsetTimeOriginal, and OffsetTimeDigitized in the Exif IFD of each JPEG
+   and DNG of a shot. The firmware has no such tags, so GRKit adds their
+   entries with the entry factory of the firmware. An entry (IFDEntry) has
+   its tag at +4, its type at +6, its count at +8, its data at +0x10, and at
+   +0x14 whether the writer writes it. An IFD holds its entries from +0xc to
+   +0x10, in the order that the writer writes them. */
+#include "utc_offset.h"
+#define EXIF_ENTRY_TAG 4
+#define EXIF_ENTRY_DATA 0x10
+#define EXIF_ENTRY_WRITTEN 0x14
+#define EXIF_IFD_BEGIN 0xc
+#define EXIF_IFD_END 0x10
+#define EXIF_OFFSET_TAG 0x9010U
+#define EXIF_OFFSET_TAGS 3U
+#define EXIF_VERSION_TAG 0x9000U
+#define EXIF_ASCII 2U
+/* The calls of the firmware for the entries: the entry factory, a new
+   entry of the factory (its method at +0xc), the append of an entry to an
+   IFD, and the copy of the data of an entry. A host test maps them. */
+#ifndef PICTURE_EXIF_ENTRY
+#define PICTURE_EXIF_FACTORY() (((u32 (*)(void))FW_EXIF_CREATOR)())
+#define PICTURE_EXIF_ENTRY(factory,tag,type,count) \
+    (((u32 (*)(u32,u32,u32,u32,u32))WORD(WORD(factory,0),0xc))(factory,tag,type,count,0))
+#define PICTURE_IFD_APPEND(ifd,entry) (((void (*)(u32,u32))FW_IFD_APPEND)(ifd,entry))
+#define PICTURE_ENTRY_DATA(entry,data,count) (((void (*)(u32,u32,u32))FW_IFD_ENTRY_DATA)(entry,(u32)(data),count))
+#endif
+/* The JPEG writer of the firmware (ExifJpegMetaDataWriter) keeps its Exif
+   IFD at +0x44. The writer is made once, so the offset entries that GRKit
+   adds stay in it. */
+#define EXIF_WRITER_IFD 0x44
+/* The value of UTC Offset in `to`, as "+05:30": 0 while it is Off or no
+   module runs (the GRKit switch is Off, or safe mode). The copy in the
+   header holds the value + 1. */
+static u32 picture_utc_offset(volatile u32 *h,char *to) {
+    u32 value=h[GRKIT_HOST_MANAGE_COPY/4+GRKIT_MANAGE_COPY_UTC_OFFSET];
+    if(!h[GRKIT_HOST_CAPABILITIES/4] || value<2U || value-2U>=UTC_OFFSETS) return 0;
+    utc_offset_format(utc_offsets[value-2U],to);
+    return 1;
+}
+/* Make the offset entries with `factory` (ExifEntryCreator) and append
+   them to `ifd`, then set `value` in each. Without an entry, 0. */
+static u32 picture_exif_offset_add(u32 factory,u32 ifd,u32 *entries,const char *value) {
+    u32 k;
+    for(k=0;k<EXIF_OFFSET_TAGS;++k) {
+        entries[k]=PICTURE_EXIF_ENTRY(factory,EXIF_OFFSET_TAG+k,EXIF_ASCII,UTC_OFFSET_CHARS);
+        if(!entries[k]) return 0;
+        PICTURE_IFD_APPEND(ifd,entries[k]);
+        PICTURE_ENTRY_DATA(entries[k],value,UTC_OFFSET_CHARS);
+    }
+    return 1;
+}
+/* For picture_exif_prepare (runtime/picture.S): the JPEG writer prepares
+   the layout of the Exif segment from `writer`, with `metadata`. Each write
+   of a shot and of a RAW development gets the offset entries, the other
+   writes do not, as picture_jpeg_xmp decides for the settings: the image
+   information that the writer takes from `metadata` holds the shot. The
+   first write that needs them adds them after DateTimeDigitized (0x9004),
+   in tag order. ExifVersion becomes 0231, the version of the offset tags,
+   while they are written, and 0230 of the firmware again without them. */
+void picture_exif_offset(u32 writer,u32 metadata) {
+#if defined(FW_EXIF_CREATOR) && defined(FW_IFD_APPEND)
+    volatile u32 *h=framing_header();
+    char value[UTC_OFFSET_CHARS];
+    u32 ifd=writer+EXIF_WRITER_IFD, begin, end, at, tag, n, i, k, entries[EXIF_OFFSET_TAGS]={0,0,0}, version=0;
+    u32 info, entry, on, data;
+    if(!h) return;
+    begin=WORD(ifd,EXIF_IFD_BEGIN); end=WORD(ifd,EXIF_IFD_END);
+    if(!PICTURE_RAM(begin) || end<begin || end-begin>4U*256U || (end-begin)&3U) return;
+    for(at=begin;at<end;at+=4) {
+        tag=HALF(WORD(at,0),EXIF_ENTRY_TAG);
+        if(tag-EXIF_OFFSET_TAG<EXIF_OFFSET_TAGS) entries[tag-EXIF_OFFSET_TAG]=WORD(at,0);
+        else if(tag==EXIF_VERSION_TAG) version=WORD(at,0);
+    }
+    on=picture_utc_offset(h,value);
+    if(on) {
+        info=PICTURE_RAM(metadata) ? WORD(metadata,4U*(4U*BYTE(metadata,0)+6U)) : 0;
+        on=!((volatile u8 *)h)[GRKIT_HOST_FRAME_FILE] || PICTURE_DEVELOPING() ||
+           (PICTURE_RAM(info) && shot_word(h,WORD(info,JPEG_INFO_SHOT),GRKIT_SHOT_RECORD,&entry));
+    }
+    if(on && !entries[0]) {
+        if(!picture_exif_offset_add(PICTURE_EXIF_FACTORY(),ifd,entries,value)) return;
+        /* The appended entries move before the first entry with a larger
+           tag. Each append may move the entries. */
+        begin=WORD(ifd,EXIF_IFD_BEGIN); n=(WORD(ifd,EXIF_IFD_END)-begin)/4U;
+        for(i=0;i<n-EXIF_OFFSET_TAGS;++i)
+            if(HALF(WORD(begin,4*i),EXIF_ENTRY_TAG)>EXIF_OFFSET_TAG+EXIF_OFFSET_TAGS-1U) break;
+        for(at=n-EXIF_OFFSET_TAGS;at>i;--at) WORD(begin,4*(at+EXIF_OFFSET_TAGS-1U))=WORD(begin,4*(at-1U));
+        for(k=0;k<EXIF_OFFSET_TAGS;++k) WORD(begin,4*(i+k))=entries[k];
+    }
+    for(k=0;k<EXIF_OFFSET_TAGS;++k) {
+        if(!entries[k]) continue;
+        if(on) PICTURE_ENTRY_DATA(entries[k],value,UTC_OFFSET_CHARS);
+        BYTE(entries[k],EXIF_ENTRY_WRITTEN)=(u8)on;
+    }
+    if(version && WORD(version,8)==4U && PICTURE_RAM(data=WORD(version,EXIF_ENTRY_DATA)) &&
+       BYTE(data,0)=='0' && BYTE(data,1)=='2' && BYTE(data,2)=='3')
+        BYTE(data,3)=(u8)(on ? '1' : '0');
+#else
+    (void)writer; (void)metadata;
+#endif
+}
+/* For picture_dng_offset (runtime/picture.S): the DNG writer adds the
+   entries of the Exif IFD `ifd` in tag order with `factory`, for each DNG.
+   Before ExposureBiasValue (0x9204), the offset entries go after
+   DateTimeDigitized. A DNG is the RAW of a shot. */
+void picture_dng_offset_add(u32 factory,u32 ifd) {
+#ifdef FW_IFD_APPEND
+    volatile u32 *h=framing_header();
+    char value[UTC_OFFSET_CHARS];
+    u32 entries[EXIF_OFFSET_TAGS];
+    if(h && picture_utc_offset(h,value)) picture_exif_offset_add(factory,ifd,entries,value);
+#else
+    (void)factory; (void)ifd;
+#endif
+}

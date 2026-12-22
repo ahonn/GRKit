@@ -476,6 +476,36 @@ picture_dng_set:
 .ltorg
 #endif
 
+/* The BL of the JPEG writer (ExifJpegMetaDataWriter::WriteMetaData) to the
+   layout of its Exif segment: r0 = the writer, r1 = the metadata. First
+   picture_exif_offset (picture.c) adds or sets the offset entries of UTC
+   Offset in the Exif IFD; then the layout runs. */
+#ifdef HOOK_PICTURE_EXIF_PREPARE_TARGET
+.global picture_exif_prepare
+picture_exif_prepare:
+    push {r0-r3, r12, lr}
+    bl picture_exif_offset
+    pop {r0-r3, r12, lr}
+    ldr pc, =HOOK_PICTURE_EXIF_PREPARE_TARGET
+.ltorg
+#endif
+/* The DNG writer adds the entries of the Exif IFD in tag order (r4 the
+   entry factory, r5 the IFD). Before the ExposureBiasValue entry,
+   picture_dng_offset_add adds the offset entries of UTC Offset; then the
+   replaced instruction runs. */
+#ifdef HOOK_PICTURE_DNG_OFFSET
+.global picture_dng_offset
+picture_dng_offset:
+    push {r0-r3, r12, lr}
+    mov r0, r4
+    mov r1, r5
+    bl picture_dng_offset_add
+    pop {r0-r3, r12, lr}
+    .inst HOOK_PICTURE_DNG_OFFSET_STOCK
+    ldr pc, =HOOK_PICTURE_DNG_OFFSET_RESUME
+.ltorg
+#endif
+
 #ifdef HOOK_PICTURE_TRANSFER_SIZE
 /* The size check of the copy of a picture for a phone, at its test for the
    end of the lists of sizes that the camera resizes. Before the end, the

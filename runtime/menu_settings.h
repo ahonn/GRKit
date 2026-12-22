@@ -146,8 +146,8 @@ static const Setting adj_order_setting={adj_order_label,one_value,adj_order_text
 #define CORE_GROUP_MAX 4U
 static const u8 core_groups[CORE_GROUPS][CORE_GROUP_MAX]={
     /* Shooting Settings: Uncropped RAW, Partial Color Base, Exposure
-       Preview. */
-    {2U,8U,9U,0xffU},
+       Preview, UTC Offset. */
+    {2U,8U,9U,14U},
     /* Display Settings: Distance Unit, Simplified Info. Battery, Battery
        Percentage, Effect Icons in Playback. */
     {1U,3U,7U,6U},
@@ -176,6 +176,7 @@ static u32 core_setting_shown(volatile u32 *h,u32 index) {
     case 11U: return afc_fast_handle(h)!=0;
     case 12U: return af_snap_handle(h)!=0;
     case 13U: return snap_set_handle(h)!=0;
+    case 14U: return utc_offset_handle(h)!=0;
     default: return 0;
     }
 }

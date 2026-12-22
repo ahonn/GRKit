@@ -615,7 +615,7 @@ export const ko: DocsContent = {
     settings: {
       title: '전체 GRKit 설정',
       lead: 'MENU › 사용자 설정 › GRKit 항목.',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 메뉴 시작 시 사용 ADJ 메뉴 순서 옵션 순서 거리 단위 배터리 종료 화면 재생 효과 아이콘 RAW 크롭 없음 노출 미리보기 초점 설정 저조도 AF AF-C 고속 AF로 스냅 스냅 거리 초점 거리 어두운 곳 움직이는 피사체 스냅 거리 사진 야경 터치',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 메뉴 시작 시 사용 ADJ 메뉴 순서 옵션 순서 거리 단위 배터리 종료 화면 재생 효과 아이콘 RAW 크롭 없음 노출 미리보기 초점 설정 저조도 AF AF-C 고속 AF로 스냅 스냅 거리 초점 거리 어두운 곳 움직이는 피사체 스냅 거리 사진 야경 터치 UTC 시차 시간대',
       published: '2026-12-03',
       updated: '2026-12-22',
       blocks: [
@@ -629,7 +629,7 @@ export const ko: DocsContent = {
         { kind: 'h2', id: 'grkit-settings', text: 'GRKit 설정' },
         { kind: 'table', head: ['설정', '기능'], rows: [
           ['시작 시 사용', '시작할 때마다 GRKit을 켤지 정합니다. 켜짐, 꺼짐, 이전 상태 중에서 선택합니다.'],
-          ['[촬영 설정](doc:settings#shooting)', 'RAW 크롭 없음, 파트 컬러 색상, 노출 미리보기'],
+          ['[촬영 설정](doc:settings#shooting)', 'RAW 크롭 없음, 파트 컬러 색상, 노출 미리보기, UTC 시차'],
           ['[표시 설정](doc:settings#display)', '거리 단위, 간이 정보 배터리, 배터리 잔량 % 표시, 재생 효과 아이콘'],
           ['[초점 설정](doc:settings#focus)', '자동 초점과 스냅 거리를 조정합니다.'],
           ['[종료 화면](doc:settings#shutdown)', '사용자 지정 이미지, 텍스트 표시'],
@@ -641,6 +641,7 @@ export const ko: DocsContent = {
           ['RAW 크롭 없음', '각 DNG에 센서 전체 이미지를 유지합니다.'],
           ['파트 컬러 색상', '[파트 컬러](doc:partial-color)의 색감을 스탠다드, 비비드, 포지티브 필름 중에서 고릅니다.'],
           ['노출 미리보기', '끄면 M 모드나 노출 보정을 쓸 때도 라이브 뷰가 평소 밝기로 유지되어, 밤에 [플래시](doc:flash)로 찍을 때도 구도를 잡기 쉽습니다. 사진은 설정한 노출로 찍힙니다.'],
+          ['UTC 시차', '카메라 시계와 UTC의 시차를 모든 JPEG와 DNG에 기록합니다(OffsetTimeOriginal). 사진 앱에서 촬영한 곳의 현지 시각이 표시됩니다. **끔**이면 기록하지 않습니다. 카메라는 서머타임을 따로 처리하지 않으니, 시간이 바뀌면 직접 바꿔 주세요.'],
         ] },
         { kind: 'h2', id: 'display', text: '표시 설정' },
         { kind: 'table', head: ['설정', '기능'], rows: [

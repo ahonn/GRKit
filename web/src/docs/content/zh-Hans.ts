@@ -809,7 +809,7 @@ export const zhHans: DocsContent = {
     settings: {
       title: '全部 GRKit 设置',
       lead: 'MENU › 自定义设定 › GRKit 小节。',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 设置 开机启用 ADJ 菜单顺序 可选项 顺序 距离单位 电量 关机画面 回放效果图标 RAW 不裁切 曝光预览 对焦设置 弱光 AF AF-C 快速 AF 转 Snap Snap 距离 快照 合焦距离 对焦 弱光对焦 抓拍 街拍 扫街 夜景 触摸对焦',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 设置 开机启用 ADJ 菜单顺序 可选项 顺序 距离单位 电量 关机画面 回放效果图标 RAW 不裁切 曝光预览 对焦设置 弱光 AF AF-C 快速 AF 转 Snap Snap 距离 快照 合焦距离 对焦 弱光对焦 抓拍 街拍 扫街 夜景 触摸对焦 UTC 时差 时区',
       published: '2026-12-03',
       updated: '2026-12-22',
       blocks: [
@@ -823,7 +823,7 @@ export const zhHans: DocsContent = {
         { kind: 'h2', id: 'grkit-settings', text: 'GRKit 设置' },
         { kind: 'table', head: ['设置', '作用'], rows: [
           ['开机启用', '每次开机后 GRKit 的状态：开启、关闭或保持上次。'],
-          ['[拍摄设置](doc:settings#shooting)', 'RAW 不裁切、局部色彩风格、曝光预览'],
+          ['[拍摄设置](doc:settings#shooting)', 'RAW 不裁切、局部色彩风格、曝光预览、UTC 时差'],
           ['[显示设置](doc:settings#display)', '距离单位、简单信息电量、电量百分比、回放效果图标'],
           ['[对焦设置](doc:settings#focus)', '调整自动对焦和快照距离。'],
           ['[关机画面](doc:settings#shutdown)', '自定义图片、显示文字'],
@@ -835,6 +835,7 @@ export const zhHans: DocsContent = {
           ['RAW 不裁切', '在每张 DNG 中保留完整的传感器画面。'],
           ['局部色彩风格', '选择[局部色彩](doc:partial-color)保留下来的颜色用哪种风格：标准、鲜艳或正片。'],
           ['曝光预览', '关闭后，在 M 档或使用曝光补偿时，实时取景保持正常亮度，夜间用[闪光灯](doc:flash)拍摄时也便于构图。照片仍按你设定的曝光拍摄。'],
+          ['UTC 时差', '把相机时钟与 UTC 的时差写入每张 JPEG 和 DNG（OffsetTimeOriginal），照片 App 就能显示拍摄地的当地时间。**关闭**时不写入。相机不会自动切换夏令时，时间变化后请手动调整。'],
         ] },
         { kind: 'h2', id: 'display', text: '显示设置' },
         { kind: 'table', head: ['设置', '作用'], rows: [

@@ -615,7 +615,7 @@ export const es: DocsContent = {
     settings: {
       title: 'Todos los ajustes de GRKit',
       lead: 'MENU › Ajustes de personalización › sección GRKit.',
-      keywords: 'menú activar al iniciar orden de adj opciones orden unidad de distancia batería pantalla de apagado imagen personalizada iconos reproducción raw sin recortar previsualizar exposición ajustes de enfoque af con poca luz af-c rápido af a snap distancias snap distancia de enfoque poca luz movimiento calle noche táctil',
+      keywords: 'menú activar al iniciar orden de adj opciones orden unidad de distancia batería pantalla de apagado imagen personalizada iconos reproducción raw sin recortar previsualizar exposición ajustes de enfoque af con poca luz af-c rápido af a snap distancias snap distancia de enfoque poca luz movimiento calle noche táctil desfase utc zona horaria',
       published: '2026-12-03',
       updated: '2026-12-22',
       blocks: [
@@ -629,7 +629,7 @@ export const es: DocsContent = {
         { kind: 'h2', id: 'grkit-settings', text: 'Ajustes de GRKit' },
         { kind: 'table', head: ['Ajuste', 'Qué hace'], rows: [
           ['Activar al iniciar', 'GRKit después de cada arranque: On, Off o Anterior.'],
-          ['[Ajustes de toma](doc:settings#shooting)', 'RAW sin recortar, Base de color, Previsualizar exposición'],
+          ['[Ajustes de toma](doc:settings#shooting)', 'RAW sin recortar, Base de color, Previsualizar exposición, Desfase UTC'],
           ['[Ajustes de pantalla](doc:settings#display)', 'Unidad de distancia, Batería en info. simple, Porcentaje de batería, Iconos efecto reproduc.'],
           ['[Ajustes de enfoque](doc:settings#focus)', 'Ajusta el autofoco y las distancias snap.'],
           ['[Pantalla de apagado](doc:settings#shutdown)', 'Imagen personalizada, Mostrar texto'],
@@ -641,6 +641,7 @@ export const es: DocsContent = {
           ['RAW sin recortar', 'Conserva toda la imagen del sensor en cada DNG.'],
           ['Base de color', 'Elige los colores de [Conservar color](doc:partial-color): Estándar, Intenso o Película positiva.'],
           ['Previsualizar exposición', 'En Off, la imagen en directo mantiene un brillo normal en M y con compensación de exposición, para que puedas encuadrar de noche con [flash](doc:flash). La foto conserva la exposición que ajustes.'],
+          ['Desfase UTC', 'Guarda en cada JPEG y DNG la diferencia entre el reloj de la cámara y UTC (OffsetTimeOriginal), para que las apps de fotos muestren la hora local de cada foto. En **Off** no guarda nada. La cámara no cambia sola al horario de verano: cámbialo cuando cambie la hora.'],
         ] },
         { kind: 'h2', id: 'display', text: 'Ajustes de pantalla' },
         { kind: 'table', head: ['Ajuste', 'Qué hace'], rows: [
