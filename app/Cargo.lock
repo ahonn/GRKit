@@ -1477,7 +1477,7 @@ dependencies = [
 
 [[package]]
 name = "grkit-core"
-version = "1.8.0"
+version = "1.8.1"
 dependencies = [
  "ab_glyph",
  "anyhow",
@@ -1493,7 +1493,7 @@ dependencies = [
 
 [[package]]
 name = "grkit-protocol"
-version = "1.8.0"
+version = "1.8.1"
 dependencies = [
  "serde",
  "serde_json",

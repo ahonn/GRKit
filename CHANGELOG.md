@@ -1,3 +1,18 @@
+## 1.8.1 (2026-12-22)
+
+### Fixes
+
+- AF to Snap now keeps a focus distance down to 0.1 m on GR III and 0.18 m on GR IIIx.
+- With the fast-boot firmware, GRKit starts at its normal speed from the second start after an update or a first install, and a first start on GR IV no longer waits some seconds.
+- Flash on GR IV adds Guide Number and Flash Output, so that Distance sets the exposure for a manual flash other than the GF-2.
+- Flash on GR III and GR IIIx adds Flash Output for a flash below its full output, and guide numbers 5, 7, 15, and 18.
+- ADJ in movie mode now has Recipes, to apply a recipe or undo it.
+- A movie now starts to record when the Film Look has a Shading value other than 0, where the camera before stopped responding to its buttons.
+- A recipe and a user mode of the mode dial now set the white balance of movies too, with its shift and color temperature.
+- RAW Development on GR IV now opens the Image Control list with 48 or more looks installed, where the camera before turned off.
+- With the focus at Snap, AF to Snap now keeps the distance of a touch autofocus, and it no longer takes a wrong distance after the lens moved.
+- After a user mode of the mode dial, movies now get back their own Image Control and white balance.
+
 ## 1.8.0 (2026-12-18)
 
 ### Features
