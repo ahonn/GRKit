@@ -34,6 +34,9 @@
      recipe.
    - A recipe shows the name that the person typed, or the automatic name:
      the name of its effect or native type, and a number.
+   - In movie mode (tone_movie) the page applies and undoes only: it has no
+     Save Settings, which holds the settings of still pictures, no preview
+     of the row under the cursor, and no Fn box.
 
    The tiles of the module: 0 the module, 1 Undo, 2 Save, 3 a recipe
    without an effect icon or a native type icon. The includer is runtime/modules.h: it defines the
@@ -87,7 +90,7 @@ _Static_assert(RECIPE_ENTRY_OFF!=RECIPE_ROW_UNDO && RECIPE_ENTRY_OFF!=RECIPE_ROW
 static u32 recipe_off_row(volatile u32 *h) { return recipe_undo_count(h) ? 1U : 0U; }
 /* The row of entry 0: after Off. */
 static u32 recipe_first_row(volatile u32 *h) { return recipe_off_row(h)+1U; }
-static u32 recipe_rows(volatile u32 *h) { return recipe_first_row(h)+recipe_shown_count(h)+1U; }
+static u32 recipe_rows(volatile u32 *h) { return recipe_first_row(h)+recipe_shown_count(h)+(tone_movie(h) ? 0U : 1U); }
 /* The entry of a row (runtime/recipes.h): a recipe or RECIPE_ENTRY_OFF; or
    RECIPE_ROW_UNDO or RECIPE_ROW_SAVE. */
 static u32 recipe_row_slot(volatile u32 *h,u32 row) {
@@ -422,14 +425,16 @@ static void recipe_action_done(u32 choice,u32 slot) {
 }
 /* A move of the cursor previews the recipe under it, and ends the preview
    on Undo and Save (runtime/recipe_preview.h). */
-static void recipe_highlight(volatile u32 *h) { recipe_preview_show(h,recipe_row_slot(h,h[GRKIT_HOST_MENU_CURSOR/4])); }
+static void recipe_highlight(volatile u32 *h) {
+    if(!tone_movie(h)) recipe_preview_show(h,recipe_row_slot(h,h[GRKIT_HOST_MENU_CURSOR/4]));
+}
 /* OK on Undo keeps ADJ open. */
 static u32 recipe_stays(volatile u32 *h,u32 row) { return recipe_row_slot(h,row)==RECIPE_ROW_UNDO; }
 /* Fn on a recipe shows its name with Rename and Delete: 1 when the page
    took the key. Off has neither. */
 static u32 recipe_fn(volatile u32 *h,u32 row) {
     u32 e=recipe_row_slot(h,row);
-    if(e==RECIPE_ROW_UNDO || e==RECIPE_ROW_SAVE || e==RECIPE_ENTRY_OFF) return 0;
+    if(e==RECIPE_ROW_UNDO || e==RECIPE_ROW_SAVE || e==RECIPE_ENTRY_OFF || tone_movie(h)) return 0;
     recipe_append_name(h,recipe_text_at(h,RECIPE_BOX_AT),0,e);
     ++services_word(h,SERVICES_APP)[0];
     ui_choice(h,recipe_box(h),text(h,RECIPE_TEXT_RENAME),text(h,RECIPE_TEXT_REMOVE),recipe_action_done,e);

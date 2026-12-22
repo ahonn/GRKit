@@ -1893,6 +1893,22 @@ static void the_recipe_page_saves_applies_and_deletes(void)
     assert(recipe_count(test_header) == 2 && test_header[GRKIT_HOST_MENU_LEVEL / 4] == MENU_MODULE);
     test_header[GRKIT_HOST_MENU_EVENT_RING / 4] = 0;
     test_header[GRKIT_HOST_MENU_EVENTS / 4] = 0;
+    {
+        /* Movie mode: the page shows without Save, a move of the cursor
+           previews nothing, Fn does nothing, and OK applies. */
+        test_movie = 1;
+        menu_mode(test_header, TEST_OBJECTS);
+        assert(visible_modules(test_header) >> GRAIN_MODULE & 1 && count(test_header) == 4);
+        current_module(test_header)->highlight(test_header);
+        assert(!recipe_preview_on(test_header) && !current_module(test_header)->fn(test_header, 3));
+        current_module(test_header)->apply(test_header, 3);
+        assert(test_header[GRKIT_HOST_GRAIN / 4] == 3 && recipe_undo_count(test_header) == 2);
+        current_module(test_header)->apply(test_header, 0);
+        assert(test_header[GRKIT_HOST_GRAIN / 4] == 0 && recipe_undo_count(test_header) == 1);
+        test_movie = 0;
+        menu_mode(test_header, TEST_OBJECTS);
+        test_header[GRKIT_HOST_MENU_CURSOR / 4] = 3;
+    }
     /* Fn on a recipe shows its name with Rename and Delete; Fn on Undo,
        Off, or Save does nothing. Delete asks to delete it. */
     assert(current_module(test_header)->fn(test_header, 3));

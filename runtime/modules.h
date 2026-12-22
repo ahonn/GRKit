@@ -663,8 +663,10 @@ static u32 manage_adj_modules(volatile u32 *h) { return h[GRKIT_HOST_ADJ_MODULES
    and the GRKit switch while a module loaded. A page of CORE.TONE has rows
    only with effects. Without such a page, About shows alone, so that the
    root has a row. In movie mode ADJ is the same, but a module page shows
-   only for a setting that movies have: CORE.TONE and the setting of a layer
-   on the live view of movies (movie_layer_setting). */
+   only for a setting that movies have: CORE.TONE, CORE.RECIPE, whose
+   recipes give movies their effect, Image Control, and white balance
+   (runtime/recipe_page.h), and the setting of a layer on the live view of
+   movies (movie_layer_setting). */
 static u32 movie_layer_setting(volatile u32 *h,u32 handle) {
     u32 n=h[GRKIT_HOST_MODULE_LAYER_COUNT/4], i;
     if(n>GRKIT_MODULE_LAYERS_MAX) return 0;
@@ -681,7 +683,8 @@ static u32 visible_modules(volatile u32 *h) {
         if(choice_menu_only(h)) continue;
         listed=page_listed(h,slot);
         if(listed<MANAGE_MODULES && manage_stopped(h,listed)) continue;
-        if(movie && CHOICE_ENTRY(h)[1]!=GRKIT_CORE_TONE && !movie_layer_setting(h,CHOICE_ENTRY(h)[1])) continue;
+        if(movie && CHOICE_ENTRY(h)[1]!=GRKIT_CORE_TONE && CHOICE_ENTRY(h)[1]!=GRKIT_CORE_RECIPE &&
+           !movie_layer_setting(h,CHOICE_ENTRY(h)[1])) continue;
         if(page_shown(h,menu_page(h,MODULE_PAGE(slot)))) mask|=1U<<MODULE_PAGE(slot);
     }
     if(manage_switch_shown(h)) mask|=1U<<SWITCH_MODULE;

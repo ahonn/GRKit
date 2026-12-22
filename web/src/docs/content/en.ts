@@ -719,10 +719,10 @@ export const en: DocsContent = {
       lead: 'Save a look with its camera settings and switch to it in one step.',
       keywords: 'save preset look settings apply undo update rename delete',
       published: '2026-12-03',
-      updated: '2026-12-18',
+      updated: '2026-12-22',
       blocks: [
         { kind: 'p', text: 'A recipe holds Film Look or Image Control, Grain, Glow, Border, the white balance, and the correction settings. It also holds the exposure settings: the exposure compensation, the upper limit of Auto ISO, the metering, and the ND filter. It does not hold Date Imprint, Framing, Crop, or Guides.' },
-        { kind: 'p', text: 'Videos take the Image Control of a recipe too, with its parameters, if the camera offers that type for videos.' },
+        { kind: 'p', text: 'Videos take the Image Control of a recipe too, with its parameters, and its white balance, if the camera offers them for videos. ADJ in movie mode has Recipes too: you can apply a recipe there and undo it. To save one, use still mode.' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**Save:** set your look, then select **Save Settings** in ADJ › GRK › Recipes.',

@@ -719,10 +719,10 @@ export const zhHans: DocsContent = {
       lead: '把风格和相机设定存成配方，一步切换。',
       keywords: 'save preset look settings apply undo rename delete 配方 保存 预设 风格 设置 应用 撤销 重命名 删除',
       published: '2026-12-03',
-      updated: '2026-12-18',
+      updated: '2026-12-22',
       blocks: [
         { kind: 'p', text: '配方会保存胶片风格或影像控制、颗粒感、光晕、边框、白平衡和校正设定，以及曝光补偿、自动 ISO 上限、测光和 ND 滤镜这些曝光设定。加印日期、画幅、裁切和辅助线不会存入配方。' },
-        { kind: 'p', text: '配方的影像控制和参数也会用于视频，前提是视频模式有这种影像控制。' },
+        { kind: 'p', text: '配方的影像控制、参数和白平衡也会用于视频，前提是视频模式支持。视频模式的 ADJ 里也有配方，可以套用和撤销。保存配方请在拍照模式下操作。' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**保存：**设置好风格，然后在 ADJ › GRK › 配方中选择**保存设置**。',

@@ -539,10 +539,10 @@ export const es: DocsContent = {
       lead: 'Guarda un look con los ajustes de la cámara y cambia a él en un solo paso.',
       keywords: 'receta guardar preset look ajustes aplicar deshacer renombrar borrar',
       published: '2026-12-03',
-      updated: '2026-12-18',
+      updated: '2026-12-22',
       blocks: [
         { kind: 'p', text: 'Una receta contiene Film Look o Control de imagen, grano, resplandor, balance de blancos, los ajustes de corrección y exposición, y el borde.' },
-        { kind: 'p', text: 'Los vídeos también usan el Control de imagen de la receta y sus parámetros, si el modo de vídeo tiene ese tipo.' },
+        { kind: 'p', text: 'Los vídeos también usan el Control de imagen de la receta, sus parámetros y su balance de blancos, si el modo de vídeo los tiene. El ADJ del modo de vídeo también tiene Recetas: allí puedes aplicar una receta y deshacerla. Para guardar una, usa el modo de foto.' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**Guardar:** configura tu look y selecciona **Guardar ajustes** en ADJ › GRK › Recetas.',

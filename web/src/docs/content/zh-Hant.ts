@@ -539,10 +539,10 @@ export const zhHant: DocsContent = {
       lead: '把風格和相機設定一起儲存，一步切換。',
       keywords: 'save preset look settings apply undo rename delete 配方 儲存 預設 風格 設定 套用 復原 重命名 刪除',
       published: '2026-12-03',
-      updated: '2026-12-18',
+      updated: '2026-12-22',
       blocks: [
         { kind: 'p', text: '配方包含底片風格或影像控制、粒紋感、光暈、白平衡、校正和曝光設定，以及邊框。' },
-        { kind: 'p', text: '配方的影像控制和參數也會套用到影片，前提是影片模式有這種影像控制。' },
+        { kind: 'p', text: '配方的影像控制、參數和白平衡也會套用到影片，前提是影片模式支援。影片模式的 ADJ 裡也有配方，可以套用和復原。儲存配方請在拍照模式下操作。' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**儲存：** 設定你的風格，然後在 ADJ › GRK › 配方中選擇**儲存設定**。',

@@ -539,10 +539,10 @@ export const ko: DocsContent = {
       lead: '룩과 카메라 설정을 저장하고 한 번에 전환합니다.',
       keywords: 'save preset look settings apply undo rename delete 레시피 저장 프리셋 룩 설정 적용 실행 취소 이름 변경 삭제',
       published: '2026-12-03',
-      updated: '2026-12-18',
+      updated: '2026-12-22',
       blocks: [
         { kind: 'p', text: '레시피에는 필름 룩 또는 화상 컨트롤, 입자감, 글로우, 화이트 밸런스, 보정 및 노출 설정, 테두리가 담깁니다.' },
-        { kind: 'p', text: '레시피의 화상 컨트롤과 파라미터는 동영상에도 적용됩니다. 동영상 모드에 없는 화상 컨트롤은 적용되지 않습니다.' },
+        { kind: 'p', text: '레시피의 화상 컨트롤과 파라미터, 화이트 밸런스는 동영상에도 적용됩니다. 동영상 모드에 없는 설정은 적용되지 않습니다. 동영상 모드의 ADJ에서도 레시피를 적용하고 되돌릴 수 있습니다. 레시피 저장은 스틸 모드에서 합니다.' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**저장:** 룩을 맞춘 뒤 ADJ › GRK › 레시피에서 **설정 저장**을 선택합니다.',
