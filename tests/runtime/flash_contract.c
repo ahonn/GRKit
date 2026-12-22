@@ -54,28 +54,34 @@ static void check_exposure(const FlashShot *s, const FlashPlan *p, double backgr
 /* The GF-2 Flash Mode of GR III. */
 static void gf2(void)
 {
-    static const int guide_numbers[9] = {4, 6, 8, 10, 12, 14, 16, 20, 24};
+    static const int guide_numbers[13] = {4, 6, 8, 10, 12, 14, 16, 20, 24, 5, 7, 15, 18};
     u32 d, gn;
     /* CORE.FLASH_GN: the distance times GN(GF-2) / GN, within 1 mm of the
        rounded product, so that the plan takes 16 log2 GN as its guide
        number. The plan takes at most 8 m, 65 m for GN 24. */
-    for (gn = 1; gn <= 9; ++gn)
+    for (gn = 1; gn <= 13; ++gn)
         for (d = 1; d < 65536; d += 7) {
             double exact = d * pow(2, FLASH_GF2_GUIDE / 16.0) / guide_numbers[gn - 1];
-            assert(fabs(flash_gf2_scaled(d, gn, 0) - floor(exact + 0.5)) <= 1);
+            assert(fabs(flash_gf2_scaled(d, gn, 0, 0) - floor(exact + 0.5)) <= 1);
         }
-    assert(flash_gf2_scaled(2500, 0, 0) == 2500 && flash_gf2_scaled(0xffffffffU, 0, 0) == 0xffffffffU);
+    assert(flash_gf2_scaled(2500, 0, 0, 0) == 2500 && flash_gf2_scaled(0xffffffffU, 0, 0, 0) == 0xffffffffU);
     /* CORE.FLASH_COMP: the distance times 2^(EV / 2), at most 0xffffffff,
        after the guide number. */
-    assert(flash_gf2_scaled(2000, 0, 3) == 2828 && flash_gf2_scaled(2000, 0, 9) == 1000);
-    assert(flash_gf2_scaled(2000, 0, 1) == 2245 && flash_gf2_scaled(0xffffffffU, 0, 3) == 0xffffffffU);
-    assert(flash_gf2_scaled(2000, 5, 6) == flash_gf2_scaled(flash_gf2_scaled(2000, 5, 0), 0, 6));
+    assert(flash_gf2_scaled(2000, 0, 0, 3) == 2828 && flash_gf2_scaled(2000, 0, 0, 9) == 1000);
+    assert(flash_gf2_scaled(2000, 0, 0, 1) == 2245 && flash_gf2_scaled(0xffffffffU, 0, 0, 3) == 0xffffffffU);
+    assert(flash_gf2_scaled(2000, 5, 0, 6) == flash_gf2_scaled(flash_gf2_scaled(2000, 5, 0, 0), 0, 0, 6));
+    /* CORE.FLASH_OUTPUT: the distance times 2^(n / 2) for 1/2^n of the
+       output, so GN 10 at 1/4 plans as GN 5 at the full output. A value
+       that is not one of the setting keeps the distance. */
+    assert(flash_gf2_scaled(2000, 0, 2, 0) == 4000 && flash_gf2_scaled(2000, 0, 1, 0) == 2828);
+    assert(flash_gf2_scaled(1000, 0, 6, 0) == 8000 && flash_gf2_scaled(2000, 0, 7, 0) == 2000);
+    assert(fabs((double)flash_gf2_scaled(2000, 4, 2, 0) - flash_gf2_scaled(2000, 10, 0, 0)) <= 1);
     /* Distance takes the Snap focus distance without a distance of the
        camera, 0 or from 8 m on; Camera keeps it. */
-    assert(flash_gf2_planned(0, 1, 250, 0, 0) == 2500 && flash_gf2_planned(8000, 1, 250, 0, 0) == 2500);
-    assert(flash_gf2_planned(0, 0, 250, 0, 0) == 0 && flash_gf2_planned(1200, 1, 250, 0, 0) == 1200);
-    assert(flash_gf2_planned(0, 1, 0xffffffffU, 0, 0) == 0 && flash_gf2_planned(0, 1, 250, 3, 0) == 923);
-    assert(flash_gf2_planned(0, 1, 250, 0, 3) == 3536);
+    assert(flash_gf2_planned(0, 1, 250, 0, 0, 0) == 2500 && flash_gf2_planned(8000, 1, 250, 0, 0, 0) == 2500);
+    assert(flash_gf2_planned(0, 0, 250, 0, 0, 0) == 0 && flash_gf2_planned(1200, 1, 250, 0, 0, 0) == 1200);
+    assert(flash_gf2_planned(0, 1, 0xffffffffU, 0, 0, 0) == 0 && flash_gf2_planned(0, 1, 250, 3, 0, 0) == 923);
+    assert(flash_gf2_planned(0, 1, 250, 0, 0, 3) == 3536);
     /* The Tv code (8 Tv + 68): the background 1 to 3 EV darker than the
        camera's in Distance, the flash first at 1/125 s or the slowest
        shutter speed, which applies also with Camera but not with slow sync,

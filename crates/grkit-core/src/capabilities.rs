@@ -9,9 +9,9 @@
 
 use crate::abi::{
     HOST_ADJ_OPEN, HOST_ASPECT_MODE, HOST_BORDER, HOST_BORDER_COLOR, HOST_CROP, HOST_CROP_MODE,
-    HOST_FLASH_AMBIENT, HOST_FLASH_COMP, HOST_FLASH_GN, HOST_FLASH_MODE, HOST_FLASH_POWER,
-    HOST_FLASH_RANGE, HOST_FLASH_SLOWEST, HOST_FLASH_SYNC, HOST_FRAME_RATIO, HOST_GRAIN,
-    HOST_GRAIN_SIZE, HOST_MODULE, MODULE_PAGES_MAX,
+    HOST_FLASH_AMBIENT, HOST_FLASH_COMP, HOST_FLASH_GN, HOST_FLASH_MODE, HOST_FLASH_OUTPUT,
+    HOST_FLASH_POWER, HOST_FLASH_RANGE, HOST_FLASH_SLOWEST, HOST_FLASH_SYNC, HOST_FRAME_RATIO,
+    HOST_GRAIN, HOST_GRAIN_SIZE, HOST_MODULE, MODULE_PAGES_MAX,
 };
 
 /// An extension point: the firmware changes that a group of features needs.
@@ -179,7 +179,7 @@ impl Capability {
 }
 
 /// The capabilities in handle order.
-pub const CAPABILITIES: [Capability; 20] = [
+pub const CAPABILITIES: [Capability; 21] = [
     Capability {
         // The effect of still pictures and the live view: 0 Off, then effect
         // n - 1 of the installed effects (runtime/tone.h). The core gives
@@ -330,10 +330,11 @@ pub const CAPABILITIES: [Capability; 20] = [
     Capability {
         // The guide number of the GF-2 Flash Mode of GR III and GR IIIx
         // (runtime/flash_gf2.h): 0 that of the GF-2, about 3, then 1 to 9
-        // are GN 4, 6, 8, 10, 12, 14, 16, 20, and 24 at ISO 100 in metres.
-        // The camera plans the exposure for it.
+        // are GN 4, 6, 8, 10, 12, 14, 16, 20, and 24 at ISO 100 in metres,
+        // and 10 to 13 are GN 5, 7, 15, and 18 (ABI 2.13). The camera plans
+        // the exposure for it.
         key: "FLASH_GN",
-        values: 10,
+        values: 14,
         state: State::Word(HOST_FLASH_GN),
         points: &[Point::FlashProgram],
     },
@@ -345,6 +346,15 @@ pub const CAPABILITIES: [Capability; 20] = [
         values: 2,
         state: State::Word(HOST_FLASH_SYNC),
         points: &[Point::FlashSync],
+    },
+    Capability {
+        // The output of the flash of CORE.FLASH_GN (runtime/flash_gf2.h):
+        // 0 full, then 1 to 6 are 1/2 to 1/64. The camera plans the exposure
+        // for the guide number at that output.
+        key: "FLASH_OUTPUT",
+        values: 7,
+        state: State::Word(HOST_FLASH_OUTPUT),
+        points: &[Point::FlashProgram],
     },
     Capability {
         // The last plan of FLASH_MODE 1 (runtime/flash.h and

@@ -286,6 +286,7 @@ pub const DIAL_SET_KEYS: [&str; capabilities::CAPABILITIES.len()] = [
     "FLASH_GN",
     "FLASH_SYNC",
     "FLASH_RANGE",
+    "FLASH_OUTPUT",
 ];
 /// The keys whose words come before the Fn adjustments, as in GRKit 1.7.
 pub const DIAL_SET_FIRST: usize = 12;
@@ -698,8 +699,12 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// CORE.FLASH_POWER: 1 keeps the flash on when the camera turns off.
     HOST_FLASH_POWER: 4;
     /// CORE.FLASH_GN: the guide number of the GF-2 Flash Mode of GR III and
-    /// GR IIIx, 0 for the GF-2 and 1 to 9 for GN 4 to 24 (runtime/flash_gf2.h).
+    /// GR IIIx, 0 for the GF-2, 1 to 9 for GN 4 to 24, and 10 to 13 for GN 5,
+    /// 7, 15, and 18 (runtime/flash_gf2.h).
     HOST_FLASH_GN: 4;
+    /// CORE.FLASH_OUTPUT: the output of the flash of CORE.FLASH_GN, 0 full
+    /// and 1 to 6 for 1/2 to 1/64 (runtime/flash_gf2.h).
+    HOST_FLASH_OUTPUT: 4;
     /// CORE.FLASH_SYNC: 0 the flash fires at the start of the exposure, 1
     /// at its end (runtime/flash.h).
     HOST_FLASH_SYNC: 4;

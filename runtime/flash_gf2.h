@@ -20,6 +20,11 @@
    distance from 8 m on as 8 m, so a larger guide number also plans for a
    subject farther away.
 
+   Output (CORE.FLASH_OUTPUT). A flash other than the GF-2 can fire at a
+   part of its output, which the camera does not set. The guide number of
+   the plan is then that of CORE.FLASH_GN at this output: the distance
+   times 2^(n / 2) for 1/2^n (flash_gf2_output_scales).
+
    Flash compensation (CORE.FLASH_COMP). The GF-2 Flash Mode keeps the
    flash at full output, so the plan takes the subject distance times
    2^(EV / 2) (flash_gf2_comp_scales): the aperture and the sensitivity
@@ -64,11 +69,20 @@ static const u8 flash_gf2_slowest[4]={0,FLASH_GF2_TV_CODE(6),FLASH_GF2_TV_CODE(7
    1/125 s. */
 #define FLASH_GF2_TV_FIRST FLASH_GF2_TV_CODE(7)
 
-/* The factor of the subject distance for each value 1 to 9 of
-   CORE.FLASH_GN, GN 4, 6, 8, 10, 12, 14, 16, 20, and 24: the guide number
-   of the GF-2, 2^(FLASH_GF2_GUIDE / 16), / GN, with 1 as 65536, rounded.
-   The plan then takes 16 log2 GN in place of FLASH_GF2_GUIDE. */
-static const u16 flash_gf2_scales[9]={48393,32262,24196,19357,16131,13826,12098,9679,8065};
+/* The factor of the subject distance for each value 1 to 13 of
+   CORE.FLASH_GN, GN 4, 6, 8, 10, 12, 14, 16, 20, and 24, then GN 5, 7, 15,
+   and 18 (ABI 2.13): the guide number of the GF-2,
+   2^(FLASH_GF2_GUIDE / 16), / GN, with 1 as 65536, rounded. The plan then
+   takes 16 log2 GN in place of FLASH_GF2_GUIDE. */
+#define FLASH_GF2_GUIDE_NUMBERS 13U
+static const u16 flash_gf2_scales[FLASH_GF2_GUIDE_NUMBERS]={48393,32262,24196,19357,16131,13826,12098,9679,8065,38714,27653,12905,10754};
+
+/* The factor of the subject distance for each value 1 to 6 of
+   CORE.FLASH_OUTPUT, 1/2 to 1/64 of the full output: 2^(n / 2), with 1 as
+   65536, rounded. The guide number of a flash at 1/2^n of its output is
+   2^(n / 2) times smaller. */
+#define FLASH_GF2_OUTPUTS 6U
+static const u32 flash_gf2_output_scales[FLASH_GF2_OUTPUTS]={92682,131072,185364,262144,370728,524288};
 
 /* The factor of the subject distance for each value 1 to 9 of
    CORE.FLASH_COMP, +1/3 to +1 EV and -1/3 to -2 EV: 2^(EV / 2), with 1 as
@@ -83,19 +97,21 @@ static u32 flash_gf2_times(u32 distance,u32 factor) {
 }
 
 /* The subject distance in mm that the plan takes for value `gn` of
-   CORE.FLASH_GN and value `comp` of CORE.FLASH_COMP. */
-static u32 flash_gf2_scaled(u32 distance,u32 gn,u32 comp) {
-    if(gn-1U<9U) distance=flash_gf2_times(distance,flash_gf2_scales[gn-1U]);
+   CORE.FLASH_GN, value `output` of CORE.FLASH_OUTPUT, and value `comp` of
+   CORE.FLASH_COMP. */
+static u32 flash_gf2_scaled(u32 distance,u32 gn,u32 output,u32 comp) {
+    if(gn-1U<FLASH_GF2_GUIDE_NUMBERS) distance=flash_gf2_times(distance,flash_gf2_scales[gn-1U]);
+    if(output-1U<FLASH_GF2_OUTPUTS) distance=flash_gf2_times(distance,flash_gf2_output_scales[output-1U]);
     if(comp-1U<9U) distance=flash_gf2_times(distance,flash_gf2_comp_scales[comp-1U]);
     return distance;
 }
 
 /* The distance in mm that the plan takes from the subject distance of the
-   camera, with CORE.FLASH_MODE `mode`, CORE.FLASH_GN `gn`, and
-   CORE.FLASH_COMP `comp`: with Distance, the Snap focus distance `snap` in
+   camera, with CORE.FLASH_MODE `mode`, CORE.FLASH_GN `gn`,
+   CORE.FLASH_OUTPUT `output`, and CORE.FLASH_COMP `comp`: with Distance, the Snap focus distance `snap` in
    cm (flash_distance) when the camera has none. */
-static u32 flash_gf2_planned(u32 distance,u32 mode,u32 snap,u32 gn,u32 comp) {
-    return flash_gf2_scaled(mode==1 ? flash_distance(distance,snap) : distance,gn,comp);
+static u32 flash_gf2_planned(u32 distance,u32 mode,u32 snap,u32 gn,u32 output,u32 comp) {
+    return flash_gf2_scaled(mode==1 ? flash_distance(distance,snap) : distance,gn,output,comp);
 }
 
 /* The Tv code of the shot after the plan of the camera (`tv`, a correct
@@ -166,7 +182,7 @@ static u32 flash_gf2_planned_now(volatile u32 *h,u32 distance) {
     u32 mode=flash_setting(h,GRKIT_CORE_FLASH_MODE);
     u32 snap=mode==1 && (!distance || distance>=FLASH_DISTANCE_FAR) ? flash_snap() : 0;
     return flash_gf2_planned(distance,mode,snap,flash_setting(h,GRKIT_CORE_FLASH_GN),
-                             flash_setting(h,GRKIT_CORE_FLASH_COMP));
+                             flash_setting(h,GRKIT_CORE_FLASH_OUTPUT),flash_setting(h,GRKIT_CORE_FLASH_COMP));
 }
 
 /* The distance in mm that the plan of the GF-2 Flash Mode takes, from the

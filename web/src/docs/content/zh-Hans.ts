@@ -679,7 +679,7 @@ export const zhHans: DocsContent = {
       lead: '为热靴闪光灯提供闪光补偿、按主体距离计算的闪光曝光，以及更暗的背景。',
       keywords: 'flash gf-2 hot shoe speedlite compensation guide number gn distance background slowest shutter night fill 闪光灯 闪光 热靴 闪光补偿 闪光指数 按距离 背景亮度 最慢快门 夜景 补光',
       published: '2026-12-16',
-      updated: '2026-12-16',
+      updated: '2026-12-22',
       blocks: [
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 闪光灯'], ['相机', 'GR III、GR IIIx、GR IV']] },
         { kind: 'p', text: '在[安装页面](site:install)选择闪光灯模块。GR III/IIIx 和 GR IV 各用一个闪光灯模块，设置项也不同。' },
@@ -688,11 +688,12 @@ export const zhHans: DocsContent = {
         { kind: 'table', head: ['设置', '选项', '作用'], rows: [
           ['闪光补偿', '+1.0 至 -2.0 EV', '增减主体接收到的闪光。相机会改变光圈和 ISO，背景曝光保持不变。'],
           ['闪光指数', 'GF-2 (3)、GN 4 至 GN 24', '相机计算曝光所用的闪光指数。使用 GF-2 时保持 **GF-2 (3)**。'],
+          ['闪光灯输出', '1/1 至 1/64', '你在闪光灯上设定的输出档位。使用 GF-2 时保持 **1/1**。'],
           ['闪光曝光', '相机、按距离', '**相机**保留相机原本的背景亮度，**按距离**则按**背景亮度**的设置压暗背景。'],
           ['背景亮度', '-1.0、-2.0、-3.0 EV、闪光优先', '选择按距离时，快门比相机原本快 1 到 3 EV。**闪光优先**的快门不慢于 1/125 秒，或不慢于**闪光最慢快门**。'],
           ['闪光最慢快门', '相机、1/60、1/125、1/250', '快门不会慢于此值，光圈和 ISO 不变。慢速同步闪光模式下不生效。'],
         ] },
-        { kind: 'note', tone: 'plain', title: '其他闪光灯', text: 'GF-2 闪光模式下也能使用 GF-2 以外的闪光灯。把闪光灯设为手动全光输出，再把**闪光指数**设为它在 ISO 100 下的闪光指数（米）。' },
+        { kind: 'note', tone: 'plain', title: '其他闪光灯', text: 'GF-2 闪光模式下也能使用 GF-2 以外的闪光灯。把闪光灯设为手动输出，把**闪光指数**设为它在 ISO 100 下的闪光指数（米），再把**闪光灯输出**设为闪光灯上的输出档位。在闪光灯上改了输出档位后，**闪光灯输出**也要跟着改。' },
         { kind: 'h2', id: 'gr4', text: 'GR IV' },
         { kind: 'p', text: '这些设置作用于由相机决定输出的 GF-2，适用于 P、Tv、Av 档和 ISO 自动的 M 档。' },
         { kind: 'table', head: ['设置', '选项', '作用'], rows: [

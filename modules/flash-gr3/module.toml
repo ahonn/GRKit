@@ -17,7 +17,8 @@ tiles = [
 ]
 # CORE.FLASH_COMP: 0 is 0 EV, 1 to 3 are +1/3 to +1 EV, and 4 to 9 are -1/3
 # to -2 EV. CORE.FLASH_GN: 0 the GF-2, 1 to 9 are GN 4, 6, 8, 10, 12, 14, 16, 20, and
-# 24. CORE.FLASH_MODE: 0 camera, 1 distance. CORE.FLASH_AMBIENT: 0 to 2 are
+# 24, and 10 to 13 are GN 5, 7, 15, and 18. CORE.FLASH_OUTPUT: 0 the full
+# output of the flash, 1 to 6 are 1/2 to 1/64. CORE.FLASH_MODE: 0 camera, 1 distance. CORE.FLASH_AMBIENT: 0 to 2 are
 # -1 to -3 EV, 3 the flash first. CORE.FLASH_SLOWEST: 0 camera, 1 to 3 are
 # 1/60, 1/125, and 1/250 s. CORE.FLASH_RANGE: the core sets it in the
 # distance mode, 0 none, as outside the GF-2 Flash Mode, 1 within the range
@@ -25,6 +26,7 @@ tiles = [
 uses = [
     "CORE.FLASH_COMP",
     "CORE.FLASH_GN",
+    "CORE.FLASH_OUTPUT",
     "CORE.FLASH_MODE",
     "CORE.FLASH_AMBIENT",
     "CORE.FLASH_SLOWEST",
@@ -36,12 +38,15 @@ kind = "settings"
 settings = [
     "CORE.FLASH_COMP",
     "CORE.FLASH_GN",
+    "CORE.FLASH_OUTPUT",
     "CORE.FLASH_MODE",
     "CORE.FLASH_AMBIENT",
     "CORE.FLASH_SLOWEST",
 ]
 # The compensation from +1 EV to -2 EV.
 order = [3, 2, 1, 0, 4, 5, 6, 7, 8, 9]
+# The guide numbers from the lowest: GN 5, 7, 15, and 18 are the last values.
+orders = { "CORE.FLASH_GN" = [0, 1, 10, 2, 11, 3, 4, 5, 6, 12, 7, 13, 8, 9] }
 
 [[indicators]]
 id = "flash_comp"

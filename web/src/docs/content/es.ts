@@ -499,7 +499,7 @@ export const es: DocsContent = {
       lead: 'Compensación del flash, exposición del flash según la distancia y un fondo más oscuro para el flash de la zapata.',
       keywords: 'flash gf-2 hot shoe speedlite compensation guide number gn distance background slowest shutter night fill flash zapata compensación número guía distancia fondo obturación lenta noche relleno',
       published: '2026-12-16',
-      updated: '2026-12-16',
+      updated: '2026-12-22',
       blocks: [
         { kind: 'facts', items: [['Dónde', 'ADJ › GRK › Flash'], ['Cámaras', 'GR III, GR IIIx y GR IV']] },
         { kind: 'p', text: 'Elige el módulo Flash en la [página de instalación](site:install). La GR III/IIIx y la GR IV tienen módulos Flash distintos, con ajustes distintos.' },
@@ -508,11 +508,12 @@ export const es: DocsContent = {
         { kind: 'table', head: ['Ajuste', 'Opciones', 'Qué hace'], rows: [
           ['Comp. flash', '+1.0 a -2.0 EV', 'Da al sujeto más o menos luz de flash. La cámara cambia el diafragma y el ISO, y el fondo conserva su exposición.'],
           ['Número guía', 'GF-2 (3), NG 4 a NG 24', 'El número guía con el que la cámara calcula la exposición. Con el GF-2, deja **GF-2 (3)**.'],
+          ['Potencia flash', '1/1 a 1/64', 'La potencia que has ajustado en el flash. Con el GF-2, deja **1/1**.'],
           ['Exposición flash', 'Cámara, Distancia', '**Cámara** mantiene el fondo de la cámara. **Distancia** oscurece el fondo según **Fondo**.'],
           ['Fondo', '-1.0, -2.0, -3.0 EV, Prioridad flash', 'Con Distancia, la velocidad de obturación es de 1 a 3 EV más rápida que la de la cámara. **Prioridad flash** da una velocidad de al menos 1/125 s, o la de **Obturación más lenta**.'],
           ['Obturación más lenta', 'Cámara, 1/60, 1/125, 1/250', 'La velocidad de obturación no baja de este valor, y el diafragma y el ISO no cambian. No se aplica en los modos de flash con sincronización lenta.'],
         ] },
-        { kind: 'note', tone: 'plain', title: 'Otro flash', text: 'En el modo de flash GF-2 también puedes usar otro flash. Ponlo en manual a plena potencia y ajusta **Número guía** a su número guía a ISO 100, en metros.' },
+        { kind: 'note', tone: 'plain', title: 'Otro flash', text: 'En el modo de flash GF-2 también puedes usar otro flash. Ponlo en manual, ajusta **Número guía** a su número guía a ISO 100, en metros, y **Potencia flash** a la potencia del flash. Si cambias la potencia en el flash, cambia también **Potencia flash**.' },
         { kind: 'h2', id: 'gr4', text: 'GR IV' },
         { kind: 'p', text: 'Estos ajustes se aplican a un GF-2 cuya potencia fija la cámara, en P, Tv, Av y en M con ISO automático.' },
         { kind: 'table', head: ['Ajuste', 'Opciones', 'Qué hace'], rows: [

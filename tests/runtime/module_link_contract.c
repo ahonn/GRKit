@@ -546,7 +546,8 @@ int main(void)
     }
     /* ABI 2.11: the order of a later settings row lists each value of its
        setting of the module once. Row 0 takes the order of the page, and a
-       page without settings rows has no row orders. */
+       page without settings rows has no row orders. The installer checks
+       the order of a row of a used setting (ABI 2.13). */
     {
         static const u8 rotated[3] = {2, 0, 1}, twice[3] = {2, 2, 1};
         reset(); code_words[PAGE] = GRM_PAGE_ROW_ORDERS; code_words[PAGE + 8] = 2;
@@ -559,8 +560,8 @@ int main(void)
         reset(); code_words[PAGE] = GRM_PAGE_ROW_ORDERS; code_words[PAGE + 8] = 2; code_words[ROWS + 5] = GRM_USED;
         pointer(PAGE + 15, TILES, 0);
         assert(registrations() == 0);
-        pointer(TILES + 1, TILES + 2, 0); bytes(TILES + 2, rotated, 3);
-        assert(registrations() == GRM_BAD_DESCRIPTOR);
+        pointer(TILES + 1, TILES + 2, 0); bytes(TILES + 2, twice, 3);
+        assert(registrations() == 0);
         reset(); code_words[PAGE] = GRM_PAGE_ROW_ORDERS; pointer(PAGE + 15, TILES, 0);
         assert(registrations() == GRM_BAD_DESCRIPTOR);
     }

@@ -679,7 +679,7 @@ export const en: DocsContent = {
       lead: 'Flash compensation, a flash exposure from the subject distance, and a darker background for a flash on the hot shoe.',
       keywords: 'flash gf-2 hot shoe speedlite compensation guide number gn distance background slowest shutter sync second curtain rear curtain night fill',
       published: '2026-12-16',
-      updated: '2026-12-16',
+      updated: '2026-12-22',
       blocks: [
         { kind: 'facts', items: [['Where', 'ADJ › GRK › Flash'], ['Cameras', 'GR III, GR IIIx, and GR IV']] },
         { kind: 'p', text: 'Select the Flash module on the [install page](site:install). GR III and GR IIIx have one Flash module, and GR IV has another, with different settings.' },
@@ -688,11 +688,12 @@ export const en: DocsContent = {
         { kind: 'table', head: ['Setting', 'Choices', 'What it does'], rows: [
           ['Flash Comp.', '+1.0 to -2.0 EV', 'Gives the subject more or less flash. The camera changes the aperture and the ISO, and the background keeps its exposure.'],
           ['Guide Number', 'GF-2 (3), GN 4 to GN 24', 'The guide number that the camera plans for. Keep **GF-2 (3)** for a GF-2.'],
+          ['Flash Output', '1/1 to 1/64', 'The output level that you set on the flash. Keep **1/1** for a GF-2.'],
           ['Flash Exposure', 'Camera, Distance', '**Camera** keeps the background of the camera. **Distance** makes the background darker, as **Background** sets.'],
           ['Background', '-1.0, -2.0, -3.0 EV, Flash First', 'With Distance, the shutter speed is 1 to 3 EV faster than that of the camera. **Flash First** gives a shutter speed of at least 1/125 s, or of **Slowest Shutter**.'],
           ['Slowest Shutter', 'Camera, 1/60, 1/125, 1/250', 'The shutter speed is not slower than this. The aperture and the ISO stay. It does not apply in the slow-sync flash modes.'],
         ] },
-        { kind: 'note', tone: 'plain', title: 'Another flash', text: 'A flash other than the GF-2 also works in GF-2 Flash Mode. Set the flash to manual output at full power. Then set **Guide Number** to its guide number at ISO 100, in meters.' },
+        { kind: 'note', tone: 'plain', title: 'Another flash', text: 'A flash other than the GF-2 also works in GF-2 Flash Mode. Set the flash to manual output. Set **Guide Number** to its guide number at ISO 100, in meters, and **Flash Output** to the output level of the flash. When you change the output on the flash, change **Flash Output** too.' },
         { kind: 'h2', id: 'gr4', text: 'GR IV' },
         { kind: 'p', text: 'The settings apply to a GF-2 whose output the camera sets, in P, Tv, Av, and M with Auto ISO.' },
         { kind: 'table', head: ['Setting', 'Choices', 'What it does'], rows: [

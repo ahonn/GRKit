@@ -283,7 +283,8 @@ pub struct SettingSpec {
     /// once, as `[0, 4, 1, 2, 3]`: a value added last can show between the
     /// others and keep its number. The first row of a page shows it with
     /// `GrkitPage.order` (ABI 2.9), a later row with `GrkitPage.row_orders`
-    /// (ABI 2.11).
+    /// (ABI 2.11). A later row of a core setting has its order in
+    /// `PageSpec.orders`.
     pub order: Option<Vec<u32>>,
 }
 
@@ -332,11 +333,22 @@ pub struct PageSpec {
     /// (`GrkitPage.order`): a core setting whose value 0 is its default can
     /// list its values from the lowest.
     pub order: Option<Vec<u32>>,
+    /// The order of the values of later rows of `settings` that are core
+    /// settings (`Orders`).
+    #[serde(default)]
+    pub orders: Orders,
     /// The abbreviations of the values of later rows of `settings`
     /// (`Abbreviations`).
     #[serde(default)]
     pub abbreviations: Abbreviations,
 }
+
+/// The order of the values of later settings rows that are core settings,
+/// which have no `[[settings]]` entry (`GrkitPage.row_orders`, ABI 2.13 for
+/// a used setting): for a row by its setting, each value once, as
+/// `{ "CORE.FLASH_GN" = [0, 1, 10, 2] }`. A value added last can then show
+/// between the others and keep its number.
+pub type Orders = std::collections::BTreeMap<String, Vec<u32>>;
 
 /// The abbreviations of the values of later settings rows, from which the
 /// core draws an icon for each value in the GRKit list of an in-camera RAW
@@ -854,8 +866,11 @@ fn setting_reference(m: &Manifest, name: &str) -> Result<(String, Option<usize>)
 fn core_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String) -> Result<()> {
     let (setting, _) = setting_reference(m, &page.setting)?;
     ensure!(
-        !page.off_row && page.settings.is_empty() && page.abbreviations.is_empty(),
-        "A page of {} has no off_row, settings, or abbreviations",
+        !page.off_row
+            && page.settings.is_empty()
+            && page.abbreviations.is_empty()
+            && page.orders.is_empty(),
+        "A page of {} has no off_row, settings, abbreviations, or orders",
         page.setting
     );
     // The options turn the effects or the recipes on or off for ADJ.
@@ -896,7 +911,8 @@ struct SettingRow {
     /// The C reference of the setting (`setting_reference`).
     reference: String,
     values: usize,
-    /// The order of the values of a later row (`GrkitPage.row_orders`).
+    /// The order of the values of a later row (`GrkitPage.row_orders`): that
+    /// of its setting, or for a core setting that of `PageSpec.orders`.
     /// The first row has the order of the page (`page_order`).
     order: Option<Vec<u32>>,
     /// The abbreviations of the values of a later row
@@ -945,8 +961,8 @@ fn group_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String) -
         "A group page has no setting, settings, off_row, or options"
     );
     ensure!(
-        page.abbreviations.is_empty(),
-        "A group page has no abbreviations; a child has its own"
+        page.abbreviations.is_empty() && page.orders.is_empty(),
+        "A group page has no abbreviations or orders; a child has its own abbreviations"
     );
     ensure!(
         (1..=4).contains(&page.children.len()),
@@ -997,6 +1013,7 @@ fn group_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String) -
             off_icon: None,
             fn_cycle: None,
             order: None,
+            orders: Orders::new(),
             abbreviations: child.abbreviations.clone(),
         };
         let rows = setting_rows(directory, m, &child_page, &setting, values)?;
@@ -1238,6 +1255,19 @@ fn setting_rows(
             "abbreviations names {key}, which is not a later settings row of the page"
         );
     }
+    for (key, order) in &page.orders {
+        let capability = grkit_core::capabilities::CAPABILITIES
+            .iter()
+            .find(|capability| capability.name() == *key);
+        let mut sorted = order.clone();
+        sorted.sort_unstable();
+        ensure!(
+            page.settings.iter().skip(1).any(|row| row == key)
+                && capability
+                    .is_some_and(|capability| sorted.iter().copied().eq(0..capability.values)),
+            "orders names {key}: it is for a later settings row of a core setting, and lists each of its values once"
+        );
+    }
     let mut rows = Vec::new();
     for (i, key) in page.settings.iter().enumerate() {
         ensure!(
@@ -1258,6 +1288,7 @@ fn setting_rows(
             let (reference, _) = setting_reference(m, key).with_context(|| {
                 format!("A native settings row names {key}, which the module neither has nor uses")
             })?;
+            order = page.orders.get(key).cloned();
             (reference, used_values(directory, key)?)
         };
         ensure!(

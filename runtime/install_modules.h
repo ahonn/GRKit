@@ -360,8 +360,12 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
             }
             u32 rows = page ? grm_word(page + GRM_PAGE_SETTING_ROWS_AT) : 0;
             const u8 *list = rows ? grm_code_at(&module, module_code, code_base, grm_word(page + GRM_PAGE_SETTINGS_AT), rows * GRM_ROW) : 0;
-            /* The abbreviations of a settings row (ABI 2.12) have a word for
-               each value of a used setting too. */
+            /* The order of a settings row of a used setting (ABI 2.13)
+               lists each of its values once. The abbreviations of a
+               settings row (ABI 2.12) have a word for each value of a used
+               setting too. */
+            u32 row_orders = list && grm_word(page) >= GRM_PAGE_ROW_ORDERS ? grm_word(page + GRM_PAGE_ROW_ORDERS_AT) : 0;
+            const u8 *orders = row_orders ? grm_code_at(&module, module_code, code_base, row_orders, rows * 4) : 0;
             u32 row_abbreviations = list && grm_word(page) >= GRM_PAGE_ROW_ABBREVIATIONS ? grm_word(page + GRM_PAGE_ROW_ABBREVIATIONS_AT) : 0;
             const u8 *abbreviations = row_abbreviations ? grm_code_at(&module, module_code, code_base, row_abbreviations, rows * 4) : 0;
             for (u32 r = 1; !status && list && r < rows; ++r) {
@@ -370,7 +374,9 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
                 if (!(named & GRM_USED) || handle == GRM_NO_SETTING) continue;
                 u32 values = handle_values(handle);
                 u32 abbreviation = abbreviations ? grm_word(abbreviations + r * 4) : 0;
+                u32 order = orders ? grm_word(orders + r * 4) : 0;
                 if (!values || values > GRM_SETTING_ROW_VALUES ||
+                    (order && !grm_order(&module, module_code, code_base, order, values)) ||
                     !grm_texts(&module, module_code, code_base, grm_word(row + GRM_ROW_VALUES_AT), values * module_languages[i]) ||
                     (abbreviation && !grm_code_at(&module, module_code, code_base, abbreviation, values * 4)))
                     status = GRM_BAD_DESCRIPTOR;

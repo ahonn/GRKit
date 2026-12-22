@@ -65,9 +65,9 @@ static const char *const core_setting_names[] = {
     "CORE.TONE", "CORE.ASPECT", "CORE.GRAIN", "CORE.GRAIN_SIZE", "CORE.ASPECT_MODE", "CORE.ADJ",
     "CORE.ADJ_MODULE", "CORE.CROP", "CORE.CROP_MODE", "CORE.BORDER", "CORE.BORDER_COLOR", "CORE.FLASH_COMP",
     "CORE.FLASH_MODE", "CORE.FLASH_AMBIENT", "CORE.FLASH_SLOWEST", "CORE.FLASH_POWER", "CORE.FLASH_GN",
-    "CORE.FLASH_SYNC", "CORE.FLASH_RANGE", "CORE.RECIPE"};
+    "CORE.FLASH_SYNC", "CORE.FLASH_OUTPUT", "CORE.FLASH_RANGE", "CORE.RECIPE"};
 static const u32 core_setting_points[] = {0x12, 0xc, 0x20, 0x40, 0xc, 0x0, 0x0, 0x84, 0x84, 0x210, 0x210, 0x800,
-                                          0x1000, 0x1000, 0x1000, 0x2000, 0x1000, 0x8000, 0x1000, 0x0};
+                                          0x1000, 0x1000, 0x1000, 0x2000, 0x1000, 0x8000, 0x1000, 0x1000, 0x0};
 /* The tail of the core, and its one export, overlay_label. */
 #define TAIL 0x54000000U
 #define TAIL_SYMBOL 0U
@@ -1049,6 +1049,25 @@ static void install_settings_page(void)
     u32 page = module_pages[0], rows = word(page + GRM_PAGE_SETTINGS_AT);
     assert(word(page + GRM_PAGE_KIND_AT) == GRM_PAGE_SETTINGS && word(page + GRM_PAGE_SETTING_ROWS_AT) == 2);
     assert(word(rows + GRM_ROW_SETTING_AT) == 0 && word(rows + GRM_ROW + GRM_ROW_SETTING_AT) == 1);
+}
+/* The order of a later row of a used setting lists each of its values once
+   (ABI 2.13): the row order of the test module is 1, 0. */
+static void install_used_row_order(void)
+{
+    struct spec module = {
+        .id = "ORDER", .settings = {{"FIRST", 4, GRM_SETTING_SAVED}}, .uses = {"CORE.ASPECT_MODE"},
+        .page_rows = 2, .rows = {0, GRM_USED}, .settings_page = 1, .row_order = 1,
+    };
+    reset();
+    add_module(PACKAGE_MODULES_PATH, "ORDER.GRM", &module);
+    assert(install() == 0 && module_status[0] == 0 && module_page_count == 1);
+    u32 orders = word(module_pages[0] + GRM_PAGE_ROW_ORDERS_AT);
+    assert(!word(orders) && word(word(orders + 4)) == 1);
+    /* CORE.GRAIN_SIZE has four values. */
+    module.uses[0] = "CORE.GRAIN_SIZE";
+    reset();
+    add_module(PACKAGE_MODULES_PATH, "ORDER.GRM", &module);
+    assert(install() == 0 && module_status[0] == GRM_BAD_DESCRIPTOR && module_page_count == 0);
 }
 /* On a monochrome camera a row of a color-only setting is left out, and the
    rows after it move up with their orders and their abbreviations. A color
@@ -2410,6 +2429,7 @@ static void *run(void *unused)
     setting_defaults_and_saved_zero();
     framing_mode_state_survives_install_planning();
     install_settings_page();
+    install_used_row_order();
     install_color_only_rows();
     a_color_only_module_needs_a_color_camera();
     a_module_needs_the_points_of_the_build();

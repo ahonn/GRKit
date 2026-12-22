@@ -123,7 +123,8 @@ static __attribute__((unused)) u32 photo_xmp_value(volatile u32 *h, u32 handle) 
 static __attribute__((unused)) u32 photo_xmp_flash_unused(volatile u32 *h, u32 handle) {
     return (handle == GRKIT_CORE_FLASH_COMP || handle == GRKIT_CORE_FLASH_MODE ||
             handle == GRKIT_CORE_FLASH_AMBIENT || handle == GRKIT_CORE_FLASH_SLOWEST ||
-            handle == GRKIT_CORE_FLASH_GN || handle == GRKIT_CORE_FLASH_SYNC) &&
+            handle == GRKIT_CORE_FLASH_GN || handle == GRKIT_CORE_FLASH_OUTPUT ||
+            handle == GRKIT_CORE_FLASH_SYNC) &&
            !CAPABILITY_USED(h, handle);
 }
 /* ` grkit:Name="text"` of each setting that changes the picture. Framing

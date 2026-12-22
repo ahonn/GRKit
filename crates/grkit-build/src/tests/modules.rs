@@ -951,6 +951,31 @@ values = ["Off", "Weak", "Medium", "Strong"]
     assert!(code.contains("static const u8 row_1_order[] = {0, 3, 1, 2};"));
     assert!(code.contains("static const u8 *const row_orders[] = {0, row_1_order};"));
     assert!(code.contains(".settings = page_settings, .row_orders = row_orders}"));
+    // A later row of a core setting has its order in `orders` of the page.
+    let core = manifest
+        .replace("order = [0, 3, 1, 2]\n", "")
+        .replace("tiles =", "uses = [\"CORE.GRAIN_SIZE\"]\ntiles =")
+        .replace(
+            "settings = [\"FIRST\", \"SECOND\"]",
+            "settings = [\"FIRST\", \"CORE.GRAIN_SIZE\"]\norders = { \"CORE.GRAIN_SIZE\" = [0, 3, 1, 2] }",
+        );
+    for language in grkit_core::language::Language::ALL {
+        let path = folder.join(format!("text/{}.toml", language.code()));
+        let text = fs::read_to_string(&path)?
+            .replace("[settings.SECOND]", "[settings.\"CORE.GRAIN_SIZE\"]");
+        fs::write(path, text)?;
+    }
+    fs::write(folder.join("module.toml"), &core)?;
+    let (_, code, _) = module::generate(&folder)?;
+    assert!(code.contains("static const u8 row_1_order[] = {0, 3, 1, 2};"));
+    for invalid in ["[0, 3, 1]", "[0, 3, 1, 1]"] {
+        fs::write(
+            folder.join("module.toml"),
+            core.replace("[0, 3, 1, 2] }", &format!("{invalid} }}")),
+        )?;
+        let message = module::generate(&folder).unwrap_err().to_string();
+        assert!(message.contains("each of its values once"), "{message}");
+    }
     Ok(())
 }
 

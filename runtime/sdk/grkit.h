@@ -21,7 +21,7 @@ typedef signed int s32;
    equals that of the core and whose minor version is not larger. A minor
    version adds functions, registration types, or trailing descriptor fields. */
 #define GRKIT_ABI_MAJOR 2U
-#define GRKIT_ABI_MINOR 12U
+#define GRKIT_ABI_MINOR 13U
 #define GRKIT_ABI (GRKIT_ABI_MAJOR << 16 | GRKIT_ABI_MINOR)
 
 /* ---- overlay.layer -------------------------------------------------------- */
@@ -183,10 +183,15 @@ void overlay_label(const Surface *s, u32 label, u32 left, u32 top);
      CORE.FLASH_SYNC  2 values: when the flash on the hot shoe fires, 0 at
                   the start of the exposure, 1 at its end. GR IV only.
                   Since ABI 2.12.
-     CORE.FLASH_GN  10 values: the guide number that the GF-2 Flash Mode
+     CORE.FLASH_GN  14 values: the guide number that the GF-2 Flash Mode
                   plans for, 0 that of the GF-2 (about 3), 1 to 9 GN 4, 6,
-                  8, 10, 12, 14, 16, 20, 24 at ISO 100 in metres. Only GR
-                  III and GR IIIx apply it. Since ABI 2.12.
+                  8, 10, 12, 14, 16, 20, 24 at ISO 100 in metres, and 10 to
+                  13 GN 5, 7, 15, 18. Only GR III and GR IIIx apply it.
+                  Since ABI 2.12, 10 values before ABI 2.13.
+     CORE.FLASH_OUTPUT  7 values: the output of the flash of
+                  CORE.FLASH_GN, 0 full, 1 to 6 are 1/2 to 1/64. The plan
+                  takes the guide number at that output. Only GR III and
+                  GR IIIx apply it. Since ABI 2.13.
      CORE.FLASH_RANGE  3 values, set by the core from each plan of
                   CORE.FLASH_MODE 1: 0 none, as without a GF-2, 1 within the
                   range of the flash, 2 out of it (the plan misses the
@@ -397,8 +402,8 @@ typedef struct GrkitPage {
     /* Since ABI 2.11; optional. For each row of `settings`, the order of
        the values of its setting in MENU and in the app, as `order` gives
        for the page setting: the values of the setting, each once, or 0 for
-       the order of the values. Entry 0 is 0, and only a setting of this
-       module has an order. */
+       the order of the values. Entry 0 is 0. Since ABI 2.13, a row of a
+       used setting can have an order too. */
     const u8 *const *row_orders;
     /* Since ABI 2.12; optional, CHOICE and SETTINGS pages with `settings`.
        For each row of `settings`, the abbreviations of the values of its

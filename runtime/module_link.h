@@ -548,9 +548,10 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
                         !grm_texts(m, code, base, grm_word(row + GRM_ROW_LABEL_AT), languages) ||
                         !grm_texts(m, code, base, grm_word(row + GRM_ROW_VALUES_AT), values * languages))
                         return GRM_BAD_DESCRIPTOR;
-                    /* The order of a later row: a setting of the module. */
+                    /* The order of a later row. The installer checks that
+                       of a used setting (ABI 2.13). */
                     u32 row_order = r && orders ? grm_word(orders + r * 4) : 0;
-                    if (row_order && (used || !grm_order(m, code, base, row_order, values))) return GRM_BAD_DESCRIPTOR;
+                    if (row_order && !used && !grm_order(m, code, base, row_order, values)) return GRM_BAD_DESCRIPTOR;
                     /* The abbreviations of a later row: a word for each
                        value of the setting of the row. The installer checks
                        those of a used setting. */
