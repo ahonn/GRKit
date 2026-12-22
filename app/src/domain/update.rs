@@ -98,8 +98,9 @@ pub enum UpdatePhase {
         progress: f32,
         kind: UpdateKind,
     },
+    /// The camera takes the package and checks it before it answers, so the
+    /// phone knows no progress.
     Sending {
-        progress: f32,
         kind: UpdateKind,
     },
     WaitingConfirm {
@@ -242,10 +243,7 @@ mod tests {
             UpdateStep::Download
         );
         assert_eq!(
-            update_step(&UpdatePhase::Sending {
-                progress: 0.0,
-                kind
-            }),
+            update_step(&UpdatePhase::Sending { kind }),
             UpdateStep::Send
         );
         assert_eq!(

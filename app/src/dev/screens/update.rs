@@ -24,15 +24,15 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.push(Route::SoftwareUpdate);
         },
     },
-    // B2 — sending (~62% progress).
+    // B2 — sending.
     DemoScreen {
         id: "B2",
-        key_text: "62%",
+        key_text: "Sending and checking can take a few minutes.",
         alert: false,
         seed: |seed| {
             let app = seed.app;
             seed.connected_available();
-            seed.sending(0.62);
+            seed.sending();
             app.set_tab(Tab::Camera);
             // The update sheet opens from Updates.
             app.push(Route::SoftwareUpdate);
@@ -217,13 +217,18 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             let app = seed.app;
             seed.connected_available();
             seed.restart();
-            app.seed_update(UpdatePhase::ManualRestart {
-                kind: UpdateKind::Install,
-            });
             app.set_tab(Tab::Camera);
             // The update sheet opens from Updates.
             app.push(Route::SoftwareUpdate);
             app.set_sheet(Some(Sheet::Restart));
+            // From the taller step before, as in an update: the sheet must
+            // shrink with it.
+            spawn(async move {
+                timer(std::time::Duration::from_millis(800)).await;
+                app.seed_update(UpdatePhase::ManualRestart {
+                    kind: UpdateKind::Install,
+                });
+            });
         },
     },
     // U10 — Cancel the update (alert).
@@ -234,7 +239,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         seed: |seed| {
             let app = seed.app;
             seed.connected_available();
-            seed.sending(0.42);
+            seed.sending();
             app.set_tab(Tab::Camera);
             // The update sheet opens from Updates.
             app.push(Route::SoftwareUpdate);
@@ -381,6 +386,24 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             let app = seed.app;
             seed.saved();
             app.seed_saved_release(crate::store::SavedCheck::UpToDate);
+            app.set_tab(Tab::Camera);
+            app.set_sheet(None);
+            app.push(Route::SoftwareUpdate);
+        },
+    },
+    // U22 — Updates without a connect: the camera confirmed the update and
+    // waits for a restart by hand.
+    DemoScreen {
+        id: "U22",
+        key_text: "GRKit 1.7.0 Ready to Install",
+        alert: false,
+        seed: |seed| {
+            let app = seed.app;
+            seed.saved();
+            app.seed_saved_release(crate::store::SavedCheck::Available(
+                crate::store::SavedDownload::Ready,
+            ));
+            app.seed_manual_restart("1.7.0");
             app.set_tab(Tab::Camera);
             app.set_sheet(None);
             app.push(Route::SoftwareUpdate);

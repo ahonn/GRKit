@@ -1466,6 +1466,7 @@ dependencies = [
  "objc2",
  "objc2-accessory-setup-kit",
  "objc2-core-bluetooth",
+ "objc2-core-foundation",
  "objc2-foundation",
  "objc2-link-presentation",
  "objc2-network-extension",

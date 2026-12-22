@@ -41,6 +41,7 @@ pub(super) fn update_sheet(
     ];
     let failed = error.is_some();
     let done = installed.is_some();
+    let waits = !failed && !done && app.update_waits_on_camera();
     // An error shows the steps up to the one it stopped at, dimmed.
     let shown = if failed { step + 1 } else { 4 };
     // A restart the person runs has nothing under way: the sheet only says
@@ -52,6 +53,8 @@ pub(super) fn update_sheet(
                 StepState::Failed
             } else if index < step {
                 StepState::Done
+            } else if index == step && waits {
+                StepState::Yours
             } else if index == step {
                 StepState::Current
             } else {
@@ -64,7 +67,6 @@ pub(super) fn update_sheet(
             update_step_row(&titles[index], state, index + 1 == shown, extra).into_element()
         }))
     });
-    let waits = !failed && !done && app.update_waits_on_camera();
     connection_shell(
         title,
         Some(subtitle),
@@ -171,14 +173,10 @@ fn step_detail(phase: &UpdatePhase, version: &str) -> AnyElement {
             .into_element()
     };
     match phase {
-        UpdatePhase::Downloading { progress, .. } | UpdatePhase::Sending { progress, .. } => view()
-            .w_full()
-            .gap_2()
-            .child(
-                (*progress >= 0.0)
-                    .then(|| crate::ui::progress_bar(*progress, tr("update.title", &[]))),
-            )
-            .into_element(),
+        UpdatePhase::Downloading { progress, .. } => {
+            crate::ui::progress_bar(*progress, tr("update.title", &[])).into_element()
+        }
+        UpdatePhase::Sending { .. } => note("update.send_note"),
         UpdatePhase::WaitingConfirm { .. } => confirm_detail(version).into_element(),
         UpdatePhase::Confirmed { .. } | UpdatePhase::Restart { .. } => note("restart.auto_body"),
         _ => view().into_element(),
@@ -345,9 +343,6 @@ fn update_buttons(
                 tr("update.reconnect", &[]),
                 move || app.reconnect_for_update(),
             ))
-            .child(secondary_button(tr("update.cancel", &[]), move || {
-                crate::pages::ask_cancel_update(app)
-            }))
             .into_element(),
         UpdatePhase::Restarting { .. } => return None,
         _ => buttons

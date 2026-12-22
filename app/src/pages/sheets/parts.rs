@@ -110,8 +110,8 @@ pub(super) fn connection_shell_with_back(
 
 /// The indicator column of the connect checklist, after the camera app's:
 /// a faint circle while waiting, the platform loader for the step under
-/// way, and
-/// a filled check once done. Only the step that has just finished pops its
+/// way, a ring with a dot in the tint for one that the person takes, and a
+/// filled check once done. Only the step that has just finished pops its
 /// check in; the sheet is drawn again at each step, and older checks stay
 /// still. The loader fades in when its step starts.
 pub(super) const STEP_INDICATOR: f32 = 22.0;
@@ -141,6 +141,20 @@ pub(super) fn step_indicator(state: StepState, changed: bool) -> AnyElement {
                 spinner.into_element()
             }
         }
+        StepState::Yours => view()
+            .size(px(STEP_INDICATOR))
+            .rounded_full()
+            .border_2()
+            .border_color(move || token("tint"))
+            .items_center()
+            .justify_center()
+            .child(
+                view()
+                    .size(px(8.0))
+                    .rounded_full()
+                    .bg(move || token("tint")),
+            )
+            .into_element(),
         StepState::Failed => failed_icon(STEP_INDICATOR).into_element(),
         StepState::Done => {
             let badge = view()
@@ -168,7 +182,7 @@ pub(super) fn step_indicator(state: StepState, changed: bool) -> AnyElement {
 /// at a contrast that stays readable.
 pub(super) fn step_color(state: StepState) -> AdaptiveColor {
     match state {
-        StepState::Current | StepState::Failed => theme().foreground,
+        StepState::Current | StepState::Yours | StepState::Failed => theme().foreground,
         StepState::Waiting | StepState::Done => theme().muted_foreground,
     }
 }

@@ -222,10 +222,9 @@ impl Seed<'_> {
         self.app.set_sheet(Some(Sheet::Error(error)));
     }
 
-    /// The send at `progress`.
-    pub(super) fn sending(self, progress: f32) {
+    /// The phone sends the package.
+    pub(super) fn sending(self) {
         self.app.seed_update(UpdatePhase::Sending {
-            progress,
             kind: UpdateKind::Install,
         });
     }

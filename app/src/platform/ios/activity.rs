@@ -1,6 +1,8 @@
 //! The platform's own loader for `native(ACTIVITY_COMPONENT)`: a
 //! `UIActivityIndicatorView`, as the system and the camera app show one.
-//! Props `light` and `dark`: its color in each appearance, as `#RRGGBB`.
+//! Props `light` and `dark`: its color in each appearance, as `#RRGGBB`;
+//! `size`: the points that it may take. UIKit draws the loader at one size,
+//! past the edges of a smaller view, so a smaller one is scaled down.
 
 use std::ptr::NonNull;
 use std::rc::Rc;
@@ -10,6 +12,7 @@ use nsh_core::JsonValue;
 use nsh_platform_ios::{ComponentContext, Components, NativeComponent};
 use objc2::MainThreadMarker;
 use objc2::rc::Retained;
+use objc2_core_foundation::{CGAffineTransform, CGPoint};
 use objc2_ui_kit::{
     UIActivityIndicatorView, UIActivityIndicatorViewStyle, UIColor, UITraitCollection,
     UIUserInterfaceStyle, UIView,
@@ -17,7 +20,13 @@ use objc2_ui_kit::{
 
 use crate::ui::ACTIVITY_COMPONENT;
 
+/// The points of UIKit's medium loader.
+const NATIVE_SIZE: f64 = 20.0;
+
 struct Activity {
+    /// Holds the loader: the app lays out this view, and a view with a
+    /// transform must not get a frame.
+    frame: Retained<UIView>,
     view: Retained<UIActivityIndicatorView>,
     light: Option<Retained<UIColor>>,
     dark: Option<Retained<UIColor>>,
@@ -44,11 +53,29 @@ impl Activity {
         );
         view.setHidesWhenStopped(false);
         view.startAnimating();
+        let frame = UIView::new(mtm);
+        frame.addSubview(&view);
         Self {
+            frame,
             view,
             light: None,
             dark: None,
         }
+    }
+
+    /// The loader in the middle of a square of `size` points, never larger
+    /// than UIKit draws it.
+    fn apply_size(&self, size: f64) {
+        let scale = (size / NATIVE_SIZE).min(1.0);
+        self.view.setCenter(CGPoint::new(size / 2.0, size / 2.0));
+        self.view.setTransform(CGAffineTransform {
+            a: scale,
+            b: 0.0,
+            c: 0.0,
+            d: scale,
+            tx: 0.0,
+            ty: 0.0,
+        });
     }
 
     /// One color that follows the appearance, as the theme's tokens do.
@@ -76,11 +103,17 @@ impl Activity {
 
 impl NativeComponent for Activity {
     fn view(&self) -> &UIView {
-        &self.view
+        &self.frame
     }
 
     fn set_prop(&mut self, name: &str, value: Option<&JsonValue>) {
         match name {
+            "size" => {
+                if let Some(size) = value.and_then(JsonValue::as_f64) {
+                    self.apply_size(size);
+                }
+                return;
+            }
             "light" => self.light = color(value),
             "dark" => self.dark = color(value),
             _ => return,

@@ -2170,6 +2170,12 @@ update.keep_on:
   zh-Hant: "請保持相機開機，不要離開 App。"
   ja: "カメラの電源を入れたまま、アプリを開いたままにしてください。"
   ko: "카메라를 켜 두고 앱을 열어 두세요."
+update.send_note:
+  en: "Sending and checking can take a few minutes."
+  zh-Hans: "发送和检查可能需要几分钟。"
+  zh-Hant: "傳送和檢查可能需要幾分鐘。"
+  ja: "送信と確認には数分かかることがあります。"
+  ko: "전송과 확인에 몇 분이 걸릴 수 있습니다."
 update.cancel:
   en: "Cancel Update"
   zh-Hans: "取消更新"
@@ -2291,11 +2297,11 @@ confirm.step1:
   ja: "ADJ を押して「GRK」に移動"
   ko: "ADJ를 누르고 ‘GRK’로 이동"
 confirm.step2:
-  en: "Choose MOD, then %{update}"
-  zh-Hans: "选择「MOD」，再选择「%{update}」"
-  zh-Hant: "選擇「MOD」，再選擇「%{update}」"
-  ja: "「MOD」を選び、「%{update}」を選択"
-  ko: "‘MOD’를 선택한 뒤 ‘%{update}’ 선택"
+  en: "Choose MOD at the end of the list, then %{update}"
+  zh-Hans: "选择列表末尾的「MOD」，再选择「%{update}」"
+  zh-Hant: "選擇列表末尾的「MOD」，再選擇「%{update}」"
+  ja: "リストの最後の「MOD」を選び、「%{update}」を選択"
+  ko: "목록 끝의 ‘MOD’를 선택한 뒤 ‘%{update}’ 선택"
 confirm.step3:
   en: "Choose Execute"
   zh-Hans: "选择「执行」"

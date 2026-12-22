@@ -20,6 +20,7 @@ pub use drawn::overlay;
 pub use native::overlay;
 pub(crate) use update::update_error_copy;
 
+use crate::domain::UpdatePhase;
 use crate::store::{AppState, Sheet};
 
 type Action = Box<dyn Fn()>;
@@ -42,9 +43,9 @@ struct SheetSpec {
     /// the swipe: an update under way asks before it stops.
     swipe_closes: bool,
     /// The update sheet while its steps advance in place: the sheet keeps
-    /// the height of its tallest step instead of jumping. The end of an
-    /// update (installed, or an error) fits its own content, so it has no
-    /// space left over from a taller step.
+    /// the height of its tallest step instead of jumping. A restart under
+    /// way or by hand, and the end of an update (installed, or an error),
+    /// show less than the step before: the sheet then fits its content.
     keeps_height: bool,
 }
 
@@ -90,8 +91,8 @@ fn spec(app: AppState, sheet: &Sheet) -> SheetSpec {
         ),
         Sheet::Sending | Sheet::Confirm | Sheet::Restart => {
             // An update that waits on the camera stays there, and its sheet
-            // only closes; one under way asks first; a restart cannot be
-            // stopped.
+            // only closes; one under way asks first; a restart that the
+            // phone runs cannot be stopped.
             let waits = app.update_waits_on_camera();
             let dismiss: Action = if waits {
                 Box::new(move || app.hide_update_sheet())
@@ -108,7 +109,10 @@ fn spec(app: AppState, sheet: &Sheet) -> SheetSpec {
                 close: waits,
                 back: None,
                 swipe_closes: waits,
-                keeps_height: true,
+                keeps_height: !matches!(
+                    app.sheet_phase(),
+                    UpdatePhase::Restarting { .. } | UpdatePhase::ManualRestart { .. }
+                ),
             }
         }
         Sheet::Installed { version, .. } => SheetSpec::closable(

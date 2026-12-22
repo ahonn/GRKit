@@ -322,6 +322,15 @@ fn saved_update_row(app: AppState, release: SavedRelease) -> impl IntoElement {
     let row = list_row(tr("software.title", &[]))
         .leading(software_tile())
         .page(move || app.open_software_update());
+    // An update that the camera confirmed: the restart installs it, so it
+    // is not one to send.
+    if app.update_restart_pending() {
+        let name = update_name(app.pending_version());
+        return list_section(vec![
+            row.subtitle(tr("cam.update_ready", &[("name", &name)]))
+                .tint_subtitle(),
+        ]);
+    }
     let row = match release.check {
         SavedCheck::Checking => row.subtitle(installed),
         SavedCheck::NeedsConnect => {
@@ -665,17 +674,28 @@ fn current_card(app: AppState) -> Option<AnyElement> {
             (false, _) => Some(crate::ui::cover_row_skeleton()),
         }
     } else {
+        // The row stays without a recipe in use: the list below must not
+        // move up under a finger once the recipes are read.
+        let no_recipe = || {
+            recipes_on.then(|| {
+                list_row(tr("tab.recipes", &[]))
+                    .subtitle(tr("modules.not_used", &[]))
+                    .leading(cover_box())
+                    .press(move || app.set_tab(Tab::Recipes))
+                    .into_element()
+            })
+        };
         match (&look, &recipe) {
-            (Some(_), recipe) => recipe
-                .as_ref()
-                .map(|item| recipe_row(item, false))
-                .or_else(|| changed.as_ref().map(|item| recipe_row(item, true))),
+            (Some(_), Some(item)) => Some(recipe_row(item, false)),
             (None, Some(_)) => looks_on.then(|| {
                 list_row(tr("tab.looks", &[]))
                     .value(tr("modules.not_used", &[]))
                     .into_element()
             }),
-            (None, None) => changed.as_ref().map(|item| recipe_row(item, true)),
+            (_, None) => changed
+                .as_ref()
+                .map(|item| recipe_row(item, true))
+                .or_else(no_recipe),
         }
     };
     Some(current_card_frame(hero, row))

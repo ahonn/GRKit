@@ -158,10 +158,9 @@ impl AppState {
             self.dismiss_error();
             return Ok(());
         }
-        self.update.phase.set(UpdatePhase::Sending {
-            progress: -1.0,
-            kind: intent.kind,
-        });
+        self.update
+            .phase
+            .set(UpdatePhase::Sending { kind: intent.kind });
         // Room on the card, before the send rather than after it.
         if let Some(bytes_needed) = card_shortfall(body.len() as u64, api.free_bytes().await) {
             return Err(UpdateError::CardFull { bytes_needed });

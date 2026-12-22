@@ -79,9 +79,14 @@ objc2-link-presentation = { version = "0.3.2", default-features = false, feature
   "std",
   "LPLinkMetadata",
 ] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "CFCGTypes",
+] }
 objc2-ui-kit = { version = "0.3.2", default-features = false, features = [
   "std",
   "block2",
+  "objc2-core-foundation",
   "UIActivity",
   "UIActivityItemProvider",
   "UIActivityViewController",

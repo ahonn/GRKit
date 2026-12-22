@@ -337,7 +337,7 @@ fn an_update_whose_answer_was_lost_is_found_on_the_camera_and_completes() {
     app.wait_for_within(to_confirm, WAIT).unwrap();
     app.press(to_confirm).unwrap();
     // The update sheet opens at its step: what to do on the camera.
-    app.wait_for_within("Choose MOD, then Update 1.8.0", WAIT)
+    app.wait_for_within("Choose MOD at the end of the list, then Update 1.8.0", WAIT)
         .unwrap();
     camera.lock().unwrap().journal = "confirmed";
     app.wait_for_within("GRKit 1.8.0 Ready to Install", WAIT)
@@ -355,6 +355,8 @@ fn an_update_whose_answer_was_lost_is_found_on_the_camera_and_completes() {
         MANUAL_RESTART_WAIT,
     )
     .unwrap();
+    // The camera refuses to cancel an update that it confirmed.
+    app.wait_for_gone("Cancel Update", WAIT).unwrap();
     app.press("Reconnect").unwrap();
     // The open sheet ends with the new version.
     app.wait_for_within("GRKit 1.8.0 Is Installed on the Camera", WAIT)

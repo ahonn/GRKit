@@ -5,7 +5,9 @@ use nsh_core::prelude::*;
 
 use crate::ui::ty::text;
 
-use crate::domain::release_notes::{FOLDED_ITEMS, fold, history, items_of};
+use crate::domain::release_notes::{
+    FOLDED_ITEMS, fold, history, items_of, items_since, own_items_first,
+};
 use crate::domain::{ReleaseProblem, SiteFailure, UpdateKind};
 use crate::store::{
     AppState, RELEASES_URL, ReleaseState, Route, SavedCheck, SavedDownload, SavedRelease,
@@ -101,7 +103,14 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
             pill: Some(update_button()),
             caption: failed.then(|| tr("software.check_failed", &[])),
             link: failed.then(|| link_button(tr("error.try_again", &[]), false, Box::new(refresh))),
-            ..card(version, model.clone())
+            ..card(
+                version,
+                if installed.is_empty() {
+                    model.clone()
+                } else {
+                    format!("{installed} → {version}")
+                },
+            )
         },
         // The release is the installed version: a change of the modules
         // never installs an older GRKit.
@@ -197,14 +206,19 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
     // The notes of the version on offer, or of the one installed.
     let notes = app.release_notes();
     let (items, notes_title) = match &state {
-        ReleaseState::Available(version) => {
-            (items_of(&notes, version), tr("software.whats_new", &[]))
-        }
+        ReleaseState::Available(version) => (
+            items_since(&notes, &installed, version),
+            tr("software.whats_new", &[]),
+        ),
         ReleaseState::UpToDate => (
             items_of(&notes, &installed),
             tr("software.whats_new_here", &[]),
         ),
         _ => (Vec::new(), String::new()),
+    };
+    let items = match app.selected_model() {
+        Some(model) => own_items_first(items, model),
+        None => items,
     };
     let has_history = !history(&notes).is_empty();
 
@@ -265,7 +279,8 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
 /// Updates while no camera is connected: the GRKit on the saved camera and
 /// the newest one for it, its notes, and what the camera had at its last
 /// connect. Check for Updates asks the site again; Connect sends an update
-/// from there.
+/// from there. An update that the camera confirmed shows as one to install,
+/// not as one to send.
 fn saved_content(app: AppState, release: SavedRelease, expanded: Signal<bool>) -> impl IntoElement {
     let model = format!("RICOH {}", release.model.display_name());
     let checking = app.saved_checking();
@@ -352,10 +367,33 @@ fn saved_content(app: AppState, release: SavedRelease, expanded: Signal<bool>) -
             }
         }
     };
+    let restart = app
+        .update_restart_pending()
+        .then(|| pending_state(app))
+        .flatten();
+    let link = card.link.filter(|_| restart.is_none());
+    let card = match restart {
+        Some(pending) => {
+            let end = (pending != Pending::Restarting).then(connect);
+            pending_row(app, pending, end).into_element()
+        }
+        None => view()
+            .gap_2()
+            .child(update_card(
+                card.version,
+                card.subtitle,
+                card.spinner,
+                matches!(release.check, SavedCheck::Checking),
+                card.pill,
+            ))
+            .child(card.caption.map(list_note))
+            .child(card.check)
+            .into_element(),
+    };
     // The notes of the version on offer, or of the one installed.
     let (items, notes_title) = match release.check {
         SavedCheck::Available(_) => (
-            items_of(&release.notes, &latest),
+            items_since(&release.notes, installed, &latest),
             tr("software.whats_new", &[]),
         ),
         SavedCheck::UpToDate => (
@@ -364,6 +402,7 @@ fn saved_content(app: AppState, release: SavedRelease, expanded: Signal<bool>) -
         ),
         _ => (Vec::new(), String::new()),
     };
+    let items = own_items_first(items, release.model);
     let mut info = vec![
         list_row(tr("software.on_camera", &[])).value(update_name(Some(release.installed.clone()))),
         list_row(tr("connected.firmware", &[]))
@@ -375,7 +414,6 @@ fn saved_content(app: AppState, release: SavedRelease, expanded: Signal<bool>) -
         );
     }
     let info = list_section(info).footer(tr("software.last_seen_note", &[]));
-    let reading = matches!(release.check, SavedCheck::Checking);
     view().flex_1().bg(move || token("list-background")).child(
         crate::pages::page_scroll().flex_1().child(
             view()
@@ -383,19 +421,7 @@ fn saved_content(app: AppState, release: SavedRelease, expanded: Signal<bool>) -
                 .px_4()
                 .pt_4()
                 .pb(px(crate::ui::PAGE_FOOT))
-                .child(
-                    view()
-                        .gap_2()
-                        .child(update_card(
-                            card.version,
-                            card.subtitle,
-                            card.spinner,
-                            reading,
-                            card.pill,
-                        ))
-                        .child(card.caption.map(list_note))
-                        .child(card.check),
-                )
+                .child(card)
                 .child((!items.is_empty()).then(|| {
                     view()
                         .gap_2()
@@ -403,7 +429,7 @@ fn saved_content(app: AppState, release: SavedRelease, expanded: Signal<bool>) -
                         .child(dynamic(move || notes_card(items.clone(), expanded)))
                 }))
                 .child(info)
-                .child(card.link),
+                .child(link),
         ),
     )
 }
@@ -652,10 +678,8 @@ fn pending_state(app: AppState) -> Option<Pending> {
     }
 }
 
-/// The update on the camera, in the version card's row: where it is, in the
-/// tint when the person has a step to take. The sheet has its steps and
-/// buttons, so the row opens it.
-fn pending_card(app: AppState, pending: Pending) -> impl IntoElement {
+/// The title and the line of an update on the camera: where it is.
+fn pending_words(app: AppState, pending: Pending) -> (String, String) {
     let title = tr(
         if pending == Pending::Waiting {
             "cam.update_waiting"
@@ -671,17 +695,27 @@ fn pending_card(app: AppState, pending: Pending) -> impl IntoElement {
         // The row names no button: Reconnect is in the sheet that it opens.
         Pending::Manual => tr("cam.update_manual_sub", &[]),
     };
+    (title, subtitle)
+}
+
+/// The version card's row of an update on the camera, in the tint when the
+/// person has a step to take.
+fn pending_row(app: AppState, pending: Pending, end: Option<AnyElement>) -> View {
+    let (title, subtitle) = pending_words(app, pending);
     let restarting = pending == Pending::Restarting;
+    version_row(title, version_line(subtitle, restarting, !restarting), end)
+}
+
+/// The update on the connected camera. The sheet has its steps and buttons,
+/// so the row opens it.
+fn pending_card(app: AppState, pending: Pending) -> impl IntoElement {
+    let (title, subtitle) = pending_words(app, pending);
     let label = format!("{title}, {subtitle}");
-    version_row(
-        title,
-        version_line(subtitle, restarting, !restarting),
-        Some(crate::ui::chevron().into_element()),
-    )
-    .role(AccessibilityRole::Button)
-    .label(label)
-    .on_press(move || app.open_pending_update())
-    .active(|s| s.opacity(0.72))
+    pending_row(app, pending, Some(crate::ui::chevron().into_element()))
+        .role(AccessibilityRole::Button)
+        .label(label)
+        .on_press(move || app.open_pending_update())
+        .active(|s| s.opacity(0.72))
 }
 
 /// Why the last update stopped after its send.

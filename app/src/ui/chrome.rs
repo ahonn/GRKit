@@ -42,6 +42,7 @@ pub fn tinted_indicator(size: f32, tint: AdaptiveColor) -> AnyElement {
     if cfg!(any(target_os = "ios", target_os = "android")) {
         native(ACTIVITY_COMPONENT)
             .size(px(size))
+            .prop("size", serde_json::json!(size))
             .prop("light", serde_json::json!(tint.light.to_hex()))
             .prop("dark", serde_json::json!(tint.dark.to_hex()))
             .into_element()
@@ -371,6 +372,8 @@ pub fn secondary_button_loading(
 pub enum StepState {
     Done,
     Current,
+    /// The step under way that waits for the person, not for the app.
+    Yours,
     Waiting,
     /// The step an error stopped at.
     Failed,

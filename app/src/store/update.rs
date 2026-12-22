@@ -118,10 +118,7 @@ impl AppState {
             UpdatePhase::Restarting {
                 kind,
                 step: RestartStep::Reconnecting,
-            } if self.update.retry.get() => UpdatePhase::Sending {
-                progress: -1.0,
-                kind,
-            },
+            } if self.update.retry.get() => UpdatePhase::Sending { kind },
             phase => phase,
         }
     }
@@ -252,7 +249,7 @@ impl AppState {
 
     /// The update waits on the camera for a restart: the camera going away
     /// is the restart, not a lost connection.
-    pub(super) fn update_restart_pending(self) -> bool {
+    pub fn update_restart_pending(self) -> bool {
         self.has_pending_update()
             && (self.update.journal.get() == Some(JournalState::Confirmed)
                 || self.flow_phase().restarting())
@@ -319,13 +316,15 @@ impl AppState {
     }
 
     /// The update waits on the camera for the person: its sheet can close,
-    /// and the update stays there.
+    /// and the update stays there. The camera refuses to cancel an update
+    /// that it confirmed, so a restart by hand has no cancel either.
     pub fn update_waits_on_camera(self) -> bool {
         matches!(
             self.flow_phase(),
             UpdatePhase::WaitingConfirm { .. }
                 | UpdatePhase::Confirmed { .. }
                 | UpdatePhase::Restart { .. }
+                | UpdatePhase::ManualRestart { .. }
         )
     }
 
@@ -606,7 +605,6 @@ impl AppState {
         self.update.retry.set(true);
         self.update.shown.set(true);
         self.update.phase.set(UpdatePhase::Sending {
-            progress: -1.0,
             kind: self.update.kind.get(),
         });
         self.sheet.set(Some(Sheet::Sending));
@@ -663,6 +661,24 @@ impl AppState {
     pub(crate) fn seed_update(self, phase: UpdatePhase) {
         self.update.shown.set(true);
         self.update.phase.set(phase);
+    }
+
+    /// The saved camera confirmed the update to `target` and left for a
+    /// restart by hand.
+    pub(crate) fn seed_manual_restart(self, target: &str) {
+        let Some(camera_id) = self.camera_id() else {
+            return;
+        };
+        let kind = UpdateKind::Install;
+        let _ = self.records().save_intent(&UpdateIntent {
+            camera_id,
+            kind,
+            baseline: "1.6.1".into(),
+            target: target.into(),
+            confirmed: true,
+            modules: Vec::new(),
+        });
+        self.update.phase.set(UpdatePhase::ManualRestart { kind });
     }
 
     pub(crate) fn seed_update_shown(self, shown: bool) {
