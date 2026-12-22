@@ -463,8 +463,21 @@ picture_dng_xmp:
 .ltorg
 #endif
 /* The tag setter of the DNG writer, at its first instruction: r0 = the
-   setter, r1 = the entry to set. picture_dng_xmp_set (picture.c) gives the
-   XMP entry the crop of the shot. */
+   setter, r1 = the entry of IFD0 to set. picture_dng_xmp_set (picture.c)
+   gives the XMP entry the crop of the shot. */
+/* The BL of the DNG writer to the layout of its IFDs, once for each DNG:
+   r0 = the writer, r1 = the metadata. The writer is made once, so first
+   picture_dng_prepare (picture.c) gives its entries the XMP packet and the
+   UTC Offset of this DNG; then the layout runs. */
+#ifdef HOOK_PICTURE_DNG_LAYOUT_TARGET
+.global picture_dng_layout
+picture_dng_layout:
+    push {r0-r3, r12, lr}
+    bl picture_dng_prepare
+    pop {r0-r3, r12, lr}
+    ldr pc, =HOOK_PICTURE_DNG_LAYOUT_TARGET
+.ltorg
+#endif
 #ifdef HOOK_PICTURE_DNG_SET
 .global picture_dng_set
 picture_dng_set:
@@ -487,6 +500,25 @@ picture_exif_prepare:
     bl picture_exif_offset
     pop {r0-r3, r12, lr}
     ldr pc, =HOOK_PICTURE_EXIF_PREPARE_TARGET
+.ltorg
+#endif
+/* The BL of the Exif setter of the JPEG writer to the base Exif setter, for
+   each entry after the layout: r0 = the setter, r1 = the entry. The base
+   setter writes ExifVersion; then picture_exif_version_set (picture.c) makes
+   it 0231 for a JPEG with the offset tags. The result of the base setter
+   returns. */
+#ifdef HOOK_PICTURE_EXIF_VERSION_TARGET
+.global picture_exif_version
+picture_exif_version:
+    push {r0, r1, r4, lr}
+    ldr r12, =HOOK_PICTURE_EXIF_VERSION_TARGET
+    blx r12
+    mov r4, r0
+    ldr r0, [sp, #4]
+    bl picture_exif_version_set
+    mov r0, r4
+    add sp, sp, #8
+    pop {r4, pc}
 .ltorg
 #endif
 /* The DNG writer adds the entries of the Exif IFD in tag order (r4 the

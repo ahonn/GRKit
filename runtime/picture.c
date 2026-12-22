@@ -1036,41 +1036,76 @@ static void picture_record_name(u32 record,u16 *name) {
     for(i=0;i<XMP_NAME_UNITS;++i) name[i]=HALF(record,GRKIT_RECORD_NAME+i*2);
 }
 /* The XMP entry (tag 700) of IFD0 of a DNG (runtime/picture.S:
-   picture_dng_xmp), with the packet of the photo (runtime/photo_xmp.h):
-   `factory` makes entries, and `ifd` takes them in tag order. The look is
-   the GRKit effect of the shot; a native look has no name here, as the
-   entry has no ImageTone code to read. The writer does not have the shot
-   yet: with Uncropped RAW, the packet gets the Camera Raw crop of the whole
-   picture, which picture_dng_xmp_set makes the crop of the shot. */
+   picture_dng_xmp), with the packet of the photo (runtime/photo_xmp.h). The
+   DNG writer is made once, at the first shot after power-on, and keeps its
+   entries: picture_dng_prepare gives the entry the packet of each DNG, and
+   the entry keeps room for a longer packet. The look is the GRKit effect of
+   the shot; a native look has no name here, as the entry has no ImageTone
+   code to read. The writer does not have the shot yet: with Uncropped RAW,
+   the packet gets the Camera Raw crop of the whole picture, which
+   picture_dng_xmp_set makes the crop of the shot. */
 #define PICTURE_XMP_TAG 700U
 /* Whether an address is in the RAM of the camera. */
 #define PICTURE_RAM(address) ((address)>=0x40000000U && (address)<0xc0000000U)
 /* The DNG specification and exiftool take tag 700 as BYTE. */
 #define PICTURE_TIFF_BYTE 1U
-void picture_dng_xmp_add(u32 factory,u32 ifd) {
-#ifdef FW_IFD_APPEND
-    volatile u32 *h=framing_header(), *stash;
-    u8 *packet;
+/* The room of the XMP entry for a packet longer than the first one. */
+#define PICTURE_DNG_XMP_ROOM 512U
+/* The calls of the firmware for entries: the entry factory, a new entry of
+   a factory (its method at +0xc), the append of an entry to an IFD, and the
+   copy of the data of an entry. A host test maps them. */
+#ifndef PICTURE_EXIF_ENTRY
+#define PICTURE_EXIF_FACTORY() (((u32 (*)(void))FW_EXIF_CREATOR)())
+#define PICTURE_EXIF_ENTRY(factory,tag,type,count) \
+    (((u32 (*)(u32,u32,u32,u32,u32))WORD(WORD(factory,0),0xc))(factory,tag,type,count,0))
+#define PICTURE_IFD_APPEND(ifd,entry) (((void (*)(u32,u32))FW_IFD_APPEND)(ifd,entry))
+#define PICTURE_ENTRY_DATA(entry,data,count) (((void (*)(u32,u32,u32))FW_IFD_ENTRY_DATA)(entry,(u32)(data),count))
+#endif
+/* The packet of the photo in `packet`, in at most `size` bytes: its
+   length, or 0 when it does not fit or no module runs (the GRKit switch is
+   Off, or safe mode). `pad` pads it with spaces to `size` bytes. With
+   Uncropped RAW, *crop_at is the place of the crop values, else 0. */
+static u32 picture_dng_packet(volatile u32 *h,u8 *packet,u32 size,u32 pad,u32 *crop_at) {
     u16 name[XMP_NAME_UNITS];
-    u32 n, entry, record, crop_at=0, full;
-    if(!h[GRKIT_HOST_SERVICES/4] || !h[GRKIT_HOST_CAPABILITIES/4]) return;
-    stash=services_word(h,SERVICES_DNG_CROP);
-    stash[DNG_CROP_ENTRY/4]=0;
+    u32 n, record, end=sizeof(xmp_end)-1;
+    *crop_at=0;
+    if(!h[GRKIT_HOST_SERVICES/4] || !h[GRKIT_HOST_CAPABILITIES/4] || size<=end || size>DEVELOP_RECORD_SIZE) return 0;
     if((record=h[GRKIT_HOST_ACTIVE/4])) picture_record_name(record,name);
-    full=picture_raw_uncropped(h);
-    packet=(u8 *)services_word(h,SERVICES_DEVELOP+DEVELOP_COPY_RECORD);
-    n=photo_xmp_build(h,packet,DEVELOP_RECORD_SIZE-(sizeof(xmp_end)-1),record ? name : 0,XMP_NAME_UNITS,1,
-                      full ? &crop_at : 0);
-    if(!n) return;
-    n=xmp_put(packet,n,xmp_end,sizeof(xmp_end)-1);
-    entry=((u32 (*)(u32,u32,u32,u32,u32))WORD(WORD(factory,0),0xc))(factory,PICTURE_XMP_TAG,PICTURE_TIFF_BYTE,n,0);
-    if(!entry) return;
-    ((void (*)(u32,u32))FW_IFD_APPEND)(ifd,entry);
-    ((void (*)(u32,u32,u32))FW_IFD_ENTRY_DATA)(entry,(u32)packet,n);
-    if(full) {
+    n=photo_xmp_build(h,packet,size-end,record ? name : 0,XMP_NAME_UNITS,1,picture_raw_uncropped(h) ? crop_at : 0);
+    if(!n) return 0;
+    while(pad && n<size-end) packet[n++]=' ';
+    return xmp_put(packet,n,xmp_end,end);
+}
+#ifdef FW_IFD_APPEND
+/* The packet of the photo in the XMP `entry` of the DNG writer, padded to
+   the count of the entry. The writer writes the entry only with a packet. */
+static void picture_dng_packet_set(volatile u32 *h,u32 entry) {
+    volatile u32 *stash=services_word(h,SERVICES_DNG_CROP);
+    u8 *packet=(u8 *)services_word(h,SERVICES_DEVELOP+DEVELOP_COPY_RECORD);
+    u32 count=WORD(entry,8), crop_at, on;
+    stash[DNG_CROP_ENTRY/4]=0;
+    on=picture_dng_packet(h,packet,count,1,&crop_at)!=0;
+    if(on) PICTURE_ENTRY_DATA(entry,(const char *)packet,count);
+    BYTE(entry,0x14)=(u8)on;
+    if(on && crop_at) {
         stash[DNG_CROP_AT/4]=crop_at;
         stash[DNG_CROP_ENTRY/4]=entry;
     }
+}
+#endif
+void picture_dng_xmp_add(u32 factory,u32 ifd) {
+#ifdef FW_IFD_APPEND
+    volatile u32 *h=framing_header();
+    u32 count, entry, crop_at;
+    if(!h || !h[GRKIT_HOST_SERVICES/4]) return;
+    /* The length of the packet without padding, then the entry with room. */
+    count=picture_dng_packet(h,(u8 *)services_word(h,SERVICES_DEVELOP+DEVELOP_COPY_RECORD),
+                             DEVELOP_RECORD_SIZE-PICTURE_DNG_XMP_ROOM,0,&crop_at);
+    if(!count) return;
+    count+=PICTURE_DNG_XMP_ROOM;
+    if(!(entry=PICTURE_EXIF_ENTRY(factory,PICTURE_XMP_TAG,PICTURE_TIFF_BYTE,count))) return;
+    PICTURE_IFD_APPEND(ifd,entry);
+    picture_dng_packet_set(h,entry);
 #else
     (void)factory; (void)ifd;
 #endif
@@ -1080,9 +1115,10 @@ void picture_dng_xmp_add(u32 factory,u32 ifd) {
 #define PICTURE_DNG_DATA(address,size) ((u8 *)(address))
 #endif
 /* For picture_dng_set (runtime/picture.S): the tag setter of the DNG writer
-   gets `entry`. For the XMP entry of picture_dng_xmp_add with a Camera Raw
-   crop, the crop of the whole picture becomes the crop of the shot, in
-   place: the setter has the information and the shot of the DNG by now. */
+   gets `entry` of IFD0, for each DNG, after the layout. For the XMP entry
+   with a Camera Raw crop, the crop of the whole picture becomes the crop of
+   the shot, in place: the setter has the information and the shot of the
+   DNG by now. */
 void picture_dng_xmp_set(u32 setter,u32 entry) {
     volatile u32 *h, *stash;
     u32 info, shot, data, count, at, crop[8], kept[4];
@@ -1140,12 +1176,14 @@ void picture_jpeg_xmp(u32 writer,u32 info) {
    OffsetTimeOriginal, and OffsetTimeDigitized in the Exif IFD of each JPEG
    and DNG of a shot. The firmware has no such tags, so GRKit adds their
    entries with the entry factory of the firmware. An entry (IFDEntry) has
-   its tag at +4, its type at +6, its count at +8, its data at +0x10, and at
-   +0x14 whether the writer writes it. An IFD holds its entries from +0xc to
-   +0x10, in the order that the writer writes them. */
+   its tag at +4, its type at +6, its count at +8, its data at +0xc when it
+   has at most 4 bytes, else at the address at +0x10, and at +0x14 whether
+   the writer writes it, which the layout reads. An IFD holds its entries
+   from +0xc to +0x10, in the order that the writer writes them. */
 #include "utc_offset.h"
 #define EXIF_ENTRY_TAG 4
-#define EXIF_ENTRY_DATA 0x10
+#define EXIF_ENTRY_COUNT 8
+#define EXIF_ENTRY_INLINE 0xc
 #define EXIF_ENTRY_WRITTEN 0x14
 #define EXIF_IFD_BEGIN 0xc
 #define EXIF_IFD_END 0x10
@@ -1153,20 +1191,13 @@ void picture_jpeg_xmp(u32 writer,u32 info) {
 #define EXIF_OFFSET_TAGS 3U
 #define EXIF_VERSION_TAG 0x9000U
 #define EXIF_ASCII 2U
-/* The calls of the firmware for the entries: the entry factory, a new
-   entry of the factory (its method at +0xc), the append of an entry to an
-   IFD, and the copy of the data of an entry. A host test maps them. */
-#ifndef PICTURE_EXIF_ENTRY
-#define PICTURE_EXIF_FACTORY() (((u32 (*)(void))FW_EXIF_CREATOR)())
-#define PICTURE_EXIF_ENTRY(factory,tag,type,count) \
-    (((u32 (*)(u32,u32,u32,u32,u32))WORD(WORD(factory,0),0xc))(factory,tag,type,count,0))
-#define PICTURE_IFD_APPEND(ifd,entry) (((void (*)(u32,u32))FW_IFD_APPEND)(ifd,entry))
-#define PICTURE_ENTRY_DATA(entry,data,count) (((void (*)(u32,u32,u32))FW_IFD_ENTRY_DATA)(entry,(u32)(data),count))
-#endif
 /* The JPEG writer of the firmware (ExifJpegMetaDataWriter) keeps its Exif
    IFD at +0x44. The writer is made once, so the offset entries that GRKit
    adds stay in it. */
 #define EXIF_WRITER_IFD 0x44
+/* The DNG writer keeps IFD0 at +0xc and its Exif IFD at +0xb4. */
+#define DNG_WRITER_IFD0 0xc
+#define DNG_WRITER_EXIF 0xb4
 /* The value of UTC Offset in `to`, as "+05:30": 0 while it is Off or no
    module runs (the GRKit switch is Off, or safe mode). The copy in the
    header holds the value + 1. */
@@ -1175,6 +1206,12 @@ static u32 picture_utc_offset(volatile u32 *h,char *to) {
     if(!h[GRKIT_HOST_CAPABILITIES/4] || value<2U || value-2U>=UTC_OFFSETS) return 0;
     utc_offset_format(utc_offsets[value-2U],to);
     return 1;
+}
+/* The entries of `ifd`, from *begin to *end: 0 when they are not a plausible
+   list. */
+static u32 picture_ifd_entries(u32 ifd,u32 *begin,u32 *end) {
+    *begin=WORD(ifd,EXIF_IFD_BEGIN); *end=WORD(ifd,EXIF_IFD_END);
+    return PICTURE_RAM(*begin) && *end>=*begin && *end-*begin<=4U*256U && !((*end-*begin)&3U);
 }
 /* Make the offset entries with `factory` (ExifEntryCreator) and append
    them to `ifd`, then set `value` in each. Without an entry, 0. */
@@ -1195,16 +1232,16 @@ static u32 picture_exif_offset_add(u32 factory,u32 ifd,u32 *entries,const char *
    information that the writer takes from `metadata` holds the shot. The
    first write that needs them adds them after DateTimeDigitized (0x9004),
    in tag order. ExifVersion becomes 0231, the version of the offset tags,
-   while they are written, and 0230 of the firmware again without them. */
+   while they are written: the writer sets 0230 after the layout, so
+   picture_exif_version_set changes it then. */
 void picture_exif_offset(u32 writer,u32 metadata) {
 #if defined(FW_EXIF_CREATOR) && defined(FW_IFD_APPEND)
     volatile u32 *h=framing_header();
     char value[UTC_OFFSET_CHARS];
     u32 ifd=writer+EXIF_WRITER_IFD, begin, end, at, tag, n, i, k, entries[EXIF_OFFSET_TAGS]={0,0,0}, version=0;
-    u32 info, entry, on, data;
-    if(!h) return;
-    begin=WORD(ifd,EXIF_IFD_BEGIN); end=WORD(ifd,EXIF_IFD_END);
-    if(!PICTURE_RAM(begin) || end<begin || end-begin>4U*256U || (end-begin)&3U) return;
+    u32 info, entry, on;
+    if(!h || !h[GRKIT_HOST_SERVICES/4]) return;
+    if(!picture_ifd_entries(ifd,&begin,&end)) return;
     for(at=begin;at<end;at+=4) {
         tag=HALF(WORD(at,0),EXIF_ENTRY_TAG);
         if(tag-EXIF_OFFSET_TAG<EXIF_OFFSET_TAGS) entries[tag-EXIF_OFFSET_TAG]=WORD(at,0);
@@ -1216,6 +1253,7 @@ void picture_exif_offset(u32 writer,u32 metadata) {
         on=!((volatile u8 *)h)[GRKIT_HOST_FRAME_FILE] || PICTURE_DEVELOPING() ||
            (PICTURE_RAM(info) && shot_word(h,WORD(info,JPEG_INFO_SHOT),GRKIT_SHOT_RECORD,&entry));
     }
+    *services_word(h,SERVICES_EXIF_VERSION)=0;
     if(on && !entries[0]) {
         if(!picture_exif_offset_add(PICTURE_EXIF_FACTORY(),ifd,entries,value)) return;
         /* The appended entries move before the first entry with a larger
@@ -1231,24 +1269,67 @@ void picture_exif_offset(u32 writer,u32 metadata) {
         if(on) PICTURE_ENTRY_DATA(entries[k],value,UTC_OFFSET_CHARS);
         BYTE(entries[k],EXIF_ENTRY_WRITTEN)=(u8)on;
     }
-    if(version && WORD(version,8)==4U && PICTURE_RAM(data=WORD(version,EXIF_ENTRY_DATA)) &&
-       BYTE(data,0)=='0' && BYTE(data,1)=='2' && BYTE(data,2)=='3')
-        BYTE(data,3)=(u8)(on ? '1' : '0');
+    if(on) *services_word(h,SERVICES_EXIF_VERSION)=version;
 #else
     (void)writer; (void)metadata;
 #endif
 }
+/* For picture_exif_version (runtime/picture.S): the Exif setter of the JPEG
+   writer set `entry`. The setter writes ExifVersion 0230 for each JPEG; the
+   ExifVersion entry of a JPEG with the offset tags becomes 0231. Its 4
+   bytes are in the entry. */
+void picture_exif_version_set(u32 entry) {
+    volatile u32 *h=framing_header(), *version;
+    u32 data=entry+EXIF_ENTRY_INLINE;
+    if(!h || !h[GRKIT_HOST_SERVICES/4] || !entry) return;
+    version=services_word(h,SERVICES_EXIF_VERSION);
+    if(*version!=entry) return;
+    *version=0;
+    if(HALF(entry,EXIF_ENTRY_TAG)==EXIF_VERSION_TAG && WORD(entry,EXIF_ENTRY_COUNT)==4U &&
+       BYTE(data,0)=='0' && BYTE(data,1)=='2' && BYTE(data,2)=='3')
+        BYTE(data,3)='1';
+}
 /* For picture_dng_offset (runtime/picture.S): the DNG writer adds the
-   entries of the Exif IFD `ifd` in tag order with `factory`, for each DNG.
-   Before ExposureBiasValue (0x9204), the offset entries go after
-   DateTimeDigitized. A DNG is the RAW of a shot. */
+   entries of its Exif IFD `ifd` in tag order with `factory`. Before
+   ExposureBiasValue (0x9204), the offset entries go after
+   DateTimeDigitized. The writer is made once, so the entries are always
+   added, unwritten: picture_dng_prepare sets them for each DNG. */
 void picture_dng_offset_add(u32 factory,u32 ifd) {
+#ifdef FW_IFD_APPEND
+    u32 entries[EXIF_OFFSET_TAGS]={0,0,0}, k;
+    if(!framing_header()) return;
+    picture_exif_offset_add(factory,ifd,entries,"+00:00");
+    for(k=0;k<EXIF_OFFSET_TAGS;++k)
+        if(entries[k]) BYTE(entries[k],EXIF_ENTRY_WRITTEN)=0;
+#else
+    (void)factory; (void)ifd;
+#endif
+}
+/* For picture_dng_layout (runtime/picture.S): the DNG `writer` lays out the
+   DNG of a shot next. Its offset entries get the value of UTC Offset, which
+   the DNG writes only while it is on, and its XMP entry gets the packet of
+   the photo (picture_dng_xmp_add). */
+void picture_dng_prepare(u32 writer) {
 #ifdef FW_IFD_APPEND
     volatile u32 *h=framing_header();
     char value[UTC_OFFSET_CHARS];
-    u32 entries[EXIF_OFFSET_TAGS];
-    if(h && picture_utc_offset(h,value)) picture_exif_offset_add(factory,ifd,entries,value);
+    u32 begin, end, at, entry, tag, on;
+    if(!h || !h[GRKIT_HOST_SERVICES/4] || !PICTURE_RAM(writer)) return;
+    on=picture_utc_offset(h,value);
+    if(picture_ifd_entries(writer+DNG_WRITER_EXIF,&begin,&end))
+        for(at=begin;at<end;at+=4) {
+            entry=WORD(at,0);
+            if(HALF(entry,EXIF_ENTRY_TAG)-EXIF_OFFSET_TAG>=EXIF_OFFSET_TAGS ||
+               WORD(entry,EXIF_ENTRY_COUNT)!=UTC_OFFSET_CHARS) continue;
+            if(on) PICTURE_ENTRY_DATA(entry,value,UTC_OFFSET_CHARS);
+            BYTE(entry,EXIF_ENTRY_WRITTEN)=(u8)on;
+        }
+    if(picture_ifd_entries(writer+DNG_WRITER_IFD0,&begin,&end))
+        for(at=begin;at<end;at+=4) {
+            entry=WORD(at,0); tag=HALF(entry,EXIF_ENTRY_TAG);
+            if(tag==PICTURE_XMP_TAG) { picture_dng_packet_set(h,entry); break; }
+        }
 #else
-    (void)factory; (void)ifd;
+    (void)writer;
 #endif
 }

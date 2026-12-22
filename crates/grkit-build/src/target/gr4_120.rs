@@ -369,10 +369,14 @@ const SITES: &[Site] = &[
     ("menu_goodbye_text_1", 0x531ba7f8, "0dc0a0e1"),
     // The DNG writer: the add of the Copyright entry to IFD0.
     ("picture_dng_xmp", 0x53827c60, "981208e3"),
+    // The BL of the DNG writer to its layout, once for each DNG.
+    ("picture_dng_layout", 0x53829d20, "33ffffeb"),
     // The tag setter of the DNG writer: its first instruction.
     ("picture_dng_set", 0x5382a408, "0dc0a0e1"),
     // The BL of the JPEG writer to the layout of its Exif segment.
     ("picture_exif_prepare", 0x53831340, "3fffffeb"),
+    // The BL of the Exif setter of the JPEG writer to the base setter.
+    ("picture_exif_version", 0x5382ec7c, "e8d8ffeb"),
     // The DNG writer: `movw r1, #0x9204` of the ExposureBiasValue entry.
     ("picture_dng_offset", 0x538288f8, "041209e3"),
     // The end test of the list of sizes that the camera resizes for a phone.

@@ -427,6 +427,10 @@
 #define SERVICES_DNG_CROP (SERVICES_DEVELOP + DEVELOP_COPY_SIZE)
 #define DNG_CROP_ENTRY 0U
 #define DNG_CROP_AT 4U
+/* The ExifVersion entry of the JPEG writer that becomes 0231 when the
+   writer sets it, as the JPEG gets the offset tags of UTC Offset
+   (runtime/picture.c: picture_exif_offset), or 0. */
+#define SERVICES_EXIF_VERSION (SERVICES_DNG_CROP + 8U)
 /* Effect Icons in Playback (runtime/playback_info.h): the firmware timer of
    its poll in the App task, 0 when none runs; the playback controller while
    playback shows and the setting is On, else 0, which the live view reads;
@@ -435,7 +439,7 @@
    follow; the CORE.CROP value of that photo, 0 without a crop; the path of
    that photo, NUL-terminated, or an empty path; then its items, as the
    details block holds them: their number, then PLAYBACK_ITEMS_MAX items. */
-#define SERVICES_PLAYBACK (SERVICES_DNG_CROP + 8U)
+#define SERVICES_PLAYBACK (SERVICES_EXIF_VERSION + 4U)
 #define PLAYBACK_TIMER 0U
 #define PLAYBACK_CONTROLLER 4U
 #define PLAYBACK_PAINTED 8U

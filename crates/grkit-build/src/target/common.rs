@@ -359,22 +359,27 @@ pub const DEVELOP_TOP_KINDS: &[HookSpec] = &[
 ];
 
 /// The XMP packet of a DNG (`runtime/picture.S`): the add of the Copyright
-/// entry to IFD0, where the XMP entry goes before it, in tag order; and the
-/// first instruction of the tag setter of the DNG writer, which gets each
-/// entry once the writer has the shot, so the packet gets the crop of the
-/// shot there.
+/// entry to IFD0, where the XMP entry goes before it, in tag order; the BL
+/// of the DNG writer to its layout, before which the entry gets the packet of
+/// each DNG, as the writer is made once; and the first instruction of the
+/// tag setter of the DNG writer, which gets each entry once the writer has
+/// the shot, so the packet gets the crop of the shot there.
 pub const DNG_XMP: &[HookSpec] = &[
     b("picture_dng_xmp", Framing, PictureXmp),
+    bl("picture_dng_layout", Framing, PictureXmp),
     b("picture_dng_set", Framing, PictureXmp),
 ];
 
 /// The offset tags of UTC Offset (`runtime/picture.S`): the BL of the JPEG
 /// writer to the layout of its Exif segment, before which the Exif IFD gets
-/// the offset entries; and the start of the ExposureBiasValue entry of the
-/// Exif IFD of a DNG, before which the offset entries go. They install with
-/// the XMP packet of pictures.
+/// the offset entries; the BL of the Exif setter of the JPEG writer to the
+/// base setter, after which ExifVersion becomes 0231; and the start of the
+/// ExposureBiasValue entry of the Exif IFD of a DNG, before which the offset
+/// entries go. The DNG gets their value with its XMP packet. They install
+/// with the XMP packet of pictures.
 pub const EXIF_OFFSET: &[HookSpec] = &[
     bl("picture_exif_prepare", Framing, PictureXmp),
+    bl("picture_exif_version", Framing, PictureXmp),
     b("picture_dng_offset", Framing, PictureXmp),
 ];
 
