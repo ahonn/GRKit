@@ -672,9 +672,9 @@ export const en: DocsContent = {
       title: 'Border',
       searchTitle: 'White or black photo borders on RICOH GR',
       lead: 'A white or black border around each photo. The photo keeps every pixel.',
-      keywords: 'border frame white black thin wide instant polaroid mat',
+      keywords: 'border frame white black thin wide instant polaroid mat fit ratio instagram 4:5 3:4',
       published: '2026-12-08',
-      updated: '2026-12-08',
+      updated: '2026-12-22',
       blocks: [
         { kind: 'facts', items: [['Where', 'ADJ › GRK › Border'], ['JPEG', 'The border goes around the photo'], ['DNG', 'Raw data stays']] },
         { kind: 'screen', screens: ['border'] },
@@ -682,9 +682,10 @@ export const en: DocsContent = {
         { kind: 'table', head: ['Setting', 'Choices', 'What it does'], rows: [
           ['Style', 'Thin, Wide, Instant', '**Thin** is 3% of the short side on each side, and **Wide** is 6%. **Instant** is 4%, with a bottom three times as wide.'],
           ['Color', 'White, Black', 'The color of the border.'],
+          ['Fit', 'Off, 4:5, 3:4', 'The narrowest shape of a vertical photo with its border. A narrower photo gets wider borders on the left and right, such as 4:5 or 3:4 for Instagram. A horizontal photo stays as it is.'],
           ['Show Icon', 'On, Off', 'Shows the style on the [shooting screen](doc:screen-icons).'],
         ] },
-        { kind: 'p', text: 'On a vertical photo, the wide side of Instant is at the bottom of the upright photo. A recipe keeps the Style and the Color.' },
+        { kind: 'p', text: 'On a vertical photo, the wide side of Instant is at the bottom of the upright photo. A recipe keeps the Style, the Fit, and the Color.' },
       ],
     },
     grain: {

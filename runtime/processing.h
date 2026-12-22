@@ -253,17 +253,22 @@ soft_done:
     ldreq r12, [r1, #GRKIT_HOST_FRAME_CROP]
     movne r12, #0
     str r12, [r2, #(GRKIT_SHOT_ENTRY + GRKIT_SHOT_FRAME_CROP)]
-    // The border of a still capture: CORE.BORDER | CORE.BORDER_COLOR << 8,
-    // or 0 without a module that uses CORE.BORDER, as after a soft Off of
-    // Border (runtime/manage.h). A RAW development takes the current border
-    // (runtime/canvas_shot.h). The flags are still those of the context test.
+    // The border of a still capture: CORE.BORDER | CORE.BORDER_COLOR << 8
+    // | CORE.BORDER_FIT << 16, or 0 without a module that uses CORE.BORDER,
+    // as after a soft Off of Border (runtime/manage.h). A RAW development
+    // takes the current border (runtime/canvas_shot.h). The flags are still
+    // those of the context test.
     mov r12, #0
     bne .Lshot_border
     ldr r3, [r1, #GRKIT_HOST_CAPABILITIES]
     tst r3, #GRKIT_CORE_BORDER_BIT
-    ldrne r12, [r1, #GRKIT_HOST_BORDER_COLOR]
-    ldrne r3, [r1, #GRKIT_HOST_BORDER]
-    orrne r12, r3, r12, lsl #8
+    beq .Lshot_border
+    ldr r12, [r1, #GRKIT_HOST_BORDER_FIT]
+    ldr r3, [r1, #GRKIT_HOST_BORDER_COLOR]
+    lsl r12, r12, #8
+    orr r12, r12, r3
+    ldr r3, [r1, #GRKIT_HOST_BORDER]
+    orr r12, r3, r12, lsl #8
 .Lshot_border:
     str r12, [r2, #(GRKIT_SHOT_ENTRY + GRKIT_SHOT_BORDER)]
     ldr r1, =FW_LEVEL

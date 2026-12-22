@@ -3,7 +3,7 @@
 /* The settings of a RAW development. At its start, a development takes a
    copy of the settings that change a picture and that it does not take from
    the DNG: each module setting, CORE.GRAIN, CORE.GRAIN_SIZE, CORE.BORDER,
-   and CORE.BORDER_COLOR (SERVICES_DEVELOP). While it runs, setting_value and
+   CORE.BORDER_COLOR, and CORE.BORDER_FIT (SERVICES_DEVELOP). While it runs, setting_value and
    setting_store use the copy, and the picture stages read it: a change in
    the development changes only that development, and the shooting settings
    stay as they are. Film Look, the Framing ratio, and the crop have values
@@ -20,7 +20,7 @@
 #endif
 /* The header words of the core settings in the copy. */
 static __attribute__((unused)) const u16 develop_copy_words[DEVELOP_COPY_HEADER_WORDS]={
-    GRKIT_HOST_GRAIN,GRKIT_HOST_GRAIN_SIZE,GRKIT_HOST_BORDER,GRKIT_HOST_BORDER_COLOR};
+    GRKIT_HOST_GRAIN,GRKIT_HOST_GRAIN_SIZE,GRKIT_HOST_BORDER,GRKIT_HOST_BORDER_COLOR,GRKIT_HOST_BORDER_FIT};
 /* The copy while a development runs, else 0. A copy is valid from the first
    development start after INSTALL. */
 static __attribute__((unused)) volatile u32 *develop_copy(volatile u32 *h) {

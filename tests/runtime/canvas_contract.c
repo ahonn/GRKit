@@ -19,6 +19,15 @@ static void margins(u32 style, u32 w, u32 h, u32 turns, u32 l, u32 t, u32 r, u32
     limited(style, w, h, turns, CANVAS_NO_LIMIT, l, t, r, b);
 }
 
+/* The margins of a border value with a fit, and the margin of the style
+   that canvas_margins returns. */
+static void fitted(u32 border, u32 w, u32 h, u32 turns, u32 limit, u32 m, u32 l, u32 t, u32 r, u32 b)
+{
+    u32 e[4];
+    assert(canvas_margins(border, w, h, turns, limit, e) == m);
+    assert(e[CANVAS_LEFT] == l && e[CANVAS_TOP] == t && e[CANVAS_RIGHT] == r && e[CANVAS_BOTTOM] == b);
+}
+
 static void inner(u32 cw, u32 ch, const u32 m[4], u32 pw, u32 ph, u32 l, u32 t, u32 r, u32 b)
 {
     u32 a[4];
@@ -82,6 +91,22 @@ int main(void)
     limited(CANVAS_WIDE, 6192, 4128, 0, 200, 192, 192, 192, 192);
     limited(CANVAS_INSTANT, 6192, 4128, 0, 112, 112, 112, 112, 336);
     limited(CANVAS_THIN, 6192, 4128, 0, 200, 128, 128, 128, 128);
+    /* A fit widens the upright canvas: GR III Instant upright 6000 x 4000
+       is 4320 x 6640 upright, so 4:5 adds 496 to its left and right, the
+       stored top and bottom: 5312 x 6640, and 3:4 adds 336: 4992 x 6640. */
+    fitted(CANVAS_INSTANT | 1U << 16, 6000, 4000, 1, CANVAS_NO_LIMIT, 160, 160, 656, 480, 656);
+    fitted(CANVAS_INSTANT | 2U << 16, 6000, 4000, 1, CANVAS_NO_LIMIT, 160, 160, 496, 480, 496);
+    /* A portrait crop stored upright widens its stored sides. */
+    fitted(CANVAS_THIN | 2U << 16, 4000, 6000, 0, CANVAS_NO_LIMIT, 128, 352, 128, 352, 128);
+    /* With a limit, the fit keeps its ratio: 5216 x 6512. */
+    fitted(CANVAS_INSTANT | 1U << 16, 6000, 4000, 1, 128, 128, 128, 608, 384, 608);
+    /* A landscape canvas is wider than each fit and stays, and a fit out of
+       range is none. The color stays in bits 8 to 15. */
+    fitted(CANVAS_THIN | 1U << 8 | 1U << 16, 6000, 4000, 0, CANVAS_NO_LIMIT, 128, 128, 128, 128, 128);
+    fitted(CANVAS_THIN | 3U << 16, 4000, 6000, 0, CANVAS_NO_LIMIT, 128, 128, 128, 128, 128);
+    assert(canvas_luma(CANVAS_THIN | 1U << 8 | 1U << 16) == 0);
+    /* Off has no border, whatever the fit. */
+    fitted(CANVAS_OFF | 1U << 16, 4000, 6000, 0, CANVAS_NO_LIMIT, 0, 0, 0, 0, 0);
     /* Off, and a style out of range, have no border. */
     margins(CANVAS_OFF, 6000, 4000, 0, 0, 0, 0, 0);
     assert(canvas_style(4) == CANVAS_OFF && canvas_style(0x103) == CANVAS_INSTANT);

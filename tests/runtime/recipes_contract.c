@@ -181,6 +181,7 @@ static u32 setting_value(volatile u32 *h, u32 handle)
     if (handle == GRKIT_CORE_GRAIN_SIZE) return h[GRKIT_HOST_GRAIN_SIZE / 4];
     if (handle == GRKIT_CORE_BORDER) return h[GRKIT_HOST_BORDER / 4];
     if (handle == GRKIT_CORE_BORDER_COLOR) return h[GRKIT_HOST_BORDER_COLOR / 4];
+    if (handle == GRKIT_CORE_BORDER_FIT) return h[GRKIT_HOST_BORDER_FIT / 4];
     assert(settings_table(h) && handle < module_table[0]);
     return module_table[SETTINGS_ENTRY(handle) + 1];
 }
@@ -194,6 +195,10 @@ static void setting_store(volatile u32 *h, u32 handle, u32 value)
     else if (handle == GRKIT_CORE_BORDER_COLOR) {
         assert(value < GRKIT_CORE_BORDER_COLOR_VALUES);
         h[GRKIT_HOST_BORDER_COLOR / 4] = value;
+    }
+    else if (handle == GRKIT_CORE_BORDER_FIT) {
+        assert(value < GRKIT_CORE_BORDER_FIT_VALUES);
+        h[GRKIT_HOST_BORDER_FIT / 4] = value;
     }
     else {
         assert(settings_table(h) && handle < module_table[0] && value < module_table[SETTINGS_ENTRY(handle) + 2]);
@@ -225,7 +230,7 @@ static void keep_color_set(volatile u32 *h, u32 record, u32 stored)
 
 #define RUNNING (GRKIT_CORE_TONE_BIT | GRKIT_CORE_GRAIN_BIT | GRKIT_CORE_GRAIN_SIZE_BIT | GRKIT_CORE_RECIPE_BIT)
 /* The capabilities of the Border module. */
-#define BORDER_BITS (GRKIT_CORE_BORDER_BIT | GRKIT_CORE_BORDER_COLOR_BIT)
+#define BORDER_BITS (GRKIT_CORE_BORDER_BIT | GRKIT_CORE_BORDER_COLOR_BIT | GRKIT_CORE_BORDER_FIT_BIT)
 /* The settings of GRKIT_RECIPE_SETTINGS. */
 #define BLOOM 0U
 #define HALATION 1U
@@ -237,6 +242,7 @@ static void keep_color_set(volatile u32 *h, u32 record, u32 stored)
 #define HALATION_MORE 7U
 #define GRAIN_TONE 8U
 #define HALATION_COLOR_MORE 9U
+#define BORDER_FIT 10U
 /* Whether recipe `slot` holds setting i of GRKIT_RECIPE_SETTINGS, and its
    value. */
 static u32 slot_words[GRKIT_RECIPE_WORDS];
@@ -1223,9 +1229,12 @@ static void border_saves_applies_and_does_not_match(void)
     reset();
     header[GRKIT_HOST_CAPABILITIES / 4] = RUNNING | BORDER_BITS;
     select_effect(1); set_border(2, 1);
+    header[GRKIT_HOST_BORDER_FIT / 4] = 1;
     assert(recipe_save(header) == 0);
     assert(HELD(0, BORDER) && VALUE(0, BORDER) == 2);
     assert(HELD(0, BORDER_COLOR) && VALUE(0, BORDER_COLOR) == 1);
+    assert(HELD(0, BORDER_FIT) && VALUE(0, BORDER_FIT) == 1);
+    header[GRKIT_HOST_BORDER_FIT / 4] = 0;
     /* Border Off: no color. */
     set_border(0, 1);
     assert(recipe_save(header) == 1);
@@ -1234,9 +1243,11 @@ static void border_saves_applies_and_does_not_match(void)
     set_border(3, 0);
     assert(recipe_matches(header, 0) && recipe_matches(header, 1) && recipe_current(header) == 0);
     assert(recipe_apply(header, 0) == RECIPE_READY);
-    assert(header[GRKIT_HOST_BORDER / 4] == 2 && header[GRKIT_HOST_BORDER_COLOR / 4] == 1);
+    assert(header[GRKIT_HOST_BORDER / 4] == 2 && header[GRKIT_HOST_BORDER_COLOR / 4] == 1 &&
+           header[GRKIT_HOST_BORDER_FIT / 4] == 1);
     recipe_undo(header);
-    assert(header[GRKIT_HOST_BORDER / 4] == 3 && header[GRKIT_HOST_BORDER_COLOR / 4] == 0);
+    assert(header[GRKIT_HOST_BORDER / 4] == 3 && header[GRKIT_HOST_BORDER_COLOR / 4] == 0 &&
+           header[GRKIT_HOST_BORDER_FIT / 4] == 0);
     /* Off keeps the color for the next border. */
     assert(recipe_apply(header, 1) == RECIPE_READY);
     assert(header[GRKIT_HOST_BORDER / 4] == 0 && header[GRKIT_HOST_BORDER_COLOR / 4] == 0);
@@ -1644,6 +1655,7 @@ static void details_name_what_the_recipe_holds(void)
     recipe_setting_hold(w, HALATION_COLOR, 0);
     recipe_setting_hold(w, BORDER, 1);
     recipe_setting_hold(w, BORDER_COLOR, 1);
+    recipe_setting_hold(w, BORDER_FIT, 1);
     recipe_setting_hold_number(w, GRAIN_STYLE, 2);
     char effect[16];
     snprintf(effect, sizeof effect, "%x", GRKIT_ICON_EFFECT(1));
@@ -1655,7 +1667,7 @@ static void details_name_what_the_recipe_holds(void)
         {"Grain Style", "Slide", "", 0},
         {"Bloom", "Weak", "", 0},
         {"Halation", "Medium, Red", "", 0},
-        {"Border", "Thin, Black", "", 0},
+        {"Border", "Thin, Black, 4:5", "", 0},
         {"White Balance", "Daylight, A2 G1", "A2 G1", 0},
         {"Highlight Correction", "Auto", "", 0},
         {"Shadow Correction", "Off", "", 0},

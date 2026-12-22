@@ -4,6 +4,10 @@ rows = ["Off", "Thin", "Wide", "Instant"]
 [settings."CORE.BORDER"]
 label = "Style"
 
+[settings."CORE.BORDER_FIT"]
+label = "Fit"
+values = ["Off", "4:5", "3:4"]
+
 [settings."CORE.BORDER_COLOR"]
 label = "Color"
 values = ["White", "Black"]

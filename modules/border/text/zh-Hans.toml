@@ -4,6 +4,10 @@ rows = ["关闭", "细", "宽", "拍立得"]
 [settings."CORE.BORDER"]
 label = "样式"
 
+[settings."CORE.BORDER_FIT"]
+label = "适配比例"
+values = ["关闭", "4:5", "3:4"]
+
 [settings."CORE.BORDER_COLOR"]
 label = "颜色"
 values = ["白色", "黑色"]

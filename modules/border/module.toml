@@ -2,7 +2,9 @@
 # makes the picture larger by the border: the picture keeps each of its
 # pixels, and the JPEG grows (CORE.BORDER), so the module needs no C code.
 # Thin is 3% of the short side on each side, Wide 6%, and Instant 4% with a
-# bottom three times as wide, at the bottom of the upright picture.
+# bottom three times as wide, at the bottom of the upright picture. Fit
+# widens the side margins of an upright picture that is narrower than its
+# ratio.
 id = "BORDER"
 version = 1
 order = 48
@@ -21,7 +23,8 @@ tiles = [
 # CORE.BORDER: 0 Off, 1 Thin, 2 Wide, 3 Instant.
 # CORE.BORDER_COLOR: 0 white, 1 black. MENU sets it, and so does the GRK list
 # of a RAW development for that development.
-uses = ["CORE.BORDER", "CORE.BORDER_COLOR"]
+# CORE.BORDER_FIT: 0 Off, 1 4:5, 2 3:4.
+uses = ["CORE.BORDER", "CORE.BORDER_COLOR", "CORE.BORDER_FIT"]
 
 # The viewfinder icon: 0 on, 1 off.
 [[settings]]
@@ -33,10 +36,10 @@ public = true
 [page]
 setting = "CORE.BORDER"
 off_row = true
-# The style, the color, then the icon.
-settings = ["CORE.BORDER", "CORE.BORDER_COLOR", "ICON"]
-# The icons of the colors in the GRKit list of a RAW development.
-abbreviations = { "CORE.BORDER_COLOR" = ["W", "B"] }
+# The style, the fit, the color, then the icon.
+settings = ["CORE.BORDER", "CORE.BORDER_FIT", "CORE.BORDER_COLOR", "ICON"]
+# The icons of the fits and the colors in the GRKit list of a RAW development.
+abbreviations = { "CORE.BORDER_FIT" = ["OFF", "45", "34"], "CORE.BORDER_COLOR" = ["W", "B"] }
 # The Options row in MENU turns each style on or off in ADJ.
 options = true
 

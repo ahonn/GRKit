@@ -28,6 +28,7 @@ pub const SETTINGS: &[(&str, &str)] = &[
     ("GLOW.HALATION_COLOR", "HalationColor"),
     ("CORE.BORDER", "Border"),
     ("CORE.BORDER_COLOR", "BorderColor"),
+    ("CORE.BORDER_FIT", "BorderFit"),
     ("CORE.ASPECT", "Framing"),
     ("CORE.CROP", "Crop"),
     ("DATE.STYLE", "DateImprint"),

@@ -831,9 +831,9 @@ export const es: DocsContent = {
       title: 'Borde',
       searchTitle: 'Bordes blancos o negros en las fotos de la RICOH GR',
       lead: 'Un borde blanco o negro alrededor de cada foto, sin perder ni un píxel de la imagen.',
-      keywords: 'border frame white black thin wide instant polaroid mat borde marco blanco negro fino ancho instantáneo',
+      keywords: 'border frame white black thin wide instant polaroid mat borde marco blanco negro fino ancho instantáneo ajustar proporción instagram 4:5 3:4',
       published: '2026-12-08',
-      updated: '2026-12-08',
+      updated: '2026-12-22',
       blocks: [
         { kind: 'facts', items: [['Dónde', 'ADJ › GRK › Borde'], ['JPEG', 'El borde rodea la foto'], ['DNG', 'Los datos en bruto se conservan']] },
         { kind: 'screen', screens: ['border'] },
@@ -841,9 +841,10 @@ export const es: DocsContent = {
         { kind: 'table', head: ['Ajuste', 'Opciones', 'Qué hace'], rows: [
           ['Estilo', 'Fino, Ancho, Instantáneo', '**Fino** ocupa en cada lado el 3% del lado corto, y **Ancho**, el 6%. **Instantáneo** ocupa el 4%, con el lado inferior tres veces más ancho.'],
           ['Color', 'Blanco, Negro', 'Elige el color del borde.'],
+          ['Ajustar a', 'Off, 4:5, 3:4', 'La proporción más estrecha que puede tener una foto vertical con su borde. Si la foto es más estrecha, el borde se ensancha a izquierda y derecha; por ejemplo, 4:5 o 3:4 para Instagram. Las fotos horizontales no cambian.'],
           ['Mostrar icono', 'On, Off', 'Muestra el estilo en la [pantalla de disparo](doc:screen-icons).'],
         ] },
-        { kind: 'p', text: 'En las fotos verticales, el lado ancho de Instantáneo queda abajo con la foto puesta en vertical. Las recetas guardan el Estilo y el Color.' },
+        { kind: 'p', text: 'En las fotos verticales, el lado ancho de Instantáneo queda abajo con la foto puesta en vertical. Las recetas guardan el Estilo, Ajustar a y el Color.' },
       ],
     },
     grain: {

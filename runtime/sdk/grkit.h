@@ -21,7 +21,7 @@ typedef signed int s32;
    equals that of the core and whose minor version is not larger. A minor
    version adds functions, registration types, or trailing descriptor fields. */
 #define GRKIT_ABI_MAJOR 2U
-#define GRKIT_ABI_MINOR 13U
+#define GRKIT_ABI_MINOR 14U
 #define GRKIT_ABI (GRKIT_ABI_MAJOR << 16 | GRKIT_ABI_MINOR)
 
 /* ---- overlay.layer -------------------------------------------------------- */
@@ -159,6 +159,9 @@ void overlay_label(const Surface *s, u32 label, u32 left, u32 top);
                   the JPEG grows; plane filters see the picture without the
                   border. Since ABI 2.6.
      CORE.BORDER_COLOR  2 values: 0 white, 1 black. Since ABI 2.6.
+     CORE.BORDER_FIT  4 values: the narrowest shape of the upright picture
+                  with its border, 0 Off, 1 4:5, 2 3:4. The side
+                  margins of a narrower picture grow. Since ABI 2.14.
      CORE.FLASH_COMP  10 values: the flash compensation of a shot with a
                   flash whose output the camera sets, in steps of 1/3 EV:
                   0 is 0 EV, 1 to 3 are +1/3 to +1 EV, 4 to 9 are -1/3 to

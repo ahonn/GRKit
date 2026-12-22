@@ -4,6 +4,10 @@ rows = ["꺼짐", "얇게", "넓게", "인스턴트"]
 [settings."CORE.BORDER"]
 label = "스타일"
 
+[settings."CORE.BORDER_FIT"]
+label = "비율 맞춤"
+values = ["꺼짐", "4:5", "3:4"]
+
 [settings."CORE.BORDER_COLOR"]
 label = "색상"
 values = ["흰색", "검정"]

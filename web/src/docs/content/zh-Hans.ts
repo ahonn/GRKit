@@ -672,9 +672,9 @@ export const zhHans: DocsContent = {
       title: '边框',
       searchTitle: '理光 GR 照片加白边或黑边',
       lead: '在每张照片外围加上白边或黑边，不裁掉任何像素。',
-      keywords: 'border frame white black thin wide instant polaroid mat 边框 白边 黑边 细 宽 拍立得',
+      keywords: 'border frame white black thin wide instant polaroid mat 边框 白边 黑边 细 宽 拍立得 适配比例 比例 instagram 小红书 4:5 3:4',
       published: '2026-12-08',
-      updated: '2026-12-08',
+      updated: '2026-12-22',
       blocks: [
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 边框'], ['JPEG', '边框加在画面之外'], ['DNG', '保留原始数据']] },
         { kind: 'screen', screens: ['border'] },
@@ -682,9 +682,10 @@ export const zhHans: DocsContent = {
         { kind: 'table', head: ['设置', '选项', '作用'], rows: [
           ['样式', '细、宽、拍立得', '**细**的每边宽度为短边的 3%，**宽**为 6%。**拍立得**为 4%，底边加宽到三倍。'],
           ['颜色', '白色、黑色', '边框的颜色。'],
+          ['适配比例', '关闭、4:5、3:4', '竖拍照片加上边框后最窄的宽高比。比它更窄的照片会加宽左右边框，比如发 Instagram 可选 4:5 或 3:4。横拍照片保持不变。'],
           ['图标显示', '开启、关闭', '在[拍摄画面](doc:screen-icons)上显示样式。'],
         ] },
-        { kind: 'p', text: '竖拍时，拍立得的宽边位于照片摆正后的底部。配方会保存样式和颜色。' },
+        { kind: 'p', text: '竖拍时，拍立得的宽边位于照片摆正后的底部。配方会保存样式、适配比例和颜色。' },
       ],
     },
     grain: {

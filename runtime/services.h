@@ -413,7 +413,7 @@
 #define DEVELOP_COPY_SHOWN 48U
 #define DEVELOP_COPY_TILES 52U
 #define DEVELOP_COPY_HEADER 56U
-#define DEVELOP_COPY_HEADER_WORDS 4U
+#define DEVELOP_COPY_HEADER_WORDS 5U
 #define DEVELOP_COPY_MODULE (DEVELOP_COPY_HEADER + 4U * DEVELOP_COPY_HEADER_WORDS)
 /* The buffer of the XMP packet of a photo (runtime/photo_xmp.h): the packet
    that a DNG gets, or the start of the DNG that a development reads. */

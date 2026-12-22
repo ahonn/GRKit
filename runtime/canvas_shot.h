@@ -137,19 +137,22 @@ static u32 canvas_bytes(u32 recipe,u32 offset) {
     return (p&0xffffU)*(p>>16);
 }
 
-/* The border of an in-camera RAW development: the current CORE.BORDER and
-   CORE.BORDER_COLOR, or 0 without a module that uses CORE.BORDER. A shot
-   takes the border of its still build from the shot ring instead. */
+/* The border of an in-camera RAW development: the current CORE.BORDER,
+   CORE.BORDER_COLOR, and CORE.BORDER_FIT, or 0 without a module that uses
+   CORE.BORDER. A shot takes the border of its still build from the shot
+   ring instead. */
 static u32 canvas_current(volatile u32 *h) {
     if(!(h[GRKIT_HOST_CAPABILITIES/4]&GRKIT_CORE_BORDER_BIT)) return 0;
-    return (picture_header_word(GRKIT_HOST_BORDER)&0xffU)|(picture_header_word(GRKIT_HOST_BORDER_COLOR)&0xffU)<<8;
+    return (picture_header_word(GRKIT_HOST_BORDER)&0xffU)|(picture_header_word(GRKIT_HOST_BORDER_COLOR)&0xffU)<<8|
+           (picture_header_word(GRKIT_HOST_BORDER_FIT)&0xffU)<<16;
 }
 
 /* Step 1: before the first stripe of a shot, the layout of its canvas. The
    margins come from the whole source; a crop or a smaller size later has
    smaller ones. When the canvas of the style does not fit into the bank,
    its planes come from the pool, or else the margins become as large as
-   fits, and the previews stay in the bank. Leaves the stock layout when the
+   fits, and the previews stay in the bank. A canvas with a fit that does
+   not fit at any margin drops the fit. Leaves the stock layout when the
    shot has no border, or when the bank or its layout is not as expected. A
    RAW development turns as its DNG records. */
 static void canvas_layout(volatile u32 *h,volatile u32 *e,u32 module,u32 config,u32 recipe) {
@@ -184,7 +187,12 @@ static void canvas_layout(volatile u32 *h,volatile u32 *e,u32 module,u32 config,
     if(high<=low) return;
     base=(bank+63U)&~63U;
     for(limit=CANVAS_NO_LIMIT;;limit=margin-CANVAS_MARGIN_ALIGN) {
-        if(!(margin=canvas_margins(style,sw,sh,turns,limit,m))) return;
+        if(!(margin=canvas_margins(border,sw,sh,turns,limit,m))) {
+            if(!CANVAS_FIT(border)) return;
+            border&=0xffffU;
+            limit=CANVAS_NO_LIMIT;
+            margin=canvas_margins(border,sw,sh,turns,limit,m);
+        }
         stride=(sw+m[CANVAS_LEFT]+m[CANVAS_RIGHT]+63U)&~63U;
         rows=CANVAS_ROWS_ABOVE(m[CANVAS_TOP])+sh+(m[CANVAS_BOTTOM]>CANVAS_SOURCE_ROWS ? m[CANVAS_BOTTOM] : CANVAS_SOURCE_ROWS)+16U;
         rows=(rows+7U)&~7U;
@@ -292,7 +300,7 @@ static u32 canvas_place(volatile u32 *e,u32 y,u32 w,u32 hh) {
     u32 base=e[CANVAS_E_BASE], pitch=e[CANVAS_E_PITCH], m[4], row, column, cw, ch;
     if(y<base || y>=base+e[CANVAS_E_PLANE] || !w || !hh) return 0;
     row=core_divide(y-base,pitch); column=y-base-row*pitch;
-    canvas_margins(canvas_style(e[CANVAS_E_BORDER]),w,hh,e[CANVAS_E_TURNS]&3U,e[CANVAS_E_TURNS]>>16,m);
+    canvas_margins(e[CANVAS_E_BORDER],w,hh,e[CANVAS_E_TURNS]&3U,e[CANVAS_E_TURNS]>>16,m);
     cw=w+m[CANVAS_LEFT]+m[CANVAS_RIGHT]; ch=hh+m[CANVAS_TOP]+m[CANVAS_BOTTOM];
     if(row<m[CANVAS_TOP] || column<m[CANVAS_LEFT] || column+w+m[CANVAS_RIGHT]>pitch ||
        (row-m[CANVAS_TOP]+ch)*pitch>e[CANVAS_E_PLANE]) return 0;

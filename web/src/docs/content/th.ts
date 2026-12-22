@@ -831,9 +831,9 @@ export const th: DocsContent = {
       title: 'Border',
       searchTitle: 'ขอบขาวหรือขอบดำรอบภาพจาก RICOH GR',
       lead: 'ขอบสีขาวหรือสีดำรอบทุกภาพ โดยไม่เสียพิกเซลของภาพไปเลย',
-      keywords: 'border frame white black thin wide instant polaroid mat ขอบ กรอบ สีขาว สีดำ',
+      keywords: 'border frame white black thin wide instant polaroid mat ขอบ กรอบ สีขาว สีดำ fit สัดส่วน instagram 4:5 3:4',
       published: '2026-12-08',
-      updated: '2026-12-08',
+      updated: '2026-12-22',
       blocks: [
         { kind: 'facts', items: [['ตำแหน่ง', 'ADJ › GRK › Border'], ['JPEG', 'มีขอบอยู่รอบภาพ'], ['DNG', 'ข้อมูล Raw ยังอยู่เหมือนเดิม']] },
         { kind: 'screen', screens: ['border'] },
@@ -841,9 +841,10 @@ export const th: DocsContent = {
         { kind: 'table', head: ['การตั้งค่า', 'ตัวเลือก', 'หน้าที่'], rows: [
           ['Style', 'Thin, Wide, Instant', '**Thin** กว้างด้านละ 3% ของด้านสั้น **Wide** กว้าง 6% และ **Instant** กว้าง 4% โดยขอบล่างกว้างเป็นสามเท่า'],
           ['Color', 'White, Black', 'สีของขอบ'],
+          ['Fit', 'Off, 4:5, 3:4', 'สัดส่วนที่แคบที่สุดของภาพแนวตั้งเมื่อรวมขอบแล้ว ภาพที่แคบกว่านี้จะได้ขอบซ้ายขวากว้างขึ้น เช่น 4:5 หรือ 3:4 สำหรับ Instagram ส่วนภาพแนวนอนจะไม่เปลี่ยน'],
           ['Show Icon', 'On, Off', 'แสดงสไตล์บน[หน้าจอถ่ายภาพ](doc:screen-icons)'],
         ] },
-        { kind: 'p', text: 'บนภาพแนวตั้ง ขอบด้านกว้างของ Instant จะอยู่ด้านล่างเมื่อหมุนภาพตั้งตรง สูตรสีจะเก็บ Style และ Color ไว้ด้วย' },
+        { kind: 'p', text: 'บนภาพแนวตั้ง ขอบด้านกว้างของ Instant จะอยู่ด้านล่างเมื่อหมุนภาพตั้งตรง สูตรสีจะเก็บ Style, Fit และ Color ไว้ด้วย' },
       ],
     },
     grain: {

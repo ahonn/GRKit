@@ -4,6 +4,10 @@ rows = ["Off", "Fino", "Ancho", "Instantáneo"]
 [settings."CORE.BORDER"]
 label = "Estilo"
 
+[settings."CORE.BORDER_FIT"]
+label = "Ajustar a"
+values = ["Off", "4:5", "3:4"]
+
 [settings."CORE.BORDER_COLOR"]
 label = "Color"
 values = ["Blanco", "Negro"]

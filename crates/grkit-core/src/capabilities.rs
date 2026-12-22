@@ -8,10 +8,10 @@
 //! `CORE.<KEY>`, and restores it only while a loaded module uses it.
 
 use crate::abi::{
-    HOST_ADJ_OPEN, HOST_ASPECT_MODE, HOST_BORDER, HOST_BORDER_COLOR, HOST_CROP, HOST_CROP_MODE,
-    HOST_FLASH_AMBIENT, HOST_FLASH_COMP, HOST_FLASH_GN, HOST_FLASH_MODE, HOST_FLASH_OUTPUT,
-    HOST_FLASH_POWER, HOST_FLASH_RANGE, HOST_FLASH_SLOWEST, HOST_FLASH_SYNC, HOST_FRAME_RATIO,
-    HOST_GRAIN, HOST_GRAIN_SIZE, HOST_MODULE, MODULE_PAGES_MAX,
+    HOST_ADJ_OPEN, HOST_ASPECT_MODE, HOST_BORDER, HOST_BORDER_COLOR, HOST_BORDER_FIT, HOST_CROP,
+    HOST_CROP_MODE, HOST_FLASH_AMBIENT, HOST_FLASH_COMP, HOST_FLASH_GN, HOST_FLASH_MODE,
+    HOST_FLASH_OUTPUT, HOST_FLASH_POWER, HOST_FLASH_RANGE, HOST_FLASH_SLOWEST, HOST_FLASH_SYNC,
+    HOST_FRAME_RATIO, HOST_GRAIN, HOST_GRAIN_SIZE, HOST_MODULE, MODULE_PAGES_MAX,
 };
 
 /// An extension point: the firmware changes that a group of features needs.
@@ -179,7 +179,7 @@ impl Capability {
 }
 
 /// The capabilities in handle order.
-pub const CAPABILITIES: [Capability; 21] = [
+pub const CAPABILITIES: [Capability; 22] = [
     Capability {
         // The effect of still pictures and the live view: 0 Off, then effect
         // n - 1 of the installed effects (runtime/tone.h). The core gives
@@ -276,6 +276,15 @@ pub const CAPABILITIES: [Capability; 21] = [
         key: "BORDER_COLOR",
         values: 2,
         state: State::Word(HOST_BORDER_COLOR),
+        points: &[Point::PictureCanvas, Point::PictureEncode],
+    },
+    Capability {
+        // The narrowest shape of the upright picture with its border
+        // (runtime/canvas.h): 0 Off, 1 4:5, 2 3:4. A narrower
+        // picture gets wider side margins. Since ABI 2.14.
+        key: "BORDER_FIT",
+        values: 3,
+        state: State::Word(HOST_BORDER_FIT),
         points: &[Point::PictureCanvas, Point::PictureEncode],
     },
     Capability {

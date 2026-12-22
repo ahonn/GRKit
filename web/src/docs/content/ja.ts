@@ -831,9 +831,9 @@ export const ja: DocsContent = {
       title: 'ボーダー',
       searchTitle: 'RICOH GR の写真に白枠・黒枠を付ける',
       lead: '写真のまわりに白または黒の枠を付けます。元の写真の画素はすべて残ります。',
-      keywords: 'border frame white black thin wide instant polaroid mat ボーダー 枠 フチ 白 黒 細い 太い インスタント ポラロイド',
+      keywords: 'border frame white black thin wide instant polaroid mat ボーダー 枠 フチ 白 黒 細い 太い インスタント ポラロイド 比率 縦横比 instagram 4:5 3:4',
       published: '2026-12-08',
-      updated: '2026-12-08',
+      updated: '2026-12-22',
       blocks: [
         { kind: 'facts', items: [['場所', 'ADJ › GRK › ボーダー'], ['JPEG', '写真の外側に枠が付く'], ['DNG', 'RAW 画像はそのまま']] },
         { kind: 'screen', screens: ['border'] },
@@ -841,9 +841,10 @@ export const ja: DocsContent = {
         { kind: 'table', head: ['項目', '設定値', '内容'], rows: [
           ['スタイル', '細い、太い、インスタント', '枠の幅は、**細い**が各辺とも短辺の 3%、**太い**が 6% です。**インスタント**は 4% で、下辺だけその 3 倍の幅になります。'],
           ['色', '白、黒', '枠の色'],
+          ['比率合わせ', 'オフ、4:5、3:4', '縦位置の写真に枠を付けたときの、いちばん細い縦横比です。それより細長い写真は左右の枠が広がります。Instagram 向けなら 4:5 や 3:4 を選びます。横位置の写真は変わりません。'],
           ['アイコン表示', 'オン、オフ', '[撮影画面](doc:screen-icons)にスタイルを表示します。'],
         ] },
-        { kind: 'p', text: '縦位置の写真では、インスタントの幅の広い辺が、写真を正しい向きにしたときの下側に付きます。レシピにはスタイルと色が保存されます。' },
+        { kind: 'p', text: '縦位置の写真では、インスタントの幅の広い辺が、写真を正しい向きにしたときの下側に付きます。レシピにはスタイル、比率合わせ、色が保存されます。' },
       ],
     },
     grain: {

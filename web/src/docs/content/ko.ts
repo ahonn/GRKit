@@ -831,9 +831,9 @@ export const ko: DocsContent = {
       title: '테두리',
       searchTitle: '리코 GR 사진에 흰색·검정 테두리 넣기',
       lead: '사진 둘레에 흰색 또는 검정 테두리를 넣습니다. 사진은 잘리지 않고 모든 픽셀이 그대로 남습니다.',
-      keywords: 'border frame white black thin wide instant polaroid mat 테두리 프레임 흰색 검정 얇게 넓게 인스턴트 폴라로이드',
+      keywords: 'border frame white black thin wide instant polaroid mat 테두리 프레임 흰색 검정 얇게 넓게 인스턴트 폴라로이드 비율 인스타그램 instagram 4:5 3:4',
       published: '2026-12-08',
-      updated: '2026-12-08',
+      updated: '2026-12-22',
       blocks: [
         { kind: 'facts', items: [['위치', 'ADJ › GRK › 테두리'], ['JPEG', '사진 바깥에 테두리가 붙음'], ['DNG', 'RAW 데이터 유지']] },
         { kind: 'screen', screens: ['border'] },
@@ -841,9 +841,10 @@ export const ko: DocsContent = {
         { kind: 'table', head: ['설정', '선택 항목', '기능'], rows: [
           ['스타일', '얇게, 넓게, 인스턴트', '각 변의 테두리 폭은 **얇게**가 짧은 변 길이의 3%, **넓게**가 6%입니다. **인스턴트**는 4%이고 아래쪽만 그 세 배입니다.'],
           ['색상', '흰색, 검정', '테두리 색을 정합니다.'],
+          ['비율 맞춤', '꺼짐, 4:5, 3:4', '세로 사진에 테두리를 더했을 때 가장 좁은 가로세로 비율입니다. 이보다 좁은 사진은 좌우 테두리가 넓어집니다. 인스타그램용이라면 4:5나 3:4를 고르세요. 가로 사진은 그대로입니다.'],
           ['아이콘 표시', '켜짐, 꺼짐', '[촬영 화면](doc:screen-icons)에 스타일을 표시합니다.'],
         ] },
-        { kind: 'p', text: '세로 사진에서는 인스턴트의 넓은 변이 사진을 바로 세웠을 때의 아래쪽에 옵니다. 레시피에는 스타일과 색상이 저장됩니다.' },
+        { kind: 'p', text: '세로 사진에서는 인스턴트의 넓은 변이 사진을 바로 세웠을 때의 아래쪽에 옵니다. 레시피에는 스타일, 비율 맞춤, 색상이 저장됩니다.' },
       ],
     },
     grain: {

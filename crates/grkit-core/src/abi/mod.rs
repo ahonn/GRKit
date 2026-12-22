@@ -288,6 +288,7 @@ pub const DIAL_SET_KEYS: [&str; capabilities::CAPABILITIES.len()] = [
     "FLASH_SYNC",
     "FLASH_RANGE",
     "FLASH_OUTPUT",
+    "BORDER_FIT",
 ];
 /// The keys whose words come before the Fn adjustments, as in GRKit 1.7.
 pub const DIAL_SET_FIRST: usize = 12;
@@ -688,6 +689,9 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     HOST_BORDER: 4;
     /// CORE.BORDER_COLOR: 0 white, 1 black.
     HOST_BORDER_COLOR: 4;
+    /// CORE.BORDER_FIT: the narrowest shape of the upright picture with its
+    /// border, 0 Off, 1 4:5, 2 3:4 (runtime/canvas.h).
+    HOST_BORDER_FIT: 4;
     /// CORE.FLASH_COMP: the flash compensation in steps of 1/3 EV, 0 for
     /// 0 EV (runtime/flash.h and runtime/flash_gf2.h).
     HOST_FLASH_COMP: 4;

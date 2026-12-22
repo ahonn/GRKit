@@ -6,13 +6,19 @@
    This part is the geometry; the firmware side is in runtime/picture.c.
 
    A border value of the shot ring (GRKIT_SHOT_BORDER) is the style in bits
-   0 to 7 (CORE.BORDER) and the color in bits 8 to 15 (CORE.BORDER_COLOR). */
+   0 to 7 (CORE.BORDER), the color in bits 8 to 15 (CORE.BORDER_COLOR), and
+   the fit in bits 16 to 23 (CORE.BORDER_FIT). */
 
 #define CANVAS_OFF 0U
 #define CANVAS_THIN 1U
 #define CANVAS_WIDE 2U
 #define CANVAS_INSTANT 3U
 #define CANVAS_STYLES 4U
+/* The fits: the narrowest shape of the upright canvas, width to height. */
+#define CANVAS_FIT_OFF 0U
+#define CANVAS_FITS 3U
+/* The fit of a border value. */
+#define CANVAS_FIT(border) ((border)>>16&0xffU)
 /* Margins are multiples of this, so each side keeps whole chroma pairs and
    the picture inside starts at a 16-byte boundary, as the firmware filters
    need. */
@@ -46,21 +52,42 @@ GRKIT_MAYBE_UNUSED static u32 canvas_percent(u32 style) {
 /* No limit for canvas_margins. */
 #define CANVAS_NO_LIMIT 0xffffU
 
-/* The margins of a picture w x h, stored with `turns` quarter turns
-   clockwise to show it upright (picture_turns): left, top, right, and bottom
-   of the stored picture. Each is the percent of the style of the short side,
-   to the nearest multiple of CANVAS_MARGIN_ALIGN, and at most `limit`, which
-   keeps a canvas inside the memory of the camera. Instant makes the side at
-   the bottom of the upright picture CANVAS_INSTANT_BOTTOM times as wide.
-   Returns the margin of the other sides, 0 without a border. */
-GRKIT_MAYBE_UNUSED static u32 canvas_margins(u32 style,u32 w,u32 h,u32 turns,u32 limit,u32 e[4]) {
+/* The margins of a picture w x h with the border value `border`, stored
+   with `turns` quarter turns clockwise to show it upright (picture_turns):
+   left, top, right, and bottom of the stored picture. Each is the percent
+   of the style of the short side, to the nearest multiple of
+   CANVAS_MARGIN_ALIGN, and at most `limit`, which keeps a canvas inside the
+   memory of the camera. Instant makes the side at the bottom of the upright
+   picture CANVAS_INSTANT_BOTTOM times as wide. A fit makes the left and
+   right margins of an upright canvas that is narrower than the fit larger
+   by the same amount, up to the next multiple of CANVAS_MARGIN_ALIGN, so
+   that the canvas is at least as wide as the fit: a wider canvas, as of a
+   landscape picture, stays. Returns the margin of the other sides, 0
+   without a border. */
+GRKIT_MAYBE_UNUSED static u32 canvas_margins(u32 border,u32 w,u32 h,u32 turns,u32 limit,u32 e[4]) {
     /* The stored side that is the bottom of the upright picture. */
     static const u8 bottom[4]={CANVAS_BOTTOM,CANVAS_RIGHT,CANVAS_TOP,CANVAS_LEFT};
+    /* Width and height of each fit. */
+    static const u8 fits[CANVAS_FITS][2]={{0,0},{4,5},{3,4}};
+    u32 style=canvas_style(border), fit=CANVAS_FIT(border), side=turns&1U;
     u32 short_side=w<h ? w : h, m=core_divide(short_side*canvas_percent(style),100U);
     m=(m+CANVAS_MARGIN_ALIGN/2U)/CANVAS_MARGIN_ALIGN*CANVAS_MARGIN_ALIGN;
     if(m>limit) m=limit/CANVAS_MARGIN_ALIGN*CANVAS_MARGIN_ALIGN;
     e[CANVAS_LEFT]=e[CANVAS_TOP]=e[CANVAS_RIGHT]=e[CANVAS_BOTTOM]=m;
     if(style==CANVAS_INSTANT) e[bottom[turns&3U]]=CANVAS_INSTANT_BOTTOM*m;
+    if(m && fit<CANVAS_FITS && fit!=CANVAS_FIT_OFF) {
+        /* The upright canvas: its width runs along the stored height when
+           the picture turns a quarter. */
+        u32 p=fits[fit][0], q=fits[fit][1], first=side ? CANVAS_TOP : CANVAS_LEFT;
+        u32 uw=side ? h+e[CANVAS_TOP]+e[CANVAS_BOTTOM] : w+e[CANVAS_LEFT]+e[CANVAS_RIGHT];
+        u32 uh=side ? w+e[CANVAS_LEFT]+e[CANVAS_RIGHT] : h+e[CANVAS_TOP]+e[CANVAS_BOTTOM];
+        if(uw*q<uh*p) {
+            u32 add=core_divide(uh*p+q-1U,q)-uw;
+            add=((add+1U)/2U+CANVAS_MARGIN_ALIGN-1U)/CANVAS_MARGIN_ALIGN*CANVAS_MARGIN_ALIGN;
+            e[first]+=add;
+            e[first+2U]+=add;
+        }
+    }
     return m;
 }
 

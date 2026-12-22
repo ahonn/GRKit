@@ -63,11 +63,12 @@ static u32 build_points = ~0U;
 #define BUILD_POINTS build_points
 static const char *const core_setting_names[] = {
     "CORE.TONE", "CORE.ASPECT", "CORE.GRAIN", "CORE.GRAIN_SIZE", "CORE.ASPECT_MODE", "CORE.ADJ",
-    "CORE.ADJ_MODULE", "CORE.CROP", "CORE.CROP_MODE", "CORE.BORDER", "CORE.BORDER_COLOR", "CORE.FLASH_COMP",
-    "CORE.FLASH_MODE", "CORE.FLASH_AMBIENT", "CORE.FLASH_SLOWEST", "CORE.FLASH_POWER", "CORE.FLASH_GN",
-    "CORE.FLASH_SYNC", "CORE.FLASH_OUTPUT", "CORE.FLASH_RANGE", "CORE.RECIPE"};
-static const u32 core_setting_points[] = {0x12, 0xc, 0x20, 0x40, 0xc, 0x0, 0x0, 0x84, 0x84, 0x210, 0x210, 0x800,
-                                          0x1000, 0x1000, 0x1000, 0x2000, 0x1000, 0x8000, 0x1000, 0x1000, 0x0};
+    "CORE.ADJ_MODULE", "CORE.CROP", "CORE.CROP_MODE", "CORE.BORDER", "CORE.BORDER_COLOR", "CORE.BORDER_FIT",
+    "CORE.FLASH_COMP", "CORE.FLASH_MODE", "CORE.FLASH_AMBIENT", "CORE.FLASH_SLOWEST", "CORE.FLASH_POWER",
+    "CORE.FLASH_GN", "CORE.FLASH_SYNC", "CORE.FLASH_OUTPUT", "CORE.FLASH_RANGE", "CORE.RECIPE"};
+static const u32 core_setting_points[] = {0x12,   0xc,    0x20,   0x40,   0xc,    0x0,    0x0,    0x84,
+                                          0x84,   0x210,  0x210,  0x210,  0x800,  0x1000, 0x1000, 0x1000,
+                                          0x2000, 0x1000, 0x8000, 0x1000, 0x1000, 0x0};
 /* The tail of the core, and its one export, overlay_label. */
 #define TAIL 0x54000000U
 #define TAIL_SYMBOL 0U

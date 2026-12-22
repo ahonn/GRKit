@@ -4,6 +4,10 @@ rows = ["オフ", "細い", "太い", "インスタント"]
 [settings."CORE.BORDER"]
 label = "スタイル"
 
+[settings."CORE.BORDER_FIT"]
+label = "比率合わせ"
+values = ["オフ", "4:5", "3:4"]
+
 [settings."CORE.BORDER_COLOR"]
 label = "色"
 values = ["白", "黒"]
