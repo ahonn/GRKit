@@ -43,22 +43,28 @@ static void recipe_native_apply(volatile u32 *h,const u32 *w,u32 slot) {
     for(i=0;i<GRKIT_RECIPE_WORDS;++i) step[UNDO_WORDS/4U+i]=w[i];
     native_write(w,step+UNDO_KEPT/4U,before ? before : native_record());
 }
+/* A copy of the settings record in `image` (PREVIEW_IMAGE_BYTES) with the
+   bytes that `kept` holds: the record before the write that kept them. */
+static void native_before(const volatile u32 *kept,u32 record,u32 image) {
+    u32 i, at;
+    for(i=0;i<PREVIEW_IMAGE_BYTES;i+=4U) WORD(image,i)=WORD(record,i);
+    for(i=1;i<kept[0];++i) {
+        at=kept[i]&0xffffU;
+        if(at<PREVIEW_IMAGE_BYTES) BYTE(image,at)=(u8)(kept[i]>>16);
+    }
+}
 /* Write back the native settings that undo step `slot` kept: 1, or 0 when
    it kept none. A preview ends first: undo uses its copy. */
 static u32 recipe_native_undo(volatile u32 *h,u32 slot) {
     volatile u32 *step=undo_native(h,slot), *kept;
-    u32 live, image, i, at;
+    u32 live, image;
     if(!step || !step[UNDO_KEPT/4U]) return 0;
     live=native_record();
     if(!live) return 0;
     recipe_preview_show(h,RECIPE_NONE);
     image=preview_image(h);
-    for(i=0;i<PREVIEW_IMAGE_BYTES;i+=4U) WORD(image,i)=WORD(live,i);
     kept=step+UNDO_KEPT/4U;
-    for(i=1;i<kept[0];++i) {
-        at=kept[i]&0xffffU;
-        if(at<PREVIEW_IMAGE_BYTES) BYTE(image,at)=(u8)(kept[i]>>16);
-    }
+    native_before(kept,live,image);
     native_sync(live,image,step+UNDO_WORDS/4U,0,NATIVE_RESTORE);
     return 1;
 }
@@ -71,5 +77,61 @@ static void recipe_native_clear(volatile u32 *h,u32 slot) {
     volatile u32 *a=undo_native(h,slot);
     u32 i;
     if(a) for(i=0;i<UNDO_STEP_SIZE/4U;++i) a[i]=0;
+}
+
+/* ---- Movies at a user mode ------------------------------------------------
+   The same kept bytes give movies back their Image Control and white
+   balance after a user mode of the mode dial (runtime/mode_dial.h:
+   dial_movie). */
+/* Give movies the type and the parameters of still pictures that the
+   settings record holds, from their active set, where movies have them,
+   and the white balance of still pictures: the firmware loads no Image
+   Control and no white balance of movies with a user mode
+   (runtime/mode_dial.h: dial_land). Only a field that differs is written,
+   and a type or a mode that movies do not have changes nothing.
+
+   With `words` (GRKIT_RECIPE_WORDS) and `kept` (a count word and
+   NATIVE_KEEP_MAX words), the follow keeps the words that it gave movies
+   and the value before it of each byte of their fields (native_keep), for
+   native_movie_restore. A follow after one that `kept` holds starts from
+   the settings before that one, which it builds in `image`: a field that
+   the new words do not hold goes back, and `kept` holds the first values.
+   1 when movies differ from the kept values then. */
+static u32 native_movie_follow(volatile u32 *words,volatile u32 *kept,u32 image) {
+    u32 record=native_record(), w[GRKIT_RECIPE_WORDS], old[GRKIT_RECIPE_WORDS], i, differ=0;
+    NativeSync s;
+    if(!record) return 0;
+    w[NATIVE_LEVELS_WORD]=0; w[NATIVE_LOOK_WORD]=0; w[NATIVE_EXTRA_WORD]=0; w[NATIVE_EXPOSURE_WORD]=0;
+    native_read_at(w,1,record);
+    s.live=record; s.base=record; s.mode=NATIVE_FOLLOW; s.from=0; s.to=w; s.keep=0; s.before=0;
+    if(words) {
+        if(kept[0]>1U) {
+            native_before(kept,record,image);
+            for(i=0;i<GRKIT_RECIPE_WORDS;++i) old[i]=words[i];
+            s.base=image;
+            s.from=old;
+        }
+        kept[0]=1;
+        s.keep=kept;
+        s.before=s.base;
+    }
+    native_movie_run(&s);
+    if(!words) return 0;
+    for(i=0;i<GRKIT_RECIPE_WORDS;++i) words[i]=w[i];
+    for(i=1;i<kept[0];++i) differ|=BYTE(record,kept[i]&0xffffU)!=(u8)(kept[i]>>16);
+    return differ;
+}
+/* Write back each field of movies that the follows of `words` and `kept`
+   wrote and that differs from its kept value, and keep nothing more. */
+static void native_movie_restore(const volatile u32 *words,volatile u32 *kept,u32 image) {
+    u32 record=native_record(), old[GRKIT_RECIPE_WORDS], i;
+    NativeSync s;
+    if(record && kept[0]>1U) {
+        native_before(kept,record,image);
+        for(i=0;i<GRKIT_RECIPE_WORDS;++i) old[i]=words[i];
+        s.live=record; s.base=image; s.mode=NATIVE_RESTORE; s.from=old; s.to=0; s.keep=0; s.before=0;
+        native_movie_run(&s);
+    }
+    kept[0]=0;
 }
 #endif

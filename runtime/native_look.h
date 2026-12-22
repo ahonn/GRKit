@@ -26,7 +26,7 @@
    (native_run_type), and the white balance mode, its shifts, and the color
    temperature, for a mode that movies have (native_run_balance). So does a
    user mode of the mode dial, which holds none for movies
-   (native_movie_follow).
+   (runtime/recipe_undo.h: native_movie_follow).
 
    GR IV Monochrome (the model record of FW_MODEL_RECORD) has its own types
    and no white balance. StillImageControlNo0 has no label for its types, so
@@ -832,23 +832,12 @@ static void native_sync(u32 live,u32 base,const volatile u32 *from,const volatil
     native_run(&s);
 }
 
-/* Give movies the type and the parameters of still pictures that the
-   settings record holds, from their active set, where movies have them,
-   and the white balance of still pictures: the firmware loads no Image
-   Control and no white balance of movies with a user mode
-   (runtime/mode_dial.h: dial_land). Only a field that differs is written,
-   and a type or a mode that movies do not have changes nothing. */
-static void native_movie_follow(void) {
-    u32 record=native_record(), w[GRKIT_RECIPE_WORDS];
-    NativeSync s;
-    if(!record) return;
-    w[NATIVE_LEVELS_WORD]=0; w[NATIVE_LOOK_WORD]=0; w[NATIVE_EXTRA_WORD]=0; w[NATIVE_EXPOSURE_WORD]=0;
-    native_read_at(w,1,record);
-    s.live=record; s.base=record; s.mode=NATIVE_FOLLOW; s.from=0; s.to=w; s.keep=0; s.before=0;
-    (void)native_run_type(&s,1);
-    native_run_balance(&s,1);
+/* The Image Control and the white balance of movies, as `s` gives them. */
+static void native_movie_run(const NativeSync *s) {
+    u32 active=native_run_type(s,1);
+    native_run_balance(s,1);
+    if(active!=NATIVE_UNHELD && active) native_set_active(1,active);
 }
-
 /* Write the native settings of the words that the camera supports
    (native_supported): the type, its parameters, its native grain, and its
    Solarization type, of still pictures and of movies (native_run_type),

@@ -2283,7 +2283,7 @@ static void movies_follow_the_still_type(void)
     native_record_bytes[NATIVE_MODE_FIELD] = (u8)native_mode_codes[MODE_SHADE];
     native_record_bytes[native_shift_fields[2 * MODE_SHADE]] = 3;
     native_call_count = 0;
-    native_movie_follow();
+    (void)native_movie_follow(0, 0, 0);
     assert(native_record_bytes[NATIVE_MOVIE_MODE_FIELD] == native_mode_codes[MODE_SHADE]);
     assert(native_record_bytes[native_movie_shift_fields[2 * MODE_SHADE]] == 3);
     assert(native_record_bytes[NATIVE_MOVIE_ACTIVE_SET_FIELD] == 0);
@@ -2291,7 +2291,53 @@ static void movies_follow_the_still_type(void)
     assert(native_record_bytes[native_ic_field(1, TYPE_NEGATIVE, NATIVE_PARAMETER_CONTRAST)] == 6);
     for (u32 i = 0; i < native_call_count; ++i) assert(!strncmp(native_calls[i], "Movie", 5) || !strncmp(native_calls[i], "AfterReleaseMovie", 17));
     native_call_count = 0;
-    native_movie_follow();
+    (void)native_movie_follow(0, 0, 0);
+    assert(!native_call_count);
+}
+
+/* A follow with a place to keep gives movies back what they had: after a
+   second follow too, which starts from the first values. A follow that
+   changes nothing reports no difference. */
+static void movies_get_back_what_they_had(void)
+{
+    volatile u32 words[GRKIT_RECIPE_WORDS] = {0}, kept[1 + UNDO_KEPT_MAX] = {0};
+    u32 image = TEST_SERVICES + SERVICES_PREVIEW + PREVIEW_IMAGE;
+    u8 before[sizeof native_record_bytes];
+    preview_camera();
+    native_record_bytes[NATIVE_MOVIE_ACTIVE_SET_FIELD] = 2;
+    native_record_bytes[NATIVE_MOVIE_MODE_FIELD] = (u8)native_mode_codes[MODE_SHADE];
+    native_record_bytes[native_movie_shift_fields[2 * MODE_SHADE]] = 5;
+    memcpy(before, native_record_bytes, sizeof before);
+    /* The first user mode: Negative with a contrast, and Daylight. */
+    native_record_bytes[NATIVE_TYPE_FIELD] = native_type_codes[TYPE_NEGATIVE];
+    set_parameter(0, TYPE_NEGATIVE, NATIVE_PARAMETER_CONTRAST, 6);
+    native_record_bytes[NATIVE_MODE_FIELD] = (u8)native_mode_codes[MODE_DAYLIGHT];
+    native_record_bytes[native_shift_fields[2 * MODE_DAYLIGHT]] = 3;
+    assert(native_movie_follow(words, kept, image) && kept[0] > 1);
+    assert(native_record_bytes[NATIVE_MOVIE_TYPE_FIELD] == native_type_codes[TYPE_NEGATIVE]);
+    assert(native_record_bytes[NATIVE_MOVIE_MODE_FIELD] == native_mode_codes[MODE_DAYLIGHT]);
+    assert(native_record_bytes[native_movie_shift_fields[2 * MODE_DAYLIGHT]] == 3);
+    /* The second user mode: Shade. The Daylight shift goes back. */
+    native_record_bytes[NATIVE_MODE_FIELD] = (u8)native_mode_codes[MODE_SHADE];
+    native_record_bytes[native_shift_fields[2 * MODE_SHADE]] = 9;
+    assert(native_movie_follow(words, kept, image));
+    assert(native_record_bytes[NATIVE_MOVIE_MODE_FIELD] == native_mode_codes[MODE_SHADE]);
+    assert(native_record_bytes[native_movie_shift_fields[2 * MODE_SHADE]] == 9);
+    assert(native_record_bytes[native_movie_shift_fields[2 * MODE_DAYLIGHT]] ==
+           before[native_movie_shift_fields[2 * MODE_DAYLIGHT]]);
+    native_movie_restore(words, kept, image);
+    assert(!kept[0]);
+    for (u32 at = 0; at < PREVIEW_IMAGE_BYTES; ++at) {
+        if (at == NATIVE_TYPE_FIELD || at == NATIVE_MODE_FIELD || at == native_shift_fields[2 * MODE_DAYLIGHT] ||
+            at == native_shift_fields[2 * MODE_SHADE] || at == native_field(TYPE_NEGATIVE, NATIVE_PARAMETER_CONTRAST))
+            continue;
+        assert(native_record_bytes[at] == before[at]);
+    }
+    /* Movies that hold the values of the user mode already. */
+    (void)native_movie_follow(0, 0, 0);
+    assert(!native_movie_follow(words, kept, image));
+    native_call_count = 0;
+    native_movie_restore(words, kept, image);
     assert(!native_call_count);
 }
 
@@ -2426,6 +2472,7 @@ int main(void)
     undo_restores_the_settings_record();
     movies_take_the_native_type();
     movies_follow_the_still_type();
+    movies_get_back_what_they_had();
     exposure_keeps_the_limits_of_the_camera();
     float_texts_parse_to_their_float();
 #ifdef FW_IMAGE_CONTROL_SET

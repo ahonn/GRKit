@@ -15,9 +15,16 @@
      (GRKIT_DIAL_VALUE_OFF), or applies its snapshot
      (GRKIT_DIAL_VALUE_SNAPSHOT).
    - Another position, such as Movie, runs GRKit with the shared settings.
-   - A user mode where GRKit runs also gives movies the Image Control of its
-     still pictures: the firmware loads none for movies with a user mode
-     (runtime/native_look.h: native_movie_follow).
+   - A user mode where GRKit runs also gives movies the Image Control and
+     the white balance of its still pictures: the firmware loads none for
+     movies with a user mode, and gives none back at another position
+     (runtime/recipe_undo.h: native_movie_follow). So the core keeps the
+     values of movies from before (dial_movie), in this session only, and
+     gives them back at a position that is no such user mode. A start at a
+     user mode that changes nothing for movies has no values from before:
+     the movies may hold those of the user mode from the session before.
+     Then movies take the Image Control and the white balance of still
+     pictures at the next position.
    GRKit off by the dial is a flag of this session (DIAL_SUSPENDED), not the
    switch: the modules stop as with the switch Off (runtime/manage.h:
    manage_halted), and nothing saves it. The Enable row of ADJ turns GRKit
@@ -543,23 +550,45 @@ static void dial_enter(volatile u32 *h,u32 u) {
     dial_word(h,DIAL_ACTIVE)[0]=u;
     dial_set_apply(h,u);
 }
+/* Movies follow the still pictures of a user mode (`follow`), or get back
+   what they had before one. `first`: the first position of this session. */
+#define DIAL_MOVIE_KEPT_ON 1U
+#define DIAL_MOVIE_STALE 2U
+static void dial_movie(volatile u32 *h,u32 follow,u32 first) {
+    volatile u32 *state=dial_word(h,DIAL_MOVIE), *words=dial_word(h,DIAL_MOVIE_WORDS);
+    volatile u32 *kept=dial_word(h,DIAL_MOVIE_KEPT);
+    u32 stale, differ;
+    if(!follow && !state[0]) return;
+    /* The copy of the ADJ preview holds the settings from before. */
+    if(kept[0]>1U) recipe_preview_show(h,RECIPE_NONE);
+    if(follow) {
+        differ=native_movie_follow(words,kept,preview_image(h));
+        if(!state[0]) state[0]=first && !differ ? DIAL_MOVIE_STALE : DIAL_MOVIE_KEPT_ON;
+        return;
+    }
+    stale=state[0]==DIAL_MOVIE_STALE;
+    state[0]=0;
+    native_movie_restore(words,kept,preview_image(h));
+    if(stale) (void)native_movie_follow(0,0,0);
+}
 /* Act on dial position `position`, whose native settings the firmware has
    loaded. */
 static void dial_land(volatile u32 *h,u32 position) {
-    u32 u=dial_user_mode(position), value=GRKIT_DIAL_VALUE_ON;
+    u32 u=dial_user_mode(position), value=GRKIT_DIAL_VALUE_ON, first=!dial_word(h,DIAL_AT)[0];
     /* Before the position is the one that the core acted on: this land
        leaves a snapshot that the check forgets. */
     if(u && dial_enabled(h)) dial_check(h,u);
     dial_word(h,DIAL_AT)[0]=position+1U;
     if(!dial_enabled(h)) {
+        dial_movie(h,0,first);
         dial_leave(h);
         dial_suspend(h,0);
         return;
     }
     if(u) value=dial_value(h,u);
-    /* A user mode holds the Image Control of still pictures only: movies
-       take it too. */
-    if(u && value!=GRKIT_DIAL_VALUE_OFF) native_movie_follow();
+    /* A user mode holds the Image Control and the white balance of still
+       pictures only: movies take them too, and get their own back after. */
+    dial_movie(h,u && value!=GRKIT_DIAL_VALUE_OFF,first);
     if(value==GRKIT_DIAL_VALUE_SNAPSHOT) {
         dial_suspend(h,0);
         dial_enter(h,u);
@@ -597,6 +626,7 @@ static void dial_master_changed(volatile u32 *h) {
         dial_land_again(h);
         return;
     }
+    dial_movie(h,0,0);
     dial_leave(h);
     dial_suspend(h,0);
 }

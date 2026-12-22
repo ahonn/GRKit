@@ -264,7 +264,15 @@
 #define DIAL_BASE_RECORDS (DIAL_BASE_SETTINGS + 4U * GRKIT_MODULE_SETTINGS_MAX)
 #define DIAL_BASE_FN (DIAL_BASE_RECORDS + 4U)
 #define DIAL_BASE_TONING (DIAL_BASE_FN + 4U * GRKIT_TEXT_RECORDS)
-#define DIAL_SIZE (DIAL_BASE_TONING + ((GRKIT_TEXT_RECORDS + 3U) & ~3U))
+/* Then the Image Control and the white balance that a user mode gave
+   movies (dial_movie): DIAL_MOVIE_KEPT or DIAL_MOVIE_STALE while movies
+   follow a user mode, the words that they follow, and the value before of
+   each byte of their fields (runtime/recipe_undo.h: native_movie_follow), a
+   count word and UNDO_KEPT_MAX words. */
+#define DIAL_MOVIE (DIAL_BASE_TONING + ((GRKIT_TEXT_RECORDS + 3U) & ~3U))
+#define DIAL_MOVIE_WORDS (DIAL_MOVIE + 4U)
+#define DIAL_MOVIE_KEPT (DIAL_MOVIE_WORDS + 4U * GRKIT_RECIPE_WORDS)
+#define DIAL_SIZE (DIAL_MOVIE_KEPT + 4U + 4U * UNDO_KEPT_MAX)
 /* Distance Unit (runtime/distance.h): the text descriptors of the Snap focus
    distances in feet; the string views that showed a Snap focus distance and
    the manual focus scales, each with the unit it shows in bit 0; and the
