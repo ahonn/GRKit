@@ -5180,23 +5180,23 @@ static void the_guides_menu_page_lists_enable_options_and_settings(void)
 /* A module page has up to GRM_SETTING_ROWS settings rows, more than the
    entry has room for: a later row reads its own setting, and OK on it opens
    the value page of SETTINGS_ALIAS for that row. */
-static void a_module_page_shows_eight_settings_rows(void)
+static void a_module_page_shows_nine_settings_rows(void)
 {
     install_menu_pages();
     static const u32 pages[] = SETTINGS_PAGES;
     volatile u32 *h = test_header;
     const u32 guides = TEST_PAGE + 2 * TEST_PAGE_SIZE, rows = *page_at(guides + PAGE_SETTING_LIST), list = guides + 0x100;
     const Setting *page;
-    /* Rows 4 to 7 repeat the four rows of Guides. */
+    /* Rows 4 to 8 repeat the four rows of Guides; the last row is Hide with DISP. */
     for (u32 r = 0; r < GRM_SETTING_ROWS; ++r)
-        for (u32 w = 0; w < 16; w += 4) *page_at(list + r * 16 + w) = *page_at(rows + (r & 3) * 16 + w);
+        for (u32 w = 0; w < 16; w += 4) *page_at(list + r * 16 + w) = *page_at(rows + (r == GRM_SETTING_ROWS - 1 ? 3 : r & 3) * 16 + w);
     *page_at(guides + PAGE_SETTING_ROWS) = GRM_SETTING_ROWS;
     *page_at(guides + PAGE_SETTING_LIST) = list;
     settings_start(h, 2);
     page = settings_page(h);
     assert(page == choice_settings && settings_rows(h) == GRM_SETTING_ROWS);
-    assert(same(page[5].label(h), "Color") && same(page[7].label(h), "Hide with DISP"));
-    page[7].set(h, 1);
+    assert(same(page[5].label(h), "Color") && same(page[GRM_SETTING_ROWS - 1].label(h), "Hide with DISP"));
+    page[GRM_SETTING_ROWS - 1].set(h, 1);
     assert(settings_memory[2 + 17 * 3 + 1] == 1 && page[3].get(h) == 1);
     assert(menu_settings_row_controller(0x21c, GRM_SETTING_ROWS - 1) == pages[SETTINGS_ALIAS]);
     assert(h[GRKIT_HOST_SETTINGS / 4] >> SETTINGS_OPEN_ROW == GRM_SETTING_ROWS - 1);
@@ -8512,7 +8512,7 @@ int main(void)
     group_back_keeps_the_shared_native_parent_return_target();
     group_back_returns_to_the_menu_of_the_camera();
     the_framing_menu_page_lists_each_ratio_on_a_long_value_page();
-    a_module_page_shows_eight_settings_rows();
+    a_module_page_shows_nine_settings_rows();
     the_guides_menu_page_lists_enable_options_and_settings();
     the_options_page_toggles_its_values();
 #if defined(FW_CHECK_ITEM) && defined(FW_MENU_TABS)

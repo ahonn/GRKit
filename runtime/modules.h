@@ -319,6 +319,7 @@ CHOICE_SETTING(4)
 CHOICE_SETTING(5)
 CHOICE_SETTING(6)
 CHOICE_SETTING(7)
+CHOICE_SETTING(8)
 /* A row for each settings row of a module, then the empty end. The array
    has no size, so the assert below finds a missing row. */
 static const Setting choice_settings[]={
@@ -330,6 +331,7 @@ static const Setting choice_settings[]={
     {choice_label_5,choice_values_5,choice_value_5,choice_get_5,choice_set_5},
     {choice_label_6,choice_values_6,choice_value_6,choice_get_6,choice_set_6},
     {choice_label_7,choice_values_7,choice_value_7,choice_get_7,choice_set_7},
+    {choice_label_8,choice_values_8,choice_value_8,choice_get_8,choice_set_8},
     {0},
 };
 _Static_assert(sizeof choice_settings/sizeof *choice_settings==SETTING_ROWS && SETTING_ROWS==GRM_SETTING_ROWS+1U,

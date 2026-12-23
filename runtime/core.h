@@ -83,7 +83,7 @@ typedef struct {
    controllers of five (runtime/menu_settings.h): later rows show their labels
    in view slots and borrow a value page, so the limit is the row views of
    the submenu (runtime/menu_listed.h: LISTED_ROWS). */
-#define SETTING_ROWS 9U
+#define SETTING_ROWS 10U
 /* The most rows of a native settings page. The borrowed submenu builds
    SUBMENU_ROWS row views instead of the native five (runtime/menu.S:
    menu_settings_build) and scrolls past six. The ADJ Order page has a row

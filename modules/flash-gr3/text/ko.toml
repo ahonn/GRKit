@@ -23,3 +23,7 @@ values = ["-1.0 EV", "-2.0 EV", "-3.0 EV", "플래시 우선"]
 [settings."CORE.FLASH_SLOWEST"]
 label = "최저 셔터 속도"
 values = ["카메라", "1/60", "1/125", "1/250"]
+
+[settings.ICON]
+label = "아이콘 표시"
+values = ["켜짐", "꺼짐"]

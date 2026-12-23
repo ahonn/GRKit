@@ -38,6 +38,13 @@ uses = [
     "CORE.FLASH_RANGE",
 ]
 
+# The viewfinder icons: 0 on, 1 off.
+[[settings]]
+key = "ICON"
+values = 2
+saved = true
+public = true
+
 [page]
 kind = "settings"
 settings = [
@@ -49,6 +56,7 @@ settings = [
     "CORE.FLASH_SLOWEST",
     "CORE.FLASH_SYNC",
     "CORE.FLASH_POWER",
+    "ICON",
 ]
 # The compensation from +1 EV to -2 EV.
 order = [3, 2, 1, 0, 4, 5, 6, 7, 8, 9]
@@ -58,7 +66,7 @@ orders = { "CORE.FLASH_GN" = [0, 1, 10, 2, 11, 3, 4, 5, 6, 12, 7, 13, 8, 9] }
 [[indicators]]
 id = "flash_comp"
 placement = "status_row"
-enabled = { setting = "CORE.FLASH_COMP", not_equals = 0 }
+enabled = { all = [{ setting = "CORE.FLASH_COMP", not_equals = 0 }, { setting = "ICON", equals = 0 }] }
 icon = { tile = 1 }
 
 [[indicators]]
@@ -67,6 +75,7 @@ placement = "status_row"
 enabled = { all = [
     { setting = "CORE.FLASH_MODE", equals = 1 },
     { setting = "CORE.FLASH_RANGE", not_equals = 0 },
+    { setting = "ICON", equals = 0 },
 ] }
 # Value 1 shows tile 2, value 2 tile 3.
 icon = { setting = "CORE.FLASH_RANGE", first_tile = 1 }

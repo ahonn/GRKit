@@ -23,3 +23,7 @@ values = ["-1.0 EV", "-2.0 EV", "-3.0 EV", "Flash First"]
 [settings."CORE.FLASH_SLOWEST"]
 label = "Slowest Shutter"
 values = ["Camera", "1/60", "1/125", "1/250"]
+
+[settings.ICON]
+label = "Show Icon"
+values = ["On", "Off"]

@@ -31,3 +31,7 @@ values = ["先幕", "後幕"]
 [settings."CORE.FLASH_POWER"]
 label = "電源OFF時のGF-2"
 values = ["OFF", "ONのまま"]
+
+[settings.ICON]
+label = "アイコン表示"
+values = ["オン", "オフ"]

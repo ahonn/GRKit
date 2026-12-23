@@ -57,11 +57,11 @@ pub const MODULE_SETTING_VALUES: usize = 65536;
 /// lists them on a long value page (runtime/menu_settings.h: settings_long),
 /// which holds MENU_VALUES_MAX (runtime/services.h).
 pub const NATIVE_SETTING_VALUES: usize = 64;
-/// The most settings rows of a module page (`GRM_SETTING_ROWS`), 5 before ABI
-/// 2.12. A page has 0, or 2 to this many rows. The native settings page shows one row more
+/// The most settings rows of a module page (`GRM_SETTING_ROWS`), 8 before ABI
+/// 2.14 and 5 before ABI 2.12. A page has 0, or 2 to this many rows. The native settings page shows one row more
 /// (`SETTING_ROWS` in `runtime/core.h`): in MENU, the Enable row of the
 /// module comes first.
-pub const NATIVE_SETTING_ROWS: usize = 8;
+pub const NATIVE_SETTING_ROWS: usize = 9;
 /// The most settings that a module names in `uses` (`GRM_USES`), 8 before
 /// ABI 2.13.
 pub const MODULE_USES: usize = 12;

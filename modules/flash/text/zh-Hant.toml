@@ -31,3 +31,7 @@ values = ["前簾", "後簾"]
 [settings."CORE.FLASH_POWER"]
 label = "關機時 GF-2"
 values = ["關閉", "保持開啟"]
+
+[settings.ICON]
+label = "圖示顯示"
+values = ["開啟", "關閉"]

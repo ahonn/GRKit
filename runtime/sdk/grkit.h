@@ -363,10 +363,10 @@ typedef struct {
    page of a setting with options has GRKIT_CHOICE_OFF_ROW and at most 16
    values. */
 #define GRKIT_CHOICE_OPTIONS 4U
-/* The most rows of a native settings page: 8 since ABI 2.12, 5 before. A
-   runtime before ABI 2.12 does not install a page with more than 5. The
+/* The most rows of a native settings page: 9 since ABI 2.14, 8 since ABI
+   2.12, 5 before. An earlier runtime does not install a page with more. The
    children of a group have at most 20 rows in all. */
-#define GRKIT_SETTING_ROWS 8U
+#define GRKIT_SETTING_ROWS 9U
 /* The abbreviation of a value (GrkitPage.row_abbreviations): up to four
    characters, 0 after the last, as GRKIT_ABBREVIATION('S', 'L', 'D', 0). */
 #define GRKIT_ABBREVIATION(a, b, c, d) \

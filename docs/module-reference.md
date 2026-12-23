@@ -51,7 +51,7 @@ A module has at most one page. The page kinds are `choice`, `settings`, and `gro
 
 A choice page has one row for each value of its setting. OK on a row sets the value. The text gives one row label for each value, and the build checks the count. For a page of a used setting, the build counts the rows of `text/en.toml`, and the installer checks this count against the setting.
 
-A page can also list up to 8 rows of a native settings page in `settings` (5 before ABI 2.12). The first row is the page setting. The other rows are settings of the module or used settings. This is also true for a page of a used setting, as `modules/framing` shows. Fn in ADJ opens the native settings page when it has two rows or more. INSTALL leaves out the row of an optional used setting that no module has. A row with more values than a native value page holds lists them on a long value page.
+A page can also list up to 9 rows of a native settings page in `settings` (8 before ABI 2.14, 5 before ABI 2.12). The first row is the page setting. The other rows are settings of the module or used settings. This is also true for a page of a used setting, as `modules/framing` shows. Fn in ADJ opens the native settings page when it has two rows or more. INSTALL leaves out the row of an optional used setting that no module has. A row with more values than a native value page holds lists them on a long value page.
 
 A `settings` page is one ADJ entry that opens its native settings directly. It has no `setting`, `off_row`, or `options`. It needs a module tile. Its text gives `title`, and the label and values of each row. Its first row must be available for the page to load. INSTALL leaves out a later optional row that is not available. This excerpt shows only the page and its settings:
 

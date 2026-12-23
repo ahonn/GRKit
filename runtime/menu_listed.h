@@ -193,9 +193,7 @@ static void option_move(volatile u32 *h,u32 from,u32 to) {
 #define LISTED_OPTIONS 0x101U
 #define LISTED_NONE 0x102U
 #define LISTED_ORDER 0x103U
-/* The Order row takes a row of its own, so the page shows as many settings
-   with it as without it. */
-#define LISTED_ROWS (SETTING_ROWS+1U)
+#define LISTED_ROWS SETTING_ROWS
 _Static_assert(LISTED_ROWS<=SUBMENU_ROWS,"The submenu shows each row of the listed page");
 /* The entry of value `k` of a long value page (MENU_ROWS_VALUES). */
 static volatile u32 *value_entry(volatile u32 *h,u32 k) {
@@ -227,12 +225,11 @@ static void option_redraw(volatile u32 *h,u32 setting,u32 k) {
         settings_draw(h,value_entry(h,k)[MENU_VALUE_ROW/4],k,setting);
 }
 static u32 listed_kind(volatile u32 *h,u32 row,const Setting **base) {
-    u32 n, options, order, most, first;
+    u32 n, options, order, first;
     *base=listed_base(h,&n);
     options=options_count(h)!=0;
     order=order_count(h)!=0;
-    most=SETTING_ROWS+order;
-    first=1+options+order+n>most ? 1+options+order+n-most : 0;
+    first=1+options+order+n>LISTED_ROWS ? 1+options+order+n-LISTED_ROWS : 0;
     if(!row) return LISTED_ENABLE;
     if(options && row==1) return LISTED_OPTIONS;
     if(order && row==1+options) return LISTED_ORDER;
@@ -250,7 +247,7 @@ static u32 listed_rows(volatile u32 *h) {
     listed_base(h,&n);
     options=options_count(h)!=0;
     order=order_count(h)!=0;
-    return 1+options+order+n<SETTING_ROWS+order ? 1+options+order+n : SETTING_ROWS+order;
+    return 1+options+order+n<LISTED_ROWS ? 1+options+order+n : LISTED_ROWS;
 }
 static const u16 *enable_label(volatile u32 *h) { return text(h,TEXT_ENABLE); }
 /* The Options row shows no value. Its value page lists the options: a value

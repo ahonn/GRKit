@@ -23,3 +23,7 @@ values = ["-1.0 EV", "-2.0 EV", "-3.0 EV", "フラッシュ優先"]
 [settings."CORE.FLASH_SLOWEST"]
 label = "低速シャッター限界"
 values = ["カメラ", "1/60", "1/125", "1/250"]
+
+[settings.ICON]
+label = "アイコン表示"
+values = ["オン", "オフ"]

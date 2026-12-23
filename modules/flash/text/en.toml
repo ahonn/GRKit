@@ -31,3 +31,7 @@ values = ["1st Curtain", "2nd Curtain"]
 [settings."CORE.FLASH_POWER"]
 label = "GF-2 at Power Off"
 values = ["Off", "Keep On"]
+
+[settings.ICON]
+label = "Show Icon"
+values = ["On", "Off"]

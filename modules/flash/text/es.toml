@@ -31,3 +31,7 @@ values = ["1.ª cortinilla", "2.ª cortinilla"]
 [settings."CORE.FLASH_POWER"]
 label = "GF-2 al apagar"
 values = ["Apagar", "Mantener"]
+
+[settings.ICON]
+label = "Mostrar icono"
+values = ["On", "Off"]
