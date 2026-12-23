@@ -2689,14 +2689,16 @@ A32_ENTRY u32 menu_develop_label(u32 model,u32 category,u32 value,u32 view) {
     if(develop_state(h)!=DEVELOP_LIST_OFF) {
         h[GRKIT_HOST_DEVELOP_TEXT/4]=id;
         develop_list_subtitle(h,h+GRKIT_HOST_DEVELOP_NAME/4);
-        CALL3(FW_STRING_VIEW_RESET)(view,0,0);
+        MENU_VIEW3(FW_STRING_VIEW_RESET,view,0,0);
         return id;
     }
     if(i!=DEVELOP_NONE && !category && value==DEVELOP_STANDARD) {
         h[GRKIT_HOST_DEVELOP_TEXT/4]=id;
         descriptor(h+GRKIT_HOST_DEVELOP_NAME/4,(const u16 *)(develop_record(h,i)+GRKIT_RECORD_NAME));
-        CALL3(FW_STRING_VIEW_RESET)(view,0,0);
+        MENU_VIEW3(FW_STRING_VIEW_RESET,view,0,0);
     }
+    /* The view can still hold the width of a GRKit text with the same ID. */
+    else if(id && id==h[GRKIT_HOST_DEVELOP_TEXT/4]) MENU_VIEW3(FW_STRING_VIEW_RESET,view,0,0);
     return id;
 }
 /* The icon of an Image Control in the rows of the development, which show

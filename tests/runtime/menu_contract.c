@@ -266,6 +266,13 @@ static void slot_name_set(unsigned slot, unsigned name, unsigned registered)
 #define DIAL_SLOTS 6U
 #define DIAL_SLOT_ASSIGN(u,slot) (++slot_assigns, slot_assign_saves = slot_saves, slot_of[(u)] = (slot))
 /* A change of the controller, as to the keyboard, which the test records. */
+/* The label of an Image Control in the development (menu_develop_label): text
+   ID 0x300 + value. */
+#ifdef FW_DEVELOP_TONE_TEXT
+#undef FW_DEVELOP_TONE_TEXT
+static unsigned develop_tone_text(unsigned model, unsigned category, unsigned value) { (void)model; (void)category; return 0x300 + value; }
+#define FW_DEVELOP_TONE_TEXT develop_tone_text
+#endif
 #undef FW_CHANGE_CONTROLLER
 static unsigned controller_changes, controller_from, controller_to, controller_arg;
 static unsigned change_controller(unsigned from, unsigned to, unsigned arg)
@@ -4365,6 +4372,23 @@ static void the_development_list_ignores_a_stopped_indicator(void)
     develop_ok(0);
     assert(develop_shows(DEVELOP_LIST_PAGE + 5, 0) && develop_list_rows(test_header) == 2);
     services_memory[SERVICES_SUSPENDED / 4] = 0;
+    develop_copy_running = 0;
+}
+
+/* The Image Control list after the GRKit list has the text ID of its last
+   subtitle, so the native label measures its own text. Another ID needs no
+   reset. */
+static void the_image_control_label_after_the_development_list_is_measured(void)
+{
+    const u32 view = 0x59100000;
+    develop_list_install();
+    test_header[GRKIT_HOST_DEVELOP_TEXT / 4] = 0;
+    assert(menu_develop_label(0, 0, 1, view) == 0x301 && test_header[GRKIT_HOST_DEVELOP_TEXT / 4] == 0x301);
+    develop_word(test_header, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_OFF;
+    view_calls = 0;
+    assert(menu_develop_label(0, 0, 2, view) == 0x302 && !view_calls);
+    assert(menu_develop_label(0, 0, 1, view) == 0x301);
+    assert(view_calls == 1 && view_functions[0] == FW_STRING_VIEW_RESET && view_args[0][0] == view);
     develop_copy_running = 0;
 }
 
@@ -8590,6 +8614,7 @@ int main(void)
     the_development_list_maps_rows_past_a_hidden_row();
     the_development_list_shows_a_settings_page_as_a_child();
     the_development_list_ignores_a_stopped_indicator();
+    the_image_control_label_after_the_development_list_is_measured();
 #endif
     return 0;
 }
