@@ -8,7 +8,8 @@
 #include "control_mailbox.h"
 /* A page of GRKit that lists the effects or the recipes keeps its rows
    while it shows, so they change while none shows: not the GRKit menu of
-   ADJ, a preview, the adjustments of an effect, or a development, nor in
+   ADJ, a preview, the adjustments of an effect, or a development while it
+   runs (GRKIT_HOST_DEVELOP keeps its value after the development), nor in
    MENU a page of GRKit (the settings submenu and its value pages,
    settings_shows) or the camera information page with a GRKit view, nor
    the keyboard that GRKit borrows: its return acts on the recipe or the
@@ -17,7 +18,7 @@
    each GRKit row of MENU reads its value when it draws. */
 static u32 control_idle(volatile u32 *h) {
     u32 current=services_word(h,SERVICES_MENU+MENU_ROWS_CURRENT)[0];
-    return !h[GRKIT_HOST_MENU_CONTROLLER/4] && !h[GRKIT_HOST_PREVIEW/4] && !h[GRKIT_HOST_DEVELOP/4] &&
+    return !h[GRKIT_HOST_MENU_CONTROLLER/4] && !h[GRKIT_HOST_PREVIEW/4] && !DEVELOP_COPY_RUNNING() &&
            !ui_keyboard_borrowed(h) &&
            !(h[GRKIT_HOST_PARAMETERS/4]&~1U) && !settings_shows(current) &&
            !(current==INFO_CONTROLLER && services_word(h,SERVICES_MENU+MENU_ROWS_ABOUT)[0]);
@@ -32,7 +33,7 @@ static u32 control_idle(volatile u32 *h) {
 static u32 control_blocked(volatile u32 *h) {
     volatile u32 *closing;
     if(control_idle(h)) return 0;
-    if(!h[GRKIT_HOST_SERVICES/4] || !h[GRKIT_HOST_MENU_CONTROLLER/4] || h[GRKIT_HOST_DEVELOP/4] ||
+    if(!h[GRKIT_HOST_SERVICES/4] || !h[GRKIT_HOST_MENU_CONTROLLER/4] || DEVELOP_COPY_RUNNING() ||
        h[GRKIT_HOST_PARAMETERS/4]&~1U || services_word(h,SERVICES_MENU+MENU_ROWS_CURRENT)[0]!=ADJ_CONTROLLER ||
        ui_word(h,UI_NATIVE)[0] || RETURN_STATE(h[GRKIT_HOST_RETURN/4])==RETURN_OPENING)
         return GRKIT_CONTROL_BUSY;

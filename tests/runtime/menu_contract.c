@@ -3454,6 +3454,13 @@ static void the_service_reads_and_sets_the_effect_choices(void)
     assert(look_command(GRKIT_CONTROL_LOOK_TURN, words, 2, &length) == 0 && effects_off(h, 0));
     words[1] = 0;
     assert(look_command(GRKIT_CONTROL_LOOK_TURN, words, 2, &length) == 0 && !effects_off(h, 0));
+    /* A RAW development keeps a change waiting only while it runs. */
+    h[GRKIT_HOST_DEVELOP / 4] = 1;
+    develop_copy_running = 1;
+    assert(look_command(GRKIT_CONTROL_LOOK_TURN, words, 2, &length) == GRKIT_CONTROL_BUSY);
+    develop_copy_running = 0;
+    assert(look_command(GRKIT_CONTROL_LOOK_TURN, words, 2, &length) == 0);
+    h[GRKIT_HOST_DEVELOP / 4] = 0;
     words[1] = 1;
     services_word(h, SERVICES_MENU + MENU_ROWS_CURRENT)[0] = SETTINGS_SUBMENU;
     assert(look_command(GRKIT_CONTROL_LOOK_TURN, words, 2, &length) == GRKIT_CONTROL_BUSY);
