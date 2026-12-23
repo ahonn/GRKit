@@ -139,7 +139,18 @@ fn framing_or_border_without_film_look_still_records_shot_parameters() {
             Point::Tuning.bit() | Point::CaptureAspect.bit() | Point::PictureCanvas.bit()
         );
         // The RAW development lists the effects and the Framing ratios with
-        // the same list hooks, and clears both at its start.
+        // the same list hooks, and clears both at its start. Its GRKit row
+        // and list show Grain, Glow, Border, and Date Imprint, also without
+        // Film Look.
+        let modules = Point::PictureEncode.bit() | Point::PipelineGrain.bit();
+        const GRKIT_LIST: [&str; 6] = [
+            "menu_develop_category",
+            "menu_develop_value",
+            "menu_develop_decide",
+            "menu_develop_fn",
+            "menu_develop_restore",
+            "menu_develop_list_text",
+        ];
         const DEVELOP: [&str; 5] = [
             "picture_develop_tone",
             "menu_develop_count",
@@ -154,7 +165,15 @@ fn framing_or_border_without_film_look_still_records_shot_parameters() {
             .filter(|hook| hook.symbol != "module_parameters")
         {
             let expected = if DEVELOP.contains(&other.symbol) {
-                Point::Tuning.bit() | Point::CaptureAspect.bit()
+                Point::Tuning.bit() | Point::CaptureAspect.bit() | modules
+            } else if GRKIT_LIST.contains(&other.symbol)
+                || (other.symbol.starts_with("menu_develop_top_")
+                    && !matches!(
+                        other.symbol,
+                        "menu_develop_top_text" | "menu_develop_top_icon"
+                    ))
+            {
+                Point::Tuning.bit() | modules
             } else if other.symbol == "picture_transfer_size" {
                 // Framing and Crop both record sizes that the camera does
                 // not resize for a phone.

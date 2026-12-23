@@ -6,9 +6,18 @@ use crate::components::{
     b, b_shared, bl, bl_shared, HookSpec,
     Part::{Framing, Menu},
     Point::{
-        CaptureAspect, CaptureCrop, MenuPage, PictureEncode, PictureXmp, Tuning, ViewfinderOverlay,
+        self, CaptureAspect, CaptureCrop, MenuPage, PictureEncode, PictureXmp, PipelineGrain,
+        Tuning, ViewfinderOverlay,
     },
 };
+
+/// The points of the modules that the GRKit list of a RAW development shows
+/// (`runtime/menu.c`: `develop_names`): Grain, and Glow, Border, and Date
+/// Imprint, which change the JPEG planes. The list needs its hooks also
+/// without Film Look.
+const DEVELOP_MODULES: &[Point] = &[PictureEncode, PipelineGrain];
+/// Those points, and that of the Framing ratios, whose list has the same hooks.
+const DEVELOP_LISTS: &[Point] = &[CaptureAspect, PictureEncode, PipelineGrain];
 
 /// AdjModeController: the touch thunks of the five slots, destroy, refresh,
 /// event, exit, changed, and the apply of the list value to the slot. Then
@@ -293,7 +302,7 @@ pub const PICTURE: &[HookSpec] = &[
     // RawDevelopmentModel: the BL that gives the initial Image Control of a
     // development, where the development takes the effect of its DNG and
     // develops its native aspect.
-    bl_shared("picture_develop_tone", Framing, Tuning, &[CaptureAspect]),
+    bl_shared("picture_develop_tone", Framing, Tuning, DEVELOP_LISTS),
     // ScreenDevice::OnSetLevelAlarm, which sets the live-view highlight
     // warning: the `mov r5, #0xfe00` of its threshold, and the `mov r1, r6`
     // before its tail call, where r4 is the screen and r6 the mode.
@@ -313,18 +322,20 @@ pub const PICTURE: &[HookSpec] = &[
 /// the subtitle of RawDevelopmentTopController; and the BL to the icon of an
 /// Image Control in the row list of RawDevelopmentTopController.
 /// The row count, the row fill, the current-row test, and the list setup
-/// also serve the aspect list (`DEVELOP_ASPECT`).
+/// also serve the aspect list (`DEVELOP_ASPECT`). The GRKit row
+/// (`DEVELOP_TOP`) opens this list, so only the last two, which show an
+/// effect, are for Film Look alone.
 pub const DEVELOP_TONE: &[HookSpec] = &[
-    b_shared("menu_develop_count", Menu, Tuning, &[CaptureAspect]),
-    b("menu_develop_category", Menu, Tuning),
-    b("menu_develop_value", Menu, Tuning),
-    b_shared("menu_develop_row", Menu, Tuning, &[CaptureAspect]),
-    b_shared("menu_develop_current", Menu, Tuning, &[CaptureAspect]),
-    b("menu_develop_decide", Menu, Tuning),
-    b_shared("menu_develop_open", Menu, Tuning, &[CaptureAspect]),
-    b("menu_develop_fn", Menu, Tuning),
-    bl("menu_develop_restore", Menu, Tuning),
-    bl("menu_develop_list_text", Menu, Tuning),
+    b_shared("menu_develop_count", Menu, Tuning, DEVELOP_LISTS),
+    b_shared("menu_develop_category", Menu, Tuning, DEVELOP_MODULES),
+    b_shared("menu_develop_value", Menu, Tuning, DEVELOP_MODULES),
+    b_shared("menu_develop_row", Menu, Tuning, DEVELOP_LISTS),
+    b_shared("menu_develop_current", Menu, Tuning, DEVELOP_LISTS),
+    b_shared("menu_develop_decide", Menu, Tuning, DEVELOP_MODULES),
+    b_shared("menu_develop_open", Menu, Tuning, DEVELOP_LISTS),
+    b_shared("menu_develop_fn", Menu, Tuning, DEVELOP_MODULES),
+    bl_shared("menu_develop_restore", Menu, Tuning, DEVELOP_MODULES),
+    bl_shared("menu_develop_list_text", Menu, Tuning, DEVELOP_MODULES),
     bl("menu_develop_top_text", Menu, Tuning),
     bl("menu_develop_top_icon", Menu, Tuning),
 ];
@@ -334,13 +345,13 @@ pub const DEVELOP_TONE: &[HookSpec] = &[
 /// end test of the setup loop of the rows, the end of the fill of the rows,
 /// and the defaults of the decide, row name, and subtitle switches.
 pub const DEVELOP_TOP: &[HookSpec] = &[
-    bl("menu_develop_top_cells", Menu, Tuning),
-    bl("menu_develop_top_count", Menu, Tuning),
-    b("menu_develop_top_setup", Menu, Tuning),
-    b("menu_develop_top_fill", Menu, Tuning),
-    b("menu_develop_top_decide", Menu, Tuning),
-    b("menu_develop_top_name", Menu, Tuning),
-    b("menu_develop_top_value", Menu, Tuning),
+    bl_shared("menu_develop_top_cells", Menu, Tuning, DEVELOP_MODULES),
+    bl_shared("menu_develop_top_count", Menu, Tuning, DEVELOP_MODULES),
+    b_shared("menu_develop_top_setup", Menu, Tuning, DEVELOP_MODULES),
+    b_shared("menu_develop_top_fill", Menu, Tuning, DEVELOP_MODULES),
+    b_shared("menu_develop_top_decide", Menu, Tuning, DEVELOP_MODULES),
+    b_shared("menu_develop_top_name", Menu, Tuning, DEVELOP_MODULES),
+    b_shared("menu_develop_top_value", Menu, Tuning, DEVELOP_MODULES),
 ];
 
 /// The GRKit row after the kinds of the native rows of
@@ -349,13 +360,13 @@ pub const DEVELOP_TOP: &[HookSpec] = &[
 /// default of the fill switch, and the defaults of the decide, row name,
 /// and subtitle switches.
 pub const DEVELOP_TOP_KINDS: &[HookSpec] = &[
-    b("menu_develop_top_available", Menu, Tuning),
-    b("menu_develop_top_kinds_0", Menu, Tuning),
-    b("menu_develop_top_kinds_1", Menu, Tuning),
-    b("menu_develop_top_kind_fill", Menu, Tuning),
-    b("menu_develop_top_decide", Menu, Tuning),
-    b("menu_develop_top_name", Menu, Tuning),
-    b("menu_develop_top_value", Menu, Tuning),
+    b_shared("menu_develop_top_available", Menu, Tuning, DEVELOP_MODULES),
+    b_shared("menu_develop_top_kinds_0", Menu, Tuning, DEVELOP_MODULES),
+    b_shared("menu_develop_top_kinds_1", Menu, Tuning, DEVELOP_MODULES),
+    b_shared("menu_develop_top_kind_fill", Menu, Tuning, DEVELOP_MODULES),
+    b_shared("menu_develop_top_decide", Menu, Tuning, DEVELOP_MODULES),
+    b_shared("menu_develop_top_name", Menu, Tuning, DEVELOP_MODULES),
+    b_shared("menu_develop_top_value", Menu, Tuning, DEVELOP_MODULES),
 ];
 
 /// The XMP packet of a DNG (`runtime/picture.S`): the add of the Copyright
