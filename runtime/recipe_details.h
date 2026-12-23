@@ -50,7 +50,6 @@ static const char *const detail_strengths[5]={"Off","Weak","Medium","Strong","Ex
 static const char *const detail_halation_colors[5]={"Red","Orange","Gold","White","Scarlet"};
 static const char *const detail_borders[4]={"Off","Thin","Wide","Instant"};
 static const char *const detail_border_colors[2]={"White","Black"};
-static const char *const detail_border_fits[3]={0,"4:5","3:4"};
 /* Grain (modules/grain/text/en.toml): its levels and its sizes. */
 static const char *const detail_grains[5]={"Off","Weak","Medium","Strong","Extra Strong"};
 static const char *const detail_grain_sizes[4]={"Auto","Small","Medium","Large"};
@@ -66,7 +65,7 @@ static const u32 detail_iso_values[]={NATIVE_ISO_VALUES};
 _Static_assert(sizeof(detail_iso_values)/sizeof(detail_iso_values[0])>=NATIVE_GR3_ISO_STEPS &&
                sizeof(detail_iso_values)/sizeof(detail_iso_values[0])>=NATIVE_GR4_ISO_STEPS,
                "an ISO for each third stop of the Auto ISO limit");
-_Static_assert(GRKIT_RECIPE_SETTINGS==11U,"the details name each module setting of a recipe");
+_Static_assert(GRKIT_RECIPE_SETTINGS==10U,"the details name each module setting of a recipe");
 _Static_assert(DETAIL_SHORT_UNITS<=DETAIL_VALUE_UNITS,"a short value fits the value");
 
 /* An item while it is written. */
@@ -242,11 +241,11 @@ static void detail_module(DetailList *list,u32 name,u32 setting,u32 value,const 
     detail_put(list,&item);
 }
 /* Grain with its size and its film style (module setting 5, which setting 8
-   tells apart), Bloom, Halation with its color, and Border with its color
-   and its fit (setting 10), as the recipe holds them. */
+   tells apart), Bloom, Halation with its color, and Border, as the recipe
+   holds them. */
 static void detail_modules(DetailList *list,const u32 *w) {
     u32 level, v, color=recipe_setting_held(w,2) ? recipe_setting_number(w,2) : 5U;
-    char size[16], border[16];
+    char size[16];
     if(w[0]&RECIPE_GRAIN) {
         level=RECIPE_GRAIN_LEVEL(w[0]);
         if(level && level<5U) {
@@ -265,16 +264,9 @@ static void detail_modules(DetailList *list,const u32 *w) {
     if(recipe_setting_held(w,1) && (v=recipe_setting_number(w,1)) && v<5U)
         detail_module(list,DETAIL_NAME_HALATION,2U,v,detail_strengths[v],
                       color<5U ? detail_halation_colors[color] : 0);
-    if(recipe_setting_held(w,3) && (v=recipe_setting_value(w,3)) && v<4U) {
-        const char *c=recipe_setting_held(w,4) && recipe_setting_value(w,4)<2U ? detail_border_colors[recipe_setting_value(w,4)] : 0;
-        const char *f=recipe_setting_held(w,10) && recipe_setting_value(w,10)<3U ? detail_border_fits[recipe_setting_value(w,10)] : 0;
-        u32 k=0;
-        while(c && *c) border[k++]=*c++;
-        if(f && k) { border[k++]=','; border[k++]=' '; }
-        while(f && *f) border[k++]=*f++;
-        border[k]=0;
-        detail_module(list,DETAIL_NAME_BORDER,4U,v,detail_borders[v],k ? border : 0);
-    }
+    if(recipe_setting_held(w,3) && (v=recipe_setting_value(w,3)) && v<4U)
+        detail_module(list,DETAIL_NAME_BORDER,4U,v,detail_borders[v],
+                      recipe_setting_held(w,4) && recipe_setting_value(w,4)<2U ? detail_border_colors[recipe_setting_value(w,4)] : 0);
 }
 /* The white balance: the mode with its shifts, or the color temperature.
    The icon shows the mode; the short value gives the shifts, such as A2 G1,

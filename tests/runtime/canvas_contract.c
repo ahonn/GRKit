@@ -94,12 +94,12 @@ int main(void)
     /* A fit widens the upright canvas: GR III Instant upright 6000 x 4000
        is 4320 x 6640 upright, so 4:5 adds 496 to its left and right, the
        stored top and bottom: 5312 x 6640, and 3:4 adds 336: 4992 x 6640. */
-    fitted(CANVAS_INSTANT | 1U << 16, 6000, 4000, 1, CANVAS_NO_LIMIT, 160, 160, 656, 480, 656);
-    fitted(CANVAS_INSTANT | 2U << 16, 6000, 4000, 1, CANVAS_NO_LIMIT, 160, 160, 496, 480, 496);
+    fitted(CANVAS_INSTANT | 2U << 16, 6000, 4000, 1, CANVAS_NO_LIMIT, 160, 160, 656, 480, 656);
+    fitted(CANVAS_INSTANT | 1U << 16, 6000, 4000, 1, CANVAS_NO_LIMIT, 160, 160, 496, 480, 496);
     /* A portrait crop stored upright widens its stored sides. */
-    fitted(CANVAS_THIN | 2U << 16, 4000, 6000, 0, CANVAS_NO_LIMIT, 128, 352, 128, 352, 128);
+    fitted(CANVAS_THIN | 1U << 16, 4000, 6000, 0, CANVAS_NO_LIMIT, 128, 352, 128, 352, 128);
     /* With a limit, the fit keeps its ratio: 5216 x 6512. */
-    fitted(CANVAS_INSTANT | 1U << 16, 6000, 4000, 1, 128, 128, 128, 608, 384, 608);
+    fitted(CANVAS_INSTANT | 2U << 16, 6000, 4000, 1, 128, 128, 128, 608, 384, 608);
     /* A landscape canvas is wider than each fit and stays, and a fit out of
        range is none. The color stays in bits 8 to 15. */
     fitted(CANVAS_THIN | 1U << 8 | 1U << 16, 6000, 4000, 0, CANVAS_NO_LIMIT, 128, 128, 128, 128, 128);

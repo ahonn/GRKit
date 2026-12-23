@@ -6,7 +6,7 @@ label = "Estilo"
 
 [settings."CORE.BORDER_FIT"]
 label = "Ajustar a"
-values = ["Off", "4:5", "3:4"]
+values = ["Off", "3:4", "4:5"]
 
 [settings."CORE.BORDER_COLOR"]
 label = "Color"

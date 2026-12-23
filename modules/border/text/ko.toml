@@ -6,7 +6,7 @@ label = "스타일"
 
 [settings."CORE.BORDER_FIT"]
 label = "비율 맞춤"
-values = ["꺼짐", "4:5", "3:4"]
+values = ["꺼짐", "3:4", "4:5"]
 
 [settings."CORE.BORDER_COLOR"]
 label = "색상"

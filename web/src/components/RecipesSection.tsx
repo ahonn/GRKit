@@ -46,8 +46,6 @@ interface Props {
 
 /** The width of the preset pictures in the recipe dialog (`.dialog` in styles.css). */
 const PRESET_SIZES = '(max-width: 752px) 100vw, 720px';
-/** The fits of a border, by value: 0 is Off. */
-const FITS = ['', '4:5', '3:4'];
 
 /** The count of recipes that are on shows from this many below `ON_MAX`. */
 const COUNT_NEAR = 5;
@@ -121,9 +119,7 @@ function details(recipe: Recipe, r: RecipeStrings, language: Language, effects: 
   const border = recipe.border;
   if (border) {
     const color = border.color === null ? '' : ` ${r.borderColors[border.color] ?? ''}`;
-    // The fit is a ratio, the same in each language.
-    const fit = border.fit ? ` ${FITS[border.fit] ?? ''}` : '';
-    rows.push([r.border, `${r.borderStyles[border.style] ?? ''}${color}${fit}`]);
+    rows.push([r.border, `${r.borderStyles[border.style] ?? ''}${color}`]);
   }
   const balance = recipe.whiteBalance;
   if (balance) {

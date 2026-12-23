@@ -280,7 +280,7 @@ pub const CAPABILITIES: [Capability; 22] = [
     },
     Capability {
         // The narrowest shape of the upright picture with its border
-        // (runtime/canvas.h): 0 Off, 1 4:5, 2 3:4. A narrower
+        // (runtime/canvas.h): 0 Off, 1 3:4, 2 4:5. A narrower
         // picture gets wider side margins. Since ABI 2.14.
         key: "BORDER_FIT",
         values: 3,

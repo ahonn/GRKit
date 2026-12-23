@@ -396,13 +396,7 @@ fn settings(
                 choices,
                 move |id| {
                     let style = id.parse::<u8>().ok();
-                    edit(&|r| {
-                        r.border = style.map(|style| Border {
-                            style,
-                            color: None,
-                            fit: None,
-                        })
-                    })
+                    edit(&|r| r.border = style.map(|style| Border { style, color: None }))
                 },
             )
             .into_row(true),

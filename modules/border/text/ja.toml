@@ -6,7 +6,7 @@ label = "スタイル"
 
 [settings."CORE.BORDER_FIT"]
 label = "比率合わせ"
-values = ["オフ", "4:5", "3:4"]
+values = ["オフ", "3:4", "4:5"]
 
 [settings."CORE.BORDER_COLOR"]
 label = "色"

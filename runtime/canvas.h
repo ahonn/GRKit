@@ -68,7 +68,7 @@ GRKIT_MAYBE_UNUSED static u32 canvas_margins(u32 border,u32 w,u32 h,u32 turns,u3
     /* The stored side that is the bottom of the upright picture. */
     static const u8 bottom[4]={CANVAS_BOTTOM,CANVAS_RIGHT,CANVAS_TOP,CANVAS_LEFT};
     /* Width and height of each fit. */
-    static const u8 fits[CANVAS_FITS][2]={{0,0},{4,5},{3,4}};
+    static const u8 fits[CANVAS_FITS][2]={{0,0},{3,4},{4,5}};
     u32 style=canvas_style(border), fit=CANVAS_FIT(border), side=turns&1U;
     u32 short_side=w<h ? w : h, m=core_divide(short_side*canvas_percent(style),100U);
     m=(m+CANVAS_MARGIN_ALIGN/2U)/CANVAS_MARGIN_ALIGN*CANVAS_MARGIN_ALIGN;

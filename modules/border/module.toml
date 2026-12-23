@@ -23,7 +23,7 @@ tiles = [
 # CORE.BORDER: 0 Off, 1 Thin, 2 Wide, 3 Instant.
 # CORE.BORDER_COLOR: 0 white, 1 black. MENU sets it, and so does the GRK list
 # of a RAW development for that development.
-# CORE.BORDER_FIT: 0 Off, 1 4:5, 2 3:4.
+# CORE.BORDER_FIT: 0 Off, 1 3:4, 2 4:5.
 uses = ["CORE.BORDER", "CORE.BORDER_COLOR", "CORE.BORDER_FIT"]
 
 # The viewfinder icon: 0 on, 1 off.
@@ -39,7 +39,7 @@ off_row = true
 # The style, the fit, the color, then the icon.
 settings = ["CORE.BORDER", "CORE.BORDER_FIT", "CORE.BORDER_COLOR", "ICON"]
 # The icons of the fits and the colors in the GRKit list of a RAW development.
-abbreviations = { "CORE.BORDER_FIT" = ["OFF", "45", "34"], "CORE.BORDER_COLOR" = ["W", "B"] }
+abbreviations = { "CORE.BORDER_FIT" = ["OFF", "34", "45"], "CORE.BORDER_COLOR" = ["W", "B"] }
 # The Options row in MENU turns each style on or off in ADJ.
 options = true
 

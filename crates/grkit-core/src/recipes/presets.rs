@@ -188,7 +188,6 @@ pub fn off_recipe(family: Family) -> Recipe {
         border: Some(Border {
             style: 0,
             color: None,
-            fit: None,
         }),
         white_balance: (!family.monochrome()).then_some(AUTO_WHITE_BALANCE),
         corrections: [None; 4],

@@ -30,7 +30,6 @@ pub(crate) fn sample() -> Vec<Recipe> {
             border: Some(Border {
                 style: 2,
                 color: Some(1),
-                fit: None,
             }),
             white_balance: Some(WhiteBalance {
                 mode: 4,
@@ -71,7 +70,6 @@ pub(crate) fn sample() -> Vec<Recipe> {
             border: Some(Border {
                 style: 0,
                 color: None,
-                fit: None,
             }),
             white_balance: Some(WhiteBalance {
                 mode: 14,
@@ -287,7 +285,6 @@ fn glow_holds_bloom_and_halation_together() {
     recipes[1].border = Some(Border {
         style: 0,
         color: Some(1),
-        fit: None,
     });
     assert!(
         recipes[1].check().is_err(),
@@ -296,7 +293,6 @@ fn glow_holds_bloom_and_halation_together() {
     recipes[1].border = Some(Border {
         style: 4,
         color: None,
-        fit: None,
     });
     assert!(recipes[1].check().is_err(), "four border styles");
     recipes[2].glow = Some(Glow {

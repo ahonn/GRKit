@@ -6,7 +6,7 @@ label = "样式"
 
 [settings."CORE.BORDER_FIT"]
 label = "适配比例"
-values = ["关闭", "4:5", "3:4"]
+values = ["关闭", "3:4", "4:5"]
 
 [settings."CORE.BORDER_COLOR"]
 label = "颜色"

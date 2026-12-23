@@ -866,13 +866,12 @@ fn native_recipes_contract_saves_applies_and_undoes_recipes() {
                     panic!("{target}: the first save holds an effect");
                 };
                 assert_eq!(adjustments, [3, 0, 0, 0, 0, 0, 0, 0, 7], "{target}");
-                // Instant, black, no fit: the border of the camera.
+                // Instant, black: the border of the camera.
                 assert_eq!(
                     recipe.border,
                     Some(grkit_core::recipes::Border {
                         style: 3,
-                        color: Some(1),
-                        fit: Some(0),
+                        color: Some(1)
                     }),
                     "{target}"
                 );
@@ -1239,7 +1238,6 @@ fn library_recipes() -> Vec<grkit_core::recipes::Recipe> {
             border: Some(Border {
                 style: 3,
                 color: Some(1),
-                fit: None,
             }),
             white_balance: Some(WhiteBalance {
                 mode: 4,

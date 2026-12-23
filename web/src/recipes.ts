@@ -43,13 +43,11 @@ export interface Glow {
   halationColor: number | null;
 }
 
-/** The border: style 0 Off, 1 Thin, 2 Wide, 3 Instant, the color 0 white, 1 black of a border
- * that is on, and the fit 0 Off, 1 4:5, 2 3:4, each null to keep the camera's. A recipe
- * without a border keeps the camera's. */
+/** The border: style 0 Off, 1 Thin, 2 Wide, 3 Instant, and the color 0 white, 1 black of a
+ * border that is on, or null to keep the camera's. A recipe without a border keeps the camera's. */
 export interface Border {
   style: number;
   color: number | null;
-  fit?: number | null;
 }
 
 export interface WhiteBalance {

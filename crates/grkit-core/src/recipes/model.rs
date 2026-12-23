@@ -206,10 +206,10 @@ impl Setting {
 /// The settings of modules that a recipe holds, in the order of their bits
 /// (`layout::SETTING_PLACES`): Glow (`modules/glow`), Border
 /// (`modules/border`), the style of Grain (`modules/grain`), Extra Weak of
-/// Bloom and of Halation, the tone of Grain, Scarlet of the Halation color,
-/// and the fit of Border. A new setting comes last, so the bits of the
-/// others stay (`layout::SETTING_PLACES`).
-pub const SETTINGS: [Setting; 11] = [
+/// Bloom and of Halation, the tone of Grain, and Scarlet of the Halation
+/// color. A new setting comes last, so the bits of the others stay
+/// (`layout::SETTING_PLACES`).
+pub const SETTINGS: [Setting; 10] = [
     Setting {
         module: "GLOW",
         key: "BLOOM",
@@ -333,19 +333,6 @@ pub const SETTINGS: [Setting; 11] = [
         more_of: Some(More { of: 2, fallback: 1 }),
         refines: None,
     },
-    // The fit of a border: 0 Off, 1 4:5, 2 3:4. A recipe holds it
-    // with the style.
-    Setting {
-        module: "BORDER",
-        key: "CORE.BORDER_FIT",
-        values: 3,
-        bits: 2,
-        color_only: false,
-        look: false,
-        with_previous: false,
-        more_of: None,
-        refines: None,
-    },
 ];
 
 /// The setting that holds the values of setting `index` past its bits.
@@ -416,10 +403,9 @@ pub struct Glow {
     pub halation_color: Option<u8>,
 }
 
-/// The border of a recipe (`CORE.BORDER`, `CORE.BORDER_COLOR`,
-/// `CORE.BORDER_FIT`): the style, 0 Off, 1 Thin, 2 Wide, 3 Instant, the
-/// color of a style other than Off, 0 white, 1 black, and the fit, 0 Off,
-/// 1 4:5, 2 3:4. A recipe without a color or a fit keeps that of the
+/// The border of a recipe (`CORE.BORDER`, `CORE.BORDER_COLOR`): the style,
+/// 0 Off, 1 Thin, 2 Wide, 3 Instant, and the color of a style other than
+/// Off, 0 white, 1 black. A recipe without a color keeps the color of the
 /// camera. A recipe without a border keeps the border of the camera.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -427,9 +413,6 @@ pub struct Border {
     pub style: u8,
     #[serde(default)]
     pub color: Option<u8>,
-    /// The JSON of a border without a fit has no key, as before the fit.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub fit: Option<u8>,
 }
 
 impl Recipe {
@@ -440,9 +423,9 @@ impl Recipe {
         let glow = self.glow.map_or([None; 3], |glow| {
             [Some(glow.bloom), Some(glow.halation), glow.halation_color]
         });
-        let border = self.border.map_or([None; 3], |border| {
-            [Some(border.style), border.color, border.fit]
-        });
+        let border = self
+            .border
+            .map_or([None; 2], |border| [Some(border.style), border.color]);
         let mut values = [
             glow[0],
             glow[1],
@@ -454,7 +437,6 @@ impl Recipe {
             None,
             self.grain_tone,
             None,
-            border[2],
         ];
         for (index, setting) in SETTINGS.iter().enumerate() {
             let Some(more) = setting.more_of else {
@@ -471,7 +453,7 @@ impl Recipe {
 
     /// Set Glow, Border, and the Grain style and tone from the value of each
     /// of `SETTINGS`. Bloom and Halation are held together, and the Halation
-    /// color only with them; a border color and a fit only with a style.
+    /// color only with them; a border color only with a style.
     pub(super) fn set_setting_values(
         &mut self,
         mut values: [Option<u8>; SETTINGS.len()],
@@ -497,10 +479,10 @@ impl Recipe {
             }),
             _ => bail!("A recipe holds Bloom and Halation together"),
         };
-        self.border = match [values[3], values[4], values[10]] {
-            [None, None, None] => None,
-            [Some(style), color, fit] => Some(Border { style, color, fit }),
-            _ => bail!("A recipe holds a border color or a fit only with a border"),
+        self.border = match [values[3], values[4]] {
+            [None, None] => None,
+            [Some(style), color] => Some(Border { style, color }),
+            _ => bail!("A recipe holds a border color only with a border"),
         };
         self.grain_style = values[5];
         self.grain_tone = values[8];

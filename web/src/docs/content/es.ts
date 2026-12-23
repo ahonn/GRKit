@@ -841,10 +841,10 @@ export const es: DocsContent = {
         { kind: 'table', head: ['Ajuste', 'Opciones', 'Qué hace'], rows: [
           ['Estilo', 'Fino, Ancho, Instantáneo', '**Fino** ocupa en cada lado el 3% del lado corto, y **Ancho**, el 6%. **Instantáneo** ocupa el 4%, con el lado inferior tres veces más ancho.'],
           ['Color', 'Blanco, Negro', 'Elige el color del borde.'],
-          ['Ajustar a', 'Off, 4:5, 3:4', 'La proporción más estrecha que puede tener una foto vertical con su borde. Si la foto es más estrecha, el borde se ensancha a izquierda y derecha; por ejemplo, 4:5 o 3:4 para Instagram. Las fotos horizontales no cambian.'],
+          ['Ajustar a', 'Off, 3:4, 4:5', 'La proporción más estrecha que puede tener una foto vertical con su borde. Si la foto es más estrecha, el borde se ensancha a izquierda y derecha; por ejemplo, 3:4 o 4:5 para Instagram. Las fotos horizontales no cambian.'],
           ['Mostrar icono', 'On, Off', 'Muestra el estilo en la [pantalla de disparo](doc:screen-icons).'],
         ] },
-        { kind: 'p', text: 'En las fotos verticales, el lado ancho de Instantáneo queda abajo con la foto puesta en vertical. Las recetas guardan el Estilo, Ajustar a y el Color.' },
+        { kind: 'p', text: 'En las fotos verticales, el lado ancho de Instantáneo queda abajo con la foto puesta en vertical. Las recetas guardan el Estilo y el Color, pero no Ajustar a.' },
       ],
     },
     grain: {
