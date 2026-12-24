@@ -6914,7 +6914,7 @@ static void install_stock_tab(u32 rows, u32 sections)
 }
 /* The copy of the Customize tab in the services block. */
 static u32 tab_copy(void) { return (u32)services_word(test_header, SERVICES_MENU + MENU_ROWS_TAB); }
-/* The first controller change after INSTALL copies the Customize tab and adds
+/* The first MENU after INSTALL copies the Customize tab and adds
    the GRKit section after its rows: GRKit Settings, which has ADJ Order for
    the modules that ADJ shows, a row for each listed module in default
    order, and About GRKit. The tab table points at the copy, and the factory
@@ -7925,6 +7925,21 @@ static void a_unit_change_lays_out_the_distances_again(void)
     menu_scale_update(a);
     assert(scale_icon_setups == 2);
 }
+/* A MENU that is open during INSTALL keeps its instance through its pages and
+   its close. The next MENU gets the section. */
+static void an_open_menu_keeps_its_instance(void)
+{
+    static const u32 kept[] = {SETTINGS_SUBMENU, MENU_OPEN_SHOOTING - 1, MENU_OPEN_PLAYBACK - 1, 0x4000000, 0x8000000},
+                     opens[] = {MENU_OPEN_SHOOTING, MENU_OPEN_PLAYBACK};
+    for (u32 o = 0; o < 2; ++o) {
+        install_stock_tab(10, 3);
+        for (u32 i = 0; i < sizeof(kept) / sizeof(kept[0]); ++i)
+            assert(menu_rows_controller(test_header, kept[i]) == kept[i]);
+        assert(WORD(TEST_TOP, MENU_TOP_SLOT) && menu_tabs[MENU_TAB_GRKIT] == TEST_TAB);
+        assert(menu_rows_controller(test_header, opens[o]) == opens[o]);
+        assert(!WORD(TEST_TOP, MENU_TOP_SLOT) && menu_tabs[MENU_TAB_GRKIT] == tab_copy());
+    }
+}
 /* A tab with all its sections gets the rows in its last section. A tab
    without room for each row keeps GRKit Settings and About GRKit, and gives
    rows to the first modules only. */
@@ -8560,6 +8575,7 @@ int main(void)
 #ifdef FW_MENU_TABS
     the_section_rows_follow_the_listed_modules();
     a_color_only_module_gets_no_row();
+    an_open_menu_keeps_its_instance();
     a_full_tab_gets_no_new_section();
     the_section_starts_with_the_switch();
     battery_shows_in_the_simple_display();

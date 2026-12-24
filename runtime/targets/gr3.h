@@ -210,6 +210,10 @@
 #define MENU_TAB_MAX_SECTIONS 11
 /* The TopMenu instance in the controller factory (FW_CONTROLLER_FACTORY). */
 #define MENU_TOP_SLOT 0x74
+/* The controller IDs with which the shooting screen and playback open MENU.
+   A return from a page of MENU has other IDs. */
+#define MENU_OPEN_SHOOTING 0x200004bU
+#define MENU_OPEN_PLAYBACK 0x200004dU
 #define MENU_TAB_SIZE 0x384
 #define MENU_TAB_ROWS 0x8b
 #define MENU_TAB_FILLERS 0x8c

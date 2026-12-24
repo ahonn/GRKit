@@ -2,12 +2,15 @@
 #define GRKIT_MENU_SECTION_H
 /* The GRKit section of the Customize tab of the native MENU (runtime/menu.c). */
 /* The GRKit section of the native MENU. MENU builds its tabs at the first
-   MENU of a start, after a controller change. So the first controller
-   change after INSTALL copies the Customize tab descriptor into the services
-   block (SERVICES_MENU), adds a section with the title GRKit and its rows,
-   and points the RAM tab table at the copy. A MENU that was built before
-   INSTALL gives up its instance in the controller factory, so the next MENU
-   builds its tabs again.
+   MENU of a start, after a controller change. So the first change after
+   INSTALL that opens MENU copies the Customize tab descriptor into the
+   services block (SERVICES_MENU), adds a section with the title GRKit and
+   its rows, and points the RAM tab table at the copy. A MENU that was built
+   before INSTALL gives up its instance in the controller factory, so this
+   MENU builds its tabs again. A MENU that is open during INSTALL keeps its
+   instance, which holds the screen that it returns to: a new one has none,
+   and its MENU button does nothing. It shows no GRKit section until it
+   opens again.
 
    The rows: the GRKit switch, which turns each module off and on at once
    (runtime/manage.h); GRKit Settings, which opens Enable at Start, which
@@ -123,7 +126,7 @@ static void menu_rows_install(volatile u32 *h) {
 static u32 menu_rows_controller(volatile u32 *h,u32 id) {
     u32 slot=id-MENU_ROW_TARGET, kind, module;
     if(!h[GRKIT_HOST_SERVICES/4]) return id;
-    menu_rows_install(h);
+    if(id==MENU_OPEN_SHOOTING || id==MENU_OPEN_PLAYBACK) menu_rows_install(h);
     /* Parent and child share one native submenu. MENU can therefore return
        to that same controller. Check the incoming target before translating
        a child link; a value page returning to the submenu is not a Back. */
