@@ -47,7 +47,7 @@ impl AppState {
                     kind: intent.kind,
                     step: RestartStep::Reconnecting,
                 });
-                match self.rejoin_for_update(&intent).await {
+                match self.rejoin_for_update(&intent, false).await {
                     RestartOutcome::Connected => {}
                     RestartOutcome::InstallFailed => {
                         self.sheet.set(Some(Sheet::InstallFailed));

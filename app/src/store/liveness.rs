@@ -239,18 +239,28 @@ impl AppState {
 
     /// Turn the camera off and end the link the way the person's own power
     /// off does, without a notice: the first half of a restart by the phone
-    /// (for an update, or for changed Looks).
+    /// (for an update, or for changed Looks). The Bluetooth link goes first:
+    /// a camera that finishes its shutdown with the phone still linked stops
+    /// advertising, and no Bluetooth wake reaches it.
     pub(super) async fn turn_camera_off(self, peripheral_id: &PeripheralId) {
         let epoch = self.session_epoch();
+        let off_at = now_ms();
         self.connect.auto_suppressed.set(true);
         // Neither way may hold the restart step: a camera that does not
         // answer, or a phone without Bluetooth, falls back to a restart by
         // hand.
         let link = self.link();
+        link.release(peripheral_id);
         let mut finished =
             platform::with_timeout(link.finish(true), std::time::Duration::from_secs(8))
                 .await
                 .unwrap_or(false);
+        // The answer can be lost while the camera turns off: a connect to
+        // such a camera would disturb its shutdown.
+        if !finished && self.heard_standby(peripheral_id, off_at) {
+            app_info!("restart: no power off answer, but the camera is in standby");
+            finished = true;
+        }
         if !finished {
             finished = platform::with_timeout(
                 link.end_session_over_bluetooth(peripheral_id, true),
@@ -265,6 +275,15 @@ impl AppState {
         if self.camera_online() && self.session_epoch() == epoch {
             self.health_step(|h| h.down(DownReason::User));
         }
+    }
+
+    /// The camera advertised standby since `since_ms`.
+    pub(super) fn heard_standby(self, peripheral_id: &PeripheralId, since_ms: u64) -> bool {
+        self.connect.nearby_watch.with(|w| {
+            let now = now_ms();
+            w.borrow()
+                .standby_since(peripheral_id, now.saturating_sub(since_ms), now)
+        })
     }
 
     /// Moves on with each start and end of a session (`session_event`).

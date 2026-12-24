@@ -337,6 +337,7 @@ public final class CameraBridge {
         }
         @Override public void onScanFailed(int error) {
             scanning = false;
+            event("scanFailed", Integer.toString(error));
             event("unavailable", "true");
         }
     };
