@@ -1,3 +1,11 @@
+## 1.4.2 (2026-12-24)
+
+### Fixes
+
+- Fix the restart after an update or a Film Look change, which could turn the camera off and not on again.
+- Fix the empty space in the update sheet while the camera restarts.
+- Show the installed version, the changes since it, and clearer steps when you update GRKit.
+
 ## 1.4.1 (2026-12-19)
 
 ### Fixes
