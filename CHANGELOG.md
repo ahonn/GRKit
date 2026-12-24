@@ -1,3 +1,17 @@
+## 1.8.2 (2026-12-24)
+
+### Fixes
+
+- Add Vertical Fit to Border, which widens the side borders of a vertical photo to 3:4 or 4:5, so Instagram does not cut the border off.
+- Fix changes from the app, which the camera refused after a RAW Development until it restarted.
+- Show the GRK row in RAW Development without the Film Look module.
+- Fix the name of the Image Control in RAW Development, which was cut off after the GRK list.
+- Fix RAW Development, which applied the settings of the first photo after power-on to each later DNG.
+- Add Show Icon to Flash, which turns off its icons on the shooting screen.
+- Fix the MENU button not closing a menu that was opened before GRKit loaded.
+- Mark MOD in ADJ with a red dot while an update waits, and open it on the Update row.
+- Add UTC Offset to Shooting Settings, which writes the time zone of the camera clock into each JPEG and DNG.
+
 ## 1.8.1 (2026-12-22)
 
 ### Fixes
