@@ -832,7 +832,7 @@ export const zhHant: DocsContent = {
       title: '邊框',
       searchTitle: '理光 GR 照片加白邊或黑邊',
       lead: '在每張照片外圍加上白色或黑色邊框，不會裁掉任何像素。',
-      keywords: 'border frame white black thin wide instant polaroid mat 邊框 白邊 黑邊 細 寬 拍立得 適配比例 比例 instagram 4:5 3:4',
+      keywords: 'border frame white black thin wide instant polaroid mat 邊框 白邊 黑邊 細 寬 拍立得 直拍比例 比例 instagram 4:5 3:4',
       published: '2026-12-08',
       updated: '2026-12-22',
       blocks: [
@@ -842,10 +842,10 @@ export const zhHant: DocsContent = {
         { kind: 'table', head: ['設定', '選項', '說明'], rows: [
           ['樣式', '細、寬、拍立得', '**細**每邊為短邊的 3%，**寬**為 6%。**拍立得**為 4%，底邊寬度是其他邊的三倍。'],
           ['顏色', '白色、黑色', '邊框顏色。'],
-          ['適配比例', '關閉、3:4、4:5', '直拍照片加上邊框後最窄的寬高比。比它更窄的照片會加寬左右邊框，例如發 Instagram 可選 3:4 或 4:5。橫拍照片維持不變。'],
+          ['直拍比例', '關閉、3:4、4:5', '避免直拍照片發到 Instagram 時邊框被裁掉。加上邊框後比所選比例更窄的照片，會加寬左右邊框。橫拍照片維持不變。'],
           ['圖示顯示', '開啟、關閉', '在[拍攝畫面](doc:screen-icons)上顯示樣式。'],
         ] },
-        { kind: 'p', text: '直拍照片上，拍立得的寬邊會在擺正後照片的底部。配方會保存樣式和顏色，不保存適配比例。' },
+        { kind: 'p', text: '直拍照片上，拍立得的寬邊會在擺正後照片的底部。配方會保存樣式和顏色，不保存直拍比例。' },
       ],
     },
     grain: {

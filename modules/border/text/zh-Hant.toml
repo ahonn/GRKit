@@ -5,7 +5,7 @@ rows = ["關閉", "細", "寬", "拍立得"]
 label = "樣式"
 
 [settings."CORE.BORDER_FIT"]
-label = "適配比例"
+label = "直拍比例"
 values = ["關閉", "3:4", "4:5"]
 
 [settings."CORE.BORDER_COLOR"]

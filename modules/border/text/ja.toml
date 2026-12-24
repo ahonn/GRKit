@@ -5,7 +5,7 @@ rows = ["オフ", "細い", "太い", "インスタント"]
 label = "スタイル"
 
 [settings."CORE.BORDER_FIT"]
-label = "比率合わせ"
+label = "縦写真の比率"
 values = ["オフ", "3:4", "4:5"]
 
 [settings."CORE.BORDER_COLOR"]

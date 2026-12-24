@@ -2,9 +2,9 @@
 # makes the picture larger by the border: the picture keeps each of its
 # pixels, and the JPEG grows (CORE.BORDER), so the module needs no C code.
 # Thin is 3% of the short side on each side, Wide 6%, and Instant 4% with a
-# bottom three times as wide, at the bottom of the upright picture. Fit
-# widens the side margins of an upright picture that is narrower than its
-# ratio.
+# bottom three times as wide, at the bottom of the upright picture. Vertical
+# Fit widens the side margins of an upright picture that is narrower than its
+# ratio, and leaves a landscape picture as it is.
 id = "BORDER"
 version = 1
 order = 48
@@ -36,7 +36,7 @@ public = true
 [page]
 setting = "CORE.BORDER"
 off_row = true
-# The style, the fit, the color, then the icon.
+# The style, the vertical fit, the color, then the icon.
 settings = ["CORE.BORDER", "CORE.BORDER_FIT", "CORE.BORDER_COLOR", "ICON"]
 # The icons of the fits and the colors in the GRKit list of a RAW development.
 abbreviations = { "CORE.BORDER_FIT" = ["OFF", "34", "45"], "CORE.BORDER_COLOR" = ["W", "B"] }

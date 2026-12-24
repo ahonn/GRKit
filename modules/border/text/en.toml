@@ -5,7 +5,7 @@ rows = ["Off", "Thin", "Wide", "Instant"]
 label = "Style"
 
 [settings."CORE.BORDER_FIT"]
-label = "Fit"
+label = "Vertical Fit"
 values = ["Off", "3:4", "4:5"]
 
 [settings."CORE.BORDER_COLOR"]

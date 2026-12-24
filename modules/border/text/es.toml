@@ -5,7 +5,7 @@ rows = ["Off", "Fino", "Ancho", "Instantáneo"]
 label = "Estilo"
 
 [settings."CORE.BORDER_FIT"]
-label = "Ajustar a"
+label = "Formato vertical"
 values = ["Off", "3:4", "4:5"]
 
 [settings."CORE.BORDER_COLOR"]

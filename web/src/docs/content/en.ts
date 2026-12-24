@@ -682,10 +682,10 @@ export const en: DocsContent = {
         { kind: 'table', head: ['Setting', 'Choices', 'What it does'], rows: [
           ['Style', 'Thin, Wide, Instant', '**Thin** is 3% of the short side on each side, and **Wide** is 6%. **Instant** is 4%, with a bottom three times as wide.'],
           ['Color', 'White, Black', 'The color of the border.'],
-          ['Fit', 'Off, 3:4, 4:5', 'The narrowest shape of a vertical photo with its border. A narrower photo gets wider borders on the left and right, such as 3:4 or 4:5 for Instagram. A horizontal photo stays as it is.'],
+          ['Vertical Fit', 'Off, 3:4, 4:5', 'Keeps Instagram from cutting the border off a vertical photo. If the photo with its border is narrower than this ratio, the left and right borders get wider. A horizontal photo stays as it is.'],
           ['Show Icon', 'On, Off', 'Shows the style on the [shooting screen](doc:screen-icons).'],
         ] },
-        { kind: 'p', text: 'On a vertical photo, the wide side of Instant is at the bottom of the upright photo. A recipe keeps the Style and the Color, but not the Fit.' },
+        { kind: 'p', text: 'On a vertical photo, the wide side of Instant is at the bottom of the upright photo. A recipe keeps the Style and the Color, but not Vertical Fit.' },
       ],
     },
     grain: {
@@ -763,7 +763,7 @@ export const en: DocsContent = {
       published: '2026-12-03',
       updated: '2026-12-22',
       blocks: [
-        { kind: 'p', text: 'A recipe holds Film Look or Image Control, Grain, Glow, Border, the white balance, and the correction settings. It also holds the exposure settings: the exposure compensation, the upper limit of Auto ISO, the metering, and the ND filter. It does not hold Date Imprint, Framing, Crop, Guides, or the Fit of Border.' },
+        { kind: 'p', text: 'A recipe holds Film Look or Image Control, Grain, Glow, Border, the white balance, and the correction settings. It also holds the exposure settings: the exposure compensation, the upper limit of Auto ISO, the metering, and the ND filter. It does not hold Date Imprint, Framing, Crop, Guides, or the Vertical Fit of Border.' },
         { kind: 'p', text: 'Videos take the Image Control of a recipe too, with its parameters, and its white balance, if the camera offers them for videos. ADJ in movie mode has Recipes too: you can apply a recipe there and undo it. To save one, use still mode.' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [

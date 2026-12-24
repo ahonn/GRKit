@@ -5,7 +5,7 @@ rows = ["꺼짐", "얇게", "넓게", "인스턴트"]
 label = "스타일"
 
 [settings."CORE.BORDER_FIT"]
-label = "비율 맞춤"
+label = "세로 사진 비율"
 values = ["꺼짐", "3:4", "4:5"]
 
 [settings."CORE.BORDER_COLOR"]
