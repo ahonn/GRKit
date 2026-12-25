@@ -697,6 +697,8 @@ const en = {
   /** The GRKit app card after a download or a card write. */
   grkitAppName: 'GRKit app',
   grkitAppNote: 'Manage film looks, recipes and updates from your phone.',
+  /** Next to the QR code of the app page, on a computer. */
+  grkitAppScan: 'Scan with your phone to get the app.',
   appBrowser: 'An app may not save GRKit.zip. Open this page in your browser from the app menu (usually at the top right), or open grkit.app on a computer.',
   recommended: 'Recommended',
   cardStepInsert: 'Insert the card in the camera.',
@@ -1443,6 +1445,7 @@ const zhHans: Strings = {
   grSnapNote: '用手机从 GR 取图和遥控拍摄。',
   grkitAppName: 'GRKit App',
   grkitAppNote: '用手机管理胶片风格、配方和更新。',
+  grkitAppScan: '用手机扫码获取 App。',
   appBrowser: '在 App 内打开的页面可能无法保存 GRKit.zip。请从 App 菜单（通常在右上角）选择在浏览器中打开，或在电脑上访问 grkit.app。',
   recommended: '推荐',
   cardStepInsert: '把存储卡插入相机。',
@@ -2158,6 +2161,7 @@ const zhHant: Strings = {
   grSnapNote: '用手機從 GR 取圖和遙控拍攝。',
   grkitAppName: 'GRKit App',
   grkitAppNote: '用手機管理底片風格、配方和更新。',
+  grkitAppScan: '用手機掃碼取得 App。',
   appBrowser: '在 App 內開啟的頁面可能無法儲存 GRKit.zip。請從 App 選單（通常在右上角）選擇在瀏覽器中開啟，或在電腦上前往 grkit.app。',
   recommended: '推薦',
   cardStepInsert: '把記憶卡插入相機。',
@@ -2879,6 +2883,7 @@ const ja: Strings = {
   grSnapNote: 'スマートフォンで GR の写真を取り込み、リモート撮影。',
   grkitAppName: 'GRKit アプリ',
   grkitAppNote: 'スマートフォンでフィルムルック、レシピ、アップデートを管理。',
+  grkitAppScan: 'スマートフォンで読み取ってアプリを入手。',
   appBrowser: 'アプリ内のブラウザーでは GRKit.zip を保存できないことがあります。アプリのメニュー（多くは右上）からブラウザーで開くか、パソコンで grkit.app を開いてください。',
   recommended: 'おすすめ',
   cardStepInsert: 'カードをカメラにセットします。',
@@ -3615,6 +3620,7 @@ const ko: Strings = {
   grSnapNote: '휴대폰으로 GR 사진을 가져오고 원격 촬영합니다.',
   grkitAppName: 'GRKit 앱',
   grkitAppNote: '휴대폰으로 필름 룩, 레시피, 업데이트를 관리합니다.',
+  grkitAppScan: '휴대폰으로 스캔해 앱을 받으세요.',
   appBrowser: '앱 안의 브라우저에서는 GRKit.zip이 저장되지 않을 수 있습니다. 앱 메뉴(보통 오른쪽 위)에서 브라우저로 열거나 컴퓨터에서 grkit.app에 접속하세요.',
   recommended: '추천',
   cardStepInsert: '카드를 카메라에 넣습니다.',
@@ -4430,6 +4436,7 @@ const es: Strings = {
   /** The GRKit app card after a download or a card write. */
   grkitAppName: 'App de GRKit',
   grkitAppNote: 'Gestiona looks de película, recetas y actualizaciones desde el móvil.',
+  grkitAppScan: 'Escanea con el móvil para conseguir la app.',
   appBrowser: 'Puede que una aplicación no guarde GRKit.zip. Abre esta página en tu navegador desde el menú de la aplicación (normalmente arriba a la derecha) o abre grkit.app en un ordenador.',
   recommended: 'Recomendado',
   cardStepInsert: 'Inserta la tarjeta en la cámara.',
@@ -5255,6 +5262,7 @@ const th: Strings = {
   /** The GRKit app card after a download or a card write. */
   grkitAppName: 'แอป GRKit',
   grkitAppNote: 'จัดการฟิล์มลุค สูตรสี และอัปเดตต่างๆ ได้จากมือถือ',
+  grkitAppScan: 'สแกนด้วยมือถือเพื่อรับแอป',
   appBrowser: 'เบราว์เซอร์ในแอปอาจบันทึกไฟล์ GRKit.zip ไม่ได้ ให้เปิดหน้านี้ด้วยเบราว์เซอร์หลักผ่านเมนูของแอป (ปกติอยู่มุมขวาบน) หรือเปิด grkit.app บนคอมพิวเตอร์',
   recommended: 'แนะนำ',
   cardStepInsert: 'ใส่การ์ดในกล้อง',

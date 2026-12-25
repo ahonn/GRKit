@@ -384,6 +384,13 @@ export function InstallPage({
           {t.grkitAppNote}
         </span>
       </a>
+      {/* The card is written on a computer and the app goes on the phone: the code takes it there. */}
+      {onComputer && (
+        <p className="package-app-scan">
+          <img src={`/qr/app-${language.toLowerCase()}.svg`} alt="" width="96" height="96" />
+          {t.grkitAppScan}
+        </p>
+      )}
       {onComputer && (
         <a className="package-app" href={grSnapUrl(language, 'card-done')}>
           <img src="/gr-snap.png" alt="" width="48" height="48" />
