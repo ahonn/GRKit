@@ -109,6 +109,66 @@ var DOCS_SITE_PAGES = ["docs", ...[
 	}
 ].map((page) => `docs/${page.slug}`)];
 //#endregion
+//#region src/generated/lookSlugs.ts
+/** The page names of the film looks. */
+var LOOK_SLUGS = [
+	"aerocolor-iv",
+	"astia-100f",
+	"delta-100",
+	"double-x-5222",
+	"ektachrome-e100",
+	"ektar-100",
+	"eterna-500t",
+	"fuji-160c",
+	"fujicolor-c200",
+	"gold-200",
+	"hp5-plus-400",
+	"instax",
+	"kodachrome-64",
+	"neopan-acros",
+	"portra-160",
+	"portra-160-vc",
+	"portra-400",
+	"portra-800",
+	"portra-800-push-1",
+	"portra-800-push-2",
+	"precisa-100",
+	"pro-400h",
+	"provia-100f",
+	"superia-400",
+	"t-max-400",
+	"tri-x-400",
+	"tri-x-400-red",
+	"ultramax-400",
+	"velvia-100",
+	"verita-200d",
+	"vision3-200t",
+	"vision3-250d",
+	"vision3-500t",
+	"vision3-50d",
+	"vista-200",
+	"xp2-super"
+];
+//#endregion
+//#region src/lookPages.ts
+/**
+* The presets (`generated/recipes.ts`) that have a page. A preset of another author gets one only
+* after somebody read its source page and found nothing there against publishing the settings.
+*/
+var RECIPE_PAGES = [
+	"cinestill-800t",
+	"cotton-color-400",
+	"candy-color-400",
+	"lanzarote",
+	"dante-sisofo-street-bw"
+];
+var LOOK_SITE_PAGES = [
+	"looks",
+	...LOOK_SLUGS.map((slug) => `looks/${slug}`),
+	"recipes",
+	...RECIPE_PAGES.map((id) => `recipes/${id}`)
+];
+//#endregion
 //#region src/languagePage.ts
 /** The address of each language page. English is the root page, which other visitors also get. */
 var LANGUAGE_PATHS = {
@@ -126,7 +186,7 @@ var CODES = Object.keys(LANGUAGE_PATHS);
 function isLanguage(value) {
 	return CODES.some((code) => code === value);
 }
-[...DOCS_SITE_PAGES];
+[...LOOK_SITE_PAGES, ...DOCS_SITE_PAGES];
 /** Countries where Traditional Chinese is the usual script. */
 var TRADITIONAL = /* @__PURE__ */ new Set([
 	"TW",
