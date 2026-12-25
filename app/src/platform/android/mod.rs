@@ -191,6 +191,14 @@ pub async fn share_sheet(sheet: super::ShareSheet) -> bool {
         .unwrap_or(false)
 }
 
+/// Google Play's rating dialog (`CameraBridge` `review`); a copy of the app
+/// from elsewhere shows none.
+pub async fn request_review() {
+    if let Err(error) = call("review", json!({}), Duration::from_secs(10)).await {
+        app_warn!("Could not ask for a review: {error}");
+    }
+}
+
 pub async fn ask_name(prompt: super::NamePrompt) -> Option<String> {
     let data = json!({
         "title": prompt.title,

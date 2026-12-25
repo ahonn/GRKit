@@ -1470,6 +1470,7 @@ dependencies = [
  "objc2-foundation",
  "objc2-link-presentation",
  "objc2-network-extension",
+ "objc2-store-kit",
  "objc2-ui-kit",
  "serde",
  "serde_json",
@@ -2858,6 +2859,16 @@ dependencies = [
  "bitflags 2.13.2",
  "objc2",
  "objc2-core-foundation",
+]
+
+[[package]]
+name = "objc2-store-kit"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "29a1cef520f802b637e2cca72d7dfd2f17cfff947fb5f802dd2d8c68e6c63072"
+dependencies = [
+ "objc2",
+ "objc2-foundation",
 ]
 
 [[package]]

@@ -492,7 +492,11 @@ impl AppState {
                 .iter()
                 .map(|id| self.module_title(id))
                 .collect();
+            let complete = skipped.is_empty();
             self.notify(Notice::RecipeApplied { name, skipped });
+            if complete {
+                self.review_after_recipe();
+            }
         });
     }
 

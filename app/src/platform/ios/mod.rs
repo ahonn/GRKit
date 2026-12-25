@@ -6,6 +6,7 @@ pub mod link;
 mod local_network;
 pub mod name_prompt;
 pub mod network_path;
+pub mod review;
 pub mod share;
 pub mod wifi;
 
@@ -18,4 +19,5 @@ pub(super) use ble::{
 };
 pub(super) use link::connect as connect_camera;
 pub(super) use name_prompt::ask as ask_name;
+pub(super) use review::request as request_review;
 pub(super) use share::share as share_sheet;

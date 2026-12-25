@@ -22,6 +22,7 @@ mod recipes;
 mod release;
 mod rename;
 mod resource;
+mod review;
 mod saved_release;
 mod session;
 mod share;

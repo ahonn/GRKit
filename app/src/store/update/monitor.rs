@@ -250,6 +250,7 @@ impl AppState {
         } else {
             // Updates reads the new version; a toast says it once,
             // and the flow is idle.
+            self.review_after_update(&intent.baseline, &version);
             self.notify(Notice::Updated { version });
             self.update.phase.set(UpdatePhase::Idle);
         }

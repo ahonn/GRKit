@@ -580,6 +580,9 @@ impl AppState {
     }
 
     pub fn dismiss_installed(self) {
+        if let Some(Sheet::Installed { version, previous }) = self.sheet.get() {
+            self.review_after_update(&previous, &version);
+        }
         self.update.phase.set(UpdatePhase::Idle);
         self.sheet.set(None);
         self.update.shown.set(false);

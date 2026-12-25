@@ -13,6 +13,8 @@ import android.net.*;
 import android.net.wifi.WifiNetworkSpecifier;
 import android.os.*;
 import android.util.Base64;
+import com.google.android.play.core.review.ReviewManager;
+import com.google.android.play.core.review.ReviewManagerFactory;
 import org.json.*;
 import java.io.*;
 import java.net.*;
@@ -169,6 +171,21 @@ public final class CameraBridge {
                     activity.startActivity(android.content.Intent.createChooser(send, null));
                     complete(id, "true", null);
                 } catch (Exception error) { complete(id, "false", null); }
+            });
+            return;
+        }
+        if (operation.equals("review")) {
+            MAIN.post(() -> {
+                Activity host = activity;
+                if (host != null) {
+                    ReviewManager reviews = ReviewManagerFactory.create(host);
+                    reviews.requestReviewFlow().addOnCompleteListener(request -> {
+                        // Google Play has no dialog for this install, or the activity is gone.
+                        if (!request.isSuccessful() || host.isFinishing() || host.isDestroyed()) return;
+                        reviews.launchReviewFlow(host, request.getResult());
+                    });
+                }
+                complete(id, "null", null);
             });
             return;
         }

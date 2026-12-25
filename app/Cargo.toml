@@ -79,6 +79,10 @@ objc2-link-presentation = { version = "0.3.2", default-features = false, feature
   "std",
   "LPLinkMetadata",
 ] }
+objc2-store-kit = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "SKStoreReviewController",
+] }
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = [
   "std",
   "CFCGTypes",
@@ -100,6 +104,8 @@ objc2-ui-kit = { version = "0.3.2", default-features = false, features = [
   "UITextInputTraits",
   "UIViewController",
   "UIWindow",
+  "UIScene",
+  "UIWindowScene",
   "UIImage",
   "UIColor",
   "UIContentSizeCategory",

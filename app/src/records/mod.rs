@@ -35,12 +35,16 @@ const INTENT: &str = "pending_update.json";
 const SEEN_VERSIONS: &str = "seen_versions.json";
 const SEEN_FIRMWARE: &str = "seen_firmware.json";
 const RELEASE_CHECKS: &str = "release_checks.json";
+const RECIPE_APPLIES: &str = "recipe_applies.json";
 const WARMUP: &str = "connect-warmup.json";
 const MODULE_DRAFTS: &str = "module-drafts-v1";
 const MODULE_CACHE: &str = "module-cache-v1";
 const LOOK_PICTURES: &str = "look_pictures.json";
 const PICTURE_STYLE: &str = "look_picture_style.json";
 const CHOSEN_PICTURES: &str = "look-pictures-v1";
+
+/// The recipe apply that asks for a rating.
+const REVIEW_RECIPE_APPLIES: u32 = 3;
 
 /// Replace the file at `path` with `bytes` whole: written beside it, then
 /// renamed over it, so a reader never sees half of it.
@@ -351,6 +355,20 @@ impl PhoneRecords {
         }
     }
 
+    /// Counts a recipe that applied: true for the one that asks for a rating,
+    /// and never again after it.
+    pub fn count_recipe_for_review(&self) -> bool {
+        let count = self.store.read_json::<u32>(RECIPE_APPLIES).unwrap_or(0) + 1;
+        if count > REVIEW_RECIPE_APPLIES {
+            return false;
+        }
+        // A count that is not kept would ask again.
+        self.store
+            .write(RECIPE_APPLIES, count.to_string().as_bytes())
+            .is_ok()
+            && count == REVIEW_RECIPE_APPLIES
+    }
+
     // The pictures over the Looks.
 
     /// The pictures that are not the default, by Look ID.
@@ -609,5 +627,17 @@ mod tests {
         assert_eq!(records.module_cache(camera, "en").unwrap().icon("A"), None);
         assert_eq!(records.intent(), Some(intent));
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_third_recipe_alone_asks_for_a_review() {
+        let records = PhoneRecords {
+            store: Store::Memory(RefCell::new(BTreeMap::new())),
+            root: None,
+            saved: SavedIn::Store,
+            module_cache: false,
+        };
+        let asks: Vec<bool> = (0..5).map(|_| records.count_recipe_for_review()).collect();
+        assert_eq!(asks, [false, false, true, false, false]);
     }
 }

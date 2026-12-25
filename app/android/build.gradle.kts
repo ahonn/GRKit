@@ -82,4 +82,6 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.0")
+    // The rating dialog of Google Play.
+    implementation("com.google.android.play:review:2.0.2")
 }

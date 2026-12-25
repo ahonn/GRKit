@@ -42,6 +42,9 @@ pub async fn share_sheet(_sheet: super::ShareSheet) -> bool {
     false
 }
 
+/// No store here.
+pub async fn request_review() {}
+
 /// No system text alert here. Tests of a development build (`cfg(demo)`)
 /// answer through `GRKIT_TEST_NAME`; `<keep>` saves the text the alert
 /// opened with.

@@ -77,6 +77,12 @@ pub(crate) async fn share_sheet(sheet: ShareSheet) -> bool {
     imp::share_sheet(sheet).await
 }
 
+/// Asks the store the app came from for its rating dialog. The store decides
+/// whether it shows, and does not tell.
+pub(crate) async fn request_review() {
+    imp::request_review().await;
+}
+
 /// A connected camera.
 pub struct Connected {
     pub status: CameraStatus,
