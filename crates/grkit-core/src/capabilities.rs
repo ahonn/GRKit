@@ -322,9 +322,10 @@ pub const CAPABILITIES: [Capability; 22] = [
     Capability {
         // The slowest shutter speed of a shot with the flash
         // (runtime/flash.h and runtime/flash_gf2.h): 0 that of the camera, 1
-        // to 3 are 1/60, 1/125, and 1/250 s.
+        // to 3 are 1/60, 1/125, and 1/250 s, and 4 to 7 are 1/4, 1/8, 1/15,
+        // and 1/30 s for the slow-sync flash modes (ABI 2.15).
         key: "FLASH_SLOWEST",
-        values: 4,
+        values: 8,
         state: State::Word(HOST_FLASH_SLOWEST),
         points: &[Point::FlashProgram],
     },

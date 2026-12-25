@@ -610,7 +610,7 @@
    exposure, 3 the flash first. */
 #define GRKIT_HOST_FLASH_AMBIENT 1180
 /* CORE.FLASH_SLOWEST: 0 the camera's slowest shutter speed with the flash, 1
-   to 3 1/60, 1/125, and 1/250 s. */
+   to 3 1/60, 1/125, and 1/250 s, 4 to 7 1/4, 1/8, 1/15, and 1/30 s. */
 #define GRKIT_HOST_FLASH_SLOWEST 1184
 /* CORE.FLASH_POWER: 1 keeps the flash on when the camera turns off. */
 #define GRKIT_HOST_FLASH_POWER 1188
@@ -1044,7 +1044,7 @@
 #define GRKIT_CORE_FLASH_AMBIENT_VALUES 4U
 #define GRKIT_CORE_FLASH_AMBIENT_BIT 0x4000
 #define GRKIT_CORE_FLASH_SLOWEST 0x10fU
-#define GRKIT_CORE_FLASH_SLOWEST_VALUES 4U
+#define GRKIT_CORE_FLASH_SLOWEST_VALUES 8U
 #define GRKIT_CORE_FLASH_SLOWEST_BIT 0x8000
 #define GRKIT_CORE_FLASH_POWER 0x110U
 #define GRKIT_CORE_FLASH_POWER_VALUES 2U
@@ -1065,7 +1065,7 @@
 #define GRKIT_CORE_RECIPE_VALUES 0U
 #define GRKIT_CORE_RECIPE_BIT 0x200000
 #define GRKIT_CORE_SETTING_WORDS 0,212,48,244,1048,260,192,1116,1120,1160,1164,1168,1172,1176,1180,1184,1188,1192,1200,1196,1212,0
-#define GRKIT_CORE_SETTING_VALUES 0,9,5,4,2,6,16,5,3,4,2,3,10,2,4,4,2,14,2,7,3,0
+#define GRKIT_CORE_SETTING_VALUES 0,9,5,4,2,6,16,5,3,4,2,3,10,2,4,8,2,14,2,7,3,0
 /* The bits of the CORE settings that the core sets
    (capabilities::State::Live): no page shows them, and the sets of the mode
    dial do not keep them. */

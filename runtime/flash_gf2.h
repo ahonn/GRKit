@@ -6,7 +6,8 @@
    distance and the guide number of the GF-2, with the flash at full output:
    the aperture and the sensitivity give the subject a correct exposure, and
    the shutter speed gives the background a correct exposure, no slower than
-   1/32 s. The exposure record holds the plan in codes of 1/8 EV
+   1/32 s, or 32 s in a slow-sync flash mode.
+   The exposure record holds the plan in codes of 1/8 EV
    (FLASH_GF2_TV and the others, runtime/targets/gr3.h). The plan runs with
    each frame of the live view, so each hook sets its values again from the
    record and the settings.
@@ -62,9 +63,11 @@
 /* The Tv code of Tv `tv`. */
 #define FLASH_GF2_TV_CODE(tv) (FLASH_GF2_CODE_ZERO+FLASH_GF2_EV*(tv))
 /* The Tv code of each value of CORE.FLASH_SLOWEST: none, then 1/60, 1/125,
-   and 1/250 s as Tv 6, 7, and 8, as the camera names them. Each is at
-   least as fast as its name. */
-static const u8 flash_gf2_slowest[4]={0,FLASH_GF2_TV_CODE(6),FLASH_GF2_TV_CODE(7),FLASH_GF2_TV_CODE(8)};
+   and 1/250 s as Tv 6, 7, and 8, and since ABI 2.15 1/4, 1/8, 1/15, and
+   1/30 s as Tv 2 to 5, as the camera names them. Each is at least as fast
+   as its name. */
+static const u8 flash_gf2_slowest[8]={0,FLASH_GF2_TV_CODE(6),FLASH_GF2_TV_CODE(7),FLASH_GF2_TV_CODE(8),
+                                      FLASH_GF2_TV_CODE(2),FLASH_GF2_TV_CODE(3),FLASH_GF2_TV_CODE(4),FLASH_GF2_TV_CODE(5)};
 /* The shutter speed of the flash first while CORE.FLASH_SLOWEST is 0,
    1/125 s. */
 #define FLASH_GF2_TV_FIRST FLASH_GF2_TV_CODE(7)
@@ -120,16 +123,16 @@ static u32 flash_gf2_planned(u32 distance,u32 mode,u32 snap,u32 gn,u32 output,u3
    and CORE.FLASH_SLOWEST `slowest`. With Distance, value n of the
    background below FLASH_AMBIENT_FIRST is n + 1 EV faster, and the flash
    first is at least the shutter speed of FLASH_SLOWEST, 1/125 s while it is
-   0. Then at least the shutter speed of FLASH_SLOWEST, except in a
-   slow-sync flash mode (`slow_sync`), where the camera allows 1 s. At most
-   1/4000 s: the shutter speed is never slower than that of the camera. */
-static u32 flash_gf2_tv(u32 tv,u32 mode,u32 background,u32 slowest,u32 slow_sync) {
-    u32 lowest=flash_gf2_slowest[slowest&3U],t=tv;
+   0. Then at least the shutter speed of FLASH_SLOWEST. At most 1/4000 s:
+   the shutter speed is never slower than that of the camera, so a value of
+   1/30 s or slower has an effect only in a slow-sync flash mode. */
+static u32 flash_gf2_tv(u32 tv,u32 mode,u32 background,u32 slowest) {
+    u32 lowest=flash_gf2_slowest[slowest&7U],t=tv;
     if(mode==1) {
         if(background<FLASH_AMBIENT_FIRST) t+=(background+1U)*FLASH_GF2_EV;
         else if(t<(lowest ? lowest : FLASH_GF2_TV_FIRST)) t=lowest ? lowest : FLASH_GF2_TV_FIRST;
     }
-    if(!slow_sync && t<lowest) t=lowest;
+    if(t<lowest) t=lowest;
     if(t>FLASH_GF2_TV_FASTEST) t=tv>FLASH_GF2_TV_FASTEST ? tv : FLASH_GF2_TV_FASTEST;
     return t;
 }
@@ -198,8 +201,7 @@ void flash_gf2_done(u32 r) {
     if(!r) return;
     HALF(r,FLASH_GF2_TV)=(u16)flash_gf2_tv(HALF(r,FLASH_GF2_TV),flash_setting(h,GRKIT_CORE_FLASH_MODE),
                                            flash_setting(h,GRKIT_CORE_FLASH_AMBIENT),
-                                           flash_setting(h,GRKIT_CORE_FLASH_SLOWEST),
-                                           (u32)HALF(r,FLASH_GF2_FLASH_MODE)-FLASH_GF2_SLOW_SYNC<=1U);
+                                           flash_setting(h,GRKIT_CORE_FLASH_SLOWEST));
 }
 
 /* After the exposure program of a shot (`program`, its object): set

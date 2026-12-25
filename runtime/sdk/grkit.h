@@ -21,7 +21,7 @@ typedef signed int s32;
    equals that of the core and whose minor version is not larger. A minor
    version adds functions, registration types, or trailing descriptor fields. */
 #define GRKIT_ABI_MAJOR 2U
-#define GRKIT_ABI_MINOR 14U
+#define GRKIT_ABI_MINOR 15U
 #define GRKIT_ABI (GRKIT_ABI_MAJOR << 16 | GRKIT_ABI_MINOR)
 
 /* ---- overlay.layer -------------------------------------------------------- */
@@ -178,9 +178,11 @@ void overlay_label(const Surface *s, u32 label, u32 left, u32 top);
      CORE.FLASH_AMBIENT  4 values: the background of CORE.FLASH_MODE 1,
                   0 to 2 are 1 to 3 EV darker than a correct exposure,
                   3 the flash first. Since ABI 2.12.
-     CORE.FLASH_SLOWEST  4 values: the slowest shutter speed with the flash,
-                  0 that of the camera, 1 to 3 1/60, 1/125, 1/250 s. Since
-                  ABI 2.12.
+     CORE.FLASH_SLOWEST  8 values: the slowest shutter speed with the flash,
+                  0 that of the camera, 1 to 3 1/60, 1/125, 1/250 s, and 4
+                  to 7 1/4, 1/8, 1/15, 1/30 s, which have an effect only in
+                  the slow-sync flash modes. Since ABI 2.12, 4 values before
+                  ABI 2.15.
      CORE.FLASH_POWER  2 values: 1 keeps the flash on the hot shoe on when
                   the camera turns off. GR IV only. Since ABI 2.12.
      CORE.FLASH_SYNC  2 values: when the flash on the hot shoe fires, 0 at

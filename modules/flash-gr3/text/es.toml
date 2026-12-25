@@ -22,7 +22,7 @@ values = ["-1.0 EV", "-2.0 EV", "-3.0 EV", "Prioridad flash"]
 
 [settings."CORE.FLASH_SLOWEST"]
 label = "Obturación más lenta"
-values = ["Cámara", "1/60", "1/125", "1/250"]
+values = ["Cámara", "1/60", "1/125", "1/250", "1/4", "1/8", "1/15", "1/30"]
 
 [settings.ICON]
 label = "Mostrar icono"

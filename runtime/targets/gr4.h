@@ -522,9 +522,13 @@
 #define FLASH_KIND 0x3e                /* u16: the flash on the hot shoe */
 #define FLASH_KIND_GF2 0x10
 #define FLASH_KIND_NONE 0              /* no flash that the camera knows */
-#define FLASH_FOCUS 0x40               /* u16: FLASH_FOCUS_SNAP_PRIORITY is
-                                          Snap Distance Priority */
-#define FLASH_FOCUS_SNAP_PRIORITY 7
+#define FLASH_NATIVE_MODE 0x40         /* u16: the flash mode of the camera:
+                                          FLASH_NATIVE_SLOW_SYNC and the next
+                                          are the slow-sync modes, and
+                                          FLASH_NATIVE_SNAP_PRIORITY is Snap
+                                          Distance Priority */
+#define FLASH_NATIVE_SLOW_SYNC 2
+#define FLASH_NATIVE_SNAP_PRIORITY 7
 #define FLASH_EV 0x64                  /* float: the Ev of the scene at ISO 100 */
 #define FLASH_TV_HIGHEST 0x70          /* float: the camera's range of Tv */
 #define FLASH_TV_LOWEST 0x74

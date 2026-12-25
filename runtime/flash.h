@@ -27,6 +27,9 @@
    the plan then takes the Snap focus distance of the camera settings
    (flash_distance). FLASH_MODE 0 keeps the exposure of the camera, with a
    shutter speed no slower than FLASH_SLOWEST in P and Av (flash_slowest).
+   The slowest shutter speed of the camera is 1/32 s, and 32 s in a slow-sync
+   flash mode, so the values of FLASH_SLOWEST from 1/30 s down are for such a
+   mode (flash_lowest).
 
    Another flash (CORE.FLASH_GN, CORE.FLASH_OUTPUT). The camera sets the
    output only of the GF-2. A flash with only the trigger contact looks
@@ -85,9 +88,11 @@ static const u32 flash_comp_bits[10]={
    set, 1/1000 s: the full output of such a flash can last longer than a
    faster exposure. */
 #define FLASH_TV_OTHER 2551
-/* The slowest shutter speed with the flash while FLASH_SLOWEST is 0, 1/30 s:
-   value n of FLASH_SLOWEST is 1/30 s n stops faster. */
-#define FLASH_TV_SLOWEST (5*FLASH_EV_ONE)
+/* The Tv of each value of CORE.FLASH_SLOWEST: 1/30 s for 0, then 1/60,
+   1/125, and 1/250 s, and since ABI 2.15 1/4, 1/8, 1/15, and 1/30 s, as the
+   camera names them. */
+#define FLASH_SLOWESTS 8U
+static const u8 flash_slowest_tv[FLASH_SLOWESTS]={5,6,7,8,2,3,4,5};
 /* The shutter speed of the flash first while FLASH_SLOWEST is 0, 1/125 s. */
 #define FLASH_TV_FIRST (7*FLASH_EV_ONE)
 /* The aperture that P takes first, f/5.6, and Sv 5. */
@@ -193,13 +198,21 @@ typedef struct {
     int sv_low,sv_high,av_low,av_high,tv_high;
     u32 mode,distance,nd_mode;
     int comp;
-    u32 background,slowest;
+    u32 background,slowest,slow_sync;
     /* Not 0 for a flash that the camera does not set: the value of
        CORE.FLASH_GN, with `output` that of CORE.FLASH_OUTPUT. */
     u32 gn,output;
 } FlashShot;
 
 typedef struct { int tv,av,sv,error; u32 nd; } FlashPlan;
+
+/* The slowest shutter speed of a plan: that of the setting, but only a
+   slow-sync flash mode (`slow_sync`) takes one slower than 1/30 s. */
+static int flash_lowest(const FlashShot *s) {
+    int tv=flash_slowest_tv[s->slowest<FLASH_SLOWESTS ? s->slowest : 0U];
+    if(!s->slow_sync && tv<flash_slowest_tv[0]) tv=flash_slowest_tv[0];
+    return tv*FLASH_EV_ONE;
+}
 
 /* The plan with the ND filter in or not. The mode keeps what the person
    set: Tv its shutter speed, Av its aperture, M both. The shutter speed sets
@@ -234,7 +247,7 @@ static void flash_plan_nd(const FlashShot *s,u32 nd,FlashPlan *p) {
     u32 distance=s->distance<100U ? 100U : s->distance>FLASH_DISTANCE_FAR ? FLASH_DISTANCE_FAR : s->distance;
     flash=flash_guide(s->gn,s->output)-2*(flash_log2(distance)-FLASH_LOG2_1000)-s->comp-(int)nd*FLASH_ND_EV;
     scene=s->ev-(int)nd*FLASH_ND_EV;
-    lowest=FLASH_TV_SLOWEST+(int)s->slowest*FLASH_EV_ONE;
+    lowest=flash_lowest(s);
     tv=s->tv;
     if(free_tv) {
         if(s->background>=FLASH_AMBIENT_FIRST) tv=s->slowest ? lowest : FLASH_TV_FIRST;
@@ -285,7 +298,7 @@ static u32 flash_out_of_range(u32 planned,const FlashPlan *p) {
    ISO Auto, and in P then from the aperture. Returns 0 when the shutter
    speed of the camera is fast enough. */
 static u32 flash_slowest(const FlashShot *s,FlashPlan *p) {
-    int lowest=FLASH_TV_SLOWEST+(int)s->slowest*FLASH_EV_ONE,d;
+    int lowest=flash_lowest(s),d;
     if(!s->slowest || s->tv>=lowest) return 0;
     d=lowest-s->tv;
     p->tv=lowest;
@@ -379,6 +392,7 @@ static void flash_shot(volatile u32 *h,u32 r,FlashShot *s) {
     s->comp=flash_ev(flash_comp_bits[flash_setting(h,GRKIT_CORE_FLASH_COMP)]);
     s->background=flash_setting(h,GRKIT_CORE_FLASH_AMBIENT);
     s->slowest=flash_setting(h,GRKIT_CORE_FLASH_SLOWEST);
+    s->slow_sync=(u32)HALF(r,FLASH_NATIVE_MODE)-FLASH_NATIVE_SLOW_SYNC<=1U;
     s->gn=s->output=0;
 }
 
@@ -408,7 +422,7 @@ void flash_program_done(u32 program) {
         p.nd=BYTE(r,FLASH_ND);
         if(flash_setting(h,GRKIT_CORE_FLASH_MODE)==1) {
             if(!s.distance || s.distance>=FLASH_DISTANCE_FAR) s.distance=flash_distance(s.distance,flash_snap());
-            if(s.distance && HALF(r,FLASH_FOCUS)!=FLASH_FOCUS_SNAP_PRIORITY) {
+            if(s.distance && HALF(r,FLASH_NATIVE_MODE)!=FLASH_NATIVE_SNAP_PRIORITY) {
                 done=flash_plan(&s,&p);
                 range=flash_out_of_range(done,&p) ? 2U : 1U;
             }

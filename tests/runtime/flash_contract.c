@@ -85,13 +85,14 @@ static void gf2(void)
     assert(flash_gf2_planned(0, 1, 250, 0, 0, 3) == 3536);
     /* The Tv code (8 Tv + 68): the background 1 to 3 EV darker than the
        camera's in Distance, the flash first at 1/125 s or the slowest
-       shutter speed, which applies also with Camera but not with slow sync,
-       and at most 1/4000 s. */
-    assert(flash_gf2_tv(108, 0, 0, 0, 0) == 108 && flash_gf2_tv(108, 1, 0, 0, 0) == 116);
-    assert(flash_gf2_tv(108, 1, 2, 0, 0) == 132 && flash_gf2_tv(160, 1, 1, 0, 0) == 164);
-    assert(flash_gf2_tv(108, 1, 3, 0, 0) == 124 && flash_gf2_tv(140, 1, 3, 0, 0) == 140);
-    assert(flash_gf2_tv(108, 1, 3, 3, 0) == 132 && flash_gf2_tv(108, 0, 0, 1, 0) == 116);
-    assert(flash_gf2_tv(130, 0, 0, 2, 0) == 130 && flash_gf2_tv(28, 0, 0, 3, 1) == 28);
+       shutter speed, which applies also with Camera, and at most 1/4000 s.
+       From 32 s, as in slow sync, value 5 gives 1/8 s; it keeps 1/32 s. */
+    assert(flash_gf2_tv(108, 0, 0, 0) == 108 && flash_gf2_tv(108, 1, 0, 0) == 116);
+    assert(flash_gf2_tv(108, 1, 2, 0) == 132 && flash_gf2_tv(160, 1, 1, 0) == 164);
+    assert(flash_gf2_tv(108, 1, 3, 0) == 124 && flash_gf2_tv(140, 1, 3, 0) == 140);
+    assert(flash_gf2_tv(108, 1, 3, 3) == 132 && flash_gf2_tv(108, 0, 0, 1) == 116);
+    assert(flash_gf2_tv(130, 0, 0, 2) == 130 && flash_gf2_tv(28, 0, 0, 3) == 132);
+    assert(flash_gf2_tv(28, 0, 0, 0) == 28 && flash_gf2_tv(28, 0, 0, 5) == 92 && flash_gf2_tv(108, 0, 0, 5) == 108);
     /* The range, with ISO Auto from ISO 200 to 6400 (Sv codes 40 to 80):
        at 2.5 m the plan of f/2.8 and Sv 52 is within it; at 7 m Sv 76 too,
        but not with ISO 3200 at most; from 8 m on the plan takes 8 m. Near,
@@ -188,6 +189,18 @@ int main(void)
     assert(!flash_slowest(&s, &p));
     s.tv = 1280; s.mode = FLASH_MODE_AV;
     assert(flash_slowest(&s, &p) && p.av == 1024 && p.error == -512);
+    /* In slow sync, 1/8 s (value 5) in place of the 1 s of the camera, with
+       the 3 EV from the sensitivity. */
+    s = scene(); s.tv = 0; s.sv = 1280; s.slowest = 5; s.slow_sync = 1;
+    assert(flash_slowest(&s, &p) && p.tv == 768 && p.sv == 2048 && p.av == s.av && p.error == 0);
+    /* Distance takes it for the background too, but 1/30 s without slow
+       sync. */
+    s = scene(); s.distance = 3000; s.ev = 0; s.slowest = 5; s.slow_sync = 1;
+    flash_plan(&s, &p);
+    assert(p.tv == 768);
+    s.slow_sync = 0;
+    flash_plan(&s, &p);
+    assert(p.tv == 1280);
     /* CORE.FLASH_SYNC 1 fires FLASH_SYNC_LEAD µs before the end of a 1 s
        exposure; 0, or an exposure too short to fire later, keeps the time
        of the camera. */

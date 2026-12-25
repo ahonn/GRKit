@@ -22,7 +22,7 @@ values = ["-1.0 EV", "-2.0 EV", "-3.0 EV", "閃光優先"]
 
 [settings."CORE.FLASH_SLOWEST"]
 label = "閃光最慢快門"
-values = ["相機", "1/60", "1/125", "1/250"]
+values = ["相機", "1/60", "1/125", "1/250", "1/4", "1/8", "1/15", "1/30"]
 
 [settings.ICON]
 label = "圖示顯示"

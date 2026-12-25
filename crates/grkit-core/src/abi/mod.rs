@@ -702,7 +702,8 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// correct exposure, 3 the flash first.
     HOST_FLASH_AMBIENT: 4;
     /// CORE.FLASH_SLOWEST: 0 the camera's slowest shutter speed with the
-    /// flash, 1 to 3 1/60, 1/125, and 1/250 s.
+    /// flash, 1 to 3 1/60, 1/125, and 1/250 s, 4 to 7 1/4, 1/8, 1/15, and
+    /// 1/30 s.
     HOST_FLASH_SLOWEST: 4;
     /// CORE.FLASH_POWER: 1 keeps the flash on when the camera turns off.
     HOST_FLASH_POWER: 4;

@@ -611,9 +611,6 @@
    not set (FLASH_GF2_LINKED 0) while the mode is on (FLASH_GF2_ON). */
 #define FLASH_GF2_PROGRAM_RECORD 0x28
 #define FLASH_GF2_RECORD 0x10
-#define FLASH_GF2_FLASH_MODE 0xa2      /* u16: FLASH_GF2_SLOW_SYNC and the
-                                          next are the slow-sync modes */
-#define FLASH_GF2_SLOW_SYNC 2
 #define FLASH_GF2_UNLIT 0xad           /* u8: not 0 for a shot without the
                                           flash */
 #define FLASH_GF2_ISO_AUTO 0x12c       /* u8: not 0 with ISO Auto */
