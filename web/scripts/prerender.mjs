@@ -6,8 +6,9 @@
 // (install/index.html under each), the fast-boot firmware page (fastboot/index.html under each),
 // the resources page (resources/index.html under each), the page of the phone app (app/index.html
 // under each) and its privacy policy (app/privacy/), the pages that open share links
-// (recipe/ and filmlook/ under each), and the docs (docs/ under each). Each page names its other languages
-// with hreflang links. The edge worker sends a visitor of the root page to the home page of their
+// (recipe/ and filmlook/ under each), the film look and recipe pages (looks/ and recipes/ under
+// each), and the docs (docs/ under each). Each page names its other languages with
+// hreflang links. The edge worker sends a visitor of the root page to the home page of their
 // language.
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -87,12 +88,32 @@ async function edgeWorker(headers, apkPath) {
 
 const template = readFileSync(join(dist, 'index.html'), 'utf8');
 const manifest = JSON.parse(readFileSync(join(dist, '.vite', 'manifest.json'), 'utf8'));
-const { render, APK_PATH, APP_STORE_URL, DOCS_SITE_PAGES, LANGUAGES, LANGUAGE_PATHS, REPOSITORY, STRINGS, VERSION, docFacts, docTrail, pageText } =
-  await renderer();
+const {
+  render,
+  APK_PATH,
+  APP_STORE_URL,
+  DOCS_SITE_PAGES,
+  LANGUAGES,
+  LANGUAGE_PATHS,
+  LOOK_SITE_PAGES,
+  REPOSITORY,
+  STRINGS,
+  VERSION,
+  docFacts,
+  docTrail,
+  isIndexed,
+  isLookPage,
+  lookImage,
+  lookTrail,
+  pageText,
+} = await renderer();
 const codes = LANGUAGES.map((language) => language.code);
 const pageUrl = (code, page = 'home') => `${SITE}${pageText(code, page).path}`;
 
-/** The pages of each language. Search engines index the home page, the installer, the app page, and the docs. */
+/**
+ * The pages of each language. Search engines index the home page, the installer, the app page, the
+ * film looks, the recipes, and the docs.
+ */
 const PAGES = [
   { page: 'home', index: true },
   { page: 'install', index: true },
@@ -103,12 +124,14 @@ const PAGES = [
   // The share pages show only what the fragment of a link holds.
   { page: 'recipe', index: false, share: true },
   { page: 'filmlook', index: false, share: true },
+  ...LOOK_SITE_PAGES.map((page) => ({ page, index: isIndexed(page) })),
   ...DOCS_SITE_PAGES.map((page) => ({ page, index: true })),
 ];
 
 /** The modules that src/main.tsx imports for `page` in `code`. Each one starts a chunk. */
 function pageModules(code, page) {
   if (page === 'docs' || page.startsWith('docs/')) return ['src/components/DocsPage.tsx', `src/docs/content/${code}.ts`];
+  if (isLookPage(page)) return ['src/components/LookPages.tsx', 'src/lookStrings.ts'];
   const modules = {
     home: 'src/components/HomePage.tsx',
     install: 'src/installPage.tsx',
@@ -241,14 +264,9 @@ function appStructuredData(code) {
   });
 }
 
-/**
- * The structured data of a docs page: its place under the docs, and for a doc, the article, and
- * for the common questions, each question with its answer. Search results can show the trail in
- * place of the address.
- */
-function docsStructuredData(code, page) {
-  const trail = docTrail(code, page);
-  const breadcrumbs = {
+/** The trail of a page, from the home page down to the page itself. */
+function breadcrumbs(trail) {
+  return {
     '@type': 'BreadcrumbList',
     itemListElement: trail.map((item, index) => ({
       '@type': 'ListItem',
@@ -257,7 +275,27 @@ function docsStructuredData(code, page) {
       item: `${SITE}${item.path}`,
     })),
   };
-  const graph = [breadcrumbs];
+}
+
+/** The structured data of a film look or recipe page: its trail, and for one look or recipe, the article. */
+function lookStructuredData(code, page) {
+  const image = lookImage(page);
+  const graph = [breadcrumbs(lookTrail(code, page))];
+  if (image) {
+    const headline = pageText(code, page).title.replace(/ · GRKit$/, '');
+    graph.push({ ...article(code, page, headline), image: `${SITE}${image}` });
+  }
+  return jsonLd({ '@context': 'https://schema.org', '@graph': graph });
+}
+
+/**
+ * The structured data of a docs page: its place under the docs, and for a doc, the article, and
+ * for the common questions, each question with its answer. Search results can show the trail in
+ * place of the address.
+ */
+function docsStructuredData(code, page) {
+  const trail = docTrail(code, page);
+  const graph = [breadcrumbs(trail)];
   if (page !== 'docs') {
     const facts = docFacts(code, page);
     graph.push(article(code, page, trail.at(-1).name, facts));
@@ -297,6 +335,7 @@ function htmlPage(code, { page, index, share = false }) {
     ...(index ? [`<link rel="alternate" hreflang="x-default" href="${pageUrl('en', page)}" />`] : []),
     ...(page === 'home' ? [`<script type="application/ld+json">${structuredData(code)}</script>`] : []),
     ...(isDocsPage(page) ? [`<script type="application/ld+json">${docsStructuredData(code, page)}</script>`] : []),
+    ...(isLookPage(page) ? [`<script type="application/ld+json">${lookStructuredData(code, page)}</script>`] : []),
     ...(page === 'install' ? [`<script type="application/ld+json">${installStructuredData(code)}</script>`] : []),
     ...(page === 'app' ? [`<script type="application/ld+json">${appStructuredData(code)}</script>`] : []),
     ...pageChunks(code, page).map((file) => `<link rel="modulepreload" crossorigin href="/${file}" />`),

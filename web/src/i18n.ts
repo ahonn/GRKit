@@ -5497,7 +5497,8 @@ export function pageText(language: Language, page: Page): { title: string; descr
       return { title: `${strings.share.recipeTitle} · GRKit`, description: strings.share.recipeDescription, path };
     case 'filmlook':
       return { title: `${strings.share.filmLookTitle} · GRKit`, description: strings.share.filmLookDescription, path };
-    // The text of a doc loads with the docs (`docPageText`), which then replaces this.
+    // The text of a doc loads with the docs (`docPageText`), and that of a film look or a recipe
+    // with its page (`lookPageText`), which then replaces this.
     default:
       return { title: `${strings.docsLink} · GRKit`, description: strings.description, path };
   }

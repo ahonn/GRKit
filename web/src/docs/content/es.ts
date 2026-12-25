@@ -376,9 +376,10 @@ export const es: DocsContent = {
       lead: 'Looks de película con previsualización en directo, además de tus propias LUT y ajustes preestablecidos de Lightroom.',
       keywords: 'lut cube xmp preset portra tri-x importar control de imagen filtro añadir eliminar borrar ocultar ordenar límite 50',
       published: '2026-12-03',
-      updated: '2026-12-22',
+      updated: '2026-12-25',
       blocks: [
         { kind: 'facts', items: [['Dónde', 'ADJ › GRK › Film Look'], ['JPEG', 'Usa el look'], ['DNG', 'Los datos en bruto se conservan']] },
+        { kind: 'p', text: 'En la [página de looks de película](site:looks) puedes ver cada look en una foto, junto a Estándar.' },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: 'Resalta un look para previsualizarlo. Pulsa {{OK}} para aplicarlo o {{Fn}} para ajustarlo: {{Fn}} abre **Parámetros**, con los parámetros del Control de imagen, como Saturación y Contraste. Los valores que cambies ahí solo afectan a ese look, y al desactivarlo recuperas tus ajustes de Control de imagen.' },
         { kind: 'p', text: 'Los vídeos usan el mismo Film Look que las fotos. También puedes cambiarlo en ADJ en el modo de vídeo.' },
@@ -566,10 +567,11 @@ export const es: DocsContent = {
       lead: 'Guarda un look con los ajustes de la cámara y cambia a él en un solo paso.',
       keywords: 'receta guardar preset look ajustes aplicar deshacer renombrar borrar pegar compartir enlace importar app',
       published: '2026-12-03',
-      updated: '2026-12-22',
+      updated: '2026-12-25',
       blocks: [
         { kind: 'p', text: 'Una receta contiene Film Look o Control de imagen, grano, resplandor, balance de blancos, los ajustes de corrección y exposición, y el borde.' },
         { kind: 'p', text: 'Los vídeos también usan el Control de imagen de la receta, sus parámetros y su balance de blancos, si el modo de vídeo los tiene. El ADJ del modo de vídeo también tiene Recetas: allí puedes aplicar una receta y deshacerla. Para guardar una, usa el modo de foto.' },
+        { kind: 'p', text: 'En la [página de recetas](site:recipes) hay recetas con fotos de ejemplo y todos sus ajustes.' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**Guardar:** configura tu look y selecciona **Guardar ajustes** en ADJ › GRK › Recetas.',

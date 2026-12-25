@@ -488,9 +488,10 @@ export const zhHans: DocsContent = {
       lead: '可实时预览的胶片风格，也能使用你自己的 LUT 和 Lightroom 预设。',
       keywords: 'lut cube xmp preset portra tri-x import image control 胶片风格 预设 导入 影像控制 滤镜 加滤镜 添加滤镜 导入滤镜 删除滤镜 添加 删除 隐藏 排序 顺序 数量 上限 50',
       published: '2026-12-03',
-      updated: '2026-12-22',
+      updated: '2026-12-25',
       blocks: [
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 胶片风格'], ['JPEG', '应用风格'], ['DNG', '保留原始数据']] },
+        { kind: 'p', text: '在[胶片风格页面](site:looks)可以看到每款风格的样片，并与“标准”对比。' },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: '选中一个风格即可预览，按 {{OK}} 确认，按 {{Fn}} 调整。{{Fn}} 会打开**效果参数**，即饱和度、对比度等影像控制参数，调整的数值只对当前风格生效。关闭胶片风格后，原来的影像控制设定即恢复。' },
         { kind: 'p', text: '视频和照片使用同一个胶片风格，在视频模式的 ADJ 中也可以切换。' },
@@ -761,10 +762,11 @@ export const zhHans: DocsContent = {
       lead: '把风格和相机设定存成配方，一步切换。',
       keywords: 'save preset look settings apply undo rename delete 配方 保存 预设 风格 设置 应用 撤销 重命名 删除 粘贴 分享 链接 导入 App 文字',
       published: '2026-12-03',
-      updated: '2026-12-22',
+      updated: '2026-12-25',
       blocks: [
         { kind: 'p', text: '配方会保存胶片风格或影像控制、颗粒感、光晕、边框、白平衡和校正设定，以及曝光补偿、自动 ISO 上限、测光和 ND 滤镜这些曝光设定。加印日期、画幅、裁切、辅助线和边框的竖拍比例不会存入配方。' },
         { kind: 'p', text: '配方的影像控制、参数和白平衡也会用于视频，前提是视频模式支持。视频模式的 ADJ 里也有配方，可以套用和撤销。保存配方请在拍照模式下操作。' },
+        { kind: 'p', text: '在[配方页面](site:recipes)可以看到配方的样片和全部参数。' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**保存：**设置好风格，然后在 ADJ › GRK › 配方中选择**保存设置**。',

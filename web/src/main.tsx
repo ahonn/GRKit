@@ -5,6 +5,7 @@ import { reloadOnce } from './reload';
 import { docPageText } from './docs/meta';
 import { loadDocsContent } from './docs/load';
 import type { DocsSitePage } from './docs/pages';
+import { isLookPage } from './lookPages';
 import { showLanguage, showPageText, takeLegacyLanguage, type Language } from './i18n';
 import {
   installPath,
@@ -60,6 +61,11 @@ async function pageElement(language: Language, page: Page): Promise<ReactElement
     showPageText(language, docPageText(language, page, content));
     return <DocsPage language={language} page={page} content={content} />;
   }
+  if (isLookPage(page)) {
+    const [{ LookPages }, { lookPageText }] = await Promise.all([import('./components/LookPages'), import('./lookStrings')]);
+    showPageText(language, lookPageText(language, page));
+    return <LookPages initialLanguage={language} page={page} />;
+  }
   switch (page) {
     case 'home': {
       const { HomePage } = await import('./components/HomePage');
@@ -107,7 +113,8 @@ addEventListener('vite:preloadError', (event) => {
 if (target !== null) {
   location.replace(`${target}${location.search}${location.hash}`);
 } else {
-  if (!isDocs(page)) showLanguage(language, page);
+  // The text of a doc, a film look, or a recipe loads with its page.
+  if (!isDocs(page) && !isLookPage(page)) showLanguage(language, page);
   loadFonts(language);
   // The build fills the root with the page of this language for search engines, and the page
   // shows it while its chunk loads. The first render replaces it.

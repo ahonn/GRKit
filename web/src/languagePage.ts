@@ -2,6 +2,7 @@
 // it must not touch the DOM at import time.
 import { DOCS_SITE_PAGES, type DocsSitePage } from './docs/pages';
 import type { Language } from './i18n';
+import { LOOK_SITE_PAGES, type LookSitePage } from './lookPages';
 
 /** The address of each language page. English is the root page, which other visitors also get. */
 export const LANGUAGE_PATHS: Readonly<Record<Language, string>> = {
@@ -36,9 +37,19 @@ export const isSharePage = (page: Page): page is SharePage => page === 'recipe' 
 /**
  * The pages of each language: the home page with what GRKit does, the installer, the
  * fast-boot firmware page, the resources page, the page of the phone app and its privacy policy,
- * the pages of share links, and the docs. The other pages sit under the language page, at their own name.
+ * the pages of share links, the film look and recipe pages, and the docs. The other pages sit under
+ * the language page, at their own name.
  */
-export type Page = 'home' | 'install' | 'fastboot' | 'resources' | 'app' | 'app/privacy' | SharePage | DocsSitePage;
+export type Page =
+  | 'home'
+  | 'install'
+  | 'fastboot'
+  | 'resources'
+  | 'app'
+  | 'app/privacy'
+  | SharePage
+  | LookSitePage
+  | DocsSitePage;
 
 /** The address of `page` in `language`. */
 export function pagePath(language: Language, page: Page): string {
@@ -76,6 +87,7 @@ const PAGES: readonly Page[] = [
   'app',
   'app/privacy',
   ...SHARE_PAGES,
+  ...LOOK_SITE_PAGES,
   ...DOCS_SITE_PAGES,
 ];
 

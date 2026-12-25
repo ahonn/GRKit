@@ -4678,3 +4678,83 @@ button.row-body {
     font-size: 14px;
   }
 }
+
+/* The film look and recipe pages (LookPages.tsx). */
+.look-lead {
+  margin: 0;
+  max-width: 52ch;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.look-text {
+  margin: 0;
+  max-width: 68ch;
+  line-height: 1.6;
+}
+
+/* No wider than the pictures of the pages (LOOK_WIDTH). */
+.look-figure {
+  display: grid;
+  gap: 8px;
+  max-width: 800px;
+  margin: 0;
+}
+
+.look-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, calc(50% - 8px)), 1fr));
+  gap: 28px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.look-tile {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.look-tile img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.look-tile-name {
+  display: block;
+  margin-top: 8px;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.look-tile:hover .look-tile-name {
+  text-decoration: underline;
+}
+
+.look-tile-text {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.look-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.look-credit {
+  padding-bottom: 40px;
+}
+
+.look-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+}

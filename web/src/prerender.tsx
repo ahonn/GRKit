@@ -5,6 +5,7 @@ import { InstallPage } from './App';
 import { AppPage } from './components/AppPage';
 import { FastbootPage } from './components/FastbootPage';
 import { HomePage } from './components/HomePage';
+import { LookPages } from './components/LookPages';
 import { DocsPage } from './components/DocsPage';
 import { PrivacyPage } from './components/PrivacyPage';
 import { ResourcesPage } from './components/ResourcesPage';
@@ -22,9 +23,14 @@ import { DOCS_SITE_PAGES, docSlug, type DocsSitePage } from './docs/pages';
 import type { DocBlock, DocsContent } from './docs/types';
 import { pageText as sitePageText, STRINGS, type Language } from './i18n';
 import { docsPath, pagePath, type Page } from './languagePage';
+import { isLookPage } from './lookPages';
+import { lookPageContent } from './looks';
+import { lookPageName, lookPageText } from './lookStrings';
 
 export { LANGUAGES, STRINGS } from './i18n';
 export { LANGUAGE_PATHS } from './languagePage';
+export { isLookPage, LOOK_SITE_PAGES } from './lookPages';
+export { isIndexed } from './looks';
 export { APK_PATH, APP_STORE_URL, REPOSITORY } from './links';
 export { DOCS_SITE_PAGES };
 
@@ -32,9 +38,10 @@ const DOCS: Record<Language, DocsContent> = { en, 'zh-Hans': zhHans, 'zh-Hant': 
 
 const isDocs = (page: Page): page is DocsSitePage => page === 'docs' || page.startsWith('docs/');
 
-/** The title, the description, and the address of `page`, with the text of a doc. */
+/** The title, the description, and the address of `page`, with the text of a doc or a film look. */
 export function pageText(language: Language, page: Page) {
-  return isDocs(page) ? docPageText(language, page, DOCS[language]) : sitePageText(language, page);
+  if (isDocs(page)) return docPageText(language, page, DOCS[language]);
+  return isLookPage(page) ? lookPageText(language, page) : sitePageText(language, page);
 }
 
 /**
@@ -50,6 +57,27 @@ export function docTrail(language: Language, page: Page): { name: string; path: 
   const slug = docSlug(page);
   if (slug) trail.push({ name: DOCS[language].pages[slug].title, path: pagePath(language, page) });
   return trail;
+}
+
+/** The pages above a film look or recipe page, as `docTrail` gives them for a doc. */
+export function lookTrail(language: Language, page: Page): { name: string; path: string }[] | null {
+  if (!isLookPage(page)) return null;
+  const list = page.startsWith('looks') ? 'looks' : 'recipes';
+  return [
+    { name: 'GRKit', path: pagePath(language, 'home') },
+    ...(page === list ? [list] as const : [list, page] as const).map((item) => ({
+      name: lookPageName(language, item),
+      path: pagePath(language, item),
+    })),
+  ];
+}
+
+/** The site path of the main picture of the page of one look or recipe, or null for another page. */
+export function lookImage(page: Page): string | null {
+  if (!isLookPage(page)) return null;
+  const content = lookPageContent(page);
+  if (content.kind === 'look') return `/looks/${content.look.slug}.jpg`;
+  return content.kind === 'recipe' ? `/recipes/${content.preset.id}.jpg` : null;
 }
 
 /** The text of a block as a reader sees it, or null for a block without text, such as a screen. */
@@ -94,6 +122,7 @@ export const VERSION = __GRKIT_VERSION__;
 /** The markup of `page` in `language`, as a browser without a card or storage shows it first. */
 export function render(language: Language, page: Page): string {
   if (isDocs(page)) return renderToString(<DocsPage language={language} page={page} content={DOCS[language]} />);
+  if (isLookPage(page)) return renderToString(<LookPages initialLanguage={language} page={page} />);
   switch (page) {
     case 'home':
       return renderToString(<HomePage initialLanguage={language} />);

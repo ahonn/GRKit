@@ -376,9 +376,10 @@ export const zhHant: DocsContent = {
       lead: '可實時預覽的底片風格，還能加入你自己的 LUT 和 Lightroom 預設集。',
       keywords: 'lut cube xmp preset portra tri-x import image control 底片風格 底片模擬 濾鏡 預設集 匯入 影像控制 加入濾鏡 匯入濾鏡 刪除濾鏡 加入 刪除 隱藏 排序 順序 數量 上限 50',
       published: '2026-12-03',
-      updated: '2026-12-22',
+      updated: '2026-12-25',
       blocks: [
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 底片風格'], ['JPEG', '套用風格'], ['DNG', '保留原始資料']] },
+        { kind: 'p', text: '在[底片風格頁面](site:looks)可以看到每款風格的範例照片，並與「標準」比較。' },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: '反白一個風格即可預覽，按 {{OK}} 確定，按 {{Fn}} 可調整。{{Fn}} 會開啟**效果參數**，也就是影像控制的飽和度、對比度等參數。這裡設定的數值只套用在這個風格，關閉風格後，原本的影像控制設定就會恢復。' },
         { kind: 'p', text: '影片和照片使用同一個底片風格，在影片模式的 ADJ 中也可以切換。' },
@@ -566,10 +567,11 @@ export const zhHant: DocsContent = {
       lead: '把風格和相機設定一起儲存，一步切換。',
       keywords: 'save preset look settings apply undo rename delete 配方 儲存 預設 風格 設定 套用 復原 重命名 刪除 貼上 分享 連結 匯入 App 文字',
       published: '2026-12-03',
-      updated: '2026-12-22',
+      updated: '2026-12-25',
       blocks: [
         { kind: 'p', text: '配方包含底片風格或影像控制、粒紋感、光暈、白平衡、校正和曝光設定，以及邊框。' },
         { kind: 'p', text: '配方的影像控制、參數和白平衡也會套用到影片，前提是影片模式支援。影片模式的 ADJ 裡也有配方，可以套用和復原。儲存配方請在拍照模式下操作。' },
+        { kind: 'p', text: '在[配方頁面](site:recipes)可以看到配方的範例照片和完整參數。' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**儲存：** 設定你的風格，然後在 ADJ › GRK › 配方中選擇**儲存設定**。',

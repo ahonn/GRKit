@@ -488,9 +488,10 @@ export const en: DocsContent = {
       lead: 'Film looks with a live preview, plus your own LUTs and Lightroom presets.',
       keywords: 'lut cube xmp preset portra tri-x import image control filter add delete remove hide order reorder sort limit 50 show in camera menu',
       published: '2026-12-03',
-      updated: '2026-12-22',
+      updated: '2026-12-25',
       blocks: [
         { kind: 'facts', items: [['Where', 'ADJ › GRK › Film Look'], ['JPEG', 'Uses the look'], ['DNG', 'Raw data stays']] },
+        { kind: 'p', text: 'See each look on a photo, beside Standard, on the [film looks page](site:looks).' },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: 'Highlight a look to preview it. Press {{OK}} to keep it, or {{Fn}} to adjust it. {{Fn}} opens **Parameters**, the parameters of Image Control, such as Saturation and Contrast. The values that you set there belong to that look only. Your Image Control settings come back when you turn the look off.' },
         { kind: 'p', text: 'Videos use the same Film Look as photos. You can also choose it in ADJ in movie mode.' },
@@ -761,10 +762,11 @@ export const en: DocsContent = {
       lead: 'Save a look with its camera settings and switch to it in one step.',
       keywords: 'save preset look settings apply undo update rename delete paste text share link app ricoh recipes import',
       published: '2026-12-03',
-      updated: '2026-12-22',
+      updated: '2026-12-25',
       blocks: [
         { kind: 'p', text: 'A recipe holds Film Look or Image Control, Grain, Glow, Border, the white balance, and the correction settings. It also holds the exposure settings: the exposure compensation, the upper limit of Auto ISO, the metering, and the ND filter. It does not hold Date Imprint, Framing, Crop, Guides, or the Vertical Fit of Border.' },
         { kind: 'p', text: 'Videos take the Image Control of a recipe too, with its parameters, and its white balance, if the camera offers them for videos. ADJ in movie mode has Recipes too: you can apply a recipe there and undo it. To save one, use still mode.' },
+        { kind: 'p', text: 'For recipes with sample photos and all their settings, see the [recipes page](site:recipes).' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**Save:** set your look, then select **Save Settings** in ADJ › GRK › Recipes.',

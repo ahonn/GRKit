@@ -376,9 +376,10 @@ export const ja: DocsContent = {
       lead: 'ライブプレビュー付きのフィルムルックに加え、自分の LUT や Lightroom プリセットも使えます。',
       keywords: 'lut cube xmp preset portra tri-x import image control フィルムルック プリセット 読み込み イメージコントロール フィルター 追加 削除 非表示 並べ替え 順番 上限 50',
       published: '2026-12-03',
-      updated: '2026-12-22',
+      updated: '2026-12-25',
       blocks: [
         { kind: 'facts', items: [['場所', 'ADJ › GRK › フィルムルック'], ['JPEG', 'ルックを適用'], ['DNG', 'RAW 画像はそのまま']] },
+        { kind: 'p', text: '各ルックの仕上がりは、[フィルムルックのページ](site:looks)でスタンダードと見比べられます。' },
         { kind: 'screen', screens: ['film-look'] },
         { kind: 'p', text: 'ルックにカーソルを合わせるとプレビューでき、{{OK}} で確定、{{Fn}} で調整ができます。{{Fn}} で開く**パラメーター**では、彩度やコントラストなどイメージコントロールのパラメーターを設定できます。ここで設定した値は、そのルックにだけ適用されます。フィルムルックをオフにすると、元のイメージコントロールの設定に戻ります。' },
         { kind: 'p', text: '動画にも写真と同じフィルムルックが適用されます。動画モードの ADJ からも切り替えられます。' },
@@ -566,10 +567,11 @@ export const ja: DocsContent = {
       lead: 'ルックとカメラの設定を保存し、ワンステップで切り替えられます。',
       keywords: 'save preset look settings apply undo rename delete レシピ 保存 プリセット 適用 元に戻す 名称変更 消去 貼り付け 共有 リンク 読み込み アプリ',
       published: '2026-12-03',
-      updated: '2026-12-22',
+      updated: '2026-12-25',
       blocks: [
         { kind: 'p', text: 'レシピには、フィルムルックまたはイメージコントロール、粒状感、グロー、ホワイトバランス、補正と露出の設定、ボーダーが保存されます。' },
         { kind: 'p', text: 'レシピのイメージコントロールとそのパラメーター、ホワイトバランスは動画にも適用されます。動画モードにない設定は適用されません。動画モードの ADJ でもレシピを適用したり、元に戻したりできます。レシピの保存は静止画モードで行います。' },
+        { kind: 'p', text: '作例と設定値つきのレシピは、[レシピのページ](site:recipes)で紹介しています。' },
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**保存：** ルックを設定し、ADJ › GRK › レシピで**設定を保存**を選びます。',

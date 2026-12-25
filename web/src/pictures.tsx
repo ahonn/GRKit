@@ -1,6 +1,7 @@
 import type { ImgHTMLAttributes } from 'react';
 import { siteUrl } from './catalog';
-import { avifWidths, LANDING_PHOTOS } from './landing-data';
+import { avifWidths } from './avifWidths';
+import { LANDING_PHOTOS } from './landing-data';
 
 /** A JPEG of the site and its AVIF copies (`avifWidths`). A browser without AVIF gets the JPEG. */
 export interface SitePicture {

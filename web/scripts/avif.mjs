@@ -1,12 +1,12 @@
 // Writes the AVIF copies of a landing picture next to its JPEG, at each width of `avifWidths`
-// (src/landing-data.ts), with avifenc of libavif. Set AVIFENC to its path when it is not on PATH,
+// (src/avifWidths.ts), with avifenc of libavif. Set AVIFENC to its path when it is not on PATH,
 // for example from `nix shell nixpkgs#libavif`.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
-import { avifWidths } from '../src/landing-data.ts';
+import { avifWidths } from '../src/avifWidths.ts';
 
 const AVIFENC = process.env.AVIFENC || 'avifenc';
 
@@ -14,7 +14,7 @@ const AVIFENC = process.env.AVIFENC || 'avifenc';
  * The pixels of `picture` reduced to `width`, each output pixel the mean of the area that it
  * covers, as the browser shows a larger image smaller.
  */
-function resize({ width, height, rgba }, to) {
+export function resize({ width, height, rgba }, to) {
   if (to === width) return { width, height, rgba };
   const toHeight = Math.round((height * to) / width);
   /** For each output index, the source indices and their shares of the output pixel. */

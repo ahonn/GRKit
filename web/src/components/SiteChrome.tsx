@@ -102,7 +102,8 @@ export function Footer({ strings: t, language }: { strings: Strings; language: L
       title: 'GRKit',
       links: [
         { href: install, label: t.installLink },
-        { href: `${install}#effects-label`, label: t.effects },
+        { href: pagePath(language, 'looks'), label: t.effects },
+        { href: pagePath(language, 'recipes'), label: t.moduleNames.recipes },
         { href: `${install}#modules-label`, label: t.modulesLink },
         { href: fastbootPath(language), label: t.fastbootLink },
         { href: pagePath(language, 'app'), label: t.appLink },
