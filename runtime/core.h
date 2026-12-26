@@ -128,6 +128,9 @@ typedef struct {
     /* Optional: whether OK on a row of the page keeps ADJ open, as for a
        row that a person may choose again. */
     u32 (*stays)(volatile u32 *,u32);
+    /* Optional, for a page of actions: ADJ leaves the page with the row
+       under the cursor, as an exit or an ADJ press does. */
+    void (*exit)(volatile u32 *);
 } MenuPage;
 /* The parts of the page of a module in the GRKit section of MENU
    (runtime/menu_listed.h) that a page gives itself. Each hook is optional:

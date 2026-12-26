@@ -144,6 +144,14 @@ static void recipe_native_apply(volatile u32 *h,const u32 *w,u32 slot);
 static u32 recipe_native_undo(volatile u32 *h,u32 slot);
 static void recipe_native_move(volatile u32 *h,u32 to,u32 from);
 static void recipe_native_clear(volatile u32 *h,u32 slot);
+/* The other parts of an undo step (runtime/recipe_undo.h): the effect of
+   the recipe that an apply writes, and the last recipe. */
+static void recipe_look_keep(volatile u32 *h,const u32 *w,u32 slot);
+static void recipe_look_undo(volatile u32 *h,u32 slot);
+/* The ID of the recipe that the person applied, saved, or updated last, or
+   0 (SERVICES_RECIPE_LAST). */
+static u32 recipe_last(volatile u32 *h);
+static void recipe_last_set(volatile u32 *h,u32 id);
 
 
 /* The words of slot `slot`: recipe n, or undo step GRKIT_RECIPE_SLOTS + n. */
@@ -487,21 +495,24 @@ static u32 recipe_reason(volatile u32 *h,const volatile u32 *w) {
     if(!native_supported(w)) return RECIPE_UNSUPPORTED;
     return RECIPE_READY;
 }
+/* Give the effect of a record the Fn adjustments and the kept color of a
+   recipe. */
+static void recipe_look_write(volatile u32 *h,u32 record,u32 fn,u32 color) {
+    if(!(recipe_fn_write(record,fn) | recipe_keep_write(h,record,color))) return;
+    ++h[GRKIT_HOST_PARAMETER_CHANGES/4];
+    GRKIT_STATE_CHANGED(h);
+}
 /* Set the GRKit settings of a recipe that can apply. The Fn adjustments go
    to the record before the effect commits, so the live view builds once
    with them. The RECIPE_SKIPPED bits of the settings that it left out. The
    native settings come after them: Film Look Off first, then the native
    type that it shows. */
 static u32 recipe_set(volatile u32 *h,const u32 *w) {
-    u32 look=RECIPE_LOOK(w[0]), index, record, skipped=0, i, k;
+    u32 look=RECIPE_LOOK(w[0]), index, skipped=0, i, k;
     if(look==RECIPE_LOOK_EFFECT && RECIPE_CAPABILITY(h,TONE)) {
         index=recipe_effect(h,RECIPE_CODE(w[0]));
         if(index<GRKIT_TEXT_RECORDS) {
-            record=recipe_record(h,index);
-            if(recipe_fn_write(record,w[RECIPE_FN_WORD]) | recipe_keep_write(h,record,RECIPE_KEEP(w))) {
-                ++h[GRKIT_HOST_PARAMETER_CHANGES/4];
-                GRKIT_STATE_CHANGED(h);
-            }
+            recipe_look_write(h,recipe_record(h,index),w[RECIPE_FN_WORD],RECIPE_KEEP(w));
             setting_store(h,GRKIT_CORE_TONE,index+1);
         }
     }
@@ -582,16 +593,43 @@ static u32 recipe_matches(volatile u32 *h,u32 e) {
     recipe_capture(h,now);
     return recipe_matches_now(h,e,now);
 }
-/* The first recipe that matches the current settings, of those that show
-   in ADJ when `shown` is set, else of all that are on; or RECIPE_NONE. One
-   capture serves each recipe: a draw of a page can ask for it on each row. */
-static u32 recipe_matching(volatile u32 *h,u32 shown) {
-    u32 n=recipe_entries(h), e, now[GRKIT_RECIPE_WORDS];
+/* Whether the current settings also equal what the words `w` hold besides
+   the look: the exposure settings, and the settings of modules such as the
+   border. */
+static u32 recipe_rest_matches(const u32 *w,const u32 *now) {
+    static const u32 fields[4]={GRKIT_RECIPE_EV_MASK<<NATIVE_EV_SHIFT,GRKIT_RECIPE_ISO_MASK<<NATIVE_ISO_SHIFT,
+        GRKIT_RECIPE_METERING_MASK<<NATIVE_METERING_SHIFT,GRKIT_RECIPE_ND_MASK<<NATIVE_ND_SHIFT};
+    u32 c;
+    for(c=0;c<4U;++c)
+        if(w[NATIVE_EXPOSURE_WORD]&fields[c] && (w[NATIVE_EXPOSURE_WORD]^now[NATIVE_EXPOSURE_WORD])&fields[c]) return 0;
+    for(c=0;c<GRKIT_RECIPE_SETTINGS;++c) {
+        if(RECIPE_SETTING_IS(LOOK,c) || !recipe_setting_held(w,c) || !recipe_setting_held(now,c)) continue;
+        if(recipe_setting_number(now,c)!=recipe_setting_number(w,c)) return 0;
+    }
+    return 1;
+}
+/* The recipe of slots 0 .. n - 1 that the current settings match, of those
+   that show in ADJ when `shown` is set; or RECIPE_NONE. More than one can
+   match, as border and exposure do not decide a match: the last recipe of
+   the person wins (recipe_last), then the first one whose border and
+   exposure fit too, then the first one. One capture serves each recipe: a
+   draw of a page can ask for it on each row. */
+static u32 recipe_matching_in(volatile u32 *h,u32 n,u32 shown) {
+    u32 e, i, first=RECIPE_NONE, fits=RECIPE_NONE, last=recipe_last(h), now[GRKIT_RECIPE_WORDS], w[GRKIT_RECIPE_WORDS];
     if(!n) return RECIPE_NONE;
     recipe_capture(h,now);
-    for(e=0;e<n;++e) if((!shown || recipe_shown(h,e)) && recipe_matches_now(h,e,now)) return e;
-    return RECIPE_NONE;
+    for(e=0;e<n;++e) {
+        if(shown && !recipe_shown(h,e)) continue;
+        for(i=0;i<GRKIT_RECIPE_WORDS;++i) w[i]=recipe_at(h,e)[i];
+        if(!recipe_words_match(h,w,now)) continue;
+        if(last && *recipe_id_at(h,e)==last) return e;
+        if(first==RECIPE_NONE) first=e;
+        if(fits==RECIPE_NONE && recipe_rest_matches(w,now)) fits=e;
+    }
+    return fits!=RECIPE_NONE ? fits : first;
 }
+/* The same of the recipes that are on. */
+static u32 recipe_matching(volatile u32 *h,u32 shown) { return recipe_matching_in(h,recipe_entries(h),shown); }
 /* The current recipe of ADJ, which lists only the recipes that it shows. */
 static u32 recipe_current(volatile u32 *h) { return recipe_matching(h,1); }
 
@@ -688,8 +726,11 @@ static u32 recipe_save(volatile u32 *h) {
     *recipe_id_at(h,e)=recipe_new_id(h);
     return e;
 }
-/* The new recipe of recipe_save stays: the loader saves the recipes. */
-static void recipe_kept(volatile u32 *h) { GRKIT_RECIPES_CHANGED(h); }
+/* The new recipe e of recipe_save stays: the loader saves the recipes. */
+static void recipe_kept(volatile u32 *h,u32 e) {
+    recipe_last_set(h,*recipe_id_at(h,e));
+    GRKIT_RECIPES_CHANGED(h);
+}
 /* Write the current settings into entry e, as recipe_save captures them.
    The recipe keeps its name, its ID, its place, and whether ADJ shows it.
    It keeps the number of its automatic name while its look stays. */
@@ -702,6 +743,7 @@ static void recipe_update(volatile u32 *h,u32 e) {
         w[0]=(w[0]&~(RECIPE_NUMBER_MAX<<RECIPE_NUMBER_SHIFT))|(was&RECIPE_NUMBER_MAX<<RECIPE_NUMBER_SHIFT);
     w[0]|=was&RECIPE_HIDDEN;
     for(i=0;i<GRKIT_RECIPE_WORDS;++i) recipe_at(h,e)[i]=w[i];
+    recipe_last_set(h,*recipe_id_at(h,e));
     GRKIT_RECIPES_CHANGED(h);
 }
 /* Move slot `from` to slot `to` with its name and ID: the slots between
@@ -729,6 +771,7 @@ static void recipe_move(volatile u32 *h,u32 from,u32 to) {
 }
 /* Remove the recipe in `slot`, on or off: the recipes after it move up. */
 static void recipe_remove(volatile u32 *h,u32 slot) {
+    if(*recipe_id_at(h,slot)==recipe_last(h)) recipe_last_set(h,0);
     recipe_close_gap(h,slot,recipe_count(h));
     GRKIT_RECIPES_CHANGED(h);
 }
@@ -756,22 +799,31 @@ static u32 recipe_entry_reason(volatile u32 *h,u32 e) {
     recipe_entry_words(h,e,w);
     return recipe_reason(h,w);
 }
-/* Apply entry e, a recipe or Off: RECIPE_READY with the RECIPE_SKIPPED
-   bits of the settings that it left out, or the reason, and then nothing
-   changes. The settings before it become an undo step, which also keeps the
-   native settings that the apply writes. */
-static u32 recipe_apply(volatile u32 *h,u32 e) {
-    u32 w[GRKIT_RECIPE_WORDS], reason, slot, skipped;
-    reason=recipe_entry_reason(h,e);
+/* Apply the words w of the recipe with ID `id`, or of Off with 0:
+   RECIPE_READY with the RECIPE_SKIPPED bits of the settings that it left
+   out, or the reason, and then nothing changes. The settings before it
+   become an undo step, which also keeps the native settings and the effect
+   that the apply writes, and the last recipe. */
+static u32 recipe_apply_words(volatile u32 *h,const u32 *w,u32 id) {
+    u32 reason=recipe_reason(h,w), slot, skipped;
     if(reason!=RECIPE_READY) return reason;
-    recipe_entry_words(h,e,w);
     slot=recipe_undo_push(h);
+    recipe_look_keep(h,w,slot);
     skipped=recipe_set(h,w);
     recipe_native_apply(h,w,slot);
+    recipe_last_set(h,id);
     return RECIPE_READY|skipped;
 }
-/* Restore the newest undo step and remove it: its GRKit settings, and the
-   native settings that the apply changed, as they were. A step that kept no
+/* Apply entry e, a recipe or Off. */
+static u32 recipe_apply(volatile u32 *h,u32 e) {
+    u32 w[GRKIT_RECIPE_WORDS];
+    if(!recipe_entry_known(h,e)) return RECIPE_MISSING;
+    recipe_entry_words(h,e,w);
+    return recipe_apply_words(h,w,e==RECIPE_ENTRY_OFF ? 0U : *recipe_id_at(h,e));
+}
+/* Restore the newest undo step and remove it: its GRKit settings, the
+   adjustments of the effect of the recipe, and the native settings that the
+   apply changed, as they were. A step that kept no
    native settings writes those of its words that the camera supports. A
    step whose effect is no longer installed restores the settings that it
    can. */
@@ -781,6 +833,7 @@ static void recipe_undo(volatile u32 *h) {
     slot=GRKIT_RECIPE_SLOTS+n-1U;
     for(i=0;i<GRKIT_RECIPE_WORDS;++i) w[i]=recipe_at(h,slot)[i];
     if(recipe_reason(h,w)==RECIPE_MISSING) w[0]&=~RECIPE_LOOK_MASK;
+    recipe_look_undo(h,slot);
     recipe_set(h,w);
     if(!recipe_native_undo(h,slot) && native_supported(w)) native_write(w,0,0);
     recipe_slot_clear(h,slot);

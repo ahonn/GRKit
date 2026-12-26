@@ -378,12 +378,23 @@
    steps (runtime/recipe_undo.h): the words of the recipe that the apply
    wrote, then what it kept of the settings record before it
    (runtime/native_look.h: native_keep), a count word and UNDO_KEPT_MAX
-   bytes at most. They are not saved, as the undo steps. */
+   bytes at most. Then the effect of the recipe as it was before the apply:
+   its code with UNDO_LOOK_HELD, or 0 without an effect, its Fn adjustments
+   and its kept color, as a recipe holds them. Last, the ID of the recipe
+   that was current before the apply (SERVICES_RECIPE_LAST). They are not
+   saved, as the undo steps. */
 #define SERVICES_UNDO (SERVICES_PREVIEW + PREVIEW_SIZE)
 #define UNDO_WORDS 0U
 #define UNDO_KEPT (4U * GRKIT_RECIPE_WORDS)
 #define UNDO_KEPT_MAX 73U
-#define UNDO_STEP_SIZE (UNDO_KEPT + 4U + 4U * UNDO_KEPT_MAX)
+#define UNDO_LOOK (UNDO_KEPT + 4U + 4U * UNDO_KEPT_MAX)
+#define UNDO_LOOK_HELD 0x80000000U
+#define UNDO_LAST (UNDO_LOOK + 12U)
+#define UNDO_STEP_SIZE (UNDO_LAST + 4U)
+/* The ID of the recipe that the person applied, saved, or updated last, or
+   0: of recipes with the same look, it is the current one
+   (runtime/recipes.h: recipe_matching). It is not saved. */
+#define SERVICES_RECIPE_LAST (SERVICES_UNDO + GRKIT_RECIPE_UNDO * UNDO_STEP_SIZE)
 /* A RAW development (runtime/develop_settings.h): a mark that is
    DEVELOP_COPY_VALID once a development started; the state of its GRKit
    list (runtime/menu.c: DEVELOP_LIST_*), the controller that the list
@@ -397,7 +408,7 @@
    (runtime/menu.c: develop_go); then the header
    words of the core settings, the value of each module setting, and the
    buffer of the record of a photo. */
-#define SERVICES_DEVELOP (SERVICES_UNDO + GRKIT_RECIPE_UNDO * UNDO_STEP_SIZE)
+#define SERVICES_DEVELOP (SERVICES_RECIPE_LAST + 4U)
 #define DEVELOP_COPY_MARK 0U
 #define DEVELOP_COPY_VALID 0x44455631U
 #define DEVELOP_COPY_LIST 4U

@@ -1260,6 +1260,68 @@ static void border_saves_applies_and_does_not_match(void)
     assert(header[GRKIT_HOST_BORDER / 4] == 1 && header[GRKIT_HOST_BORDER_COLOR / 4] == 1);
 }
 
+/* Border and exposure do not decide a match, so recipes of one look all
+   match. The current recipe is the one that the person applied, saved, or
+   updated last, else the one whose border and exposure fit too, else the
+   first. An undo gives the recipe from before the apply back. */
+static void the_applied_recipe_wins_among_equal_looks(void)
+{
+    reset();
+    header[GRKIT_HOST_CAPABILITIES / 4] = RUNNING | BORDER_BITS;
+    header[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
+    select_effect(1); set_border(2, 1);
+    assert(recipe_save(header) == 0);
+    set_border(1, 1);
+    assert(recipe_save(header) == 1);
+    /* None applied: the border decides. */
+    assert(recipe_current(header) == 1);
+    set_border(2, 1);
+    assert(recipe_current(header) == 0);
+    /* The applied recipe stays current while its look stays. */
+    assert(recipe_apply(header, 1) == RECIPE_READY && recipe_current(header) == 1);
+    set_border(2, 1);
+    assert(recipe_current(header) == 1);
+    assert(recipe_apply(header, 0) == RECIPE_READY && recipe_current(header) == 0);
+    set_border(3, 0);
+    recipe_undo(header);
+    assert(recipe_current(header) == 1);
+    /* It is found by its ID, so a move takes it along. */
+    recipe_move(header, 1, 0);
+    assert(recipe_current(header) == 0);
+    recipe_delete(header, 0);
+    assert(recipe_current(header) == 0);
+    /* An update makes its recipe the current one. */
+    set_border(2, 1);
+    assert(recipe_save(header) == 1 && recipe_current(header) == 0);
+    recipe_update(header, 1);
+    assert(recipe_current(header) == 1);
+}
+/* Apply writes the Fn adjustments and the kept color of its recipe into the
+   effect. Undo gives the effect its own back, also when another effect was
+   active before the apply. */
+static void undo_restores_the_adjustments_of_the_look(void)
+{
+    reset();
+    header[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
+    WORD(record_at(2), GRKIT_RECORD_MONOCHROME) = 3;
+    select_effect(2); set_fn(2, 0, 5);
+    keep_color_set(header, record_at(2), 2);
+    assert(recipe_save(header) == 0);
+    set_fn(2, 0, 7);
+    keep_color_set(header, record_at(2), 1);
+    assert(recipe_save(header) == 1);
+    set_fn(2, 0, 3);
+    keep_color_set(header, record_at(2), 0);
+    select_effect(1);
+    assert(recipe_apply(header, 0) == RECIPE_READY && recipe_apply(header, 1) == RECIPE_READY);
+    assert(fn_of(2, 0) == 7 && BYTE(record_at(2), GRKIT_RECORD_TONING) == 1);
+    recipe_undo(header);
+    assert(fn_of(2, 0) == 5 && BYTE(record_at(2), GRKIT_RECORD_TONING) == 2);
+    recipe_undo(header);
+    assert(header[GRKIT_HOST_ACTIVE / 4] == record_at(1));
+    assert(fn_of(2, 0) == 3 && BYTE(record_at(2), GRKIT_RECORD_TONING) == 0);
+}
+
 /* Without Film Look, a save that reads a native type holds Film Look Off
    with it, as with Film Look: the type shows only then. Apply sets the
    type and keeps the effect, which Film Look does not change. */
@@ -2465,6 +2527,8 @@ int main(void)
     glow_saves_applies_and_undoes();
     glow_extra_weak_is_weak_with_a_later_bit();
     border_saves_applies_and_does_not_match();
+    the_applied_recipe_wins_among_equal_looks();
+    undo_restores_the_adjustments_of_the_look();
     off_resets_the_look();
     exposure_saves_applies_and_fits_the_camera();
     preview_copy_holds_each_field();

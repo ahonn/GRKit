@@ -29,15 +29,14 @@ static u32 control_native_type(void) {
     return 0;
 }
 static u32 control_recipes_read(volatile u32 *h,const u8 *payload,u32 length,u8 *out,u32 *size) {
-    u32 n=recipe_count(h), first, k, i, w, at=GRKIT_CONTROL_RECIPES_HEADER, current=RECIPE_NONE, now[GRKIT_RECIPE_WORDS];
+    u32 n=recipe_count(h), first, k, i, w, at=GRKIT_CONTROL_RECIPES_HEADER, current;
     if(length!=4) return GRKIT_CONTROL_BAD_LENGTH;
     first=control_word(payload);
     if(first>n) return GRKIT_CONTROL_INVALID;
     k=n-first;
     if(k>GRKIT_CONTROL_RECIPES_PAGE) k=GRKIT_CONTROL_RECIPES_PAGE;
     /* The phone lists the recipes that are off too, and applies them. */
-    if(n) recipe_capture(h,now);
-    for(i=0;i<n && current==RECIPE_NONE;++i) if(recipe_matches_now(h,i,now)) current=i;
+    current=recipe_matching_in(h,n,0);
     control_put(out,n);
     control_put(out+4,recipe_entries(h));
     control_put(out+8,current==RECIPE_NONE ? GRKIT_CONTROL_RECIPE_NONE : current);
@@ -123,20 +122,13 @@ static u32 control_recipe_delete(volatile u32 *h,const u8 *payload,u32 length) {
 /* Apply as OK in ADJ does: the settings before it become an undo step. A
    recipe that is off applies too: the phone lists it. */
 static u32 control_recipe_apply(volatile u32 *h,u8 *payload,u32 length,u32 *size) {
-    u32 slot, w[GRKIT_RECIPE_WORDS], reason, i, undo, result;
+    u32 slot, w[GRKIT_RECIPE_WORDS], i;
     if(length!=4) return GRKIT_CONTROL_BAD_LENGTH;
     slot=control_recipe_slot(h,control_word(payload));
     if(slot==RECIPE_NONE) return GRKIT_CONTROL_CHANGED;
     CONTROL_UNBLOCKED(h);
     for(i=0;i<GRKIT_RECIPE_WORDS;++i) w[i]=recipe_at(h,slot)[i];
-    reason=recipe_reason(h,w);
-    if(reason!=RECIPE_READY) result=reason;
-    else {
-        undo=recipe_undo_push(h);
-        result=recipe_set(h,w);
-        recipe_native_apply(h,w,undo);
-    }
-    control_put(payload,result);
+    control_put(payload,recipe_apply_words(h,w,control_word(payload)));
     *size=4;
     return 0;
 }

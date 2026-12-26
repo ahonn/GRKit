@@ -2130,6 +2130,75 @@ static void the_recipe_page_opens_on_save_without_a_match(void)
     menu_mode(h, TEST_OBJECTS);
 }
 
+/* A page keeps the row that it shows when ADJ closes, so a half-press
+   applies the recipe that the live view previews, with an undo step. A
+   cursor that did not move, or that is back on the current recipe, applies
+   nothing, and neither does MENU. */
+static void an_exit_applies_the_previewed_recipe(void)
+{
+    volatile u32 *h = test_header;
+    reset();
+    install_page(4, "Recipes", 0, 0, GRKIT_CORE_RECIPE, 19);
+    h[GRKIT_HOST_CAPABILITIES / 4] |= GRKIT_CORE_RECIPE_BIT | GRKIT_CORE_TONE_BIT;
+    h[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
+    h[GRKIT_HOST_RECORDS / 4] = TEST_OBJECTS;
+    h[GRKIT_HOST_COUNT / 4] = 2;
+    const u32 a = TEST_OBJECTS, b = TEST_OBJECTS + GRKIT_RECORD_SIZE;
+    BYTE(a, GRKIT_RECORD_ID) = 'a';
+    BYTE(b, GRKIT_RECORD_ID) = 'b';
+    header_recipe(0, "A", RECIPE_USED | RECIPE_LOOK_EFFECT | recipe_effect_code(a) << RECIPE_CODE_SHIFT);
+    header_recipe(1, "B", RECIPE_USED | RECIPE_LOOK_EFFECT | recipe_effect_code(b) << RECIPE_CODE_SHIFT);
+    h[GRKIT_HOST_ACTIVE / 4] = b;
+    h[GRKIT_HOST_MENU_CONTROLLER / 4] = ADJ_C;
+    /* The rows: Off, A, B, and Save. */
+    menu_open(h, GRAIN_MODULE);
+    assert(h[GRKIT_HOST_MENU_CURSOR / 4] == 2);
+    exit_commit(h);
+    assert(h[GRKIT_HOST_ACTIVE / 4] == b && !recipe_undo_count(h));
+    h[GRKIT_HOST_MENU_CURSOR / 4] = 1;
+    highlight(h);
+    h[GRKIT_HOST_MENU_CURSOR / 4] = 2;
+    highlight(h);
+    exit_commit(h);
+    assert(h[GRKIT_HOST_ACTIVE / 4] == b && !recipe_undo_count(h));
+    h[GRKIT_HOST_MENU_CURSOR / 4] = 1;
+    highlight(h);
+    exit_commit(h);
+    assert(h[GRKIT_HOST_ACTIVE / 4] == a && recipe_undo_count(h) == 1 && !recipe_preview_on(h));
+    recipe_undo(h);
+    assert(h[GRKIT_HOST_ACTIVE / 4] == b);
+    /* An ADJ press closes ADJ and keeps the row too. */
+    menu_open(h, GRAIN_MODULE);
+    h[GRKIT_HOST_MENU_CURSOR / 4] = 1;
+    highlight(h);
+    h[GRKIT_HOST_MENU_EVENTS / 4] = 2;
+    h[GRKIT_HOST_MENU_EVENT_RING / 4] = EV_ADJ_PRESS;
+    assert(confirm_selection(h) && h[GRKIT_HOST_ACTIVE / 4] == a && recipe_undo_count(h) == 1);
+    /* MENU leaves the page first, and the exit after it applies nothing. */
+    h[GRKIT_HOST_MENU_EVENT_RING / 4] = 0;
+    menu_open(h, GRAIN_MODULE);
+    h[GRKIT_HOST_MENU_CURSOR / 4] = 3;
+    highlight(h);
+    assert(recipe_preview_on(h) && menu_back(h));
+    exit_commit(h);
+    assert(h[GRKIT_HOST_ACTIVE / 4] == a && recipe_undo_count(h) == 1);
+}
+
+/* The root row names the current recipe also when ADJ does not list it. */
+static void the_root_row_names_a_hidden_recipe(void)
+{
+    volatile u32 *h = test_header;
+    reset();
+    install_page(4, "Recipes", 0, 0, GRKIT_CORE_RECIPE, 19);
+    h[GRKIT_HOST_CAPABILITIES / 4] |= GRKIT_CORE_RECIPE_BIT;
+    h[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
+    h[GRKIT_HOST_GRAIN / 4] = 2;
+    header_recipe(0, "Street", RECIPE_USED | RECIPE_HIDDEN | RECIPE_LOOK_OFF | RECIPE_GRAIN | 2U << RECIPE_GRAIN_LEVEL_SHIFT);
+    assert(same(menu_page(h, GRAIN_MODULE)->summary(h), "Recipes: Street"));
+    h[GRKIT_HOST_GRAIN / 4] = 3;
+    assert(same(menu_page(h, GRAIN_MODULE)->summary(h), "Recipes"));
+}
+
 /* OK on the Recipes page writes the native type itself: an apply the type
    of its recipe, an undo the type from before the apply. Neither is a
    choice on the native Image Control slot, so an exit on that slot keeps
@@ -3679,6 +3748,12 @@ static void the_service_reads_and_changes_the_recipes(void)
     assert(look_command(GRKIT_CONTROL_RECIPE_TURN, words, 2, &length) == 0);
     assert(look_command(GRKIT_CONTROL_RECIPE_UNDO, 0, 0, &length) == 0 && control_words[0] == 0);
     assert(look_command(GRKIT_CONTROL_RECIPE_UNDO, 0, 0, &length) == GRKIT_CONTROL_INVALID);
+    /* Of recipes with equal looks, the applied one is current. */
+    words[0] = 11;
+    assert(look_command(GRKIT_CONTROL_RECIPE_APPLY, words, 1, &length) == 0);
+    words[0] = 0;
+    assert(look_command(GRKIT_CONTROL_RECIPES_READ, words, 1, &length) == 0 && control_words[2] == 1);
+    assert(look_command(GRKIT_CONTROL_RECIPE_UNDO, 0, 0, &length) == 0);
     /* An added recipe is on after the ones on, with a new ID. */
     for (u32 i = 0; i < GRKIT_RECIPE_WORDS + GRKIT_RECIPE_NAME_WORDS; ++i) words[i] = 0;
     words[0] = RECIPE_USED | RECIPE_LOOK_OFF;
@@ -5042,7 +5117,12 @@ static void the_recipes_menu_page_chooses_a_recipe_then_an_action(void)
     h[GRKIT_HOST_GRAIN / 4] = 3;
     night[0] |= RECIPE_HIDDEN;
     assert(listed_get(h, 3) == RECIPE_NONE);
-    assert(recipes->select(h, 0, 2) && recipes->select(h, 0, RECIPE_ACTION_UPDATE));
+    /* Update asks first, as Delete does. */
+    assert(recipes->select(h, 0, 2) && recipes->select(h, controller, RECIPE_ACTION_UPDATE));
+    assert(same((const u16 *)recipe_text_at(h, RECIPE_BOX_AT), "Overwrite Night?"));
+    recipe_menu_updated(0, 1);
+    assert(*state == (RECIPE_PAGE_SHOWN | 1U) && RECIPE_GRAIN_LEVEL(night[0]) == 0);
+    recipe_menu_updated(1, 1);
     assert(!*state && RECIPE_GRAIN_LEVEL(night[0]) == 3 && *recipe_id_at(h, 1) == night_id);
     assert(menu[MENU_ROWS_MOVED / 4] == MENU_MOVED_SETTING);
     menu[MENU_ROWS_MOVED / 4] = 0;
@@ -5080,6 +5160,38 @@ static void the_recipes_menu_page_chooses_a_recipe_then_an_action(void)
     assert(recipes->select(h, 0, 0));
     assert(recipe_undo_count(h) == undo + 1 && native_sets_count > sets && !*state);
     menu[MENU_ROWS_CURRENT / 4] = SETTINGS_SUBMENU;
+}
+
+/* Apply in MENU shows the messages of ADJ: the reason of a recipe that
+   cannot apply, whose page then stays, or each setting that it left out. */
+static void the_recipes_menu_page_tells_what_apply_left_out(void)
+{
+    install_menu_pages();
+    volatile u32 *h = test_header, *menu = services_word(h, SERVICES_MENU);
+    volatile u32 *state = menu + MENU_ROWS_PAGE_STATE / 4;
+    const u32 controller = TEST_OBJECTS + 0x800U;
+    install_page(4, "Recipes", 0, 0, GRKIT_CORE_RECIPE, 19);
+    h[GRKIT_HOST_CAPABILITIES / 4] = (h[GRKIT_HOST_CAPABILITIES / 4] | GRKIT_CORE_RECIPE_BIT | GRKIT_CORE_TONE_BIT) & ~GRKIT_CORE_GRAIN_BIT;
+    h[GRKIT_HOST_ACTIVE / 4] = 0;
+    h[GRKIT_HOST_COUNT / 4] = 0;
+    /* The own page without a canvas shows no box. */
+    MENU_OBJECT_WORD(controller, ADJ_CANVAS) = 0;
+    header_recipe(0, "Gone", RECIPE_USED | RECIPE_LOOK_EFFECT | 5U << RECIPE_CODE_SHIFT);
+    header_recipe(1, "Grainy", RECIPE_USED | RECIPE_LOOK_OFF | RECIPE_GRAIN | 2U << RECIPE_GRAIN_LEVEL_SHIFT);
+    menu[MENU_ROWS_LISTED / 4] = 0;
+    menu[MENU_ROWS_PAGE / 4] = 4;
+    settings_open(h, LISTED_PAGE, 0);
+    u32 row = 0;
+    while (!same(listed_label(h, row), "Recipes")) ++row;
+    const Setting *recipes = listed_setting(h, row);
+    menu[MENU_ROWS_CURRENT / 4] = SETTINGS_SUBMENU;
+    assert(recipes->select(h, controller, 1) && recipes->select(h, controller, RECIPE_ACTION_APPLY));
+    assert(same((const u16 *)recipe_text_at(h, RECIPE_BOX_AT), "Effect not installed"));
+    assert(*state == (RECIPE_PAGE_SHOWN | 0U) && !recipe_undo_count(h));
+    assert(recipes->select(h, controller, SETTING_BACK) && recipes->select(h, controller, 2));
+    assert(recipes->select(h, controller, RECIPE_ACTION_APPLY));
+    assert(same((const u16 *)recipe_text_at(h, RECIPE_BOX_AT), "Grain needs the Grain module"));
+    assert(!*state && recipe_undo_count(h) == 1 && menu[MENU_ROWS_MOVED / 4] == MENU_MOVED_SETTING);
 }
 
 /* A camera whose MENU has another controller ID, as GR IV: the parent page
@@ -8557,6 +8669,8 @@ int main(void)
     the_recipe_page_saves_applies_and_deletes();
     the_recipe_page_previews_the_highlighted_recipe();
     the_recipe_page_opens_on_save_without_a_match();
+    an_exit_applies_the_previewed_recipe();
+    the_root_row_names_a_hidden_recipe();
     recipe_type_writes_are_no_native_choice();
     the_keyboard_serves_the_grkit_text_only_while_borrowed();
     the_keyboard_keeps_an_unchanged_automatic_name();
@@ -8608,6 +8722,7 @@ int main(void)
     follow_film_sets_the_grain_and_halation_of_the_film();
     the_order_page_orders_the_values_of_a_setting();
     the_recipes_menu_page_chooses_a_recipe_then_an_action();
+    the_recipes_menu_page_tells_what_apply_left_out();
     a_section_row_shows_its_module_and_value();
     about_grkit_shows_the_version_and_address();
 #ifdef FW_MENU_TABS

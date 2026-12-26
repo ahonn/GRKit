@@ -18,6 +18,11 @@
    of still pictures and of movies, the white balance mode and the shifts of the mode of the recipe, the
    color temperature, the corrections, and the exposure settings.
 
+   An apply also writes the Fn adjustments and the kept color of its recipe
+   into the effect of the recipe. The step keeps those of the effect from
+   before (recipe_look_keep), as the settings before the apply can show
+   another effect.
+
    Without the services block or the settings record, a step keeps nothing,
    and undo writes the native settings of its words (runtime/recipes.h).
 
@@ -67,6 +72,39 @@ static u32 recipe_native_undo(volatile u32 *h,u32 slot) {
     native_before(kept,live,image);
     native_sync(live,image,step+UNDO_WORDS/4U,0,NATIVE_RESTORE);
     return 1;
+}
+static u32 recipe_last(volatile u32 *h) { return h[GRKIT_HOST_SERVICES/4] ? services_word(h,SERVICES_RECIPE_LAST)[0] : 0U; }
+static void recipe_last_set(volatile u32 *h,u32 id) {
+    if(h[GRKIT_HOST_SERVICES/4]) services_word(h,SERVICES_RECIPE_LAST)[0]=id;
+}
+/* Before an apply of the words w: keep its effect as it is, and the last
+   recipe, in undo step `slot`. */
+static void recipe_look_keep(volatile u32 *h,const u32 *w,u32 slot) {
+    volatile u32 *step=undo_native(h,slot), *look;
+    u32 index, record;
+    if(!step) return;
+    step[UNDO_LAST/4U]=recipe_last(h);
+    look=step+UNDO_LOOK/4U;
+    look[0]=0;
+    if(RECIPE_LOOK(w[0])!=RECIPE_LOOK_EFFECT) return;
+    index=recipe_effect(h,RECIPE_CODE(w[0]));
+    if(index>=GRKIT_TEXT_RECORDS) return;
+    record=recipe_record(h,index);
+    look[0]=UNDO_LOOK_HELD|RECIPE_CODE(w[0]);
+    look[1]=recipe_fn_read(record);
+    look[2]=recipe_keep_read(record);
+}
+/* Give the effect that undo step `slot` kept its adjustments back, and the
+   last recipe. The effect can have another record since, or none. */
+static void recipe_look_undo(volatile u32 *h,u32 slot) {
+    volatile u32 *step=undo_native(h,slot), *look;
+    u32 index;
+    if(!step) return;
+    recipe_last_set(h,step[UNDO_LAST/4U]);
+    look=step+UNDO_LOOK/4U;
+    if(!(look[0]&UNDO_LOOK_HELD)) return;
+    index=recipe_effect(h,look[0]&RECIPE_CODE_MASK);
+    if(index<GRKIT_TEXT_RECORDS) recipe_look_write(h,recipe_record(h,index),look[1],look[2]);
 }
 static void recipe_native_move(volatile u32 *h,u32 to,u32 from) {
     volatile u32 *a=undo_native(h,to), *b=undo_native(h,from);

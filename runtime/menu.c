@@ -1423,13 +1423,14 @@ static u32 confirm_returns(volatile u32 *h,u32 controller) {
 }
 /* Confirm the current selection and return whether ADJ should close.
    Group OK toggles a child in place; an ADJ press only closes its list. An
-   ADJ press also closes a page of actions without acting, as an ADJ exit
-   does (exit_commit): only OK acts. */
+   ADJ press on a page of actions does what an ADJ exit does (exit_commit):
+   only OK acts on a row. */
+static void exit_commit(volatile u32 *h);
 static u32 confirm_selection(volatile u32 *h) {
     u32 page=h[GRKIT_HOST_MENU_LEVEL/4]==MENU_MODULE, group=group_settings_row(h), adj=after_adj_press(h);
     u32 close=page && h[GRKIT_HOST_MODULE/4]!=MANAGE_MODULE && !group;
     if(adj) close=1;
-    if(adj && page && current_module(h)->flags&MENU_PAGE_ACTIONS) return close;
+    if(adj && page && current_module(h)->flags&MENU_PAGE_ACTIONS) { exit_commit(h); return close; }
     if((page || !close) && !(group && close)) menu_confirm(h);
     return close;
 }
@@ -1461,14 +1462,15 @@ static u32 open_parameters(u32 controller) {
    a commit, as the one way back on GRKit's own levels. The Modules page
    opens settings on OK, so it commits nothing. The GRKit switch and group
    toggles commit only on OK or a touch: leaving their pages must not change
-   an Enable setting. A page of actions, such as the camera recipes, acts
-   only on OK. */
+   an Enable setting. A page of actions acts only on OK, and can keep the
+   row that it previews (MenuPage::exit), as the camera recipes do. */
 static void exit_commit(volatile u32 *h) {
     u32 module=h[GRKIT_HOST_MODULE/4];
     const MenuPage *page;
     if(h[GRKIT_HOST_MENU_LEVEL/4]!=MENU_MODULE || module==MANAGE_MODULE || module==SWITCH_MODULE) return;
     page=menu_page(h,module);
-    if(page!=&group_module && !(page->flags&MENU_PAGE_ACTIONS)) menu_confirm(h);
+    if(page->flags&MENU_PAGE_ACTIONS) { if(page->exit) page->exit(h); }
+    else if(page!=&group_module) menu_confirm(h);
 }
 /* Select native slot `slot` from GRKit. */
 static void native_slot(u32 controller,u32 slot) {
@@ -1758,7 +1760,7 @@ A32_ENTRY u32 menu_event(u32 controller,const u16 *event) {
        value does: the restored native list gets the confirm, as after MENU
        on the root. Group OK opens a child and keeps the list open. An ADJ
        press closes ADJ: on a group without opening a child, on other pages
-       after it commits the row, and on a page of actions without acting
+       after it commits the row, and on a page of actions as an exit does
        (confirm_selection).
        If the commit made a module show a UI box or ask for a native screen,
        ADJ stays open on the page instead (ui_holds_page), as it does for a

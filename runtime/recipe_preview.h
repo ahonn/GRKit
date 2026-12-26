@@ -22,10 +22,10 @@
      of a row, or a save, reads the native settings from the copy, so the
      preview changes no current setting (runtime/recipes.h: recipe_capture).
 
-   The preview ends when the cursor leaves the recipes, and when the page or
-   ADJ closes without OK: MENU, a half-press, playback, a change of the
-   mode or of the controller (runtime/menu.c). OK on the recipe applies it
-   from the settings before the preview, so its undo step holds them, and
+   The preview ends when the cursor leaves the recipes, and when MENU leaves
+   the page or ADJ closes (runtime/menu.c). OK on the recipe, and an exit
+   that keeps the row of a page, such as a half-press (recipe_exit), apply
+   it from the settings before the preview, so its undo step holds them, and
    then the preview ends without a write (recipe_preview_drop).
 
    The includer defines the services (runtime/services.h), the recipes, and
@@ -108,8 +108,8 @@ static void recipe_preview_show(volatile u32 *h,u32 e) {
     for(i=0;i<GRKIT_RECIPE_WORDS;++i) preview_words(h)[i]=to[i];
     if(!want) h[GRKIT_HOST_RECIPE_PREVIEW/4]=0;
 }
-/* End the preview and keep the native settings that it wrote: OK applied
-   its recipe. */
+/* End the preview and keep the native settings that it wrote: its recipe
+   applied. */
 static void recipe_preview_drop(volatile u32 *h) {
     u32 i;
     if(!recipe_preview_on(h)) return;

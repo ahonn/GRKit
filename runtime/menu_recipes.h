@@ -22,16 +22,18 @@
      that has the mark starts with the cursor on the mark
      (recipes_row_cursor).
      - Apply applies the recipe and returns to the Recipes page, with the
-       cursor on Recipes, as Update and OK on Off do. MENU shows
-       no message after it: a recipe that cannot apply changes nothing.
+       cursor on Recipes, as Update and OK on Off do. The messages are those
+       of ADJ: each setting that the apply left out, before the return, or
+       the reason of a recipe that cannot apply, whose page stays.
      - View opens the camera information page, as About GRKit does, with
        the name of the recipe as its title and its own lines hidden. The
        live view paints the settings of the recipe on its canvas
        (runtime/menu_about.h, runtime/viewfinder.h: view_paint). MENU there
        returns to the actions with the cursor on View.
-     - Update writes the current settings into the recipe, as Save
-       Settings captures them (recipe_update), and returns to the Recipes
-       page. The recipe keeps its name, its place, and whether ADJ shows it.
+     - Update asks with the confirm box, as Delete does. Execute writes the
+       current settings into the recipe, as Save Settings captures them
+       (recipe_update), and returns to the Recipes page. The recipe keeps
+       its name, its place, and whether ADJ shows it.
      - Rename opens the keyboard of the camera with the name, and the
        keyboard returns to the page of the recipe.
      - Delete asks with the confirm box of the core, Execute or Cancel, the
@@ -96,13 +98,9 @@ static const u16 *recipe_list_text(volatile u32 *h,u32 e) {
 /* The values of the list: Off, then entry e as value e + 1. */
 #define RECIPE_LIST_OFF 0U
 static u32 recipe_list_entry(u32 value) { return value==RECIPE_LIST_OFF ? RECIPE_ENTRY_OFF : value-1U; }
-/* The recipe that the current settings match, else Off while they match
-   it, else RECIPE_NONE. */
-static u32 recipe_list_matching(volatile u32 *h) {
-    u32 e=recipe_matching(h,0);
-    if(e!=RECIPE_NONE) return e;
-    return recipe_matches(h,RECIPE_ENTRY_OFF) ? RECIPE_ENTRY_OFF : RECIPE_NONE;
-}
+/* The entry that the current settings match: MENU also lists the recipes
+   that ADJ does not show. */
+static u32 recipe_list_matching(volatile u32 *h) { return recipe_entry_matching(h,0); }
 static u32 recipe_list_value(u32 e) { return e==RECIPE_ENTRY_OFF ? RECIPE_LIST_OFF : e+1U; }
 
 /* ---- The page of a recipe --------------------------------------------------- */
@@ -139,16 +137,44 @@ static void recipe_menu_deleted(u32 executed,u32 e) {
     if(recipe_entries(h)<2U) recipe_page_again(h);
     else recipe_list_again(h,e);
 }
+/* Execute or Cancel of the box of Update on recipe e. */
+static void recipe_menu_updated(u32 executed,u32 e) {
+    volatile u32 *h=menu_header();
+    if(!executed || e>=recipe_entries(h)) return;
+    recipe_update(h,e);
+    recipe_page_again(h);
+}
+/* The box of an action that asks first, on recipe e: `before`, the name of
+   the recipe, and `after`. */
+static void recipe_menu_ask(volatile u32 *h,u32 controller,u32 e,u32 before,u32 after,void (*done)(u32,u32)) {
+    volatile u16 *to=recipe_text_at(h,RECIPE_BOX_AT);
+    recipe_append(to,recipe_append_name(h,to,recipe_append(to,0,text(h,before)),e),text(h,after));
+    ui_confirm_on(h,controller,recipe_box(h),done,e);
+}
+/* After an apply: the message of the first of the RECIPE_SKIPPED bits
+   `skipped`, whose OK shows the next one, then the Recipes page. */
+static void recipe_menu_applied(u32 skipped) {
+    volatile u32 *h=menu_header();
+    u32 controller=check_word(h,CHECK_SHOWN)[0];
+    if(skipped) {
+        recipe_append(recipe_text_at(h,RECIPE_BOX_AT),0,text(h,recipe_skipped_text(&skipped)));
+        if(controller && ui_message_on(h,controller,recipe_box(h),recipe_menu_applied,skipped)) return;
+    }
+    recipe_page_again(h);
+}
+/* Apply entry e, a recipe or Off, on the own page `controller`. */
+static void recipe_menu_apply(volatile u32 *h,u32 controller,u32 e) {
+    u32 result=recipe_apply(h,e), reason=recipe_reason_text(result);
+    if(!reason) { recipe_menu_applied(RECIPE_SKIPPED(result)); return; }
+    recipe_append(recipe_text_at(h,RECIPE_BOX_AT),0,text(h,reason));
+    ui_message_on(h,controller,recipe_box(h),0,0);
+}
 /* An action on recipe e: Apply, View, Update, Rename, or Delete. */
 static void recipe_action(volatile u32 *h,u32 controller,u32 e,u32 action) {
-    volatile u16 *to;
-    u32 at;
     if(e>=recipe_entries(h)) return;
-    if(action==RECIPE_ACTION_APPLY || action==RECIPE_ACTION_UPDATE) {
-        if(action==RECIPE_ACTION_APPLY) recipe_apply(h,e);
-        else recipe_update(h,e);
-        recipe_page_again(h);
-    }
+    if(action==RECIPE_ACTION_APPLY) recipe_menu_apply(h,controller,e);
+    else if(action==RECIPE_ACTION_UPDATE)
+        recipe_menu_ask(h,controller,e,DIAL_TEXT_OVERWRITE,DIAL_TEXT_OVERWRITE_AFTER,recipe_menu_updated);
     else if(action==RECIPE_ACTION_VIEW) {
         recipe_details_build(h,e);
         /* The View opens on its first page. */
@@ -158,13 +184,7 @@ static void recipe_action(volatile u32 *h,u32 controller,u32 e,u32 action) {
         CALL3(FW_CHANGE_CONTROLLER)(controller,INFO_CONTROLLER,check_word(h,CHECK_ID)[0]);
     }
     else if(action==RECIPE_ACTION_RENAME) ui_keyboard_on(h,controller,recipe_keyboard_text(h,e),UI_KEYBOARD_SHORT,recipe_menu_renamed,e);
-    else {
-        to=recipe_text_at(h,RECIPE_BOX_AT);
-        at=recipe_append(to,0,text(h,RECIPE_TEXT_DELETE));
-        at=recipe_append_name(h,to,at,e);
-        recipe_append(to,at,text(h,RECIPE_TEXT_DELETE_AFTER));
-        ui_confirm_on(h,controller,recipe_box(h),recipe_menu_deleted,e);
-    }
+    else recipe_menu_ask(h,controller,e,RECIPE_TEXT_DELETE,RECIPE_TEXT_DELETE_AFTER,recipe_menu_deleted);
 }
 
 /* ---- The rows --------------------------------------------------------------- */
@@ -213,8 +233,7 @@ static u32 recipes_row_select(volatile u32 *h,u32 controller,u32 value) {
         if(value>recipe_entries(h)) return 0;
         e=recipe_list_entry(value);
         if(e==RECIPE_ENTRY_OFF) {
-            recipe_apply(h,e);
-            recipe_page_again(h);
+            recipe_menu_apply(h,controller,e);
             return 1;
         }
         menu_recipe_name(h,e);
@@ -252,7 +271,7 @@ static u32 save_row_select(volatile u32 *h,u32 controller,u32 value) {
     e=recipe_save(h);
     if(e==RECIPE_FULL) return 0;
     if(!ui_keyboard_prepare(h,recipe_keyboard_text(h,e),UI_KEYBOARD_SHORT,recipe_named,e)) {
-        recipe_kept(h);
+        recipe_kept(h,e);
         return 0;
     }
     /* A second recipe adds the Order row: the cursor stays on Save Settings,

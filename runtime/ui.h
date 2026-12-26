@@ -214,6 +214,13 @@ __attribute__((used)) u32 grkit_export_ui_confirm(const u16 *const *text,void (*
 static u32 ui_confirm_on(volatile u32 *h,u32 controller,const u16 *const *text,void (*done)(u32,u32),u32 arg) {
     return ui_open_on(h,controller,UI_CONFIRM,text,0) && ui_buttons(h,done,arg,1);
 }
+/* A message of the core on the canvas of `controller`: OK and MENU call
+   done(arg), if any. */
+static u32 ui_message_on(volatile u32 *h,u32 controller,const u16 *const *text,void (*done)(u32),u32 arg) {
+    if(!ui_open_on(h,controller,UI_MESSAGE,text,0)) return 0;
+    ui_word(h,UI_DONE)[0]=(u32)done; ui_word(h,UI_ARG)[0]=arg;
+    return 1;
+}
 /* Whether a box shows on the canvas of `controller`. */
 static u32 ui_box_on(volatile u32 *h,u32 controller) {
     return controller && ui_word(h,UI_MODE)[0]!=UI_NONE && ui_word(h,UI_PARENT)[0]==WORD(controller,ADJ_CANVAS);
