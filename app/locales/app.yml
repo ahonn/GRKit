@@ -4281,6 +4281,12 @@ recipes.steps_title:
   zh-Hant: "改好後另存為新配方"
   ja: "変更して新しいレシピとして保存"
   ko: "바꿔서 새 레시피로 저장"
+recipes.change_title:
+  en: "Change This Recipe"
+  zh-Hans: "修改这个配方"
+  zh-Hant: "修改這個配方"
+  ja: "このレシピを変更"
+  ko: "이 레시피 바꾸기"
 recipes.step1:
   en: "Tap Apply to Camera"
   zh-Hans: "点「应用到相机」"
@@ -4299,6 +4305,12 @@ recipes.step3:
   zh-Hant: "按「MENU」，選擇「配方」→「儲存設定」"
   ja: "「MENU」を押し、「レシピ」→「設定を保存」を選択"
   ko: "‘MENU’를 누르고 ‘레시피’ → ‘설정 저장’ 선택"
+recipes.step3_update:
+  en: "Press MENU and choose Recipes → this recipe → Update. To keep the original, choose Save Settings instead."
+  zh-Hans: "按「MENU」，选择「配方」→ 这个配方 →「更新」。想保留原配方，请改选「保存设置」。"
+  zh-Hant: "按「MENU」，選擇「配方」→ 這個配方 →「更新」。想保留原配方，請改選「儲存設定」。"
+  ja: "「MENU」を押し、「レシピ」→ このレシピ →「更新」を選択。元のレシピを残すなら「設定を保存」を選択"
+  ko: "‘MENU’를 누르고 ‘레시피’ → 이 레시피 → ‘업데이트’ 선택. 원래 레시피를 남기려면 ‘설정 저장’ 선택"
 recipes.list_separator:
   en: ", "
   zh-Hans: "、"

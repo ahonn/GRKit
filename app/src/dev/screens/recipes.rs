@@ -16,7 +16,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // R2 — Recipe on a Film Look.
     DemoScreen {
         id: "R2",
-        key_text: "Save Changes as a New Recipe",
+        key_text: "Change This Recipe",
         alert: false,
         seed: |seed| {
             let app = seed.app;

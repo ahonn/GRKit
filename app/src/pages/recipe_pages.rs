@@ -161,7 +161,7 @@ fn recipe_content(app: AppState, item: RecipeItem) -> impl IntoElement {
         // is on the camera again.
         .child((!item.ready && item.effect_stored).then(|| stored_look_action(app, &item)))
         .children(settings)
-        .child(edit_steps(item.current));
+        .child(edit_steps(item.current, enabled));
     let mut shown: Vec<ListRow> =
         vec![
             list_row(tr("recipes.show_in_menu", &[])).trailing(system_switch(
@@ -208,16 +208,21 @@ fn recipe_content(app: AppState, item: RecipeItem) -> impl IntoElement {
 
 /// How to change a recipe's settings: the camera saves recipes, so the
 /// phone shows the steps. The current recipe's settings are already on the
-/// camera, so its steps start at the camera.
-fn edit_steps(current: bool) -> impl IntoElement {
-    let keys: &[&'static str] = if current {
-        &["recipes.step2", "recipes.step3"]
+/// camera, so its steps start at the camera. The camera lists only the
+/// recipes that are on (`enabled`), so only those can take an update.
+fn edit_steps(current: bool, enabled: bool) -> impl IntoElement {
+    let (title, last) = if enabled {
+        ("recipes.change_title", "recipes.step3_update")
     } else {
-        &["recipes.step1", "recipes.step2", "recipes.step3"]
+        ("recipes.steps_title", "recipes.step3")
     };
+    let keys = ["recipes.step1", "recipes.step2", last];
     crate::ui::steps_card(
-        tr("recipes.steps_title", &[]),
-        keys.iter().map(|key| tr(key, &[])).collect(),
+        tr(title, &[]),
+        keys[usize::from(current)..]
+            .iter()
+            .map(|key| tr(key, &[]))
+            .collect(),
     )
 }
 

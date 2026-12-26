@@ -17,7 +17,7 @@ pub(super) const SCREENS: &[DemoScreen] = &[
     // SH1 — Share on the page of a recipe.
     DemoScreen {
         id: "SH1",
-        key_text: "Save Changes as a New Recipe",
+        key_text: "Change This Recipe",
         alert: false,
         seed: |seed| {
             let app = seed.app;
