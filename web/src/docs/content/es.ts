@@ -567,7 +567,7 @@ export const es: DocsContent = {
       lead: 'Guarda un look con los ajustes de la cámara y cambia a él en un solo paso.',
       keywords: 'receta guardar preset look ajustes aplicar deshacer renombrar borrar pegar compartir enlace importar app',
       published: '2026-12-03',
-      updated: '2026-12-25',
+      updated: '2026-12-26',
       blocks: [
         { kind: 'p', text: 'Una receta contiene Film Look o Control de imagen, grano, resplandor, balance de blancos, los ajustes de corrección y exposición, y el borde.' },
         { kind: 'p', text: 'Los vídeos también usan el Control de imagen de la receta, sus parámetros y su balance de blancos, si el modo de vídeo los tiene. El ADJ del modo de vídeo también tiene Recetas: allí puedes aplicar una receta y deshacerla. Para guardar una, usa el modo de foto.' },
@@ -575,8 +575,9 @@ export const es: DocsContent = {
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**Guardar:** configura tu look y selecciona **Guardar ajustes** en ADJ › GRK › Recetas.',
-          '**Aplicar:** resalta una receta para previsualizarla y pulsa {{OK}}. **Deshacer** restaura los ajustes de la cámara.',
+          '**Aplicar:** resalta una receta para previsualizarla y pulsa {{OK}}. **Deshacer** vuelve a los ajustes anteriores a la última receta u Off. Permite hasta 5 pasos, que se borran al apagar la cámara.',
           '**Off:** la primera fila desactiva Film Look, Grano, Glow y Borde, y deja la cámara en Estándar con balance de blancos automático.',
+          '**Receta actual:** el punto indica la receta que coincide con los ajustes de la cámara. Si cambias el look, el punto desaparece. Si los nuevos ajustes coinciden con otra receta, pasa a esa.',
           '**Renombrar o borrar:** pulsa {{Fn}} sobre una receta.',
           '**Actualizar:** en MENU › GRKit › Recetas, elige una receta y selecciona **Actualizar** para guardar en ella los ajustes actuales. El nombre no cambia.',
           '**Añadir más:** selecciona recetas populares en la [página de instalación](site:install). En la app también puedes pegar el texto de una receta de otra web o un enlace de receta de GRKit.',

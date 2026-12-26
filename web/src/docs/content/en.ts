@@ -762,7 +762,7 @@ export const en: DocsContent = {
       lead: 'Save a look with its camera settings and switch to it in one step.',
       keywords: 'save preset look settings apply undo update rename delete paste text share link app ricoh recipes import',
       published: '2026-12-03',
-      updated: '2026-12-25',
+      updated: '2026-12-26',
       blocks: [
         { kind: 'p', text: 'A recipe holds Film Look or Image Control, Grain, Glow, Border, the white balance, and the correction settings. It also holds the exposure settings: the exposure compensation, the upper limit of Auto ISO, the metering, and the ND filter. It does not hold Date Imprint, Framing, Crop, Guides, or the Vertical Fit of Border.' },
         { kind: 'p', text: 'Videos take the Image Control of a recipe too, with its parameters, and its white balance, if the camera offers them for videos. ADJ in movie mode has Recipes too: you can apply a recipe there and undo it. To save one, use still mode.' },
@@ -770,8 +770,9 @@ export const en: DocsContent = {
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**Save:** set your look, then select **Save Settings** in ADJ › GRK › Recipes.',
-          '**Apply:** highlight a recipe to preview it, then press {{OK}}. **Undo** restores the camera settings.',
+          '**Apply:** highlight a recipe to preview it, then press {{OK}}. **Undo** goes back one step, to the settings from before the last recipe or Off. The camera keeps up to 5 steps until it turns off.',
           '**Off:** the first row turns off Film Look, Grain, Glow, and Border, and sets Standard with Auto white balance.',
+          '**Current recipe:** the dot shows the recipe that the camera settings match. If you change the look, the dot goes. If the new settings match another recipe, that recipe gets the dot.',
           '**Rename or delete:** press {{Fn}} on a recipe.',
           '**Update:** in MENU › GRKit › Recipes, select a recipe, then **Update**. The recipe takes the current settings and keeps its name.',
           '**Add more:** select popular recipes on the [install page](site:install). In the app, you can also paste the text of a recipe from another site, or a GRKit recipe link.',

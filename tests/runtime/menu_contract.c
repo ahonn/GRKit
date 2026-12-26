@@ -2093,6 +2093,43 @@ static void the_recipe_page_previews_the_highlighted_recipe(void)
     assert(!recipe_preview_on(h) && current_module(h)->checked(h, h[GRKIT_HOST_MENU_CURSOR / 4]));
 }
 
+/* A change of the look after an apply leaves no recipe that the settings
+   match. The page then opens on Save, not on the first recipe, whose name
+   and panel would show it as the current one. The settings of a recipe
+   select it, however they were set. Movies have no Save: Off. */
+static void the_recipe_page_opens_on_save_without_a_match(void)
+{
+    volatile u32 *h = test_header;
+    reset();
+    install_page(4, "Recipes", 0, 0, GRKIT_CORE_RECIPE, 19);
+    h[GRKIT_HOST_CAPABILITIES / 4] |= GRKIT_CORE_RECIPE_BIT | GRKIT_CORE_TONE_BIT;
+    h[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
+    h[GRKIT_HOST_RECORDS / 4] = TEST_OBJECTS;
+    h[GRKIT_HOST_COUNT / 4] = 2;
+    const u32 a = TEST_OBJECTS, b = TEST_OBJECTS + GRKIT_RECORD_SIZE;
+    BYTE(a, GRKIT_RECORD_ID) = 'a';
+    BYTE(b, GRKIT_RECORD_ID) = 'b';
+    header_recipe(0, "A", RECIPE_USED | RECIPE_LOOK_EFFECT | recipe_effect_code(a) << RECIPE_CODE_SHIFT);
+    header_recipe(1, "B", RECIPE_USED | RECIPE_LOOK_OFF);
+    assert(recipe_apply(h, 1) == RECIPE_READY);
+    h[GRKIT_HOST_MENU_CONTROLLER / 4] = ADJ_C;
+    /* The rows: Undo, Off, A, B, and Save. */
+    const struct { u32 active, movie, row, panel; } cases[] = {
+        {0, 0, 3, 2}, {b, 0, 4, 0}, {a, 0, 2, 1}, {b, 1, 1, 0}, {a, 1, 2, 1},
+    };
+    for (u32 i = 0; i < sizeof cases / sizeof *cases; ++i) {
+        h[GRKIT_HOST_ACTIVE / 4] = cases[i].active;
+        test_movie = cases[i].movie;
+        menu_mode(h, TEST_OBJECTS);
+        menu_open(h, GRAIN_MODULE);
+        frame_preview(h, ADJ_C, test_movie);
+        assert(h[GRKIT_HOST_MENU_CURSOR / 4] == cases[i].row);
+        assert((h[GRKIT_HOST_FRAME_PREVIEW / 4] >> FRAME_PREVIEW_PANEL_SHIFT & 0xff) == cases[i].panel);
+    }
+    test_movie = 0;
+    menu_mode(h, TEST_OBJECTS);
+}
+
 /* OK on the Recipes page writes the native type itself: an apply the type
    of its recipe, an undo the type from before the apply. Neither is a
    choice on the native Image Control slot, so an exit on that slot keeps
@@ -8519,6 +8556,7 @@ int main(void)
     the_grain_page_changes_only_the_grain_word();
     the_recipe_page_saves_applies_and_deletes();
     the_recipe_page_previews_the_highlighted_recipe();
+    the_recipe_page_opens_on_save_without_a_match();
     recipe_type_writes_are_no_native_choice();
     the_keyboard_serves_the_grkit_text_only_while_borrowed();
     the_keyboard_keeps_an_unchanged_automatic_name();

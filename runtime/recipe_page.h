@@ -20,8 +20,8 @@
      shows a message, which keeps the page.
    - OK on Undo restores the newest undo step and keeps ADJ open, so that
      a person can undo again or choose a recipe. When no undo step is left,
-     the Undo row goes, and the cursor moves to the recipe that the
-     settings now match.
+     the Undo row goes, and the cursor moves to the row that the page
+     opens on (recipe_committed).
    - OK on Save saves the current settings as a new recipe with the
      automatic name, then opens the keyboard of the camera with that name
      (runtime/ui_keyboard.h). OK there names the recipe; MENU, or OK on
@@ -332,12 +332,13 @@ static u32 recipe_icon(volatile u32 *h,u32 row) {
 }
 static u32 recipe_checked(volatile u32 *h,u32 row) { return recipe_matches(h,recipe_row_slot(h,row)); }
 /* The page opens on the recipe that the current settings match, else on
-   Off while they match it, else on the first recipe, or on Save without
-   one. */
+   Off while they match it, else on Save: ADJ shows the name and the panel
+   of the recipe under the cursor, so a recipe there would look like the
+   current one. Movies have no Save, and there the page opens on Off. */
 static u32 recipe_committed(volatile u32 *h) {
     u32 e=recipe_current(h);
     if(e!=RECIPE_NONE && recipe_shown(h,e)) return recipe_row_of(h,e);
-    return recipe_matches(h,RECIPE_ENTRY_OFF) ? recipe_off_row(h) : recipe_first_row(h);
+    return tone_movie(h) || recipe_matches(h,RECIPE_ENTRY_OFF) ? recipe_off_row(h) : recipe_rows(h)-1U;
 }
 
 /* ---- Messages after an apply ------------------------------------------------ */
