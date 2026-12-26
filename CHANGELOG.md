@@ -1,3 +1,12 @@
+## 1.8.3 (2026-12-26)
+
+### Fixes
+
+- Flash adds 1/4, 1/8, 1/15, and 1/30 to Slowest Shutter for slow-sync flash, and the setting now applies there on GR III and GR IIIx too.
+- A half-press in ADJ applies the previewed recipe, and MENU asks before Update and tells why a recipe or a setting did not apply.
+- Fix the current recipe when several recipes have the same look, and Undo now restores the Fn settings of the look too.
+- Open Recipes in ADJ on Save Settings when no recipe matches, so the first recipe no longer looks selected.
+
 ## 1.8.2 (2026-12-24)
 
 ### Fixes
