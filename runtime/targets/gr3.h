@@ -645,6 +645,8 @@
 #define EXPOSURE_MOVIE 0x3a            /* u8: 0 for stills, else a movie */
 #define EXPOSURE_PROGRAM_HALF 0x8e     /* u16: EXPOSURE_MODE_P and the others */
 #define EXPOSURE_MODE_P 0
+#define EXPOSURE_MODE_TV 1
+#define EXPOSURE_MODE_AV 2
 #define EXPOSURE_MODE_M_AUTO_ISO 4
 #define EXPOSURE_MODE_M 5
 #define EXPOSURE_BIAS_CODE 0x16c       /* u16 */
@@ -812,6 +814,13 @@
 #define FOCUS_SETTING_SNAP() ({ u32 focus_settings_=CALL0(FW_SETTINGS)(); \
     if(focus_settings_) focus_settings_=WORD(focus_settings_,NATIVE_RECORD); \
     focus_settings_ && BYTE(focus_settings_,NATIVE_FOCUS_FIELD)==NATIVE_FOCUS_SNAP; })
+/* Whether the focus setting of still pictures is an AF mode with Full Press
+   Snap On, which applies the Snap distance at a full press. */
+#define NATIVE_FULL_PRESS_SNAP_FIELD 0x138U
+#define FOCUS_SETTING_FULL_PRESS_SNAP() ({ u32 press_settings_=CALL0(FW_SETTINGS)(), press_focus_; \
+    if(press_settings_) press_settings_=WORD(press_settings_,NATIVE_RECORD); \
+    press_focus_=press_settings_ ? BYTE(press_settings_,NATIVE_FOCUS_FIELD) : NATIVE_FOCUS_SNAP; \
+    (press_focus_<9U || press_focus_>11U) && BYTE(press_settings_,NATIVE_FULL_PRESS_SNAP_FIELD)!=0; })
 /* The state of the camera at a key of the shooting screen, in the App task
    (runtime/snap_dial.h), as the native key code reads it: the exposure
    program (EXPOSURE_MODE_*), the focus mode in effect, which is an AF mode
@@ -848,12 +857,14 @@
 #define KEY_FOCUS_APPLY() CALL2(FW_FOCUS_APPLY)(CALL0(FW_FOCUS_MODEL)(),0)
 /* The state of the native Snap adjustment: KEY_SNAP_ADJUST_HELD while Up is
    held in Snap, 2 after a turn of the front dial then, else 0. And the icon
-   that the live view shows beside the value that the front dial changes, and
-   the one of the rear dial. */
+   that the live view shows beside the value that the rear dial changes. */
 #define KEY_SNAP_ADJUST() CALL1(FW_SNAP_ADJUST)(CALL0(FW_SNAP_ADJUST_MODEL)())
 #define KEY_SNAP_ADJUST_HELD 1U
-#define KEY_FRONT_DIAL_ICON 0x7cU
+#define KEY_SNAP_ADJUST_SET(state) (BYTE(CALL0(FW_SNAP_ADJUST_MODEL)(),4)=(u8)(state))
 #define KEY_REAR_DIAL_ICON 0x7eU
+/* Whether a full press takes Snap now, in an AF mode with Full Press Snap: the
+   camera takes Up and the front dial for the Snap distance then, as in Snap. */
+#define KEY_FULL_PRESS_SNAP() (CALL1(FW_FULL_PRESS_SNAP)(CALL0(FW_SHOOTING_MODEL)())!=0)
 #define KEY_SNAP_PRIORITY() (!CALL1(FW_SNAP_PRIORITY)(CALL0(FW_SETTINGS)()))
 
 #endif

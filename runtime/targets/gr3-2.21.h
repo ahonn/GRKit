@@ -286,6 +286,9 @@
    priority program sets the focus. */
 #define FW_SHOT_PROGRAM FIRMWARE(0x5354c504)
 #define FW_SNAP_PRIORITY FIRMWARE(0x5326eccc)
+/* Whether Full Press Snap works now, of the shooting model
+   (FW_SHOOTING_MODEL). */
+#define FW_FULL_PRESS_SNAP FIRMWARE(0x5323cbc8)
 /* The FocusModel, and its apply of the focus mode (gr3.h: KEY_FOCUS_APPLY). */
 #define FW_FOCUS_MODEL FIRMWARE(0x5320db14)
 #define FW_FOCUS_APPLY FIRMWARE(0x532b1e08)

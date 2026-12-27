@@ -52,6 +52,15 @@ static unsigned test_focus_setting_snap;
 #undef KEY_MOVIE
 #undef KEY_SNAP_PRIORITY
 #undef KEY_ISO_SETTING
+#undef KEY_FULL_PRESS_SNAP
+#undef FOCUS_SETTING_FULL_PRESS_SNAP
+#undef KEY_SNAP_ADJUST_SET
+/* A program that Snap Dial leaves alone, such as Bulb. */
+#define TEST_PROGRAM_OTHER 7U
+static unsigned test_full_press_snap;
+#define KEY_FULL_PRESS_SNAP() (test_full_press_snap && !test_half_pressed)
+#define FOCUS_SETTING_FULL_PRESS_SNAP() (test_full_press_snap)
+#define KEY_SNAP_ADJUST_SET(state) (test_snap_adjust = (state))
 static unsigned test_shot_program, test_shot_focus, test_shot_movie, test_shot_priority, test_iso_setting;
 #define KEY_PROGRAM() (test_shot_program)
 #define KEY_COMMAND(list) (list)
@@ -8102,7 +8111,7 @@ static void test_snap_dial_start(volatile u32 *h)
     test_shot_program = EXPOSURE_MODE_M;
     test_shot_focus = NATIVE_FOCUS_SNAP;
     test_focus_setting_snap = 1;
-    test_shot_movie = test_shot_priority = test_iso_setting = test_half_pressed = 0;
+    test_full_press_snap = test_shot_movie = test_shot_priority = test_iso_setting = test_half_pressed = 0;
     test_snap_cm = 250;
     test_lens = 2500;
     test_applies = test_snap_adjust = 0;
@@ -8161,7 +8170,7 @@ static void snap_dial_takes_its_keys_only(void)
        half-press, and the ISO setting. */
     for (u32 i = 0; i < 6; ++i) {
         *open = 1;
-        test_shot_program = i == 0 ? EXPOSURE_MODE_P : EXPOSURE_MODE_M;
+        test_shot_program = i == 0 ? TEST_PROGRAM_OTHER : EXPOSURE_MODE_M;
         test_shot_focus = i == 1 ? 1 : NATIVE_FOCUS_SNAP;
         test_shot_movie = i == 2;
         test_shot_priority = i == 3;
@@ -8212,7 +8221,7 @@ static void snap_dial_takes_its_keys_only(void)
     assert(!*open && menu_focus_snap(250, 2500) == 2500 && h[GRKIT_HOST_MANAGE_COPY / 4 + GRKIT_MANAGE_COPY_SNAP_DIAL] == 1);
     assert(test_key(0, KEY_COMMAND_MACRO) == KEY_COMMAND_MACRO && !*open);
     test_snap_adjust = KEY_SNAP_ADJUST_HELD;
-    assert(!menu_snap_dial_guide(0));
+    assert(!menu_snap_dial_free() && test_snap_adjust == KEY_SNAP_ADJUST_HELD);
     snap_dial_set(h, 1);
     assert(test_key(0, KEY_COMMAND_MACRO) == KEY_COMMAND_SNAP_END && *open == 1);
     test_snap_dial_stop(h);
@@ -8267,7 +8276,7 @@ static void snap_dial_closes_for_the_iso_setting(void)
     test_snap_dial_start(h);
     menu_snap_dial_key(3, 0x102U);
     assert(menu_snap_dial_shown(KEY_SNAP_ADJUST_HELD) == KEY_SNAP_ADJUST_HELD);
-    test_shot_program = EXPOSURE_MODE_P;
+    test_shot_program = TEST_PROGRAM_OTHER;
     menu_snap_dial_key(3, 0x102U);
     assert(menu_snap_dial_shown(KEY_SNAP_ADJUST_HELD) == KEY_SNAP_ADJUST_HELD);
     test_shot_program = EXPOSURE_MODE_M;
@@ -8343,20 +8352,25 @@ static void snap_dial_is_a_row_of_focus_settings(void)
     test_snap_dial_stop(h);
     assert(core_group_rows(h, CORE_GROUP_FOCUS) == rows - 1);
 }
-/* A press of Up does not hide the icon of the front dial beside the aperture,
-   which goes when the front dial turns with Up held. */
+/* A press of Up does not hide the icon of the front dial beside its value: the
+   getter of the icon runs as with Up released (runtime/snap_dial.S:
+   snap_dial_icon), until the front dial turns with Up held. */
 static void snap_dial_keeps_the_front_dial_icon(void)
 {
     volatile u32 *h = test_header;
     test_snap_dial_start(h);
-    assert(menu_snap_dial_guide(KEY_FRONT_DIAL_ICON) == KEY_FRONT_DIAL_ICON && !menu_snap_dial_guide(0));
+    assert(!menu_snap_dial_free());
+    menu_snap_dial_hold(0);
+    assert(!test_snap_adjust);
     test_snap_adjust = KEY_SNAP_ADJUST_HELD;
-    assert(menu_snap_dial_guide(0) == KEY_FRONT_DIAL_ICON);
-    test_shot_program = EXPOSURE_MODE_P;
-    assert(!menu_snap_dial_guide(0));
+    assert(menu_snap_dial_free() == 1 && !test_snap_adjust);
+    menu_snap_dial_hold(1);
+    assert(test_snap_adjust == KEY_SNAP_ADJUST_HELD);
+    test_shot_program = TEST_PROGRAM_OTHER;
+    assert(!menu_snap_dial_free() && test_snap_adjust == KEY_SNAP_ADJUST_HELD);
     test_shot_program = EXPOSURE_MODE_M;
     test_snap_adjust = 2;
-    assert(!menu_snap_dial_guide(0));
+    assert(!menu_snap_dial_free() && test_snap_adjust == 2);
     test_snap_dial_stop(h);
 }
 /* The distances of the dial: its list from the distance of the lens, with
@@ -8398,8 +8412,8 @@ static void snap_dial_steps_through_its_distances(void)
     assert(menu_focus_snap((u32)-1, -1) == 5000);
     test_snap_dial_stop(h);
 }
-/* The distance of the dial stays for its Snap setting. Full Press Snap and
-   movies keep their own distance, and another Snap setting, a new lock of AF
+/* The distance of the dial stays for its Snap setting. AF modes and movies
+   keep their own distance, and another Snap setting, a new lock of AF
    to Snap, and a change of a focus setting end it. */
 static void snap_dial_distance_lasts_for_its_setting(void)
 {
@@ -8500,10 +8514,64 @@ static void snap_dial_distance_lasts_for_its_setting(void)
     manage_memory[MANAGE_AF_SNAP / 4] = manage_memory[MANAGE_SNAP_SET / 4] = 0;
     test_snap_dial_stop(h);
 }
-/* Snap has the distance of the dial in manual exposure only, with a fixed ISO
-   or ISO Auto, and the lens follows on the shooting screen, once the camera
+/* Snap Dial in each program: P, Tv, Av, and manual exposure share one distance,
+   and the camera keeps the exposure compensation of the ADJ lever. In an AF
+   mode with Full Press Snap, the keys work as in Snap, and the full press takes
+   the distance. Without Full Press Snap, the camera keeps its keys. */
+static void snap_dial_works_in_each_program(void)
+{
+    volatile u32 *h = test_header, *at = h + GRKIT_HOST_SNAP_DIAL / 4;
+    const u32 programs[] = {EXPOSURE_MODE_P, EXPOSURE_MODE_TV, EXPOSURE_MODE_AV, EXPOSURE_MODE_M_AUTO_ISO, EXPOSURE_MODE_M};
+    for (u32 press = 0; press < 2; ++press) {
+        test_snap_dial_start(h);
+        test_full_press_snap = press;
+        if (press) { test_shot_focus = 1; test_focus_setting_snap = 0; }
+        int lens = 2500;
+        for (u32 i = 0; i < 5; ++i) {
+            test_shot_program = programs[i];
+            focus_sync(h);
+            assert(menu_focus_snap(250, 2500) == lens);
+            const u32 none = programs[i] == EXPOSURE_MODE_M_AUTO_ISO ? KEY_COMMAND_EXPOSURE_PLUS : KEY_COMMAND_NONE;
+            assert(test_key(1, none) == none && menu_focus_snap(250, 2500) == lens);
+            assert(test_key(0, KEY_COMMAND_MACRO) == KEY_COMMAND_SNAP_END && menu_snap_dial_shown(0) == 1);
+            test_key(2, none);
+            lens = i == 0 ? 2000 : i == 1 ? 1700 : i == 2 ? 1400 : i == 3 ? 1200 : 1000;
+            assert(menu_focus_snap(250, 2500) == lens && snap_dial_distance(h, 250) == lens);
+            assert(test_key(0, KEY_COMMAND_MACRO) == KEY_COMMAND_SNAP_END && !menu_snap_dial_shown(0));
+        }
+        /* In an AF mode, the dial does not move the lens before that. */
+        assert(press ? !test_applies : test_lens == 1000);
+        /* The apply of the full press, with the button down. */
+        test_half_pressed = 1;
+        assert(menu_focus_snap(250, 2500) == 1000);
+        test_half_pressed = 0;
+        /* A turn of the dial at Infinity, and back at it. */
+        test_snap_cm = (u32)-1;
+        test_key(0, KEY_COMMAND_MACRO);
+        test_key(2, 0);
+        assert(menu_focus_snap(test_snap_cm, -1) == 5000);
+        test_key(1, 0);
+        assert(menu_focus_snap(test_snap_cm, -1) == -1 && !at[SNAP_DIAL_MM]);
+        test_snap_cm = 250;
+        test_key(2, 0);
+        assert(menu_focus_snap(250, 2500) == 2000);
+    }
+    /* Full Press Snap Off: the distance waits, and Up is of the camera. */
+    test_full_press_snap = 0;
+    assert(menu_focus_snap(250, 2500) == 2500 && test_key(0, KEY_COMMAND_MACRO) == KEY_COMMAND_MACRO);
+    focus_sync(h);
+    assert(!at[SNAP_DIAL_OPEN] && at[SNAP_DIAL_MM] == 2000);
+    test_full_press_snap = 1;
+    assert(menu_focus_snap(250, 2500) == 2000);
+    /* The Snap distance priority program keeps the dial of the camera. */
+    test_shot_priority = 1;
+    assert(test_key(0, KEY_COMMAND_MACRO) == KEY_COMMAND_MACRO && test_key(1, 0x51U) == 0x51U);
+    test_snap_dial_stop(h);
+}
+/* Snap has the distance of the dial in the programs of Snap Dial only, with a
+   fixed ISO or ISO Auto, and the lens follows on the shooting screen, once the camera
    can move it. */
-static void snap_dial_distance_waits_for_manual_exposure(void)
+static void snap_dial_distance_waits_for_its_programs(void)
 {
     volatile u32 *h = test_header, *at = h + GRKIT_HOST_SNAP_DIAL / 4;
     const u32 services = h[GRKIT_HOST_SERVICES / 4];
@@ -8537,7 +8605,7 @@ static void snap_dial_distance_waits_for_manual_exposure(void)
     focus_sync(h);
     assert(test_applies == 1 && at[SNAP_DIAL_OPEN] && menu_focus_snap(250, 2500) == 2000);
     /* Another program: the camera's own distance, then back. */
-    test_shot_program = EXPOSURE_MODE_P;
+    test_shot_program = TEST_PROGRAM_OTHER;
     focus_sync(h);
     assert(test_applies == 2 && test_lens == 2500 && at[SNAP_DIAL_MM] == 2000 && !at[SNAP_DIAL_OPEN]);
     focus_sync(h);
@@ -9348,7 +9416,8 @@ int main(void)
     snap_dial_keeps_the_front_dial_icon();
     snap_dial_steps_through_its_distances();
     snap_dial_distance_lasts_for_its_setting();
-    snap_dial_distance_waits_for_manual_exposure();
+    snap_dial_works_in_each_program();
+    snap_dial_distance_waits_for_its_programs();
     snap_dial_texts_show_the_distance();
 #endif
     a_unit_change_lays_out_the_distances_again();
