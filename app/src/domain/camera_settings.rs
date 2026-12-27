@@ -74,10 +74,11 @@ pub enum SettingSwitch {
     LowLightAf,
     AfcFast,
     AfToSnap,
+    SnapDial,
 }
 
 impl SettingSwitch {
-    const ALL: [SettingSwitch; 11] = [
+    const ALL: [SettingSwitch; 12] = [
         SettingSwitch::UncroppedRaw,
         SettingSwitch::ExposurePreview,
         SettingSwitch::SimpleBattery,
@@ -89,6 +90,7 @@ impl SettingSwitch {
         SettingSwitch::LowLightAf,
         SettingSwitch::AfcFast,
         SettingSwitch::AfToSnap,
+        SettingSwitch::SnapDial,
     ];
 
     fn key(self) -> &'static str {
@@ -104,6 +106,7 @@ impl SettingSwitch {
             SettingSwitch::LowLightAf => "lowLightAf",
             SettingSwitch::AfcFast => "afcFast",
             SettingSwitch::AfToSnap => "afToSnap",
+            SettingSwitch::SnapDial => "snapDial",
         }
     }
 
@@ -259,7 +262,7 @@ mod tests {
     #[test]
     fn reads_the_settings_and_leaves_out_what_the_camera_lacks() {
         let settings = parse_camera_settings(
-            br#"{"settings":{"start":"last","distanceUnit":"feet","uncroppedRaw":true,"showText":false,"followFilm":true,"snapDistances":"close","afToSnap":false,"exposurePreview":false,"future":1}}"#,
+            br#"{"settings":{"start":"last","distanceUnit":"feet","uncroppedRaw":true,"showText":false,"followFilm":true,"snapDistances":"close","snapDial":true,"afToSnap":false,"exposurePreview":false,"future":1}}"#,
         )
         .unwrap();
         assert_eq!(settings.start, Some(StartMode::Last));
@@ -270,6 +273,7 @@ mod tests {
         assert_eq!(settings.switch(SettingSwitch::BatteryPercent), None);
         assert_eq!(settings.snap, Some(SnapDistances::Close));
         assert_eq!(settings.switch(SettingSwitch::AfToSnap), Some(false));
+        assert_eq!(settings.switch(SettingSwitch::SnapDial), Some(true));
         assert_eq!(settings.switch(SettingSwitch::LowLightAf), None);
         assert_eq!(settings.switch(SettingSwitch::ExposurePreview), Some(false));
         let snap = SettingChange::Snap(SnapDistances::Native);

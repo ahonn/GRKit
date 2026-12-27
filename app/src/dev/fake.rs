@@ -700,7 +700,7 @@ fn demo_settings() -> CameraSettings {
         br#"{"settings":{"start":"last","distanceUnit":"meters","uncroppedRaw":false,"exposurePreview":true,
             "simpleBattery":true,"batteryPercent":true,"playbackIcons":true,
             "customPicture":true,"showText":true,"followFilm":false,
-            "lowLightAf":false,"afcFast":false,"afToSnap":true,"snapDistances":"native"}}"#,
+            "lowLightAf":false,"afcFast":false,"afToSnap":true,"snapDistances":"native","snapDial":false}}"#,
     )
     .expect("demo settings parse")
 }
