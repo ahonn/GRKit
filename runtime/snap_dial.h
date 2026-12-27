@@ -11,8 +11,8 @@
    (KEY_COMMAND_SNAP_END). It opens and closes nothing without the press of Up
    in the same state: a press that leaves the ISO setting is used up. A turn
    of the front dial while Up is held is that native adjustment, and opens
-   nothing. In manual exposure with ISO Auto, the rear dial compensates the exposure: the open adjustment borrows it, and drops that
-   command. Another command of the dial stays and moves no distance. Each step
+   nothing. In manual exposure with ISO Auto, the rear dial compensates the
+   exposure: the open adjustment borrows it, and drops that command. Another command of the dial stays and moves no distance. Each step
    of the rear dial then takes the next distance of snap_dial_list, and the
    camera applies the Snap distance again (KEY_FOCUS_APPLY), as it does after
    its own adjustment: menu_focus_snap gives the lens the distance

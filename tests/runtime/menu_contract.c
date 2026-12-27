@@ -8129,8 +8129,8 @@ static void test_snap_dial_stop(volatile u32 *h)
     manage_memory[MANAGE_SNAP_DIAL / 4] = 0;
     test_focus_setting_snap = 0;
 }
-/* The keys that Snap Dial takes: in manual exposure with a fixed ISO, still
-   pictures, and Snap, with the shutter button up, Up opens and closes the
+/* The keys that Snap Dial takes: in its exposure programs, still pictures, and
+   Snap, with the shutter button up, Up opens and closes the
    adjustment in place of Macro Mode. Elsewhere, after a turn of the front
    dial, and with GRKit Off, the camera keeps its commands. */
 static void snap_dial_takes_its_keys_only(void)
