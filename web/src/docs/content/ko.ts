@@ -620,9 +620,9 @@ export const ko: DocsContent = {
     settings: {
       title: '전체 GRKit 설정',
       lead: 'MENU › 사용자 설정 › GRKit 항목.',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 메뉴 시작 시 사용 ADJ 메뉴 순서 옵션 순서 거리 단위 배터리 종료 화면 재생 효과 아이콘 RAW 크롭 없음 노출 미리보기 초점 설정 저조도 AF AF-C 고속 AF로 스냅 스냅 거리 초점 거리 어두운 곳 움직이는 피사체 스냅 거리 사진 야경 터치 UTC 시차 시간대',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 메뉴 시작 시 사용 ADJ 메뉴 순서 옵션 순서 거리 단위 배터리 종료 화면 재생 효과 아이콘 RAW 크롭 없음 노출 미리보기 초점 설정 저조도 AF AF-C 고속 AF로 스냅 스냅 거리 초점 거리 어두운 곳 움직이는 피사체 스냅 거리 사진 야경 터치 UTC 시차 시간대 snap dial control dial 스냅 다이얼',
       published: '2026-12-03',
-      updated: '2026-12-22',
+      updated: '2026-12-27',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['설정', '기능'], rows: [
@@ -662,6 +662,7 @@ export const ko: DocsContent = {
           ['AF-C 고속', '움직이는 피사체를 찍을 때 씁니다. 켜면 연속 AF가 피사체를 다시 찾을 때 더 빨라집니다.'],
           ['AF로 스냅', '같은 거리에서 계속 찍을 때 씁니다. 켜면 초점을 스냅으로 바꿀 때 마지막 자동 초점의 거리를 그대로 씁니다. [AF로 스냅](doc:settings#af-to-snap)을 참고합니다.'],
           ['스냅 거리', '가까운 피사체를 찍을 때 씁니다. **근거리**는 스냅 초점 거리를 더 가까운 0.3, 0.5, 0.7, 1, 1.4, 2, 3 m(GR IIIx는 최대 4 m)로 바꿉니다. ∞는 그대로입니다.'],
+          ['스냅 다이얼', 'GR III와 GR IIIx 전용입니다. 켜면 수동 초점처럼 위쪽 버튼과 컨트롤 다이얼로 스냅 거리를 조절합니다. [스냅 다이얼](doc:settings#snap-dial)을 참고하세요.'],
         ] },
         { kind: 'p', text: '자동 초점이 맞으면 셔터 버튼을 반누름하고 있는 동안 화면에 초점 거리가 표시됩니다. 따로 설정은 없으며, 단위는 **거리 단위**를 따르고 DISP로 다른 정보를 숨기면 함께 숨겨집니다.' },
         { kind: 'h2', id: 'af-to-snap', text: 'AF로 스냅' },
@@ -671,6 +672,18 @@ export const ko: DocsContent = {
           '**카메라에 설정된 거리로 되돌리기:** 다른 스냅 초점 거리나 ∞를 선택하거나 다시 자동 초점을 맞춥니다.',
           '**터치로 초점 맞추기:** 초점이 스냅이고 카메라의 Touch AF가 AF Point+Focus이면 피사체를 터치합니다. 다음 사진부터 그 거리로 찍히고, 그 거리가 유지됩니다.',
           '**풀 프레스 스냅**은 자체 거리를 그대로 씁니다.',
+        ] },
+        { kind: 'h2', id: 'snap-dial', text: '스냅 다이얼' },
+        { kind: 'p', text: 'GR III와 GR IIIx에서 노출 모드를 M으로, 초점을 스냅으로 설정합니다. 위쪽 버튼을 누른 다음 버튼 둘레의 컨트롤 다이얼을 돌리면 렌즈가 움직이고 화면에 거리가 표시됩니다. 위쪽 버튼을 다시 누르면 끝나고, 거리는 그대로 유지됩니다.' },
+        { kind: 'list', items: [
+          '**거리:** 30, 40, 50, 60, 70, 85 cm, 1, 1.2, 1.4, 1.7, 2, 2.5, 3, 4, 5 m, ∞.',
+          '**다른 노출 모드**에서는 카메라의 스냅 초점 거리를 사용합니다. M으로 돌아오면 설정한 거리가 돌아옵니다.',
+          '**다음 조작으로도 거리 조절이 끝납니다:** 셔터 버튼 반누름, ISO 버튼, 드라이브 모드, 화이트 밸런스, ADJ, 메뉴. 거리는 그대로 유지되고, 컨트롤 다이얼은 원래 기능으로 돌아갑니다.',
+          '**ISO AUTO:** M에서는 위쪽 버튼을 다시 누를 때까지 컨트롤 다이얼이 거리를 조절합니다. 그 뒤에는 이전처럼 노출을 보정합니다.',
+          '**매크로 모드:** 이 상태에서는 위쪽 버튼으로 바뀌지 않습니다. 카메라 메뉴를 사용하세요.',
+          '**위쪽 버튼을 누른 채 앞 다이얼을 돌리면** 이전처럼 카메라의 스냅 초점 거리가 바뀌고, 컨트롤 다이얼의 거리를 대신합니다.',
+          '**거리가 끝나는 경우:** 스냅 초점 거리나 GRKit의 초점 설정을 바꿀 때, AF로 스냅이 새 거리를 쓸 때, GRKit이나 카메라를 끌 때.',
+          '**풀 프레스 스냅**과 동영상은 각자의 거리를 유지합니다.',
         ] },
         { kind: 'h2', id: 'shutdown', text: '종료 화면' },
         { kind: 'table', head: ['설정', '기능'], rows: [

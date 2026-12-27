@@ -620,9 +620,9 @@ export const es: DocsContent = {
     settings: {
       title: 'Todos los ajustes de GRKit',
       lead: 'MENU › Ajustes de personalización › sección GRKit.',
-      keywords: 'menú activar al iniciar orden de adj opciones orden unidad de distancia batería pantalla de apagado imagen personalizada iconos reproducción raw sin recortar previsualizar exposición ajustes de enfoque af con poca luz af-c rápido af a snap distancias snap distancia de enfoque poca luz movimiento calle noche táctil desfase utc zona horaria',
+      keywords: 'menú activar al iniciar orden de adj opciones orden unidad de distancia batería pantalla de apagado imagen personalizada iconos reproducción raw sin recortar previsualizar exposición ajustes de enfoque af con poca luz af-c rápido af a snap distancias snap distancia de enfoque poca luz movimiento calle noche táctil desfase utc zona horaria snap dial control dial dial snap',
       published: '2026-12-03',
-      updated: '2026-12-22',
+      updated: '2026-12-27',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['Ajuste', 'Qué hace'], rows: [
@@ -662,6 +662,7 @@ export const es: DocsContent = {
           ['AF-C rápido', 'Para sujetos en movimiento. En On, el AF continuo vuelve a buscar al sujeto más rápido.'],
           ['AF a Snap', 'Para hacer varias fotos a la misma distancia. En On, al cambiar el enfoque a Snap se conserva la distancia del último autofoco. Consulta [AF a Snap](doc:settings#af-to-snap).'],
           ['Distancias Snap', 'Para sujetos cercanos. **Cercanas** acorta las distancias de enfoque snap: 0,3, 0,5, 0,7, 1, 1,4, 2 y 3 m (4 m en la GR IIIx). Infinito no cambia.'],
+          ['Dial Snap', 'Solo en la GR III y la GR IIIx. Activado, ajusta la distancia Snap con el botón arriba y el dial de control, como en el enfoque manual. Consulta [Dial Snap](doc:settings#snap-dial).'],
         ] },
         { kind: 'p', text: 'Cuando el autofoco enfoca, la pantalla muestra la distancia de enfoque mientras mantienes el disparador pulsado hasta la mitad. No tiene ajuste propio: usa la **Unidad de distancia**, y DISP la oculta junto con el resto de la información.' },
         { kind: 'h2', id: 'af-to-snap', text: 'AF a Snap' },
@@ -671,6 +672,18 @@ export const es: DocsContent = {
           '**Volver a la distancia de la cámara:** elige otra distancia de enfoque snap o Infinito, o vuelve a enfocar con el autofoco.',
           '**Enfoque táctil:** con el enfoque en Snap y Touch AF de la cámara en AF Point+Focus, toca al sujeto. La siguiente foto usa esa distancia, y se mantiene.',
           '**El Snap con pulsación completa** mantiene su propia distancia.',
+        ] },
+        { kind: 'h2', id: 'snap-dial', text: 'Dial Snap' },
+        { kind: 'p', text: 'En la GR III y la GR IIIx, pon el modo de exposición en M y el enfoque en Snap. Pulsa el botón arriba y gira el dial de control que rodea los botones: el objetivo se mueve y la pantalla muestra la distancia. Pulsa otra vez el botón arriba para terminar. La distancia se mantiene.' },
+        { kind: 'list', items: [
+          '**Distancias:** 30, 40, 50, 60, 70 y 85 cm; 1, 1,2, 1,4, 1,7, 2, 2,5, 3, 4 y 5 m; e infinito.',
+          '**Los demás modos de exposición** usan la distancia de enfoque snap de la cámara. Tu distancia vuelve en M.',
+          '**También terminan el cambio de distancia:** pulsar el disparador hasta la mitad, el botón ISO, el modo de avance, el balance de blancos, ADJ y el menú. La distancia se mantiene y el dial de control recupera su función normal.',
+          '**ISO AUTO:** en M, el dial de control ajusta la distancia hasta que pulsas otra vez el botón arriba. Después vuelve a compensar la exposición.',
+          '**Modo macro:** en este estado, el botón arriba ya no lo cambia. Usa el menú de la cámara.',
+          '**Mantén pulsado el botón arriba y gira el dial frontal** para cambiar la distancia de enfoque snap de la cámara, como antes. Sustituye la distancia del dial de control.',
+          '**La distancia termina** al cambiar la distancia de enfoque snap o un ajuste de enfoque de GRKit, cuando AF a Snap toma una distancia nueva y al apagar GRKit o la cámara.',
+          '**Full Press Snap** y los vídeos mantienen su propia distancia.',
         ] },
         { kind: 'h2', id: 'shutdown', text: 'Pantalla de apagado' },
         { kind: 'table', head: ['Ajuste', 'Qué hace'], rows: [
