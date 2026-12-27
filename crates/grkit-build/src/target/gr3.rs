@@ -9,7 +9,7 @@ use crate::components::{
     Part::{Framing, Menu, Processing},
     Point::{
         CaptureAspect, CaptureCrop, FlashExposure, FlashProgram, Focus, LiveExposure, MenuPage,
-        ModeDial, PictureCanvas, PipelineGrain, PipelineGrainSize, Tuning,
+        ModeDial, PictureCanvas, PipelineGrain, PipelineGrainSize, SnapDial, Tuning,
     },
 };
 
@@ -49,6 +49,7 @@ const GROUPS: &[&[HookSpec]] = &[
     common::EXIF_OFFSET,
     common::TRANSFER,
     FOCUS,
+    SNAP_DIAL,
     FLASH,
     LIVE_EXPOSURE,
 ];
@@ -253,4 +254,24 @@ const FOCUS: &[HookSpec] = &[
     b("focus_floor_1", Menu, Focus),
     b("focus_level", Menu, Focus),
     b("focus_afc", Menu, Focus),
+];
+
+/// Snap Dial (`runtime/snap_dial.h`): the BLs of the key map of the shooting
+/// screen that run the commands of the release of Up, of a step of the rear
+/// dial, and of the press of Up; the BLs of the live view to the state of the native Snap adjustment,
+/// for the mark of the Snap distance and for its text in the displays with
+/// less information; and its BLs to the icons of the dials that change the
+/// aperture, the shutter speed, and the exposure compensation; and the BL of
+/// the command of the ISO button to the state of the ISO setting.
+const SNAP_DIAL: &[HookSpec] = &[
+    bl("snap_dial_up", Menu, SnapDial),
+    bl("snap_dial_plus", Menu, SnapDial),
+    bl("snap_dial_minus", Menu, SnapDial),
+    bl("snap_dial_press", Menu, SnapDial),
+    bl("snap_dial_mark", Menu, SnapDial),
+    bl("snap_dial_text", Menu, SnapDial),
+    bl("snap_dial_aperture", Menu, SnapDial),
+    bl("snap_dial_speed", Menu, SnapDial),
+    bl("snap_dial_exposure", Menu, SnapDial),
+    bl("snap_dial_iso", Menu, SnapDial),
 ];

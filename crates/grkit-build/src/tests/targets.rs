@@ -101,11 +101,13 @@ fn each_camera_offers_what_its_runtime_has() {
         // and the flash sync have hooks only on a camera with the flash
         // exposure. The flash
         // exposure and the flash program have hooks on each camera: the
-        // GF-2 Flash Mode on GR III and GR IIIx.
+        // GF-2 Flash Mode on GR III and GR IIIx. Snap Dial has hooks only
+        // there.
         for point in grkit_core::capabilities::Point::ALL {
-            use grkit_core::capabilities::Point::{FlashPower, FlashSync};
+            use grkit_core::capabilities::Point::{FlashPower, FlashSync, SnapDial};
             let offered = match point {
                 FlashPower | FlashSync => camera.flash == grkit_core::camera::Flash::Exposure,
+                SnapDial => target.family.name == "gr3",
                 _ => true,
             };
             assert_eq!(

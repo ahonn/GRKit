@@ -149,8 +149,8 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
     /* The GRKit switch, Enable at Start, Distance Unit, Uncropped RAW,
        Simplified Info. Battery, Custom Picture, Show Text,
        Effect Icons in Playback, Battery Percentage, Partial Color Base,
-       Follow Film, Exposure Preview, the focus settings, and UTC Offset
-       follow the choices of the effects. apply_state restores the saved values. The
+       Follow Film, Exposure Preview, the focus settings, UTC Offset, and Snap
+       Dial follow the choices of the effects. apply_state restores the saved values. The
        order of the values of each module follows them. */
     u32 switch_handle = setting_total + MANAGE_PER_MODULE * module_count + listed_count;
     u32 start_handle = switch_handle + 1, unit_handle = start_handle + 1, raw_handle = unit_handle + 1;
@@ -159,7 +159,7 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
     u32 battery_percent_handle = playback_info_handle + 1, keep_look_handle = battery_percent_handle + 1;
     u32 follow_handle = keep_look_handle + 1, exposure_preview_handle = follow_handle + 1;
     u32 focus_handle = exposure_preview_handle + 1, utc_offset_handle = focus_handle + FOCUS_SETTINGS;
-    u32 order_handle = utc_offset_handle + 1;
+    u32 snap_dial_handle = utc_offset_handle + 1, order_handle = snap_dial_handle + 1;
     {
         u32 off = SETTINGS_ENTRY(switch_handle);
         table_buf[off] = grm_state_id(MANAGE_SWITCH_KEY);
@@ -220,6 +220,10 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
         table_buf[off] = grm_state_id(MANAGE_UTC_OFFSET_KEY);
         table_buf[off + 1] = MANAGE_UTC_OFFSET_OFF;
         table_buf[off + 2] = MANAGE_UTC_OFFSET_VALUES;
+        off = SETTINGS_ENTRY(snap_dial_handle);
+        table_buf[off] = grm_state_id(MANAGE_SNAP_DIAL_KEY);
+        table_buf[off + 1] = 0;
+        table_buf[off + 2] = MANAGE_FOCUS_VALUES;
     }
     for (u32 i = 0; i < module_count; ++i)
         for (u32 k = 0; k < MANAGE_ORDER_WORDS; ++k) {
@@ -585,6 +589,11 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
     /* The Exif hook of UTC Offset is a hook of the XMP packet of pictures,
        which each start installs (install_modules). */
     store(list_at + MANAGE_UTC_OFFSET, (dropped_points & POINT_PICTURE_XMP) ? 0 : utc_offset_handle + 1);
+    /* Snap Dial, as Exposure Preview, shows only with its hooks, and with the
+       AF hooks, which give its distance to the lens (runtime/focus.S:
+       focus_snap). */
+    store(list_at + MANAGE_SNAP_DIAL,
+          (~(BUILD_POINTS & ~dropped_points) & (POINT_SNAP_DIAL | POINT_FOCUS)) ? 0 : snap_dial_handle + 1);
     store(list_at + MANAGE_ORDERS, order_handle + 1);
     for (u32 i = 0; i < module_count; ++i) {
         u32 entry = list_at + MANAGE_HEADER + i * MANAGE_STRIDE, n = 0;
@@ -658,7 +667,7 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
    (runtime/focus.h). */
 static int install_modules(u32 code, u32 array, u32 pixels, const u32 *icon_bases)
 {
-    u32 points = needed_points | POINT_MODE_DIAL | POINT_VIEWFINDER_OVERLAY | POINT_PICTURE_XMP | POINT_LIVE_EXPOSURE |
+    u32 points = needed_points | POINT_MODE_DIAL | POINT_VIEWFINDER_OVERLAY | POINT_PICTURE_XMP | POINT_LIVE_EXPOSURE | POINT_SNAP_DIAL |
                  POINT_FOCUS;
     u32 broken = 0;
     for (;;) {

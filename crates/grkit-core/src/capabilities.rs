@@ -78,10 +78,14 @@ pub enum Point {
     /// AF-C Fast. INSTALL applies this point whenever it loads a module, as
     /// the focus settings are settings of the core.
     Focus,
+    /// The keys and the live view of Snap Dial (`runtime/snap_dial.h`).
+    /// INSTALL applies this point whenever it loads a module, as `Focus`. GR
+    /// III and GR IIIx only.
+    SnapDial,
 }
 
 impl Point {
-    pub const ALL: [Point; 17] = [
+    pub const ALL: [Point; 18] = [
         Point::MenuPage,
         Point::Tuning,
         Point::ViewfinderOverlay,
@@ -99,6 +103,7 @@ impl Point {
         Point::LiveExposure,
         Point::FlashSync,
         Point::Focus,
+        Point::SnapDial,
     ];
 
     pub fn name(self) -> &'static str {
@@ -120,6 +125,7 @@ impl Point {
             Point::LiveExposure => "live.exposure",
             Point::FlashSync => "flash.sync",
             Point::Focus => "focus",
+            Point::SnapDial => "snap.dial",
         }
     }
 

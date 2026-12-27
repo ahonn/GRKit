@@ -8,7 +8,7 @@ hasserve = 0
 running = 0
 servepolls = 0
 respon = 0
-cword = registry[1700]
+cword = registry[1701]
 if cword < 1 goto resident_serve
 if cword > modulewords - 1072 goto resident_serve
 if slot = 0 filesearch 'C:\SCRIPT\GRKIT\SERVE.BIN'
@@ -19,7 +19,7 @@ if result <> 0 hasserve = 1
 updatepolls = 0
 updlooked = 0
 legacy = 0
-export = registry[1699]
+export = registry[1700]
 if modulewords <> 0 goto resident_export
 if export <> 0 goto resident_export
 legacy = 1
@@ -44,7 +44,7 @@ profile = registry[68]
 if profile <> 0 goto profile_watch
 :watch
 mpause pausems
-svc = registry[2203] + registry[2200] + servepolls + 1 - updlooked
+svc = registry[2204] + registry[2201] + servepolls + 1 - updlooked
 if hasserve <> 0 running = modulecode[cword + 25]
 if running <> 0 svc = 1
 if svc <> 0 call poll_services
@@ -334,7 +334,7 @@ filecreate sfh 'C:\GRKIT\USERMODE.TMP'
 if sfh < 0 goto save_usermode_end
 rindex = 0
 :set_word
-if rindex >= 657 goto set_word_end
+if rindex >= 658 goto set_word_end
 rvalue = registry[1042 + rindex]
 if rvalue <= 0 goto set_word_next
 if rvalue > 999999999 goto set_word_next
@@ -391,7 +391,7 @@ return
 captured = 0
 if legacy <> 0 goto legacy_capture
 if modulewords < 496 return
-pbase = registry[1699]
+pbase = registry[1700]
 if pbase < 2 return
 pmax = modulewords - 496
 if pbase > pmax return
@@ -446,7 +446,7 @@ rest = offset % 4352
 if rest <> 0 goto legacy_values
 index = offset / 4352
 if index >= pcount goto legacy_values
-value0 = registry[2508 + index * 1088 + 446] and 65535
+value0 = registry[2521 + index * 1088 + 446] and 65535
 :legacy_values
 value1 = registry[53]
 value2 = registry[12]
@@ -469,10 +469,10 @@ value18 = registry[300]
 value19 = registry[299]
 return
 :legacy_parameters
-pcode = registry[2508 + pindex * 1088 + 446] and 32767
-pw0 = registry[2508 + pindex * 1088 + 459]
-pw1 = registry[2508 + pindex * 1088 + 460]
-pw2 = registry[2508 + pindex * 1088 + 461]
+pcode = registry[2521 + pindex * 1088 + 446] and 32767
+pw0 = registry[2521 + pindex * 1088 + 459]
+pw1 = registry[2521 + pindex * 1088 + 460]
+pw2 = registry[2521 + pindex * 1088 + 461]
 pvalue = 0
 pdigit = (pw2 >> 0) and 255
 if pdigit > 8 pdigit = 0
@@ -501,14 +501,14 @@ pvalue = pvalue * 9 + pdigit
 pdigit = (pw0 >> 0) and 255
 if pdigit > 8 pdigit = 0
 pvalue = pvalue * 9 + pdigit
-ptone = (registry[2508 + pindex * 1088 + 463] >> 16) and 255
+ptone = (registry[2521 + pindex * 1088 + 463] >> 16) and 255
 return
 :poll_services
 if hasserve <> 0 call serve
 call update_poll
 return
 :serve
-wlan = registry[2203]
+wlan = registry[2204]
 running = modulecode[cword + 25]
 if running <> 0 running = 1
 if running = wlan goto serve_settled
@@ -530,10 +530,10 @@ return
 servepolls = 0
 return
 :update_poll
-updstate = registry[2200]
+updstate = registry[2201]
 if updstate = 2 goto update_confirmed
 if updlooked = 0 goto update_count
-updwlan = registry[2203] + updstate
+updwlan = registry[2204] + updstate
 if updwlan = 0 return
 :update_count
 updatepolls = updatepolls + 1
@@ -555,15 +555,15 @@ filesearch 'C:\SCRIPT\GRKITB\TRY3'
 if result <> 0 updready = 2
 if updready <> 0 return
 :update_none
-registry[2200] = 0
+registry[2201] = 0
 return
 :update_waits
 if updstate = 1 return
 call update_version
 :update_waits_again
-registry[2201] = updversion
-registry[2200] = 1
-registry[2202] = 1
+registry[2202] = updversion
+registry[2201] = 1
+registry[2203] = 1
 registry[49] = 1
 return
 :update_confirmed
@@ -574,7 +574,7 @@ filesearch 'C:\SCRIPT\GRKITB\COMMIT.REQ'
 if result <> 0 updslot = 2
 if updslot = 0 goto update_renamed
 call update_version
-if updversion <> registry[2201] goto update_waits_again
+if updversion <> registry[2202] goto update_waits_again
 if updslot = 1 filerename 'C:\SCRIPT\GRKITA\COMMIT.REQ' 'C:\SCRIPT\GRKITA\TRY3'
 if updslot = 2 filerename 'C:\SCRIPT\GRKITB\COMMIT.REQ' 'C:\SCRIPT\GRKITB\TRY3'
 :update_renamed
@@ -584,7 +584,7 @@ if result <> 0 updready = 1
 filesearch 'C:\SCRIPT\GRKITB\TRY3'
 if result <> 0 updready = 2
 if updready = 0 goto update_none
-registry[2200] = 3
+registry[2201] = 3
 return
 :update_version
 updversion = 0
@@ -897,7 +897,7 @@ filewriteln pfh 'GRKit profile: for each period, the live-view frames; for each 
 fileclose pfh
 :profile_poll
 mpause 2000
-svc = registry[2203] + registry[2200] + servepolls + 1 - updlooked
+svc = registry[2204] + registry[2201] + servepolls + 1 - updlooked
 if hasserve <> 0 running = modulecode[cword + 25]
 if running <> 0 svc = 1
 if svc <> 0 call poll_services

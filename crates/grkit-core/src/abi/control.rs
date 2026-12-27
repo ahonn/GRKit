@@ -164,7 +164,9 @@ pub const CONTROL_SETTING_LOW_LIGHT_AF: u32 = 10;
 pub const CONTROL_SETTING_AFC_FAST: u32 = 11;
 pub const CONTROL_SETTING_AF_TO_SNAP: u32 = 12;
 pub const CONTROL_SETTING_SNAP_DISTANCES: u32 = 13;
-pub const CONTROL_SETTINGS: u32 = 14;
+/// Snap Dial: none on a build without its hooks (runtime/snap_dial.h).
+pub const CONTROL_SETTING_SNAP_DIAL: u32 = 14;
+pub const CONTROL_SETTINGS: u32 = 15;
 pub const CONTROL_SETTING_NONE: u32 = u32::MAX;
 pub const CONTROL_MODULES_HEADER: usize = 24;
 pub const CONTROL_MODULE_ENTRY: usize = 20;

@@ -143,18 +143,19 @@ static const Setting adj_order_setting={adj_order_label,one_value,adj_order_text
     SETTING_ACTION};
 /* The settings of each group, as indexes of core_settings
    (runtime/manage.h), in the order of its page. */
-#define CORE_GROUP_MAX 4U
+#define CORE_GROUP_MAX 5U
 static const u8 core_groups[CORE_GROUPS][CORE_GROUP_MAX]={
     /* Shooting Settings: Uncropped RAW, Partial Color Base, Exposure
        Preview, UTC Offset. */
-    {2U,8U,9U,14U},
+    {2U,8U,9U,14U,0xffU},
     /* Display Settings: Distance Unit, Simplified Info. Battery, Battery
        Percentage, Effect Icons in Playback. */
-    {1U,3U,7U,6U},
-    /* Focus Settings: Low-Light AF, AF-C Fast, AF to Snap, Snap Distances. */
-    {10U,11U,12U,13U},
+    {1U,3U,7U,6U,0xffU},
+    /* Focus Settings: Low-Light AF, AF-C Fast, AF to Snap, Snap Distances,
+       Snap Dial. */
+    {10U,11U,12U,13U,15U},
     /* Shutdown Screen: Custom Picture, Show Text. */
-    {4U,5U,0xffU,0xffU},
+    {4U,5U,0xffU,0xffU,0xffU},
 };
 /* Whether setting `index` of core_settings shows: the module list has it,
    and Enable at Start shows with the switch. Enable at Start is a row of
@@ -177,6 +178,7 @@ static u32 core_setting_shown(volatile u32 *h,u32 index) {
     case 12U: return af_snap_handle(h)!=0;
     case 13U: return snap_set_handle(h)!=0;
     case 14U: return utc_offset_handle(h)!=0;
+    case 15U: return snap_dial_handle(h)!=0;
     default: return 0;
     }
 }
@@ -301,14 +303,15 @@ static const Setting core_page_settings[CORE_ROWS]={
         const Setting *s=core_group_row(h,core_group_open(h),n); return s ? s->get(h) : 0; } \
     static void core_group_row_set_##n(volatile u32 *h,u32 value) { \
         const Setting *s=core_group_row(h,core_group_open(h),n); if(s) s->set(h,value); }
-CORE_GROUP_ROW(0) CORE_GROUP_ROW(1) CORE_GROUP_ROW(2) CORE_GROUP_ROW(3)
+CORE_GROUP_ROW(0) CORE_GROUP_ROW(1) CORE_GROUP_ROW(2) CORE_GROUP_ROW(3) CORE_GROUP_ROW(4)
 static const Setting core_group_page_settings[CORE_GROUP_MAX]={
     {core_group_row_label_0,core_group_row_values_0,core_group_row_text_0,core_group_row_get_0,core_group_row_set_0},
     {core_group_row_label_1,core_group_row_values_1,core_group_row_text_1,core_group_row_get_1,core_group_row_set_1},
     {core_group_row_label_2,core_group_row_values_2,core_group_row_text_2,core_group_row_get_2,core_group_row_set_2},
     {core_group_row_label_3,core_group_row_values_3,core_group_row_text_3,core_group_row_get_3,core_group_row_set_3},
+    {core_group_row_label_4,core_group_row_values_4,core_group_row_text_4,core_group_row_get_4,core_group_row_set_4},
 };
-_Static_assert(CORE_GROUP_MAX==4U,"A row of the group page for each setting of a group");
+_Static_assert(CORE_GROUP_MAX==5U,"A row of the group page for each setting of a group");
 /* The settings of page `module`, or 0. */
 static const Setting *settings_of(volatile u32 *h,u32 module,u32 one) {
     if(module==LISTED_PAGE) return listed_settings;
@@ -696,6 +699,7 @@ A32_ENTRY u32 menu_settings_controller(u32 id) {
        information page shows About GRKit only after the About GRKit row. */
     if(h[GRKIT_HOST_SERVICES/4]) {
         services_word(h,SERVICES_MENU+MENU_ROWS_CURRENT)[0]=id;
+        if(id!=SHOOTING_CONTROLLER) snap_dial_close(h);
         if(id!=INFO_CONTROLLER) services_word(h,SERVICES_MENU+MENU_ROWS_ABOUT)[0]=0;
         view_events_end(h);
         playback_info_controller(h,id);
