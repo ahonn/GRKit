@@ -365,11 +365,13 @@
 #define DEVELOP_VALUES 0x83
 #define DEVELOP_PARAMETERS 0x97
 /* RAW development, the Image Control list and the aspect list
-   (runtime/menu.c): the controller ID word, the ID of each list, and the
-   first instruction of the row value of the model, which its entry hook
-   replaces. */
+   (runtime/menu.c): the controller ID word, the ID of each list, the ID of
+   Preview, the full-screen picture that the preview button opens from the
+   development and from its lists, and the first instruction of the row
+   value of the model, which its entry hook replaces. */
 #define CONTROLLER_ID 0x124
 #define DEVELOP_TONE_LIST 0x4000025U
+#define DEVELOP_PREVIEW 0x400001fU
 #define DEVELOP_ASPECT_LIST 0x4000022U
 #define DEVELOP_ASPECT_VALUE_FIRST "ldrb r3, [r0, #5]"
 /* The list view of RawDevelopmentParameterSetController, and the style and

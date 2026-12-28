@@ -4504,6 +4504,39 @@ static void the_image_control_label_after_the_development_list_is_measured(void)
     develop_copy_running = 0;
 }
 
+/* The preview button on the list shows Preview, whose Back returns to the
+   list: the list keeps its level, with the cursor on the row that it opens
+   with. Any other change from the list or from Preview ends the list. */
+static void the_development_list_stays_after_preview(void)
+{
+    volatile u32 *h = test_header;
+    const u32 list = TEST_OBJECTS + 0x2c00, preview = TEST_OBJECTS + 0x2e00;
+    develop_list_install();
+    WORD(list, CONTROLLER_ID) = DEVELOP_TONE_LIST;
+    WORD(preview, CONTROLLER_ID) = DEVELOP_PREVIEW;
+    develop_word(h, DEVELOP_COPY_CURSOR)[0] = 1;
+    assert(develop_list_next(h, list, DEVELOP_PREVIEW) == DEVELOP_PREVIEW);
+    assert(develop_list_next(h, preview, DEVELOP_TONE_LIST) == DEVELOP_TONE_LIST);
+    assert(develop_shows(DEVELOP_LIST_MODULES, 1) && menu_develop_fn_answer(list) == 0);
+    /* The values open again on the value of the setting. */
+    develop_ok(0);
+    develop_ok(0);
+    const u32 values = develop_state(h), row = develop_list_current(h);
+    assert(values >= DEVELOP_LIST_VALUES);
+    develop_word(h, DEVELOP_COPY_CURSOR)[0] = row + 1;
+    assert(develop_list_next(h, list, DEVELOP_PREVIEW) == DEVELOP_PREVIEW);
+    assert(develop_list_next(h, preview, DEVELOP_TONE_LIST) == DEVELOP_TONE_LIST);
+    assert(develop_shows(values, row));
+    assert(develop_list_next(h, list, DEVELOP_PREVIEW) == DEVELOP_PREVIEW);
+    assert(develop_list_next(h, preview, SHOOTING_CONTROLLER) == SHOOTING_CONTROLLER);
+    assert(develop_state(h) == DEVELOP_LIST_OFF);
+    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_MODULES;
+    assert(develop_list_next(h, list, SHOOTING_CONTROLLER) == SHOOTING_CONTROLLER);
+    assert(develop_state(h) == DEVELOP_LIST_OFF);
+    WORD(list, CONTROLLER_ID) = WORD(preview, CONTROLLER_ID) = 0;
+    develop_copy_running = 0;
+}
+
 /* A row that does not show leaves no gap: the rows after it map to their
    own settings rows. Guides has STYLE (0), COLOR (15), OPACITY (16), and
    DISP (17), and COLOR is the switch of the icon of an indicator. The
@@ -8784,6 +8817,7 @@ int main(void)
     the_development_list_shows_a_settings_page_as_a_child();
     the_development_list_ignores_a_stopped_indicator();
     the_image_control_label_after_the_development_list_is_measured();
+    the_development_list_stays_after_preview();
 #endif
     return 0;
 }

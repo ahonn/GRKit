@@ -151,6 +151,9 @@
    DEVELOP_CONTROLLERS, the first one, which each build header gives. */
 #define CONTROLLER_ID 0x124
 #define DEVELOP_TONE_LIST (DEVELOP_CONTROLLERS + 4U)
+/* The ID of Preview, the full-screen picture that the preview button opens
+   from the development and from its lists. */
+#define DEVELOP_PREVIEW (DEVELOP_CONTROLLERS - 2U)
 /* The ID of the aspect list of the development, and the first instruction
    of the row value of the model, which its entry hook replaces. */
 #define DEVELOP_ASPECT_LIST (DEVELOP_CONTROLLERS + 1U)

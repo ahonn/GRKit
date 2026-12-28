@@ -2134,7 +2134,9 @@ static void develop_list_subtitle(volatile u32 *h,volatile u32 *at) {
 }
 /* A change from the list (`controller`) to `id`: the return to the
    development, after which the list may open again for its next step
-   (develop_list_step). A change to another controller ends the list. */
+   (develop_list_step). Preview returns to the list, which keeps its level
+   and opens on the row that it shows as current. A change to another
+   controller, also from Preview, ends the list. */
 static u32 develop_list_step(volatile u32 *h,u32 top);
 /* The title view of the list keeps its measured width while its text ID
    stays the same. Each step of the GRKit list, and the Image Control list
@@ -2161,9 +2163,15 @@ static void develop_preview_kept(volatile u32 *h) {
 }
 static u32 develop_list_next(volatile u32 *h,u32 controller,u32 id) {
     u32 state=develop_state(h), top;
-    if(state==DEVELOP_LIST_OFF || !controller || !develop_list(controller)) return id;
+    if(state==DEVELOP_LIST_OFF || !controller) return id;
+    if(WORD(controller,CONTROLLER_ID)==DEVELOP_PREVIEW) {
+        if(id!=DEVELOP_TONE_LIST) develop_word(h,DEVELOP_COPY_LIST)[0]=DEVELOP_LIST_OFF;
+        return id;
+    }
+    if(!develop_list(controller)) return id;
     top=develop_word(h,DEVELOP_COPY_TOP)[0];
-    if(id!=top && id!=DEVELOP_TONE_LIST) develop_word(h,DEVELOP_COPY_LIST)[0]=DEVELOP_LIST_OFF;
+    if(id==DEVELOP_PREVIEW) develop_word(h,DEVELOP_COPY_CURSOR)[0]=develop_list_current(h);
+    else if(id!=top && id!=DEVELOP_TONE_LIST) develop_word(h,DEVELOP_COPY_LIST)[0]=DEVELOP_LIST_OFF;
     else { develop_preview_kept(h); develop_list_step(h,top); id=top; }
     develop_title_reset(h);
     return id;
