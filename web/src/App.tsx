@@ -15,6 +15,7 @@ import {
   type Camera,
 } from './cameras';
 import { loadCatalog, retryCatalogs, type ImportedEffect } from './catalog';
+import { AppOffer } from './components/AppOffer';
 import { CardUninstall, StartSection, UninstallSection, type CardTask } from './components/CardPanel';
 import { ChangeBadge, EffectsSection } from './components/EffectsSection';
 import { CopyLink } from './components/CopyLink';
@@ -376,30 +377,26 @@ export function InstallPage({
   // and GR Snap on a computer, as the phone bar shows it there.
   const packageApps = (
     <div className="package-apps">
-      <a className="package-app" href={pagePath(language, 'app')}>
-        <img src="/app-icon.svg" alt="" width="48" height="48" />
-        <span>
-          <strong>{t.grkitAppName}</strong> <small>iPhone · Android</small>
-          <br />
-          {t.grkitAppNote}
-        </span>
-      </a>
-      {/* The card is written on a computer and the app goes on the phone: the code takes it there. */}
+      <AppOffer
+        strings={t}
+        name={t.grkitAppName}
+        detail="iPhone · Android"
+        note={t.grkitAppNote}
+        icon="/app-icon.svg"
+        href={pagePath(language, 'app')}
+        code={onComputer ? `/qr/app-${language.toLowerCase()}.svg` : undefined}
+        primary
+      />
       {onComputer && (
-        <p className="package-app-scan">
-          <img src={`/qr/app-${language.toLowerCase()}.svg`} alt="" width="96" height="96" />
-          {t.grkitAppScan}
-        </p>
-      )}
-      {onComputer && (
-        <a className="package-app" href={grSnapUrl(language, 'card-done')}>
-          <img src="/gr-snap.png" alt="" width="48" height="48" />
-          <span>
-            <strong>GR Snap</strong> <small>{t.appPromoMaker}</small>
-            <br />
-            {t.grSnapNote}
-          </span>
-        </a>
+        <AppOffer
+          strings={t}
+          name="GR Snap"
+          detail={t.appPromoMaker}
+          note={t.grSnapNote}
+          icon="/gr-snap.png"
+          href={grSnapUrl(language, 'card-done')}
+          code={`/qr/gr-snap-${language.toLowerCase()}.svg`}
+        />
       )}
     </div>
   );

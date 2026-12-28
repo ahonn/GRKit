@@ -330,6 +330,9 @@ function htmlPage(code, { page, index, share = false }) {
   html = replaceOne(html, /(<meta property="og:description" content=")[^"]*(")/, `$1${description}$2`);
   const head = [
     ...(index ? [] : ['<meta name="robots" content="noindex" />']),
+    // Safari on an iPhone or an iPad shows a banner to the app in the App Store. Safari gives the app
+    // the address of the page, so a share page, with the shared payload in its address, has none.
+    ...(share ? [] : [`<meta name="apple-itunes-app" content="app-id=${APP_STORE_URL.match(/id(\d+)$/)[1]}" />`]),
     `<link rel="canonical" href="${pageUrl(code, page)}" />`,
     ...codes.map((other) => `<link rel="alternate" hreflang="${other}" href="${pageUrl(other, page)}" />`),
     ...(index ? [`<link rel="alternate" hreflang="x-default" href="${pageUrl('en', page)}" />`] : []),

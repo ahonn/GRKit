@@ -25,8 +25,10 @@ export type GrSnapPlacement = 'android-bar' | 'footer' | 'card-done';
 
 /**
  * GR Snap, the RICOH GR app by the author of GRKit, on its site in the page language. Its site has
- * the language paths of this site.
+ * the language paths of this site, except Thai, which gets the English page. The QR codes
+ * `public/qr/gr-snap-*.svg` hold these addresses with the placement `card-done-qr`.
  */
 export function grSnapUrl(language: Language, placement: GrSnapPlacement): string {
-  return `https://grsnap.app${LANGUAGE_PATHS[language]}?utm_source=grkit&utm_medium=${placement}`;
+  const path = LANGUAGE_PATHS[language === 'th' ? 'en' : language];
+  return `https://grsnap.app${path}?utm_source=grkit&utm_medium=${placement}`;
 }

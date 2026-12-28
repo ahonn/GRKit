@@ -1857,61 +1857,77 @@ td input[type='checkbox'] {
 }
 
 /* The apps as the last row of the download or card section, below a rule: the GRKit app, and
-   GR Snap on a computer. Each is the icon and two lines, as the phone bar has them. The whole
-   block is the link; only the name is underlined. */
+   GR Snap on a computer. Each has a frame, with the code for the phone on a computer. */
 .package-apps {
   flex: 1 1 100%;
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 32px;
+  gap: 20px;
   margin-top: 8px;
   padding-top: 20px;
   border-top: 1px solid var(--line);
 }
 
-.package-app {
+.app-offer {
   display: flex;
   align-items: center;
-  gap: 12px;
-  max-width: 320px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
-  text-decoration: none;
+  gap: 20px;
+  flex: 1 1 400px;
+  max-width: 480px;
+  padding: 20px;
+  border: 1px solid var(--ink);
 }
 
-.package-app img {
+.app-offer-code {
   flex: none;
-  width: 48px;
-  height: 48px;
-  border-radius: 11px;
+}
+
+.app-offer-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-offer-text p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.app-offer-text .app-offer-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+}
+
+.app-offer-name img {
+  flex: none;
+  border-radius: 9px;
   box-shadow: 0 0 0 1px var(--line);
 }
 
-.package-app strong {
-  color: var(--ink);
-  font-size: 14px;
-  text-decoration: underline;
+.app-offer-name strong {
+  display: block;
+  font-size: 16px;
+  line-height: 1.3;
 }
 
-.package-app small {
+.app-offer-name small {
+  color: var(--muted);
   font-size: 12px;
 }
 
-.package-app-scan {
-  display: flex;
+.app-offer .button {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  max-width: 260px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
+  margin-top: 4px;
+  text-decoration: none;
 }
 
-.package-app-scan img {
-  flex: none;
-  border-radius: 6px;
+/* The primary link keeps the paper ink, not the ink or the accent of links. */
+.app-offer .button.primary {
+  color: var(--paper);
 }
 
 .steps {
