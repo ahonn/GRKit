@@ -843,7 +843,7 @@ export const en: DocsContent = {
       lead: 'MENU › Customize Settings › GRKit section.',
       keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw exposure preview focus settings low-light af af-c fast af to snap snap distances snap dial control dial focus distance snap focus moving subject dark night street utc offset time zone',
       published: '2026-12-03',
-      updated: '2026-12-27',
+      updated: '2026-12-28',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['Setting', 'What it does'], rows: [
@@ -895,13 +895,20 @@ export const en: DocsContent = {
           '**Full Press Snap** keeps its own distance.',
         ] },
         { kind: 'h2', id: 'snap-dial', text: 'Snap Dial' },
-        { kind: 'p', text: 'On GR III and GR IIIx, set the exposure mode to P, Av, Tv, or M, and the focus to Snap. Press the up button, then turn the control dial around the buttons: the lens moves and the screen shows the distance. Press the up button again to stop. The distance stays.' },
+        { kind: 'p', text: 'On GR III and GR IIIx, set the Snap distance as you shoot, with no button to hold. It is off by default.' },
+        { kind: 'steps', items: [
+          'In MENU › GRKit › GRKit Settings › Focus Settings, set **Snap Dial** to **On**.',
+          'Set the exposure mode to P, Av, Tv, or M, and the focus to Snap.',
+          'Press the up button. **▶** shows beside the distance.',
+          'Turn the control dial around the buttons. The lens moves, and the screen shows the distance.',
+          'Press the up button again to stop. The distance stays.',
+        ] },
         { kind: 'list', items: [
           '**Distances:** 30, 40, 50, 60, 70, 85 cm, 1, 1.2, 1.4, 1.7, 2, 2.5, 3, 4, 5 m, and infinity.',
           '**Full Press Snap:** in AF with Full Press Snap on, the up button and the control dial set its distance too. The lens goes there when you press the shutter button all the way at once.',
           '**These also end the adjustment:** a half-press of the shutter button, the ISO button, the drive mode, the white balance, ADJ, and the menu. The distance stays, and the control dial goes back to its normal work.',
           '**ISO AUTO:** in M, the control dial sets the distance until you press the up button again. Then it compensates the exposure as before.',
-          '**Macro Mode:** while Snap or Full Press Snap is on, the up button no longer changes it. Use the menu of the camera.',
+          '**Macro Mode:** while Snap or Full Press Snap is on, the up button no longer changes it. Use the menu of the camera. In AF, you can also turn off Full Press Snap.',
           '**Hold the up button and turn the front dial** to change the Snap Focus Distance of the camera, as before. This replaces the distance of the control dial.',
           '**The distance ends** when you change the Snap Focus Distance or a focus setting of GRKit, when AF to Snap takes a new distance, and when you turn off GRKit or the camera.',
           '**Other exposure modes and movies** use the Snap Focus Distance of the camera. With Snap Distance Priority, the control dial of the camera already sets the distance.',

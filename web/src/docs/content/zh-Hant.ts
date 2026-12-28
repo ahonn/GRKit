@@ -648,7 +648,7 @@ export const zhHant: DocsContent = {
       lead: 'MENU › 自定義設定 › GRKit 小節。',
       keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 設定 選單 開機啟用 ADJ 選單順序 可選項 順序 距離單位 電量 關機畫面 播放效果圖示 RAW 不裁切 曝光預覽 對焦設定 弱光 AF AF-C 快速 AF 轉 Snap Snap 距離 快照 合焦距離 弱光對焦 抓拍 街拍 夜景 觸控對焦 UTC 時差 時區 snap dial control dial snap 撥盤',
       published: '2026-12-03',
-      updated: '2026-12-27',
+      updated: '2026-12-28',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['設定', '作用'], rows: [
@@ -700,13 +700,20 @@ export const zhHant: DocsContent = {
           '**全按快照**仍使用自己的距離。',
         ] },
         { kind: 'h2', id: 'snap-dial', text: 'Snap 撥盤' },
-        { kind: 'p', text: '在 GR III 和 GR IIIx 上，把曝光模式設為 P、Av、Tv 或 M，對焦設為 Snap。按一下上鍵，再轉動按鍵外圈的控制撥盤：鏡頭隨之移動，螢幕顯示距離。再按一下上鍵結束，距離保持不變。' },
+        { kind: 'p', text: '在 GR III 和 GR IIIx 上，拍攝時不用按住按鍵就能調整快照距離。預設為關閉。' },
+        { kind: 'steps', items: [
+          '在 MENU › GRKit › GRKit 設定 › 對焦設定中，把 **Snap 撥盤**設為**開**。',
+          '把曝光模式設為 P、Av、Tv 或 M，對焦設為快照。',
+          '按一下上鍵，距離旁邊會出現 **▶**。',
+          '轉動按鍵外圈的控制撥盤。鏡頭隨之移動，螢幕顯示距離。',
+          '再按一下上鍵結束，距離保持不變。',
+        ] },
         { kind: 'list', items: [
           '**距離：**30、40、50、60、70、85 cm，1、1.2、1.4、1.7、2、2.5、3、4、5 m，以及 ∞。',
           '**全按快照：**使用 AF 並開啟全按快照時，上鍵和控制撥盤也可以調整它的距離。一次把快門按到底時，鏡頭會移到這個距離。',
           '**以下操作也會結束調整：**半按快門、ISO 鍵、驅動模式、白平衡、ADJ 和選單。距離保持不變，控制撥盤恢復正常功能。',
-          '**ISO AUTO：**在 M 下，控制撥盤會調整距離，直到你再次按下上鍵；之後恢復為曝光補償。',
-          '**微距模式：**使用 Snap 或開啟全按快照時，上鍵不再切換微距，請使用相機選單。',
+          '**ISO AUTO：**在 M 下，按上鍵開啟調整後，控制撥盤用來調整距離。再按一下上鍵，恢復為曝光補償。',
+          '**微距模式：**對焦為快照或開啟全按快照時，上鍵不再切換微距，請使用相機選單。使用 AF 時，也可以關閉全按快照。',
           '**按住上鍵並轉動前撥盤**，仍會變更相機的快照對焦距離，並取代控制撥盤設定的距離。',
           '**以下情況會結束該距離：**變更快照對焦距離或 GRKit 的對焦設定、AF 轉 Snap 採用新的距離、關閉 GRKit 或相機。',
           '**其他曝光模式和影片**使用相機的快照對焦距離。在快照距離優先下，相機的控制撥盤本來就可以調整距離。',

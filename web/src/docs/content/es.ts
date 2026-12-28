@@ -648,7 +648,7 @@ export const es: DocsContent = {
       lead: 'MENU › Ajustes de personalización › sección GRKit.',
       keywords: 'menú activar al iniciar orden de adj opciones orden unidad de distancia batería pantalla de apagado imagen personalizada iconos reproducción raw sin recortar previsualizar exposición ajustes de enfoque af con poca luz af-c rápido af a snap distancias snap distancia de enfoque poca luz movimiento calle noche táctil desfase utc zona horaria snap dial control dial dial snap',
       published: '2026-12-03',
-      updated: '2026-12-27',
+      updated: '2026-12-28',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['Ajuste', 'Qué hace'], rows: [
@@ -700,13 +700,20 @@ export const es: DocsContent = {
           '**El Snap con pulsación completa** mantiene su propia distancia.',
         ] },
         { kind: 'h2', id: 'snap-dial', text: 'Dial Snap' },
-        { kind: 'p', text: 'En la GR III y la GR IIIx, pon el modo de exposición en P, Av, Tv o M y el enfoque en Snap. Pulsa el botón arriba y gira el dial de control que rodea los botones: el objetivo se mueve y la pantalla muestra la distancia. Pulsa otra vez el botón arriba para terminar. La distancia se mantiene.' },
+        { kind: 'p', text: 'En la GR III y la GR IIIx, cambia la distancia Snap mientras haces fotos, sin mantener pulsado ningún botón. Está desactivado de forma predeterminada.' },
+        { kind: 'steps', items: [
+          'En MENU › GRKit › Ajustes de GRKit › Ajustes de enfoque, pon **Dial Snap** en **On**.',
+          'Pon el modo de exposición en P, Av, Tv o M y el enfoque en Snap.',
+          'Pulsa el botón arriba. Aparece **▶** junto a la distancia.',
+          'Gira el dial de control que rodea los botones. El objetivo se mueve y la pantalla muestra la distancia.',
+          'Pulsa otra vez el botón arriba para terminar. La distancia se mantiene.',
+        ] },
         { kind: 'list', items: [
           '**Distancias:** 30, 40, 50, 60, 70 y 85 cm; 1, 1,2, 1,4, 1,7, 2, 2,5, 3, 4 y 5 m; e infinito.',
-          '**Full Press Snap:** en AF con Full Press Snap activado, el botón arriba y el dial de control también ajustan su distancia. El objetivo va a ella al pulsar el disparador a fondo de una vez.',
+          '**Snap con pulsación completa:** en AF, si está activado, el botón arriba y el dial de control también ajustan su distancia. El objetivo va a ella al pulsar el disparador a fondo de una vez.',
           '**También terminan el cambio de distancia:** pulsar el disparador hasta la mitad, el botón ISO, el modo de avance, el balance de blancos, ADJ y el menú. La distancia se mantiene y el dial de control recupera su función normal.',
           '**ISO AUTO:** en M, el dial de control ajusta la distancia hasta que pulsas otra vez el botón arriba. Después vuelve a compensar la exposición.',
-          '**Modo macro:** con Snap o Full Press Snap activado, el botón arriba ya no lo cambia. Usa el menú de la cámara.',
+          '**Modo macro:** con el enfoque en Snap o con el Snap con pulsación completa activado, el botón arriba ya no lo cambia. Usa el menú de la cámara. En AF, también puedes desactivar el Snap con pulsación completa.',
           '**Mantén pulsado el botón arriba y gira el dial frontal** para cambiar la distancia de enfoque snap de la cámara, como antes. Sustituye la distancia del dial de control.',
           '**La distancia termina** al cambiar la distancia de enfoque snap o un ajuste de enfoque de GRKit, cuando AF a Snap toma una distancia nueva y al apagar GRKit o la cámara.',
           '**Los demás modos de exposición y los vídeos** usan la distancia de enfoque snap de la cámara. Con la prioridad a la distancia snap, el dial de control de la cámara ya ajusta la distancia.',
