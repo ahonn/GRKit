@@ -572,7 +572,7 @@ export const zhHant: DocsContent = {
           '選擇**傳送照片**，再選擇你的 Mac。搜尋可能需要一分鐘。',
           '在 Mac 上按接受。',
         ] },
-        { kind: 'p', text: '在 GR III 上，AirDrop 每秒約傳 0.2 MB，一張 10 MB 的照片大約需要 50 秒。適合傳少量 JPEG，照片多時請用 LocalSend。所有照片會作為一次傳輸送出，中途中斷時，照片仍保留在預約清單中。目前傳到 iPhone 和 iPad 還不穩定。' },
+        { kind: 'p', text: '在 GR III 上，AirDrop 比 LocalSend 慢很多，適合傳少量 JPEG，照片多時請用 LocalSend。所有照片會作為一次傳輸送出，中途中斷時，照片仍保留在預約清單中。目前傳到 iPhone 和 iPad 還不穩定。' },
         { kind: 'note', tone: 'plain', title: 'Wi-Fi 密碼', text: '密碼以明文儲存在 SD 卡的 `GRKIT/WIRELESS` 資料夾。把卡交給別人之前，請先選擇**忘記此網路**。相機鍵盤最多輸入 32 個字元，也沒有 `$ ; \\ { } |`。不支援超出這些限制的密碼。' },
         { kind: 'h2', id: 'problems', text: '遇到問題' },
         { kind: 'list', items: [

@@ -572,7 +572,7 @@ export const ja: DocsContent = {
           '**写真を送信**を選び、Mac を選びます。検索に 1 分ほどかかることがあります。',
           'Mac で受け入れます。',
         ] },
-        { kind: 'p', text: 'GR III での AirDrop の速度は毎秒約 0.2 MB で、10 MB の写真 1 枚に約 50 秒かかります。JPEG を数枚送るときに使い、枚数が多いときは LocalSend を使ってください。写真はまとめて 1 回で送るため、途中で止まるとすべて予約に残ります。iPhone と iPad への転送は、まだ安定していません。' },
+        { kind: 'p', text: 'GR III での AirDrop は、LocalSend よりかなり時間がかかります。JPEG を数枚送るときに使い、枚数が多いときは LocalSend を使ってください。写真はまとめて 1 回で送るため、途中で止まるとすべて予約に残ります。iPhone と iPad への転送は、まだ安定していません。' },
         { kind: 'note', tone: 'plain', title: 'Wi-Fi のパスワード', text: 'パスワードは SD カードの `GRKIT/WIRELESS` に平文で保存されます。カードを人に渡す前に**ネットワークを削除**を選んでください。カメラのキーボードで入力できるのは32文字までで、`$ ; \\ { } |` は使えません。入力できないパスワードには対応していません。' },
         { kind: 'h2', id: 'problems', text: 'うまくいかないとき' },
         { kind: 'list', items: [

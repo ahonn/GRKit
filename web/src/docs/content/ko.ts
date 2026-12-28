@@ -572,7 +572,7 @@ export const ko: DocsContent = {
           '**사진 보내기**를 선택한 다음 Mac을 선택합니다. 검색에 1분쯤 걸릴 수 있습니다.',
           'Mac에서 수락합니다.',
         ] },
-        { kind: 'p', text: 'GR III에서 AirDrop은 1초에 약 0.2 MB를 보내므로 10 MB 사진 한 장에 약 50초가 걸립니다. JPEG 몇 장을 보낼 때 쓰고, 사진이 많으면 LocalSend를 쓰세요. 모든 사진을 한 번에 묶어 보내므로 중간에 끊기면 모두 예약 목록에 남습니다. iPhone과 iPad로 보내기는 아직 안정적이지 않습니다.' },
+        { kind: 'p', text: 'GR III에서 AirDrop은 LocalSend보다 훨씬 느립니다. JPEG 몇 장을 보낼 때 쓰고, 사진이 많으면 LocalSend를 쓰세요. 모든 사진을 한 번에 묶어 보내므로 중간에 끊기면 모두 예약 목록에 남습니다. iPhone과 iPad로 보내기는 아직 안정적이지 않습니다.' },
         { kind: 'note', tone: 'plain', title: 'Wi-Fi 비밀번호', text: '비밀번호는 SD 카드의 `GRKIT/WIRELESS`에 암호화되지 않은 텍스트로 저장됩니다. 카드를 다른 사람에게 주기 전에 **네트워크 지우기**를 선택하세요. 카메라 키보드는 32자까지 입력할 수 있고 `$ ; \\ { } |`는 없습니다. 입력할 수 없는 비밀번호는 지원하지 않습니다.' },
         { kind: 'h2', id: 'problems', text: '문제가 있을 때' },
         { kind: 'list', items: [

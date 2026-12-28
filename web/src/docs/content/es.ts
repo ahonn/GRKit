@@ -572,7 +572,7 @@ export const es: DocsContent = {
           'Elige **Enviar fotos** y después el Mac. La búsqueda puede tardar un minuto.',
           'Acepta las fotos en el Mac.',
         ] },
-        { kind: 'p', text: 'En la GR III, AirDrop envía unos 0,2 MB por segundo: una foto de 10 MB tarda unos 50 segundos. Úsalo para unas pocas fotos JPG y deja LocalSend para el resto. Todas las fotos van en un solo envío; si se corta, siguen reservadas. El envío a un iPhone o iPad todavía no es fiable.' },
+        { kind: 'p', text: 'En la GR III, AirDrop es mucho más lento que LocalSend. Úsalo para unas pocas fotos JPG y deja LocalSend para el resto. Todas las fotos van en un solo envío; si se corta, siguen reservadas. El envío a un iPhone o iPad todavía no es fiable.' },
         { kind: 'note', tone: 'plain', title: 'Tu contraseña de Wi-Fi', text: 'La cámara guarda la contraseña sin cifrar en la tarjeta SD, en `GRKIT/WIRELESS`. Elige **Olvidar red** antes de dar la tarjeta a otra persona. El teclado de la cámara admite hasta 32 caracteres y no tiene `$ ; \\ { } |`. No se admiten otras contraseñas.' },
         { kind: 'h2', id: 'problems', text: 'Si no funciona' },
         { kind: 'list', items: [
