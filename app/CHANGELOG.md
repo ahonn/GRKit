@@ -1,3 +1,10 @@
+## 1.4.3 (2026-12-26)
+
+### Fixes
+
+- Show how to update a recipe on the camera, not only how to save a new one.
+- The app can ask for a store rating after a GRKit update installs or a recipe is applied.
+
 ## 1.4.2 (2026-12-24)
 
 ### Fixes
