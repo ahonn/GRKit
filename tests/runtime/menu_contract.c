@@ -8260,8 +8260,15 @@ static void crop_waits_on_its_timer(void)
     assert(test_crop_sets == sets && timer[0] == 0x20000U + crop_wait_ids);
     test_header[GRKIT_HOST_CROP_QUEUE_FLAGS / 4] |= CROP_QUEUE_WRITTEN;
 #endif
+    /* The ADJ preview painted its frame in the view of the factor before. */
+    test_header[GRKIT_HOST_FRAME_PREVIEW_ADJ / 4] = TEST_OBJECTS;
+    WORD(TEST_OBJECTS, ADJ_CANVAS) = 0x1234U;
+    preview_invalidated = 0;
     ui_timer_fired(0, timer[0]);
     assert(test_crop_sets == sets + 1 && test_crop_bits == 0x3f800000U && !timer[0]);
+    assert(preview_invalidated == 0x1234U);
+    test_header[GRKIT_HOST_FRAME_PREVIEW_ADJ / 4] = 0;
+    WORD(TEST_OBJECTS, ADJ_CANVAS) = 0;
 #ifdef FW_QUEUE_COMPLETE
     test_header[GRKIT_HOST_CROP_QUEUE_FLAGS / 4] = 0;
 #endif

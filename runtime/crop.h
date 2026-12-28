@@ -302,6 +302,10 @@ static __attribute__((unused)) void crop_sync(volatile u32 *h) {
     target=want ? want : owned && now==owned ? crop_factors[0] : now;
     h[GRKIT_HOST_CROP_NATIVE/4]=want;
     h[GRKIT_HOST_CROP_CAMERA_ZOOM/4]=crop_zoom(target);
+    /* The frame depends on the view (CROP_VIEW_Q16), and a change that waited
+       comes after the redraw of its setting: the next bind draws again
+       (runtime/viewfinder.h). */
+    if(now!=target || live!=before) h[GRKIT_HOST_FRAME_CHANGES/4]=h[GRKIT_HOST_STATE_CHANGES/4]-1U;
     if(now!=target) CROP_NATIVE_SET(target);
     else if(live!=before) {
         CROP_NATIVE_SET(target==crop_factors[0] ? CROP_NATIVE_35 : crop_factors[0]);

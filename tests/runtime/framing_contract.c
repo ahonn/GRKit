@@ -1246,6 +1246,30 @@ static void crop_waits_for_the_shot(void)
     queue_now = 0;
 }
 #endif
+/* A crop that waits for the shutter release paints its frame in the view of
+   the factor before. The bind that sets the factor draws again, once. */
+static void a_crop_after_a_wait_draws_again(void)
+{
+    reset();
+    header[GRKIT_HOST_FRAME_RATIO/4] = 0;
+    add_crop_layer();
+    native_crop_bits = 0x3f800000U;
+    framing_bind(TEST_OWNER);
+    half_pressed = 1;
+    header[GRKIT_HOST_CROP/4] = 3;
+    GRKIT_STATE_CHANGED(header);
+    framing_bind(TEST_OWNER);
+    framing_paint(TEST_CANVAS, TEST_BITMAP);
+    invalidations = 0;
+    framing_bind(TEST_OWNER);
+    assert(native_crop_bits == 0x3f800000U && !invalidations);
+    half_pressed = 0;
+    framing_bind(TEST_OWNER);
+    assert(native_crop_bits == crop_factors[3] && invalidations == 1 && invalidated == TEST_CANVAS);
+    framing_bind(TEST_OWNER);
+    assert(invalidations == 1);
+    native_crop_bits = 0x3f800000U;
+}
 /* The camera's own zoom can hide the Crop layer without a setting change.
    Clear its old pixels once, then let native partial draws resume. */
 static void a_native_zoom_clears_the_crop_frame_once(void)
@@ -1256,6 +1280,7 @@ static void a_native_zoom_clears_the_crop_frame_once(void)
     header[GRKIT_HOST_CROP/4] = 3;
     display_mode = DISPLAY_SIMPLE;
     native_crop_q16 = CROP_SCALE_ONE;
+    framing_bind(TEST_OWNER);
     crop_calls = 0;
     framing_prepare(TEST_CANVAS);
     framing_paint(TEST_CANVAS, TEST_BITMAP);
@@ -1709,6 +1734,7 @@ int main(void)
 #ifdef FW_QUEUE_COMPLETE
     crop_waits_for_the_shot();
 #endif
+    a_crop_after_a_wait_draws_again();
     a_native_zoom_clears_the_crop_frame_once();
     the_camera_grid_hides_behind_layers();
 #if CROP_LIVE_FACTOR
