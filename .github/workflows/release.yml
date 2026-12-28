@@ -199,15 +199,25 @@ jobs:
           echo "deb [signed-by=/usr/share/keyrings/llvm.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-21 main" \
             | sudo tee /etc/apt/sources.list.d/llvm-21.list
           sudo apt-get update
-          sudo apt-get install --yes clang-21 lld-21
+          sudo apt-get install --yes clang-21 lld-21 llvm-21
       - run: cargo build --release --locked -p grkit-cli
       - run: target/release/grkit doctor --clang clang-21 --lld ld.lld-21
-      - name: Build the camera service
+      - name: Build the programs for the camera's Linux
+        env:
+          CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABI_LINKER: rust-lld
+          # For the C code of ring. The build has no headers of musl, and with
+          # __musl__ the headers of Clang need them.
+          CC_armv7_unknown_linux_musleabi: clang-21
+          AR_armv7_unknown_linux_musleabi: llvm-ar-21
+          CFLAGS_armv7_unknown_linux_musleabi: -U__musl__
         run: |
-          # One SERVE.BIN for every runtime build of the release.
-          CARGO_TARGET_ARMV7_UNKNOWN_LINUX_MUSLEABI_LINKER=rust-lld \
-            cargo build --locked -p grkit-serve --target armv7-unknown-linux-musleabi --profile serve
+          # One file of each program for every runtime build of the release.
+          cargo build --locked -p grkit-serve -p grkit-wireless --target armv7-unknown-linux-musleabi --profile serve
           cp target/armv7-unknown-linux-musleabi/serve/grkit-serve "$RUNNER_TEMP/SERVE.BIN"
+          cp target/armv7-unknown-linux-musleabi/serve/grkit-wireless "$RUNNER_TEMP/WIRELESS.BIN"
+          sh .github/scripts/build-supplicant.sh "$RUNNER_TEMP/supplicant"
+          # The license of libnl asks for the source next to the program.
+          (cd "$RUNNER_TEMP/supplicant/source" && zip -q "$GITHUB_WORKSPACE/GRKit-${TAG#v}-wpasup-source.zip" ./*)
       - name: Build the runtimes and effects from the official firmware
         env:
           FIRMWARE_SOURCE: ${{ inputs.firmware_source }}
@@ -241,16 +251,20 @@ jobs:
           # `grkit release-plan` lists each runtime build with its firmware download
           # (`grkit_build::target`) and each camera package (`camera.rs`).
           target/release/grkit release-plan > "$RUNNER_TEMP/release-plan.json"
-          jq -r '.runtimes[] | [.target, .zip, .zip_sha256, .file, .official] | @tsv' \
+          jq -r '.runtimes[] | [.target, .zip, .zip_sha256, .file, .official, .wireless] | @tsv' \
             "$RUNNER_TEMP/release-plan.json" > "$RUNNER_TEMP/runtimes.tsv"
           # The loop reads the plan from descriptor 3, so no command in it reads the plan.
-          while IFS=$'\t' read -r target archive archive_sum file official <&3; do
+          while IFS=$'\t' read -r target archive archive_sum file official wireless <&3; do
             fetch "$archive" "$archive_sum" "$target" "$official"
             # Two GR IV zips hold a firmware file of the same name.
             mkdir "$firmware/$target"
             unzip -q "$firmware/$archive" "$file" -d "$firmware/$target"
+            programs=(--serve "$RUNNER_TEMP/SERVE.BIN")
+            if [ "$wireless" = true ]; then
+              programs+=(--wireless "$RUNNER_TEMP/WIRELESS.BIN" --supplicant "$RUNNER_TEMP/supplicant/WPASUP")
+            fi
             target/release/grkit build --target "$target" --firmware "$firmware/$target/$file" \
-              --out "$RUNNER_TEMP/runtime-$target" --serve "$RUNNER_TEMP/SERVE.BIN" \
+              --out "$RUNNER_TEMP/runtime-$target" "${programs[@]}" \
               --clang clang-21 --lld ld.lld-21
             target/release/grkit site --build "$RUNNER_TEMP/runtime-$target" --out site
             target/release/grkit effects publish --source effects --target "$target" \
