@@ -646,9 +646,9 @@ export const th: DocsContent = {
     settings: {
       title: 'การตั้งค่า GRKit ทั้งหมด',
       lead: 'MENU › Customize Settings › หมวด GRKit',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw เมนู เปิดใช้ตอนเปิดกล้อง ลำดับ ADJ ลำดับตัวเลือก หน่วยวัดระยะ แบตเตอรี่ หน้าจอปิดเครื่อง ไอคอนโหมดเล่นภาพ RAW ไม่ครอบตัด exposure preview focus settings low-light af af-c fast af to snap snap distances ตั้งค่าโฟกัส โฟกัสในที่แสงน้อย ระยะ snap ระยะโฟกัส แสงน้อย วัตถุเคลื่อนไหว สตรีท กลางคืน แตะโฟกัส utc offset เขตเวลา',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw เมนู เปิดใช้ตอนเปิดกล้อง ลำดับ ADJ ลำดับตัวเลือก หน่วยวัดระยะ แบตเตอรี่ หน้าจอปิดเครื่อง ไอคอนโหมดเล่นภาพ RAW ไม่ครอบตัด exposure preview focus settings low-light af af-c fast af to snap snap distances ตั้งค่าโฟกัส โฟกัสในที่แสงน้อย ระยะ snap ระยะโฟกัส แสงน้อย วัตถุเคลื่อนไหว สตรีท กลางคืน แตะโฟกัส utc offset เขตเวลา snap dial control dial',
       published: '2026-12-04',
-      updated: '2026-12-22',
+      updated: '2026-12-27',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['การตั้งค่า', 'หน้าที่'], rows: [
@@ -688,6 +688,7 @@ export const th: DocsContent = {
           ['AF-C Fast', 'เหมาะกับวัตถุที่เคลื่อนไหว เมื่อตั้งเป็น On โหมด Continuous AF จะค้นหาวัตถุใหม่ได้เร็วขึ้น'],
           ['AF to Snap', 'เหมาะกับการถ่ายหลายภาพที่ระยะเดียวกัน เมื่อตั้งเป็น On แล้วเปลี่ยนโฟกัสเป็น Snap กล้องจะใช้ระยะจากออโต้โฟกัสครั้งล่าสุด ดู [AF to Snap](doc:settings#af-to-snap)'],
           ['Snap Distances', 'เหมาะกับวัตถุที่อยู่ใกล้ **Near** เปลี่ยน Snap Focus Distance เป็นชุดระยะที่ใกล้ขึ้น ได้แก่ 0.3, 0.5, 0.7, 1, 1.4, 2 และ 3 m (ไกลสุด 4 m บน GR IIIx) ส่วน ∞ ยังอยู่เหมือนเดิม'],
+          ['Snap Dial', 'เฉพาะ GR III และ GR IIIx เมื่อตั้งเป็น On จะปรับระยะ Snap ด้วยปุ่มขึ้นและวงแหวนควบคุมได้เหมือนแมนวลโฟกัส ดู [Snap Dial](doc:settings#snap-dial)'],
         ] },
         { kind: 'p', text: 'เมื่อออโต้โฟกัสจับโฟกัสได้ หน้าจอจะแสดงระยะโฟกัสตลอดช่วงที่กดปุ่มชัตเตอร์ค้างไว้ครึ่งหนึ่ง ส่วนนี้ไม่มีการตั้งค่าแยก หน่วยจะเป็นไปตาม **Distance Unit** และเมื่อกด DISP เพื่อซ่อนข้อมูลอื่น ระยะนี้จะถูกซ่อนไปด้วย' },
         { kind: 'h2', id: 'af-to-snap', text: 'AF to Snap' },
@@ -697,6 +698,18 @@ export const th: DocsContent = {
           '**กลับไปใช้ระยะที่ตั้งไว้ในกล้อง:** เลือก Snap Focus Distance ค่าอื่น เลือก ∞ หรือออโต้โฟกัสใหม่',
           '**แตะเพื่อโฟกัส:** เมื่อโฟกัสเป็น Snap และตั้ง Touch AF ของกล้องเป็น AF Point+Focus ให้แตะที่วัตถุ ภาพถัดไปจะใช้ระยะนั้น และจะใช้ต่อไป',
           '**Full Press Snap** ยังใช้ระยะของตัวเอง',
+        ] },
+        { kind: 'h2', id: 'snap-dial', text: 'Snap Dial' },
+        { kind: 'p', text: 'บน GR III และ GR IIIx ให้ตั้งโหมดเปิดรับแสงเป็น P, Av, Tv หรือ M และตั้งโฟกัสเป็น Snap กดปุ่มขึ้น แล้วหมุนวงแหวนควบคุมรอบปุ่ม เลนส์จะขยับและหน้าจอจะแสดงระยะ กดปุ่มขึ้นอีกครั้งเพื่อจบ ระยะจะคงอยู่' },
+        { kind: 'list', items: [
+          '**ระยะ:** 30, 40, 50, 60, 70, 85 cm, 1, 1.2, 1.4, 1.7, 2, 2.5, 3, 4, 5 m และ ∞',
+          '**Full Press Snap:** ใน AF เมื่อเปิด Full Press Snap ปุ่มขึ้นและวงแหวนควบคุมจะปรับระยะของ Full Press Snap ได้ด้วย เลนส์จะไปที่ระยะนั้นเมื่อกดปุ่มชัตเตอร์ลงจนสุดในครั้งเดียว',
+          '**สิ่งเหล่านี้จะจบการปรับระยะด้วย:** การกดปุ่มชัตเตอร์ลงครึ่งหนึ่ง, ปุ่ม ISO, โหมดขับเคลื่อน, สมดุลแสงขาว, ADJ และเมนู ระยะจะคงอยู่ และวงแหวนควบคุมจะกลับไปทำงานตามปกติ',
+          '**ISO AUTO:** ใน M วงแหวนควบคุมจะปรับระยะจนกว่าจะกดปุ่มขึ้นอีกครั้ง หลังจากนั้นจะกลับไปชดเชยแสงตามเดิม',
+          '**โหมดมาโคร:** เมื่อเปิด Snap หรือ Full Press Snap ปุ่มขึ้นจะไม่สลับโหมดมาโคร ให้ใช้เมนูของกล้องแทน',
+          '**กดปุ่มขึ้นค้างไว้แล้วหมุนวงแหวนหน้า** เพื่อเปลี่ยน Snap Focus Distance ของกล้องได้เหมือนเดิม ค่านี้จะแทนที่ระยะจากวงแหวนควบคุม',
+          '**ระยะจะสิ้นสุด** เมื่อเปลี่ยน Snap Focus Distance หรือการตั้งค่าโฟกัสของ GRKit เมื่อ AF to Snap ใช้ระยะใหม่ และเมื่อปิด GRKit หรือปิดกล้อง',
+          '**โหมดเปิดรับแสงอื่นและวิดีโอ** ใช้ Snap Focus Distance ของกล้อง ใน Snap Distance Priority วงแหวนควบคุมของกล้องปรับระยะได้อยู่แล้ว',
         ] },
         { kind: 'h2', id: 'shutdown', text: 'Shutdown Screen' },
         { kind: 'table', head: ['การตั้งค่า', 'หน้าที่'], rows: [

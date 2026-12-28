@@ -99,10 +99,11 @@ fn settings_rows(app: AppState, settings: &CameraSettings) -> Vec<ListRow> {
 }
 
 /// The switches of Focus Settings, other than Snap Distances.
-const FOCUS_SWITCHES: [SettingSwitch; 3] = [
+const FOCUS_SWITCHES: [SettingSwitch; 4] = [
     SettingSwitch::LowLightAf,
     SettingSwitch::AfcFast,
     SettingSwitch::AfToSnap,
+    SettingSwitch::SnapDial,
 ];
 
 fn start_text(mode: StartMode) -> String {
@@ -311,6 +312,7 @@ pub fn focus_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl IntoEl
                 switch_row(app, SettingSwitch::AfcFast, "grkit.afc_fast"),
                 switch_row(app, SettingSwitch::AfToSnap, "grkit.af_to_snap"),
                 snap_row(app),
+                switch_row(app, SettingSwitch::SnapDial, "grkit.snap_dial"),
             ];
             rows.into_iter().flatten().collect()
         },

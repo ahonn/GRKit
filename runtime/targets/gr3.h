@@ -246,6 +246,8 @@
 /* The text ID of the first Snap focus distance, 0.3 m, then 0.4, 1, 1.5, 2,
    2.5, 3.5, and 5 m (runtime/distance.h). */
 #define SNAP_DISTANCE_TEXT 62
+/* The text of the Snap setting Infinity, which other settings show too. */
+#define SNAP_INFINITY_TEXT 12
 /* The icons 1, 3, and 10 of the manual focus scale (runtime/distance.h). */
 #define SCALE_ICON_ONE 0x83
 #define SCALE_ICON_THREE 0x86
@@ -645,6 +647,8 @@
 #define EXPOSURE_MOVIE 0x3a            /* u8: 0 for stills, else a movie */
 #define EXPOSURE_PROGRAM_HALF 0x8e     /* u16: EXPOSURE_MODE_P and the others */
 #define EXPOSURE_MODE_P 0
+#define EXPOSURE_MODE_TV 1
+#define EXPOSURE_MODE_AV 2
 #define EXPOSURE_MODE_M_AUTO_ISO 4
 #define EXPOSURE_MODE_M 5
 #define EXPOSURE_BIAS_CODE 0x16c       /* u16 */
@@ -812,5 +816,57 @@
 #define FOCUS_SETTING_SNAP() ({ u32 focus_settings_=CALL0(FW_SETTINGS)(); \
     if(focus_settings_) focus_settings_=WORD(focus_settings_,NATIVE_RECORD); \
     focus_settings_ && BYTE(focus_settings_,NATIVE_FOCUS_FIELD)==NATIVE_FOCUS_SNAP; })
+/* Whether the focus setting of still pictures is an AF mode with Full Press
+   Snap On, which applies the Snap distance at a full press. */
+#define NATIVE_FULL_PRESS_SNAP_FIELD 0x138U
+#define FOCUS_SETTING_FULL_PRESS_SNAP() ({ u32 press_settings_=CALL0(FW_SETTINGS)(), press_focus_; \
+    if(press_settings_) press_settings_=WORD(press_settings_,NATIVE_RECORD); \
+    press_focus_=press_settings_ ? BYTE(press_settings_,NATIVE_FOCUS_FIELD) : NATIVE_FOCUS_SNAP; \
+    (press_focus_<9U || press_focus_>11U) && BYTE(press_settings_,NATIVE_FULL_PRESS_SNAP_FIELD)!=0; })
+/* The state of the camera at a key of the shooting screen, in the App task
+   (runtime/snap_dial.h), as the native key code reads it: the exposure
+   program (EXPOSURE_MODE_*), the focus mode in effect, which is an AF mode
+   while Macro Mode is on, whether the camera is in movie mode
+   (NATIVE_MOVIE_MODE_FLAG of the settings record), and whether the Snap
+   distance priority program sets the focus. */
+#define NATIVE_MOVIE_MODE_FLAG 0x44U
+/* Whether the ISO setting of the ISO button shows over the shooting screen,
+   where the rear and the front dial change the ISO: a flag of the settings
+   record (CommonSvSettingMode). The ISO button turns it on and off, and the
+   press of another key, such as OK or Up, turns it off. */
+#define NATIVE_ISO_SETTING_FLAG 0x2aU
+#define KEY_ISO_SETTING() (BYTE(WORD(CALL0(FW_SETTINGS)(),NATIVE_RECORD),NATIVE_ISO_SETTING_FLAG)!=0)
+/* The first command of a command list of the key code, or 0 for none: word 0
+   of the list points to the begin and end pointers of the commands, whose
+   first half-word is the command. */
+#define KEY_COMMAND(list) ({ u32 key_list_=WORD(list,0); \
+    key_list_ && WORD(key_list_,0)!=WORD(key_list_,4) ? HALF(WORD(key_list_,0),0) : 0U; })
+#define KEY_COMMAND_REPLACE(list,command) (HALF(WORD(WORD(list,0),0),0)=(u16)(command))
+/* Leave no command in a list with commands. */
+#define KEY_COMMAND_DROP(list) (WORD(WORD(list,0),4)=WORD(WORD(list,0),0))
+#define KEY_COMMAND_EXPOSURE_PLUS 0x3eU
+#define KEY_COMMAND_EXPOSURE_MINUS 0x3fU
+#define KEY_COMMAND_SNAP_END 0x4eU
+#define KEY_COMMAND_MACRO 0x71U
+#define KEY_PROGRAM() CALL1(FW_SHOT_PROGRAM)(WORD(CALL0(FW_CAPTURE_PROPERTIES)(),0))
+#define KEY_FOCUS_MODE() CALL1(FW_FOCUS_MODE)(CALL0(FW_SETTINGS)())
+#define KEY_MOVIE() (BYTE(WORD(CALL0(FW_SETTINGS)(),NATIVE_RECORD),NATIVE_MOVIE_MODE_FLAG)!=0)
+/* The Snap setting of still pictures in cm, and the native apply of the focus
+   mode, which the camera calls after a change of the Snap distance by Up and
+   the front dial: it moves the lens to the Snap distance in Snap, and does
+   nothing while the camera takes a picture. It starts no AF. */
+#define KEY_SNAP_CM() WORD(WORD(CALL0(FW_SETTINGS)(),NATIVE_RECORD),NATIVE_SNAP_DISTANCE_FIELD)
+#define KEY_FOCUS_APPLY() CALL2(FW_FOCUS_APPLY)(CALL0(FW_FOCUS_MODEL)(),0)
+/* The state of the native Snap adjustment: KEY_SNAP_ADJUST_HELD while Up is
+   held in Snap, 2 after a turn of the front dial then, else 0. And the icon
+   that the live view shows beside the value that the rear dial changes. */
+#define KEY_SNAP_ADJUST() CALL1(FW_SNAP_ADJUST)(CALL0(FW_SNAP_ADJUST_MODEL)())
+#define KEY_SNAP_ADJUST_HELD 1U
+#define KEY_SNAP_ADJUST_SET(state) (BYTE(CALL0(FW_SNAP_ADJUST_MODEL)(),4)=(u8)(state))
+#define KEY_REAR_DIAL_ICON 0x7eU
+/* Whether a full press takes Snap now, in an AF mode with Full Press Snap: the
+   camera takes Up and the front dial for the Snap distance then, as in Snap. */
+#define KEY_FULL_PRESS_SNAP() (CALL1(FW_FULL_PRESS_SNAP)(CALL0(FW_SHOOTING_MODEL)())!=0)
+#define KEY_SNAP_PRIORITY() (!CALL1(FW_SNAP_PRIORITY)(CALL0(FW_SETTINGS)()))
 
 #endif

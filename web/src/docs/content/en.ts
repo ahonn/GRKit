@@ -841,9 +841,9 @@ export const en: DocsContent = {
     settings: {
       title: 'All GRKit settings',
       lead: 'MENU › Customize Settings › GRKit section.',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw exposure preview focus settings low-light af af-c fast af to snap snap distances focus distance snap focus moving subject dark night street utc offset time zone',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw exposure preview focus settings low-light af af-c fast af to snap snap distances snap dial control dial focus distance snap focus moving subject dark night street utc offset time zone',
       published: '2026-12-03',
-      updated: '2026-12-22',
+      updated: '2026-12-27',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['Setting', 'What it does'], rows: [
@@ -883,6 +883,7 @@ export const en: DocsContent = {
           ['AF-C Fast', 'For moving subjects. On makes Continuous AF faster when it searches for the subject again.'],
           ['AF to Snap', 'For more photos at one distance. On keeps the distance of the last autofocus when you change the focus to Snap. See [AF to Snap](doc:settings#af-to-snap).'],
           ['Snap Distances', 'For close subjects. **Near** gives the Snap Focus Distances shorter values: 0.3, 0.5, 0.7, 1, 1.4, 2, and 3 m (4 m on GR IIIx). Infinity stays.'],
+          ['Snap Dial', 'GR III and GR IIIx only. On sets the Snap distance with the up button and the control dial, as in manual focus. See [Snap Dial](doc:settings#snap-dial).'],
         ] },
         { kind: 'p', text: 'After the autofocus locks, the screen shows the focus distance while you hold the shutter button halfway. It has no setting: it uses the **Distance Unit**, and DISP hides it with the other information.' },
         { kind: 'h2', id: 'af-to-snap', text: 'AF to Snap' },
@@ -892,6 +893,18 @@ export const en: DocsContent = {
           '**Go back to the distance of the camera:** select another Snap Focus Distance or Infinity, or use the autofocus again.',
           '**Touch autofocus:** with the focus at Snap and Touch AF set to AF Point+Focus, touch the subject. The next photo uses that distance, and it stays.',
           '**Full Press Snap** keeps its own distance.',
+        ] },
+        { kind: 'h2', id: 'snap-dial', text: 'Snap Dial' },
+        { kind: 'p', text: 'On GR III and GR IIIx, set the exposure mode to P, Av, Tv, or M, and the focus to Snap. Press the up button, then turn the control dial around the buttons: the lens moves and the screen shows the distance. Press the up button again to stop. The distance stays.' },
+        { kind: 'list', items: [
+          '**Distances:** 30, 40, 50, 60, 70, 85 cm, 1, 1.2, 1.4, 1.7, 2, 2.5, 3, 4, 5 m, and infinity.',
+          '**Full Press Snap:** in AF with Full Press Snap on, the up button and the control dial set its distance too. The lens goes there when you press the shutter button all the way at once.',
+          '**These also end the adjustment:** a half-press of the shutter button, the ISO button, the drive mode, the white balance, ADJ, and the menu. The distance stays, and the control dial goes back to its normal work.',
+          '**ISO AUTO:** in M, the control dial sets the distance until you press the up button again. Then it compensates the exposure as before.',
+          '**Macro Mode:** while Snap or Full Press Snap is on, the up button no longer changes it. Use the menu of the camera.',
+          '**Hold the up button and turn the front dial** to change the Snap Focus Distance of the camera, as before. This replaces the distance of the control dial.',
+          '**The distance ends** when you change the Snap Focus Distance or a focus setting of GRKit, when AF to Snap takes a new distance, and when you turn off GRKit or the camera.',
+          '**Other exposure modes and movies** use the Snap Focus Distance of the camera. With Snap Distance Priority, the control dial of the camera already sets the distance.',
         ] },
         { kind: 'h2', id: 'shutdown', text: 'Shutdown Screen' },
         { kind: 'table', head: ['Setting', 'What it does'], rows: [

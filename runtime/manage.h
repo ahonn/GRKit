@@ -112,7 +112,9 @@
    Exposure Preview in the table, Off and Native by default. The focus
    distance after an AF lock shows without a setting (runtime/viewfinder.h).
    Without the AF hooks (POINT_FOCUS), INSTALL lists none of them. A change
-   applies at once.
+   applies at once. Snap Dial (CORE.SNAPDIAL, runtime/snap_dial.h), the last
+   row of the group, is Off by default and follows UTC Offset in the table.
+   INSTALL lists it only with its own hooks too (POINT_SNAP_DIAL).
 
    UTC Offset, a row of Shooting Settings, gives the offset of the camera
    clock from UTC. Each JPEG and DNG that the camera writes for a shot then
@@ -125,7 +127,7 @@
    in the table. A build without the Exif hook has no row: the module list
    has no handle for it.
 
-   The header keeps a copy of these seventeen settings (GRKIT_HOST_MANAGE_COPY,
+   The header keeps a copy of these eighteen settings (GRKIT_HOST_MANAGE_COPY,
    manage_copy), which the resident loader saves in the file of the user
    modes of the mode dial. On a user mode with a snapshot, the core holds
    the main state file (runtime/mode_dial.h), but not that file, so a change
@@ -180,6 +182,8 @@
 #define MANAGE_SNAP_SET 76U
 /* The handle + 1 of CORE.UTCOFF, UTC Offset, or 0 without it. */
 #define MANAGE_UTC_OFFSET 80U
+/* The handle + 1 of CORE.SNAPDIAL, Snap Dial, or 0 without it. */
+#define MANAGE_SNAP_DIAL 84U
 /* The handle + 1 of CORE.ORDER of module 0, or 0 without it. Module i has
    CORE.ORDER at handle base + MANAGE_ORDER_WORDS * i, then CORE.ORDER2.
    The two settings hold the values of the page of the module after its
@@ -191,12 +195,12 @@
    (runtime/modules.h: choice_sequence), so the nibbles order each page with
    options: its MANAGE_OPTION_VALUES - 1 values after the first row but the
    last one, which follows. */
-#define MANAGE_ORDERS 84U
+#define MANAGE_ORDERS 88U
 #define MANAGE_ORDER_WORDS 2U
 #define MANAGE_ORDER_NIBBLES 7U
 #define MANAGE_ORDER_VALUES (MANAGE_ORDER_NIBBLES * MANAGE_ORDER_WORDS)
 #define MANAGE_ORDER_LIMIT (1U << 4U * MANAGE_ORDER_NIBBLES)
-#define MANAGE_HEADER 88U
+#define MANAGE_HEADER 92U
 /* Each module: its status at this start, the address of the title texts of
    its page or 0, the global index of its tile 0 or MANAGE_NO_TILE, the start
    and the end of its code, the capabilities that it uses, and the number of
@@ -313,6 +317,9 @@
 #define MANAGE_UTC_OFFSET_KEY "CORE.UTCOFF"
 #define MANAGE_UTC_OFFSET_OFF 0U
 #define MANAGE_UTC_OFFSET_VALUES (1U + UTC_OFFSETS)
+/* Snap Dial has the values of the focus settings: 0 Off, the default, 1
+   On. */
+#define MANAGE_SNAP_DIAL_KEY "CORE.SNAPDIAL"
 
 #ifdef MENU_TEXT
 /* The module list at a camera address. A host test maps it. */
@@ -479,8 +486,9 @@ _Static_assert(MANAGE_START==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_START &&
                MANAGE_AFC_FAST==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_AFC_FAST &&
                MANAGE_AF_SNAP==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_AF_SNAP &&
                MANAGE_SNAP_SET==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_SNAP_SET &&
-               MANAGE_UTC_OFFSET==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_UTC_OFFSET && GRKIT_MANAGE_COPY_SWITCH==0U &&
-               GRKIT_MANAGE_COPY_WORDS==17U, "The copy follows the handles of the module list");
+               MANAGE_UTC_OFFSET==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_UTC_OFFSET &&
+               MANAGE_SNAP_DIAL==MANAGE_SWITCH+4U*GRKIT_MANAGE_COPY_SNAP_DIAL && GRKIT_MANAGE_COPY_SWITCH==0U &&
+               GRKIT_MANAGE_COPY_WORDS==18U, "The copy follows the handles of the module list");
 static void manage_copy(volatile u32 *h) {
     u32 i, at, value, changed=0;
     if(!h[GRKIT_HOST_MANAGE/4]) return;
@@ -948,6 +956,7 @@ FOCUS_SETTING_ACCESS(low_af,MANAGE_LOW_AF,1U)
 FOCUS_SETTING_ACCESS(afc_fast,MANAGE_AFC_FAST,2U)
 FOCUS_SETTING_ACCESS(af_snap,MANAGE_AF_SNAP,3U)
 FOCUS_SETTING_ACCESS(snap_set,MANAGE_SNAP_SET,4U)
+FOCUS_SETTING_ACCESS(snap_dial,MANAGE_SNAP_DIAL,7U)
 #undef FOCUS_SETTING_ACCESS
 /* Snap Distances lists Native, then Close. */
 static u32 snap_set_values(volatile u32 *h) { (void)h; return MANAGE_FOCUS_VALUES; }
@@ -1008,13 +1017,14 @@ ONOFF_ROWS(exposure_preview,exposure_preview_on)
 ONOFF_ROWS(low_af,low_af_on)
 ONOFF_ROWS(afc_fast,afc_fast_on)
 ONOFF_ROWS(af_snap,af_snap_on)
+ONOFF_ROWS(snap_dial,snap_dial_on)
 #define ONOFF_SETTING(name) {name##_label,onoff_values,switch_value_text,name##_row,name##_choose}
 #define SNAP_SET_SETTING {snap_set_label,snap_set_values,snap_set_value_text,snap_set_value,snap_set_set}
 #define UTC_OFFSET_SETTING \
     {utc_offset_label,utc_offset_values,utc_offset_value_text,utc_offset_value,utc_offset_set}
-static const Setting core_settings[15]={START_SETTING,UNIT_SETTING,ONOFF_SETTING(raw),ONOFF_SETTING(battery),
+static const Setting core_settings[16]={START_SETTING,UNIT_SETTING,ONOFF_SETTING(raw),ONOFF_SETTING(battery),
     ONOFF_SETTING(goodbye),ONOFF_SETTING(goodbye_text),ONOFF_SETTING(playback_info),ONOFF_SETTING(battery_percent),
     KEEP_LOOK_SETTING,ONOFF_SETTING(exposure_preview),ONOFF_SETTING(low_af),ONOFF_SETTING(afc_fast),
-    ONOFF_SETTING(af_snap),SNAP_SET_SETTING,UTC_OFFSET_SETTING};
+    ONOFF_SETTING(af_snap),SNAP_SET_SETTING,UTC_OFFSET_SETTING,ONOFF_SETTING(snap_dial)};
 #endif
 #endif

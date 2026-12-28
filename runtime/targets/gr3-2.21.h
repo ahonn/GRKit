@@ -280,4 +280,23 @@
 #define FOCUS_FALLS_TABLE FIRMWARE(0x53c1eb18)
 #define FOCUS_FLOOR_TABLE FIRMWARE(0x53c1eb6c)
 
+/* The keys of Snap Dial (runtime/snap_dial.h): the getter of the exposure
+   program of the object at word 0 of FW_CAPTURE_PROPERTIES, and the getter of
+   the settings object (FW_SETTINGS) that gives 0 only while the Snap distance
+   priority program sets the focus. */
+#define FW_SHOT_PROGRAM FIRMWARE(0x5354c504)
+#define FW_SNAP_PRIORITY FIRMWARE(0x5326eccc)
+/* Whether Full Press Snap works now, of the shooting model
+   (FW_SHOOTING_MODEL). */
+#define FW_FULL_PRESS_SNAP FIRMWARE(0x5323cbc8)
+/* The FocusModel, and its apply of the focus mode (gr3.h: KEY_FOCUS_APPLY). */
+#define FW_FOCUS_MODEL FIRMWARE(0x5320db14)
+#define FW_FOCUS_APPLY FIRMWARE(0x532b1e08)
+/* The object of the native Snap adjustment, and the getter of its state
+   (gr3.h: KEY_SNAP_ADJUST). */
+#define FW_SNAP_ADJUST_MODEL FIRMWARE(0x5320d9f4)
+#define FW_SNAP_ADJUST FIRMWARE(0x532a6b84)
+/* The command of a key that does nothing. */
+#define KEY_COMMAND_NONE 0x1a5U
+
 #endif

@@ -2,7 +2,9 @@
 #define GRKIT_FOCUS_H
 /* The focus settings of the core (runtime/manage.h), with the AF hooks of
    runtime/focus.S. GRKit never starts an AF, never posts an event, and keeps
-   the native Snap distances in the camera settings. Each setting applies
+   the native Snap distances in the camera settings. Only Snap Dial
+   (runtime/snap_dial.h) makes the camera apply its Snap distance, at a turn
+   of the dial and where its distance starts or stops to count. Each setting applies
    at once, and only while GRKit is on.
 
    The AF state hook (menu_focus_state) sees the start (state 1) and the end
@@ -85,10 +87,10 @@ static const u16 focus_close[2][FOCUS_SNAP_SLOTS]={
 static u32 focus_close_mm(u32 i) { return focus_close[CROP_LENS_40MM() ? 1 : 0][i]; }
 /* The Snap distance text of a Snap setting in cm, the same for 30 and 40,
    or FOCUS_SNAP_SLOTS. */
+static const u16 focus_slots[FOCUS_SNAP_SLOTS]={30,40,100,150,200,250,350,500};
 static u32 focus_slot(u32 cm) {
-    static const u16 slots[FOCUS_SNAP_SLOTS]={30,40,100,150,200,250,350,500};
     u32 i;
-    for(i=0;i<FOCUS_SNAP_SLOTS;++i) if(slots[i]==cm) return i==1U ? 0U : i;
+    for(i=0;i<FOCUS_SNAP_SLOTS;++i) if(focus_slots[i]==cm) return i==1U ? 0U : i;
     return FOCUS_SNAP_SLOTS;
 }
 static u32 focus_ms(void) { return WORD(FOCUS_TICKS,0); }
@@ -146,6 +148,7 @@ static void focus_sync(volatile u32 *h) {
     volatile u32 *afc=focus_field(h,GRKIT_HOST_FOCUS_AFC),*delta=focus_field(h,GRKIT_HOST_FOCUS_DELTAS);
     u32 off,on,i;
     if(!h[GRKIT_HOST_MANAGE/4]) return;
+    snap_dial_sync(h);
     off=manage_grkit_off(h) ? FOCUS_SHOWN_OFF : 0;
     if((shown[0]&FOCUS_SHOWN_OFF)!=off) {
         shown[0]=(shown[0]&~FOCUS_SHOWN_OFF)|off;
@@ -167,9 +170,10 @@ static void focus_sync(volatile u32 *h) {
 }
 /* A change of a focus setting (runtime/manage.h). */
 static void focus_changed(volatile u32 *h) {
-    focus_sync(h);
     focus_field(h,GRKIT_HOST_FOCUS_SNAP)[1]=focus_field(h,GRKIT_HOST_FOCUS_LOCK)[0];
     if(!af_snap_on(h)) focus_field(h,GRKIT_HOST_FOCUS_SNAP)[0]=0;
+    snap_dial_end(h);
+    focus_sync(h);
     focus_texts_changed(h);
 }
 /* The AF state hook (runtime/focus.S: focus_state): the new state. */
@@ -206,21 +210,28 @@ _Static_assert(GRKIT_FOCUS_LOG_ENTRY==16U && (GRKIT_FOCUS_LOG_ENTRIES&(GRKIT_FOC
 A32_ENTRY int menu_focus_snap(u32 cm,int mm) {
     volatile u32 *h=menu_header();
     volatile u32 *snap=focus_field(h,GRKIT_HOST_FOCUS_SNAP),*lock=focus_field(h,GRKIT_HOST_FOCUS_LOCK);
-    u32 slot=focus_slot(cm),fresh;
+    u32 slot=focus_slot(cm),fresh,done;
     int lens,most;
+    snap_dial_applied(h);
     if(!h[GRKIT_HOST_MANAGE/4] || manage_grkit_off(h)) return mm;
     fresh=af_snap_on(h) && lock[0] && lock[0]!=snap[1] && lock[0]==focus_field(h,GRKIT_HOST_FOCUS_LOG)[0];
+    /* Whether no AF of a half-press runs, which would give another lock. */
+    done=!SHUTTER_HALF_PRESSED() || (!focus_field(h,GRKIT_HOST_FOCUS_START)[0] && FOCUS_SETTING_SNAP());
     if(mm<0 || slot>=FOCUS_SNAP_SLOTS) {
-        /* Infinity uses up the lock too. */
-        if(fresh) snap[1]=lock[0];
+        /* Infinity uses up the lock too. A distance of the dial takes it. */
+        if(fresh && (done || !snap_dial_distance(h,cm))) {
+            snap[1]=lock[0];
+            snap_dial_lock(h,cm,(int)lock[2]);
+        }
         focus_snap_end(h);
-        return mm;
+        return snap_dial_take(h,cm,mm);
     }
-    if(fresh && (!SHUTTER_HALF_PRESSED() || (!focus_field(h,GRKIT_HOST_FOCUS_START)[0] && FOCUS_SETTING_SNAP()))) {
+    if(fresh && done) {
         lens=(int)lock[2];
         snap[1]=lock[0];
         focus_snap_end(h);
         if(lens>=FOCUS_SNAP_LEAST_MM()) {
+            snap_dial_end(h);
             most=FOCUS_HYPERFOCAL_MM();
             snap[2]=(u32)(lens>most ? most : lens);
             snap[0]=cm;
@@ -228,18 +239,23 @@ A32_ENTRY int menu_focus_snap(u32 cm,int mm) {
             return (int)snap[2];
         }
     }
+    lens=snap_dial_take(h,cm,0);
+    if(lens) return lens;
     if(snap[0]) {
         if(focus_slot(snap[0])==slot) return (int)snap[2];
         focus_snap_end(h);
     }
     return snap_set_on(h) ? (int)focus_close_mm(slot) : mm;
 }
-/* The distance in mm that Snap distance text `i` shows, or 0 for its own
-   text. */
+/* The distance in mm that Snap distance text `i` shows, -1 for Infinity, or 0
+   for its own text. */
 static int focus_label_mm(volatile u32 *h,u32 i) {
     volatile u32 *snap=focus_field(h,GRKIT_HOST_FOCUS_SNAP);
     u32 slot=i==1U ? 0U : i;
+    int dial;
     if(i>=FOCUS_SNAP_SLOTS || !h[GRKIT_HOST_MANAGE/4] || manage_grkit_off(h)) return 0;
+    dial=snap_dial_distance(h,focus_slots[slot]);
+    if(dial) return dial;
     if(snap[0] && focus_slot(snap[0])==slot) return (int)snap[2];
     return snap_set_on(h) ? (int)focus_close_mm(i) : 0;
 }

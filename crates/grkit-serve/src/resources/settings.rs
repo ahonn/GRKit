@@ -40,6 +40,7 @@ const SETTINGS: [(&str, Kind); CONTROL_SETTINGS as usize] = [
     ("afcFast", Kind::Switch),
     ("afToSnap", Kind::Switch),
     ("snapDistances", Kind::Named(&["native", "close"])),
+    ("snapDial", Kind::Switch),
 ];
 
 const CODES: Codes = Codes {
@@ -325,7 +326,7 @@ mod tests {
             })
         }
     }
-    type Values = Arc<Mutex<[u32; 14]>>;
+    type Values = Arc<Mutex<[u32; CONTROL_SETTINGS as usize]>>;
     fn api(answer: u32) -> (Resources, Values) {
         let (api, values, _) = api_with_checks(answer);
         (api, values)
@@ -333,7 +334,7 @@ mod tests {
     fn api_with_checks(answer: u32) -> (Resources, Values, Checks) {
         let none = CONTROL_SETTING_NONE;
         let values = Arc::new(Mutex::new([
-            2, none, 0, none, none, none, none, 1, 0, none, none, none, none, 0,
+            2, none, 0, none, none, none, none, 1, 0, none, none, none, none, 0, 0,
         ]));
         let checks = Checks::default();
         let fake = Fake {
@@ -375,13 +376,13 @@ mod tests {
         let read = call(&api, root, "GET /v1/params/settings", b"");
         assert_eq!(
             json_of(&read),
-            json!({"settings":{"start":"last","distanceUnit":"meters","showText":true,"followFilm":false,"snapDistances":"native"}})
+            json!({"settings":{"start":"last","distanceUnit":"meters","showText":true,"followFilm":false,"snapDistances":"native","snapDial":false}})
         );
-        let patch = br#"{"showText":false,"distanceUnit":"feet","start":"on","followFilm":true,"snapDistances":"close"}"#;
+        let patch = br#"{"showText":false,"distanceUnit":"feet","start":"on","followFilm":true,"snapDistances":"close","snapDial":true}"#;
         let changed = call(&api, root, "PATCH /v1/params/settings", patch);
         assert_eq!(
             json_of(&changed),
-            json!({"settings":{"start":"on","distanceUnit":"feet","showText":false,"followFilm":true,"snapDistances":"close"}})
+            json!({"settings":{"start":"on","distanceUnit":"feet","showText":false,"followFilm":true,"snapDistances":"close","snapDial":true}})
         );
         // A bad key or value, or a setting that the camera does not have,
         // changes nothing.

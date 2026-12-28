@@ -4455,6 +4455,12 @@ grkit.af_to_snap:
   zh-Hant: "AF 轉 Snap"
   ja: "AFでスナップ"
   ko: "AF로 스냅"
+grkit.snap_dial:
+  en: "Snap Dial"
+  zh-Hans: "Snap 拨盘"
+  zh-Hant: "Snap 撥盤"
+  ja: "スナップダイヤル"
+  ko: "스냅 다이얼"
 grkit.snap_distances:
   en: "Snap Distances"
   zh-Hans: "Snap 距离"

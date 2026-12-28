@@ -430,6 +430,24 @@ const SITES: &[Site] = &[
     ("focus_floor_1", 0x5340c520, "c12345e3"),
     ("focus_level", 0x533f4b10, "0330a083"),
     ("focus_afc", 0x533f7118, "0130a013"),
+    // The key map of the shooting screen: the BLs that run the commands of the
+    // release of Up (code 28), of the rear dial (codes 24 and 25), and of the
+    // press of Up (code 26).
+    ("snap_dial_up", 0x5320d684, "b94d02eb"),
+    ("snap_dial_plus", 0x5320d8c4, "294d02eb"),
+    ("snap_dial_minus", 0x5320d834, "4d4d02eb"),
+    ("snap_dial_press", 0x5320d7a4, "714d02eb"),
+    // LiveViewController: the BLs to the state of the Snap adjustment, and to
+    // the icons of the dials that change the aperture, the shutter speed, and
+    // the exposure compensation.
+    ("snap_dial_mark", 0x5317172c, "2bcb04eb"),
+    ("snap_dial_text", 0x53171838, "e8ca04eb"),
+    ("snap_dial_aperture", 0x53173a30, "12dd04eb"),
+    ("snap_dial_speed", 0x53173850, "57dc04eb"),
+    ("snap_dial_exposure", 0x53173e68, "bcdd04eb"),
+    // AeModel: the BL of the command of the ISO button to the state of the ISO
+    // setting.
+    ("snap_dial_iso", 0x5322412c, "317f00eb"),
     // CORE.FLASH_RANGE: the BL to the exposure program of a shot.
     ("flash_gf2_program", 0x53483634, "50feffeb"),
     // CORE.FLASH_AMBIENT and CORE.FLASH_SLOWEST: the BL of the program to

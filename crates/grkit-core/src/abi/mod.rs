@@ -338,7 +338,8 @@ const _: () = assert!(DIAL_SET_EFFECT > crate::recipes::layout::CODE_MASK);
 /// Exposure Preview (`MANAGE_COPY_EXPOSURE_PREVIEW`), and the focus settings:
 /// Low-Light AF (`MANAGE_COPY_LOW_AF`), AF-C Fast (`MANAGE_COPY_AFC_FAST`),
 /// AF to Snap (`MANAGE_COPY_AF_SNAP`), and Snap Distances
-/// (`MANAGE_COPY_SNAP_SET`), and UTC Offset (`MANAGE_COPY_UTC_OFFSET`), each
+/// (`MANAGE_COPY_SNAP_SET`), UTC Offset (`MANAGE_COPY_UTC_OFFSET`), and Snap
+/// Dial (`MANAGE_COPY_SNAP_DIAL`), each
 /// as its value + 1, or 0 without a copy. The picture code reads the word of
 /// UTC Offset (runtime/picture.c: picture_utc_offset). The
 /// hooks of Exposure Preview read its word (runtime/framing.S:
@@ -360,7 +361,8 @@ pub const MANAGE_COPY_AFC_FAST: usize = 13;
 pub const MANAGE_COPY_AF_SNAP: usize = 14;
 pub const MANAGE_COPY_SNAP_SET: usize = 15;
 pub const MANAGE_COPY_UTC_OFFSET: usize = 16;
-pub const MANAGE_COPY_WORDS: usize = 17;
+pub const MANAGE_COPY_SNAP_DIAL: usize = 17;
+pub const MANAGE_COPY_WORDS: usize = 18;
 
 /// The immutable main-state export in the module array. Offsets are bytes.
 /// CORE follows state_keys(): the capabilities before the live ones and
@@ -780,7 +782,7 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW,
     /// Simplified Info. Battery, Custom Picture, Show Text, Effect Icons in
     /// Playback, Battery Percentage, Partial Color Base, Follow Film, Exposure
-    /// Preview, the focus settings, and UTC Offset, `MANAGE_COPY_WORDS`
+    /// Preview, the focus settings, UTC Offset, and Snap Dial, `MANAGE_COPY_WORDS`
     /// words (runtime/manage.h), right after
     /// HOST_DIAL_SHARED_OFF, in the same file. INSTALL takes them from the copy
     /// before the main state file, and writes the values of the start here.
@@ -909,6 +911,12 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// tuning (u8: bit 0 Low-Light AF, bit 1 AF-C Fast), the lens distance
     /// in mm, and the entry number.
     HOST_FOCUS_LOG: 4 + FOCUS_LOG_ENTRY * FOCUS_LOG_ENTRIES;
+    /// Snap Dial (runtime/snap_dial.h): 1 while its adjustment is open, the
+    /// distance of the dial in mm (all ones for Infinity, 0 without one), the
+    /// Snap setting in cm that it stands for, 1 while Snap has it, 1 while the
+    /// lens waits for it, 1 from a press of Up that it takes to the release,
+    /// then the text descriptor and the text for the Snap setting Infinity.
+    HOST_SNAP_DIAL: 48;
 });
 
 /// The values of GRKIT_HOST_UPDATE.
@@ -1915,7 +1923,7 @@ pub fn header() -> String {
         "The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW, \
          Simplified Info. Battery, Custom Picture, Show Text, Effect Icons in \
          Playback, Battery Percentage, Partial Color Base, Follow Film, and \
-         Exposure Preview, the focus settings, and UTC Offset (GRKIT_HOST_MANAGE_COPY, \
+         Exposure Preview, the focus settings, UTC Offset, and Snap Dial (GRKIT_HOST_MANAGE_COPY, \
          runtime/manage.h): each as its value + 1, or \
          0 without a copy. In the file of the sets, word w has the key \
          GRKIT_MANAGE_COPY_KEY + w.",
@@ -1938,6 +1946,7 @@ pub fn header() -> String {
         ("AF_SNAP", MANAGE_COPY_AF_SNAP as u32),
         ("SNAP_SET", MANAGE_COPY_SNAP_SET as u32),
         ("UTC_OFFSET", MANAGE_COPY_UTC_OFFSET as u32),
+        ("SNAP_DIAL", MANAGE_COPY_SNAP_DIAL as u32),
         ("WORDS", MANAGE_COPY_WORDS as u32),
         ("KEY", crate::runtime::MANAGE_COPY_KEY),
     ] {

@@ -9,11 +9,11 @@ use anyhow::{bail, ensure, Result};
 use crate::language::Language;
 
 /// The size of the text area after the picture scratch.
-pub const TEXT_SIZE: usize = 32768;
+pub const TEXT_SIZE: usize = 33280;
 /// Where the Image Control summaries start in the text area. The label table
 /// must end before it. The summaries of `abi::MAX_COUNT` records end before the
 /// value of a group page (`abi`), which leaves 104 bytes after them.
-pub const TEXT_SUMMARY: usize = 12416;
+pub const TEXT_SUMMARY: usize = 12928;
 /// The last 24 bytes of the text area: the parameter page title of a GRKit
 /// session. Words: the page, its vtable, the descriptor of the effect name,
 /// then the descriptor of the Partial Color row of a monochrome effect.
@@ -29,7 +29,7 @@ pub const TEXT_GROUP_VALUE: usize = TEXT_SETTINGS - 2 * GROUP_UNITS;
 /// The units of the longest string with its NUL, and of each summary slot.
 pub const SUMMARY_UNITS: usize = 32;
 /// The number of strings in each language (`GRKIT_TEXT_STRINGS`).
-pub const STRINGS: usize = 109;
+pub const STRINGS: usize = 110;
 /// The project address that About GRKit shows.
 const PROJECT: &str = "github.com/ahonn/grkit";
 /// The longest effect name in a record.
@@ -155,9 +155,10 @@ struct Words {
     /// The focus settings of the core (runtime/focus.h): the Focus Settings
     /// row of GRKit Settings and the title of its page, its rows Low-Light
     /// AF, AF-C Fast, AF to Snap, and Snap Distances, then the values Native
-    /// and Near of Snap Distances. The values of the other rows are the Off
-    /// and On of the switch.
-    focus: [&'static str; 7],
+    /// and Near of Snap Distances, then the row Snap Dial
+    /// (runtime/snap_dial.h). The values of the other rows are the Off and On
+    /// of the switch.
+    focus: [&'static str; 8],
     /// The guides of an options page: OK turns the option on or off, MENU
     /// goes back with the changes. The OK guide has the width of the native
     /// word (OK, 确定, 決定): empty keeps the native word.
@@ -263,6 +264,7 @@ const ENGLISH: Words = Words {
         "Snap Distances",
         "Native",
         "Near",
+        "Snap Dial",
     ],
     turn: "",
     back: "Back",
@@ -365,6 +367,7 @@ const SIMPLIFIED_CHINESE: Words = Words {
         "Snap 距离",
         "原生",
         "近距离",
+        "Snap 拨盘",
     ],
     turn: "切换",
     back: "返回",
@@ -467,6 +470,7 @@ const TRADITIONAL_CHINESE: Words = Words {
         "Snap 距離",
         "原生",
         "近距離",
+        "Snap 撥盤",
     ],
     turn: "切換",
     back: "返回",
@@ -571,6 +575,7 @@ const JAPANESE: Words = Words {
         "スナップ距離",
         "標準",
         "近距離",
+        "スナップダイヤル",
     ],
     turn: "切替",
     back: "戻る",
@@ -678,6 +683,7 @@ const KOREAN: Words = Words {
         "스냅 거리",
         "기본",
         "근거리",
+        "스냅 다이얼",
     ],
     turn: "전환",
     back: "뒤로",
@@ -780,6 +786,7 @@ const SPANISH: Words = Words {
         "Distancias Snap",
         "Nativas",
         "Cercanas",
+        "Dial Snap",
     ],
     turn: "",
     back: "Atrás",
@@ -1023,10 +1030,10 @@ pub const RUNS: &[Run] = &[
     ),
     run(
         "FOCUS",
-        7,
+        8,
         "The Focus Settings row of GRKit Settings and the title of its page, its \
          rows Low-Light AF, AF-C Fast, AF to Snap, and Snap Distances, then the \
-         values Native and Near of Snap Distances.",
+         values Native and Near of Snap Distances, then the row Snap Dial.",
     ),
     run(
         "UPDATE",
@@ -1218,6 +1225,12 @@ mod tests {
     use super::*;
 
     const VERSION: &str = "0.0.0";
+
+    /// The table holds the version twice for each language.
+    #[test]
+    fn a_longer_version_fits() {
+        assert!(table("10.10.10-rc.10").is_ok());
+    }
 
     #[test]
     fn the_table_fits_and_points_at_each_string() {

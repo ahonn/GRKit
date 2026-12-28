@@ -30,10 +30,16 @@ static u32 distance_text(volatile u32 *h,u32 id) {
     u32 i=id-SNAP_DISTANCE_TEXT;
     volatile u32 *at;
     u16 *focus;
+    int mm;
+#ifdef SNAP_INFINITY_TEXT
+    if(id==SNAP_INFINITY_TEXT && h[GRKIT_HOST_SERVICES/4]) return snap_dial_infinity_text(h);
+#endif
     if(i>=SNAP_DISTANCE_TEXTS || !h[GRKIT_HOST_SERVICES/4]) return 0;
     at=services_word(h,SERVICES_DISTANCE+DISTANCE_TEXTS+8U*i);
     focus=(u16 *)(h+GRKIT_HOST_FOCUS_TEXT/4U)+i*FOCUS_TEXT_UNITS;
-    if(focus_distance_text(focus,focus_label_mm(h,i),unit_feet(h))) {
+    mm=focus_label_mm(h,i);
+    if(mm<0) { focus[0]=0x221e; focus[1]=0; }
+    if(mm<0 || focus_distance_text(focus,mm,unit_feet(h))) {
         descriptor(at,focus);
         return (u32)at;
     }
@@ -70,7 +76,13 @@ static u32 distance_view_current(volatile u32 *h,u32 list,u32 slots,u32 next,u32
    out a Snap distance again. */
 A32_ENTRY u32 menu_string_text(u32 view,u32 id) {
     volatile u32 *h=menu_header();
-    if(id-SNAP_DISTANCE_TEXT>=SNAP_DISTANCE_TEXTS || !h[GRKIT_HOST_SERVICES/4]) return 0;
+    if(!h[GRKIT_HOST_SERVICES/4]) return 0;
+#ifdef SNAP_INFINITY_TEXT
+    if(id==SNAP_INFINITY_TEXT) {
+        if(services_word(h,SERVICES_MENU+MENU_ROWS_CURRENT)[0]!=SHOOTING_CONTROLLER) return 0;
+    } else
+#endif
+    if(id-SNAP_DISTANCE_TEXT>=SNAP_DISTANCE_TEXTS) return 0;
     return !distance_view_current(h,DISTANCE_VIEWS,DISTANCE_VIEW_SLOTS,DISTANCE_VIEW_NEXT,view,unit_feet(h));
 }
 /* The entry of the update of a manual focus scale: a scale that shows

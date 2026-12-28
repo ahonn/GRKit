@@ -841,9 +841,9 @@ export const zhHans: DocsContent = {
     settings: {
       title: '全部 GRKit 设置',
       lead: 'MENU › 自定义设定 › GRKit 小节。',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 设置 开机启用 ADJ 菜单顺序 可选项 顺序 距离单位 电量 关机画面 回放效果图标 RAW 不裁切 曝光预览 对焦设置 弱光 AF AF-C 快速 AF 转 Snap Snap 距离 快照 合焦距离 对焦 弱光对焦 抓拍 街拍 扫街 夜景 触摸对焦 UTC 时差 时区',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 设置 开机启用 ADJ 菜单顺序 可选项 顺序 距离单位 电量 关机画面 回放效果图标 RAW 不裁切 曝光预览 对焦设置 弱光 AF AF-C 快速 AF 转 Snap Snap 距离 快照 合焦距离 对焦 弱光对焦 抓拍 街拍 扫街 夜景 触摸对焦 UTC 时差 时区 snap dial control dial snap 拨盘',
       published: '2026-12-03',
-      updated: '2026-12-22',
+      updated: '2026-12-27',
       blocks: [
         { kind: 'screen', screens: ['menu-grkit', 'grkit-settings'] },
         { kind: 'table', head: ['设置', '作用'], rows: [
@@ -883,6 +883,7 @@ export const zhHans: DocsContent = {
           ['AF-C 快速', '适合拍摄移动的主体。开启后，连续 AF 重新搜索主体时更快。'],
           ['AF 转 Snap', '适合在同一距离连续拍摄。开启后，从自动对焦切换到快照时，沿用刚才的合焦距离。详见 [AF 转 Snap](doc:settings#af-to-snap)。'],
           ['Snap 距离', '适合拍摄较近的主体。**近距离**把快照对焦距离改成更近的一组：0.3、0.5、0.7、1、1.4、2、3 m（GR IIIx 最远为 4 m），∞ 保留。'],
+          ['Snap 拨盘', '仅限 GR III 和 GR IIIx。开启后，可以像手动对焦那样，用上键和控制拨盘调整快照距离。参见 [Snap 拨盘](doc:settings#snap-dial)。'],
         ] },
         { kind: 'p', text: '自动对焦合焦后，保持半按快门，屏幕会显示合焦距离。它没有开关，单位跟随**距离单位**，按 DISP 隐藏其他信息时一并隐藏。' },
         { kind: 'h2', id: 'af-to-snap', text: 'AF 转 Snap' },
@@ -892,6 +893,18 @@ export const zhHans: DocsContent = {
           '**恢复相机设定的距离：**换用其他快照对焦距离、选择 ∞，或再次自动对焦。',
           '**触摸对焦：**对焦为快照，且相机的 Touch AF 设为 AF Point+Focus 时，触摸主体即可。下一张照片用这个距离，之后也保持不变。',
           '**全按快照**仍用自己的距离。',
+        ] },
+        { kind: 'h2', id: 'snap-dial', text: 'Snap 拨盘' },
+        { kind: 'p', text: '在 GR III 和 GR IIIx 上，把曝光模式设为 P、Av、Tv 或 M，对焦设为 Snap。按一下上键，再转动按键外圈的控制拨盘：镜头随之移动，屏幕显示距离。再按一下上键结束，距离保持不变。' },
+        { kind: 'list', items: [
+          '**距离：**30、40、50、60、70、85 cm，1、1.2、1.4、1.7、2、2.5、3、4、5 m，以及 ∞。',
+          '**全按快照：**使用 AF 并开启全按快照时，上键和控制拨盘也可以调整它的距离。一次把快门按到底时，镜头会移到这个距离。',
+          '**以下操作也会结束调整：**半按快门、ISO 键、驱动模式、白平衡、ADJ 和菜单。距离保持不变，控制拨盘恢复正常功能。',
+          '**ISO AUTO：**在 M 下，控制拨盘会调整距离，直到你再次按下上键；之后恢复为曝光补偿。',
+          '**微距模式：**使用 Snap 或开启全按快照时，上键不再切换微距，请使用相机菜单。',
+          '**按住上键并转动前拨盘**，仍会更改相机的快照对焦距离，并取代控制拨盘设定的距离。',
+          '**以下情况会结束该距离：**更改快照对焦距离或 GRKit 的对焦设置、AF 转 Snap 采用新的距离、关闭 GRKit 或相机。',
+          '**其他曝光模式和视频**使用相机的快照对焦距离。在快照距离优先下，相机的控制拨盘本来就可以调整距离。',
         ] },
         { kind: 'h2', id: 'shutdown', text: '关机画面' },
         { kind: 'table', head: ['设置', '作用'], rows: [

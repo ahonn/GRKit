@@ -1242,6 +1242,25 @@ static u32 develop_list_next(volatile u32 *h,u32 controller,u32 id);
 #else
 #define develop_list_next(h,controller,id) (id)
 #endif
+/* Snap Dial (runtime/snap_dial.h), which only GR III and GR IIIx have. */
+#ifdef FW_SHOT_PROGRAM
+static void snap_dial_end(volatile u32 *h);
+static void snap_dial_close(volatile u32 *h);
+static void snap_dial_applied(volatile u32 *h);
+static void snap_dial_lock(volatile u32 *h,u32 cm,int lens);
+static void snap_dial_sync(volatile u32 *h);
+static int snap_dial_take(volatile u32 *h,u32 cm,int mm);
+static int snap_dial_distance(volatile u32 *h,u32 cm);
+static u32 snap_dial_infinity_text(volatile u32 *h);
+#else
+#define snap_dial_end(h) ((void)(h))
+#define snap_dial_close(h) ((void)(h))
+#define snap_dial_applied(h) ((void)(h))
+#define snap_dial_lock(h,cm,lens) ((void)(h))
+#define snap_dial_sync(h) ((void)(h))
+#define snap_dial_take(h,cm,mm) (mm)
+#define snap_dial_distance(h,cm) 0
+#endif
 #include "menu_settings.h"
 #include "mode_dial.h"
 static void control_poll(volatile u32 *h);
@@ -1256,6 +1275,7 @@ static void control_publish(volatile u32 *h);
 #include "menu_section.h"
 #include "menu_about.h"
 #include "focus.h"
+#include "snap_dial.h"
 #include "distance.h"
 /* Whether the simple information of the live view shows the battery icon as
    the full information does (runtime/menu.S: menu_battery_mode). */
@@ -1269,6 +1289,9 @@ A32_ENTRY void menu_viewfinder(u32 event) {
     volatile u32 *h=menu_header();
     if(!h[GRKIT_HOST_SERVICES/4]) return;
     if(event==VIEWFINDER_READY) {
+        /* No controller change shows the first shooting screen. */
+        volatile u32 *current=services_word(h,SERVICES_MENU+MENU_ROWS_CURRENT);
+        if(!current[0]) current[0]=SHOOTING_CONTROLLER;
         persist_ready(h);
         dial_ready(h);
         goodbye_ready(h);
