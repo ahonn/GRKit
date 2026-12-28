@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_MODULES, MODULES, planModules, type ModuleKey } from './modules';
+import { ALL_MODULES, DEFAULT_MODULES, MODULES, planModules, type ModuleKey } from './modules';
 
 describe('planModules', () => {
-  it('adds every module by default, in menu order', () => {
+  it('leaves only Wireless Transfer out of a first install', () => {
+    expect(MODULES.filter((module) => !DEFAULT_MODULES.has(module.key)).map((module) => module.id)).toEqual(['WIRELESS']);
+  });
+
+  it('adds every module, in menu order', () => {
     expect(planModules(ALL_MODULES, 2)).toEqual({
       includeEffects: true,
       modules: MODULES.map((module) => module.id),

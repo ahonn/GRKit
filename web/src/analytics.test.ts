@@ -32,6 +32,7 @@ describe('downloadProps', () => {
       border: 'off',
       grain: 'off',
       flashGr3: 'off',
+      wirelessTransfer: 'off',
       recipes: 'off',
     });
   });

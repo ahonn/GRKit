@@ -12,6 +12,9 @@ export type { ModuleKey };
 
 export const ALL_MODULES: ReadonlySet<ModuleKey> = new Set(MODULES.map((module) => module.key));
 
+/** The modules of a first install. Wireless Transfer needs a computer that receives, and takes the last place for a module. */
+export const DEFAULT_MODULES: ReadonlySet<ModuleKey> = new Set([...ALL_MODULES].filter((key) => key !== 'wirelessTransfer'));
+
 export interface ModulePlan {
   /** The package includes the selected effects only when Image Control is on. */
   includeEffects: boolean;

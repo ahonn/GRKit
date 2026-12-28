@@ -3,6 +3,7 @@ import { Handle, HandleRoot, Item, Provider, Root } from 'react-compare-slider/c
 import { useReactCompareSlider } from 'react-compare-slider/hooks';
 import { sentences, type Language, type Strings } from '../i18n';
 import type { DocSlug } from '../docs/pages';
+import { DOC_SCREENS, screenUrl } from '../docs/screens';
 import { fastbootPath, installPath, pagePath, resourcesPath } from '../languagePage';
 import { REPOSITORY } from '../links';
 import { PRESETS } from '../generated/recipes';
@@ -31,6 +32,9 @@ import { RichText } from './RichText';
 
 type Photo = keyof typeof LANDING_PHOTOS;
 type Look = (typeof LANDING_LOOKS)[number];
+
+/** The camera screens of the Wireless Transfer section, in the order of `transferCaptions`. */
+const TRANSFER_SCREENS = ['transfer-devices', 'transfer-sending'] as const;
 
 interface Props {
   strings: Strings;
@@ -93,6 +97,23 @@ export function Landing({ strings, language, canWrite }: Props) {
         <div className="section-body">
           <p className="landing-text">{t.recipesText}</p>
           <Recipes strings={strings} language={language} />
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="landing-transfer">
+        <h2 id="landing-transfer">
+          <DocLink language={language} doc="wireless-transfer">{strings.moduleNames.wirelessTransfer}</DocLink>
+        </h2>
+        <div className="section-body">
+          <p className="landing-text">{t.transferText}</p>
+          <div className="landing-screens">
+            {TRANSFER_SCREENS.map((screen, index) => (
+              <figure key={screen}>
+                <img src={screenUrl(screen, language)} alt={DOC_SCREENS[screen].alt[language]} width="720" height="480" loading="lazy" />
+                <figcaption>{t.transferCaptions[index]}</figcaption>
+              </figure>
+            ))}
+          </div>
         </div>
       </section>
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { loadCoverScheme, loadCustomizations, saveCoverScheme, saveCustomizations } from '../customCovers';
 import { CAMERAS } from '../cameras';
 import type { ImportedEffect } from '../catalog';
-import { ALL_MODULES, type ModuleKey } from '../modules';
+import { DEFAULT_MODULES, type ModuleKey } from '../modules';
 import type { CoverScheme, Customizations } from '../packageCovers';
 import { loadSelection, saveSelection, type Selection } from '../selection';
 import { browserStorage } from './storage';
@@ -13,7 +13,7 @@ export function useInstallSelection(initialImports: readonly ImportedEffect[], r
   // The ZIP download has no card to read the effects from, so the choice of the last visit
   // comes back.
   const [selection, setSelection] = useState<Selection>(() => loadSelection(browserStorage()));
-  const [enabled, setEnabled] = useState<ReadonlySet<ModuleKey>>(ALL_MODULES);
+  const [enabled, setEnabled] = useState<ReadonlySet<ModuleKey>>(DEFAULT_MODULES);
   // Effects fitted from LUTs and native looks read on this page. This browser keeps them for the
   // next visit.
   const [allImported, setImported] = useState<readonly ImportedEffect[]>(initialImports);
