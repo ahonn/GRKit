@@ -191,8 +191,8 @@ mod tests {
         let data = camera();
         assert_eq!(data[..8], [21, 2, 1, 6, 17, 6, 0xf1, 0xcf]);
         assert_eq!(
-            data[20..],
-            [0xd1, 0x5e, 0x9a, 0, 0, 0, 0, 0, 0, 0, 0, 0][..]
+            data[19..],
+            [0xd1, 0x5e, 0x9a, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0][..]
         );
     }
 }
