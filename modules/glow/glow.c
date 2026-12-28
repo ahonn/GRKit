@@ -23,7 +23,8 @@
    3. The fine layer (fine_feed, glow_row): one value for each fine pixel of
       4 x 4 screennail pixels, with a 7-tap binomial blur (sigma 1.2 fine
       pixels) along the rows and the columns. Its rows are made as the
-      composite needs them, from a ring of 7 rows.
+      composite needs them, from a ring of 7 rows. The size of Halation
+      makes this blur narrower or wider (halation_sizes).
    4. The composite: each plane gets the glow as Y, Cb, and Cr changes,
       interpolated for every row and every word of 4 pixels from values
       between the fine pixels (grid_row), so that a small glow stays round.
@@ -58,6 +59,8 @@
 #define FINE_SHIFT 2U     /* a fine pixel: 4 x 4 screennail pixels */
 #define GRID_OFFSET 6144U /* the fine position of grid value 0, of 4096: a quarter of a fine pixel in */
 #define RING 7U           /* the rows of the fine blur */
+#define STEP_RING 5U      /* the source rows of the second blur (Size.step) */
+#define DARK_RING (RING + 2U) /* the second blur reads up to 2 source rows further ahead */
 #define MAX_COARSE 64U    /* at least MAX_SOURCE / the smallest Look.cell */
 #define MAX_CLIP_COLUMNS (MAX_SOURCE / 4U)
 #define CHROMA_FROM 160U  /* Look.chroma: the spread of the channels from which it lifts */
@@ -399,6 +402,31 @@ static const Look halation_looks[] = {
     HALATION_LOOK(610, 35, 0, 26, 0),
 };
 #define HALATION_COLORS (sizeof halation_looks / sizeof halation_looks[0])
+
+/* The reach of the fine blur, in the order of the values of the setting
+   HALATION_SIZE: Small, Medium, Large (sigma 1.0, 1.2, and 1.9 fine pixels).
+   Each blur has the same sum, so the size spreads the same light: next to
+   the edge of a light, the glow is about as strong in each size, and it ends
+   nearer or farther.
+   - rows: the ring row of each tap of glow_light. Small gives the outer
+     taps to the three middle rows, which makes them 1 2 1, so that the
+     kernel stays the same for each size. blur_row does the same along the
+     row.
+   - step: a second blur of 1 2 1, with its taps `step` fine pixels apart,
+     along the rows and the columns (Ring.second), or 0 for none. Small
+     becomes 1 4 6 4 1, which is round where 1 2 1 alone is square, and Large
+     a smooth blur of 11 taps.
+   The surround, the cuts, and the gates (Look.cell) do not depend on it: a
+   size does not change which lights glow. */
+typedef struct { u8 rows[RING], step; } Size;
+#define HALATION_SMALL 0U
+#define HALATION_MEDIUM 1U
+static const Size halation_sizes[] = {
+    {{2, 3, 2, 3, 4, 3, 4}, 1},
+    {{0, 1, 2, 3, 4, 5, 6}, 0},
+    {{0, 1, 2, 3, 4, 5, 6}, 2},
+};
+#define HALATION_SIZES (sizeof halation_sizes / sizeof halation_sizes[0])
 /* Bloom spreads all channels equally in a compact halo, as a highlight
    diffusion filter does, with a high floor. Lit surfaces and mid-tones
    keep their level, and the surround and area cut reduce broad bright
@@ -524,6 +552,10 @@ typedef struct {
    coarse_surround (the cells), then clip_scan, then fine_feed (the rows). */
 typedef union {
     u16 rows[RING][3][MAX_FINE]; /* RING source rows of light, R, G, B */
+    /* With Size.step: the ring rows, and the last STEP_RING source rows from
+       which ring_feed makes them, R and G each. Only Halation has it, whose
+       blue light is 0, or that of red with Look.neutral (ring_row). */
+    struct { u16 rows[RING][2][MAX_FINE], source[STEP_RING][2][MAX_FINE]; } second;
     struct {
         u8 column[MAX_CLIP_BLOCKS]; /* the map column of each block */
         u16 totals[MAX_CLIP_BLOCKS], sum[MAX_CLIP_COLUMNS], pixels[MAX_CLIP_COLUMNS];
@@ -546,6 +578,11 @@ typedef struct {
     u32 part[3]; /* Look.fine at the strength, after day_keep */
     const Plane *p;
     const Look *look;
+    const Size *size;
+    /* With Size.step: the next source row to read into Ring.second, and
+       whether each source row there has light (ring_feed). */
+    u32 source_next;
+    u8 source_lit[STEP_RING];
     Ring ring;
     u16 light[3][MAX_FINE];
     u8 rgb[3][MAX_FINE]; /* a row of glow changes */
@@ -566,7 +603,7 @@ typedef struct {
        weight (of 64) of the receivers in that blur (veil_guard). */
     u32 lift_ev;
     const u8 *lift, *large;
-    u8 dark[RING][MAX_FINE], dark_weight[RING][MAX_FINE];
+    u8 dark[DARK_RING][MAX_FINE], dark_weight[DARK_RING][MAX_FINE];
     /* The work rows of fine_feed and receiver_row: the luma sum and the
        count of the receiver pixels of each fine pixel, and their darkness.
        They are here, not on the stack: Glow runs on the stack of the
@@ -1135,18 +1172,14 @@ INLINE u32 cell_value(const Fine *f, const u8 *t0, const u8 *t1, u32 cf, u32 x)
     return (a * (256 - cf) + b * cf + 32768) >> 16;
 }
 
-/* Source row y into its ring slot: the light of each fine pixel, at least
-   that of the point sources in it (point_light), blurred along the row
-   with 1 6 15 20 15 6 1, over 16 (at most 16320 x 4). A row out of the
-   picture is 0. Fine sampling is independent of the coarse grid, which
-   can miss an isolated light between its samples. */
 /* The binomial taps of the fine blur (sum 64). */
 static const u8 taps[RING] = {1, 6, 15, 20, 15, 6, 1};
 /* 65536 / n, rounded, for the pixel counts and the tap weights of
    receiver_row: the camera has no divide instruction. */
 static u16 reciprocal(u32 n) { return (u16)(n > 1 ? divide(65536U + (n >> 1), n) : 65535U); }
 
-/* Strong: the receivers of fine row `slot` for veil_guard. The receiver of a
+/* Strong: the receivers of a fine row for veil_guard, into `slot` of the
+   dark rows. The receiver of a
    fine pixel is the mean screennail luma of its pixels below VEIL_SOURCE:
    the light itself is no receiver, so a fine pixel across the edge of a
    light area is as dark as the dark side of the edge. A fine pixel with
@@ -1176,15 +1209,48 @@ static void receiver_row(Fine *f, u32 slot, const u16 *seen, const u8 *seen_n)
     }
 }
 
-static void fine_feed(Fine *f, u32 y)
+/* One channel of light `s` blurred along the row into `o` as Size gives,
+   times 4 (at most 16320 x 4). */
+static void blur_row(const Fine *f, const u16 *s, u16 *o)
 {
-    u32 x, k, slot = y % RING;
+    u32 x, inner = f->w > 6 ? f->w - 3 : 3, step = f->size->step, before[2] = {0, 0};
+    if (f->size == &halation_sizes[HALATION_SMALL]) {
+        for (x = 0; x < f->w; ++x)
+            o[x] = (u16)((x ? s[x - 1] : 0) + 2 * s[x] + (x + 1 < f->w ? s[x + 1] : 0));
+    } else {
+        /* 1 6 15 20 15 6 1 over 16. The columns from 3 to w - 4 have all
+           their taps. */
+        for (x = 3; x < inner; ++x)
+            o[x] = (u16)((s[x - 3] + s[x + 3] + 6 * (s[x - 2] + s[x + 2]) + 15 * (s[x - 1] + s[x + 1]) + 20 * s[x]) >> 4);
+        for (x = 0; x < f->w; x = x == 2 && inner > 3 ? inner : x + 1) {
+            u32 a = x >= 3 ? s[x - 3] : 0, b = x >= 2 ? s[x - 2] : 0, c = x >= 1 ? s[x - 1] : 0;
+            u32 d = x + 1 < f->w ? s[x + 1] : 0, e = x + 2 < f->w ? s[x + 2] : 0, g = x + 3 < f->w ? s[x + 3] : 0;
+            o[x] = (u16)((a + g + 6 * (b + e) + 15 * (c + d) + 20 * s[x]) >> 4);
+        }
+    }
+    if (!step) return;
+    /* In place: `before` holds the values of the 1 and 2 columns before. */
+    for (x = 0; x < f->w; ++x) {
+        u32 here = o[x];
+        o[x] = (u16)((before[step - 1] + 2 * here + (x + step < f->w ? o[x + step] : 0) + 2) >> 2);
+        before[1] = before[0];
+        before[0] = here;
+    }
+}
+
+/* Source row y into `out`: the light of each fine pixel, at least that of
+   the point sources in it (point_light), blurred along the row (blur_row).
+   Returns whether it has light. A row out of the picture has none. With
+   Size.step, `out` has no blue (Ring.second). Fine sampling is independent
+   of the coarse grid, which can miss an isolated light between its
+   samples. */
+static u32 fine_feed(Fine *f, u32 y, u16 (*out)[MAX_FINE])
+{
+    u32 x, k, channels = f->size->step ? 2 : 3;
     if (y >= f->h) {
-        if (f->empty[slot]) return;
-        for (k = 0; k < 3; ++k)
-            for (x = 0; x < f->w; ++x) f->ring.rows[slot][k][x] = 0;
-        f->empty[slot] = 1;
-        return;
+        for (k = 0; k < channels; ++k)
+            for (x = 0; x < f->w; ++x) out[k][x] = 0;
+        return 0;
     }
     {
         /* Average every screennail pixel in the fine cell. Subsampling here
@@ -1272,7 +1338,7 @@ static void fine_feed(Fine *f, u32 y)
         }
         for (k = 0; k < 3; ++k)
             for (x = 0; x < f->w; ++x) f->light[k][x] = (u16)(f->light[k][x] >> shift);
-        if (f->lift_ev) receiver_row(f, slot, seen, seen_n);
+        if (f->lift_ev) receiver_row(f, y % DARK_RING, seen, seen_n);
         if (points)
             for (x = 0; x < f->w; ++x) {
                 u32 l[3];
@@ -1287,7 +1353,6 @@ static void fine_feed(Fine *f, u32 y)
             lit_channel[k] = a;
             any |= a;
         }
-        f->empty[slot] = (u8)!any;
         if (any) {
             /* The surround at this row: the coarse map, between two cell
                rows. With Strong, the larger of the surround weight and the
@@ -1302,25 +1367,44 @@ static void fine_feed(Fine *f, u32 y)
                 for (k = 0; k < 3; ++k) f->light[k][x] = (u16)((f->light[k][x] * w) >> 16);
             }
         }
-        /* A channel without light blurs to 0 (Halation has no blue). The
-           columns from 3 to w - 4 have all their taps. */
-        for (k = 0; k < 3; ++k) {
-            const u16 *s = f->light[k];
-            u16 *o = f->ring.rows[slot][k];
-            u32 inner = f->w > 6 ? f->w - 3 : 3;
-            if (!lit_channel[k]) {
-                for (x = 0; x < f->w; ++x) o[x] = 0;
-                continue;
-            }
-            for (x = 3; x < inner; ++x)
-                o[x] = (u16)((s[x - 3] + s[x + 3] + 6 * (s[x - 2] + s[x + 2]) + 15 * (s[x - 1] + s[x + 1]) + 20 * s[x]) >> 4);
-            for (x = 0; x < f->w; x = x == 2 && inner > 3 ? inner : x + 1) {
-                u32 a = x >= 3 ? s[x - 3] : 0, b = x >= 2 ? s[x - 2] : 0, c = x >= 1 ? s[x - 1] : 0;
-                u32 d = x + 1 < f->w ? s[x + 1] : 0, e = x + 2 < f->w ? s[x + 2] : 0, g = x + 3 < f->w ? s[x + 3] : 0;
-                o[x] = (u16)((a + g + 6 * (b + e) + 15 * (c + d) + 20 * s[x]) >> 4);
-            }
+        /* A channel without light blurs to 0 (Halation has no blue). */
+        for (k = 0; k < channels; ++k) {
+            if (lit_channel[k]) blur_row(f, f->light[k], out[k]);
+            else for (x = 0; x < f->w; ++x) out[k][x] = 0;
         }
+        return any != 0;
     }
+}
+
+/* Fine row y into its ring slot: source row y, or with Size.step the source
+   rows y - step, y, and y + step as 1 2 1 over 4. */
+static void ring_feed(Fine *f, u32 y)
+{
+    u32 slot = y % RING, step = f->size->step, own = y % STEP_RING, below = (y + step) % STEP_RING, k, x, lit;
+    if (!step) {
+        f->empty[slot] = (u8)!fine_feed(f, y, f->ring.rows[slot]);
+        return;
+    }
+    for (; f->source_next <= y + step; ++f->source_next) {
+        u32 next = f->source_next % STEP_RING;
+        f->source_lit[next] = (u8)fine_feed(f, f->source_next, f->ring.second.source[next]);
+    }
+    lit = f->source_lit[own] | f->source_lit[below] | (y >= step ? f->source_lit[(y - step) % STEP_RING] : 0);
+    f->empty[slot] = (u8)!lit;
+    for (k = 0; k < 2; ++k) {
+        const u16 *a = y >= step ? f->ring.second.source[(y - step) % STEP_RING][k] : zero_row;
+        const u16 *b = f->ring.second.source[own][k], *c = f->ring.second.source[below][k];
+        u16 *o = f->ring.second.rows[slot][k];
+        for (x = 0; x < f->w; ++x) o[x] = (u16)(lit ? (a[x] + 2U * b[x] + c[x] + 2U) >> 2 : 0);
+    }
+}
+
+/* Channel k of a ring row. */
+static const u16 *ring_row(const Fine *f, u32 slot, u32 k)
+{
+    if (!f->size->step) return f->ring.rows[slot][k];
+    if (k == 2) return f->look->neutral ? f->ring.second.rows[slot][0] : zero_row;
+    return f->ring.second.rows[slot][k];
 }
 
 /* ---- the rows of the glow ----------------------------------------------- */
@@ -1385,8 +1469,8 @@ static void veil_guard(Fine *f, u32 t)
         for (j = 0; j < RING; ++j) {
             u32 row = t + j, w;
             if (row < 3 || row - 3 >= f->h) continue;
-            w = taps[j] * f->dark_weight[(row - 3) % RING][x];
-            sum += w * f->dark[(row - 3) % RING][x];
+            w = taps[j] * f->dark_weight[(row - 3) % DARK_RING][x];
+            sum += w * f->dark[(row - 3) % DARK_RING][x];
             weight += w;
         }
         if (!weight) continue;
@@ -1405,22 +1489,22 @@ static u32 light_row(Fine *f, u32 t)
     const u16 *light[RING][3];
     /* The ring holds source rows t - 3 to t + 3. */
     while (f->next <= t + 3) {
-        fine_feed(f, f->next);
+        ring_feed(f, f->next);
         ++f->next;
     }
     /* No light in the ring rows: no change. */
     {
         u32 empty = 1;
         for (j = 0; j < RING && empty; ++j) {
-            u32 row = t + j;
+            u32 row = t + f->size->rows[j];
             if (row >= 3 && row - 3 < f->h) empty = f->empty[(row - 3) % RING];
         }
         if (empty) return 0;
     }
     /* The ring rows of the taps: a row out of the picture adds no light. */
     for (j = 0; j < RING; ++j) {
-        u32 row = t + j, inside = row >= 3 && row - 3 < f->h;
-        for (k = 0; k < 3; ++k) light[j][k] = inside ? f->ring.rows[(row - 3) % RING][k] : zero_row;
+        u32 row = t + f->size->rows[j], inside = row >= 3 && row - 3 < f->h;
+        for (k = 0; k < 3; ++k) light[j][k] = inside ? ring_row(f, (row - 3) % RING, k) : zero_row;
     }
     /* Each channel along the row: the glow (GLOW_FULL = 1.0 linear) in
        f->light, and the change (0-255) in f->rgb. */
@@ -1815,8 +1899,8 @@ static void composite(PictureSet *set, Fine *f, Fine *other, Rows *rw)
         blocks += lane->words / BLOCK_WORDS + 1;
         ++lanes;
     }
-    f->next = 0;
-    if (other) other->next = 0;
+    f->next = f->source_next = 0;
+    if (other) other->next = other->source_next = 0;
     rw->rows[0].zero = rw->rows[1].zero = 0;
     for (t = 0; t <= rw->grid_h; ++t) {
         /* The glow rows of fine rows a = t - 1 (up) and b = t (down). */
@@ -2029,11 +2113,12 @@ static u32 cells_setup(Coarse *m, const Plane *src, const Look *look, u32 lift, 
 }
 
 /* Initialize one stream without writing any picture pixels. */
-static void stream_setup(Fine *f, const PictureSet *set, const Plane *src, const Look *look, u32 strength)
+static void stream_setup(Fine *f, const PictureSet *set, const Plane *src, const Look *look, const Size *size, u32 strength)
 {
     f->p = src;
     f->mono = set->mono;
     f->look = look;
+    f->size = size;
     f->shift = FINE_SHIFT;
     f->w = (src->right - src->left) >> FINE_SHIFT;
     f->h = (src->bottom - src->top) >> FINE_SHIFT;
@@ -2091,6 +2176,13 @@ static const Look *halation_of(const PictureSet *set)
     return &halation_looks[set->mono || color >= HALATION_COLORS ? HALATION_ORANGE : color];
 }
 
+/* The size of Halation. A value outside the setting takes Medium. */
+static const Size *halation_size(void)
+{
+    u32 size = setting_get(SETTING_HALATION_SIZE);
+    return &halation_sizes[size < HALATION_SIZES ? size : HALATION_MEDIUM];
+}
+
 void glow_apply(PictureSet *set, u32 value)
 {
     if (!value) return;
@@ -2104,11 +2196,12 @@ void glow_apply(PictureSet *set, u32 value)
     Fine *f = (Fine *)(void *)at, *other = 0;
     at += (sizeof(Fine) + 3) & ~3U;
     const Look *halation = halation_of(set);
-    stream_setup(f, set, src, b ? &bloom : halation, b ? b : h);
+    const Size *medium = &halation_sizes[HALATION_MEDIUM], *size = h ? halation_size() : medium;
+    stream_setup(f, set, src, b ? &bloom : halation, b ? medium : size, b ? b : h);
     if (b && h) {
         other = (Fine *)(void *)at;
         at += (sizeof(Fine) + 3) & ~3U;
-        stream_setup(other, set, src, halation, h);
+        stream_setup(other, set, src, halation, size, h);
     }
     rw->chroma_bytes = chroma_bytes(set);
     rw->chroma_used = 0;

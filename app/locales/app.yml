@@ -2808,6 +2808,12 @@ recipes.halation:
   zh-Hant: "底片光暈"
   ja: "ハレーション"
   ko: "헐레이션"
+recipes.halation_size:
+  en: "Halation Size"
+  zh-Hans: "光晕大小"
+  zh-Hant: "光暈大小"
+  ja: "ハレーションのサイズ"
+  ko: "헐레이션 크기"
 recipes.bloom:
   en: "Bloom"
   zh-Hans: "柔光"
@@ -3450,6 +3456,24 @@ recipes.color.4:
   zh-Hant: "猩紅色"
   ja: "スカーレット"
   ko: "주홍"
+recipes.size.0:
+  en: "Small"
+  zh-Hans: "小"
+  zh-Hant: "小"
+  ja: "小"
+  ko: "소"
+recipes.size.1:
+  en: "Medium"
+  zh-Hans: "中"
+  zh-Hant: "中"
+  ja: "中"
+  ko: "중"
+recipes.size.2:
+  en: "Large"
+  zh-Hans: "大"
+  zh-Hant: "大"
+  ja: "大"
+  ko: "대"
 recipes.border.0:
   en: "Off"
   zh-Hans: "关闭"

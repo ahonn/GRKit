@@ -25,3 +25,7 @@ values = ["オン", "オフ"]
 [settings.HALATION_ICON]
 label = "アイコン表示"
 values = ["オン", "オフ"]
+
+[settings.HALATION_SIZE]
+label = "サイズ"
+values = ["小", "中", "大"]

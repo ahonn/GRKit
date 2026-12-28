@@ -316,6 +316,65 @@ static void test_halation_colors(PictureSet *set)
     set_strength(1);
 }
 
+static u32 plane_sum(const Plane *p);
+/* The size of Halation. Medium, and a value outside the setting, give the
+   pictures from before the setting, also with Bloom. In each strength and
+   color, a larger size reaches farther from the light, the glow next to the
+   light keeps about its level, and White stays neutral. Bloom has no size. */
+static void test_halation_size(PictureSet *set)
+{
+    static const u32 before[4][2] = {
+        {2558570888U, 2869865363U}, {1691079368U, 258136360U}, {2569554005U, 4227962574U}, {245285024U, 1786783683U},
+    };
+    static const u32 sizes[] = {1, 3, ~0U};
+    grkit_test_shot.known = 0;
+    setting_set(SETTING_HALATION_COLOR, 1);
+    for (u32 h = 1; h <= 4; ++h) {
+        for (u32 bloom = 0; bloom < 2; ++bloom)
+            for (u32 k = 0; k < 3; ++k) {
+                set_pair(bloom * 2, h);
+                setting_set(SETTING_HALATION_SIZE, sizes[k]);
+                fill(40, 128, 128); square(); patch(200, 100, 3, 255);
+                glow_apply(set, 1);
+                assert(plane_sum(&set->planes[0]) == before[h - 1][bloom]);
+            }
+        for (u32 color = 1; color <= 3; color += 2) {
+            u32 reach[3], edge[3];
+            for (u32 size = 0; size < 3; ++size) {
+                set_pair(0, h);
+                setting_set(SETTING_HALATION_COLOR, color);
+                setting_set(SETTING_HALATION_SIZE, size);
+                fill(40, 128, 128); square();
+                glow_apply(set, 1);
+                for (reach[size] = 0; luma(303 - reach[size], 240) > 41; ++reach[size]) {}
+                edge[size] = luma(303, 240) - 40U;
+                if (color == 3) assert_neutral();
+                /* The halo is as wide down as across, on both sides. */
+                for (u32 d = 0; d < 24; ++d) {
+                    int left = luma(303 - d, 240), limit = size ? 3 : 6;
+                    assert(abs((int)luma(336 + d, 240) - left) <= limit);
+                    assert(abs((int)luma(320, 223 - d) - left) <= limit);
+                    assert(abs((int)luma(320, 256 + d) - left) <= limit);
+                }
+            }
+            assert(reach[0] < reach[1] && 5 * reach[1] <= 4 * reach[2]);
+            assert(4 * edge[0] >= 3 * edge[1] && 3 * edge[0] <= 4 * edge[1]);
+            assert(4 * edge[2] >= 3 * edge[1] && 3 * edge[2] <= 4 * edge[1]);
+        }
+        setting_set(SETTING_HALATION_COLOR, 1);
+    }
+    u32 bloom[2];
+    for (u32 k = 0; k < 2; ++k) {
+        set_pair(2, 0);
+        setting_set(SETTING_HALATION_SIZE, 2 * k);
+        fill(40, 128, 128); square();
+        glow_apply(set, 1);
+        bloom[k] = plane_sum(&set->planes[0]);
+    }
+    assert(bloom[0] == bloom[1]);
+    setting_set(SETTING_HALATION_SIZE, 1);
+}
+
 /* A fixed light map isolates output compositing from source detection. */
 static PictureSet composite_fixture(u8 y, u8 cb, u8 cr, u32 half)
 {
@@ -1044,13 +1103,14 @@ static void test_combined_strengths(PictureSet *set)
 
 /* The two rings and maps are independent despite sharing the scratch and
    source planes. Exercise every combination with crops, 4:2:0, monochrome,
-   film white, and a dirty scratch. Guard bytes check the fixed budget. */
+   film white, Medium and Small or Large Halation, and a dirty scratch. Guard bytes check the fixed budget. */
 static void test_combined_scratch(void)
 {
     static _Alignas(8) u8 scratch[GRKIT_PLANE_SCRATCH + 32];
-    for (u32 mode = 0; mode < 8; ++mode) {
+    for (u32 mode = 0; mode < 16; ++mode) {
         PictureSet set = {{plane()}, 1, 0, mode & 1, scratch + 16, 0};
         Plane *p = &set.planes[0];
+        setting_set(SETTING_HALATION_SIZE, mode & 8 ? mode & 2 : 1);
         p->half = (mode >> 1) & 1;
         if (mode & 4) { p->left = 3; p->top = 5; p->right -= 3; p->bottom -= 3; }
         grkit_test_white[0] = mode & 4 ? 212 : 255;
@@ -1076,6 +1136,7 @@ static void test_combined_scratch(void)
                 }
             }
     }
+    setting_set(SETTING_HALATION_SIZE, 1);
     grkit_test_white[0] = grkit_test_white[1] = grkit_test_white[2] = 255;
 }
 
@@ -1281,10 +1342,11 @@ static void test_filter_gate(PictureSet *set)
    Weak. Turning one effect off leaves the look of the other unchanged. */
 static void test_settings(PictureSet *set)
 {
-    assert(grkit_module.setting_count == 5);
+    assert(grkit_module.setting_count == 6);
     assert_setting_default("BLOOM", 5, 0);
     assert_setting_default("HALATION", 5, 0);
     assert_setting_default("HALATION_COLOR", 5, 1);
+    assert_setting_default("HALATION_SIZE", 3, 1);
     /* The viewfinder icons show by default. */
     assert_setting_default("BLOOM_ICON", 2, 0);
     assert_setting_default("HALATION_ICON", 2, 0);
@@ -1327,6 +1389,7 @@ int main(void)
     test_halation_preserves_background(&set);
     test_halation_red_rim(&set);
     test_halation_colors(&set);
+    test_halation_size(&set);
     test_halation_source_response(&set);
     test_halation_film_white();
     test_halation_half_core();

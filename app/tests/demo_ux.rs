@@ -13,7 +13,7 @@ mod support;
 use grkit_app::App;
 use nsh_core::{platform::Os, time::Clock};
 use nsh_engine::{CacheLocation, CacheOptions, EngineConfig, Root};
-use nsh_testing::Headless;
+use nsh_testing::{DialogAnswer, Headless};
 use serde_json::json;
 use support::phone::wait_for_sheet_closed;
 
@@ -336,4 +336,34 @@ fn export_diagnostic_logs_shares_a_file_of_the_log() {
     assert!(text.starts_with("GRKit app "), "{text}");
     assert!(text.contains("\nLog (UTC):\n"), "{text}");
     let _ = std::fs::remove_dir_all(data);
+}
+
+#[test]
+fn a_new_recipe_has_a_halation_size_only_with_halation() {
+    let _guard = lock_demo();
+    set_demo(None);
+    unsafe {
+        env::set_var("GRKIT_DEMO_SCREEN", "R15");
+    }
+    let mut app = start_phone();
+    let shown = app.wait_for_within("text:Halation", WAIT);
+    unsafe {
+        env::remove_var("GRKIT_DEMO_SCREEN");
+    }
+    shown.unwrap();
+    assert!(!app.shows("Halation Size"));
+
+    let mut choose = |row: &str, value: &'static str| {
+        app.on_dialog(move |_| DialogAnswer::Press(value.into()));
+        app.press(row).unwrap();
+        app.wait_for_within(&format!("text:{value}"), WAIT).unwrap();
+        let texts = app.screen().texts();
+        let size = texts.iter().position(|t| *t == "Halation Size");
+        size.map(|at| texts[at + 1].to_owned())
+    };
+    let size = choose("text:Halation", "Strong");
+    assert_eq!(size.as_deref(), Some("Medium"));
+    let size = choose("text:Halation Size", "Large");
+    assert_eq!(size.as_deref(), Some("Large"));
+    assert_eq!(choose("text:Halation", "Off"), None);
 }

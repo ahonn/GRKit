@@ -923,7 +923,7 @@ export const th: DocsContent = {
       lead: 'Bloom และ Halation เพิ่มแสงรอบส่วนสว่างของภาพ',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter แสงฟุ้ง ไฮไลต์ สีแดง สีส้ม สีทอง สีขาว สีแดงอมส้ม HDF ภาพนุ่ม ฟุ้ง',
       published: '2026-12-08',
-      updated: '2026-12-22',
+      updated: '2026-12-28',
       blocks: [
         { kind: 'facts', items: [['ตำแหน่ง', 'ADJ › GRK › Glow'], ['JPEG', 'มี Glow อยู่ในภาพ'], ['DNG', 'ข้อมูล Raw ยังอยู่เหมือนเดิม']] },
         { kind: 'screen', screens: ['glow', 'halation-options'] },
@@ -932,10 +932,11 @@ export const th: DocsContent = {
         { kind: 'table', head: ['การตั้งค่า', 'ตัวเลือก', 'หน้าที่'], rows: [
           ['Strength', 'Off, Extra Weak, Weak, Medium, Strong', 'ปริมาณแสง ตั้งแยกกันได้ทั้ง Bloom และ Halation โดย Extra Weak อ่อนประมาณครึ่งหนึ่งของ Weak'],
           ['Color', 'Red, Orange, Gold, White, Scarlet', 'สีของ Halation ค่าเริ่มต้นคือ Orange ส่วน Scarlet จะแดงกว่า Orange'],
+          ['Size', 'Small, Medium, Large', 'ระยะที่แสงของ Halation แผ่ออกไป ค่าเริ่มต้นคือ Medium ถ้าอยากได้ขอบแสงบาง ๆ ให้เลือก Small'],
           ['Show Icon', 'On, Off', 'แสดงความแรงบน[หน้าจอถ่ายภาพ](doc:screen-icons)'],
         ] },
         { kind: 'note', tone: 'plain', title: 'ดูในโหมดเล่นภาพ', text: 'Glow ไม่แสดงบนหน้าจอถ่ายภาพ ให้ถ่ายภาพแล้วเปิดดูในโหมดเล่นภาพ' },
-        { kind: 'p', text: 'ภาพขาวดำจะใช้สี Orange และ GR IV Monochrome ไม่มีการตั้งค่า Color เมื่อเปิด [Follow Film](doc:film-look#follow) การเลือกลุคจะตั้ง Color ตามฟิล์มของลุคนั้น สูตรสีจะเก็บความแรงและ Color ไว้ด้วย' },
+        { kind: 'p', text: 'ภาพขาวดำจะใช้สี Orange และ GR IV Monochrome ไม่มีการตั้งค่า Color เมื่อเปิด [Follow Film](doc:film-look#follow) การเลือกลุคจะตั้ง Color ตามฟิล์มของลุคนั้น สูตรสีจะเก็บความแรง, Color และ Size ไว้ด้วย' },
       ],
     },
     border: {

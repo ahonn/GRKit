@@ -373,6 +373,8 @@ static const u8 recipe_setting_more[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING
 static const u8 recipe_setting_fallbacks[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING_FALLBACKS};
 static const u8 recipe_setting_refine[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING_REFINE};
 static const u8 recipe_setting_refine_firsts[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING_REFINE_FIRSTS};
+static const u8 recipe_setting_owners[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING_OWNERS};
+static const u8 recipe_setting_defaults[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING_DEFAULTS};
 /* Bit i of GRKIT_RECIPE_SETTING_<flags>. */
 #define RECIPE_SETTING_IS(flags,i) (GRKIT_RECIPE_SETTING_##flags>>(i)&1U)
 /* Whether the words `w` hold setting i, and its value. */
@@ -418,6 +420,20 @@ static void recipe_setting_hold_number(u32 *w,u32 i,u32 value) {
 }
 /* Whether setting i holds values of another (_MORE_OF, _REFINES). */
 #define RECIPE_SETTING_PART(i) (RECIPE_SETTING_IS(MORE_OF,i) | RECIPE_SETTING_IS(REFINES,i))
+/* Whether the setting that setting i belongs to (GRKIT_RECIPE_SETTING_OWNERS)
+   is on in the words, as Halation is for its size: 0 also for a setting that
+   belongs to none. */
+static u32 recipe_setting_owned(const u32 *w,u32 i) {
+    u32 owner=recipe_setting_owners[i];
+    return owner && recipe_setting_held(w,owner-1U) && recipe_setting_number(w,owner-1U);
+}
+/* Whether the words give setting i, and its value: a recipe from before a
+   setting that belongs to one that is on has its default. */
+static u32 recipe_setting_gives(const u32 *w,u32 i,u32 *value) {
+    if(recipe_setting_held(w,i)) { *value=recipe_setting_number(w,i); return 1; }
+    *value=recipe_setting_defaults[i];
+    return recipe_setting_owned(w,i);
+}
 #define RECIPE_NO_SETTING 0xffffffffU
 /* The handle of setting i of a recipe, or RECIPE_NO_SETTING: a capability
    that no loaded module uses, a module setting that no loaded module has or
@@ -477,12 +493,18 @@ static void recipe_capture(volatile u32 *h,u32 *out) {
    that `w` does not hold are held at 0 (Off): the module does not run, so
    the picture has none. A color-only setting has no Off and stays out. A
    setting that needs the one before it, as the color of a border, stays out
-   while that one is 0. */
+   while that one is 0. A setting that belongs to another, as the size of
+   Halation, stays out while that one is 0 and at its default, which a recipe
+   without it has: the words stay those from before the setting. */
 static void recipe_hold_off(u32 *w) {
     u32 i;
     w[0]|=RECIPE_GRAIN;
     for(i=0;i<GRKIT_RECIPE_SETTINGS;++i) {
         if(RECIPE_SETTING_PART(i)) continue;
+        if(recipe_setting_owners[i]) {
+            if(!recipe_setting_owned(w,i) || recipe_setting_number(w,i)==recipe_setting_defaults[i]) recipe_setting_drop(w,i);
+            continue;
+        }
         if(RECIPE_SETTING_IS(LOOK,i) && !RECIPE_SETTING_IS(COLOR_ONLY,i) && !recipe_setting_held(w,i))
             recipe_setting_hold(w,i,0);
         if(RECIPE_SETTING_IS(WITH_PREVIOUS,i) && i && !recipe_setting_value(w,i-1U)) recipe_setting_drop(w,i);
@@ -508,7 +530,7 @@ static void recipe_look_write(volatile u32 *h,u32 record,u32 fn,u32 color) {
    native settings come after them: Film Look Off first, then the native
    type that it shows. */
 static u32 recipe_set(volatile u32 *h,const u32 *w) {
-    u32 look=RECIPE_LOOK(w[0]), index, skipped=0, i, k;
+    u32 look=RECIPE_LOOK(w[0]), index, skipped=0, i, k, value;
     if(look==RECIPE_LOOK_EFFECT && RECIPE_CAPABILITY(h,TONE)) {
         index=recipe_effect(h,RECIPE_CODE(w[0]));
         if(index<GRKIT_TEXT_RECORDS) {
@@ -523,13 +545,13 @@ static u32 recipe_set(volatile u32 *h,const u32 *w) {
     }
     else if((w[0]&RECIPE_GRAIN) && RECIPE_GRAIN_LEVEL(w[0])) skipped|=RECIPE_SKIPPED_GRAIN;
     for(i=0;i<GRKIT_RECIPE_SETTINGS;++i) {
-        if(!recipe_setting_held(w,i) || RECIPE_SETTING_PART(i)) continue;
+        if(RECIPE_SETTING_PART(i) || !recipe_setting_gives(w,i,&value)) continue;
         k=recipe_setting_handle(h,i);
         /* Without its module, a setting at 0 (Off) changes nothing. */
         if(k==RECIPE_NO_SETTING) {
-            if(recipe_setting_number(w,i)) skipped|=RECIPE_SKIPPED_MODULE(recipe_setting_modules[i]);
+            if(value && recipe_setting_held(w,i)) skipped|=RECIPE_SKIPPED_MODULE(recipe_setting_modules[i]);
         }
-        else setting_store(h,k,recipe_setting_number(w,i));
+        else setting_store(h,k,value);
     }
     return skipped;
 }
@@ -537,7 +559,7 @@ static u32 recipe_set(volatile u32 *h,const u32 *w) {
    of the look that the words `w` hold and that runs. A recipe that holds
    nothing of the look that runs matches nothing. */
 static u32 recipe_words_match(volatile u32 *h,const u32 *w,const u32 *now) {
-    u32 look, held=0, c;
+    u32 look, held=0, c, value;
     look=RECIPE_LOOK(w[0]);
     if(look!=RECIPE_LOOK_KEPT && RECIPE_CAPABILITY(h,TONE)) {
         if(RECIPE_LOOK(now[0])!=look) return 0;
@@ -555,8 +577,10 @@ static u32 recipe_words_match(volatile u32 *h,const u32 *w,const u32 *now) {
         held=1;
     }
     for(c=0;c<GRKIT_RECIPE_SETTINGS;++c) {
-        if(!RECIPE_SETTING_IS(LOOK,c) || !recipe_setting_held(w,c) || !recipe_setting_held(now,c)) continue;
-        if(recipe_setting_number(now,c)!=recipe_setting_number(w,c)) return 0;
+        if(!RECIPE_SETTING_IS(LOOK,c) || !recipe_setting_gives(w,c,&value) || !recipe_setting_held(now,c)) continue;
+        /* While Halation is Off, its size changes nothing. */
+        if(recipe_setting_owners[c] && !recipe_setting_owned(w,c)) continue;
+        if(recipe_setting_number(now,c)!=value) return 0;
         held=1;
     }
     if(NATIVE_TYPE(w[RECIPE_NATIVE_WORD])) {

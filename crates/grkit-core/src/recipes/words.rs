@@ -166,9 +166,12 @@ impl Recipe {
             }
         }
         if let Some(later) = self.later_settings {
+            // A recipe that an earlier build kept can hold here a setting
+            // that this build knows. `with` then has no bits of it, so the
+            // words take it only while the recipe itself holds none.
             ensure!(
-                later.bits & KNOWN_SETTINGS == 0 && later.bits < WORD_LIMIT,
-                "The later settings of {} take the bits of a setting",
+                later.bits < WORD_LIMIT,
+                "The later settings of {} do not fit the words",
                 self.name
             );
             if later.with == known_settings(&w) {

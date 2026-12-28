@@ -923,7 +923,7 @@ export const zhHant: DocsContent = {
       lead: '柔光和底片光暈會在照片亮部周圍加上一層光。',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter 光暈 柔光 底片光暈 高光 紅色 橙色 金色 白色 猩紅色 特弱 柔光鏡 HDF 黑柔 柔焦 高光擴散',
       published: '2026-12-08',
-      updated: '2026-12-22',
+      updated: '2026-12-28',
       blocks: [
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 光暈'], ['JPEG', '照片帶有光暈'], ['DNG', '保留原始資料']] },
         { kind: 'screen', screens: ['glow', 'halation-options'] },
@@ -932,10 +932,11 @@ export const zhHant: DocsContent = {
         { kind: 'table', head: ['設定', '選項', '說明'], rows: [
           ['強度', '關閉、特弱、弱、中、強', '光的強弱，柔光和底片光暈各有一個強度。特弱約為弱的一半。'],
           ['顏色', '紅色、橙色、金色、白色、猩紅色', '底片光暈的顏色，預設為橙色。猩紅色比橙色更紅。'],
+          ['大小', '小、中、大', '底片光暈向外擴散的範圍，預設為中。想要更含蓄的效果，可以選小。'],
           ['圖示顯示', '開啟、關閉', '在[拍攝畫面](doc:screen-icons)上顯示強度。'],
         ] },
         { kind: 'note', tone: 'plain', title: '在重播模式下查看', text: '拍攝畫面上看不到光暈，請拍一張照片後在重播模式下查看。' },
-        { kind: 'p', text: '黑白照片一律使用橙色。GR IV Monochrome 沒有顏色設定。開啟[跟隨膠卷](doc:film-look#follow)時，選擇底片風格會依它的膠卷設定顏色。配方會保存強度和顏色。' },
+        { kind: 'p', text: '黑白照片一律使用橙色。GR IV Monochrome 沒有顏色設定。開啟[跟隨膠卷](doc:film-look#follow)時，選擇底片風格會依它的膠卷設定顏色。配方會保存強度、顏色和大小。' },
       ],
     },
     border: {

@@ -193,6 +193,10 @@ fn groups_in(
                     t(&format!("recipes.color.{}", color.min(4)))
                 );
             }
+            // Medium, the default, has no text, as on the camera.
+            if let (Some(size @ (0 | 2)), true) = (g.halation_size, g.halation > 0) {
+                halation = format!("{halation} · {}", t(&format!("recipes.size.{size}")));
+            }
             style.push(Setting::new(
                 t("recipes.halation"),
                 halation,

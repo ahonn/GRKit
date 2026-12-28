@@ -6489,6 +6489,17 @@ static void a_snapshot_applies_on_its_user_mode_only(void)
     dial_to(DIAL_P);
     dial_fire();
     assert(h[GRKIT_HOST_ACTIVE / 4] == dial_record(0));
+    /* A snapshot from before a setting that changes another (added_settings)
+       gives its default, not the shared value. */
+    set[GRKIT_DIAL_SET_PAIR] = settings_memory[2] = added_settings[0].of;
+    settings_memory[5] = added_settings[0].id;
+    setting_store(h, 1, 0);
+    dial_to(DIAL_U(2));
+    dial_fire();
+    assert(DATE_STYLE == added_settings[0].value);
+    dial_to(DIAL_P);
+    dial_fire();
+    assert(DATE_STYLE == 0);
 }
 
 /* Save Current Settings on the user mode that the dial is on: the snapshot

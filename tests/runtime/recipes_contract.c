@@ -123,7 +123,7 @@ static volatile u32 header[GRKIT_HOST_HEADER_SIZE / 4];
    GRKIT_RECIPE_SETTINGS. */
 #include "setting_table.h"
 static const u32 module_ids[] = {GRKIT_RECIPE_SETTING_IDS};
-#define TEST_SETTINGS_COUNT 5U
+#define TEST_SETTINGS_COUNT 6U
 static u32 module_table[SETTINGS_ENTRY(TEST_SETTINGS_COUNT)];
 static u32 glow_loaded;
 static volatile u32 *settings_table(volatile u32 *h)
@@ -160,6 +160,15 @@ static void load_grain_style(void)
     module_table[SETTINGS_ENTRY(grain_style_handle)] = module_ids[5];
     module_table[SETTINGS_ENTRY(grain_style_handle) + 2] = 3U;
 }
+/* Add the size of Halation after Glow: 0 Small, 1 Medium, 2 Large. */
+static u32 halation_size_handle;
+static void load_halation_size(void)
+{
+    halation_size_handle = module_table[0]++;
+    module_table[SETTINGS_ENTRY(halation_size_handle)] = module_ids[10];
+    module_table[SETTINGS_ENTRY(halation_size_handle) + 2] = 3U;
+}
+#define HALATION_SIZE_VALUE module_table[SETTINGS_ENTRY(halation_size_handle) + 1]
 #define GRAIN_STYLE_VALUE module_table[SETTINGS_ENTRY(grain_style_handle) + 1]
 /* Glow's setting i (0 Bloom, 1 Halation, 2 color). */
 static u32 glow_value(u32 i) { return module_table[SETTINGS_ENTRY(i + 1U) + 1]; }
@@ -237,6 +246,7 @@ static void keep_color_set(volatile u32 *h, u32 record, u32 stored)
 #define HALATION_MORE 7U
 #define GRAIN_TONE 8U
 #define HALATION_COLOR_MORE 9U
+#define HALATION_SIZE 10U
 /* Whether recipe `slot` holds setting i of GRKIT_RECIPE_SETTINGS, and its
    value. */
 static u32 slot_words[GRKIT_RECIPE_WORDS];
@@ -1373,6 +1383,49 @@ static void halation_scarlet_is_orange_with_a_later_setting(void)
     assert(HELD(0, HALATION_COLOR) && VALUE(0, HALATION_COLOR) == 2 && !HELD(0, HALATION_COLOR_MORE));
 }
 
+/* The size of Halation: a save holds it only while Halation is on and only
+   when it is not Medium, so the words of today's looks stay as before the
+   size. A recipe with Halation but no size, from before it, is Medium. */
+static void halation_without_a_size_is_medium(void)
+{
+    reset();
+    load_glow(1);
+    load_halation_size();
+    select_effect(1); set_grain(0, 0); set_glow(0, 2, 0);
+    HALATION_SIZE_VALUE = 1;
+    assert(recipe_save(header) == 0 && !HELD(0, HALATION_SIZE));
+    /* Large is another look; apply sets Medium, and undo Large. */
+    HALATION_SIZE_VALUE = 2;
+    assert(!recipe_matches(header, 0));
+    assert(recipe_apply(header, 0) == RECIPE_READY && HALATION_SIZE_VALUE == 1);
+    assert(recipe_matches(header, 0));
+    recipe_undo(header);
+    assert(HALATION_SIZE_VALUE == 2);
+    /* Large and Small, whose value is 0, are held and come back. */
+    for (u32 size = 0; size <= 2; size += 2) {
+        u32 slot = 1 + size / 2;
+        HALATION_SIZE_VALUE = size;
+        assert(recipe_save(header) == slot);
+        assert(HELD(slot, HALATION_SIZE) && VALUE(slot, HALATION_SIZE) == size);
+        HALATION_SIZE_VALUE = 1;
+        assert(!recipe_matches(header, slot));
+        assert(recipe_apply(header, slot) == RECIPE_READY && HALATION_SIZE_VALUE == size);
+        assert(recipe_matches(header, slot));
+    }
+    /* While Halation is Off, a recipe has no size: apply keeps the current
+       one, and each size matches. */
+    set_glow(0, 0, 0);
+    assert(recipe_save(header) == 3 && !HELD(3, HALATION_SIZE));
+    HALATION_SIZE_VALUE = 0;
+    assert(recipe_matches(header, 3));
+    assert(recipe_apply(header, 3) == RECIPE_READY && HALATION_SIZE_VALUE == 0);
+    /* A module without the setting applies the rest. */
+    reset();
+    load_glow(1);
+    select_effect(1); set_grain(0, 0); set_glow(0, 2, 0);
+    assert(recipe_save(header) == 0 && recipe_matches(header, 0));
+}
+
 /* The film styles of Grain: a save holds Print and Slide as the
    style 1 (Film-like), which an earlier build applies, and the tone bit;
    apply and the match read the style back. A recipe of style 1 without the
@@ -1761,6 +1814,11 @@ static void details_name_what_the_recipe_holds(void)
     recipe_setting_hold_number(w, HALATION_COLOR, 4);
     details_of(w);
     assert(!strcmp(detail_lines[6], line("Halation", "Medium, Scarlet", "", 0)));
+    /* A size that is not Medium. */
+    recipe_setting_hold(w, HALATION_SIZE, 2);
+    details_of(w);
+    assert(!strcmp(detail_lines[6], line("Halation", "Medium, Scarlet, Large", "", 0)));
+    recipe_setting_drop(w, HALATION_SIZE);
     recipe_setting_drop(w, HALATION_COLOR);
     recipe_setting_drop(w, HALATION_COLOR_MORE);
     recipe_setting_hold(w, HALATION_COLOR, 0);
@@ -2521,6 +2579,7 @@ int main(void)
     native_grain_saves_and_applies();
     grain_needs_the_grain_module();
     halation_scarlet_is_orange_with_a_later_setting();
+    halation_without_a_size_is_medium();
     grain_film_slide_is_film_like_with_the_tone_bit();
     hidden_recipes_leave_adj();
     undo_steps_are_not_saved();

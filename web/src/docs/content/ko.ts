@@ -923,7 +923,7 @@ export const ko: DocsContent = {
       lead: '블룸과 헐레이션으로 사진의 밝은 부분 주위에 빛을 더합니다.',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter 글로우 블룸 헐레이션 하이라이트 빛 빨강 주황 금색 흰색 주홍 매우 약 소프트 필터 HDF 확산 소프트 블랙미스트',
       published: '2026-12-08',
-      updated: '2026-12-22',
+      updated: '2026-12-28',
       blocks: [
         { kind: 'facts', items: [['위치', 'ADJ › GRK › 글로우'], ['JPEG', '사진에 글로우가 적용됨'], ['DNG', 'RAW 데이터 유지']] },
         { kind: 'screen', screens: ['glow', 'halation-options'] },
@@ -932,10 +932,11 @@ export const ko: DocsContent = {
         { kind: 'table', head: ['설정', '선택 항목', '기능'], rows: [
           ['강도', '꺼짐, 매우 약, 약, 중, 강', '빛의 양을 정합니다. 블룸과 헐레이션에서 각각 설정하며, 매우 약은 약의 절반 정도입니다.'],
           ['색상', '빨강, 주황, 금색, 흰색, 주홍', '헐레이션의 색을 정합니다. 기본값은 주황이며, 주홍은 주황보다 붉습니다.'],
+          ['크기', '소, 중, 대', '헐레이션이 퍼지는 범위를 정합니다. 기본값은 중이며, 은은한 느낌을 원하면 소를 고르십시오.'],
           ['아이콘 표시', '켜짐, 꺼짐', '[촬영 화면](doc:screen-icons)에 강도를 표시합니다.'],
         ] },
         { kind: 'note', tone: 'plain', title: '재생 모드에서 확인', text: '글로우는 촬영 화면에 나타나지 않습니다. 촬영한 뒤 재생 모드에서 확인하십시오.' },
-        { kind: 'p', text: '흑백 사진에는 주황이 적용되며, GR IV Monochrome에는 색상 설정이 없습니다. [필름 연동](doc:film-look#follow)을 켜면 룩을 고를 때 해당 필름에 맞게 색상이 바뀝니다. 레시피에는 강도와 색상이 저장됩니다.' },
+        { kind: 'p', text: '흑백 사진에는 주황이 적용되며, GR IV Monochrome에는 색상 설정이 없습니다. [필름 연동](doc:film-look#follow)을 켜면 룩을 고를 때 해당 필름에 맞게 색상이 바뀝니다. 레시피에는 강도, 색상, 크기가 저장됩니다.' },
       ],
     },
     border: {

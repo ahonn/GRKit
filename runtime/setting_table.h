@@ -12,4 +12,8 @@
 #define IS_CORE_SETTING(handle) (CORE_SETTING(handle)<GRKIT_CORE_SETTING_COUNT)
 static __attribute__((unused)) const u16 core_setting_words[]={GRKIT_CORE_SETTING_WORDS};
 static __attribute__((unused)) const u16 core_setting_values[]={GRKIT_CORE_SETTING_VALUES};
+/* The module settings that came later than setting `of`, which they change
+   (state file IDs), and their default (GRKIT_ADDED_SETTINGS). */
+static __attribute__((unused)) const struct { u32 of, id, value; } added_settings[]={GRKIT_ADDED_SETTINGS};
+#define ADDED_SETTINGS (sizeof(added_settings)/sizeof(added_settings[0]))
 #endif

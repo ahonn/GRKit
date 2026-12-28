@@ -41,6 +41,8 @@ export interface Glow {
   bloom: number;
   halation: number;
   halationColor: number | null;
+  /** 0 Small, 1 Medium, 2 Large. A recipe without it has Medium. */
+  halationSize?: number;
 }
 
 /** The border: style 0 Off, 1 Thin, 2 Wide, 3 Instant, and the color 0 white, 1 black of a

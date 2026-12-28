@@ -289,6 +289,7 @@ impl TextRecipe {
                 bloom: 0,
                 halation: 0,
                 halation_color: (!family.monochrome()).then_some(0),
+                halation_size: None,
             }),
             border: None,
             white_balance,

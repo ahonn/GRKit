@@ -25,3 +25,7 @@ values = ["开启", "关闭"]
 [settings.HALATION_ICON]
 label = "图标显示"
 values = ["开启", "关闭"]
+
+[settings.HALATION_SIZE]
+label = "大小"
+values = ["小", "中", "大"]

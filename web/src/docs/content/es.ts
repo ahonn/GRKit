@@ -923,7 +923,7 @@ export const es: DocsContent = {
       lead: 'Bloom y Halation añaden luz alrededor de las zonas claras de la foto.',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter resplandor halación luces altas rojo naranja dorado blanco escarlata muy baja filtro difusor hdf difusión suave',
       published: '2026-12-08',
-      updated: '2026-12-22',
+      updated: '2026-12-28',
       blocks: [
         { kind: 'facts', items: [['Dónde', 'ADJ › GRK › Glow'], ['JPEG', 'El glow queda en la foto'], ['DNG', 'Los datos en bruto se conservan']] },
         { kind: 'screen', screens: ['glow', 'halation-options'] },
@@ -932,10 +932,11 @@ export const es: DocsContent = {
         { kind: 'table', head: ['Ajuste', 'Opciones', 'Qué hace'], rows: [
           ['Intensidad', 'Off, Muy baja, Baja, Media, Alta', 'Ajusta la cantidad de luz. Bloom y Halation tienen cada uno la suya. Muy baja equivale más o menos a la mitad de Baja.'],
           ['Color', 'Rojo, Naranja, Dorado, Blanco, Escarlata', 'Elige el color de Halation. Por defecto es Naranja. Escarlata es más rojo que Naranja.'],
+          ['Tamaño', 'Pequeño, Medio, Grande', 'Ajusta hasta dónde llega el halo de Halation. Por defecto es Medio. Para un efecto más discreto, elige Pequeño.'],
           ['Mostrar icono', 'On, Off', 'Muestra la intensidad en la [pantalla de disparo](doc:screen-icons).'],
         ] },
         { kind: 'note', tone: 'plain', title: 'Compruébalo en reproducción', text: 'El glow no se ve en la pantalla de disparo. Haz una foto y mírala en el modo de reproducción.' },
-        { kind: 'p', text: 'En las fotos en blanco y negro se usa Naranja. La GR IV Monochrome no tiene el ajuste Color. Con [Seguir película](doc:film-look#follow), al elegir un look el Color se ajusta a su película. Las recetas guardan las intensidades y el Color.' },
+        { kind: 'p', text: 'En las fotos en blanco y negro se usa Naranja. La GR IV Monochrome no tiene el ajuste Color. Con [Seguir película](doc:film-look#follow), al elegir un look el Color se ajusta a su película. Las recetas guardan las intensidades, el Color y el Tamaño.' },
       ],
     },
     border: {

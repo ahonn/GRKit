@@ -923,7 +923,7 @@ export const ja: DocsContent = {
       lead: 'ブルームとハレーションで、写真の明るい部分のまわりに光を加えます。',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter グロー ブルーム ハレーション ハイライト 光 レッド オレンジ ゴールド ホワイト スカーレット 特弱 ソフトフィルター HDF ソフト 拡散 ブラックミスト',
       published: '2026-12-08',
-      updated: '2026-12-22',
+      updated: '2026-12-28',
       blocks: [
         { kind: 'facts', items: [['場所', 'ADJ › GRK › グロー'], ['JPEG', 'グローが加わる'], ['DNG', 'RAW 画像はそのまま']] },
         { kind: 'screen', screens: ['glow', 'halation-options'] },
@@ -932,10 +932,11 @@ export const ja: DocsContent = {
         { kind: 'table', head: ['項目', '設定値', '内容'], rows: [
           ['強度', 'オフ、特弱、弱、中、強', '光の量。ブルームとハレーションで個別に設定します。特弱は弱の約半分です。'],
           ['色', 'レッド、オレンジ、ゴールド、ホワイト、スカーレット', 'ハレーションの色。初期設定はオレンジです。スカーレットはオレンジより赤みの強い色です。'],
+          ['サイズ', '小、中、大', 'ハレーションの広がり。初期設定は中です。控えめに見せたいときは小を選びます。'],
           ['アイコン表示', 'オン、オフ', '[撮影画面](doc:screen-icons)に強度を表示します。'],
         ] },
         { kind: 'note', tone: 'plain', title: '再生モードで確認する', text: 'グローは撮影画面には表示されません。撮影後、再生モードで確認してください。' },
-        { kind: 'p', text: 'モノクロの写真ではオレンジが使われます。GR IV Monochrome には色の設定はありません。[フィルムに連動](doc:film-look#follow)がオンのときは、ルックを選ぶとそのフィルムに合った色に設定されます。レシピには強度と色が保存されます。' },
+        { kind: 'p', text: 'モノクロの写真ではオレンジが使われます。GR IV Monochrome には色の設定はありません。[フィルムに連動](doc:film-look#follow)がオンのときは、ルックを選ぶとそのフィルムに合った色に設定されます。レシピには強度、色、サイズが保存されます。' },
       ],
     },
     border: {

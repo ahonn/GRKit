@@ -25,3 +25,7 @@ values = ["켜짐", "꺼짐"]
 [settings.HALATION_ICON]
 label = "아이콘 표시"
 values = ["켜짐", "꺼짐"]
+
+[settings.HALATION_SIZE]
+label = "크기"
+values = ["소", "중", "대"]

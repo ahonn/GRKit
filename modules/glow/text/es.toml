@@ -25,3 +25,7 @@ values = ["On", "Off"]
 [settings.HALATION_ICON]
 label = "Mostrar icono"
 values = ["On", "Off"]
+
+[settings.HALATION_SIZE]
+label = "Tamaño"
+values = ["Pequeño", "Medio", "Grande"]

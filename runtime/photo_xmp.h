@@ -239,7 +239,9 @@ static __attribute__((unused)) u32 photo_xmp_build(volatile u32 *h, u8 *out, u32
 }
 
 /* grkit:State of `xmp` into the copy of a development that starts: 1, or 0
-   without it. A value that the setting does not offer is left out. The copy
+   without it. A value that the setting does not offer is left out. A photo
+   from before a setting (added_settings) takes its default, not the current
+   value: a photo with the setting has its value later in the state. The copy
    also takes the Framing ratio of the photo (DEVELOP_COPY_ASPECT), which
    the development has from the size of the photo otherwise
    (runtime/framing.c): 0 for a composition frame only, which did not crop
@@ -263,6 +265,9 @@ static __attribute__((unused)) u32 photo_xmp_apply(volatile u32 *h, const char *
                 if (develop_copy_words[k] == core_setting_words[i]) word[k] = value;
             continue;
         }
+        for (k = 0; k < ADDED_SETTINGS; ++k)
+            for (i = 0; t && added_settings[k].of == id && i < t[0] && i < GRKIT_MODULE_SETTINGS_MAX; ++i)
+                if (t[SETTINGS_ENTRY(i)] == added_settings[k].id) c[DEVELOP_COPY_MODULE / 4 + i] = added_settings[k].value;
         for (i = 0; t && i < t[0] && i < GRKIT_MODULE_SETTINGS_MAX; ++i)
             if (t[SETTINGS_ENTRY(i)] == id) {
                 if (value < t[SETTINGS_ENTRY(i) + 2]) c[DEVELOP_COPY_MODULE / 4 + i] = value;

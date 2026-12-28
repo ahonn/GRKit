@@ -114,7 +114,9 @@ function details(recipe: Recipe, r: RecipeStrings, language: Language, effects: 
   if (glow?.bloom) rows.push([r.bloom, r.glowLevels[glow.bloom] ?? '']);
   if (glow?.halation) {
     const color = glow.halationColor === null ? '' : ` ${r.halationColors[glow.halationColor] ?? ''}`;
-    rows.push([r.halation, `${r.glowLevels[glow.halation] ?? ''}${color}`]);
+    // Medium, the default, has no text, as on the camera.
+    const size = glow.halationSize === 0 ? r.grainSizes[0] : glow.halationSize === 2 ? r.grainSizes[2] : undefined;
+    rows.push([r.halation, `${r.glowLevels[glow.halation] ?? ''}${color}${size ? ` · ${size}` : ''}`]);
   }
   const border = recipe.border;
   if (border) {

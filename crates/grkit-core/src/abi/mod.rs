@@ -1342,7 +1342,9 @@ fn recipe_settings(out: &mut String) {
              tells apart the last values of an earlier setting and is no setting of its \
              own. _REFINE gives the setting that tells apart the values of each from \
              _REFINE_FIRSTS on, else 0: there value v is value _REFINE_FIRSTS + v, and \
-             the bits of the setting hold _REFINE_FIRSTS. _MODULES gives the \
+             the bits of the setting hold _REFINE_FIRSTS. _OWNERS gives 1 + the \
+             earlier setting that each belongs to, else 0: while that one is not 0, a \
+             recipe without the setting has value _DEFAULTS. _MODULES gives the \
              module of each, by its position in GRKIT_RECIPE_MODULES: {}.",
             SETTINGS
                 .iter()
@@ -1484,6 +1486,28 @@ fn recipe_settings(out: &mut String) {
     .unwrap();
     writeln!(
         out,
+        "#define GRKIT_RECIPE_SETTING_OWNERS {}",
+        list(
+            SETTINGS
+                .iter()
+                .map(|s| s.belongs.map_or(0, |belongs| belongs.to as u32 + 1))
+                .collect()
+        )
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "#define GRKIT_RECIPE_SETTING_DEFAULTS {}",
+        list(
+            SETTINGS
+                .iter()
+                .map(|s| s.belongs.map_or(0, |belongs| u32::from(belongs.default)))
+                .collect()
+        )
+    )
+    .unwrap();
+    writeln!(
+        out,
         "#define GRKIT_RECIPE_SETTING_MODULES {}",
         list(
             SETTINGS
@@ -1506,7 +1530,36 @@ fn recipe_settings(out: &mut String) {
             .unwrap();
         writeln!(out, "#define GRKIT_RECIPE_SETTING_{define} {index}U").unwrap();
     }
+    added_settings(out);
     recipe_off(out);
+}
+
+/// Each module setting that came later than one that it changes
+/// (`recipes::Belongs`), for the readers of a photo and of a set of the mode
+/// dial (`runtime/setting_table.h`).
+fn added_settings(out: &mut String) {
+    use crate::recipes::SETTINGS;
+    let added: Vec<String> = SETTINGS
+        .iter()
+        .filter_map(|setting| {
+            let belongs = setting.belongs?;
+            let owner = &SETTINGS[belongs.to];
+            Some(format!(
+                "{{{}U, {}U, {}U}}",
+                crate::grm::state_id(owner.module, owner.key),
+                crate::grm::state_id(setting.module, setting.key),
+                belongs.default
+            ))
+        })
+        .collect();
+    comment(
+        out,
+        "The module settings that came later than a setting that they change: the state \
+         file ID of that one, their own ID, and their default. A photo or a set of the \
+         mode dial that holds the first without the second is from before it, and has \
+         the default.",
+    );
+    writeln!(out, "#define GRKIT_ADDED_SETTINGS {}", added.join(", ")).unwrap();
 }
 
 /// The words of the Off row of the Recipes page (`recipes::off_recipe`):

@@ -26,6 +26,7 @@ pub const SETTINGS: &[(&str, &str)] = &[
     ("GLOW.BLOOM", "Bloom"),
     ("GLOW.HALATION", "Halation"),
     ("GLOW.HALATION_COLOR", "HalationColor"),
+    ("GLOW.HALATION_SIZE", "HalationSize"),
     ("CORE.BORDER", "Border"),
     ("CORE.BORDER_COLOR", "BorderColor"),
     ("CORE.BORDER_FIT", "BorderFit"),

@@ -363,14 +363,50 @@ fn settings(
                                 bloom: 0,
                                 halation: 0,
                                 halation_color: (!mono).then_some(0),
+                                halation_size: None,
                             });
                             if halation {
                                 glow.halation = v;
+                                // A recipe holds a size only with Halation.
+                                if v == 0 {
+                                    glow.halation_size = None;
+                                }
                             } else {
                                 glow.bloom = v;
                             }
                             glow
                         });
+                    })
+                },
+            )
+            .into_row(false),
+        );
+    }
+    // The size of Halation. Medium, the default, is no size in the recipe.
+    if let Some(glow) = recipe.glow.filter(|g| g.halation > 0) {
+        let edit = edit.clone();
+        let size = glow.halation_size.unwrap_or(MEDIUM);
+        let name = tr("recipes.halation_size", &[]);
+        let choices = (0..=2)
+            .map(|v| {
+                (
+                    v.to_string(),
+                    tr(&format!("recipes.size.{v}"), &[]),
+                    size == v,
+                )
+            })
+            .collect();
+        style.push(
+            pick_row(
+                name.clone(),
+                module_icon(app, "GLOW", &name),
+                choices,
+                move |id| {
+                    let Ok(size) = id.parse::<u8>() else { return };
+                    edit(&|r| {
+                        if let Some(glow) = &mut r.glow {
+                            glow.halation_size = (size != MEDIUM).then_some(size);
+                        }
                     })
                 },
             )
@@ -425,6 +461,9 @@ fn settings(
 }
 
 type Edit = Rc<dyn Fn(&dyn Fn(&mut Recipe))>;
+
+/// The Halation size of a recipe without one.
+const MEDIUM: u8 = 1;
 
 /// The look of the recipe: Unchanged, Film Look Off, a Film Look
 /// of the camera or an Image Control type, from a menu of two submenus.

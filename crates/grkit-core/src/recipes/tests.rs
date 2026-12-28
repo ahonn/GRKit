@@ -24,6 +24,7 @@ pub(crate) fn sample() -> Vec<Recipe> {
                 bloom: 1,
                 halation: 3,
                 halation_color: Some(2),
+                halation_size: None,
             }),
             grain_style: Some(1),
             grain_tone: Some(1),
@@ -103,6 +104,7 @@ pub(crate) fn sample() -> Vec<Recipe> {
                 bloom: 0,
                 halation: 2,
                 halation_color: None,
+                halation_size: None,
             }),
             grain_style: None,
             grain_tone: None,
@@ -299,6 +301,7 @@ fn glow_holds_bloom_and_halation_together() {
         bloom: 0,
         halation: 2,
         halation_color: Some(1),
+        halation_size: None,
     });
     assert!(
         recipes[2].check().is_err(),
@@ -308,6 +311,7 @@ fn glow_holds_bloom_and_halation_together() {
         bloom: 5,
         halation: 0,
         halation_color: None,
+        halation_size: None,
     });
     assert!(recipes[0].check().is_err(), "Extra Weak is the last value");
 }
@@ -321,6 +325,7 @@ fn extra_weak_is_weak_with_a_later_bit() {
         bloom: 4,
         halation: 4,
         halation_color: Some(2),
+        halation_size: None,
     });
     recipe.check().unwrap();
     let words = recipe.words().unwrap();
@@ -673,6 +678,41 @@ fn scarlet_is_orange_with_a_later_setting() {
     assert!(Recipe::from_words(recipe.name.clone(), recipe.family, red).is_err());
     recipe.glow.as_mut().unwrap().halation_color = Some(5);
     assert!(recipe.check().is_err(), "Scarlet is the last color");
+}
+
+/// The size of Halation takes bits past the settings of the released builds,
+/// which keep them as later settings. A recipe without it is Medium and has
+/// the words and the JSON from before the size.
+#[test]
+fn the_halation_size_is_a_later_setting_of_the_released_builds() {
+    let mut recipe = sample()[0].clone();
+    let medium = recipe.words().unwrap();
+    assert_eq!(SETTING_PLACES[10], (SETTINGS_WORD, 14));
+    assert!(!serde_json::to_string(&recipe)
+        .unwrap()
+        .contains("halationSize"));
+    recipe.glow.as_mut().unwrap().halation_size = Some(2);
+    let words = recipe.words().unwrap();
+    let mut expected = medium;
+    expected[SETTINGS_WORD] |= 0b101 << 14;
+    assert_eq!(words, expected);
+    let read = Recipe::from_words(recipe.name.clone(), recipe.family, words).unwrap();
+    assert_eq!(read, recipe);
+
+    // A recipe that a released build kept in its JSON holds the size as a
+    // later setting: the words have it again.
+    let mut kept = sample()[0].clone();
+    kept.later_settings = Some(LaterSettings {
+        bits: 0b101 << 14,
+        with: u64::from(medium[MODULE_WORD] & 0x1ff) | u64::from(medium[SETTINGS_WORD]) << 9,
+    });
+    assert_eq!(kept.words().unwrap(), words);
+    // After a change of Halation there, the size is gone.
+    kept.glow.as_mut().unwrap().halation = 1;
+    assert_eq!(kept.words().unwrap()[SETTINGS_WORD] >> 14, 0);
+
+    recipe.glow.as_mut().unwrap().halation_size = Some(3);
+    assert!(recipe.check().is_err(), "Large is the last size");
 }
 
 /// A setting that a recipe does not give takes a value that the camera

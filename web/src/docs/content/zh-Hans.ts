@@ -666,7 +666,7 @@ export const zhHans: DocsContent = {
       lead: '柔光和胶片光晕会在照片亮部周围加上一层光。',
       keywords: 'glow bloom halation highlight light red orange gold white scarlet extra weak diffusion filter 光晕 柔光 胶片光晕 高光 红色 橙色 金色 白色 猩红色 特弱 柔光镜 HDF 黑柔 柔焦 高光扩散',
       published: '2026-12-08',
-      updated: '2026-12-22',
+      updated: '2026-12-28',
       blocks: [
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 光晕'], ['JPEG', '照片带有光晕'], ['DNG', '保留原始数据']] },
         { kind: 'screen', screens: ['glow', 'halation-options'] },
@@ -675,10 +675,11 @@ export const zhHans: DocsContent = {
         { kind: 'table', head: ['设置', '选项', '作用'], rows: [
           ['强度', '关闭、特弱、弱、中、强', '光的强弱，柔光和胶片光晕分别设置。特弱约为弱的一半。'],
           ['颜色', '红色、橙色、金色、白色、猩红色', '胶片光晕的颜色，默认为橙色。猩红色比橙色更偏红。'],
+          ['大小', '小、中、大', '胶片光晕向外扩散的范围，默认为中。想要更含蓄的效果，可以选小。'],
           ['图标显示', '开启、关闭', '在[拍摄画面](doc:screen-icons)上显示强度。'],
         ] },
         { kind: 'note', tone: 'plain', title: '在重播模式下查看', text: '实时显示画面中看不到光晕，拍摄后请在重播模式下查看。' },
-        { kind: 'p', text: '黑白照片使用橙色，GR IV Monochrome 没有颜色设置。打开[跟随胶卷](doc:film-look#follow)后，选择风格时颜色会随对应胶卷设置。配方会保存强度和颜色。' },
+        { kind: 'p', text: '黑白照片使用橙色，GR IV Monochrome 没有颜色设置。打开[跟随胶卷](doc:film-look#follow)后，选择风格时颜色会随对应胶卷设置。配方会保存强度、颜色和大小。' },
       ],
     },
     border: {

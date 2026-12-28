@@ -336,11 +336,19 @@ static void dial_save(volatile u32 *h,u32 u) {
     s[GRKIT_DIAL_SET_COUNT]=n+1U;
     ++h[GRKIT_HOST_DIAL_SET_CHANGES/4];
 }
+/* Whether the first n pairs of set `s` hold the setting with state file ID
+   `id`. */
+static u32 dial_set_pair(const volatile u32 *s,u32 n,u32 id) {
+    u32 i;
+    for(i=0;i<n;++i) if(s[GRKIT_DIAL_SET_PAIR+2U*i]==id) return 1;
+    return 0;
+}
 /* Apply the set of user mode u (1 to 3), which has one: each value that
    differs from the current one, through the setters, in the order of
    dial_restore. A pair whose setting the table does not hold is skipped, as
-   is a value that the setting does not offer. A missing effect of the set
-   selects Film Look Off. */
+   is a value that the setting does not offer. A set from before a setting
+   (added_settings) gives its default. A missing effect of the set selects
+   Film Look Off. */
 static void dial_set_apply(volatile u32 *h,u32 u) {
     volatile u32 *s=dial_set(h,u), *t=settings_table(h);
     u32 n=dial_set_pairs(h,u), i, k, value, record, changed=0, index=GRKIT_TEXT_RECORDS;
@@ -366,6 +374,11 @@ static void dial_set_apply(volatile u32 *h,u32 u) {
         if(k==DIAL_NO_SET || t[SETTINGS_ENTRY(k)+1]==value) continue;
         setting_store(h,k,value);
         changed=1;
+    }
+    for(i=0;t && i<ADDED_SETTINGS;++i) {
+        if(!dial_set_pair(s,n,added_settings[i].of) || dial_set_pair(s,n,added_settings[i].id)) continue;
+        k=dial_set_handle(h,t,added_settings[i].id);
+        if(k!=DIAL_NO_SET && t[SETTINGS_ENTRY(k)+1]!=added_settings[i].value) setting_store(h,k,added_settings[i].value);
     }
     if(changed) manage_off_changed(h);
     for(i=0;i<GRKIT_CORE_SETTING_COUNT;++i) {

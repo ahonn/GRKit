@@ -198,6 +198,17 @@ pub const SETTING_MASKS: [u32; SETTINGS.len()] = {
                 "a setting tells apart the last value of one earlier setting"
             );
         }
+        // The camera reads the setting that this one belongs to from the
+        // same words (GRKIT_RECIPE_SETTING_OWNERS).
+        if let Some(belongs) = SETTINGS[i].belongs {
+            assert!(
+                belongs.to < i
+                    && SETTINGS[belongs.to].more_of.is_none()
+                    && SETTINGS[belongs.to].refines.is_none()
+                    && belongs.default < SETTINGS[i].values,
+                "a setting belongs to one earlier setting"
+            );
+        }
         i += 1;
     }
     masks

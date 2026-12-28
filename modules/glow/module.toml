@@ -68,6 +68,15 @@ values = 2
 saved = true
 public = true
 
+# The reach of the Halation glow: 0 Small, 1 Medium, 2 Large. It came after
+# the settings above, and Medium is the reach that they had without it.
+[[settings]]
+key = "HALATION_SIZE"
+values = 3
+default = 1
+saved = true
+public = true
+
 [page]
 kind = "group"
 
@@ -78,11 +87,11 @@ icon = { setting = "BLOOM", first_tile = 1 }
 
 [[page.children]]
 key = "HALATION"
-settings = ["HALATION", "HALATION_COLOR", "HALATION_ICON"]
+settings = ["HALATION", "HALATION_COLOR", "HALATION_SIZE", "HALATION_ICON"]
 icon = { setting = "HALATION", first_tile = 6 }
 # The icons of the colors in the GRKit list of a RAW development: Red,
-# Orange, Gold, White, Scarlet.
-abbreviations = { HALATION_COLOR = ["R", "O", "G", "W", "S"] }
+# Orange, Gold, White, Scarlet; then Small, Medium, Large.
+abbreviations = { HALATION_COLOR = ["R", "O", "G", "W", "S"], HALATION_SIZE = ["S", "M", "L"] }
 
 # Value n shows tile first_tile + n; value 0 does not show.
 [[indicators]]

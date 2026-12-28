@@ -2232,6 +2232,28 @@ int main(void)
                 picture_develop_start();
                 assert(copy[at_border] == 1 && copy[at_grain] == 2);
             }
+            /* A photo from before a setting that changes another takes its
+               default, not the current value; a photo with it has its own. */
+            {
+                volatile u32 *module = services_memory + SERVICES_DEVELOP / 4 + DEVELOP_COPY_MODULE / 4;
+                u32 saved[4] = {settings_memory[2], settings_memory[5], settings_memory[6], added_settings[0].value};
+                settings_memory[2] = added_settings[0].of;
+                settings_memory[5] = added_settings[0].id;
+                settings_memory[6] = 2;
+                for (u32 with = 0; with < 2; ++with) {
+                    char state[160], own[24] = "";
+                    if (with) snprintf(own, sizeof(own), ",%u=0", added_settings[0].id);
+                    u32 n = (u32)snprintf(state, sizeof(state), "<rdf:Description grkit:State=\"%u=2%s\"/>", added_settings[0].of, own);
+                    memcpy(tiff, ifd, sizeof(ifd));
+                    tiff[14] = (uint8_t)n;
+                    memcpy(tiff + 26, state, n);
+                    develop_file = tiff;
+                    develop_file_size = 26 + n;
+                    picture_develop_start();
+                    assert(module[0] == 2 && module[1] == (with ? 0U : saved[3]));
+                }
+                settings_memory[2] = saved[0]; settings_memory[5] = saved[1]; settings_memory[6] = saved[2];
+            }
             develop_file_size = 8;
             picture_develop_start();
             assert(copy[at_border] == 0 && copy[at_grain] == 2);
