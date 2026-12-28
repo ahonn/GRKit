@@ -1209,6 +1209,35 @@ fn native_detail_icons_match_each_firmware() -> Result<()> {
             ids.extend(definitions[list].split(',').map(number));
         }
         ids.extend(definitions["NATIVE_TYPE_ICONS"].split(',').map(number));
+        // The adjustment page of the camera has a table of (icon, text) for
+        // each row kind. It starts with Saturation to Sharpness.
+        let parameters: Vec<u16> = definitions["NATIVE_DETAIL_PARAMETER_ICONS"]
+            .split(',')
+            .map(|icon| number(icon) as u16)
+            .collect();
+        let kind_icon = |at: usize, kind: usize| {
+            u16::from_le_bytes([image.body[at + 4 * kind], image.body[at + 4 * kind + 1]])
+        };
+        let rows = (0..image.body.len() - 80)
+            .step_by(2)
+            .find(|&at| (0..7).all(|kind| kind_icon(at, kind) == parameters[kind]))
+            .with_context(|| format!("{}: no row table", target.name))?;
+        for (key, kind) in [
+            ("Shading", "PARAMETER_KIND_SHADING"),
+            ("ClarityControl", "PARAMETER_KIND_CLARITY"),
+            ("FilterEffectCustom", "PARAMETER_KEEP_KIND"),
+        ] {
+            let parameter = grkit_core::native::PARAMETERS
+                .iter()
+                .position(|parameter| parameter.key == key)
+                .unwrap();
+            assert_eq!(
+                parameters[parameter],
+                kind_icon(rows, number(&definitions[kind]) as usize),
+                "{}: the icon of {key}",
+                target.name
+            );
+        }
         // The icon file of the firmware, where the descriptors point.
         let raw = std::fs::read(&path)?;
         let mut icons: Option<Vec<u8>> = None;
