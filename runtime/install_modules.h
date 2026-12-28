@@ -351,9 +351,11 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
            have no row (runtime/modules.h: choice_named). */
         for (u32 k = 0; !status && k < page_count; ++k) {
             pages[k].setting = module_handle(i, use_handles, pages[k].setting);
-            /* The core gives the rows of a page of CORE.TONE or CORE.RECIPE. */
+            /* The core gives the rows of a page of CORE.TONE, CORE.RECIPE, or
+               CORE.WIRELESS. */
             u32 core_rows = pages[k].flags & GRM_CHOICE_CORE_ROWS;
-            u32 core_page = pages[k].setting == GRKIT_CORE_TONE || pages[k].setting == GRKIT_CORE_RECIPE;
+            u32 core_page = pages[k].setting == GRKIT_CORE_TONE || pages[k].setting == GRKIT_CORE_RECIPE ||
+                pages[k].setting == GRKIT_CORE_WIRELESS;
             /* The rows do not fit the setting: the page is not valid. */
             u32 setting_values = pages[k].setting == GRM_NO_SETTING ? 0 : handle_values(pages[k].setting);
             u32 fewer = pages[k].setting == GRKIT_CORE_ASPECT && pages[k].rows && pages[k].rows < setting_values;

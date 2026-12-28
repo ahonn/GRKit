@@ -109,7 +109,7 @@
 #define MENU_VALUE_SIZE (MENU_VALUE_TEXT + 2U * MENU_VALUE_UNITS)
 /* A row for the GRKit switch, GRKit Settings, each listed module, and About
    GRKit (runtime/menu_section.h). */
-#define MENU_ROWS_SLOTS 13U
+#define MENU_ROWS_SLOTS 14U
 #define MENU_ROW_MODULE 0U
 #define MENU_ROW_LABEL 4U
 #define MENU_ROW_VALUE 8U
@@ -473,7 +473,95 @@
    text has the languages of the module whose code range holds it, and the
    core's own callbacks have each language (runtime/ui.h). */
 #define SERVICES_CALLER (SERVICES_CROP_TIMER + 4U)
-#define SERVICES_SIZE (SERVICES_CALLER + 4U)
+/* The Wireless Transfer page (runtime/wireless.h): the state of the send and its
+   photos, sent and in total; the request of the person or of the page,
+   GRKIT_WIRELESS_START and after, until the service takes it; the count of
+   changes that the service watches; the state that the live view drew; the
+   text of a row or a title. */
+#define SERVICES_WIRELESS (SERVICES_CALLER + 4U)
+#define WIRELESS_STATE 0U
+#define WIRELESS_DONE 4U
+#define WIRELESS_TOTAL 8U
+#define WIRELESS_REQUEST 12U
+#define WIRELESS_EDITS 16U
+#define WIRELESS_DRAWN 20U
+#define WIRELESS_PROGRESS 24U
+#define WIRELESS_PROGRESS_BYTES 192U
+_Static_assert(WIRELESS_PROGRESS_BYTES == 2U * RECIPE_UNITS, "recipe_append ends in the text");
+/* The views of the rows on the open page, and the box on an own page, or 0. A
+   box from WIRELESS_BOX_KEY stays until a key. */
+#define WIRELESS_ROWS 3U
+#define WIRELESS_ROW_VIEWS (WIRELESS_PROGRESS + WIRELESS_PROGRESS_BYTES)
+#define WIRELESS_BOX (WIRELESS_ROW_VIEWS + 4U * WIRELESS_ROWS)
+#define WIRELESS_BOX_SEND 1U
+#define WIRELESS_BOX_STOP 2U
+#define WIRELESS_BOX_KEY 3U
+#define WIRELESS_BOX_NOTE 3U
+#define WIRELESS_BOX_PASSWORD 4U
+#define WIRELESS_BOX_END 5U
+/* The GRKIT_WIRELESS_DETAIL_* of the state; the seconds that a send of the
+   photos in total takes; 1 once the page counted its photos, and once it has
+   its saved settings; WIRELESS_SEARCHED for each list, once the camera has
+   it, then the number of its rows; the settings: GRKIT_WIRELESS_FIELDS
+   NUL-terminated UTF-16 texts; the lists of
+   the networks and the receivers. */
+#define WIRELESS_DETAIL (WIRELESS_BOX + 4U)
+#define WIRELESS_SECONDS (WIRELESS_DETAIL + 4U)
+#define WIRELESS_COUNTED (WIRELESS_SECONDS + 4U)
+#define WIRELESS_LOADED (WIRELESS_COUNTED + 4U)
+#define WIRELESS_SEARCHED (WIRELESS_LOADED + 4U)
+#define WIRELESS_COUNTS (WIRELESS_SEARCHED + 8U)
+/* The percent of the bytes that went; the GRKIT_WIRELESS_LIST_* flags of the
+   receivers; the timer of the page and its ticks since the last key; a
+   WIRELESS_LAN_* while the wireless LAN is on because of the page; 1 while the
+   network page is a step of a send. */
+#define WIRELESS_PERCENT (WIRELESS_COUNTS + 8U)
+#define WIRELESS_FLAGS (WIRELESS_PERCENT + 4U)
+#define WIRELESS_TIMER (WIRELESS_FLAGS + 4U)
+#define WIRELESS_STEPS (WIRELESS_TIMER + 4U)
+#define WIRELESS_LAN_OURS (WIRELESS_STEPS + 4U)
+#define WIRELESS_LAN_PAGE 1U
+#define WIRELESS_LAN_SEND 2U
+#define WIRELESS_FLOW (WIRELESS_LAN_OURS + 4U)
+/* The own page that is open: its row plus 1, its controller, how far it is,
+   and the row of its cursor; how the keyboard ended; 1 once a half-press ended
+   the mark of a failure on the live view. */
+#define WIRELESS_PAGE (WIRELESS_FLOW + 4U)
+#define WIRELESS_CONTROLLER (WIRELESS_PAGE + 4U)
+#define WIRELESS_PHASE (WIRELESS_CONTROLLER + 4U)
+#define WIRELESS_PHASE_START 0U
+#define WIRELESS_PHASE_SEARCH 1U
+#define WIRELESS_PHASE_SEND 2U
+#define WIRELESS_PHASE_LIST 3U
+/* START, once the page shows. */
+#define WIRELESS_PHASE_WAIT 4U
+#define WIRELESS_CURSOR (WIRELESS_PHASE + 4U)
+#define WIRELESS_RETURNS (WIRELESS_CURSOR + 4U)
+#define WIRELESS_RETURNS_TAKEN 1U
+#define WIRELESS_RETURNS_SHORT 2U
+#define WIRELESS_SEEN (WIRELESS_RETURNS + 4U)
+/* The controller that a send from playback returns to, or 0; the
+   GRKIT_WIRELESS_FORMAT_* and the photo of that send
+   (GRKIT_CONTROL_WIRELESS_READ); the texts of its two options in playback, and
+   the controller that showed the options last. */
+#define WIRELESS_HOME (WIRELESS_SEEN + 4U)
+#define WIRELESS_FORMATS (WIRELESS_HOME + 4U)
+#define WIRELESS_PHOTO (WIRELESS_FORMATS + 4U)
+#define WIRELESS_OPTION (WIRELESS_PHOTO + GRKIT_WIRELESS_PHOTO_BYTES)
+#define WIRELESS_OPTION_AT (WIRELESS_OPTION + 16U)
+/* The x of the value column of the row in MENU, before a long value moves its
+   view (runtime/menu_section.h: menu_wireless_row). */
+#define WIRELESS_COLUMN (WIRELESS_OPTION_AT + 4U)
+/* The guides that the open page shows (runtime/wireless.h: wireless_guides). */
+#define WIRELESS_GUIDES (WIRELESS_COLUMN + 4U)
+#define WIRELESS_SETTINGS (WIRELESS_GUIDES + 4U)
+#define WIRELESS_TEXTS WIRELESS_SETTINGS
+#define WIRELESS_TEXT_UNITS (UI_KEYBOARD_CHARS + 1U)
+#define WIRELESS_TEXT_BYTES GRKIT_WIRELESS_TEXT_BYTES
+_Static_assert(2U * WIRELESS_TEXT_UNITS <= WIRELESS_TEXT_BYTES, "A text of the keyboard fits");
+#define WIRELESS_LISTS (WIRELESS_TEXTS + GRKIT_WIRELESS_FIELDS * WIRELESS_TEXT_BYTES)
+#define WIRELESS_SIZE (WIRELESS_LISTS + (GRKIT_WIRELESS_NETWORKS + GRKIT_WIRELESS_RECEIVERS) * WIRELESS_TEXT_BYTES)
+#define SERVICES_SIZE (SERVICES_WIRELESS + WIRELESS_SIZE)
 #define SERVICES_WORDS (SERVICES_SIZE / 4U)
 /* The events (GRKIT_EVENT_*). */
 #define SERVICE_EVENT_SYSTEM_READY 1U
@@ -489,6 +577,7 @@
 static __attribute__((unused)) volatile u32 *services_word(volatile u32 *h,u32 offset) {
     return SERVICES_MAP(h[GRKIT_HOST_SERVICES/4]+offset);
 }
+static __attribute__((unused)) volatile u32 *wireless_word(volatile u32 *h,u32 at) { return services_word(h,SERVICES_WIRELESS+at); }
 
 /* Whether module code that the core called in the App task runs now. */
 /* The pages of the View of n items: at least 1. A multiply and a shift

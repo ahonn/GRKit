@@ -27,7 +27,10 @@ use std::{
     io::{self, Read},
     net::TcpListener,
     process::ExitCode,
-    sync::{atomic::AtomicUsize, Arc, Mutex},
+    sync::{
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        Arc, Mutex,
+    },
     thread,
     time::Duration,
 };
@@ -115,6 +118,22 @@ fn main() -> ExitCode {
                 }
             });
     }
+    // Set while the camera is on another network (`wireless::Host::away`).
+    let away = Arc::new(AtomicBool::new(grkit_serve::access_point::left()));
+    {
+        let service = Arc::clone(&service);
+        let (away, upload) = (Arc::clone(&away), Arc::clone(&upload));
+        let _ = thread::Builder::new()
+            .name("grkit-wireless".into())
+            .spawn(move || {
+                let host = grkit_serve::wireless::Host {
+                    away: &away,
+                    upload: &upload,
+                    access_point: &grkit_serve::access_point::wait,
+                };
+                grkit_serve::wireless::watch(&service, slot.linux().as_ref(), &host)
+            });
+    }
     loop {
         // A connection beyond the slots waits in the listen queue until a
         // request ends; one closed without an answer leaves its client
@@ -126,6 +145,8 @@ fn main() -> ExitCode {
             break;
         }
         match listener.accept() {
+            // Closed without an answer.
+            Ok(_) if away.load(Ordering::SeqCst) => {}
             Ok((mut stream, _)) => {
                 let service = Arc::clone(&service);
                 let card = Arc::clone(&card);

@@ -65,6 +65,11 @@ impl Resources {
         crate::sync::try_lock(&self.backend)?.state_changes()
     }
 
+    /// Run `act` with the mailbox, after the request that holds it.
+    pub(crate) fn with_backend<T>(&self, act: impl FnOnce(&mut dyn RuntimeBackend) -> T) -> T {
+        act(lock(&self.backend).as_mut())
+    }
+
     /// Mark the service as running or stopped for the camera. True when the
     /// mark is in place.
     pub fn announce(&self, running: bool) -> bool {

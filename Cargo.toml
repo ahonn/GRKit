@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/grkit-core", "crates/grkit-build", "crates/grkit-cli", "crates/grkit-wasm", "crates/grkit-firmware", "crates/grkit-serve", "crates/grkit-protocol"]
+members = ["crates/grkit-core", "crates/grkit-build", "crates/grkit-cli", "crates/grkit-wasm", "crates/grkit-firmware", "crates/grkit-serve", "crates/grkit-wireless", "crates/grkit-protocol"]
 resolver = "2"
 
 [workspace.package]
@@ -31,6 +31,10 @@ toml = { version = "0.8", default-features = false, features = ["parse"] }
 # The site pins wasm-bindgen-cli to this exact version.
 wasm-bindgen = "=0.2.128"
 zip = { version = "9.0", default-features = false, features = ["deflate"] }
+# The protocol cores of AirDrop, without their drivers. The commit is that of
+# version 0.5.0.
+owly-airdrop = { git = "https://github.com/t4t5/owly", rev = "b611c3024924cf9fa20a048dfeaaafd3ce1e39c2", default-features = false }
+owly-awdl = { git = "https://github.com/t4t5/owly", rev = "b611c3024924cf9fa20a048dfeaaafd3ce1e39c2" }
 grkit-core = { path = "crates/grkit-core" }
 grkit-build = { path = "crates/grkit-build" }
 grkit-firmware = { path = "crates/grkit-firmware" }

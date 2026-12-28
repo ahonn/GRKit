@@ -21,6 +21,8 @@ pub struct Official {
     /// The module sets what the runtime sets of a shot with the flash on the
     /// hot shoe, so only a camera with this `Camera::flash` can install it.
     pub flash: Option<camera::Flash>,
+    /// The module needs `Camera::joins_wifi`.
+    pub needs_wifi: bool,
 }
 
 /// The official modules, in the default order of ADJ and MENU (the `order`
@@ -32,6 +34,7 @@ pub const OFFICIAL: &[Official] = &[
         key: "recipes",
         needs_effects: false,
         flash: None,
+        needs_wifi: false,
     },
     Official {
         id: "FILMLOOK",
@@ -39,6 +42,7 @@ pub const OFFICIAL: &[Official] = &[
         key: "filmLook",
         needs_effects: true,
         flash: None,
+        needs_wifi: false,
     },
     Official {
         id: "FRAMING",
@@ -46,6 +50,7 @@ pub const OFFICIAL: &[Official] = &[
         key: "framing",
         needs_effects: false,
         flash: None,
+        needs_wifi: false,
     },
     Official {
         id: "CROP",
@@ -53,6 +58,7 @@ pub const OFFICIAL: &[Official] = &[
         key: "crop",
         needs_effects: false,
         flash: None,
+        needs_wifi: false,
     },
     Official {
         id: "GUIDES",
@@ -60,6 +66,7 @@ pub const OFFICIAL: &[Official] = &[
         key: "guides",
         needs_effects: false,
         flash: None,
+        needs_wifi: false,
     },
     Official {
         id: "DATE",
@@ -67,6 +74,7 @@ pub const OFFICIAL: &[Official] = &[
         key: "dateStamp",
         needs_effects: false,
         flash: None,
+        needs_wifi: false,
     },
     Official {
         id: "GLOW",
@@ -74,6 +82,7 @@ pub const OFFICIAL: &[Official] = &[
         key: "glow",
         needs_effects: false,
         flash: None,
+        needs_wifi: false,
     },
     Official {
         id: "BORDER",
@@ -81,6 +90,7 @@ pub const OFFICIAL: &[Official] = &[
         key: "border",
         needs_effects: false,
         flash: None,
+        needs_wifi: false,
     },
     Official {
         id: "GRAIN",
@@ -88,6 +98,7 @@ pub const OFFICIAL: &[Official] = &[
         key: "grain",
         needs_effects: false,
         flash: None,
+        needs_wifi: false,
     },
     Official {
         id: "FLASH",
@@ -95,6 +106,7 @@ pub const OFFICIAL: &[Official] = &[
         key: "flash",
         needs_effects: false,
         flash: Some(camera::Flash::Exposure),
+        needs_wifi: false,
     },
     Official {
         id: "FLASHGR3",
@@ -102,6 +114,15 @@ pub const OFFICIAL: &[Official] = &[
         key: "flashGr3",
         needs_effects: false,
         flash: Some(camera::Flash::Gf2Mode),
+        needs_wifi: false,
+    },
+    Official {
+        id: "WIRELESS",
+        folder: "wireless",
+        key: "wirelessTransfer",
+        needs_effects: false,
+        flash: None,
+        needs_wifi: true,
     },
 ];
 
@@ -120,7 +141,10 @@ pub fn official(id: &str) -> Option<&'static Official> {
 /// Whether `camera` can install the module of `id`: a module that is not
 /// official installs on each camera.
 pub fn installs_on(id: &str, camera: &camera::Camera) -> bool {
-    official(id).is_none_or(|module| module.flash.is_none_or(|flash| flash == camera.flash))
+    official(id).is_none_or(|module| {
+        module.flash.is_none_or(|flash| flash == camera.flash)
+            && (!module.needs_wifi || camera.joins_wifi)
+    })
 }
 
 /// `web/src/generated/modules.ts`: the official modules and the modules of
@@ -255,6 +279,7 @@ mod tests {
         // Each camera installs one Flash module.
         assert!(!installs_on("FLASH", &camera::GR3) && installs_on("FLASHGR3", &camera::GR3X));
         assert!(installs_on("FLASH", &camera::GR4) && !installs_on("FLASHGR3", &camera::GR4));
+        assert!(installs_on("WIRELESS", &camera::GR3) && installs_on("WIRELESS", &camera::GR4));
     }
 
     #[test]

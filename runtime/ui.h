@@ -153,7 +153,10 @@ static void ui_set_text(volatile u32 *h,const u16 *const *text) {
     u32 language=menu_language();
     ui_word(h,UI_TEXT)[0]=(u32)text;
     if(language>=manage_languages_at(h,services_word(h,SERVICES_CALLER)[0])) language=0;
-    descriptor(ui_word(h,UI_DESCRIPTOR),text[language]);
+    /* A box has more than one line. */
+    descriptor_most(ui_word(h,UI_DESCRIPTOR),text[language],RECIPE_UNITS);
+    /* The box measures its text only when the ID changes. */
+    CALL2(FW_MESSAGE_SET)(ui_word(h,UI_VIEW)[0],UI_CANCEL_TEXT);
     CALL2(FW_MESSAGE_SET)(ui_word(h,UI_VIEW)[0],SETTINGS_TITLE_TEXT);
 }
 /* Open a box of `mode` on the canvas of `controller`: the GRKit page of ADJ,
@@ -236,22 +239,27 @@ static u32 ui_choice(volatile u32 *h,const u16 *const *text,const u16 *first,con
     descriptor(ui_word(h,UI_CHOICE_TEXTS+8U),second);
     return ui_buttons(h,done,arg,0);
 }
-__attribute__((used)) u32 grkit_export_ui_progress_open(const u16 *const *text) {
-    volatile u32 *h=menu_header();
-    u32 bar;
-    if(!ui_open(h,UI_PROGRESS,text,0)) return 0;
-    bar=ui_create(UI_VIEW_PROGRESS,82,270,556,30);
+/* The bar of a progress box, and how much of it is full. */
+static void ui_bar(volatile u32 *h) {
+    u32 bar=ui_create(UI_VIEW_PROGRESS,82,270,556,30);
     if(bar) {
         ui_attach(ui_word(h,UI_PARENT)[0],bar);
         CALL2(FW_PROGRESS_PERCENT)(bar,0);
     }
     ui_word(h,UI_BAR)[0]=bar;
+}
+static void ui_percent(volatile u32 *h,u32 percent) {
+    if(ui_word(h,UI_BAR)[0]) CALL2(FW_PROGRESS_PERCENT)(ui_word(h,UI_BAR)[0],percent<100 ? percent : 100);
+}
+__attribute__((used)) u32 grkit_export_ui_progress_open(const u16 *const *text) {
+    volatile u32 *h=menu_header();
+    if(!ui_open(h,UI_PROGRESS,text,0)) return 0;
+    ui_bar(h);
     return 1;
 }
 __attribute__((used)) void grkit_export_ui_progress_set(u32 percent) {
     volatile u32 *h=menu_header();
-    if(!services_in_app(h) || ui_word(h,UI_MODE)[0]!=UI_PROGRESS || !ui_word(h,UI_BAR)[0]) return;
-    CALL2(FW_PROGRESS_PERCENT)(ui_word(h,UI_BAR)[0],percent<100 ? percent : 100);
+    if(services_in_app(h) && ui_word(h,UI_MODE)[0]==UI_PROGRESS) ui_percent(h,percent);
 }
 __attribute__((used)) void grkit_export_ui_progress_close(const u16 *const *text) {
     volatile u32 *h=menu_header();
@@ -271,6 +279,8 @@ static u32 persist_fired(volatile u32 *h,u32 id);
 static u32 playback_info_fired(volatile u32 *h,u32 id);
 /* The wait of a crop change for a shot (runtime/modules.h). */
 static u32 crop_wait_fired(volatile u32 *h,u32 id);
+/* The page of Wireless Transfer (runtime/wireless.h). */
+static u32 wireless_fired(volatile u32 *h,u32 id);
 A32_ENTRY void ui_timer_fired(u32 handler,u32 id) {
     volatile u32 *h=menu_header();
     u32 i;
@@ -291,6 +301,7 @@ A32_ENTRY void ui_timer_fired(u32 handler,u32 id) {
     if(persist_fired(h,id)) return;
     if(playback_info_fired(h,id)) return;
     if(crop_wait_fired(h,id)) return;
+    if(wireless_fired(h,id)) return;
     for(i=0;i<SERVICES_TIMER_SLOTS;++i) {
         volatile u32 *slot=services_word(h,SERVICES_TIMERS+i*SERVICES_TIMER_SIZE);
         if(slot[0]!=id) continue;

@@ -29,6 +29,20 @@ static unsigned native_ic_value;
 /* Whether the Wi-Fi access point of the camera is on (runtime/menu.c). */
 static unsigned wlan_on_value;
 #define MENU_WLAN_ON() (wlan_on_value)
+/* The wireless LAN that the page of Wireless Transfer turned on or off, plus
+   1 (runtime/wireless.h), the timers of that page, and the button of its
+   confirm box. */
+static unsigned wlan_set, wireless_timers, wireless_executes;
+#define MENU_WLAN_SET(on) (wlan_set = 1U + (on))
+#define WIRELESS_TIMER_START(ms) ((void)(ms), 0x50000U + ++wireless_timers)
+#define WIRELESS_EXECUTES(h) ((void)(h), wireless_executes)
+#define WIRELESS_NAME_GET(to) strcpy((char *)(to), "My GR")
+/* The cursor of the device list. */
+static unsigned wireless_test_row;
+#define WIRELESS_LIST_CURSOR(list) wireless_test_row
+/* The guides at the bottom of that page. */
+static unsigned wireless_test_guides;
+#define WIRELESS_GUIDES_SHOW(h, controller, guides) ((void)(controller), wireless_test_guides = (guides))
 /* GR IIIx: the lens of 40 mm that the GR III family runtime asks for. */
 #undef CROP_LENS_40MM
 static unsigned test_lens_40mm;
@@ -114,7 +128,7 @@ static unsigned test_language;
    TEST_PAGE_TEXT + n * 128. */
 #define TEST_PAGE 0x5d000000U
 #define TEST_PAGE_SIZE 0x400U
-#define TEST_PAGE_SLOTS 10U
+#define TEST_PAGE_SLOTS 11U
 #define TEST_PAGE_TEXT 0x5d800000U
 static unsigned page_memory[TEST_PAGE_SLOTS * TEST_PAGE_SIZE / 4];
 static unsigned short page_texts[1024][64];
@@ -213,6 +227,9 @@ static unsigned preview_invalidations, preview_invalidated;
 /* The text view of each row of a long value page widens after its draw. */
 static unsigned row_text_fitted;
 #define MENU_ROW_TEXT_FIT(view) (row_text_fitted = (view))
+/* The last move of the value view of a row, which has no frame object. */
+static int value_moved[3];
+#define MENU_VALUE_MOVE(view,x,width) (value_moved[0] = (int)(view), value_moved[1] = (x), value_moved[2] = (width), (void)move_value)
 /* The native settings of recipes (runtime/native_look.h): no settings
    record, and each UserData Set counted. A set of the native type makes
    native_type_shown the type that the camera shows (MENU_NATIVE_IC_TYPE). */
@@ -3363,12 +3380,12 @@ static void the_adj_order_page_has_a_row_for_each_module(void)
     settings_memory[0] = 3 + 3 * MANAGE_MODULES;
     for (u32 i = 0; i < MANAGE_MODULES; ++i) {
         u32 entry = MANAGE_ENTRY(i);
-        char name[] = "Module 0";
+        char name[] = "Module A";
         settings_memory[2 + (3 + 3 * i) * 3 + 2] = 2;
         settings_memory[2 + (4 + 3 * i) * 3 + 2] = MANAGE_POS_VALUES;
         settings_memory[2 + (5 + 3 * i) * 3 + 2] = 1U << MANAGE_OPTION_VALUES;
         static const char *const two_rows[] = {"Off", "On"};
-        name[7] = (char)('0' + i);
+        name[7] = (char)('A' + i);
         install_page(i, name, two_rows, 2, 3 + 3 * i, 0);
         manage_memory[entry] = MANAGE_LOADED;
         manage_memory[entry + 1] = TEST_PAGE + i * TEST_PAGE_SIZE + PAGE_TITLES;
@@ -3393,7 +3410,7 @@ static void the_adj_order_page_has_a_row_for_each_module(void)
     assert(menu_settings_row_label(native, TEST_OBJECTS, last) == SETTINGS_TITLE_TEXT);
     assert(menu_text_override(view, SETTINGS_TITLE_TEXT) ==
            ((u32)(block + SETTINGS_VIEWS / 4 + SETTINGS_LABEL_SLOT(last) * 3 + 1) | 1U));
-    assert(block[SUBMENU_KIND_VALUES / 4 + 2 * last] == (u32)(unsigned long)menu_settings_value_9);
+    assert(block[SUBMENU_KIND_VALUES / 4 + 2 * last] == (u32)(unsigned long)menu_settings_value_10);
     /* OK on a row of the entry opens its own value page. */
     assert(menu_settings_row_controller(pages[1], 1) == pages[1]);
     assert(!(h[GRKIT_HOST_SETTINGS / 4] & SETTINGS_OPEN_ROWS));
@@ -3406,7 +3423,7 @@ static void the_adj_order_page_has_a_row_for_each_module(void)
     assert(menu_settings_count(0, 0, SETTINGS_ALIAS) == MANAGE_PINS + MANAGE_MODULES + 1 + 1);
     assert(menu_settings_current(MANAGE_PINS + last, 0, SETTINGS_ALIAS) == 2);
     assert(menu_settings_apply(MANAGE_PINS, 0, SETTINGS_ALIAS) == 1);
-    assert(same(manage_settings[0].label(h), "Module 9") && same(manage_settings[1].label(h), "Module 0"));
+    assert(same(manage_settings[0].label(h), "Module K") && same(manage_settings[1].label(h), "Module A"));
     /* The return to the page forgets the row. */
     assert(menu_settings_controller(SETTINGS_SUBMENU) == SETTINGS_SUBMENU);
     assert(settings_alias(h, SETTINGS_ALIAS) == SETTINGS_ALIAS);
@@ -5627,14 +5644,15 @@ static void change_runs(u32 from, u32 to)
     if (controller) menu_select_start(controller, to, 0, 0);
     else ++native_starts;
 }
-static u32 event_on(u32 id)
+static u32 kind_on(u32 id, u32 kind)
 {
-    static const u16 event[4] = {0x7777};
+    const u16 event[4] = {(u16)kind};
     u32 controller = menu_check_controller(0, id);
     if (controller) return menu_select_event(controller, event);
     ++native_page_events;
     return 0;
 }
+static u32 event_on(u32 id) { return kind_on(id, 0x7777); }
 
 /* An own value page stops when the camera leaves it, as for the keyboard.
    The post of the change ends CHECK_ID, but the change that runs after it
@@ -5664,6 +5682,16 @@ static void an_own_page_stops_when_the_camera_leaves_it(void)
     assert(check[CHECK_SHOWN / 4] == TEST_CHECK_PAGE && check[CHECK_SHOWN_ID / 4] == pages[1]);
     /* The page gives an event to its native method. */
     assert(!event_on(pages[1]) && own_events == 1);
+    /* A half-press leaves the page also over a box: the native method gets
+       its three events. The next OK is for the box. */
+    ui_word(h, UI_MODE)[0] = UI_WAIT;
+    ui_word(h, UI_PARENT)[0] = WORD(TEST_CHECK_PAGE, ADJ_CANVAS);
+    assert(kind_on(pages[1], EV_OK_REQUEST) == 1 && own_events == 1);
+    assert(!kind_on(pages[1], EV_HALF_PRESS) && !kind_on(pages[1], EV_CONFIRM) && !kind_on(pages[1], EV_OK_REQUEST));
+    assert(own_events == 4 && kind_on(pages[1], EV_CONFIRM) == 1 && own_events == 4);
+    ui_word(h, UI_MODE)[0] = UI_NONE;
+    check_word(h, CHECK_EAT)[0] = 0;
+    own_events = 1;
     /* Rename opens the keyboard: its post ends CHECK_ID. Until the change
        runs, the page takes each event. */
     assert(ui_keyboard_on(h, TEST_CHECK_PAGE, name, UI_KEYBOARD_SHORT, 0, 0));
@@ -7517,6 +7545,532 @@ static void battery_shows_in_the_simple_display(void)
     settings_memory[2 + 15 * 3 + 1] = 1;
     assert(!battery_simple(h));
     settings_memory[2 + 15 * 3 + 1] = 0;
+}
+/* The page of CORE.WIRELESS in MENU, on a camera with the mailbox of the
+   service. The test cannot show a box, so it reads WIRELESS_BOX and the text
+   of the box. */
+#define WIRELESS_CANVAS (TEST_OBJECTS + 0x800U)
+static u32 wireless_command(u32 command, const u32 *words, u32 count)
+{
+    u32 length;
+    return look_command(command, words, count, &length);
+}
+/* The service reports `state`, `done` of `total` photos, the request that it
+   took, a detail, and the percent. */
+static u32 wireless_reports(u32 state, u32 done, u32 total, u32 taken, u32 detail, u32 percent)
+{
+    const u32 words[] = {state, done, total, taken, detail, 121, percent};
+    return wireless_command(GRKIT_CONTROL_WIRELESS_STATE, words, 7);
+}
+/* The service lists `n` names of one letter from 'a'. */
+static u32 wireless_lists(u32 list, u32 flags, u32 n)
+{
+    u32 words[2 + 3 * GRKIT_WIRELESS_TEXT_BYTES / 4] = {list, flags};
+    for (u32 i = 0; i < n; ++i) words[2 + i * GRKIT_WIRELESS_TEXT_BYTES / 4] = 'a' + i;
+    return wireless_command(GRKIT_CONTROL_WIRELESS_LIST, words, 2 + n * GRKIT_WIRELESS_TEXT_BYTES / 4);
+}
+static u32 wireless_requests(void) { return wireless_word(test_header, WIRELESS_REQUEST)[0]; }
+/* The box that shows has a text that starts with `starts`. */
+static int wireless_boxed(u32 box, const char *starts)
+{
+    volatile u16 *text = recipe_text_at(test_header, RECIPE_BOX_AT);
+    if (wireless_word(test_header, WIRELESS_BOX)[0] != box) return 0;
+    for (u32 i = 0; starts[i]; ++i) if (text[i] != (u8)starts[i]) return 0;
+    return 1;
+}
+/* The firmware changes to controller `id` and starts it. */
+static void wireless_changes_to(u32 id)
+{
+    volatile u32 *h = test_header;
+    id = menu_settings_controller(id);
+    if (id == check_word(h, CHECK_ID)[0]) wireless_page_starts(h, WIRELESS_CANVAS);
+}
+/* The page opens row `row`, and the person goes back from there. */
+static void wireless_opens_row(u32 row)
+{
+    settings_open(test_header, LISTED_PAGE, 0);
+    wireless_changes_to(wireless_page_id(test_header, row));
+    assert(wireless_page(test_header) == row);
+}
+static void wireless_goes_back(void)
+{
+    controller_changes = 0;
+    if (!wireless_key(test_header, WIRELESS_CANVAS, EV_SWITCH, 1))
+        wireless_settings[wireless_page(test_header)].select(test_header, WIRELESS_CANVAS, SETTING_BACK);
+    assert(controller_changes == 1 && controller_to == SETTINGS_SUBMENU);
+    wireless_changes_to(SETTINGS_SUBMENU);
+    assert(wireless_page(test_header) == WIRELESS_ROWS);
+}
+static u32 wireless_ok(void) { return wireless_key(test_header, WIRELESS_CANVAS, EV_CONFIRM, 0); }
+static void wireless_ticks(u32 n)
+{
+    while (n--) {
+        assert(wireless_word(test_header, WIRELESS_TIMER)[0]);
+        ui_timer_fired(0, wireless_word(test_header, WIRELESS_TIMER)[0]);
+    }
+}
+static void wireless_types(volatile u32 *h, const char *typed)
+{
+    strcpy((char *)ui_word(h, UI_KEYBOARD_TEXT), typed);
+    ui_word(h, UI_KEYBOARD_RESULT)[0] = UI_KEYBOARD_OK;
+    ui_word(h, UI_KEYBOARD)[0] = 0;
+    /* The host cannot call a callback that the 32-bit word holds. */
+    ui_word(h, UI_KEYBOARD_DONE)[0] = 0;
+#ifdef TEST_KEYBOARD_MODEL
+    BYTE(TEST_KEYBOARD_MODEL, KEYBOARD_MODEL_FUNCTION) = 0;
+#endif
+    wireless_password_typed(ui_word(h, UI_KEYBOARD_ARG)[0]);
+}
+static void wireless_reset(void)
+{
+    volatile u32 *h = test_header;
+    reset();
+    install_module_list();
+    h[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
+    install_page(4, "Wireless Transfer", 0, 0, GRKIT_CORE_WIRELESS, 19);
+    *page_at(TEST_PAGE + 4 * TEST_PAGE_SIZE + PAGE_FLAGS) |= PAGE_MENU_ONLY;
+    h[GRKIT_HOST_CAPABILITIES / 4] |= GRKIT_CORE_WIRELESS_BIT;
+    services_word(h, SERVICES_MENU + MENU_ROWS_LISTED)[0] = 0;
+    services_word(h, SERVICES_MENU + MENU_ROWS_PAGE)[0] = 4;
+    services_word(h, SERVICES_MENU + MENU_ROWS_CURRENT)[0] = SETTINGS_SUBMENU;
+    check_word(h, CHECK_RADIO)[0] = WIRELESS_CANVAS;
+    h[GRKIT_HOST_CONTROL_WORD / 4] = 1;
+    wlan_set = wireless_executes = wlan_on_value = 0;
+}
+/* The wireless LAN is on, and the page has its settings and 24 photos. */
+static void wireless_reset_ready(u32 airdrop, u32 network)
+{
+    u32 saved[GRKIT_CONTROL_WIRELESS_SETTINGS_BYTES / 4] = {0};
+    wireless_reset();
+    wlan_on_value = test_header[GRKIT_HOST_WLAN / 4] = 1;
+    saved[GRKIT_WIRELESS_NETWORK * GRKIT_WIRELESS_TEXT_BYTES / 4] = network ? 'n' : 0;
+    saved[GRKIT_WIRELESS_METHOD * GRKIT_WIRELESS_TEXT_BYTES / 4] = airdrop ? 'A' : 0;
+    assert(!wireless_command(GRKIT_CONTROL_WIRELESS_SETTINGS, saved, sizeof(saved) / 4));
+}
+static void wireless_reset_searching(u32 airdrop)
+{
+    wireless_reset_ready(airdrop, 1);
+    wireless_opens_row(WIRELESS_ROW_SEND);
+    assert(wireless_requests() == GRKIT_WIRELESS_COUNT && !wireless_word(test_header, WIRELESS_BOX)[0]);
+    assert(!wireless_reports(GRKIT_WIRELESS_IDLE, 0, 24, GRKIT_WIRELESS_COUNT, 0, 0));
+    assert(wireless_requests() == GRKIT_WIRELESS_FIND && !wireless_word(test_header, WIRELESS_BOX)[0]);
+    assert(!wireless_reports(GRKIT_WIRELESS_SEARCHING, 0, 24, GRKIT_WIRELESS_FIND, 0, 0));
+}
+/* Send Photos shows its list while the wireless LAN turns on, asks for a
+   network, and goes on to the devices; the camera turns its wireless LAN off after the person leaves
+   the page of the module. */
+static void wireless_leads_to_the_devices(void)
+{
+    volatile u32 *h = test_header;
+    const Setting *send = wireless_settings, *network = send + WIRELESS_ROW_NETWORK;
+    u32 rows, none[GRKIT_CONTROL_WIRELESS_SETTINGS_BYTES / 4] = {0};
+    wireless_reset();
+    /* ADJ has no place for the module, and without the mailbox it has no rows. */
+    assert(!(visible_modules(h) >> 4 & 1));
+    h[GRKIT_HOST_CONTROL_WORD / 4] = 0;
+    wireless_listed_settings(h, &rows);
+    assert(!rows);
+    h[GRKIT_HOST_CONTROL_WORD / 4] = 1;
+    settings_open(h, LISTED_PAGE, 0);
+    assert(settings_rows(h) == 1 + WIRELESS_ROWS && same(listed_label(h, 0), "Enable") &&
+           same(listed_label(h, 1), "Send Photos") && same(listed_label(h, 2), "Send With") &&
+           same(listed_label(h, 3), "Wi-Fi Network"));
+    /* The open page of the module does not turn it on. */
+    wireless_opens(h);
+    assert(!wlan_set && !wireless_requests() && !send->value_text(h, send->get(h))[0]);
+    wireless_opens_row(WIRELESS_ROW_SEND);
+    assert(wlan_set == 2 && !wireless_word(h, WIRELESS_BOX)[0] && same(send->title(h), "Choose Device"));
+    assert(send->values(h) == 1 && same(send->value_text(h, 0), "Searching") && send->select(h, WIRELESS_CANVAS, 0));
+    /* No service answers: the page says so, and any key leaves. */
+    wireless_ticks(WIRELESS_LAN_TICKS);
+    assert(wireless_boxed(WIRELESS_BOX_NOTE, "Wireless LAN did not start") && wireless_test_guides == WIRELESS_GUIDE_HIDDEN);
+    wireless_goes_back();
+    services_word(h, SERVICES_MENU + MENU_ROWS_CURRENT)[0] = 0;
+    wireless_ticks(1);
+    assert(wlan_set == 1 && !wireless_word(h, WIRELESS_TIMER)[0]);
+    /* The service starts. No photo has a reservation. */
+    wireless_opens_row(WIRELESS_ROW_SEND);
+    wlan_on_value = 1;
+    menu_timers_due();
+    assert(!wireless_command(GRKIT_CONTROL_WIRELESS_SETTINGS, none, sizeof(none) / 4));
+    assert(!wireless_reports(GRKIT_WIRELESS_IDLE, 0, 0, GRKIT_WIRELESS_COUNT, 0, 0));
+    assert(wireless_boxed(WIRELESS_BOX_NOTE, "None Reserved") && same(send->value_text(h, send->get(h)), "None Reserved"));
+    wireless_goes_back();
+    /* Nothing goes, so the wireless LAN goes off again. */
+    wireless_ticks(1);
+    assert(wlan_set == 1);
+    /* After Send With, it stays while the page of the module shows. */
+    wlan_on_value = 0;
+    menu_timers_due();
+    wireless_word(h, WIRELESS_LOADED)[0] = 0;
+    wireless_opens_row(WIRELESS_ROW_METHOD);
+    assert(send[WIRELESS_ROW_METHOD].values(h) == 1 && same(send[WIRELESS_ROW_METHOD].value_text(h, 0), "Connecting"));
+    assert(send[WIRELESS_ROW_METHOD].select(h, WIRELESS_CANVAS, 0) && wireless_page(h) == WIRELESS_ROW_METHOD);
+    wireless_word(h, WIRELESS_LOADED)[0] = 1;
+    wlan_on_value = 1;
+    menu_timers_due();
+    wireless_ticks(1);
+    assert(wlan_set == 2 && !wireless_word(h, WIRELESS_BOX)[0]);
+    wireless_goes_back();
+    wireless_ticks(WIRELESS_LAN_TICKS);
+    assert(wlan_set == 2);
+    /* Without a network, the page goes on to the networks. */
+    wireless_opens_row(WIRELESS_ROW_SEND);
+    controller_changes = 0;
+    assert(!wireless_reports(GRKIT_WIRELESS_IDLE, 0, 24, GRKIT_WIRELESS_COUNT, 0, 0));
+    assert(same(send->value_text(h, send->get(h)), "24 (3 min)") && !wireless_word(h, WIRELESS_BOX)[0]);
+    assert(controller_changes == 1 && controller_to == wireless_page_id(h, WIRELESS_ROW_NETWORK));
+    wireless_changes_to(controller_to);
+    assert(wireless_requests() == GRKIT_WIRELESS_SCAN && same(network->value_text(h, 0), "Searching") && network->values(h) == 1);
+    assert(!wireless_lists(GRKIT_WIRELESS_LIST_NETWORKS, 0, 0) && !wireless_requests());
+    /* OK on the row searches again. A list that nobody waits for is late. */
+    assert(!wireless_lists(GRKIT_WIRELESS_LIST_NETWORKS, 0, 2) && same(network->value_text(h, 0), "Search Again"));
+    network->select(h, WIRELESS_CANVAS, 0);
+    assert(wireless_requests() == GRKIT_WIRELESS_SCAN && !wireless_lists(GRKIT_WIRELESS_LIST_NETWORKS, 0, 2));
+    assert(network->values(h) == 2 && same(network->value_text(h, 1), "b"));
+    /* A short password says so and keeps the page; a good one goes on. */
+    network->select(h, WIRELESS_CANVAS, 1);
+    assert(controller_to == KEYBOARD_CONTROLLER);
+    wireless_changes_to(KEYBOARD_CONTROLLER);
+    wireless_types(h, "short");
+    wireless_changes_to(wireless_page_id(h, WIRELESS_ROW_NETWORK));
+    assert(wireless_boxed(WIRELESS_BOX_PASSWORD, "Wrong Password") && !wireless_has_network(h));
+    assert(wireless_ok() && wireless_page(h) == WIRELESS_ROW_NETWORK);
+    network->select(h, WIRELESS_CANVAS, 1);
+    wireless_changes_to(KEYBOARD_CONTROLLER);
+    wireless_types(h, "secret pass");
+    wireless_changes_to(wireless_page_id(h, WIRELESS_ROW_NETWORK));
+    assert(wireless_page(h) == WIRELESS_ROW_SEND && same(network->value_text(h, network->get(h)), "b"));
+    assert(wireless_text(h, GRKIT_WIRELESS_PASSWORD)[10] == 's' && wireless_requests() == GRKIT_WIRELESS_COUNT);
+    assert(!wireless_reports(GRKIT_WIRELESS_IDLE, 0, 24, GRKIT_WIRELESS_COUNT, 0, 0) && wireless_requests() == GRKIT_WIRELESS_FIND);
+    wireless_goes_back();
+    assert(wireless_requests() == GRKIT_WIRELESS_STOP);
+    /* Forget Network is the last row. */
+    assert(!wireless_reports(GRKIT_WIRELESS_IDLE, 0, 24, GRKIT_WIRELESS_STOP, 0, 0));
+    wireless_opens_row(WIRELESS_ROW_NETWORK);
+    assert(same(network->value_text(h, network->values(h) - 1), "Forget Network"));
+    network->select(h, WIRELESS_CANVAS, network->values(h) - 1);
+    assert(!wireless_has_network(h) && wireless_requests() == GRKIT_WIRELESS_COUNT);
+    wireless_changes_to(SETTINGS_SUBMENU);
+    /* AirDrop needs no network, so its row goes. */
+    send[WIRELESS_ROW_METHOD].select(h, WIRELESS_CANVAS, 1);
+    wireless_listed_settings(h, &rows);
+    assert(rows == WIRELESS_ROW_NETWORK && same(send[WIRELESS_ROW_METHOD].value_text(h, wireless_airdrop(h)), "AirDrop"));
+}
+/* The cursor stays on a device, and leaves a row that another text takes. */
+static void wireless_keeps_the_cursor(void)
+{
+    volatile u32 *h = test_header, *list = check_list(h, CHECK_PAGE_RADIO);
+    const u32 *cursor = (const u32 *)wireless_word(h, WIRELESS_CURSOR);
+    wireless_reset_searching(0);
+    list[0] = 1;
+    wireless_test_row = 1;
+    assert(!wireless_lists(GRKIT_WIRELESS_LIST_RECEIVERS, 0, 1) && !*cursor);
+    assert(!wireless_lists(GRKIT_WIRELESS_LIST_RECEIVERS, 0, 2) && *cursor == 1);
+    wireless_test_row = 2;
+    assert(!wireless_lists(GRKIT_WIRELESS_LIST_RECEIVERS, 0, 1) && !*cursor);
+    list[0] = 0;
+}
+/* A send draws the value of its MENU row again, from its column, and leaves a
+   view that shows a row of the camera. */
+static void wireless_draws_its_menu_row(void)
+{
+    volatile u32 *h = test_header, *menu = services_word(h, SERVICES_MENU), *row = menu_row(h, 0);
+    const u32 view = TEST_OBJECTS + 0x900, count = menu[MENU_ROWS_COUNT / 4], current = menu[MENU_ROWS_CURRENT / 4];
+    u32 kept[MENU_ROW_SIZE / 4], i;
+    wireless_reset();
+    for (i = 0; i < MENU_ROW_SIZE / 4; ++i) kept[i] = row[i];
+    menu[MENU_ROWS_COUNT / 4] = 1;
+    menu[MENU_ROWS_CURRENT / 4] = MENU_OPEN_SHOOTING;
+    row[MENU_ROW_KIND / 4] = MENU_ROW_LISTED;
+    manage_memory[MANAGE_ENTRY(0) + 1] = TEST_PAGE + 4 * TEST_PAGE_SIZE + PAGE_TITLES;
+    row[MENU_ROW_MODULE / 4] = 0;
+    row[MENU_ROW_VALUE / 4] = view;
+    wireless_word(h, WIRELESS_COLUMN)[0] = 440;
+    MENU_OBJECT_HALF(view, STRING_VIEW_TEXT) = 0x123;
+    value_moved[0] = 0;
+    menu_wireless_row(h);
+    assert(!value_moved[0]);
+    MENU_OBJECT_HALF(view, STRING_VIEW_TEXT) = (unsigned short)MENU_ROW_VALUE_TEXT;
+    menu_wireless_row(h);
+    assert(value_moved[0] == (int)view && value_moved[1] == 440 && value_moved[2] == VALUE_COLUMN);
+    for (i = 0; i < MENU_ROW_SIZE / 4; ++i) row[i] = kept[i];
+    menu[MENU_ROWS_COUNT / 4] = count;
+    menu[MENU_ROWS_CURRENT / 4] = current;
+}
+#ifdef REMOTE_USB
+/* The shooting screen of GR IV ends the wireless LAN. A send keeps it, and
+   GRKit then ends it, also when the person had turned it on. */
+static void wireless_send_keeps_the_lan(void)
+{
+    volatile u32 *h = test_header;
+    const u32 model = TEST_OBJECTS + 0x900U;
+    MENU_OBJECT_BYTE(model, REMOTE_USB) = 0;
+    wireless_reset_searching(1);
+    assert(!menu_wireless_keeps_lan(model));
+    assert(!wireless_reports(GRKIT_WIRELESS_SENDING, 3, 24, GRKIT_WIRELESS_START, 0, 12));
+    wireless_goes_back();
+    services_word(h, SERVICES_MENU + MENU_ROWS_CURRENT)[0] = 0;
+    MENU_OBJECT_BYTE(model, REMOTE_USB) = 1;
+    assert(!menu_wireless_keeps_lan(model) && !wireless_word(h, WIRELESS_LAN_OURS)[0]);
+    MENU_OBJECT_BYTE(model, REMOTE_USB) = 0;
+    assert(menu_wireless_keeps_lan(model));
+    assert(!wireless_reports(GRKIT_WIRELESS_DONE, 24, 24, 0, 0, 100) && !menu_wireless_keeps_lan(model));
+    wireless_ticks(WIRELESS_END_TICKS);
+    assert(wlan_set == 1);
+}
+#endif
+/* The person chooses a device, and boxes show the send to its end. */
+static void wireless_shows_a_send(void)
+{
+    volatile u32 *h = test_header;
+    const Setting *send = wireless_settings;
+    wireless_reset_searching(0);
+    /* A report of the search has no count. */
+    wireless_word(h, WIRELESS_COUNTED)[0] = 0;
+    assert(same(send->title(h), "Choose Device (24)") && same(send->value_text(h, 0), "Searching"));
+    assert(send->values(h) == 2 && same(send->value_text(h, 1), "Open LocalSend"));
+    assert(send->select(h, WIRELESS_CANVAS, 1) && !wireless_requests());
+    /* The device of the last send waits in its row until the search finds it. */
+    assert(!wireless_lists(GRKIT_WIRELESS_LIST_RECEIVERS, GRKIT_WIRELESS_LIST_AWAY, 2));
+    assert(send->values(h) == 3 && same(send->value_text(h, 1), "a ...") && same(send->value_text(h, 2), "b"));
+    assert(!wireless_ok() && send->select(h, WIRELESS_CANVAS, 1) && wireless_requests() == GRKIT_WIRELESS_START);
+    assert(wireless_boxed(WIRELESS_BOX_SEND, "Connecting") && wireless_text(h, GRKIT_WIRELESS_RECEIVER)[0] == 'a');
+    wireless_reset_searching(0);
+    assert(!wireless_lists(GRKIT_WIRELESS_LIST_RECEIVERS, GRKIT_WIRELESS_LIST_AWAY, 2));
+    assert(!wireless_ok() && send->select(h, WIRELESS_CANVAS, 2) && wireless_requests() == GRKIT_WIRELESS_START);
+    assert(wireless_boxed(WIRELESS_BOX_SEND, "Connecting") && same(wireless_guide_text(h), "Stop"));
+    assert(wireless_test_guides == (WIRELESS_GUIDE_RETURN | WIRELESS_GUIDE_STOP));
+    /* The same press can come again. The program took the choice while it
+       still searched. */
+    assert(wireless_ok() && wireless_requests() == GRKIT_WIRELESS_START);
+    assert(!wireless_reports(GRKIT_WIRELESS_SEARCHING, 0, 24, GRKIT_WIRELESS_START, 0, 0));
+    assert(!wireless_reports(GRKIT_WIRELESS_CONNECTING, 0, 24, 0, GRKIT_WIRELESS_DETAIL_ACCEPT, 0));
+    assert(wireless_boxed(WIRELESS_BOX_SEND, "Accept on Device"));
+    assert(!wireless_reports(GRKIT_WIRELESS_SENDING, 3, 24, 0, 0, 12));
+    assert(wireless_boxed(WIRELESS_BOX_SEND, "Sending 4/24") && same(send->value_text(h, send->get(h)), "Sending 12%"));
+    assert(same(wireless_listed_value(h), "Sending 12%"));
+    /* Stop asks first. Cancel, or MENU, keeps the send. */
+    wireless_ticks(WIRELESS_PRESS_TICKS);
+    assert(wireless_ok() && wireless_boxed(WIRELESS_BOX_STOP, "Stop sending?") && !wireless_guide_text(h) && !wireless_test_guides);
+    assert(!wireless_reports(GRKIT_WIRELESS_SENDING, 4, 24, 0, 0, 16) && wireless_boxed(WIRELESS_BOX_STOP, "Stop sending?"));
+    assert(wireless_ok() && wireless_boxed(WIRELESS_BOX_SEND, "Sending 5/24") && same(wireless_guide_text(h), "Stop") && !wireless_requests());
+    /* MENU leaves the send in the background, and its page shows it again. */
+    wireless_goes_back();
+    assert(wireless_running(h) && !wireless_requests());
+    wireless_opens_row(WIRELESS_ROW_SEND);
+    assert(wireless_boxed(WIRELESS_BOX_SEND, "Sending 5/24"));
+    assert(!wireless_reports(GRKIT_WIRELESS_DONE, 24, 24, 0, 0, 100));
+    assert(wireless_boxed(WIRELESS_BOX_END, "24 sent") && same(send->value_text(h, send->get(h)), "Done"));
+    /* The box of a good send ends without a key. */
+    controller_changes = 0;
+    wireless_ticks(WIRELESS_DONE_TICKS - 1U);
+    assert(!controller_changes);
+    wireless_ticks(1);
+    assert(controller_changes == 1 && controller_to == SETTINGS_SUBMENU);
+    wireless_changes_to(SETTINGS_SUBMENU);
+    assert(!wlan_set);
+    /* Execute stops the send. */
+    wireless_reset_searching(0);
+    assert(!wireless_lists(GRKIT_WIRELESS_LIST_RECEIVERS, 0, 1) && send->select(h, WIRELESS_CANVAS, 1));
+    assert(!wireless_reports(GRKIT_WIRELESS_SENDING, 3, 24, GRKIT_WIRELESS_START, 0, 12));
+    wireless_ticks(WIRELESS_PRESS_TICKS);
+    wireless_executes = 1;
+    assert(wireless_ok() && wireless_ok() && wireless_requests() == GRKIT_WIRELESS_STOP && controller_to == SETTINGS_SUBMENU);
+    /* A late report leaves the stop. */
+    assert(!wireless_reports(GRKIT_WIRELESS_SENDING, 4, 24, 0, 0, 16) && wireless_requests() == GRKIT_WIRELESS_STOP);
+}
+/* A failure says why, and a network that did not work leads to the networks. */
+static void wireless_says_why_a_send_failed(void)
+{
+    volatile u32 *h = test_header;
+    const Setting *send = wireless_settings;
+    wireless_reset_searching(0);
+    assert(!wireless_reports(GRKIT_WIRELESS_FAILED, 0, 24, 0, GRKIT_WIRELESS_DETAIL_PASSWORD, 0));
+    assert(wireless_boxed(WIRELESS_BOX_END, "Wrong Password") && same(wireless_guide_text(h), "Wi-Fi"));
+    assert(wireless_ok() && controller_to == wireless_page_id(h, WIRELESS_ROW_NETWORK));
+    /* The row of the page keeps the reason until the next send. */
+    wireless_changes_to(SETTINGS_SUBMENU);
+    wireless_opens(h);
+    assert(!wireless_requests() && same(send->value_text(h, send->get(h)), "Wrong Password"));
+    /* A device that does not answer. */
+    wireless_reset_searching(0);
+    assert(!wireless_lists(GRKIT_WIRELESS_LIST_RECEIVERS, GRKIT_WIRELESS_LIST_AWAY, 1) && send->select(h, WIRELESS_CANVAS, 1));
+    assert(!wireless_reports(GRKIT_WIRELESS_FAILED, 0, 24, GRKIT_WIRELESS_START, GRKIT_WIRELESS_DETAIL_NO_RECEIVER, 0));
+    assert(wireless_boxed(WIRELESS_BOX_END, "Open LocalSend"));
+    wireless_reset_searching(1);
+    assert(!wireless_lists(GRKIT_WIRELESS_LIST_RECEIVERS, 0, 1) && send->select(h, WIRELESS_CANVAS, 1));
+    assert(!wireless_reports(GRKIT_WIRELESS_FAILED, 0, 24, GRKIT_WIRELESS_START, GRKIT_WIRELESS_DETAIL_NO_RECEIVER, 0));
+    assert(wireless_boxed(WIRELESS_BOX_END, "Set AirDrop to Everyone"));
+    /* AirDrop marks the name of the last device, which another can have. */
+    wireless_reset_searching(1);
+    assert(same(send->value_text(h, 1), "Set AirDrop to Everyone"));
+    wireless_text(h, GRKIT_WIRELESS_RECEIVER)[0] = 'a';
+    assert(!wireless_lists(GRKIT_WIRELESS_LIST_RECEIVERS, GRKIT_WIRELESS_LIST_ENDED, 2));
+    assert(send->value_text(h, 1)[0] == 0x2022 && same(send->value_text(h, 2), "b") && same(send->value_text(h, 0), "Search Again"));
+    assert(send->select(h, WIRELESS_CANVAS, 0) && wireless_requests() == GRKIT_WIRELESS_FIND && send->values(h) == 2);
+    assert(!wireless_reports(GRKIT_WIRELESS_SEARCHING, 0, 24, GRKIT_WIRELESS_FIND, 0, 0));
+    assert(!wireless_lists(GRKIT_WIRELESS_LIST_RECEIVERS, GRKIT_WIRELESS_LIST_ENDED, 1));
+    /* Some photos went. */
+    assert(send->select(h, WIRELESS_CANVAS, 1) && wireless_text(h, GRKIT_WIRELESS_RECEIVER)[0] == 'a');
+    assert(!wireless_reports(GRKIT_WIRELESS_FAILED, 5, 24, GRKIT_WIRELESS_START, GRKIT_WIRELESS_DETAIL_DECLINED, 0));
+    assert(wireless_boxed(WIRELESS_BOX_END, "5 sent\nDeclined") && wireless_test_guides == WIRELESS_GUIDE_HIDDEN);
+    controller_changes = 0;
+    wireless_ticks(WIRELESS_DONE_TICKS);
+    assert(!controller_changes);
+    /* After the search, a page without a key ends. */
+    wireless_reset_searching(1);
+    wireless_ticks(WIRELESS_KEY_TICKS);
+    assert(!wireless_lists(GRKIT_WIRELESS_LIST_RECEIVERS, GRKIT_WIRELESS_LIST_ENDED, 1));
+    wireless_ticks(WIRELESS_KEY_TICKS - 1U);
+    assert(!wireless_key(h, WIRELESS_CANVAS, EV_DOWN, 0));
+    wireless_ticks(WIRELESS_KEY_TICKS - 1U);
+    controller_changes = 0;
+    wireless_ticks(1);
+    assert(controller_changes == 1 && controller_to == SETTINGS_SUBMENU && wireless_requests() == GRKIT_WIRELESS_STOP);
+    /* The service found no program. */
+    wireless_reset();
+    wlan_on_value = h[GRKIT_HOST_WLAN / 4] = 1;
+    wireless_opens_row(WIRELESS_ROW_SEND);
+    assert(!wireless_reports(GRKIT_WIRELESS_FAILED, 0, 0, GRKIT_WIRELESS_COUNT, GRKIT_WIRELESS_DETAIL_PROGRAM, 0));
+    assert(wireless_boxed(WIRELESS_BOX_END, "Not Installed"));
+}
+/* The wireless LAN that the page turned on goes off after a send in the
+   background, and not after the person used its switch. */
+static void wireless_turns_its_lan_off(void)
+{
+    volatile u32 *h = test_header;
+    for (u32 person = 0; person < 2; ++person) {
+        wireless_reset_searching(1);
+        wireless_word(h, WIRELESS_LAN_OURS)[0] = WIRELESS_LAN_PAGE;
+        assert(!wireless_lists(GRKIT_WIRELESS_LIST_RECEIVERS, 0, 1) && wireless_settings[0].select(h, WIRELESS_CANVAS, 1));
+        assert(!wireless_reports(GRKIT_WIRELESS_SENDING, 3, 24, GRKIT_WIRELESS_START, 0, 12));
+        wireless_goes_back();
+        services_word(h, SERVICES_MENU + MENU_ROWS_CURRENT)[0] = 0;
+        wireless_ticks(100);
+        assert(!wlan_set);
+        if (person) {
+            wlan_on_value = 0;
+            menu_timers_due();
+            assert(!wireless_running(h));
+            /* A late report starts nothing again. */
+            assert(!wireless_reports(GRKIT_WIRELESS_SENDING, 4, 24, 0, 0, 16) && !wireless_running(h));
+            wireless_ticks(1);
+            assert(!wlan_set && !wireless_word(h, WIRELESS_TIMER)[0]);
+            continue;
+        }
+        assert(!wireless_reports(GRKIT_WIRELESS_DONE, 24, 24, 0, 0, 100));
+        wireless_ticks(WIRELESS_END_TICKS - 1U);
+        assert(!wlan_set);
+        wireless_ticks(1);
+        assert(wlan_set == 1 && !wireless_word(h, WIRELESS_TIMER)[0]);
+    }
+}
+/* Whether Send follows the options of transfer row `row`. */
+static u32 wireless_option(u32 row) { return menu_wireless_option(FW_PLAYBACK_TRANSFERS + row * PLAYBACK_OPTION_STRIDE); }
+/* Whether the option with the text ID `id` shows text `at` of the page. */
+static u32 wireless_option_says(u32 id, u32 at, const char *says)
+{
+    volatile u32 *h = test_header;
+    const u32 slot = WIRELESS_OPTION + (id == WIRELESS_OPTION_TEXT ? 8U : 0);
+    return wireless_option_text(h, id) == ((u32)wireless_word(h, slot) | 1U) && wireless_word(h, slot)[1] == (u32)text(h, at) &&
+           same((const u16 *)text(h, at), says);
+}
+/* Send in playback sends the photo that shows, and returns to it. */
+static void wireless_sends_from_playback(void)
+{
+    volatile u32 *h = test_header;
+    const char *was = playback_test_path, *kept = playback_test_contents;
+    const u32 id = PLAYBACK_SINGLE + 5;
+    u32 length;
+    playback_test_contents = 0;
+    wireless_reset_ready(0, 0);
+    /* The first module of the list has the page. */
+    manage_memory[MANAGE_ENTRY(0) + 1] = TEST_PAGE + 4 * TEST_PAGE_SIZE + PAGE_TITLES;
+    playback_test_path = "C:\\DCIM\\100RICOH\\R0000001.MOV";
+    menu_settings_controller(id);
+    assert(!wireless_option(0) && !wireless_option(1));
+    playback_test_path = "C:\\DCIM\\100RICOH\\R0000001.JPG";
+    assert(wireless_option(1) == 2 && !wireless_option(2));
+    assert(wireless_option_says(WIRELESS_OPTION_TEXT, WIRELESS_SAYS_DIRECT + 1, "Send JPG") &&
+           wireless_option_says(SETTINGS_TITLE_TEXT, WIRELESS_SAYS_DIRECT + 2, "Send RAW"));
+    assert(wireless_option(0) == 1 && wireless_option_says(SETTINGS_TITLE_TEXT, WIRELESS_SAYS_DIRECT, "Send"));
+    /* MENU opens the same options with a controller of its own. */
+    menu_settings_controller(0x2000141);
+    assert(!wireless_option_text(h, SETTINGS_TITLE_TEXT) && wireless_option(0) && wireless_option_text(h, SETTINGS_TITLE_TEXT));
+    menu_settings_controller(MENU_OPEN_PLAYBACK);
+    assert(!wireless_option_text(h, SETTINGS_TITLE_TEXT));
+    menu_settings_controller(id);
+    /* The options return to the menu of the VIDEO key, and the page to the photo. */
+    MENU_OBJECT_WORD(WIRELESS_CANVAS, SETTINGS_RETURN_TARGET) = PLAYBACK_SINGLE + 5;
+    assert(menu_wireless_direct(WIRELESS_CANVAS, PLAYBACK_OPTION_JPEG - PLAYBACK_OPTION_STRIDE - 8U));
+    assert(wireless_word(h, WIRELESS_FORMATS)[0] == 0);
+    assert(menu_wireless_direct(WIRELESS_CANVAS, PLAYBACK_OPTION_JPEG));
+    assert(wireless_word(h, WIRELESS_FORMATS)[0] == GRKIT_WIRELESS_FORMAT_JPEG);
+    assert(menu_wireless_direct(WIRELESS_CANVAS, PLAYBACK_OPTION_JPEG + 8U) && controller_to == wireless_page_id(h, WIRELESS_ROW_SEND));
+    wireless_changes_to(controller_to);
+    assert(wireless_requests() == GRKIT_WIRELESS_COUNT && !look_command(GRKIT_CONTROL_WIRELESS_READ, 0, 0, &length));
+    assert(control_words[3] == GRKIT_WIRELESS_FORMAT_RAW && !strcmp((const char *)&control_words[4], "100RICOH/R0000001.JPG") &&
+           !strcmp((const char *)&control_words[4 + GRKIT_WIRELESS_PHOTO_BYTES / 4], "My GR"));
+    assert(!wireless_reports(GRKIT_WIRELESS_IDLE, 0, 1, GRKIT_WIRELESS_COUNT, 0, 0));
+    /* The choice of a network is a step of the same send. */
+    assert(controller_to == wireless_page_id(h, WIRELESS_ROW_NETWORK));
+    wireless_changes_to(controller_to);
+    assert(!wireless_lists(GRKIT_WIRELESS_LIST_NETWORKS, 0, 1));
+    wireless_settings[WIRELESS_ROW_NETWORK].select(h, WIRELESS_CANVAS, 0);
+    wireless_changes_to(KEYBOARD_CONTROLLER);
+    wireless_types(h, "secret pass");
+    MENU_OBJECT_WORD(WIRELESS_CANVAS, SETTINGS_RETURN_TARGET) = 0;
+    wireless_changes_to(wireless_page_id(h, WIRELESS_ROW_NETWORK));
+    assert(wireless_page(h) == WIRELESS_ROW_SEND && wireless_single(h));
+    assert(!wireless_reports(GRKIT_WIRELESS_IDLE, 0, 1, GRKIT_WIRELESS_COUNT, 0, 0) && wireless_requests() == GRKIT_WIRELESS_FIND);
+    assert(!wireless_reports(GRKIT_WIRELESS_SEARCHING, 0, 1, GRKIT_WIRELESS_FIND, 0, 0));
+    assert(same(wireless_settings[0].title(h), "Choose Device (1)") && !wireless_lists(GRKIT_WIRELESS_LIST_RECEIVERS, 0, 1));
+    assert(wireless_settings[0].select(h, WIRELESS_CANVAS, 1));
+    assert(!wireless_reports(GRKIT_WIRELESS_SENDING, 0, 1, GRKIT_WIRELESS_START, 0, 12));
+    assert(!wireless_reports(GRKIT_WIRELESS_DONE, 1, 1, 0, 0, 100));
+    /* The other photos keep their reservations, and the box says nothing of them. */
+    assert(wireless_boxed(WIRELESS_BOX_END, "1 sent") && !recipe_text_at(h, RECIPE_BOX_AT)[6]);
+    assert(wireless_ok() && controller_to == PLAYBACK_SINGLE);
+    wireless_changes_to(PLAYBACK_SINGLE);
+    assert(wireless_page(h) == WIRELESS_ROWS && !h[GRKIT_HOST_SETTINGS / 4]);
+    /* Send Photos of the page sends the reserved photos again. */
+    wireless_opens(h);
+    wireless_opens_row(WIRELESS_ROW_SEND);
+    assert(!wireless_single(h) && !wireless_word(h, WIRELESS_HOME)[0]);
+    /* Without the module, the options of the camera stay. */
+    settings_forget_all(h);
+    h[GRKIT_HOST_MODULE_PAGE_COUNT / 4] = 0;
+    assert(!wireless_option(0) && !menu_wireless_direct(WIRELESS_CANVAS, PLAYBACK_OPTION_JPEG));
+    playback_test_path = was;
+    playback_test_contents = kept;
+    wlan_on_value = 0;
+    reset();
+}
+static void wireless_refuses_bad_commands(void)
+{
+    volatile u32 *h = test_header;
+    const u32 last = GRKIT_WIRELESS_TEXT_BYTES / 4 - 1;
+    u32 length, saved[GRKIT_CONTROL_WIRELESS_SETTINGS_BYTES / 4] = {0};
+    wireless_reset();
+    saved[last] = 'n' << 16;
+    assert(wireless_command(GRKIT_CONTROL_WIRELESS_SETTINGS, saved, sizeof(saved) / 4) == GRKIT_CONTROL_INVALID);
+    wireless_reset_searching(0);
+    /* The page keeps its settings. */
+    saved[last] = 0;
+    saved[0] = 'x';
+    assert(!wireless_command(GRKIT_CONTROL_WIRELESS_SETTINGS, saved, sizeof(saved) / 4) &&
+           wireless_text(h, GRKIT_WIRELESS_NETWORK)[0] == 'n');
+    assert(look_command(GRKIT_CONTROL_WIRELESS_READ, 0, 0, &length) == 0 &&
+           length == GRKIT_CONTROL_WIRELESS_HEADER + sizeof(saved) && control_words[0] == wireless_word(h, WIRELESS_EDITS)[0]);
+    assert(wireless_reports(GRKIT_WIRELESS_FAILED + 1, 0, 0, 0, 0, 0) == GRKIT_CONTROL_INVALID);
+    assert(wireless_reports(GRKIT_WIRELESS_SENDING, 2, 1, 0, 0, 0) == GRKIT_CONTROL_INVALID);
+    assert(wireless_reports(GRKIT_WIRELESS_SENDING, 1, 1, 0, 0, 101) == GRKIT_CONTROL_INVALID);
+    assert(wireless_lists(GRKIT_WIRELESS_LIST_NETWORKS, 1, 1) == GRKIT_CONTROL_INVALID);
+    assert(wireless_lists(GRKIT_WIRELESS_LIST_RECEIVERS, 4, 1) == GRKIT_CONTROL_INVALID);
+    settings_forget_all(h);
+    wlan_on_value = 0;
+    reset();
 }
 /* Exposure Preview is a row of Shooting Settings after Uncropped RAW while
    the module list has it, as on a build with the hooks of the live
@@ -9437,6 +9991,17 @@ int main(void)
     the_section_starts_with_the_switch();
     battery_shows_in_the_simple_display();
     exposure_preview_is_a_row_of_shooting_settings();
+    wireless_leads_to_the_devices();
+    wireless_keeps_the_cursor();
+    wireless_draws_its_menu_row();
+#ifdef REMOTE_USB
+    wireless_send_keeps_the_lan();
+#endif
+    wireless_shows_a_send();
+    wireless_says_why_a_send_failed();
+    wireless_turns_its_lan_off();
+    wireless_sends_from_playback();
+    wireless_refuses_bad_commands();
     utc_offset_is_a_row_of_shooting_settings();
     the_shutdown_screen_has_its_row();
     the_shutdown_screen_takes_a_usable_file();

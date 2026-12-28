@@ -34,6 +34,8 @@ const GROUPS: &[&[HookSpec]] = &[
     ICONS,
     common::MENU,
     common::KEYBOARD,
+    common::PLAYBACK_TRANSFER,
+    WLAN,
     common::VIEWFINDER,
     LIVE_VIEW,
     common::PICTURE,
@@ -136,6 +138,11 @@ const ICONS: &[HookSpec] = &[
     b("menu_icon_limit", Menu, MenuPage),
     b("menu_icon_entry", Menu, MenuPage),
 ];
+
+/// The camera turns its wireless LAN off when it returns to the shooting screen
+/// without a connected phone. A send of Wireless Transfer keeps it on
+/// (`runtime/wireless.h`).
+const WLAN: &[HookSpec] = &[b("menu_wlan_ends", Menu, MenuPage)];
 
 /// GR IV has a live-view mode for each capture aspect, so instead of the GR
 /// III patches the capture aspect getter BLs of the live-view mode function

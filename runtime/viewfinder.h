@@ -353,11 +353,12 @@ static GRKIT_ICON_COMPACT u32 focus_distance_shown(volatile u32 *h) {
     return (h[GRKIT_HOST_FOCUS_SHOWN/4]&FOCUS_SHOWN_DRAWN) && owner && !BYTE(owner,LIVEVIEW_MOVIE) &&
            native_display()==DISPLAY_FULL;
 }
+#include "wireless_badge.h"
 /* Whether the live view has something to draw: layers, status, the crop
-   badge, the cue, or the focus distance. */
+   badge, the cue, the focus distance, or the state of Wireless Transfer. */
 static GRKIT_ICON_COMPACT u32 overlay_active(volatile u32 *h) {
     return cue_shown(h) || layers_active(h) || status_shown(h) || crop_badge_shown(h)<GRKIT_LABEL_COUNT ||
-           focus_distance_shown(h);
+           focus_distance_shown(h) || wireless_badge_shown(h);
 }
 /* The camera binds the live view several times in each frame. A live view
    without a drawing looks for something to draw (overlay_active reads each
@@ -383,6 +384,7 @@ static GRKIT_ICON_COMPACT void viewfinder_bind(volatile u32 *h,u32 controller) {
         u32 changes=h[GRKIT_HOST_STATE_CHANGES/4], changed=h[GRKIT_HOST_FRAME_CHANGES/4]!=changes;
         u32 redraw=cue_update(h,controller) || changed;
         redraw=focus_distance_update(h) || redraw;
+        redraw=wireless_badge_update(h) || redraw;
         h[GRKIT_HOST_FRAME_CHANGES/4]=changes;
         if(h[GRKIT_HOST_FRAME_BITMAP/4]) {
             idle=0;
@@ -918,9 +920,10 @@ static GRKIT_ICON_COMPACT void paint_canvas(volatile u32 *h,u32 canvas,u32 bitma
     ++h[GRKIT_HOST_FRAME_DRAWS/4];
 }
 
-/* After the native children of the canvas: the crop badge, opaque, in the
-   place of the camera's own, which it covers where the camera does not hide
-   it (runtime/crop.h). */
+/* After the native children of the canvas: the state of Wireless Transfer on the
+   Wi-Fi icon of the camera (wireless_badge_paint), and the crop badge, opaque,
+   in the place of the camera's own, which it covers where the camera does not
+   hide it (runtime/crop.h). */
 static GRKIT_ICON_COMPACT void view_paint(volatile u32 *h,const Surface *s);
 static GRKIT_ICON_COMPACT void paint_after(volatile u32 *h,u32 canvas,u32 bitmap) {
     u32 owner=h[GRKIT_HOST_FRAME_OWNER/4],full,badge,view;
@@ -939,11 +942,12 @@ static GRKIT_ICON_COMPACT void paint_after(volatile u32 *h,u32 canvas,u32 bitmap
     }
     if(canvas!=h[GRKIT_HOST_FRAME_CANVAS/4] || !owner) return;
     badge=crop_badge_shown(h);
-    if(badge>=GRKIT_LABEL_COUNT) return;
+    if(badge>=GRKIT_LABEL_COUNT && !wireless_badge_shown(h)) return;
     full=WORD(owner,4)==canvas ? canvas_bitmap(canvas,bitmap) : 0;
     if(!full) return;
     surface.data=full; surface.stride=HALF(bitmap,0x18); surface.area=0; surface.box=photo_boxes[0];
-    overlay_label(&surface,badge,CROP_BADGE_LEFT,CROP_BADGE_TOP);
+    wireless_badge_paint(h,&surface);
+    if(badge<GRKIT_LABEL_COUNT) overlay_label(&surface,badge,CROP_BADGE_LEFT,CROP_BADGE_TOP);
 }
 
 #endif

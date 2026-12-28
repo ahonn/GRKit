@@ -46,7 +46,7 @@ pub use grkit_protocol::update::JournalState;
 
 /// Writes `bytes` over the file `path`, as the card cannot replace a file,
 /// and reads them back.
-pub(crate) fn write_checked(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+pub fn write_checked(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create(true)

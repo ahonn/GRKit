@@ -7,7 +7,7 @@
 /* The private header: the start of the registry array. ARM code addresses it
    through the literal GRKIT_HEADER_REFERENCE, which the installer relocates. */
 #define GRKIT_HEADER_REFERENCE 0x58012340
-#define GRKIT_HOST_HEADER_SIZE 10084
+#define GRKIT_HOST_HEADER_SIZE 10096
 /* The most module pages, layers, and plane filters that the header holds. */
 #define GRKIT_MODULE_PAGES_MAX 16
 #define GRKIT_MODULE_PAGE_WORDS 4
@@ -171,12 +171,12 @@
 #define GRKIT_DIAL_SET_TONING 14U
 #define GRKIT_DIAL_SET_PAIR 15U
 #define GRKIT_DIAL_SET_MORE 201U
-#define GRKIT_DIAL_SET_WORDS 211U
+#define GRKIT_DIAL_SET_WORDS 212U
 #define GRKIT_DIAL_SET_EFFECT 32768U
 #define GRKIT_DIAL_SET_KEY_BASE 992000000U
 #define GRKIT_DIAL_SET_KEY_STRIDE 1000U
 #define GRKIT_DIAL_SET_VALUE_MAX 999999999U
-#define GRKIT_DIAL_SET_CORE_WORDS {1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U, 9U, 10U, 11U, 210U, 201U, 202U, 203U, 204U, 205U, 206U, 207U, 209U, 208U, 12U}
+#define GRKIT_DIAL_SET_CORE_WORDS {1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U, 9U, 10U, 11U, 210U, 201U, 202U, 203U, 204U, 205U, 206U, 207U, 209U, 208U, 12U, 211U}
 /* What a user mode does (GRKIT_HOST_DIAL_SLOTS, runtime/mode_dial.h):
    GRKIT_DIAL_SLOT_WORDS words, its value, GRKIT_DIAL_VALUE_ON,
    GRKIT_DIAL_VALUE_OFF, or GRKIT_DIAL_VALUE_SNAPSHOT, and a fingerprint of the
@@ -221,11 +221,11 @@
 #define GRKIT_MODULE_SETTINGS_MAX 160
 /* The most modules that GRKit lists, and the words of the largest script
    array, which holds the module array. */
-#define GRKIT_MODULES_MAX 10U
+#define GRKIT_MODULES_MAX 11U
 #define GRKIT_MODULE_ARRAY_WORDS 65536U
 /* The row views of the borrowed native settings page: the ADJ Order page has a
    row for each listed module. Without a suffix, for the assembler. */
-#define GRKIT_SUBMENU_ROWS 10
+#define GRKIT_SUBMENU_ROWS 11
 /* Icon slots: the host icons, then the effect icons, then the module tiles, in
    chunks of GRKIT_ICONS_PER_CHUNK (GRKIT_HOST_ICON_CHUNKS).
    GRKIT_ICON_MODULE_TILE(n) is the icon ID of module tile n. */
@@ -677,18 +677,18 @@
    is not 0 in their file (`capabilities::StateFile::DialSets`), and INSTALL
    restores them. */
 #define GRKIT_HOST_DIAL_SETS 4168
-#define GRKIT_HOST_DIAL_SETS_WORDS 633
+#define GRKIT_HOST_DIAL_SETS_WORDS 636
 /* What each user mode, U1 to U3, does, `DIAL_SLOT_WORDS` words each
    (runtime/mode_dial.h), right after HOST_DIAL_SETS: the loader saves them in
    the file of the sets after the sets, and INSTALL restores them. Only the
    camera writes them. */
-#define GRKIT_HOST_DIAL_SLOTS 6700
+#define GRKIT_HOST_DIAL_SLOTS 6712
 #define GRKIT_HOST_DIAL_SLOTS_WORDS 6
 /* The positions that share their settings, P, Av, Tv, and M (and Sn on GR IV),
    where GRKit is off: bit c for the position with code c, right after
    HOST_DIAL_SLOTS, in the same file (runtime/mode_dial.h). Bit 0, which no
    position has, is the older value for each of them off. */
-#define GRKIT_HOST_DIAL_SHARED_OFF 6724
+#define GRKIT_HOST_DIAL_SHARED_OFF 6736
 /* The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW,
    Simplified Info. Battery, Custom Picture, Show Text, Effect Icons in
    Playback, Battery Percentage, Partial Color Base, Follow Film, Exposure
@@ -696,146 +696,146 @@
    words (runtime/manage.h), right after HOST_DIAL_SHARED_OFF, in the same
    file. INSTALL takes them from the copy before the main state file, and
    writes the values of the start here. */
-#define GRKIT_HOST_MANAGE_COPY 6728
+#define GRKIT_HOST_MANAGE_COPY 6740
 #define GRKIT_HOST_MANAGE_COPY_WORDS 18
 /* Word index of the PERSIST buffer within modulecode, not a native address. */
-#define GRKIT_HOST_PERSIST_WORD 6800
+#define GRKIT_HOST_PERSIST_WORD 6812
 /* The word index of the mailbox of the Wi-Fi service in the module array, or 0
    without modules (runtime/control_mailbox.h). */
-#define GRKIT_HOST_CONTROL_WORD 6804
+#define GRKIT_HOST_CONTROL_WORD 6816
 /* The record of the ADJ preview of a recipe whose Fn adjustments the live view
    takes from GRKIT_HOST_PREVIEW_FN_BYTES, not from the record, while
    GRKIT_HOST_PREVIEW is that record; else 0 (runtime/recipe_preview.h,
    runtime/processing.h). */
-#define GRKIT_HOST_PREVIEW_FN 6808
+#define GRKIT_HOST_PREVIEW_FN 6820
 /* Those adjustments: one stored byte each, in the order of RECORD_PARAMETERS.
    It follows GRKIT_HOST_PREVIEW_FN. */
-#define GRKIT_HOST_PREVIEW_FN_BYTES 6812
+#define GRKIT_HOST_PREVIEW_FN_BYTES 6824
 #define GRKIT_HOST_PREVIEW_FN_BYTES_WORDS 3
 /* The copy of the native settings record from the start of the ADJ preview of
    a recipe, in the services block, or 0 while no preview writes native
    settings. A capture of the current settings reads the native settings from
    it (runtime/recipes.h). */
-#define GRKIT_HOST_RECIPE_PREVIEW 6824
+#define GRKIT_HOST_RECIPE_PREVIEW 6836
 /* Battery Percentage: the value that the icon shows, 0 for the native icon,
    the picture that has it, and the time of its last change
    (runtime/battery_percent.h). */
-#define GRKIT_HOST_BATTERY_ICON 6828
+#define GRKIT_HOST_BATTERY_ICON 6840
 /* Battery Percentage: the average of the charge and the time of its last
    sample (runtime/battery_percent.h). */
-#define GRKIT_HOST_BATTERY_AVERAGE 6832
+#define GRKIT_HOST_BATTERY_AVERAGE 6844
 /* The Toning track that the parameter page shows for a native look with Toning
    (runtime/menu.c: toning_track): an 8-byte icon descriptor, then the pixels,
    in a firmware block that the core makes at its first use; else 0. */
-#define GRKIT_HOST_TONING_TRACK 6836
+#define GRKIT_HOST_TONING_TRACK 6848
 /* The Partial Color track that the parameter page shows for a monochrome
    effect (runtime/menu.c: keep_track): the native track of its row with a
    label for each color, as HOST_TONING_TRACK keeps it; else 0. */
-#define GRKIT_HOST_KEEP_TRACK 6840
+#define GRKIT_HOST_KEEP_TRACK 6852
 /* The look matrix of each look of Partial Color (`keep_color::LOOKS`), i16[9]
    each, which INSTALL copies from the camera: a kept color renders with the
    matrix of the look that Partial Color Base chooses (runtime/keep_color.h). */
-#define GRKIT_HOST_KEEP_LOOKS 6844
+#define GRKIT_HOST_KEEP_LOOKS 6856
 #define GRKIT_HOST_KEEP_LOOKS_WORDS 14
 /* The camera's Standard base gamma (u16[256], 0..16384 for scene-linear light
    at the index K * linear), which INSTALL copies from the firmware: Partial
    Color finds the light that the hue-sector stage sees for a color of a
    picture through it and the curves of a record (runtime/keep_color.h). */
-#define GRKIT_HOST_BASE_GAMMA 6900
+#define GRKIT_HOST_BASE_GAMMA 6912
 #define GRKIT_HOST_BASE_GAMMA_WORDS 128
 /* The work area of Partial Color when it places the hue sectors of a kept
    color (runtime/keep_color.h: keep_color_sectors). */
-#define GRKIT_HOST_KEEP_SCRATCH 7412
+#define GRKIT_HOST_KEEP_SCRATCH 7424
 #define GRKIT_HOST_KEEP_SCRATCH_WORDS 340
 /* The record whose Toning in the RAW development differs from its own
    (runtime/develop.h): while a development runs, its builds take the curves at
    GRKIT_DEVELOP_CURVES of the tail for it; else 0. */
-#define GRKIT_HOST_DEVELOP_TONED 8772
+#define GRKIT_HOST_DEVELOP_TONED 8784
 /* The record whose kept color the RAW development changed (runtime/menu.c:
    develop_keep), else 0, then the kept color of that record for shooting,
    which the record gets back when the development ends. */
-#define GRKIT_HOST_DEVELOP_KEPT 8776
+#define GRKIT_HOST_DEVELOP_KEPT 8788
 #define GRKIT_HOST_DEVELOP_KEPT_WORDS 2
 /* Fn Highlight below 0 for an effect (runtime/processing.h: .Lsoft_curves):
    the packet of the last live-view build of a record and its softening level
    (`soft_highlights::level`), then the packet and level of the last other
    build of a record. */
-#define GRKIT_HOST_SOFT_BUILDS 8784
+#define GRKIT_HOST_SOFT_BUILDS 8796
 #define GRKIT_HOST_SOFT_BUILDS_WORDS 4
 /* A count of the changes to the curves of a record or of a development after
    INSTALL. A softened curve set (`SOFT_CURVES`) keeps it, so that a change
    makes the set again. */
-#define GRKIT_HOST_CURVE_CHANGES 8800
+#define GRKIT_HOST_CURVE_CHANGES 8812
 /* An update over Wi-Fi (grkit_core::runtime::update): UPDATE_WAITING while it
    waits for the confirmation on the camera, which the resident loader sets;
    UPDATE_CONFIRMED after the confirmation in GRKit Settings
    (runtime/menu_settings.h); UPDATE_READY after the resident loader made the
    next start run it; else 0. */
-#define GRKIT_HOST_UPDATE 8804
+#define GRKIT_HOST_UPDATE 8816
 /* The version of that update, from `card::SLOT_VERSION`: major << 16, minor <<
    8, and patch, or 0 when the package does not name it. */
-#define GRKIT_HOST_UPDATE_VERSION 8808
+#define GRKIT_HOST_UPDATE_VERSION 8820
 /* The text of the load cue (GRKIT_HOST_LOAD_CUE): 0 for GRKit Loaded,
    CUE_UPDATE_READY while an update over Wi-Fi waits, or CUE_UPDATE_RESTART
    after its confirmation in ADJ. The cue sets it back to 0 when it ends
    (runtime/viewfinder.h). */
-#define GRKIT_HOST_CUE_LABEL 8812
+#define GRKIT_HOST_CUE_LABEL 8824
 /* 1 while the Wi-Fi access point of the camera is on, else 0. The App task
    copies it at each timer dispatch (runtime/menu.c); the resident loader
    starts the Wi-Fi service while it is 1 and stops it at 0. */
-#define GRKIT_HOST_WLAN 8816
+#define GRKIT_HOST_WLAN 8828
 /* Address of the text area, an array of its own: the menu text, then the
    live-view labels (`TEXT_AREA_SIZE`). INSTALL writes it. */
-#define GRKIT_HOST_TEXT_AREA 8820
+#define GRKIT_HOST_TEXT_AREA 8832
 /* Low-Light AF (runtime/focus.h): 1 while the AF hooks use the tuned AF data,
    else 0. The AF hooks of the camera read it (runtime/menu.S). */
-#define GRKIT_HOST_FOCUS_LOW 8824
+#define GRKIT_HOST_FOCUS_LOW 8836
 /* AF-C Fast (runtime/focus.h): 1 while each AF-C search takes the drive of the
    continuous AF, else 0. */
-#define GRKIT_HOST_FOCUS_AFC 8828
+#define GRKIT_HOST_FOCUS_AFC 8840
 /* The offsets that the AF table hooks add to the address of a stock AF table,
    `FOCUS_TABLES` words: 0 for the stock table, else the tuned table of the
    core minus the stock table (runtime/focus.h). */
-#define GRKIT_HOST_FOCUS_DELTAS 8832
+#define GRKIT_HOST_FOCUS_DELTAS 8844
 #define GRKIT_HOST_FOCUS_DELTAS_WORDS 3
 /* The tuned copies of the AF tables (runtime/focus.h), in the order of
    `HOST_FOCUS_DELTAS`, at the offsets of the build header. */
-#define GRKIT_HOST_FOCUS_TABLE 8844
+#define GRKIT_HOST_FOCUS_TABLE 8856
 #define GRKIT_HOST_FOCUS_TABLE_WORDS 128
 /* The AF of the camera (runtime/focus.h): the millisecond of the start of the
    AF that runs, or 0 while none runs. */
-#define GRKIT_HOST_FOCUS_START 9356
+#define GRKIT_HOST_FOCUS_START 9368
 /* The last AF lock: its number (0 before one), the millisecond of its end, the
    focus distance of the lens in mm, and a reserved word. */
-#define GRKIT_HOST_FOCUS_LOCK 9360
+#define GRKIT_HOST_FOCUS_LOCK 9372
 #define GRKIT_HOST_FOCUS_LOCK_WORDS 4
 /* AF to Snap (runtime/focus.h): the Snap distance in cm whose focus takes the
    lens distance of an AF lock, or 0; the number of that lock; and the distance
    in mm. */
-#define GRKIT_HOST_FOCUS_SNAP 9376
+#define GRKIT_HOST_FOCUS_SNAP 9388
 #define GRKIT_HOST_FOCUS_SNAP_WORDS 3
 /* The texts of the Snap distances of the focus settings (runtime/distance.h):
    for each Snap distance text, up to 7 UTF-16 units and a NUL. */
-#define GRKIT_HOST_FOCUS_TEXT 9388
+#define GRKIT_HOST_FOCUS_TEXT 9400
 #define GRKIT_HOST_FOCUS_TEXT_WORDS 32
 /* The focus distance in the live view (runtime/focus.h): bit 0 while GRKit is
    on and the focus mode is an AF mode, bit 1 while the live view shows the
    distance of the last AF lock (runtime/viewfinder.h), and bit 2 while GRKit
    was Off at the last apply of the focus settings. The App task writes them. */
-#define GRKIT_HOST_FOCUS_SHOWN 9516
+#define GRKIT_HOST_FOCUS_SHOWN 9528
 /* The AF log (runtime/focus.h): the number of entries written, then
    `FOCUS_LOG_ENTRIES` entries of `FOCUS_LOG_ENTRY` bytes, entry n at n %
    `FOCUS_LOG_ENTRIES`: the millisecond of the AF start, its duration in ms
    (u16), its result (u8: 0 failed, 1 locked), the tuning (u8: bit 0 Low-Light
    AF, bit 1 AF-C Fast), the lens distance in mm, and the entry number. */
-#define GRKIT_HOST_FOCUS_LOG 9520
+#define GRKIT_HOST_FOCUS_LOG 9532
 #define GRKIT_HOST_FOCUS_LOG_WORDS 129
 /* Snap Dial (runtime/snap_dial.h): 1 while its adjustment is open, the
    distance of the dial in mm (all ones for Infinity, 0 without one), the Snap
    setting in cm that it stands for, 1 while Snap has it, 1 while the lens
    waits for it, 1 from a press of Up that it takes to the release, then the
    text descriptor and the text for the Snap setting Infinity. */
-#define GRKIT_HOST_SNAP_DIAL 10036
+#define GRKIT_HOST_SNAP_DIAL 10048
 #define GRKIT_HOST_SNAP_DIAL_WORDS 12
 /* Consumer request ticket, 1..2147483647. Zero means no request. */
 #define GRKIT_PERSIST_REQUEST 0
@@ -942,6 +942,51 @@
 #define GRKIT_CONTROL_MODULES_LAYOUT 21U
 #define GRKIT_CONTROL_GOODBYE_CHECK 22U
 #define GRKIT_CONTROL_LOOK_APPLY 23U
+#define GRKIT_CONTROL_WIRELESS_READ 24U
+#define GRKIT_CONTROL_WIRELESS_STATE 25U
+#define GRKIT_CONTROL_WIRELESS_STATE_BYTES 28U
+#define GRKIT_CONTROL_WIRELESS_SETTINGS 26U
+#define GRKIT_CONTROL_WIRELESS_LIST 27U
+#define GRKIT_CONTROL_WIRELESS_HEADER 76U
+#define GRKIT_CONTROL_WIRELESS_SETTINGS_BYTES 272U
+#define GRKIT_CONTROL_WIRELESS_LIST_HEADER 8U
+#define GRKIT_WIRELESS_IDLE 0U
+#define GRKIT_WIRELESS_SEARCHING 1U
+#define GRKIT_WIRELESS_CONNECTING 2U
+#define GRKIT_WIRELESS_SENDING 3U
+#define GRKIT_WIRELESS_DONE 4U
+#define GRKIT_WIRELESS_FAILED 5U
+#define GRKIT_WIRELESS_LIST_AWAY 1U
+#define GRKIT_WIRELESS_LIST_ENDED 2U
+#define GRKIT_WIRELESS_DETAIL_NONE 0U
+#define GRKIT_WIRELESS_DETAIL_PASSWORD 1U
+#define GRKIT_WIRELESS_DETAIL_NETWORK 2U
+#define GRKIT_WIRELESS_DETAIL_NO_RECEIVER 3U
+#define GRKIT_WIRELESS_DETAIL_CHOOSE 4U
+#define GRKIT_WIRELESS_DETAIL_DECLINED 5U
+#define GRKIT_WIRELESS_DETAIL_ACCEPT 6U
+#define GRKIT_WIRELESS_DETAIL_PROGRAM 7U
+#define GRKIT_WIRELESS_DETAIL_BUSY 8U
+#define GRKIT_WIRELESS_NOT_COUNTED 4294967295U
+#define GRKIT_WIRELESS_PHOTO_BYTES 24U
+#define GRKIT_WIRELESS_NAME_BYTES 36U
+#define GRKIT_WIRELESS_FORMAT_JPEG 1U
+#define GRKIT_WIRELESS_FORMAT_RAW 2U
+#define GRKIT_WIRELESS_START 1U
+#define GRKIT_WIRELESS_STOP 2U
+#define GRKIT_WIRELESS_SCAN 3U
+#define GRKIT_WIRELESS_FIND 4U
+#define GRKIT_WIRELESS_COUNT 5U
+#define GRKIT_WIRELESS_NETWORK 0U
+#define GRKIT_WIRELESS_PASSWORD 1U
+#define GRKIT_WIRELESS_RECEIVER 2U
+#define GRKIT_WIRELESS_METHOD 3U
+#define GRKIT_WIRELESS_FIELDS 4U
+#define GRKIT_WIRELESS_TEXT_BYTES 68U
+#define GRKIT_WIRELESS_LIST_NETWORKS 0U
+#define GRKIT_WIRELESS_LIST_RECEIVERS 1U
+#define GRKIT_WIRELESS_NETWORKS 12U
+#define GRKIT_WIRELESS_RECEIVERS 6U
 #define GRKIT_CONTROL_SETTING_START 0U
 #define GRKIT_CONTROL_SETTING_RAW 1U
 #define GRKIT_CONTROL_SETTING_UNIT 2U
@@ -1007,7 +1052,7 @@
    of values. CORE.TONE has neither: its value is the active record, and the
    effects give its number of values (runtime/tone.h). */
 #define GRKIT_CORE_SETTING_BASE 0x100U
-#define GRKIT_CORE_SETTING_COUNT 22U
+#define GRKIT_CORE_SETTING_COUNT 23U
 #define GRKIT_CORE_TONE 0x100U
 #define GRKIT_CORE_TONE_VALUES 0U
 #define GRKIT_CORE_TONE_BIT 0x1
@@ -1074,15 +1119,18 @@
 #define GRKIT_CORE_RECIPE 0x115U
 #define GRKIT_CORE_RECIPE_VALUES 0U
 #define GRKIT_CORE_RECIPE_BIT 0x200000
-#define GRKIT_CORE_SETTING_WORDS 0,212,48,244,1048,260,192,1116,1120,1160,1164,1168,1172,1176,1180,1184,1188,1192,1200,1196,1212,0
-#define GRKIT_CORE_SETTING_VALUES 0,9,5,4,2,6,16,5,3,4,2,3,10,2,4,8,2,14,2,7,3,0
+#define GRKIT_CORE_WIRELESS 0x116U
+#define GRKIT_CORE_WIRELESS_VALUES 0U
+#define GRKIT_CORE_WIRELESS_BIT 0x400000
+#define GRKIT_CORE_SETTING_WORDS 0,212,48,244,1048,260,192,1116,1120,1160,1164,1168,1172,1176,1180,1184,1188,1192,1200,1196,1212,0,0
+#define GRKIT_CORE_SETTING_VALUES 0,9,5,4,2,6,16,5,3,4,2,3,10,2,4,8,2,14,2,7,3,0,0
 /* The bits of the CORE settings that the core sets
    (capabilities::State::Live): no page shows them, and the sets of the mode
    dial do not keep them. */
 #define GRKIT_CORE_LIVE_BITS 0x100000U
 /* The state file ID of each CORE setting that has a header word, or 0
    (grkit_core::runtime::state_key_id). */
-#define GRKIT_CORE_SETTING_IDS 0U,484706023U,790270076U,977751003U,826089556U,458876999U,697053196U,660632122U,618415657U,862826181U,360900158U,233827622U,609169099U,346689626U,34171261U,112067390U,514337793U,672064233U,809375371U,452306399U,0U,0U
+#define GRKIT_CORE_SETTING_IDS 0U,484706023U,790270076U,977751003U,826089556U,458876999U,697053196U,660632122U,618415657U,862826181U,360900158U,233827622U,609169099U,346689626U,34171261U,112067390U,514337793U,672064233U,809375371U,452306399U,0U,0U,0U
 /* The XMP packet of a photo (grkit_core::photo_xmp, runtime/photo_xmp.h): its
    namespace, and each setting that changes the picture: its state file ID, its
    core handle or 0, and its property. */
@@ -1410,7 +1458,7 @@
    NUL-terminated UTF-16 strings. At GRKIT_TEXT_SUMMARY, the installer writes
    the Image Control summary of each record in each language,
    GRKIT_SUMMARY_UNITS units each, language-major. */
-#define GRKIT_TEXT_SIZE 33280
+#define GRKIT_TEXT_SIZE 39936
 /* Live-view labels after the menu text. The installer copies the label table
    of the build (grkit_core::artwork::overlay_labels): the labels, then the
    glyphs from GRKIT_GLYPH_FIRST. For entry n, a u16 width, a u16 height, and
@@ -1447,7 +1495,7 @@
 /* The tail array: the picture scratch, the profile table, and the curves. */
 #define GRKIT_TAIL_SIZE 151196
 /* The text area array: the menu text, then the live-view labels. */
-#define GRKIT_TEXT_AREA_SIZE 121856
+#define GRKIT_TEXT_AREA_SIZE 128512
 /* The own red and blue curves of the native looks with Toning: for each of
    GRKIT_TONE_SLOTS slots, 256 u16 red samples, then the blue ones. */
 #define GRKIT_TONE_CURVES 142460
@@ -1465,19 +1513,19 @@
 #define GRKIT_SOFT_TAG 16
 #define GRKIT_SOFT_ENTRY_SIZE 1552
 #define GRKIT_SOFT_ENTRIES 2
-#define GRKIT_TEXT_SUMMARY 12928
+#define GRKIT_TEXT_SUMMARY 19584
 /* The parameter page title of a GRKit session, after the summaries: the page,
    its vtable, the descriptor of the effect name, and the descriptor of the
    Partial Color row of a monochrome effect. */
-#define GRKIT_TEXT_PARAMETER_TITLE 33256
+#define GRKIT_TEXT_PARAMETER_TITLE 39912
 /* The native settings page of a GRKit session, before the parameter page
    title: the borrowed submenu entry, the text descriptors, and the views that
    show settings (runtime/menu.c). */
-#define GRKIT_TEXT_SETTINGS 32744
+#define GRKIT_TEXT_SETTINGS 39376
 /* The value of a group page in MENU and on the ADJ root, before the native
    settings page: the titles of the children that are on, joined by a slash,
    GRKIT_TEXT_GROUP_UNITS units with the NUL. */
-#define GRKIT_TEXT_GROUP_VALUE 32232
+#define GRKIT_TEXT_GROUP_VALUE 38864
 #define GRKIT_TEXT_GROUP_UNITS 256
 #define GRKIT_TEXT_LANGUAGES 6
 #define GRKIT_TEXT_RECORDS 50
@@ -1600,6 +1648,13 @@
 /* The UTC Offset row of Shooting Settings. Its values are TEXT_OFF and the
    offsets, which the core writes (runtime/manage.h). */
 #define TEXT_UTC_OFFSET 109
-#define GRKIT_TEXT_STRINGS 110
+/* The rows of the Wireless Transfer page (runtime/wireless.h): Send Photos,
+   Send With, and Wi-Fi Network, then the values Forget Network, Not Set,
+   Search Again, Connecting, Done, Failed, Searching, and None Reserved, then a
+   text for each GRKIT_WIRELESS_DETAIL_*, then the texts of the boxes, of the
+   OK guide, of the title, of the number of the photos, and of the options in
+   playback, in the order of its enum. */
+#define TEXT_WIRELESS 110
+#define GRKIT_TEXT_STRINGS 141
 
 #endif

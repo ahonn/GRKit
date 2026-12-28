@@ -188,6 +188,17 @@ pub const KEYBOARD: &[HookSpec] = &[
     b("menu_keyboard_store", Menu, MenuPage),
 ];
 
+/// The options of the native file transfer in playback, with Send of
+/// Wireless Transfer after them (`runtime/wireless_playback.h`): the loads of
+/// their count for the list, of the text of a slot, of their count for the
+/// cursor, and of the member pointer that OK calls.
+pub const PLAYBACK_TRANSFER: &[HookSpec] = &[
+    bl("menu_transfer_count", Menu, MenuPage),
+    bl("menu_transfer_text", Menu, MenuPage),
+    bl("menu_transfer_down", Menu, MenuPage),
+    bl("menu_transfer_ok", Menu, MenuPage),
+];
+
 /// Framing and Guides: LiveViewController update, exit, and destroy, then
 /// Canvas::Draw entry and its child-draw BL. Then the tail call of the
 /// live-view grid update to SetVisible of the grid view, which hides the

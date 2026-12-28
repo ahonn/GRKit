@@ -16,6 +16,9 @@
 #define SETTINGS_IC_TYPE 0x77c
 /* 1 while the Wi-Fi access point of the camera is on. */
 #define SETTINGS_WLAN_ENABLED 0x7da
+/* The networks that the camera can join (runtime/wireless.h), after the
+   label of the page. */
+#define WIRELESS_JOINS u" (2.4 GHz, WPA2)"
 /* The native monochrome types, as a bit mask of the type: 13 to 16 are
    Monotone, Soft Monotone, Hard Monotone, and Hi-Contrast B&W (ImageTone 258
    to 261). The shot settings hold the type at the same offset as the
@@ -182,6 +185,9 @@
    its own, shows a label of another submenu. */
 #define SETTINGS_TITLE_TEXT 0x1e7
 #define SETTINGS_ROW_TEXTS {0x1e9,0x1eb,0x16e,0x194,0x1ed,0x1b0}
+/* The text ID of the first of two options of Send, which shows with
+   SETTINGS_TITLE_TEXT for the last (runtime/wireless_playback.h). */
+#define WIRELESS_OPTION_TEXT 0x1e9
 /* Options pages show checkboxes (runtime/menu_settings.h): the checked and
    unchecked images. A value page row sets the string view at ROW_TEXT_VIEW,
    and a submenu row its value view at ROW_VALUE_VIEW. */
@@ -527,6 +533,14 @@
 /* The string view of the SelectMenuController title, whose text ID its
    start sets from its kind. */
 #define SELECT_TITLE_STRING 0x160
+/* The guides of MENU and OK of a SelectMenuController, and the views of the key
+   icon and of the text of a guide. */
+#define SELECT_GUIDE_MENU 0x178
+#define SELECT_GUIDE_OK 0x17c
+#define GUIDE_KEY 0xf4
+#define GUIDE_TEXT 0xf8
+/* The return icon of the MENU guide of a native submenu. */
+#define GUIDE_ICON_RETURN 0x154
 /* The text ID of a string view (a halfword), which FW_STRING_VIEW_RESET sets:
    the view measures its text when the ID changes. */
 #define STRING_VIEW_TEXT 0xea

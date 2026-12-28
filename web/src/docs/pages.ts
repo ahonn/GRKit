@@ -27,6 +27,7 @@ export const DOC_PAGES = [
   { slug: 'grain', group: 'features' },
   { slug: 'recipes', group: 'features' },
   { slug: 'flash', group: 'features' },
+  { slug: 'wireless-transfer', group: 'features' },
   { slug: 'mode-dial', group: 'features' },
   { slug: 'raw', group: 'features' },
   { slug: 'settings', group: 'features' },

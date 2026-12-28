@@ -20,6 +20,13 @@ The screenshots in the README and the installation guide show the photo [Sakiko 
 
 The GRKit app shows the same photo as the sample of each film look (`app/data/look-sample.grlin`), at half size in linear light, with the effect of the look applied. The app credits the photo in Settings, with a link to its source.
 
+## Wireless Transfer programs
+
+A package for GR III or GR IIIx has two programs for the Wireless Transfer module in `SD_ROOT/SCRIPT/GRKIT/`:
+
+- `WIRELESS.BIN` is GRKit software. It contains [ring](https://github.com/briansmith/ring) (Apache-2.0 and ISC), [rustls](https://github.com/rustls/rustls) (Apache-2.0, ISC, or MIT), [owly](https://github.com/t4t5/owly) (MIT License, Copyright © 2026 T4T5), and other Rust libraries, which `Cargo.lock` in the GRKit source names.
+- `WPASUP` is [wpa_supplicant](https://w1.fi/wpa_supplicant/) 2.11, which is licensed under the BSD License. It contains [libnl](https://github.com/thom311/libnl) 3.11.0, which is licensed under the GNU Lesser General Public License v2.1, and [musl](https://musl.libc.org/), which is licensed under the MIT License (Copyright © 2005-2020 Rich Felker, et al.). The license texts are in "wpa_supplicant license" and "libnl license" below. Each [GRKit release](https://github.com/ahonn/GRKit/releases) has the source and the build script of `WPASUP` in `GRKit-<version>-wpasup-source.zip`.
+
 ## Effects
 
 Each file in `SD_ROOT/GRKIT/EFFECTS/` is one Film Look effect. Each effect of the GRKit catalog is a fit of one film simulation LUT. GRKit contributors made the fits. The files contain the fitted parameters, not the LUTs. "Changes to the LUTs" below describes the changes.

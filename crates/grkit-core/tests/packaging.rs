@@ -1796,16 +1796,18 @@ fn service(kind: u32) -> Vec<u8> {
     binary
 }
 
-/// The runtime of `target` with the service `service`, as `load_runtime`
-/// gives it.
-fn served_runtime(target: &str, service: &[u8]) -> anyhow::Result<VerifiedRuntime> {
+/// The runtime of `target` with `program` as each of its programs, as
+/// `load_runtime` gives it.
+fn served_runtime(target: &str, program: &[u8]) -> anyhow::Result<VerifiedRuntime> {
     let mut files = testing::runtime_files(&testing::marked_installer(target), target);
-    files.insert(grkit_core::card::SERVE_FILE.into(), service.to_vec());
+    for name in grkit_core::card::LINUX_PROGRAMS {
+        files.insert(name.into(), program.to_vec());
+    }
     load_runtime(&testing::manifest(target, &files), &files)
 }
 
 #[test]
-fn a_package_holds_the_service_of_its_runtimes() {
+fn a_package_holds_the_programs_of_its_runtimes() {
     let program = service(1);
     assert!(served_runtime("gr3-2.10", &service(3))
         .unwrap_err()
@@ -1827,7 +1829,9 @@ fn a_package_holds_the_service_of_its_runtimes() {
     };
     let bytes = package(&runtimes).unwrap();
     verify_package(&bytes).unwrap();
-    assert_eq!(files_of(&bytes)["SD_ROOT/SCRIPT/GRKIT/SERVE.BIN"], program);
+    for name in grkit_core::card::LINUX_PROGRAMS {
+        assert_eq!(files_of(&bytes)[&format!("SD_ROOT/{name}")], program);
+    }
     // SCAN.SH starts the service, with or without it in the package.
     let scan = String::from_utf8(files_of(&bytes)["SD_ROOT/SCRIPT/GRKIT/SCAN.SH"].clone()).unwrap();
     assert!(scan.contains("[ -e ${0%/*}/SERVE.BIN ]"));
@@ -1835,7 +1839,7 @@ fn a_package_holds_the_service_of_its_runtimes() {
         files_of(&package(&gr3_runtimes()).unwrap())["SD_ROOT/SCRIPT/GRKIT/SCAN.SH"],
         scan.as_bytes()
     );
-    // Each runtime needs the same service.
+    // Each runtime needs the same programs.
     let mut other = program.clone();
     other.push(0);
     for mixed in [
@@ -1850,9 +1854,9 @@ fn a_package_holds_the_service_of_its_runtimes() {
             .to_string()
             .contains("the same SCRIPT/GRKIT/SERVE.BIN"));
     }
-    // A package with a dynamic program as its service is not valid.
+    // A package with a dynamic program is not valid.
     let mut files = files_of(&bytes);
-    files.insert("SD_ROOT/SCRIPT/GRKIT/SERVE.BIN".into(), service(3));
+    files.insert("SD_ROOT/SCRIPT/GRKIT/WPASUP".into(), service(3));
     let files = with_sums(files);
     assert!(verify_package(&repack(&files, CompressionMethod::Deflated)).is_err());
 }
@@ -1877,6 +1881,7 @@ fn the_package_owns_its_runtime_modules_and_effects() {
         "SCRIPT/GRKIT/CORE.BIN",
         "SCRIPT/GRKIT/CORE3.BIN",
         "SCRIPT/GRKIT/SERVE.BIN",
+        "SCRIPT/GRKIT/WPASUP",
         "SCRIPT/GRKIT/RELEASE.JSN",
         "SCRIPT/GRKIT/MODULES/GLOW.GRM",
         "SCRIPT/GRKIT/EFFECTS/1234ABCD.GRF",

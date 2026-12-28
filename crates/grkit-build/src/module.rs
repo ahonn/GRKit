@@ -511,7 +511,7 @@ struct RowText {
 
 /// The capabilities whose pages get their rows from the core
 /// (`runtime/sdk/grkit.h`: GRKIT_CHOICE_CORE_ROWS).
-const CORE_ROWS: [&str; 2] = ["CORE.TONE", "CORE.RECIPE"];
+const CORE_ROWS: [&str; 3] = ["CORE.TONE", "CORE.RECIPE", "CORE.WIRELESS"];
 
 /// The most UTF-16 units of one text (`runtime/grm_format.h`: GRM_TEXT_UNITS).
 const TEXT_UNITS: usize = 64;
@@ -900,6 +900,9 @@ fn core_page(directory: &Path, m: &Manifest, page: &PageSpec, c: &mut String) ->
     text_table(c, "page_title", per_language("title".to_owned()))?;
     let flags = if page.options {
         "GRKIT_CHOICE_CORE_ROWS | GRKIT_CHOICE_OPTIONS"
+    } else if page.setting == "CORE.WIRELESS" {
+        // ADJ has no place for the rows of this page.
+        "GRKIT_CHOICE_CORE_ROWS | GRKIT_PAGE_MENU_ONLY"
     } else {
         "GRKIT_CHOICE_CORE_ROWS"
     };

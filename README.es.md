@@ -27,6 +27,7 @@ Pulsa la palanca ADJ mientras fotografías y elige el sexto elemento, GRK.
 - **Borde**: un borde blanco o negro, fino, ancho o de estilo instantáneo, alrededor de la foto completa.
 - **Grano**: grano de película en cuatro intensidades y cuatro tamaños, tal como lo dibuja la cámara o en dos estilos de película, Copia en papel y Diapositiva: el grano de un negativo de color en papel o de una diapositiva, según el modelo de grano de [spektrafilm](https://github.com/andreavolpato/spektrafilm).
 - **Flash**: compensación del flash, exposición según la distancia y un fondo más oscuro para el flash de la zapata.
+- **Transferencia Wi-Fi**: envía las fotos reservadas en la cámara a un ordenador, con [LocalSend](https://localsend.org) por la Wi-Fi de casa o con AirDrop a un Mac.
 - **Recetas**: guarda un look con los ajustes de la cámara como receta, o añade una desde [grkit.app](https://grkit.app), y cambia a ella en un solo paso.
 
 GRKit tarda de 8 a 10 segundos en cargarse tras encender la cámara, y más en la GR IV o en el primer arranque después de instalar o actualizar. Hasta entonces, la cámara usa sus propios ajustes. Todos los ajustes están en la sección GRKit, al final de la pestaña Personalizar de MENU. Para escribir tu propio módulo, consulta [Writing a module](docs/modules.md) (en inglés).

@@ -147,6 +147,95 @@ pub const CONTROL_GOODBYE_CHECK: u32 = 22;
 /// (runtime/control_looks.h). The payload is the key. An effect that is Off
 /// or has no record is `CONTROL_INVALID`.
 pub const CONTROL_LOOK_APPLY: u32 = 23;
+/// What the person set on the Wireless Transfer page (runtime/wireless.h), no
+/// payload. The response is `CONTROL_WIRELESS_HEADER` bytes: the count of
+/// changes of the page, the request that waits (`WIRELESS_START` and after)
+/// or 0, 1 once the page has its saved settings, the `WIRELESS_FORMAT_*` of
+/// the photo to send, or 0 for each of its files, the photo that the person
+/// sends from playback, `WIRELESS_PHOTO_BYTES` of ASCII such as
+/// `100RICOH/R0000001.JPG`, or empty for the photos that the camera reserved,
+/// and the Camera Name of a camera that has it in MENU, `WIRELESS_NAME_BYTES`
+/// of ASCII, or empty. Then the settings,
+/// `CONTROL_WIRELESS_SETTINGS_BYTES`: `WIRELESS_TEXT_BYTES` for each of the
+/// `WIRELESS_FIELDS` texts, NUL-terminated UTF-16.
+pub const CONTROL_WIRELESS_READ: u32 = 24;
+/// The state of the send for the camera to show: a `WIRELESS_*` state, the
+/// number of photos sent, the number in total, the request that the service
+/// took, which ends it, or 0, a `WIRELESS_DETAIL_*`, the seconds that a
+/// send of the photos takes, or `WIRELESS_NOT_COUNTED`, and how many percent
+/// of the bytes went.
+pub const CONTROL_WIRELESS_STATE: u32 = 25;
+pub const CONTROL_WIRELESS_STATE_BYTES: usize = 28;
+/// Give the page its saved settings, as `CONTROL_WIRELESS_READ` gives them.
+/// The person can change the page only after this, so that a change never
+/// replaces settings that the page did not show. A page that has its settings
+/// keeps them.
+pub const CONTROL_WIRELESS_SETTINGS: u32 = 26;
+/// The rows of a list of the page: `WIRELESS_LIST_NETWORKS` or
+/// `WIRELESS_LIST_RECEIVERS`, its `WIRELESS_LIST_AWAY` and
+/// `WIRELESS_LIST_ENDED`, then the rows, a text of `WIRELESS_TEXT_BYTES` for
+/// each. A row of the receivers keeps its place until the next search, and no
+/// two have the same text. The networks have no flags, and their list ends the
+/// request `WIRELESS_SCAN`.
+pub const CONTROL_WIRELESS_LIST: u32 = 27;
+pub const CONTROL_WIRELESS_HEADER: usize = 16 + WIRELESS_PHOTO_BYTES + WIRELESS_NAME_BYTES;
+pub const CONTROL_WIRELESS_SETTINGS_BYTES: usize = WIRELESS_FIELDS * WIRELESS_TEXT_BYTES;
+pub const CONTROL_WIRELESS_LIST_HEADER: usize = 8;
+pub const WIRELESS_IDLE: u32 = 0;
+/// The camera joins the network and searches, until the person chooses a
+/// receiver with `WIRELESS_START` or ends it with `WIRELESS_STOP`.
+pub const WIRELESS_SEARCHING: u32 = 1;
+pub const WIRELESS_CONNECTING: u32 = 2;
+pub const WIRELESS_SENDING: u32 = 3;
+pub const WIRELESS_DONE: u32 = 4;
+pub const WIRELESS_FAILED: u32 = 5;
+/// The first receiver is the one of the last send, and no answer came from it
+/// yet. The send to it starts when it answers.
+pub const WIRELESS_LIST_AWAY: u32 = 1;
+/// The search ended. The receivers of the list still wait for a choice.
+pub const WIRELESS_LIST_ENDED: u32 = 2;
+/// Why a send failed, or what it waits for.
+pub const WIRELESS_DETAIL_NONE: u32 = 0;
+pub const WIRELESS_DETAIL_PASSWORD: u32 = 1;
+pub const WIRELESS_DETAIL_NETWORK: u32 = 2;
+pub const WIRELESS_DETAIL_NO_RECEIVER: u32 = 3;
+pub const WIRELESS_DETAIL_CHOOSE: u32 = 4;
+pub const WIRELESS_DETAIL_DECLINED: u32 = 5;
+pub const WIRELESS_DETAIL_ACCEPT: u32 = 6;
+/// The package has no program for the module.
+pub const WIRELESS_DETAIL_PROGRAM: u32 = 7;
+/// A phone changes the camera, and needs its Wi-Fi.
+pub const WIRELESS_DETAIL_BUSY: u32 = 8;
+pub const WIRELESS_NOT_COUNTED: u32 = 0xffff_ffff;
+/// The path of a photo in `DCIM`, NUL-terminated in whole words.
+pub const WIRELESS_PHOTO_BYTES: usize = 24;
+/// The Camera Name, NUL-terminated in whole words.
+pub const WIRELESS_NAME_BYTES: usize = 36;
+pub const WIRELESS_FORMAT_JPEG: u32 = 1;
+pub const WIRELESS_FORMAT_RAW: u32 = 2;
+/// The requests: start or stop a send, find the networks or the receivers,
+/// and count the photos that the camera reserved.
+pub const WIRELESS_START: u32 = 1;
+pub const WIRELESS_STOP: u32 = 2;
+pub const WIRELESS_SCAN: u32 = 3;
+pub const WIRELESS_FIND: u32 = 4;
+pub const WIRELESS_COUNT: u32 = 5;
+/// The texts.
+pub const WIRELESS_NETWORK: u32 = 0;
+pub const WIRELESS_PASSWORD: u32 = 1;
+pub const WIRELESS_RECEIVER: u32 = 2;
+/// How the photos go: empty with LocalSend, or the name `AirDrop`, which needs
+/// no network.
+pub const WIRELESS_METHOD: u32 = 3;
+pub const WIRELESS_FIELDS: usize = 4;
+/// Room for 32 characters and a NUL, in whole words: the last word is 0. The
+/// keyboard of the camera takes no more. A password on the card can be longer:
+/// the page then has an empty one.
+pub const WIRELESS_TEXT_BYTES: usize = 68;
+pub const WIRELESS_LIST_NETWORKS: u32 = 0;
+pub const WIRELESS_LIST_RECEIVERS: u32 = 1;
+pub const WIRELESS_NETWORKS: usize = 12;
+pub const WIRELESS_RECEIVERS: usize = 6;
 pub const CONTROL_SETTING_START: u32 = 0;
 pub const CONTROL_SETTING_RAW: u32 = 1;
 pub const CONTROL_SETTING_UNIT: u32 = 2;

@@ -5,6 +5,7 @@ mod storage;
 use anyhow::{ensure, Context, Result};
 use clap::{Parser, Subcommand};
 use grkit_core::{
+    card,
     cover::{Cover, Scheme},
     cube::Encoding,
     effects, fit,
@@ -55,6 +56,14 @@ enum Command {
         /// no service.
         #[arg(long)]
         serve: Option<PathBuf>,
+        /// WIRELESS.BIN of the runtime: the program of the Wireless Transfer module,
+        /// which builds as SERVE.BIN does, from `grkit-wireless`.
+        #[arg(long, requires = "serve", requires = "supplicant")]
+        wireless: Option<PathBuf>,
+        /// WPASUP of the runtime, which .github/scripts/build-supplicant.sh
+        /// makes for WIRELESS.BIN.
+        #[arg(long, requires = "wireless")]
+        supplicant: Option<PathBuf>,
     },
     /// Build a module file (.GRM) from C sources that include runtime/sdk/grkit.h.
     Module {
@@ -456,16 +465,20 @@ fn run(command: Command) -> Result<Value> {
             clang,
             lld,
             serve,
+            wireless,
+            supplicant,
         } => {
             let target = grkit_build::target::find(&target)?;
-            let result = grkit_build::build_runtime(
-                target,
-                &firmware,
-                &out,
-                &clang,
-                &lld,
-                serve.as_deref(),
-            )?;
+            let programs: Vec<_> = [
+                (card::SERVE_FILE, &serve),
+                (card::WIRELESS_FILE, &wireless),
+                (card::SUPPLICANT_FILE, &supplicant),
+            ]
+            .into_iter()
+            .filter_map(|(name, path)| Some((name, path.as_deref()?)))
+            .collect();
+            let result =
+                grkit_build::build_runtime(target, &firmware, &out, &clang, &lld, &programs)?;
             Ok(
                 json!({"output": result.output, "target": result.manifest["target"], "files": result.files.len()}),
             )
@@ -923,7 +936,11 @@ fn run(command: Command) -> Result<Value> {
             let runtimes: Vec<Value> = grkit_build::target::TARGETS
                 .iter()
                 .map(|target| {
-                    json!({"target": target.name, "zip": target.download.zip,
+                    // The runtime has the programs of the Wireless Transfer module.
+                    let wireless = grkit_core::camera::CAMERAS
+                        .iter()
+                        .any(|camera| camera.joins_wifi && camera.runs(target.name));
+                    json!({"target": target.name, "wireless": wireless, "zip": target.download.zip,
                         "zip_sha256": target.download.zip_sha256, "file": target.download.file,
                         "official": target.download.source == grkit_build::target::Source::Ricoh})
                 })

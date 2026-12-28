@@ -9,18 +9,18 @@ use anyhow::{bail, ensure, Result};
 use crate::language::Language;
 
 /// The size of the text area after the picture scratch.
-pub const TEXT_SIZE: usize = 33280;
+pub const TEXT_SIZE: usize = 39936;
 /// Where the Image Control summaries start in the text area. The label table
 /// must end before it. The summaries of `abi::MAX_COUNT` records end before the
 /// value of a group page (`abi`), which leaves 104 bytes after them.
-pub const TEXT_SUMMARY: usize = 12928;
+pub const TEXT_SUMMARY: usize = 19584;
 /// The last 24 bytes of the text area: the parameter page title of a GRKit
 /// session. Words: the page, its vtable, the descriptor of the effect name,
 /// then the descriptor of the Partial Color row of a monochrome effect.
 pub const TEXT_PARAMETER_TITLE: usize = TEXT_SIZE - 24;
-/// The 512 bytes before the parameter page title: the native settings page of
+/// The 536 bytes before the parameter page title: the native settings page of
 /// a GRKit session (`runtime/menu.c`).
-pub const TEXT_SETTINGS: usize = TEXT_PARAMETER_TITLE - 512;
+pub const TEXT_SETTINGS: usize = TEXT_PARAMETER_TITLE - 536;
 /// The units of the value of a group page in MENU and on the ADJ root, with
 /// its NUL: the titles of its children that are on, joined by a slash.
 pub const GROUP_UNITS: usize = 256;
@@ -28,8 +28,11 @@ pub const GROUP_UNITS: usize = 256;
 pub const TEXT_GROUP_VALUE: usize = TEXT_SETTINGS - 2 * GROUP_UNITS;
 /// The units of the longest string with its NUL, and of each summary slot.
 pub const SUMMARY_UNITS: usize = 32;
+/// UTF-16 units of a text with more than one line, which only a box shows:
+/// `RECIPE_UNITS` of `runtime/services.h`.
+const BOX_UNITS: usize = 96;
 /// The number of strings in each language (`GRKIT_TEXT_STRINGS`).
-pub const STRINGS: usize = 110;
+pub const STRINGS: usize = 141;
 /// The project address that About GRKit shows.
 const PROJECT: &str = "github.com/ahonn/grkit";
 /// The longest effect name in a record.
@@ -208,6 +211,9 @@ struct Words {
     /// confirmation, which About GRKit also opens; its values: not now, and
     /// install it; then the confirm before and after the version.
     update: [&'static str; 4],
+    /// The rows of the Wireless Transfer page (runtime/wireless.h) and their values,
+    /// then the text of each `WIRELESS_DETAIL_*` (`RUNS`).
+    wireless: [&'static str; 31],
 }
 
 const ENGLISH: Words = Words {
@@ -311,6 +317,39 @@ const ENGLISH: Words = Words {
         "Solarized Effect",
     ],
     update: ["Update", "Install", "Install GRKit ", "?"],
+    wireless: [
+        "Send Photos",
+        "Send With",
+        "Wi-Fi Network",
+        "Forget Network",
+        "Not Set",
+        "Search Again",
+        "Connecting",
+        "Done",
+        "Failed",
+        "Searching",
+        "None Reserved",
+        "Wrong Password",
+        "Network Not Found",
+        "Open LocalSend",
+        "Choose Device",
+        "Declined",
+        "Accept on Device",
+        "Not Installed",
+        "Phone Is Using Camera",
+        "Wireless LAN did not start",
+        "Set AirDrop to Everyone",
+        "Stop",
+        "Sending #/@",
+        "# sent",
+        "Stop sending?",
+        "Choose Device (#)",
+        "# (@ min)",
+        "Sending #%",
+        "Send",
+        "Send JPG",
+        "Send RAW",
+    ],
 };
 
 const SIMPLIFIED_CHINESE: Words = Words {
@@ -414,6 +453,39 @@ const SIMPLIFIED_CHINESE: Words = Words {
         "中途曝光效果",
     ],
     update: ["更新", "安装", "安装 GRKit ", "？"],
+    wireless: [
+        "发送照片",
+        "传输方式",
+        "Wi-Fi 网络",
+        "忘记此网络",
+        "未设置",
+        "重新搜索",
+        "正在连接",
+        "已完成",
+        "失败",
+        "正在搜索",
+        "没有预约照片",
+        "密码错误",
+        "找不到网络",
+        "请打开 LocalSend",
+        "请选择设备",
+        "对方已拒绝",
+        "请在设备上接受",
+        "程序未安装",
+        "手机正在使用相机",
+        "无法开启无线 LAN",
+        "请将 AirDrop 设为所有人",
+        "停止",
+        "正在发送 #/@",
+        "已发送 # 张",
+        "停止发送？",
+        "选择设备（# 张）",
+        "# 张（@ 分钟）",
+        "正在发送 #%",
+        "发送",
+        "发送JPEG",
+        "发送RAW",
+    ],
 };
 
 const TRADITIONAL_CHINESE: Words = Words {
@@ -517,6 +589,39 @@ const TRADITIONAL_CHINESE: Words = Words {
         "中途曝光效果",
     ],
     update: ["更新", "安裝", "安裝 GRKit ", "？"],
+    wireless: [
+        "傳送照片",
+        "傳輸方式",
+        "Wi-Fi 網路",
+        "忘記此網路",
+        "未設定",
+        "重新搜尋",
+        "正在連線",
+        "已完成",
+        "失敗",
+        "正在搜尋",
+        "沒有預約照片",
+        "密碼錯誤",
+        "找不到網路",
+        "請開啟 LocalSend",
+        "請選擇裝置",
+        "對方已拒絕",
+        "請在裝置上接受",
+        "程式未安裝",
+        "手機正在使用相機",
+        "無法開啟無線 LAN",
+        "請將 AirDrop 設為所有人",
+        "停止",
+        "正在傳送 #/@",
+        "已傳送 # 張",
+        "停止傳送？",
+        "選擇裝置（# 張）",
+        "# 張（@ 分鐘）",
+        "正在傳送 #%",
+        "傳送",
+        "傳送JPEG",
+        "傳送RAW",
+    ],
 };
 
 const JAPANESE: Words = Words {
@@ -627,6 +732,39 @@ const JAPANESE: Words = Words {
         "GRKit ",
         " をインストールしますか？",
     ],
+    wireless: [
+        "写真を送信",
+        "送信方法",
+        "Wi-Fiネットワーク",
+        "ネットワークを削除",
+        "未設定",
+        "再検索",
+        "接続中",
+        "完了",
+        "失敗",
+        "検索中",
+        "転送予約なし",
+        "パスワード違い",
+        "ネットワークなし",
+        "LocalSendを開く",
+        "機器を選択",
+        "拒否されました",
+        "機器で承認",
+        "未インストール",
+        "スマホが使用中",
+        "無線LANをオンにできません",
+        "AirDropを「すべての人」に",
+        "停止",
+        "送信中 #/@",
+        "#枚を送信しました",
+        "送信を停止しますか？",
+        "機器を選択（#枚）",
+        "#枚（@分）",
+        "送信中 #%",
+        "送信",
+        "JPEG送信",
+        "RAW送信",
+    ],
 };
 
 const KOREAN: Words = Words {
@@ -730,6 +868,39 @@ const KOREAN: Words = Words {
         "솔라리제이션톤",
     ],
     update: ["업데이트", "설치", "GRKit ", " 설치를 진행할까요?"],
+    wireless: [
+        "사진 보내기",
+        "전송 방식",
+        "Wi-Fi 네트워크",
+        "네트워크 지우기",
+        "설정 안 함",
+        "다시 검색",
+        "연결 중",
+        "완료",
+        "실패",
+        "검색 중",
+        "전송 예약 없음",
+        "비밀번호 오류",
+        "네트워크 없음",
+        "LocalSend 열기",
+        "기기 선택 필요",
+        "거절됨",
+        "기기에서 수락",
+        "설치 안 됨",
+        "휴대폰이 사용 중",
+        "무선 LAN을 켤 수 없습니다",
+        "AirDrop을 모든 사람으로",
+        "중지",
+        "보내는 중 #/@",
+        "#장 보냄",
+        "전송을 중지할까요?",
+        "기기 선택(#장)",
+        "#장(@분)",
+        "보내는 중 #%",
+        "보내기",
+        "JPEG 보내기",
+        "RAW 보내기",
+    ],
 };
 
 const SPANISH: Words = Words {
@@ -833,6 +1004,39 @@ const SPANISH: Words = Words {
         "Efecto solarizado",
     ],
     update: ["Actualizar", "Instalar", "¿Instalar GRKit ", "?"],
+    wireless: [
+        "Enviar fotos",
+        "Enviar con",
+        "Red Wi-Fi",
+        "Olvidar red",
+        "Sin definir",
+        "Buscar otra vez",
+        "Conectando",
+        "Listo",
+        "Error",
+        "Buscando",
+        "Sin reservas",
+        "Contraseña mala",
+        "Red no encontrada",
+        "Abra LocalSend",
+        "Elija dispositivo",
+        "Rechazado",
+        "Acepte en el otro",
+        "No instalado",
+        "Móvil usa cámara",
+        "No se activó la LAN inalámbrica",
+        "AirDrop: Todos",
+        "Detener",
+        "Enviando #/@",
+        "# enviadas",
+        "¿Detener el envío?",
+        "Elija dispositivo (#)",
+        "# (@ min)",
+        "Enviando #%",
+        "Enviar",
+        "Enviar JPG",
+        "Enviar RAW",
+    ],
 };
 
 /// The text between a page title and its value in a root row summary, such
@@ -1048,6 +1252,16 @@ pub const RUNS: &[Run] = &[
         "The UTC Offset row of Shooting Settings. Its values are TEXT_OFF and \
          the offsets, which the core writes (runtime/manage.h).",
     ),
+    run(
+        "WIRELESS",
+        31,
+        "The rows of the Wireless Transfer page (runtime/wireless.h): Send Photos, \
+         Send With, and Wi-Fi Network, then the values Forget Network, Not Set, Search \
+         Again, Connecting, Done, Failed, Searching, and None Reserved, then a text \
+         for each GRKIT_WIRELESS_DETAIL_*, then the texts of the boxes, of the OK \
+         guide, of the title, of the number of the photos, and of the options in \
+         playback, in the order of its enum.",
+    ),
 ];
 
 /// The first string ID of each run, in table order.
@@ -1149,6 +1363,7 @@ fn run_strings(w: &Words, name: &str, version: &str) -> Vec<String> {
         "FOCUS" => words(&w.focus),
         "UPDATE" => words(&w.update),
         "UTC_OFFSET" => words(&[w.utc_offset]),
+        "WIRELESS" => words(&w.wireless),
         _ => unreachable!("Unknown menu text run {name}"),
     }
 }
@@ -1192,14 +1407,16 @@ pub fn table(version: &str) -> Result<Vec<u8>> {
             list.len()
         );
         for text in &list {
-            if let Some(c) = language.undrawable(text) {
+            if let Some(c) = text.lines().find_map(|line| language.undrawable(line)) {
                 bail!("The camera cannot draw {c:?} of the menu text {text:?}");
             }
             let encoded = units(text);
-            ensure!(
-                encoded.len() < SUMMARY_UNITS,
-                "Menu text is too long: {text:?}"
-            );
+            let most = if text.contains('\n') {
+                BOX_UNITS
+            } else {
+                SUMMARY_UNITS
+            };
+            ensure!(encoded.len() < most, "Menu text is too long: {text:?}");
             let offset = strings_start + strings_area.len() * 2;
             offsets.push(u16::try_from(offset)?);
             strings_area.extend(encoded);
@@ -1215,7 +1432,8 @@ pub fn table(version: &str) -> Result<Vec<u8>> {
     out.extend(strings_area.iter().flat_map(|v| v.to_le_bytes()));
     ensure!(
         out.len() <= TEXT_SUMMARY,
-        "Menu text table exceeds {TEXT_SUMMARY} bytes"
+        "Menu text table of {} bytes exceeds {TEXT_SUMMARY}",
+        out.len()
     );
     Ok(out)
 }

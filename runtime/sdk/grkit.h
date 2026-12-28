@@ -21,7 +21,7 @@ typedef signed int s32;
    equals that of the core and whose minor version is not larger. A minor
    version adds functions, registration types, or trailing descriptor fields. */
 #define GRKIT_ABI_MAJOR 2U
-#define GRKIT_ABI_MINOR 15U
+#define GRKIT_ABI_MINOR 16U
 #define GRKIT_ABI (GRKIT_ABI_MAJOR << 16 | GRKIT_ABI_MINOR)
 
 /* ---- overlay.layer -------------------------------------------------------- */
@@ -204,7 +204,11 @@ void overlay_label(const Surface *s, u32 label, u32 left, u32 top);
                   indicator can read it. Since ABI 2.12.
      CORE.RECIPE  no value: the camera recipes, which hold and set the
                   other capabilities that loaded modules use. A page of
-                  CORE.RECIPE gets its rows from the core. Since ABI 2.6. */
+                  CORE.RECIPE gets its rows from the core. Since ABI 2.6.
+     CORE.WIRELESS  no value: photos to a device with LocalSend, over a
+                  network of the person. GR III only. A page of
+                  CORE.WIRELESS gets its rows from the core and shows
+                  only in MENU. Since ABI 2.16. */
 
 #define GRKIT_SETTING_PUBLIC 1U /* other modules can use it */
 #define GRKIT_SETTING_SAVED 2U  /* the value survives a restart */

@@ -161,6 +161,9 @@ pub enum State {
     /// (`runtime/recipes.h`), which the state file keeps as recipe entries
     /// (`runtime::RECIPE_KEY_BASE`). It has no state key.
     Recipes,
+    /// No value of its own: it names a page whose rows the core gives. It has
+    /// no state key.
+    Page,
 }
 
 pub struct Capability {
@@ -185,7 +188,7 @@ impl Capability {
 }
 
 /// The capabilities in handle order.
-pub const CAPABILITIES: [Capability; 22] = [
+pub const CAPABILITIES: [Capability; 23] = [
     Capability {
         // The effect of still pictures and the live view: 0 Off, then effect
         // n - 1 of the installed effects (runtime/tone.h). The core gives
@@ -394,6 +397,14 @@ pub const CAPABILITIES: [Capability; 22] = [
         state: State::Recipes,
         points: &[],
     },
+    Capability {
+        // The Wireless Transfer page (runtime/wireless.h), only in MENU. The core
+        // gives its rows, and the program of the module does the work.
+        key: "WIRELESS",
+        values: 0,
+        state: State::Page,
+        points: &[],
+    },
 ];
 
 /// The number of capabilities with a state key, which come first.
@@ -471,7 +482,7 @@ pub fn state_keys() -> Vec<StateEntry> {
             let (word, max) = match capability.state {
                 State::Word(offset) => (Some(offset), capability.values - 1),
                 State::Effect => (None, 0xffff),
-                State::Live(_) | State::Recipes => return None,
+                State::Live(_) | State::Recipes | State::Page => return None,
             };
             Some(StateEntry {
                 name: capability.name(),
@@ -495,7 +506,7 @@ mod tests {
             assert!(CAPABILITIES[..i].iter().all(|c| c.key != capability.key));
             match capability.state {
                 State::Word(_) | State::Live(_) => assert!(capability.values >= 2),
-                State::Effect | State::Recipes => assert_eq!(capability.values, 0),
+                State::Effect | State::Recipes | State::Page => assert_eq!(capability.values, 0),
             }
         }
         // The resident loader keeps the effect in key 0.
@@ -504,8 +515,9 @@ mod tests {
         // of index n is capability n (CORE_STATE_IDS in runtime/installer.c).
         let keyed = state_keys().len();
         assert_eq!(keyed, KEYED);
-        assert!(CAPABILITIES[keyed..]
-            .iter()
-            .all(|capability| matches!(capability.state, State::Live(_) | State::Recipes)));
+        assert!(CAPABILITIES[keyed..].iter().all(|capability| matches!(
+            capability.state,
+            State::Live(_) | State::Recipes | State::Page
+        )));
     }
 }

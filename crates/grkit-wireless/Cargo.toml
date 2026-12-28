@@ -1,0 +1,28 @@
+[package]
+name = "grkit-wireless"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+flate2.workspace = true
+grkit-core.workspace = true
+# The files of the card, and the pipe to the service.
+grkit-serve = { path = "../grkit-serve" }
+owly-airdrop.workspace = true
+owly-awdl.workspace = true
+serde_json.workspace = true
+# An Apple device can choose TLS 1.2.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rcgen = { version = "0.14", default-features = false, features = ["ring"] }
+ring = "0.17"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc.workspace = true

@@ -15,6 +15,12 @@
 #define FW_SETTINGS FIRMWARE(0x5320d6f4)
 #define FW_STILL_ASPECT_GET FIRMWARE(0x532479e8)
 #define FW_STILL_ASPECT_SET FIRMWARE(0x53254d2c)
+/* The setter of the wireless LAN on the camera settings (FW_SETTINGS), 0 or
+   1, as the switch of the camera calls it (runtime/wireless.h). */
+#define FW_WLAN_SET FIRMWARE(0x5325b0ec)
+/* The options of the native file transfer in playback
+   (runtime/wireless_playback.h). */
+#define FW_PLAYBACK_TRANSFERS FIRMWARE(0x53b4756c)
 /* The crop factor of CORE.CROP (runtime/crop.h): its getter and setter on
    the camera settings (FW_SETTINGS), with the factor as a float in s0. */
 #define FW_CROP_GET FIRMWARE(0x532479f4)
@@ -96,6 +102,9 @@
 /* The guides of a SelectMenu value page: OK and MENU. */
 #define SELECT_GUIDE_OK_TEXT 0x308
 #define SELECT_GUIDE_BACK_TEXT 0x309
+/* The setters of a guide: its key icon, with a text or with an icon. */
+#define FW_GUIDE_SET_TEXT FIRMWARE(0x5339e058)
+#define FW_GUIDE_SET_ICON FIRMWARE(0x5339e180)
 /* Row text setters: a value page row sets the string view at ROW_TEXT_VIEW,
    and a submenu row its value view at ROW_VALUE_VIEW. Each sets a text ID. */
 #define FW_ROW_TEXT FIRMWARE(0x533a11dc)

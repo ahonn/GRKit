@@ -1,0 +1,13 @@
+# Wireless Transfer: sends the photos with a native transfer reservation to a
+# device with LocalSend on the network of the person, or to an Apple device with
+# AirDrop. The page shows only in MENU, and the core gives its rows. The program
+# WIRELESS.BIN of the package (crates/grkit-wireless) does the work.
+id = "WIRELESS"
+version = 1
+order = 100
+sources = []
+tiles = ["tiles/0-module.png"]
+uses = ["CORE.WIRELESS"]
+
+[page]
+setting = "CORE.WIRELESS"

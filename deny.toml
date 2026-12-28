@@ -15,6 +15,8 @@ allow = [
     "AGPL-3.0-only",
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",
+    "BSD-3-Clause",
+    "ISC",
     "MIT",
     "Unicode-3.0",
     "Unlicense",
@@ -23,12 +25,19 @@ allow = [
 confidence-threshold = 0.93
 
 [bans]
-# The lockfile has no duplicate crate versions. Add a `skip` entry with a reason if an update needs one.
+# Each duplicate crate version needs a `skip` entry with a reason. Remove the entry when an update removes the duplicate.
 multiple-versions = "deny"
+skip = [
+    { crate = "getrandom@0.2", reason = "ring uses an older version than the other crates." },
+    { crate = "windows-sys@0.52", reason = "Windows only: ring. The Wireless Transfer program does not run there." },
+]
 wildcards = "deny"
 allow-wildcard-paths = true
 
 [sources]
 unknown-registry = "deny"
 unknown-git = "deny"
+# Exact commits only (Cargo.toml): the protocol cores of AirDrop.
+allow-git = ["https://github.com/t4t5/owly"]
+required-git-spec = "rev"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]

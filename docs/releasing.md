@@ -81,7 +81,7 @@ Use `major` for a change that an earlier package cannot follow, for example a ne
 
 1. Merge the `Release vX.Y.Z` pull request. `Release` starts on the merge commit. It builds the release, deploys the site, and publishes the release.
 2. If the site does not serve the version in time, `Deploy` fails and the release stays a draft. Examine the deployment in the Cloudflare dashboard. If it failed, retry it there, because a second `Deploy` run makes no new commit. Then start `Deploy` with the tag `vX.Y.Z`.
-3. The release holds the site, a package for each camera, and the firmware dump tool. Install the package of each camera that you have, and test it.
+3. The release holds the site, a package for each camera, the firmware dump tool, and the source of `WPASUP`, which its license needs. Install the package of each camera that you have, and test it.
 4. If a test fails, start `Deploy` with the tag of the previous release. The site then serves that release again.
 
 To release a commit on `main` without a release pull request, push a tag `vX.Y.Z` that matches the version in `Cargo.toml`.

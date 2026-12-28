@@ -261,6 +261,28 @@ export const DOC_SCREENS = {
       th: 'หน้าข้อมูลภาพในโหมดเล่นภาพ แสดงไอคอนเอฟเฟกต์ GRKit ที่ใช้กับภาพนั้น',
     },
   },
+  'transfer-devices': {
+    alt: {
+      en: 'The Choose Device page lists Searching and a Mac mini, which is highlighted.',
+      'zh-Hans': '“选择设备”页面列出“正在搜索”和一台处于高亮状态的 Mac mini。',
+      'zh-Hant': '「選擇裝置」頁面列出「正在搜尋」和一台處於反白狀態的 Mac mini。',
+      ja: '機器を選ぶ画面に「検索中」と Mac mini が並び、Mac mini が選ばれています。',
+      ko: '기기를 고르는 화면에 검색 중 표시와 Mac mini가 있고 Mac mini가 선택되어 있습니다.',
+      es: 'La página para elegir el dispositivo muestra la búsqueda y un Mac mini resaltado.',
+      th: 'หน้าเลือกอุปกรณ์แสดงสถานะกำลังค้นหาและ Mac mini ที่ไฮไลต์อยู่',
+    },
+  },
+  'transfer-sending': {
+    alt: {
+      en: 'The camera shows the photo that it sends and a progress bar.',
+      'zh-Hans': '相机显示正在发送第几张照片和进度条。',
+      'zh-Hant': '相機顯示正在傳送第幾張照片和進度列。',
+      ja: '送信中の写真の番号と進行状況のバーが表示されています。',
+      ko: '보내는 사진의 번호와 진행 막대가 표시되어 있습니다.',
+      es: 'La cámara muestra qué foto envía y una barra de progreso.',
+      th: 'กล้องแสดงลำดับรูปที่กำลังส่งและแถบความคืบหน้า',
+    },
+  },
 } as const satisfies Readonly<Record<string, ScreenText>>;
 
 export type DocScreen = keyof typeof DOC_SCREENS;

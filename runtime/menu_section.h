@@ -194,6 +194,7 @@ static u32 menu_rows_controller(volatile u32 *h,u32 id) {
         services_word(h,SERVICES_MENU+MENU_ROWS_LISTED)[0]=module;
         services_word(h,SERVICES_MENU+MENU_ROWS_PAGE)[0]=listed_page(h,module);
         settings_start(h,LISTED_PAGE);
+        wireless_opens(h);
         return SETTINGS_SUBMENU;
     }
     /* About GRKit opens the page of an update over Wi-Fi that waits, the
@@ -222,7 +223,7 @@ static const u16 *grkit_value(volatile u32 *h) {
    text only when its ID changes, so each gets ID 0 first. */
 static void menu_row_fill(u32 slot,u32 row) {
     volatile u32 *h=menu_header(), *at=menu_row(h,slot);
-    u32 kind, module, page;
+    u32 kind, module, page, wireless=0;
     const u16 *label, *value;
     if(!h[GRKIT_HOST_SERVICES/4] || slot>=services_word(h,SERVICES_MENU)[MENU_ROWS_COUNT/4]) return;
     /* The text hook finds a row by the address of its view, and a row view
@@ -251,6 +252,7 @@ static void menu_row_fill(u32 slot,u32 row) {
         if(page<module_pages(h)) {
             const MenuPage *m=menu_page(h,page);
             label=m->title(h);
+            wireless=m==&wireless_module;
             value=manage_halted(h,module) ? on_off_text(h,1) : m->menu && m->menu->value ? m->menu->value(h) :
                   choice_direct(h) ? child_summary(h) : m->label(h,m->committed(h));
         }
@@ -263,6 +265,7 @@ static void menu_row_fill(u32 slot,u32 row) {
     MENU_VIEW3(FW_MENU_ROW_LABEL,row,MENU_ROW_LABEL_TEXT,MENU_ROW_LABEL_TEXT);
     MENU_VIEW3(FW_STRING_VIEW_RESET,at[MENU_ROW_VALUE/4],0,0);
     MENU_VIEW2(FW_MENU_ROW_VALUE,row,MENU_ROW_VALUE_TEXT);
+    if(wireless) wireless_word(h,WIRELESS_COLUMN)[0]=MENU_OBJECT_WORD(at[MENU_ROW_VALUE/4],VIEW_FRAME);
     fit_value(at[MENU_ROW_VALUE/4]);
 }
 #define MENU_ROW_FILLER(n) \
@@ -270,13 +273,34 @@ static void menu_row_fill(u32 slot,u32 row) {
 MENU_ROW_FILLER(0) MENU_ROW_FILLER(1) MENU_ROW_FILLER(2) MENU_ROW_FILLER(3)
 MENU_ROW_FILLER(4) MENU_ROW_FILLER(5) MENU_ROW_FILLER(6) MENU_ROW_FILLER(7)
 MENU_ROW_FILLER(8) MENU_ROW_FILLER(9) MENU_ROW_FILLER(10) MENU_ROW_FILLER(11)
-MENU_ROW_FILLER(12)
-_Static_assert(MENU_ROWS_SLOTS==13,"A filler for each row");
+MENU_ROW_FILLER(12) MENU_ROW_FILLER(13)
+_Static_assert(MENU_ROWS_SLOTS==14,"A filler for each row");
 static void (*const fillers[MENU_ROWS_SLOTS])(u32,u32)={
     menu_row_fill_0,menu_row_fill_1,menu_row_fill_2,menu_row_fill_3,
     menu_row_fill_4,menu_row_fill_5,menu_row_fill_6,menu_row_fill_7,
     menu_row_fill_8,menu_row_fill_9,menu_row_fill_10,menu_row_fill_11,
-    menu_row_fill_12};
+    menu_row_fill_12,menu_row_fill_13};
+/* Draw the value of the row of Wireless Transfer again while its MENU tab
+   shows: a send changes it without a key. After a scroll the view can hold a
+   row of the camera, which stays as it is. The view starts at its column
+   again and measures the new text, as in menu_row_fill. */
+static void menu_wireless_row(volatile u32 *h) {
+    u32 current=services_word(h,SERVICES_MENU+MENU_ROWS_CURRENT)[0], slot, page, view;
+    if(current!=MENU_OPEN_SHOOTING && current!=MENU_OPEN_PLAYBACK && current!=menu_return(h)) return;
+    for(slot=0;slot<services_word(h,SERVICES_MENU)[MENU_ROWS_COUNT/4] && slot<MENU_ROWS_SLOTS;++slot) {
+        volatile u32 *at=menu_row(h,slot);
+        view=at[MENU_ROW_VALUE/4];
+        if(at[MENU_ROW_KIND/4]!=MENU_ROW_LISTED || !view || MENU_OBJECT_HALF(view,STRING_VIEW_TEXT)!=MENU_ROW_VALUE_TEXT) continue;
+        page=listed_page(h,at[MENU_ROW_MODULE/4]);
+        if(page>=module_pages(h) || menu_page(h,page)!=&wireless_module || manage_halted(h,at[MENU_ROW_MODULE/4])) continue;
+        descriptor(at+MENU_ROW_VALUE_TEXT_AT/4,wireless_listed_value(h));
+        MENU_VIEW3(FW_STRING_VIEW_RESET,view,0,0);
+        MENU_VIEW3(FW_STRING_VIEW_RESET,view,MENU_ROW_VALUE_TEXT,0);
+        MENU_VALUE_MOVE(view,(int)wireless_word(h,WIRELESS_COLUMN)[0],VALUE_COLUMN);
+        fit_value(view);
+        MENU_VIEW1(FW_VIEW_INVALIDATE,view);
+    }
+}
 /* The text of a view of a MENU row or of the section title, or 0. */
 static u32 menu_rows_text(volatile u32 *h,u32 view,u32 id) {
     u32 slot, n;

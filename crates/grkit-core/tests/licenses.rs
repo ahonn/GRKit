@@ -77,6 +77,8 @@ fn packages_carry_the_license_notice() {
         "Copyright (C) 2026 Yuexun Jiang",
         "Copyright (c) 2026 Jan Lohse",
         "Changes to third-party LUTs",
+        "Copyright (c) 2002-2024, Jouni Malinen",
+        "GNU LESSER GENERAL PUBLIC LICENSE",
     ] {
         assert!(LICENSES.contains(notice), "{notice}");
     }

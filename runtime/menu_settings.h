@@ -94,7 +94,14 @@ static u32 menu_return(volatile u32 *h) {
    0: bits 24 to 31. */
 #define SETTINGS_OPEN_ROW 24U
 #define SETTINGS_OPEN_ROWS 0xff000000U
+static void settings_value_leave(volatile u32 *h);
+static u32 settings_value_row(volatile u32 *h);
+static u32 settings_alias(volatile u32 *h,u32 page);
+static volatile u32 *check_list(volatile u32 *h,u32 which);
+static u32 ui_keyboard_on(volatile u32 *h,u32 controller,const volatile u16 *text,u32 limit,void (*done)(u32),u32 arg);
+static void settings_value_again(volatile u32 *h,u32 back);
 #include "menu_listed.h"
+#include "wireless.h"
 /* The page of GRKit Settings in the GRKit section of MENU, which has no ADJ
    page. Its rows: Update while an update over Wi-Fi waits (update_setting),
    Enable at Start while the switch shows, the groups of the settings of
@@ -232,8 +239,6 @@ static const Setting core_group_settings[CORE_GROUPS]={
    then makes it run at the next power-on. Execute and Cancel both return to
    the page that opened it, as MENU does: About GRKit or GRKit Settings. After
    the confirmation, the row reads Restart to apply. */
-static void settings_value_again(volatile u32 *h,u32 back);
-static void settings_value_leave(volatile u32 *h);
 #include "menu_update.h"
 static const u16 *update_label(volatile u32 *h) { return text(h,TEXT_UPDATE); }
 static u32 update_values(volatile u32 *h) { (void)h; return 1; }
@@ -455,6 +460,7 @@ static u32 ui_keyboard_on(volatile u32 *h,u32 controller,const volatile u16 *tex
 static void ui_page_box_leave(volatile u32 *h,u32 id) {
     u32 i, page;
     if(!h[GRKIT_HOST_SERVICES/4]) return;
+    wireless_page_ends(h,id);
     /* A change to another controller, as to the keyboard, ends the wait for
        the events that follow a taken OK: until the change runs and stops
        the page, the page takes each event (menu_select_event). A start of
@@ -472,11 +478,11 @@ static void ui_page_box_leave(volatile u32 *h,u32 id) {
    returns 0 for to its default handler, so a taken event returns 1. After
    OK and MENU, the page also gets SELECT_EV_CANCEL (MENU only) and
    SELECT_EV_DONE, which would return the page: after a taken OK or MENU,
-   they are taken too. A half-press sends EV_HALF_PRESS and then the same
-   confirm, which leaves MENU with the value under the cursor, as on a
-   native page: that confirm is not OK, so the page does nothing with it,
-   and a box on the page closes without its action as the page ends
-   (ui_page_box_leave). */
+   they are taken too. A half-press sends EV_HALF_PRESS, the same confirm,
+   and EV_OK_REQUEST, which leaves MENU with the value under the cursor, as
+   on a native page: they are not OK, so the page and its box do nothing with
+   them, and a box on the page closes without its action as the page ends
+   (ui_page_box_leave). A new key ends the wait for them. */
 #define EAT_HALF_PRESS 2U
 static void view_events_end(volatile u32 *h);
 A32_ENTRY u32 menu_select_event(u32 controller,const u16 *event) {
@@ -496,11 +502,16 @@ A32_ENTRY u32 menu_select_event(u32 controller,const u16 *event) {
             return CALL2(WORD(native,4U*SELECT_EVENT_SLOT))(controller,(u32)event);
         }
         if(eat[0]==EAT_HALF_PRESS) {
-            eat[0]=0;
-            if(kind==EV_CONFIRM) return CALL2(WORD(native,4U*SELECT_EVENT_SLOT))(controller,(u32)event);
+            if(kind==EV_SWITCH || kind==EV_SWITCH_END || kind==EV_OK_REQUEST) eat[0]=0;
+            if(kind==EV_CONFIRM || kind==EV_OK_REQUEST) return CALL2(WORD(native,4U*SELECT_EVENT_SLOT))(controller,(u32)event);
         }
-        if(eat[0] && (kind==SELECT_EV_CANCEL || kind==SELECT_EV_DONE)) {
+        if(eat[0]==1U && (kind==SELECT_EV_CANCEL || kind==SELECT_EV_DONE)) {
             if(kind==SELECT_EV_DONE) eat[0]=0;
+            return 1;
+        }
+        back=kind==EV_SWITCH && menu_press(BYTE(WORD((u32)event,4),0),WORD(WORD((u32)event,4),4));
+        if((kind!=EV_SWITCH || back) && wireless_key(h,controller,kind,back)) {
+            if(kind==EV_CONFIRM || back) eat[0]=1;
             return 1;
         }
         if(ui_box_on(h,controller)) {
@@ -555,6 +566,7 @@ A32_ENTRY u32 menu_select_start(u32 controller,u32 id,u32 arg,u32 more) {
        settings_page(h)==core_page_settings &&
        settings_row_setting(h,core_page_settings,check_word(h,CHECK_SETTING)[0])==&update_setting)
         update_ask_menu(h,controller);
+    if(id==check_word(h,CHECK_ID)[0]) wireless_page_starts(h,controller);
     return r;
 }
 A32_ENTRY u32 menu_select_stop(u32 controller) {
@@ -660,12 +672,17 @@ static u32 settings_title_view(volatile u32 *h) {
    ends at any controller outside it. */
 /* Playback starts the poll of Effect Icons in Playback (runtime/playback_info.h). */
 static void playback_info_controller(volatile u32 *h,u32 id);
+/* The row of Wireless Transfer in its MENU tab (runtime/menu_section.h). */
+static void menu_wireless_row(volatile u32 *h);
+/* The option of Wireless Transfer in playback (runtime/wireless_playback.h). */
+static u32 wireless_option_text(volatile u32 *h,u32 id);
 A32_ENTRY u32 menu_settings_controller(u32 id) {
     volatile u32 *h=menu_header();
     u32 i;
     /* A change to another controller ends a borrow of the keyboard
        (runtime/ui_keyboard.h). */
     ui_keyboard_change(h,id);
+    if(h[GRKIT_HOST_SERVICES/4]) id=wireless_redirect(h,id);
     /* OK on an option: the value page stays, so the change does not happen. */
     if(h[GRKIT_HOST_SERVICES/4] && services_word(h,SERVICES_MENU+MENU_ROWS_STAY)[0]) {
         services_word(h,SERVICES_MENU+MENU_ROWS_STAY)[0]=0;
@@ -974,6 +991,8 @@ static u32 settings_text(volatile u32 *h,u32 view,u32 id) {
             if(id==SELECT_GUIDE_OK_TEXT && *text(h,TEXT_GUIDE)) return options_page_text(h,1,text(h,TEXT_GUIDE));
             if(id==SELECT_GUIDE_BACK_TEXT) return options_page_text(h,2,text(h,TEXT_GUIDE+1));
         }
+        if(id==SELECT_GUIDE_OK_TEXT && row<settings_rows(h) && wireless_open(h) && wireless_guide_text(h))
+            return options_page_text(h,1,wireless_guide_text(h));
         /* An own page with its own title (Setting::title). */
         if(row<settings_rows(h) && id==settings_row_texts[settings_borrowed(row)]) {
             const Setting *s=settings_row_setting(h,page,row);
@@ -1014,11 +1033,26 @@ static void settings_row(u32 submenu,u32 row,u32 setting) {
     settings_view(h,setting,MENU_OBJECT_WORD(row,ROW_VALUE_VIEW),page[setting].value_text(h,page[setting].get(h)));
     MENU_VIEW2(FW_ROW_VALUE,row,SETTINGS_TITLE_TEXT);
     fit_value(MENU_OBJECT_WORD(row,ROW_VALUE_VIEW));
+    wireless_row_shows(h,setting,row);
+}
+/* The menu draws a row only when its page starts: show the news of the
+   service on the open Wireless Transfer page. A page change forgets the views of
+   the rows. */
+static void wireless_redraw(volatile u32 *h) {
+    u32 i, row, at;
+    if(services_word(h,SERVICES_MENU+MENU_ROWS_CURRENT)[0]!=SETTINGS_SUBMENU || !wireless_open(h)) return;
+    for(i=0;i<WIRELESS_ROWS;++i) {
+        row=wireless_word(h,WIRELESS_ROW_VIEWS)[i];
+        at=SETTINGS_VIEWS/4+(WIRELESS_FIRST_ROW+i)*3;
+        if(row && settings_block(h)[at] && settings_block(h)[at]==MENU_OBJECT_WORD(row,ROW_VALUE_VIEW))
+            settings_row(0,row,WIRELESS_FIRST_ROW+i);
+    }
 }
 #define SETTINGS_VALUE(n) \
     A32_ENTRY void menu_settings_value_##n(u32 submenu,u32 row) { settings_row(submenu,row,n); }
 SETTINGS_VALUE(0) SETTINGS_VALUE(1) SETTINGS_VALUE(2) SETTINGS_VALUE(3) SETTINGS_VALUE(4)
 SETTINGS_VALUE(5) SETTINGS_VALUE(6) SETTINGS_VALUE(7) SETTINGS_VALUE(8) SETTINGS_VALUE(9)
+SETTINGS_VALUE(10)
 /* The methods of the value page of borrowed page `setting`, which shows the
    value page of row settings_alias(setting). Each returns 0 for the native
    method, else its result + 1. The row count: */
@@ -1119,7 +1153,8 @@ static u32 settings_count(volatile u32 *h,const Setting *page) {
 static void settings_open(volatile u32 *h,u32 module,u32 one) {
     static void (*const values[])(u32,u32)={menu_settings_value_0,menu_settings_value_1,
         menu_settings_value_2,menu_settings_value_3,menu_settings_value_4,menu_settings_value_5,
-        menu_settings_value_6,menu_settings_value_7,menu_settings_value_8,menu_settings_value_9};
+        menu_settings_value_6,menu_settings_value_7,menu_settings_value_8,menu_settings_value_9,
+        menu_settings_value_10};
     volatile u32 *block=settings_block(h);
     const Setting *page;
     u32 stock=FW_SUBMENU_KINDS+SETTINGS_SUBMENU_KIND*SUBMENU_KIND_SIZE, i, rows;

@@ -1531,6 +1531,32 @@ static void crop_badges_replace_the_camera_badge(void)
     header[GRKIT_HOST_CROP/4] = 4;
     assert(crop_badge_shown(header) == LABEL_CROP + 1 && !crop_badge_native());
 }
+/* A send of Wireless Transfer marks the Wi-Fi icon of the camera after it drew, only
+   with the native information. A half-press ends the mark of a failure. */
+static void wireless_marks_the_camera_icon(void)
+{
+    u32 at = 1 + (WIRELESS_ICON_TOP + WIRELESS_BADGE_TOP) * TEST_STRIDE + WIRELESS_ICON_LEFT + WIRELESS_BADGE_LEFT;
+    reset();
+    header[GRKIT_HOST_FRAME_RATIO/4] = 0;
+    header[GRKIT_HOST_SERVICES/4] = TEST_SERVICES;
+    for (u32 i = 0; i < WIRELESS_SIZE / 4; ++i) wireless_word(header, 0)[i] = 0;
+    header[GRKIT_HOST_WLAN/4] = 1;
+    for (u32 state = GRKIT_WIRELESS_IDLE; state <= GRKIT_WIRELESS_FAILED; ++state) {
+        u32 marked = state >= GRKIT_WIRELESS_SENDING;
+        wireless_word(header, WIRELESS_STATE)[0] = state;
+        for (u32 i = 0; i < sizeof(pixels) / sizeof(pixels[0]); ++i) pixels[i] = SENTINEL;
+        framing_paint_after(TEST_CANVAS, TEST_BITMAP);
+        assert(pixels[at] == (marked ? 0 : SENTINEL) && pixels[at - 1] == SENTINEL &&
+               pixels[at + WIRELESS_BADGE_SIZE] == SENTINEL);
+    }
+    display_mode = DISPLAY_SIMPLE;
+    assert(!wireless_badge_shown(header));
+    display_mode = 0;
+    header[GRKIT_HOST_WLAN/4] = 0;
+    assert(!wireless_badge_shown(header));
+    wireless_word(header, WIRELESS_STATE)[0] = GRKIT_WIRELESS_IDLE;
+    header[GRKIT_HOST_SERVICES/4] = 0;
+}
 /* The shooting screen calls the menu component once, at the first shooting
    screen after INSTALL, where the mode dial starts (runtime/mode_dial.h). */
 static void the_first_shooting_screen_calls_the_core_once(void)
@@ -1728,6 +1754,7 @@ int main(void)
     the_recipe_panel_centers_its_groups();
     crop_frames_the_layers();
     crop_badges_replace_the_camera_badge();
+    wireless_marks_the_camera_icon();
     crop_sets_the_camera_factor();
     crop_follows_the_adj_preview();
     changes_wait_for_the_half_press();
