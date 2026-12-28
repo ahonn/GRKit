@@ -172,6 +172,13 @@ const SITES: &[Site] = &[
     ("menu_keyboard_length", 0x531f90a8, "0dc0a0e1"),
     ("menu_keyboard_load", 0x531f9ca0, "4f9602ea"),
     ("menu_keyboard_store", 0x531f9f04, "d31e05ea"),
+    // The options of the native file transfer in playback.
+    ("menu_transfer_count", 0x531f1d80, "0180d3e5"),
+    ("menu_transfer_text", 0x531f1dc4, "b260f5e1"),
+    ("menu_transfer_down", 0x531f2a9c, "0130d3e5"),
+    ("menu_transfer_ok", 0x531f35a0, "0c0093e9"),
+    // The end of the wireless LAN on the shooting screen.
+    ("menu_wlan_ends", 0x533878f0, "0dc0a0e1"),
     ("framing_update", 0x5318f580, "0dc0a0e1"),
     ("framing_exit", 0x5318fbb4, "0dc0a0e1"),
     ("framing_destroy", 0x53188c08, "0dc0a0e1"),

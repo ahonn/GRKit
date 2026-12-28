@@ -71,6 +71,12 @@ impl Service {
     pub fn setting_changes(&self) -> Option<u32> {
         self.looks.state_changes()
     }
+    pub(crate) fn with_backend<T>(
+        &self,
+        act: impl FnOnce(&mut dyn crate::runtime_backend::RuntimeBackend) -> T,
+    ) -> T {
+        self.looks.with_backend(act)
+    }
     /// Mark the service as running or stopped for the camera, whose resident
     /// loader starts and stops it with the access point.
     pub fn announce(&self, running: bool) -> bool {

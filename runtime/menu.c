@@ -115,6 +115,10 @@ static u32 wlan_on(void) {
 }
 #define MENU_WLAN_ON() wlan_on()
 #endif
+#ifndef MENU_WLAN_SET
+/* Turn the access point on or off, as the switch of the camera does. */
+#define MENU_WLAN_SET(on) CALL2(FW_WLAN_SET)(CALL0(FW_SETTINGS)(),(on))
+#endif
 /* Whether a native ADJ exit selects the native Image Control type under the
    cursor. The native slot writes the type under its cursor at each cursor
    change, and a half-press keeps it. So an exit to the shooting screen on
@@ -301,13 +305,14 @@ static void aspect_set_native(u32 id) { MENU_STOP_LIVE_VIEW(); MENU_SET_NATIVE_A
 static void aspect_request(void) { MENU_FRAMING_REQUEST(); }
 /* A new effect sets the highlight warning again. */
 static void tone_stored(volatile u32 *h) { level_reapply(h); }
-/* The text descriptor of a text view: the length with its NUL, and the
-   text. */
-static void descriptor(volatile u32 *at, const u16 *name) {
-    u32 length=0;
-    while (length<GRKIT_SUMMARY_UNITS-1 && name[length]) ++length;
-    at[0]=(length+1)|0x100; at[1]=(u32)name;
+/* The text descriptor of a text view: the length with its NUL, the number of
+   its lines in the second byte, and the text. */
+static void descriptor_most(volatile u32 *at, const u16 *name, u32 most) {
+    u32 length=0, lines=1;
+    for(;length<most-1 && name[length];++length) lines+=name[length]=='\n';
+    at[0]=(length+1)|lines<<8; at[1]=(u32)name;
 }
+static void descriptor(volatile u32 *at, const u16 *name) { descriptor_most(at,name,GRKIT_SUMMARY_UNITS); }
 /* The timer and UI services for modules and the pages of the core. */
 #include "ui.h"
 /* Whether the GRKit menu of ADJ closes for a change of the Wi-Fi service
@@ -1203,6 +1208,15 @@ static u32 menu_parameter_title(u32 view) {
     if(page && WORD(page,0)==title[1] && WORD(page,DETAIL_TITLE)==view) return (u32)(title+2);
     return 0;
 }
+static void move_value(u32 view,int x,int width) {
+    volatile int *frame=(volatile int *)(view+VIEW_FRAME);
+    int rect[4];
+    rect[0]=x; rect[1]=frame[1]; rect[2]=width; rect[3]=frame[3];
+    CALL2(WORD(WORD(view,0),VIEW_SET_FRAME))(view,(u32)rect);
+}
+#ifndef MENU_VALUE_MOVE
+#define MENU_VALUE_MOVE(view,x,width) move_value(view,x,width)
+#endif
 /* The value view of a MENU or submenu row starts its column of VALUE_COLUMN
    pixels: a MENU row view is that wide, and a submenu row view as wide as
    its text, which the row clips. Call after the native value setter, which
@@ -1213,12 +1227,10 @@ static u32 menu_parameter_title(u32 view) {
 #define VALUE_GAP 8
 #define VALUE_SHIFT 190
 static void fit_value(u32 view) {
-    volatile int *frame=(volatile int *)(view+VIEW_FRAME);
-    int width=(int)MENU_VIEW1(FW_STRING_VIEW_WIDTH,view), room=VALUE_COLUMN-VALUE_GAP, rect[4];
+    int width=(int)MENU_VIEW1(FW_STRING_VIEW_WIDTH,view), room=VALUE_COLUMN-VALUE_GAP;
     if(width<=room) return;
     if(width>room+VALUE_SHIFT) width=room+VALUE_SHIFT;
-    rect[0]=frame[0]+room-width; rect[1]=frame[1]; rect[2]=width; rect[3]=frame[3];
-    CALL2(WORD(WORD(view,0),VIEW_SET_FRAME))(view,(u32)rect);
+    MENU_VALUE_MOVE(view,(int)MENU_OBJECT_WORD(view,VIEW_FRAME)+room-width,width);
 }
 /* The text view of a value page row ends well before the row does, which
    cuts a long text, such as the name of a user mode. The text views of the
@@ -1310,7 +1322,10 @@ A32_ENTRY void menu_viewfinder(u32 event) {
 A32_ENTRY void menu_timers_due(void) {
     volatile u32 *h=menu_header();
     u32 wlan=MENU_WLAN_ON() ? 1U : 0U;
-    if(h[GRKIT_HOST_WLAN/4]!=wlan) h[GRKIT_HOST_WLAN/4]=wlan;
+    if(h[GRKIT_HOST_WLAN/4]!=wlan) {
+        h[GRKIT_HOST_WLAN/4]=wlan;
+        if(!wlan && h[GRKIT_HOST_SERVICES/4]) wireless_lan_ends(h);
+    }
     if(h[GRKIT_HOST_SERVICES/4]) persist_due(h);
     focus_sync(h);
 }
@@ -1349,6 +1364,8 @@ A32_ENTRY u32 menu_text_override(u32 view,u32 id) {
     if(title) return title;
     if(h[GRKIT_HOST_SERVICES/4]) {
         u32 current=services_word(h,SERVICES_MENU+MENU_ROWS_CURRENT)[0];
+        title=wireless_option_text(h,id);
+        if(title) return title;
         if(current==INFO_CONTROLLER) return info_text(h,id);
         if(settings_shows(current)) return settings_text(h,view,id);
         return menu_rows_text(h,view,id);
@@ -1822,6 +1839,7 @@ u32 menu_playback_private(void) {
     return playback_icon(menu_header(),WORD(CALL0(FW_PLAYBACK_METADATA)(),METADATA_TONE));
 }
 #include "playback_info.h"
+#include "wireless_playback.h"
 #include "battery_percent.h"
 _Static_assert(GRKIT_ICONS_PER_CHUNK==40 && (GRKIT_HOST_ICON_CHUNKS_WORDS*40)*1639U>>16==GRKIT_HOST_ICON_CHUNKS_WORDS*40/40,
                "The module tile chunk uses slot / 40");

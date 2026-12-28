@@ -166,6 +166,11 @@ const SITES: &[Site] = &[
     ("menu_keyboard_length", 0x531dbfa4, "0dc0a0e1"),
     ("menu_keyboard_load", 0x531dcb78, "0db001ea"),
     ("menu_keyboard_store", 0x531dcda8, "7b4902ea"),
+    // The options of the native file transfer in playback.
+    ("menu_transfer_count", 0x531d3308, "0180d3e5"),
+    ("menu_transfer_text", 0x531d3350, "b260f5e1"),
+    ("menu_transfer_down", 0x531d40ac, "0130d3e5"),
+    ("menu_transfer_ok", 0x531d51e4, "0c0093e9"),
     ("framing_update", 0x53177984, "0dc0a0e1"),
     ("framing_exit", 0x53177f4c, "0dc0a0e1"),
     ("framing_destroy", 0x53171cbc, "0dc0a0e1"),

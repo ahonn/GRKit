@@ -1170,6 +1170,57 @@ menu_check_factory:
     .inst HOOK_MENU_CHECK_FACTORY_STOCK
     ldr pc, =HOOK_MENU_CHECK_FACTORY_RESUME
 
+/* The options of the native file transfer in playback, with those of GRKit
+   after them (runtime/wireless_playback.h). The camera reads them from a table row
+   at r3: the count, when it builds the list and when the cursor goes down,
+   the text of slot r4 of r8 options, and the member pointer that OK calls,
+   which is 0 in a slot after the native options. For OK, r3 is 4 bytes before
+   that pointer. */
+.global menu_transfer_count
+.type menu_transfer_count, %function
+menu_transfer_count:
+    .inst HOOK_MENU_TRANSFER_COUNT_STOCK
+    push {r0-r3, r12, lr}
+    mov r0, r3
+    bl menu_wireless_option
+    add r8, r8, r0
+    pop {r0-r3, r12, pc}
+.global menu_transfer_text
+.type menu_transfer_text, %function
+menu_transfer_text:
+    .inst HOOK_MENU_TRANSFER_TEXT_STOCK
+    cmp r6, #0
+    bxne lr
+    add r12, r4, #1
+    cmp r12, r8
+    ldreq r6, =SETTINGS_TITLE_TEXT
+    add r12, r4, #2
+    cmp r12, r8
+    ldreq r6, =WIRELESS_OPTION_TEXT
+    bx lr
+.global menu_transfer_down
+.type menu_transfer_down, %function
+menu_transfer_down:
+    push {r0-r3, r12, lr}
+    mov r0, r3
+    bl menu_wireless_option
+    ldr r3, [sp, #12]
+    .inst HOOK_MENU_TRANSFER_DOWN_STOCK
+    add r3, r3, r0
+    str r3, [sp, #12]
+    pop {r0-r3, r12, pc}
+.global menu_transfer_ok
+.type menu_transfer_ok, %function
+menu_transfer_ok:
+    mov r12, r3
+    .inst HOOK_MENU_TRANSFER_OK_STOCK
+    cmp r2, #0
+    bxne lr
+    mov r1, r12
+    ldr r2, =menu_wireless_direct
+    mov r3, #0
+    bx lr
+
 /* The keyboard of the camera, which GRKit borrows for text
    (runtime/ui_keyboard.h). The copyright text load and store of
    SoftwareKeyboardController end in a tail call to the settings getter or
@@ -1196,6 +1247,22 @@ menu_keyboard_store:
     ldr pc, =HOOK_MENU_KEYBOARD_STORE_TARGET
 /* The entry of the text length method (r0 the keyboard): the GRKit length,
    else the native method. */
+#ifdef HOOK_MENU_WLAN_ENDS
+/* The camera turns its wireless LAN off, with the model of its connections
+   (runtime/wireless.h: menu_wireless_keeps_lan). */
+.global menu_wlan_ends
+.type menu_wlan_ends, %function
+menu_wlan_ends:
+    push {r0-r3, r12, lr}
+    bl menu_wireless_keeps_lan
+    cmp r0, #0
+    pop {r0-r3, r12, lr}
+    bxne lr
+    .inst HOOK_MENU_WLAN_ENDS_STOCK
+    ldr pc, =HOOK_MENU_WLAN_ENDS_RESUME
+.ltorg
+#endif
+
 .global menu_keyboard_length
 .type menu_keyboard_length, %function
 menu_keyboard_length:

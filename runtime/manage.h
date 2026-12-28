@@ -581,7 +581,7 @@ _Static_assert(MANAGE_MODULES<=SUBMENU_ROWS,"The ADJ Order page has a row for ea
    (runtime/menu_settings.h: settings_long). */
 _Static_assert(MANAGE_PINS+MANAGE_MODULES+1U<=MENU_VALUES_MAX,"A value page holds each place");
 static const u16 manage_positions[][3]={{'1',0},{'2',0},{'3',0},{'4',0},{'5',0},{'6',0},{'7',0},{'8',0},{'9',0},
-    {'1','0',0}};
+    {'1','0',0},{'1','1',0}};
 _Static_assert(sizeof(manage_positions)/sizeof(manage_positions[0])==MANAGE_MODULES,"A text for each position");
 /* The modules of the page by place: the module of each entry of the
    toolbar (or MANAGE_MODULES), the root in order, and the hidden ones. */
@@ -679,11 +679,12 @@ static void manage_place_set(volatile u32 *h,u32 row,u32 value) {
     static u32 manage_get_##n(volatile u32 *h) { return manage_place_value(h,n); } \
     static void manage_set_##n(volatile u32 *h,u32 value) { manage_place_set(h,n,value); }
 MANAGE_ROW(0) MANAGE_ROW(1) MANAGE_ROW(2) MANAGE_ROW(3) MANAGE_ROW(4) MANAGE_ROW(5) MANAGE_ROW(6) MANAGE_ROW(7)
-MANAGE_ROW(8) MANAGE_ROW(9)
+MANAGE_ROW(8) MANAGE_ROW(9) MANAGE_ROW(10)
 #define MANAGE_SETTING(n) {manage_label_##n,manage_values_##n,manage_text_##n,manage_get_##n,manage_set_##n}
 static const Setting manage_settings[SUBMENU_ROWS]={
     MANAGE_SETTING(0),MANAGE_SETTING(1),MANAGE_SETTING(2),MANAGE_SETTING(3),MANAGE_SETTING(4),
     MANAGE_SETTING(5),MANAGE_SETTING(6),MANAGE_SETTING(7),MANAGE_SETTING(8),MANAGE_SETTING(9),
+    MANAGE_SETTING(10),
 };
 #define MANAGE_PAGE {manage_title,manage_summary,manage_rows,manage_label,manage_icon, \
     manage_checked,manage_apply,manage_committed,0,0,manage_settings}

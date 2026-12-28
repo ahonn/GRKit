@@ -1018,6 +1018,8 @@ fn release_plan_builds_each_target_and_packages_each_camera() {
         ]
     );
     assert_eq!(plan["runtimes"][1]["zip"], "gr3_v221.zip");
+    assert_eq!(plan["runtimes"][1]["wireless"], true);
+    assert_eq!(plan["runtimes"][5]["wireless"], true);
     assert_eq!(plan["runtimes"][3]["zip"], "gr4_v120.zip");
     assert_eq!(plan["runtimes"][3]["file"], "fwdc248b.bin");
     assert_eq!(plan["runtimes"][3]["official"], true);

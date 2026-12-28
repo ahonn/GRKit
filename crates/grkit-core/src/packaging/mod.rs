@@ -243,7 +243,7 @@ fn package_targets(
         check_installer(binary)?;
     }
     ensure!(
-        without_service(runtime)?
+        without_programs(runtime)?
             == runtime::package_runtime_files_with(
                 &binaries,
                 &fast,
@@ -300,25 +300,18 @@ pub(crate) fn package_runtime(
     }
     let mut files =
         runtime::package_runtime_files_with(&binaries, &fast, runtime::icon_stride(targets[0])?);
-    // The service is the same file for each build, so a package has it when
+    // Each program is the same file for each build, so a package has it when
     // each of its runtimes has the same one.
-    let services: Vec<Option<&Vec<u8>>> = runtimes
-        .iter()
-        .map(|runtime| runtime.files().get(card::SERVE_FILE))
-        .collect();
-    if let Some(Some(service)) = services.first() {
+    for name in card::LINUX_PROGRAMS {
+        let mut programs = runtimes.iter().map(|runtime| runtime.files().get(name));
+        let first = programs.next().flatten();
         ensure!(
-            services.iter().all(|other| *other == Some(*service)),
-            "Each runtime of a package needs the same {}",
-            card::SERVE_FILE
+            programs.all(|other| other == first),
+            "Each runtime of a package needs the same {name}"
         );
-        files.insert(card::SERVE_FILE.to_owned(), (*service).clone());
-    } else {
-        ensure!(
-            services.iter().all(Option::is_none),
-            "Each runtime of a package needs the same {}",
-            card::SERVE_FILE
-        );
+        if let Some(program) = first {
+            files.insert(name.to_owned(), program.clone());
+        }
     }
     // The builds of a camera share every file but the core file and the
     // fast-boot files. The package has its own scripts that run them.
@@ -346,23 +339,23 @@ pub(crate) fn package_runtime(
 }
 
 /// Whether `name` is the path of a runtime file: one of `RUNTIME_PATHS`, a
-/// fast-boot file, or the install file of one (`runtime::fastboot`).
+/// program (`card::LINUX_PROGRAMS`), a fast-boot file, or the install file of one (`runtime::fastboot`).
 pub fn is_runtime_path(name: &str) -> bool {
     RUNTIME_PATHS.contains(&name)
-        || name == card::SERVE_FILE
+        || card::LINUX_PROGRAMS.contains(&name)
         || runtime::FastRelease::of_path(name).is_some()
         || runtime::FastRelease::of_install_path(name).is_some()
 }
 
-/// Checks that `binary` is a service (`card::SERVE_FILE`): a static ARM
-/// program, which runs on the Linux of each camera without its libraries.
-pub fn check_service(binary: &[u8]) -> Result<()> {
+/// Checks that `binary` can be the program `name` (`card::LINUX_PROGRAMS`): a
+/// static ARM program, which runs on the Linux of each camera without its
+/// libraries.
+pub fn check_program(name: &str, binary: &[u8]) -> Result<()> {
     ensure!(
         binary.len() >= 52
             && binary[..6] == *b"\x7fELF\x01\x01"
             && binary[16..20] == *b"\x02\x00\x28\x00",
-        "Expected an ARM program as {}",
-        card::SERVE_FILE
+        "Expected an ARM program as {name}"
     );
     let start = u32::from_le_bytes(binary[28..32].try_into().unwrap()) as usize;
     let size = u16::from_le_bytes(binary[42..44].try_into().unwrap()) as usize;
@@ -372,24 +365,24 @@ pub fn check_service(binary: &[u8]) -> Result<()> {
             && start
                 .checked_add(size * count)
                 .is_some_and(|end| end <= binary.len()),
-        "Expected the program headers of {}",
-        card::SERVE_FILE
+        "Expected the program headers of {name}"
     );
     // PT_INTERP names the dynamic linker of a program that needs libraries.
     ensure!(
         (0..count).all(|index| binary[start + index * size..][..4] != 3u32.to_le_bytes()),
-        "Expected a static program as {}",
-        card::SERVE_FILE
+        "Expected a static program as {name}"
     );
     Ok(())
 }
 
-/// The runtime files without the service (`card::SERVE_FILE`), after a check
-/// of the service. The scripts are the same with or without it.
-fn without_service(files: &Files) -> Result<Files> {
+/// The runtime files without the programs (`card::LINUX_PROGRAMS`), after a
+/// check of each. The scripts are the same with or without them.
+fn without_programs(files: &Files) -> Result<Files> {
     let mut files = files.clone();
-    if let Some(binary) = files.remove(card::SERVE_FILE) {
-        check_service(&binary)?;
+    for name in card::LINUX_PROGRAMS {
+        if let Some(binary) = files.remove(name) {
+            check_program(name, &binary)?;
+        }
     }
     Ok(files)
 }
@@ -437,7 +430,7 @@ pub fn validate_runtime(files: &Files, target: &str) -> Result<()> {
     let binary = &files[card::CORE_FILE];
     check_installer(binary)?;
     ensure!(
-        without_service(files)?
+        without_programs(files)?
             == runtime::runtime_files_with(binary, &fast, runtime::icon_stride(target)?),
         "Runtime scripts differ from the production templates"
     );
@@ -694,11 +687,12 @@ fn validate_package(contents: &Files, single_build: bool) -> Result<Contents> {
         .map(|name| (*name).to_owned())
         .chain((0..cores).map(|index| runtime::core_path_of(index, cores)))
         .chain(fast_paths)
-        // The service of a runtime that has one, which package_targets checks.
+        // The programs of a runtime that has them, which package_targets checks.
         .chain(
-            contents
-                .contains_key(&format!("SD_ROOT/{}", card::SERVE_FILE))
-                .then(|| card::SERVE_FILE.to_owned()),
+            card::LINUX_PROGRAMS
+                .iter()
+                .filter(|name| contents.contains_key(&format!("SD_ROOT/{name}")))
+                .map(|name| (*name).to_owned()),
         )
         .collect();
     let mut mandatory: BTreeSet<String> = runtime_paths
@@ -788,6 +782,10 @@ pub const LICENSES: &str = concat!(
     include_str!("../../../../effects/sources/SPECTRAL_FILM_LUT_LICENSE.txt"),
     "```\n\n## t3mujinpack license\n\n```text\n",
     include_str!("../../../../effects/sources/T3MUJINPACK_LICENSE.txt"),
+    "```\n\n## wpa_supplicant license\n\n```text\n",
+    include_str!("../../../../resources/licenses/WPA_SUPPLICANT.txt"),
+    "```\n\n## libnl license\n\n```text\n",
+    include_str!("../../../../resources/licenses/LIBNL.txt"),
     "```\n",
 );
 

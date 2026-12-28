@@ -450,9 +450,18 @@ static const MenuPage tone_module={choice_title,tone_summary,tone_rows,tone_labe
 /* A page of CORE.RECIPE too (runtime/recipes.h). */
 #include "recipe_page.h"
 #include "follow_film.h"
+/* A page of CORE.WIRELESS shows only in MENU (runtime/wireless.h). */
+static const MenuListing wireless_listing;
+static u32 wireless_none(volatile u32 *h) { (void)h; return 0; }
+static const u16 *wireless_blank(volatile u32 *h) { static const u16 blank[1]={0}; (void)h; return blank; }
+static const u16 *wireless_no_label(volatile u32 *h,u32 row) { (void)row; return wireless_blank(h); }
+static u32 wireless_no_row(volatile u32 *h,u32 row) { (void)h; (void)row; return 0; }
+static void wireless_no_apply(volatile u32 *h,u32 row) { (void)h; (void)row; }
+static const MenuPage wireless_module={choice_title,wireless_blank,wireless_none,wireless_no_label,wireless_no_row,
+    wireless_no_row,wireless_no_apply,wireless_none,0,0,0,0,MENU_PAGE_ACTIONS,&wireless_listing};
 /* The pages of the core settings whose rows the core gives. */
 static const struct { u32 handle; const MenuPage *page; } core_pages[]={
-    {GRKIT_CORE_TONE,&tone_module},{GRKIT_CORE_RECIPE,&recipe_module},
+    {GRKIT_CORE_TONE,&tone_module},{GRKIT_CORE_RECIPE,&recipe_module},{GRKIT_CORE_WIRELESS,&wireless_module},
 };
 
 /* The page of module `index`. */

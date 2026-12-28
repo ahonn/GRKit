@@ -88,6 +88,31 @@ Linux reaches the card through `ipcufs`, which sends each file operation by path
 - Before it deletes a file in a folder, it looks up each name of that folder. On GR IV, a new name in a folder can stay unfound after a delete until the next start.
 - Linux keeps the result of a lookup of a name that does not exist. The service reads a folder to find a file that the camera creates.
 
+## Wireless Transfer
+
+The Wireless Transfer module sends photos to a computer: with LocalSend on another network, or with AirDrop. The photos are the transfer reservations of the camera, which its own HTTP API on port 80 lists. After each photo, the program tells that API that the photo was transferred. The service watches the page of the module through the mailbox, and starts `WIRELESS.BIN` ([`crates/grkit-wireless/`](../crates/grkit-wireless/)) after a change. That program stops the access point of the camera, joins the network with `WPASUP` (wpa_supplicant, built by [`.github/scripts/build-supplicant.sh`](../.github/scripts/build-supplicant.sh)), sends the photos, and starts the access point again.
+
+The person selects **Send Photos** first, and then the device. The program searches while the page is open, and sends only after the person confirms a device. The list of the devices shows at once, and the start of the wireless LAN and of the service is a part of the search. The guides of the camera at the bottom of the page tell what MENU and OK do.
+
+The device shows the name of the camera. On GR IV, this is **Camera Name** in **Camera Information**. GR III does not have that setting, so the program uses the name of its wireless LAN, such as `GR_A1B2C3`.
+
+The page turns on the wireless LAN of the camera if it is off, because the service runs only with it. It turns the wireless LAN off again after the send. GR IV turns its wireless LAN off when it returns to the shooting screen. A hook keeps it on during a send ([`runtime/wireless.h`](../runtime/wireless.h)).
+
+The file transfer menu in playback has **Send** after its own options ([`runtime/wireless_playback.h`](../runtime/wireless_playback.h)). A photo with a RAW file and a JPEG file has **Send JPG** and **Send RAW** instead. The option sends only the photo on the screen. If that photo has a reservation, the reservation ends too. The other reservations stay.
+
+The trust boundary of [Access](#access) does not hold on that network. So the service closes each connection without an answer until the access point is back. If the program ends without it, the service starts the access point ([`crates/grkit-serve/src/access_point.rs`](../crates/grkit-serve/src/access_point.rs)).
+
+AirDrop has no network. Apple devices use AWDL, a link on top of Wi-Fi that puts each device on a shared channel for a part of each second.
+
+On GR III, the program makes an ad-hoc cell on channel 6 in place of the network. The cell sends a beacon only every 10 seconds, because an iPhone near frequent beacons of such a cell can lose its Wi-Fi. GR IV has no ad-hoc mode. There, the program makes a hidden access point on channel 44, 149, or 6, by the region. A monitor interface receives the frames, and a request of the Wi-Fi driver sends them. Then the program does these steps ([`crates/grkit-wireless/src/airdrop/`](../crates/grkit-wireless/src/airdrop/)):
+
+1. It runs the AWDL protocol of [owly](https://github.com/t4t5/owly) between the Wi-Fi chip and an IPv6 tunnel interface.
+2. It sends the Bluetooth advertisement of an AirDrop sender, which makes the devices near the camera turn on their receiver. This replaces the advertisement of the camera meanwhile. At the end, the program puts the advertisement of the camera back. It turns that on only if Bluetooth is on.
+3. It asks each device for its name, and offers the photos only to the device with the selected name. The search goes on while a device that it hears has not given its name, for 75 seconds at most. While the person has not accepted the photos, the program sends small echo requests to the device. Without them, an iPhone is on the shared channel less, and its answer can get lost.
+4. It sends all photos as one archive.
+
+A device proves its identity only to a sender with an Apple account. So the camera cannot see whether another device uses the name of the selected one. For the same reason, the camera finds only devices that everyone can discover.
+
 ## Code
 
 - [`crates/grkit-serve/`](../crates/grkit-serve/): the service.

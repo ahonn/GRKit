@@ -572,7 +572,9 @@ fn the_package_must_be_for_this_camera_and_its_firmware() {
 fn a_package_that_is_not_valid_or_does_not_fit_changes_nothing() {
     let (_dir, card) = card_with(&package(&["test-effect"]));
     let mut broken = package(&["other-effect"]);
-    let at = broken.len() / 2;
+    // In the data of a file that the release signs, after its name.
+    let name = b"RESIDENT.TTL";
+    let at = broken.windows(name.len()).position(|w| w == name).unwrap() + 1000;
     broken[at] ^= 0xff;
     assert!(stage(&card, &broken, &gr3()).is_err());
     let full = Device {

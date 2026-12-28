@@ -25,6 +25,15 @@
 #define FW_CAPTURE_ASPECT_GET FIRMWARE(0x5375840c)
 #define FW_STILL_ASPECT_RESEND FIRMWARE(0x53284454)
 #define FW_STILL_ASPECT_SET FIRMWARE(0x532f8490)
+/* The setter of the wireless LAN on the camera settings (FW_SETTINGS), 0 or
+   1, as the switch of the camera calls it (runtime/wireless.h). */
+#define FW_WLAN_SET FIRMWARE(0x5333e624)
+/* The getter of Camera Name in MENU on the camera settings (FW_SETTINGS), which
+   copies at most 32 characters (runtime/control_wireless.h). */
+#define FW_CAMERA_NAME FIRMWARE(0x5329ae28)
+/* The options of the native file transfer in playback
+   (runtime/wireless_playback.h). */
+#define FW_PLAYBACK_TRANSFERS FIRMWARE(0x53daa074)
 /* The crop factor of CORE.CROP (runtime/crop.h): its getter and setter on
    the camera settings (FW_SETTINGS), with the factor as a float in s0. */
 #define FW_CROP_GET FIRMWARE(0x5329c0a4)
@@ -96,8 +105,16 @@
 #define FW_SUBMENU_KINDS FIRMWARE(0x53da6718)
 #define SETTINGS_TITLE_TEXT 0x204
 #define SETTINGS_ROW_TEXTS {0x206,0x208,0x188,0x1a8,0x1ae,0x1ce}
+/* The text ID of the first of two options of Send, which shows with
+   SETTINGS_TITLE_TEXT for the last (runtime/wireless_playback.h). */
+#define WIRELESS_OPTION_TEXT 0x206
 #define SELECT_GUIDE_OK_TEXT 0x338
 #define SELECT_GUIDE_BACK_TEXT 0x339
+/* The setters of a guide: its key icon, with a text or with an icon. The
+   return icon is that of MENU on a native submenu. */
+#define FW_GUIDE_SET_TEXT FIRMWARE(0x53577ab4)
+#define FW_GUIDE_SET_ICON FIRMWARE(0x53577bdc)
+#define GUIDE_ICON_RETURN 0x15e
 #define FW_ROW_TEXT FIRMWARE(0x5357ade0)
 /* Options pages show checkboxes (runtime/menu_settings.h): the constructor of
    SelectMenuController, the vtable and SetItem of CheckBoxListLineView, the

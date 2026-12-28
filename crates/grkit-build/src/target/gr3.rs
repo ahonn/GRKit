@@ -29,6 +29,7 @@ const GROUPS: &[&[HookSpec]] = &[
     common::IMAGE_CONTROL_PAGES,
     common::MENU,
     common::KEYBOARD,
+    common::PLAYBACK_TRANSFER,
     common::VIEWFINDER,
     common::PICTURE,
     common::CROP,

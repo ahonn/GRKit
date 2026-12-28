@@ -21,6 +21,12 @@
 #define SETTINGS_IC_TYPE 0x79c
 /* 1 while the Wi-Fi access point of the camera is on. */
 #define SETTINGS_WLAN_ENABLED 0x7ff
+/* In the model of the connections (menu.S: menu_wlan_ends), a byte: whether a
+   USB cable connects the camera. */
+#define REMOTE_USB 4U
+/* The networks that the camera can join (runtime/wireless.h), after the
+   label of the page. */
+#define WIRELESS_JOINS u" (WPA2)"
 /* The digital filter values of the shot settings, which the grain stage of
    recorded pictures reads: Shading and Clarity (0 to 8, 4 is neutral), grain
    on (0 is off), and the HDR Tone strength (0 is off). The native parameter
@@ -292,6 +298,12 @@
 /* The string view of the SelectMenuController title, whose text ID its
    start sets from its kind. */
 #define SELECT_TITLE_STRING 0x160
+/* The guides of MENU and OK of a SelectMenuController, and the views of the key
+   icon and of the text of a guide. */
+#define SELECT_GUIDE_MENU 0x184
+#define SELECT_GUIDE_OK 0x188
+#define GUIDE_KEY 0xf4
+#define GUIDE_TEXT 0xf8
 /* The text ID of a string view (a halfword), which FW_STRING_VIEW_RESET sets:
    the view measures its text when the ID changes. */
 #define STRING_VIEW_TEXT 0xea

@@ -41,8 +41,9 @@ mod summary;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use card::look_up_unused;
+pub use card::write_checked;
 pub use card::{card_not_ready, Card, CardNotReady, JournalState};
-pub(crate) use card::{look_up_unused, write_checked};
 pub use record::{
     SoftwareContext, SoftwareIdentity, SoftwarePhase, SoftwareRequest, SoftwareStatus,
     REQUEST_REMOVED, SOFTWARE_REPLACED, STAGING_FAILED, UPDATE_FAILED,

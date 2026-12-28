@@ -115,6 +115,15 @@ pub const INSTALL_FILE: &str = concat!(package_folder!("/"), "/INSTALL.SH");
 /// runtime has it only when its build was given one. It starts from the card
 /// and then runs from a copy in RAM, so it keeps no file on the card open.
 pub const SERVE_FILE: &str = concat!(package_folder!("/"), "/SERVE.BIN");
+/// The program of the Wireless Transfer module (crates/grkit-wireless), which the
+/// service starts. Only a runtime for a camera with `Camera::joins_wifi` has it.
+pub const WIRELESS_FILE: &str = concat!(package_folder!("/"), "/WIRELESS.BIN");
+/// The wpa_supplicant that `WIRELESS_FILE` joins a Wi-Fi network with
+/// (`.github/scripts/build-supplicant.sh`).
+pub const SUPPLICANT_FILE: &str = concat!(package_folder!("/"), "/WPASUP");
+/// The programs for the camera's Linux that a runtime can have. The scripts
+/// are the same with or without them.
+pub const LINUX_PROGRAMS: [&str; 3] = [SERVE_FILE, WIRELESS_FILE, SUPPLICANT_FILE];
 /// The import library of the site (`crate::imports`). The camera does not read it.
 pub const IMPORTS_FILE: &str = concat!(package_folder!("/"), "/IMPORTS.BIN");
 /// The package list (`runtime/install_library.h`): the file name of each

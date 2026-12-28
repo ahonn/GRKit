@@ -20,6 +20,7 @@ export const MODULE_TITLES: {
     grain: 'Grain',
     flash: 'Flash',
     flashGr3: 'Flash',
+    wirelessTransfer: 'Wireless Transfer',
   },
   'zh-Hans': {
     recipes: '配方',
@@ -33,6 +34,7 @@ export const MODULE_TITLES: {
     grain: '颗粒感',
     flash: '闪光灯',
     flashGr3: '闪光灯',
+    wirelessTransfer: '无线传输',
   },
   'zh-Hant': {
     recipes: '配方',
@@ -46,6 +48,7 @@ export const MODULE_TITLES: {
     grain: '粒紋感',
     flash: '閃光燈',
     flashGr3: '閃光燈',
+    wirelessTransfer: '無線傳輸',
   },
   ja: {
     recipes: 'レシピ',
@@ -59,6 +62,7 @@ export const MODULE_TITLES: {
     grain: '粒状感',
     flash: 'フラッシュ',
     flashGr3: 'フラッシュ',
+    wirelessTransfer: 'ワイヤレス転送',
   },
   ko: {
     recipes: '레시피',
@@ -72,6 +76,7 @@ export const MODULE_TITLES: {
     grain: '입자감',
     flash: '플래시',
     flashGr3: '플래시',
+    wirelessTransfer: '무선 전송',
   },
   es: {
     recipes: 'Recetas',
@@ -85,5 +90,6 @@ export const MODULE_TITLES: {
     grain: 'Grano',
     flash: 'Flash',
     flashGr3: 'Flash',
+    wirelessTransfer: 'Transferencia Wi-Fi',
   },
 };

@@ -189,23 +189,28 @@ pub fn materialize_runtime(directory: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Builds the runtime of `target` into `output`. With `serve`, the path of
-/// `SERVE.BIN` (crates/grkit-serve, built for the camera's Linux), the
-/// runtime also has the service (`grkit_core::card::SERVE_FILE`).
+/// Builds the runtime of `target` into `output`, with `programs`: the card
+/// path of each (`grkit_core::card::LINUX_PROGRAMS`) and the file built for
+/// the camera's Linux.
 pub fn build_runtime(
     target: &'static target::Target,
     firmware: &Path,
     output: &Path,
     clang: &str,
     lld: &str,
-    serve: Option<&Path>,
+    programs: &[(&'static str, &Path)],
 ) -> Result<BuildResult> {
     let image = verify_firmware(firmware, target)?;
     let tools = Toolchain::discover(clang, lld)?;
-    let serve = serve
-        .map(|path| fs::read(path).with_context(|| format!("Read {}", path.display())))
-        .transpose()?;
-    build_image_with(&image, output, &tools, serve.as_deref())
+    let programs = programs
+        .iter()
+        .map(|(name, path)| {
+            let bytes = fs::read(path).with_context(|| format!("Read {}", path.display()))?;
+            grkit_core::packaging::check_program(name, &bytes)?;
+            Ok(((*name).to_owned(), bytes))
+        })
+        .collect::<Result<_>>()?;
+    build_image_with(&image, output, &tools, programs)
 }
 
 /// Build the module `id` from C `sources` into a module file (`grkit_core::grm`).
@@ -336,15 +341,15 @@ fn build_image(
     output: &Path,
     tools: &Toolchain,
 ) -> Result<BuildResult> {
-    build_image_with(image, output, tools, None)
+    build_image_with(image, output, tools, Files::new())
 }
 
-/// `build_image`, with the service `serve` (`build_runtime`).
+/// `build_image`, with `programs` by card path (`build_runtime`).
 fn build_image_with(
     image: &firmware::FirmwareImage,
     output: &Path,
     tools: &Toolchain,
-    serve: Option<&[u8]>,
+    programs: Files,
 ) -> Result<BuildResult> {
     if let Some(parent) = output.parent().filter(|p| !p.as_os_str().is_empty()) {
         fs::create_dir_all(parent)?;
@@ -458,10 +463,7 @@ fn build_image_with(
     )?;
     let fast = fastboot::files(tools, &objects, &runtime, image.target.name)?;
     let mut files = runtime_files_with(&fs::read(binary)?, &fast, icon_stride(image.target.name)?);
-    if let Some(serve) = serve {
-        grkit_core::packaging::check_service(serve)?;
-        files.insert(grkit_core::card::SERVE_FILE.to_owned(), serve.to_vec());
-    }
+    files.extend(programs);
     ensure!(
         !files
             .values()

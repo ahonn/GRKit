@@ -71,7 +71,7 @@ pub const MODULE_ARRAY_WORDS: usize = 65536;
 /// other ones in their default order. The GRKit section of MENU has a row
 /// for each listed module, and each build keeps room for them in the
 /// Customize tab (runtime/menu_section.h).
-pub const MODULES_MAX: usize = 10;
+pub const MODULES_MAX: usize = 11;
 /// The most settings of all modules (`runtime/settings.h`).
 pub const MODULE_SETTINGS_MAX: usize = 160;
 /// The most artwork tiles of all modules. The installer puts them in the
@@ -289,6 +289,7 @@ pub const DIAL_SET_KEYS: [&str; capabilities::CAPABILITIES.len()] = [
     "FLASH_RANGE",
     "FLASH_OUTPUT",
     "BORDER_FIT",
+    "WIRELESS",
 ];
 /// The keys whose words come before the Fn adjustments, as in GRKit 1.7.
 pub const DIAL_SET_FIRST: usize = 12;
@@ -2095,7 +2096,9 @@ pub fn header() -> String {
                 .map(|c| match c.state {
                     capabilities::State::Word(word) | capabilities::State::Live(word) =>
                         word.to_string(),
-                    capabilities::State::Effect | capabilities::State::Recipes => "0".into(),
+                    capabilities::State::Effect
+                    | capabilities::State::Recipes
+                    | capabilities::State::Page => "0".into(),
                 })
                 .collect()
         )
@@ -2143,7 +2146,8 @@ pub fn header() -> String {
                         format!("{}U", crate::runtime::state_key_id(&c.name())),
                     capabilities::State::Effect
                     | capabilities::State::Live(_)
-                    | capabilities::State::Recipes => "0U".into(),
+                    | capabilities::State::Recipes
+                    | capabilities::State::Page => "0U".into(),
                 })
                 .collect()
         )

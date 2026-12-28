@@ -61,6 +61,9 @@ pub struct Camera {
     /// What the runtime sets of a shot with the flash on the hot shoe, which
     /// selects the official Flash module of the camera.
     pub flash: Flash,
+    /// GRKit can join a Wi-Fi network with the chip of the camera
+    /// (crates/grkit-wireless), so its runtimes have the programs for that.
+    pub joins_wifi: bool,
 }
 
 /// What the runtime of a camera sets of a shot with the flash on the hot shoe
@@ -98,6 +101,7 @@ pub const GR3: Camera = Camera {
     modeset: "00078350.588",
     effects: true,
     flash: Flash::Gf2Mode,
+    joins_wifi: true,
 };
 
 pub const GR3X: Camera = Camera {
@@ -121,6 +125,7 @@ pub const GR3X: Camera = Camera {
     modeset: "00078490.609",
     effects: true,
     flash: Flash::Gf2Mode,
+    joins_wifi: true,
 };
 
 pub const GR4: Camera = Camera {
@@ -149,6 +154,7 @@ pub const GR4: Camera = Camera {
     modeset: "00078560.636",
     effects: true,
     flash: Flash::Exposure,
+    joins_wifi: true,
 };
 
 pub const CAMERAS: [&Camera; 3] = [&GR3, &GR3X, &GR4];

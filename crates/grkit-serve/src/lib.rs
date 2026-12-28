@@ -14,6 +14,7 @@
 //! Soon after power-on the card may not be readable yet. Then a resource
 //! that reads the card answers 503 and the client can retry.
 
+pub mod access_point;
 pub mod api;
 pub mod camera_api;
 pub mod camera_looks;
@@ -33,6 +34,7 @@ pub mod sync;
 pub mod transport;
 pub mod trust;
 pub mod update;
+pub mod wireless;
 
 use grkit_core::{
     card::LINUX_DATA_DIRECTORY,

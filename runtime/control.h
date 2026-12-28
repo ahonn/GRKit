@@ -50,6 +50,7 @@ static u32 control_blocked(volatile u32 *h) {
 #include "control_looks.h"
 #include "control_recipes.h"
 #include "control_modules.h"
+#include "control_wireless.h"
 /* Each command to the commands of its kind, when the camera has them. */
 static u32 control_dispatch(void *context,struct control_request *request,u32 *length) {
     volatile u32 *h=(volatile u32 *)context;
@@ -80,6 +81,11 @@ static u32 control_dispatch(void *context,struct control_request *request,u32 *l
     case GRKIT_CONTROL_SETTINGS_SET:
     case GRKIT_CONTROL_GOODBYE_CHECK:
         return control_modules(h,request,length);
+    case GRKIT_CONTROL_WIRELESS_READ:
+    case GRKIT_CONTROL_WIRELESS_STATE:
+    case GRKIT_CONTROL_WIRELESS_SETTINGS:
+    case GRKIT_CONTROL_WIRELESS_LIST:
+        return capabilities&GRKIT_CORE_WIRELESS_BIT ? control_wireless(h,request,length) : GRKIT_CONTROL_UNSUPPORTED;
     default: return GRKIT_CONTROL_UNSUPPORTED;
     }
 }
@@ -93,12 +99,13 @@ static u32 control_pending(volatile u32 *h) {
 }
 /* Copy the count of changes into the mailbox, where the service watches it
    to tell the phone of a change made on the camera. A recipe saved, renamed,
-   moved, or deleted counts too: it changes no setting. The line belongs to
+   moved, or deleted counts too: it changes no setting. So does a change of
+   Wireless Transfer (runtime/wireless.h). The line belongs to
    the App task: no request and no card read. */
 static void control_publish(volatile u32 *h) {
     if(!h[GRKIT_HOST_CONTROL_WORD/4]) return;
     volatile struct control_mailbox *box=(volatile struct control_mailbox *)SERVICES_MAP(SERVICES_CONTROL_ADDRESS(h[GRKIT_HOST_SERVICES/4]));
-    u32 changes=h[GRKIT_HOST_STATE_CHANGES/4]+h[GRKIT_HOST_RECIPE_CHANGES/4];
+    u32 changes=h[GRKIT_HOST_STATE_CHANGES/4]+h[GRKIT_HOST_RECIPE_CHANGES/4]+wireless_word(h,WIRELESS_EDITS)[0];
     if(box->state_changes!=changes) { box->state_changes=changes; CONTROL_CLEAN(&box->magic,64); }
 }
 /* The poll of the mailbox, from the timer of the saved state
