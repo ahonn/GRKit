@@ -231,7 +231,8 @@
 #define GRKIT_DIAL_VALUE_ON 0U
 #define GRKIT_DIAL_VALUE_OFF 1U
 #define GRKIT_DIAL_VALUE_SNAPSHOT 2U
-#define GRKIT_MODULE_SETTINGS_MAX 160
+#define GRKIT_MODULE_SETTINGS_MAX 176
+#define GRKIT_MODULE_OWN_SETTINGS 36U
 /* The most modules that GRKit lists, and the words of the largest script
    array, which holds the module array. */
 #define GRKIT_MODULES_MAX 11U
@@ -869,12 +870,12 @@
 #define GRKIT_PERSIST_MODULE_COUNT 700
 /* Each module setting: state ID, value. Zero values must persist too. */
 #define GRKIT_PERSIST_MODULES 704
-#define GRKIT_PERSIST_MODULES_WORDS 320
+#define GRKIT_PERSIST_MODULES_WORDS 352
 #define GRKIT_PERSIST_CORE_COUNT 20U
 #define GRKIT_PERSIST_EFFECT_WORDS 3U
 #define GRKIT_PERSIST_MODULE_WORDS 2U
-#define GRKIT_PERSIST_SIZE 1984U
-#define GRKIT_PERSIST_WORDS 496U
+#define GRKIT_PERSIST_SIZE 2112U
+#define GRKIT_PERSIST_WORDS 528U
 
 #define GRKIT_CONTROL_MAGIC 0
 #define GRKIT_CONTROL_VERSION 4

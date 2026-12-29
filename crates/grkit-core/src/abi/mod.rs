@@ -73,7 +73,11 @@ pub const MODULE_ARRAY_WORDS: usize = 65536;
 /// Customize tab (runtime/menu_section.h).
 pub const MODULES_MAX: usize = 11;
 /// The most settings of all modules (`runtime/settings.h`).
-pub const MODULE_SETTINGS_MAX: usize = 160;
+pub const MODULE_SETTINGS_MAX: usize = 176;
+/// The settings of the modules themselves that always fit in the table, beside
+/// the choices that `MODULES_MAX` modules and the listed effects take
+/// (runtime/install_plan.h checks the sum).
+pub const MODULE_OWN_SETTINGS: usize = 36;
 /// The most artwork tiles of all modules. The installer puts them in the
 /// icon chunks after the effect icons.
 pub const MODULE_TILES_MAX: usize = 128;
@@ -2039,6 +2043,11 @@ pub fn header() -> String {
         out,
         "#define GRKIT_MODULE_SETTINGS_MAX {}",
         MODULE_SETTINGS_MAX
+    )
+    .unwrap();
+    writeln!(
+        out,
+        "#define GRKIT_MODULE_OWN_SETTINGS {MODULE_OWN_SETTINGS}U"
     )
     .unwrap();
     comment(

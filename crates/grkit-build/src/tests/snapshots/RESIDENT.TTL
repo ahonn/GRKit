@@ -390,10 +390,10 @@ return
 :capture
 captured = 0
 if legacy <> 0 goto legacy_capture
-if modulewords < 496 return
+if modulewords < 528 return
 pbase = registry[1703]
 if pbase < 2 return
-pmax = modulewords - 496
+pmax = modulewords - 528
 if pbase > pmax return
 ticket = modulecode[pbase + 0]
 released = modulecode[pbase + 2]
@@ -417,7 +417,7 @@ if pcount < 0 goto capture_invalid
 if pcount > 50 goto capture_invalid
 mcount = modulecode[pbase + 175]
 if mcount < 0 goto capture_invalid
-if mcount > 160 goto capture_invalid
+if mcount > 176 goto capture_invalid
 changes = modulecode[pbase + 3]
 if changes <= 0 goto capture_invalid
 captured = 1

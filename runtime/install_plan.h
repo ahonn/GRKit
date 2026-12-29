@@ -112,6 +112,8 @@ static u32 module_list, effect_list, services_block;
    Enable, and the switch. */
 _Static_assert(GRKIT_MODULE_SETTINGS_MAX - CHOICE_ENTRIES(1U, EFFECTS_LISTED) + 1U + 1U <= GRKIT_DIAL_SET_PAIRS,
                "A set holds each setting that the table can hold for it");
+_Static_assert(CHOICE_ENTRIES(GRKIT_MODULES_MAX, EFFECTS_LISTED) + GRKIT_MODULE_OWN_SETTINGS <= GRKIT_MODULE_SETTINGS_MAX,
+               "The table has room for each listed module");
 /* The words of the module list and of the effect list. */
 #define MANAGE_WORDS(n) ((MANAGE_HEADER + (n) * MANAGE_STRIDE) / 4U)
 #define EFFECT_LIST_WORDS(n) ((EFFECTS_HEADER + (n) * EFFECTS_STRIDE) / 4U)

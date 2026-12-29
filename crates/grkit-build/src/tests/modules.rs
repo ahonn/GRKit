@@ -77,6 +77,39 @@ fn a_release_describes_each_official_module_and_a_new_one_in_words() {
     }
 }
 
+/// A camera can have each of its official modules at once.
+#[test]
+fn the_official_modules_of_a_camera_load_together() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../modules");
+    for camera in grkit_core::camera::CAMERAS {
+        let modules: Vec<_> = grkit_core::modules::OFFICIAL
+            .iter()
+            .filter(|module| grkit_core::modules::installs_on(module.id, camera))
+            .collect();
+        assert!(
+            modules.len() <= grkit_core::abi::MODULES_MAX,
+            "{}",
+            camera.id
+        );
+        let settings: usize = modules
+            .iter()
+            .map(|module| {
+                std::fs::read_to_string(root.join(module.folder).join("module.toml"))
+                    .unwrap()
+                    .lines()
+                    .filter(|line| line.trim() == "[[settings]]")
+                    .count()
+            })
+            .sum();
+        assert!(settings > 0);
+        assert!(
+            settings <= grkit_core::abi::MODULE_OWN_SETTINGS,
+            "{}: {settings}",
+            camera.id
+        );
+    }
+}
+
 #[test]
 fn official_modules_name_no_firmware_address() {
     for folder in module_folders() {
