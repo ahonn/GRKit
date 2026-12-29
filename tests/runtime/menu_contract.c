@@ -4115,6 +4115,31 @@ static void settings_entry_enable_preserves_each_value(void)
     assert(listed_get(h, 1) == 2 && listed_get(h, 2) == 1);
 }
 
+/* A settings page (GRKIT_PAGE_SETTINGS) with an entry in the toolbar has no
+   labels: ADJ shows the values of its first setting, with their texts and
+   the icons of a child. The root keeps its tile. */
+static void a_toolbar_entry_shows_a_settings_page_as_a_child(void)
+{
+    install_menu_pages();
+    volatile u32 *h = test_header;
+    const u32 address = TEST_PAGE + GUIDES_MODULE * TEST_PAGE_SIZE;
+    const u32 level = h[GRKIT_HOST_MENU_LEVEL / 4];
+    *page_at(address + PAGE_KIND) = PAGE_SETTINGS;
+    *page_at(address + PAGE_FLAGS) = 0;
+    *page_at(address + PAGE_LABELS) = 0;
+    *page_at(address + PAGE_SUMMARIES) = 0;
+    GUIDE_STYLE = 2;
+    menu_open(h, GUIDES_MODULE);
+    const MenuPage *page = current_module(h);
+    const u32 row = h[GRKIT_HOST_MENU_CURSOR / 4];
+    assert(count(h) > 1 && page->checked(h, row));
+    assert(same(page->label(h, row), "Center"));
+    assert(page->icon(h, row) == choice_tile(h, 0) && page->icon(h, 0) == GRKIT_ICON_OFF);
+    page->apply(h, 0);
+    assert(GUIDE_STYLE == 0);
+    h[GRKIT_HOST_MENU_LEVEL / 4] = level;
+}
+
 /* A settings-only page has no choice labels. MENU still fills its actual
    section row: a title with the value of its first row, or Off while
    disabled. */
@@ -9970,6 +9995,7 @@ int main(void)
     /* The MENU page blocks after the first continue the screen that the block
        before them leaves. */
     settings_entry_enable_preserves_each_value();
+    a_toolbar_entry_shows_a_settings_page_as_a_child();
     a_settings_section_row_shows_its_first_value();
     group_icons_follow_child_values();
     page_order_lists_values_in_its_order();

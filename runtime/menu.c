@@ -688,7 +688,8 @@ static void render_step(u32 controller,u32 step) {
             u32 index=start+i;
             /* Private icon IDs are resolved by the host's guarded icon adapter. */
             u32 owner=h[GRKIT_HOST_MENU_LEVEL/4]==MENU_ROOT ? root_module(h,index) : h[GRKIT_HOST_MODULE/4];
-            u32 icon=module_icon(owner,menu_page(h,owner)->icon(h,index));
+            const MenuPage *page=h[GRKIT_HOST_MENU_LEVEL/4]==MENU_ROOT ? menu_page(h,owner) : open_page(h,owner);
+            u32 icon=module_icon(owner,page->icon(h,index));
             CALL2(FW_ROW_SET_ICON)(row,icon);
             CALL2(FW_ROW_SET_CHECK)(row,h[GRKIT_HOST_MENU_LEVEL/4]!=MENU_ROOT && module->checked(h,index));
         }
@@ -1976,20 +1977,16 @@ static void develop_refresh(volatile u32 *h) {
 /* The page that the list shows: the module page of a row of the modules,
    or that of the children, the settings, or the values. The page code
    reads the selection of ADJ, which develop_page_end gives back. Past the
-   modules, a settings page of ADJ (GRKIT_PAGE_SETTINGS) shows as a child
-   of a group (runtime/modules.h: child_module): the values of its first
-   setting, with their texts and icons, as the page has no labels of its
-   own. The modules show the icon of the root of ADJ. */
+   modules, a settings page shows as in ADJ (runtime/modules.h: open_page).
+   The modules show the icon of the root of ADJ. */
 typedef struct { u32 level, module, choice; } DevelopPage;
 static const MenuPage *develop_page(volatile u32 *h,u32 slot,u32 level,DevelopPage *saved) {
-    const MenuPage *page;
     saved->level=h[GRKIT_HOST_MENU_LEVEL/4];
     saved->module=h[GRKIT_HOST_MODULE/4];
     saved->choice=h[GRKIT_HOST_MODULE_CHOICE/4];
     h[GRKIT_HOST_MENU_LEVEL/4]=level;
     h[GRKIT_HOST_MODULE/4]=slot;
-    page=menu_page(h,slot);
-    return level==MENU_MODULE && page==&choice_settings_module && choice_direct(h) ? &child_module : page;
+    return level==MENU_MODULE ? open_page(h,slot) : menu_page(h,slot);
 }
 static void develop_page_end(volatile u32 *h,const DevelopPage *saved) {
     h[GRKIT_HOST_MENU_LEVEL/4]=saved->level;

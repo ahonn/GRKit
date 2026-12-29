@@ -772,7 +772,18 @@ static u32 root_count(volatile u32 *h) { return root_row(h,MODULE_TOTAL); }
 static u32 current_index(volatile u32 *h) {
     return h[GRKIT_HOST_MENU_LEVEL/4]==MENU_ROOT ? root_module(h,h[GRKIT_HOST_MENU_CURSOR/4]) : h[GRKIT_HOST_MODULE/4];
 }
-static const MenuPage *current_module(volatile u32 *h) { return menu_page(h,current_index(h)); }
+/* The page of module `index` past the root. A settings page
+   (GRKIT_PAGE_SETTINGS) has no labels of its own, so it shows as a child of a
+   group (child_module): the values of its first setting, with their texts
+   and icons. An entry of the toolbar and the development list show it. */
+static const MenuPage *open_page(volatile u32 *h,u32 index) {
+    const MenuPage *page=menu_page(h,index);
+    return page==&choice_settings_module && choice_direct(h) ? &child_module : page;
+}
+static const MenuPage *current_module(volatile u32 *h) {
+    u32 index=current_index(h);
+    return h[GRKIT_HOST_MENU_LEVEL/4]==MENU_MODULE ? open_page(h,index) : menu_page(h,index);
+}
 static u32 count(volatile u32 *h) {
     return h[GRKIT_HOST_MENU_LEVEL/4]==MENU_ROOT ? root_count(h) : current_module(h)->rows(h);
 }
