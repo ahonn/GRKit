@@ -448,6 +448,21 @@ pub fn split_for_edit(rows: Vec<ModuleRow>) -> (Vec<ModuleRow>, Vec<ModuleRow>, 
     (before, movable, after)
 }
 
+/// The camera of `state` has the setting `module`.`key`. A GRKit from before
+/// a setting does not name it, and drops it from a recipe without an error.
+pub fn has_setting(state: &ModulesState, module: &str, key: &str) -> bool {
+    let id = setting_key(module, key);
+    state
+        .modules
+        .iter()
+        .any(|m| m.id == module && m.values.contains_key(&id))
+}
+
+/// The key of a module setting in the answers of the camera.
+pub fn setting_key(module: &str, key: &str) -> String {
+    format!("{:08x}", grkit_core::grm::state_id(module, key))
+}
+
 impl ModuleRow {
     pub fn id(&self) -> &str {
         &self.state.id
@@ -759,6 +774,19 @@ mod tests {
         assert!(row(&glow).in_use());
         // An update added it: the catalog of the phone does not name it yet.
         assert!(!row(&module("NEW", ModulePlace::Root, false)).in_use());
+    }
+
+    #[test]
+    fn a_camera_has_the_settings_that_its_state_names() {
+        let mut glow = module("GLOW", ModulePlace::Root, true);
+        glow.values = std::collections::BTreeMap::from([(setting_key("GLOW", "BLOOM"), 0)]);
+        let state = ModulesState {
+            modules: vec![glow],
+            ..Default::default()
+        };
+        assert!(has_setting(&state, "GLOW", "BLOOM"));
+        assert!(!has_setting(&state, "GLOW", "SOFTNESS"));
+        assert!(!has_setting(&state, "GRAIN", "DUST"));
     }
 
     #[test]

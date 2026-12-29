@@ -23,8 +23,8 @@ use crate::domain::{
     images::pixel_icon_svg,
     modules::{
         CatalogAnswer, LayoutEdits, Managed, ModuleCatalog, ModuleChange as Change, ModuleLayout,
-        ModulePatch, ModulePlace, ModuleRow, ModuleStatus, ModulesState, StateEdits, module_rows,
-        settle,
+        ModulePatch, ModulePlace, ModuleRow, ModuleStatus, ModulesState, StateEdits, has_setting,
+        module_rows, settle,
     },
 };
 use crate::records::{CachedIcon, ModuleCache};
@@ -233,6 +233,12 @@ impl AppState {
             Tab::Looks => self.looks_available(),
             Tab::Recipes => self.recipes_available(),
         }
+    }
+
+    /// The camera has the setting `module`.`key`, as its modules name it.
+    pub fn camera_has_setting(self, module: &str, key: &str) -> bool {
+        self.with_module_state(|s| has_setting(s, module, key))
+            .unwrap_or(false)
     }
 
     /// The GRKit switch or the mode dial stops every module.

@@ -7,7 +7,7 @@ use grkit_core::release_index::ModuleInfo;
 
 use crate::domain::modules::{
     CatalogRead, ModuleCatalog, ModulePatch, ModuleState, ModuleStatus, ModulesState,
-    parse_module_catalog, parse_modules_state,
+    parse_module_catalog, parse_modules_state, setting_key,
 };
 use crate::domain::service::{Problem, ProblemCode, ServiceError};
 
@@ -207,7 +207,18 @@ pub fn demo_state() -> ModulesState {
             failed,
         ],
     });
-    parse_modules_state(body.to_string().as_bytes()).unwrap_or_default()
+    let mut state = parse_modules_state(body.to_string().as_bytes()).unwrap_or_default();
+    // The settings that New Recipe looks for, by their real keys.
+    for (id, key, value) in [
+        ("GLOW", "HALATION_SIZE", 1),
+        ("GLOW", "SOFTNESS", 0),
+        ("GRAIN", "DUST", 0),
+    ] {
+        if let Some(module) = state.modules.iter_mut().find(|m| m.id == id) {
+            module.values.insert(setting_key(id, key), value);
+        }
+    }
+    state
 }
 
 fn module_mut<'a>(

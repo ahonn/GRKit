@@ -335,7 +335,7 @@ fn settings(
     }
     // The dust and scratches of Grain, also with its level Off. Off, the
     // default, is no dust in the recipe.
-    if recipe.grain.is_some() {
+    if recipe.grain.is_some() && app.camera_has_setting("GRAIN", "DUST") {
         let edit = edit.clone();
         let dust = recipe.dust.unwrap_or(0);
         let name = tr("recipes.dust", &[]);
@@ -363,6 +363,9 @@ fn settings(
     }
     // Bloom, Halation, and Softness: Glow holds all, or keeps all.
     for part in ["bloom", "halation", "softness"] {
+        if part == "softness" && !app.camera_has_setting("GLOW", "SOFTNESS") {
+            continue;
+        }
         let edit = edit.clone();
         let current = recipe.glow.map(|g| match part {
             "bloom" => g.bloom,
@@ -415,7 +418,10 @@ fn settings(
         );
     }
     // The size of Halation. Medium, the default, is no size in the recipe.
-    if let Some(glow) = recipe.glow.filter(|g| g.halation > 0) {
+    if let Some(glow) = recipe
+        .glow
+        .filter(|g| g.halation > 0 && app.camera_has_setting("GLOW", "HALATION_SIZE"))
+    {
         let edit = edit.clone();
         let size = glow.halation_size.unwrap_or(MEDIUM);
         let name = tr("recipes.halation_size", &[]);
