@@ -6,6 +6,7 @@
 #include "grkit_module.h"
 
 void glow_apply(PictureSet *set, u32 enabled);
+void softness_apply(PictureSet *set, u32 strength);
 
 /* Existing optical cases exercise one stream at a time. */
 static u32 test_strength = 1;
@@ -1333,7 +1334,7 @@ static void test_filter_gate(PictureSet *set)
             /* The core skips plane access and cache cleaning without an
                active filter. Both enabled must still apply the look once. */
             assert(active == (u32)(b != 0) + (u32)(h != 0));
-            assert(filters == 2);
+            assert(filters == 3);
             assert(!memcmp(expected, (const void *)grkit_test_bytes(GRKIT_TEST_PLANES), sizeof(expected)));
         }
 }
@@ -1342,11 +1343,12 @@ static void test_filter_gate(PictureSet *set)
    Weak. Turning one effect off leaves the look of the other unchanged. */
 static void test_settings(PictureSet *set)
 {
-    assert(grkit_module.setting_count == 6);
+    assert(grkit_module.setting_count == 7);
     assert_setting_default("BLOOM", 5, 0);
     assert_setting_default("HALATION", 5, 0);
     assert_setting_default("HALATION_COLOR", 5, 1);
     assert_setting_default("HALATION_SIZE", 3, 1);
+    assert_setting_default("SOFTNESS", 4, 0);
     /* The viewfinder icons show by default. */
     assert_setting_default("BLOOM_ICON", 2, 0);
     assert_setting_default("HALATION_ICON", 2, 0);
@@ -1375,6 +1377,83 @@ static void test_settings(PictureSet *set)
             fill(40, 128, 128); square();
             glow_apply(set, 1);
             assert(plane_sum(&set->planes[0]) == both);
+        }
+}
+
+/* ---- Softness (softness.c) ---- */
+
+static PictureSet soft_picture(u32 width, u32 height, u32 pitch)
+{
+    PictureSet s = {0};
+    Plane p = {GRKIT_TEST_PLANES, GRKIT_TEST_PLANES + pitch * height, width, height, pitch, 0, 0, 0, width, height};
+    s.planes[0] = p;
+    s.count = 1;
+    s.scratch = grkit_test_scratch;
+    return s;
+}
+
+/* The contrast (largest minus smallest luma) of stripes of `period`, in the
+   middle of the picture after `strength`. */
+static u32 soft_stripes(u32 period, u32 strength)
+{
+    PictureSet s = soft_picture(640, 256, 640);
+    volatile u8 *p = GRKIT_BYTES(s.planes[0].y);
+    u32 low = 255, high = 0;
+    for (u32 i = 0; i < 640 * 256; ++i) p[i] = i % 640 % period < period / 2 ? 78 : 178;
+    softness_apply(&s, strength);
+    for (u32 x = 256; x < 384; ++x) {
+        u32 v = p[128 * 640 + x];
+        if (v < low) low = v;
+        if (v > high) high = v;
+    }
+    return high - low;
+}
+
+static void test_softness(void)
+{
+    /* A flat area keeps its level. */
+    for (u32 strength = 1; strength <= 3; ++strength)
+        for (u32 level = 0; level < 256; level += 5) {
+            PictureSet s = soft_picture(333, 131, 352);
+            volatile u8 *p = GRKIT_BYTES(s.planes[0].y);
+            for (u32 i = 0; i < 352 * 131; ++i) p[i] = (u8)level;
+            softness_apply(&s, strength);
+            for (u32 i = 0; i < 352 * 131; ++i) assert(p[i] == level);
+        }
+    /* Fine detail loses more contrast than coarse detail, and a higher
+       strength takes more. */
+    for (u32 strength = 1; strength <= 3; ++strength) {
+        assert(soft_stripes(2, strength) < soft_stripes(8, strength));
+        assert(soft_stripes(8, strength) < soft_stripes(64, strength));
+        assert(soft_stripes(64, strength) >= 90);
+        assert(soft_stripes(4, strength) < soft_stripes(4, strength - 1));
+    }
+    /* Only the visible area changes, with odd edges, and no chroma. */
+    static u8 before[640 * 512];
+    PictureSet s = soft_picture(640, 256, 640);
+    volatile u8 *p = GRKIT_BYTES(s.planes[0].y);
+    u32 state = 0x6c8e9cf5U, changed = 0;
+    for (u32 i = 0; i < sizeof(before); ++i) {
+        state = state * 1664525U + 1013904223U;
+        before[i] = p[i] = (u8)(state >> 24);
+    }
+    s.planes[0].left = 33;
+    s.planes[0].top = 7;
+    s.planes[0].right = 600;
+    s.planes[0].bottom = 240;
+    softness_apply(&s, 2);
+    for (u32 i = 0; i < sizeof(before); ++i) {
+        u32 x = i % 640, y = i / 640;
+        if (y >= 7 && y < 240 && x >= 33 && x < 600) changed += p[i] != before[i];
+        else assert(p[i] == before[i]);
+    }
+    assert(changed > 100000);
+    /* It is the first filter: the light lies on the softer picture. */
+    for (u32 i = 0; i < grkit_module.registration_count; ++i)
+        if (grkit_module.registrations[i].point == GRKIT_POINT_PICTURE_PLANE) {
+            const GrkitPlaneFilter *f = grkit_module.registrations[i].impl;
+            assert(f->apply == softness_apply && GRKIT_SETTING(f->setting) == SETTING_SOFTNESS);
+            break;
         }
 }
 
@@ -1415,6 +1494,7 @@ int main(void)
     test_empty_halation();
     test_sparse_glow_rows();
     test_combined_film_white(&set);
+    test_softness();
     set_strength(1);
 
     /* A dark picture has too little light: no change. */

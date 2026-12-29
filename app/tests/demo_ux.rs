@@ -338,9 +338,8 @@ fn export_diagnostic_logs_shares_a_file_of_the_log() {
     let _ = std::fs::remove_dir_all(data);
 }
 
-#[test]
-fn a_new_recipe_has_a_halation_size_only_with_halation() {
-    let _guard = lock_demo();
+/// The page of a new recipe, with its rows shown.
+fn start_new_recipe() -> Headless {
     set_demo(None);
     unsafe {
         env::set_var("GRKIT_DEMO_SCREEN", "R15");
@@ -351,19 +350,56 @@ fn a_new_recipe_has_a_halation_size_only_with_halation() {
         env::remove_var("GRKIT_DEMO_SCREEN");
     }
     shown.unwrap();
+    app
+}
+
+/// Set `row` to `value`, and return the value that `setting` then shows.
+fn choose(app: &mut Headless, row: &str, value: &'static str, setting: &str) -> Option<String> {
+    app.on_dialog(move |_| DialogAnswer::Press(value.into()));
+    app.press(&format!("text:{row}")).unwrap();
+    app.wait_for_within(&format!("text:{value}"), WAIT).unwrap();
+    let texts = app.screen().texts();
+    let at = texts.iter().position(|t| *t == setting)?;
+    Some(texts[at + 1].to_owned())
+}
+
+#[test]
+fn a_new_recipe_has_a_halation_size_only_with_halation() {
+    let _guard = lock_demo();
+    let mut app = start_new_recipe();
     assert!(!app.shows("Halation Size"));
 
-    let mut choose = |row: &str, value: &'static str| {
-        app.on_dialog(move |_| DialogAnswer::Press(value.into()));
-        app.press(row).unwrap();
-        app.wait_for_within(&format!("text:{value}"), WAIT).unwrap();
-        let texts = app.screen().texts();
-        let size = texts.iter().position(|t| *t == "Halation Size");
-        size.map(|at| texts[at + 1].to_owned())
-    };
-    let size = choose("text:Halation", "Strong");
-    assert_eq!(size.as_deref(), Some("Medium"));
-    let size = choose("text:Halation Size", "Large");
-    assert_eq!(size.as_deref(), Some("Large"));
-    assert_eq!(choose("text:Halation", "Off"), None);
+    let mut size = |row, value| choose(&mut app, row, value, "Halation Size");
+    assert_eq!(size("Halation", "Strong").as_deref(), Some("Medium"));
+    assert_eq!(size("Halation Size", "Large").as_deref(), Some("Large"));
+    assert_eq!(size("Halation", "Off"), None);
+}
+
+#[test]
+fn a_new_recipe_has_dust_only_with_grain() {
+    let _guard = lock_demo();
+    let mut app = start_new_recipe();
+    assert!(!app.shows("Dust & Scratches"));
+
+    let mut dust = |row, value| choose(&mut app, row, value, "Dust & Scratches");
+    assert_eq!(dust("Grain", "Strong").as_deref(), Some("Off"));
+    assert_eq!(dust("Dust & Scratches", "Heavy").as_deref(), Some("Heavy"));
+    // The dust stays with another level, and goes with Grain Unchanged.
+    assert_eq!(dust("Grain", "Weak").as_deref(), Some("Heavy"));
+    assert_eq!(dust("Grain", "Unchanged"), None);
+}
+
+#[test]
+fn a_new_recipe_sets_softness_with_bloom_and_halation() {
+    let _guard = lock_demo();
+    let mut app = start_new_recipe();
+
+    let mut softness = |row, value| choose(&mut app, row, value, "Softness");
+    // Softness alone holds Glow, with Bloom and Halation Off.
+    assert_eq!(softness("Softness", "Strong").as_deref(), Some("Strong"));
+    assert_eq!(softness("Bloom", "Weak").as_deref(), Some("Strong"));
+    assert_eq!(
+        softness("Halation", "Unchanged").as_deref(),
+        Some("Unchanged")
+    );
 }

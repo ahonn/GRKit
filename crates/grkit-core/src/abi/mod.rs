@@ -1323,7 +1323,7 @@ fn array(out: &mut String, doc: &str, name: &str, values: &[impl std::fmt::Displ
 /// The settings of modules that a recipe holds (`recipes::SETTINGS`), each
 /// as one entry of each list, and their modules.
 fn recipe_settings(out: &mut String) {
-    use crate::recipes::{layout, setting_modules, SETTINGS};
+    use crate::recipes::{layout, setting_modules, Owner, SETTINGS};
     let modules = setting_modules();
     comment(
         out,
@@ -1344,7 +1344,9 @@ fn recipe_settings(out: &mut String) {
              _REFINE_FIRSTS on, else 0: there value v is value _REFINE_FIRSTS + v, and \
              the bits of the setting hold _REFINE_FIRSTS. _OWNERS gives 1 + the \
              earlier setting that each belongs to, else 0: while that one is not 0, a \
-             recipe without the setting has value _DEFAULTS. _MODULES gives the \
+             recipe without the setting has value _DEFAULTS. _COME_WITH gives the \
+             effect that each came later than: 0 none, 1 Grain, else 2 + the earlier \
+             setting. A recipe that holds that effect without the setting has 0. _MODULES gives the \
              module of each, by its position in GRKIT_RECIPE_MODULES: {}.",
             SETTINGS
                 .iter()
@@ -1508,6 +1510,21 @@ fn recipe_settings(out: &mut String) {
     .unwrap();
     writeln!(
         out,
+        "#define GRKIT_RECIPE_SETTING_COME_WITH {}",
+        list(
+            SETTINGS
+                .iter()
+                .map(|s| match s.comes_with {
+                    None => 0,
+                    Some(Owner::Grain) => 1,
+                    Some(Owner::Setting(owner)) => owner as u32 + 2,
+                })
+                .collect()
+        )
+    )
+    .unwrap();
+    writeln!(
+        out,
         "#define GRKIT_RECIPE_SETTING_MODULES {}",
         list(
             SETTINGS
@@ -1534,30 +1551,35 @@ fn recipe_settings(out: &mut String) {
     recipe_off(out);
 }
 
-/// Each module setting that came later than one that it changes
-/// (`recipes::Belongs`), for the readers of a photo and of a set of the mode
-/// dial (`runtime/setting_table.h`).
+/// Each module setting that came later than one that it is used with
+/// (`recipes::Belongs`, `recipes::Owner` with the style for Grain), for
+/// the readers of a photo and of a set of the mode dial
+/// (`runtime/setting_table.h`).
 fn added_settings(out: &mut String) {
-    use crate::recipes::SETTINGS;
+    use crate::recipes::{Owner, SETTINGS};
+    let name = |index: usize| (SETTINGS[index].module, SETTINGS[index].key);
     let added: Vec<String> = SETTINGS
         .iter()
         .filter_map(|setting| {
-            let belongs = setting.belongs?;
-            let owner = &SETTINGS[belongs.to];
+            let (owner, default) = match (setting.belongs, setting.comes_with) {
+                (Some(belongs), _) => (name(belongs.to), belongs.default),
+                (None, Some(Owner::Grain)) => (("GRAIN", "STYLE"), 0),
+                (None, Some(Owner::Setting(owner))) => (name(owner), 0),
+                (None, None) => return None,
+            };
             Some(format!(
-                "{{{}U, {}U, {}U}}",
-                crate::grm::state_id(owner.module, owner.key),
+                "{{{}U, {}U, {default}U}}",
+                crate::grm::state_id(owner.0, owner.1),
                 crate::grm::state_id(setting.module, setting.key),
-                belongs.default
             ))
         })
         .collect();
     comment(
         out,
-        "The module settings that came later than a setting that they change: the state \
-         file ID of that one, their own ID, and their default. A photo or a set of the \
-         mode dial that holds the first without the second is from before it, and has \
-         the default.",
+        "The module settings that came later than a setting that they are used with: \
+         the state file ID of that one, their own ID, and their default. A photo or a \
+         set of the mode dial that holds the first without the second is from before \
+         it, and has the default.",
     );
     writeln!(out, "#define GRKIT_ADDED_SETTINGS {}", added.join(", ")).unwrap();
 }

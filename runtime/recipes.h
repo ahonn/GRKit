@@ -22,7 +22,7 @@
    gives the same picture after any other recipe. Those are the look of
    CORE.TONE (Off, or an effect and its Fn adjustments), the grain of
    CORE.GRAIN and CORE.GRAIN_SIZE, the settings of modules that are part
-   of the look (GRKIT_RECIPE_SETTING_LOOK: Glow and the Grain style), and the native settings
+   of the look (GRKIT_RECIPE_SETTING_LOOK: Glow, the Grain style, and the dust), and the native settings
    (runtime/native_look.h): the native type of the active set, its
    parameters, and its native grain while no effect is active, the white
    balance, and the correction and noise reduction settings. A recipe with
@@ -374,6 +374,7 @@ static const u8 recipe_setting_fallbacks[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SE
 static const u8 recipe_setting_refine[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING_REFINE};
 static const u8 recipe_setting_refine_firsts[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING_REFINE_FIRSTS};
 static const u8 recipe_setting_owners[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING_OWNERS};
+static const u8 recipe_setting_come_with[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING_COME_WITH};
 static const u8 recipe_setting_defaults[GRKIT_RECIPE_SETTINGS]={GRKIT_RECIPE_SETTING_DEFAULTS};
 /* Bit i of GRKIT_RECIPE_SETTING_<flags>. */
 #define RECIPE_SETTING_IS(flags,i) (GRKIT_RECIPE_SETTING_##flags>>(i)&1U)
@@ -421,10 +422,12 @@ static void recipe_setting_hold_number(u32 *w,u32 i,u32 value) {
 /* Whether setting i holds values of another (_MORE_OF, _REFINES). */
 #define RECIPE_SETTING_PART(i) (RECIPE_SETTING_IS(MORE_OF,i) | RECIPE_SETTING_IS(REFINES,i))
 /* Whether the setting that setting i belongs to (GRKIT_RECIPE_SETTING_OWNERS)
-   is on in the words, as Halation is for its size: 0 also for a setting that
-   belongs to none. */
+   is on in the words, as Halation is for its size, or that the words hold the
+   effect that it came later than (_COME_WITH), as Grain for its dust: 0 also
+   for a setting with neither. */
 static u32 recipe_setting_owned(const u32 *w,u32 i) {
-    u32 owner=recipe_setting_owners[i];
+    u32 owner=recipe_setting_owners[i], with=recipe_setting_come_with[i];
+    if(with) return with==1U ? (w[0]&RECIPE_GRAIN)!=0 : recipe_setting_held(w,with-2U);
     return owner && recipe_setting_held(w,owner-1U) && recipe_setting_number(w,owner-1U);
 }
 /* Whether the words give setting i, and its value: a recipe from before a
@@ -493,15 +496,17 @@ static void recipe_capture(volatile u32 *h,u32 *out) {
    that `w` does not hold are held at 0 (Off): the module does not run, so
    the picture has none. A color-only setting has no Off and stays out. A
    setting that needs the one before it, as the color of a border, stays out
-   while that one is 0. A setting that belongs to another, as the size of
-   Halation, stays out while that one is 0 and at its default, which a recipe
-   without it has: the words stay those from before the setting. */
+   while that one is 0. A setting that came later than the one it belongs to,
+   as the size of Halation, stays out while that one is off, and one that came
+   later than an effect, as the dust of Grain or the softness of Glow, while
+   the recipe does not hold that effect. Both stay out at their default, which
+   a recipe without them has: the words stay those from before the setting. */
 static void recipe_hold_off(u32 *w) {
     u32 i;
     w[0]|=RECIPE_GRAIN;
     for(i=0;i<GRKIT_RECIPE_SETTINGS;++i) {
         if(RECIPE_SETTING_PART(i)) continue;
-        if(recipe_setting_owners[i]) {
+        if(recipe_setting_owners[i] || recipe_setting_come_with[i]) {
             if(!recipe_setting_owned(w,i) || recipe_setting_number(w,i)==recipe_setting_defaults[i]) recipe_setting_drop(w,i);
             continue;
         }

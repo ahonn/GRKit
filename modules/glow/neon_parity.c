@@ -1,14 +1,16 @@
-/* The NEON parity test of the Glow kernels (glow_kernels.c). It is not a
+/* The NEON parity test of the kernels of Glow (glow_kernels.c and
+   softness_kernels.c). It is not a
    source of the module: the ignored test synthetic_glow_neon_parity
    (crates/grkit-build/src/tests/modules.rs) builds it for 32-bit ARM Linux
-   with glow_kernels.c twice, once with NEON and once with GLOW_SCALAR (C
-   only, each kernel named scalar_<name>), and runs it with qemu-arm.
+   with both files twice, once with NEON and once with GLOW_SCALAR and
+   SOFTNESS_SCALAR (C only, each kernel named scalar_<name>), and runs it with qemu-arm.
 
    Each kernel runs on the same random inputs and lengths in both builds,
    with lengths that end in a NEON block and in a C tail, and the outputs
    must be equal byte for byte. Standard output names each kernel that
    differs, and the exit status is their number. */
 #include "glow_kernels.h"
+#include "softness_kernels.h"
 
 void scalar_glow_clip(const u8 *row, u8 *counts, u32 blocks, u32 level);
 void scalar_glow_clip_total(u8 *counts, u16 *totals, u32 blocks);
@@ -17,6 +19,10 @@ void scalar_glow_light(const GlowLight *rows, u32 part, u32 n);
 void scalar_glow_ycc(const GlowYcc *rows, u32 n);
 void scalar_glow_luma(u32 *q, s16 *value, const s16 *step, u32 n, const u8 *top);
 void scalar_glow_chroma(u32 *q, const GlowChroma *a, u32 n);
+void scalar_softness_halve_luma(const u8 *a, const u8 *b, u16 *out, u32 blocks);
+void scalar_softness_halve(const u16 *a, const u16 *b, u16 *out, u32 blocks);
+void scalar_softness_enlarge(const SoftnessRows *rows, const u16 *const own[2], u16 *const out[2], u32 gain, u32 blocks);
+void scalar_softness_enlarge_luma(const SoftnessRows *rows, u8 *const luma[2], u32 gain, u32 blocks);
 
 /* The freestanding link has no C library. */
 void *memset(void *d, int v, __SIZE_TYPE__ n)
@@ -202,11 +208,86 @@ static int test_chroma(void)
     return 1;
 }
 
+/* Softness: rows of up to 4 blocks, with one block of samples before and
+   after the rows of D. A sample of a smaller plane is at most 4 x 255. */
+#define SOFT_BLOCKS 4U
+static u16 soft_in[3][(SOFT_BLOCKS + 2) * 16], soft_out[2][2][SOFT_BLOCKS * 16];
+static u8 soft_luma[2][2][SOFT_BLOCKS * 32];
+
+static void soft_random(u32 most)
+{
+    for (u32 k = 0; k < 3; ++k)
+        for (u32 i = 0; i < sizeof soft_in[0] / 2; ++i) soft_in[k][i] = (u16)below(most + 1);
+    for (u32 i = 0; i < sizeof soft_luma[0]; ++i) soft_luma[0][0][i] = soft_luma[1][0][i] = (u8)next();
+}
+
+static int test_halve_luma(void)
+{
+    for (u32 c = 0; c < CASES; ++c) {
+        u32 n = below(SOFT_BLOCKS + 1);
+        soft_random(1020);
+        softness_halve_luma(soft_luma[0][0], soft_luma[0][1], soft_out[0][0], n);
+        scalar_softness_halve_luma(soft_luma[0][0], soft_luma[0][1], soft_out[1][0], n);
+        if (!same(soft_out[0], soft_out[1], sizeof soft_out[0])) return 0;
+    }
+    return 1;
+}
+
+static int test_halve(void)
+{
+    for (u32 c = 0; c < CASES; ++c) {
+        u32 n = below(SOFT_BLOCKS + 1);
+        soft_random(1020);
+        softness_halve(soft_in[0], soft_in[1], soft_out[0][0], n);
+        scalar_softness_halve(soft_in[0], soft_in[1], soft_out[1][0], n);
+        if (!same(soft_out[0], soft_out[1], sizeof soft_out[0])) return 0;
+    }
+    return 1;
+}
+
+/* A row of D holds at most 16 x 255 x (64 - gain) / 64. */
+static int test_enlarge(void)
+{
+    for (u32 c = 0; c < CASES; ++c) {
+        u32 n = below(SOFT_BLOCKS + 1), gain = below(GAIN_ONE);
+        soft_random(1020);
+        static u16 own[2][SOFT_BLOCKS * 16];
+        for (u32 i = 0; i < SOFT_BLOCKS * 16; ++i) {
+            own[0][i] = soft_in[0][i];
+            own[1][i] = soft_in[1][i];
+        }
+        soft_random(4080 * (GAIN_ONE - gain) / GAIN_ONE);
+        SoftnessRows rows = {soft_in[0] + BLOCK, soft_in[1] + BLOCK, soft_in[2] + BLOCK};
+        const u16 *const in[2] = {own[0], own[1]};
+        u16 *const a[2] = {soft_out[0][0], soft_out[0][1]}, *const b[2] = {soft_out[1][0], soft_out[1][1]};
+        softness_enlarge(&rows, in, a, gain, n);
+        scalar_softness_enlarge(&rows, in, b, gain, n);
+        if (!same(soft_out[0], soft_out[1], sizeof soft_out[0])) return 0;
+    }
+    return 1;
+}
+
+static int test_enlarge_luma(void)
+{
+    for (u32 c = 0; c < CASES; ++c) {
+        u32 n = below(SOFT_BLOCKS + 1), gain = below(GAIN_ONE);
+        soft_random(4080 * (GAIN_ONE - gain) / GAIN_ONE);
+        SoftnessRows rows = {soft_in[0] + BLOCK, soft_in[1] + BLOCK, soft_in[2] + BLOCK};
+        u8 *const a[2] = {soft_luma[0][0], soft_luma[0][1]}, *const b[2] = {soft_luma[1][0], soft_luma[1][1]};
+        softness_enlarge_luma(&rows, a, gain, n);
+        scalar_softness_enlarge_luma(&rows, b, gain, n);
+        if (!same(soft_luma[0], soft_luma[1], sizeof soft_luma[0])) return 0;
+    }
+    return 1;
+}
+
 int parity_main(void)
 {
     static const struct { const char *name; int (*run)(void); } tests[] = {
         {"glow_clip", test_clip}, {"glow_clip_total", test_clip_total}, {"glow_rgb", test_rgb},
         {"glow_light", test_light}, {"glow_ycc", test_ycc}, {"glow_luma", test_luma}, {"glow_chroma", test_chroma},
+        {"softness_halve_luma", test_halve_luma}, {"softness_halve", test_halve},
+        {"softness_enlarge", test_enlarge}, {"softness_enlarge_luma", test_enlarge_luma},
     };
     u32 failures = 0;
     for (u32 i = 0; i < sizeof tests / sizeof tests[0]; ++i)

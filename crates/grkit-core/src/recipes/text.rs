@@ -285,11 +285,13 @@ impl TextRecipe {
             grain: Some(Grain { level: 0, size: 0 }),
             grain_style: None,
             grain_tone: None,
+            dust: None,
             glow: Some(Glow {
                 bloom: 0,
                 halation: 0,
                 halation_color: (!family.monochrome()).then_some(0),
                 halation_size: None,
+                softness: None,
             }),
             border: None,
             white_balance,

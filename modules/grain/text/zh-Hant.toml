@@ -15,3 +15,7 @@ values = ["系統", "相紙", "正片"]
 [settings.ICON]
 label = "圖示顯示"
 values = ["開啟", "關閉"]
+
+[settings.DUST]
+label = "灰塵與刮痕"
+values = ["關閉", "弱", "中", "強"]

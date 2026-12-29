@@ -14,9 +14,9 @@
      native type, that are not 0, such as Saturation +1, then the tone,
      HDR, filter, grain, and solarization of the native type that are not
      Off;
-   - the modules: Grain, Bloom, Halation, and Border that are not Off, whose
-     icons are their status icons for these values (runtime/modules.h
-     resolves them);
+   - the modules: Grain, its dust, Bloom, Halation, Softness, and Border
+     that are not Off, whose icons are their status icons for these values
+     (runtime/modules.h resolves them);
    - the white balance: the mode, with its shifts or its color temperature;
    - the corrections: highlight, shadow, peripheral illumination, and
      high-ISO noise reduction, whose icons show their values;
@@ -45,13 +45,15 @@ static const u16 detail_metering_icons[]={NATIVE_DETAIL_METERING_ICONS};
 static const u16 detail_nd_icons[]={NATIVE_DETAIL_ND_ICONS};
 static const u16 detail_type_icons[NATIVE_TYPES]={NATIVE_TYPE_ICONS};
 
-/* Glow (modules/glow/text/en.toml): Bloom and Halation. */
+/* Glow (modules/glow/text/en.toml): Bloom, Halation, and Softness, whose
+   values are the first four strengths. */
 static const char *const detail_strengths[5]={"Off","Weak","Medium","Strong","Extra Weak"};
 static const char *const detail_halation_colors[5]={"Red","Orange","Gold","White","Scarlet"};
 static const char *const detail_halation_sizes[3]={"Small",0,"Large"}; /* Medium, the default, has no text */
 static const char *const detail_borders[4]={"Off","Thin","Wide","Instant"};
 static const char *const detail_border_colors[2]={"White","Black"};
-/* Grain (modules/grain/text/en.toml): its levels and its sizes. */
+/* Grain (modules/grain/text/en.toml): its dust, its levels, and its sizes. */
+static const char *const detail_dusts[4]={"Off","Light","Medium","Heavy"};
 static const char *const detail_grains[5]={"Off","Weak","Medium","Strong","Extra Strong"};
 static const char *const detail_grain_sizes[4]={"Auto","Small","Medium","Large"};
 /* The white balance modes, in the portable order of runtime/native.h. */
@@ -66,7 +68,7 @@ static const u32 detail_iso_values[]={NATIVE_ISO_VALUES};
 _Static_assert(sizeof(detail_iso_values)/sizeof(detail_iso_values[0])>=NATIVE_GR3_ISO_STEPS &&
                sizeof(detail_iso_values)/sizeof(detail_iso_values[0])>=NATIVE_GR4_ISO_STEPS,
                "an ISO for each third stop of the Auto ISO limit");
-_Static_assert(GRKIT_RECIPE_SETTINGS==11U,"the details name each module setting of a recipe");
+_Static_assert(GRKIT_RECIPE_SETTINGS==13U,"the details name each module setting of a recipe");
 _Static_assert(DETAIL_SHORT_UNITS<=DETAIL_VALUE_UNITS,"a short value fits the value");
 
 /* An item while it is written. */
@@ -242,9 +244,19 @@ static void detail_module(DetailList *list,u32 name,u32 setting,u32 value,const 
     if(last) { detail_add(&item,", "); detail_add(&item,last); }
     detail_put(list,&item);
 }
+/* A module setting without a status icon: its short value starts with
+   `prefix`, which names it for the panel. */
+static void detail_named(DetailList *list,u32 name,u32 setting,u32 value,const char *prefix,const char *text) {
+    DetailItem item;
+    detail_start(&item,DETAIL_GROUP_MODULES,name,0);
+    item.meta|=setting<<16|value<<24;
+    detail_add_short(&item,prefix);
+    detail_both(&item,text);
+    detail_put(list,&item);
+}
 /* Grain with its size and its film style (module setting 5, which setting 8
-   tells apart), Bloom, Halation with its color and its size, and Border, as the recipe
-   holds them. */
+   tells apart), its dust, Bloom, Halation with its color and its size,
+   Softness, and Border, as the recipe holds them. */
 static void detail_modules(DetailList *list,const u32 *w) {
     u32 level, v, reach, color=recipe_setting_held(w,2) ? recipe_setting_number(w,2) : 5U;
     char size[16];
@@ -261,12 +273,16 @@ static void detail_modules(DetailList *list,const u32 *w) {
                 detail_module(list,DETAIL_NAME_GRAIN_STYLE,6U,v,v==1U ? "Print" : "Slide",0,0);
         }
     }
+    if(recipe_setting_held(w,11) && (v=recipe_setting_number(w,11)) && v<4U)
+        detail_named(list,DETAIL_NAME_DUST,12U,v,"Dust ",detail_dusts[v]);
     if(recipe_setting_held(w,0) && (v=recipe_setting_number(w,0)) && v<5U)
         detail_module(list,DETAIL_NAME_BLOOM,1U,v,detail_strengths[v],0,0);
     if(recipe_setting_held(w,1) && (v=recipe_setting_number(w,1)) && v<5U)
         detail_module(list,DETAIL_NAME_HALATION,2U,v,detail_strengths[v],
                       color<5U ? detail_halation_colors[color] : 0,
                       recipe_setting_gives(w,10,&reach) && reach<3U ? detail_halation_sizes[reach] : 0);
+    if(recipe_setting_held(w,12) && (v=recipe_setting_number(w,12)) && v<4U)
+        detail_named(list,DETAIL_NAME_SOFTNESS,13U,v,"Soft ",detail_strengths[v]);
     if(recipe_setting_held(w,3) && (v=recipe_setting_value(w,3)) && v<4U)
         detail_module(list,DETAIL_NAME_BORDER,4U,v,detail_borders[v],
                       recipe_setting_held(w,4) && recipe_setting_value(w,4)<2U ? detail_border_colors[recipe_setting_value(w,4)] : 0,0);

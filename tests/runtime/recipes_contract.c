@@ -169,6 +169,24 @@ static void load_halation_size(void)
     module_table[SETTINGS_ENTRY(halation_size_handle) + 2] = 3U;
 }
 #define HALATION_SIZE_VALUE module_table[SETTINGS_ENTRY(halation_size_handle) + 1]
+/* Add the dust of Grain after the settings before: 0 Off to 3 Heavy. */
+static u32 dust_handle;
+static void load_dust(void)
+{
+    dust_handle = module_table[0]++;
+    module_table[SETTINGS_ENTRY(dust_handle)] = module_ids[11];
+    module_table[SETTINGS_ENTRY(dust_handle) + 2] = 4U;
+}
+#define DUST_VALUE module_table[SETTINGS_ENTRY(dust_handle) + 1]
+/* Add the softness of Glow after the settings before: 0 Off to 3 Strong. */
+static u32 softness_handle;
+static void load_softness(void)
+{
+    softness_handle = module_table[0]++;
+    module_table[SETTINGS_ENTRY(softness_handle)] = module_ids[12];
+    module_table[SETTINGS_ENTRY(softness_handle) + 2] = 4U;
+}
+#define SOFTNESS_VALUE module_table[SETTINGS_ENTRY(softness_handle) + 1]
 #define GRAIN_STYLE_VALUE module_table[SETTINGS_ENTRY(grain_style_handle) + 1]
 /* Glow's setting i (0 Bloom, 1 Halation, 2 color). */
 static u32 glow_value(u32 i) { return module_table[SETTINGS_ENTRY(i + 1U) + 1]; }
@@ -247,6 +265,8 @@ static void keep_color_set(volatile u32 *h, u32 record, u32 stored)
 #define GRAIN_TONE 8U
 #define HALATION_COLOR_MORE 9U
 #define HALATION_SIZE 10U
+#define GRAIN_DUST 11U
+#define SOFTNESS 12U
 /* Whether recipe `slot` holds setting i of GRKIT_RECIPE_SETTINGS, and its
    value. */
 static u32 slot_words[GRKIT_RECIPE_WORDS];
@@ -1463,6 +1483,69 @@ static void grain_film_slide_is_film_like_with_the_tone_bit(void)
     assert(recipe_apply(header, 2) == RECIPE_READY && GRAIN_STYLE_VALUE == 0);
 }
 
+/* The dust of Grain: a save holds it only when it is on, also while Grain is
+   Off, so the words of the looks without it stay as before the dust. A
+   recipe with Grain but no dust, from before it, has none. */
+static void a_recipe_without_dust_has_none(void)
+{
+    reset();
+    load_glow(1);
+    load_dust();
+    select_effect(1); set_grain(0, 0); set_glow(0, 0, 0);
+    assert(recipe_save(header) == 0 && !HELD(0, GRAIN_DUST));
+    /* Dust is another look; apply turns it off, and undo on again. */
+    DUST_VALUE = 3;
+    assert(!recipe_matches(header, 0));
+    assert(recipe_apply(header, 0) == RECIPE_READY && DUST_VALUE == 0);
+    assert(recipe_matches(header, 0));
+    recipe_undo(header);
+    assert(DUST_VALUE == 3);
+    assert(recipe_save(header) == 1);
+    assert(HELD(1, GRAIN_DUST) && VALUE(1, GRAIN_DUST) == 3);
+    DUST_VALUE = 0;
+    assert(!recipe_matches(header, 1));
+    assert(recipe_apply(header, 1) == RECIPE_READY && DUST_VALUE == 3 && recipe_matches(header, 1));
+    /* A recipe without Grain keeps the current dust. */
+    recipe_at(header, 0)[0] &= ~RECIPE_GRAIN;
+    assert(recipe_matches(header, 0));
+    assert(recipe_apply(header, 0) == RECIPE_READY && DUST_VALUE == 3);
+    /* A Grain module without the setting applies the rest, and says so only
+       for a recipe with dust. */
+    module_table[0] = 4U;
+    recipe_at(header, 0)[0] |= RECIPE_GRAIN;
+    assert(recipe_apply(header, 0) == RECIPE_READY);
+    assert(recipe_apply(header, 1) == (RECIPE_READY | RECIPE_SKIPPED_MODULE(2)));
+}
+
+/* The softness of Glow: a save holds it only when it is on, also while Bloom
+   and Halation are Off. A recipe with Glow but no softness, from before it,
+   has none. */
+static void a_recipe_without_softness_has_none(void)
+{
+    reset();
+    load_glow(1);
+    load_softness();
+    select_effect(1); set_grain(0, 0); set_glow(0, 0, 0);
+    assert(recipe_save(header) == 0 && !HELD(0, SOFTNESS));
+    SOFTNESS_VALUE = 2;
+    assert(!recipe_matches(header, 0));
+    assert(recipe_apply(header, 0) == RECIPE_READY && SOFTNESS_VALUE == 0);
+    assert(recipe_matches(header, 0));
+    recipe_undo(header);
+    assert(SOFTNESS_VALUE == 2);
+    assert(recipe_save(header) == 1);
+    assert(HELD(1, SOFTNESS) && VALUE(1, SOFTNESS) == 2);
+    SOFTNESS_VALUE = 0;
+    assert(!recipe_matches(header, 1));
+    assert(recipe_apply(header, 1) == RECIPE_READY && SOFTNESS_VALUE == 2 && recipe_matches(header, 1));
+    /* A recipe without Glow keeps the current softness. */
+    volatile u32 *w = recipe_at(header, 0);
+    w[recipe_setting_words[BLOOM]] &= ~(1U << recipe_setting_shifts[BLOOM]);
+    w[recipe_setting_words[HALATION]] &= ~(1U << recipe_setting_shifts[HALATION]);
+    assert(recipe_matches(header, 0));
+    assert(recipe_apply(header, 0) == RECIPE_READY && SOFTNESS_VALUE == 2);
+}
+
 /* GR IV Monochrome hides the rows of the Halation color: a save does not
    hold it, and apply leaves it as it is. */
 static void monochrome_holds_no_color_setting(void)
@@ -1809,6 +1892,16 @@ static void details_name_what_the_recipe_holds(void)
     recipe_setting_hold(w, GRAIN_STYLE, 1);
     details_of(w);
     assert(!strcmp(detail_lines[4], line("Grain Style", "Print", "", 0)));
+    /* The dust, after the style. */
+    recipe_setting_hold(w, GRAIN_DUST, 3);
+    details_of(w);
+    assert(!strcmp(detail_lines[5], line("Dust & Scratches", "Heavy", "Dust Heavy", 0)));
+    recipe_setting_drop(w, GRAIN_DUST);
+    /* The softness, after Halation. */
+    recipe_setting_hold(w, SOFTNESS, 2);
+    details_of(w);
+    assert(!strcmp(detail_lines[7], line("Softness", "Medium", "Soft Medium", 0)));
+    recipe_setting_drop(w, SOFTNESS);
     /* Scarlet: Orange in the bits of the color and the later setting. */
     recipe_setting_drop(w, HALATION_COLOR);
     recipe_setting_hold_number(w, HALATION_COLOR, 4);
@@ -2581,6 +2674,8 @@ int main(void)
     halation_scarlet_is_orange_with_a_later_setting();
     halation_without_a_size_is_medium();
     grain_film_slide_is_film_like_with_the_tone_bit();
+    a_recipe_without_dust_has_none();
+    a_recipe_without_softness_has_none();
     hidden_recipes_leave_adj();
     undo_steps_are_not_saved();
     glow_saves_applies_and_undoes();

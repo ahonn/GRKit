@@ -110,6 +110,7 @@ function details(recipe: Recipe, r: RecipeStrings, language: Language, effects: 
     const tone = filmLike ? ` · ${r.grainTones[recipe.grainTone ?? 0] ?? ''}` : '';
     rows.push([r.grain, `${r.grainLevels[recipe.grain.level] ?? ''}${tone}`]);
   }
+  if (recipe.dust) rows.push([r.dust, r.dustLevels[recipe.dust] ?? '']);
   const glow = recipe.glow;
   if (glow?.bloom) rows.push([r.bloom, r.glowLevels[glow.bloom] ?? '']);
   if (glow?.halation) {
@@ -118,6 +119,7 @@ function details(recipe: Recipe, r: RecipeStrings, language: Language, effects: 
     const size = glow.halationSize === 0 ? r.grainSizes[0] : glow.halationSize === 2 ? r.grainSizes[2] : undefined;
     rows.push([r.halation, `${r.glowLevels[glow.halation] ?? ''}${color}${size ? ` · ${size}` : ''}`]);
   }
+  if (glow?.softness) rows.push([r.softness, r.glowLevels[glow.softness] ?? '']);
   const border = recipe.border;
   if (border) {
     const color = border.color === null ? '' : ` ${r.borderColors[border.color] ?? ''}`;

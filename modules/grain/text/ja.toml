@@ -15,3 +15,7 @@ values = ["システム", "プリント", "リバーサル"]
 [settings.ICON]
 label = "アイコン表示"
 values = ["オン", "オフ"]
+
+[settings.DUST]
+label = "ホコリとキズ"
+values = ["オフ", "弱", "中", "強"]

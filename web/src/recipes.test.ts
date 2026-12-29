@@ -157,15 +157,17 @@ describe('recipes', () => {
     const library = [
       recipe('Grain', { grain: { level: 2, size: 0 } }),
       recipe('No grain', { grain: { level: 0, size: 0 } }),
+      recipe('Dust', { grain: { level: 0, size: 0 }, dust: 1 }),
       recipe('Glow', { glow: { bloom: 0, halation: 2, halationColor: 1 } }),
       recipe('Glow off', { glow: { bloom: 0, halation: 0, halationColor: null } }),
+      recipe('Softness', { glow: { bloom: 0, halation: 0, halationColor: 1, softness: 2 } }),
       recipe('Border', { border: { style: 3, color: 1 } }),
       recipe('Border off', { border: { style: 0, color: null } }),
       recipe('Effect', { look: { kind: 'effect', code: 7, adjustments: Array(9).fill(4) } }),
     ];
     expect(libraryWarnings(library, { grain: false, glow: false, border: false }, new Set())).toEqual({
-      grain: ['Grain'],
-      glow: ['Glow'],
+      grain: ['Grain', 'Dust'],
+      glow: ['Glow', 'Softness'],
       border: ['Border'],
       missing: ['Effect'],
     });

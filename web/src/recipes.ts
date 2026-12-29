@@ -43,6 +43,8 @@ export interface Glow {
   halationColor: number | null;
   /** 0 Small, 1 Medium, 2 Large. A recipe without it has Medium. */
   halationSize?: number;
+  /** 0 Off, 1 Weak, 2 Medium, 3 Strong. A recipe without it has none. */
+  softness?: number;
 }
 
 /** The border: style 0 Off, 1 Thin, 2 Wide, 3 Instant, and the color 0 white, 1 black of a
@@ -82,6 +84,8 @@ export interface Recipe {
   grainStyle?: number | null;
   /** The tone of the Film-like grain: 0 Print, 1 Slide, or null to keep the camera's. */
   grainTone?: number | null;
+  /** The dust and scratches of Grain: 0 Off, 1 Light, 2 Medium, 3 Heavy. A recipe without it has none. */
+  dust?: number;
   glow: Glow | null;
   border: Border | null;
   whiteBalance: WhiteBalance | null;
@@ -332,12 +336,14 @@ export function libraryWarnings(
   return {
     grain: modules.grain
       ? []
-      : library.filter((recipe) => recipe.grain && recipe.grain.level > 0).map((recipe) => recipe.name),
+      : library
+          .filter(({ grain, dust }) => (grain && grain.level > 0) || (dust ?? 0) > 0)
+          .map((recipe) => recipe.name),
     // Glow Off changes nothing without the module, so only a Glow that is on is skipped.
     glow: modules.glow
       ? []
       : library
-          .filter((recipe) => recipe.glow && (recipe.glow.bloom > 0 || recipe.glow.halation > 0))
+          .filter(({ glow }) => glow && (glow.bloom > 0 || glow.halation > 0 || (glow.softness ?? 0) > 0))
           .map((recipe) => recipe.name),
     // Border Off changes nothing without the module either.
     border: modules.border

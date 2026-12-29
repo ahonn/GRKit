@@ -2802,12 +2802,24 @@ recipes.grain:
   zh-Hant: "粒紋感"
   ja: "粒状感"
   ko: "입자감"
+recipes.dust:
+  en: "Dust & Scratches"
+  zh-Hans: "灰尘与划痕"
+  zh-Hant: "灰塵與刮痕"
+  ja: "ホコリとキズ"
+  ko: "먼지와 스크래치"
 recipes.halation:
   en: "Halation"
   zh-Hans: "胶片光晕"
   zh-Hant: "底片光暈"
   ja: "ハレーション"
   ko: "헐레이션"
+recipes.softness:
+  en: "Softness"
+  zh-Hans: "柔化"
+  zh-Hant: "柔化"
+  ja: "ソフト"
+  ko: "소프트"
 recipes.halation_size:
   en: "Halation Size"
   zh-Hans: "光晕大小"
@@ -3396,6 +3408,30 @@ recipes.grain_tone.1:
   zh-Hant: "反轉片"
   ja: "スライド"
   ko: "슬라이드"
+recipes.dust.0:
+  en: "Off"
+  zh-Hans: "关闭"
+  zh-Hant: "關閉"
+  ja: "オフ"
+  ko: "꺼짐"
+recipes.dust.1:
+  en: "Light"
+  zh-Hans: "弱"
+  zh-Hant: "弱"
+  ja: "弱"
+  ko: "약"
+recipes.dust.2:
+  en: "Medium"
+  zh-Hans: "中"
+  zh-Hant: "中"
+  ja: "中"
+  ko: "중"
+recipes.dust.3:
+  en: "Heavy"
+  zh-Hans: "强"
+  zh-Hant: "強"
+  ja: "強"
+  ko: "강"
 recipes.glow.0:
   en: "Off"
   zh-Hans: "关闭"

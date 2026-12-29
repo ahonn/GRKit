@@ -445,11 +445,13 @@ fn date_chain_stays_within_stack_budget() -> Result<()> {
 #[test]
 #[ignore = "Requires ARM-capable Clang and LLD; run with --ignored"]
 fn glow_stays_within_stack_budget() -> Result<()> {
-    for (function, bytes) in stack_frames("glow", "glow.c")? {
-        assert!(
-            bytes <= 640,
-            "Glow stack frame exceeds budget: {function} {bytes}"
-        );
+    for source in ["glow.c", "softness.c"] {
+        for (function, bytes) in stack_frames("glow", source)? {
+            assert!(
+                bytes <= 640,
+                "Glow stack frame exceeds budget: {function} {bytes}"
+            );
+        }
     }
     Ok(())
 }
@@ -479,14 +481,15 @@ fn synthetic_module_rejects_unknown_imports() -> Result<()> {
     Ok(())
 }
 
-/// The kernels of Glow that have NEON code (`modules/glow/glow_kernels.c`)
+/// The kernels of Glow that have NEON code (`modules/glow/glow_kernels.c` and
+/// `modules/glow/softness_kernels.c`)
 /// give the bytes of their C code on random inputs and lengths: the test
-/// program `modules/glow/neon_parity.c` links the file built with NEON and
-/// built with `GLOW_SCALAR`, and runs under qemu-arm (`GRKIT_QEMU_ARM`).
+/// program `modules/glow/neon_parity.c` links the files built with NEON and
+/// built with `GLOW_SCALAR` and `SOFTNESS_SCALAR`, and runs under qemu-arm (`GRKIT_QEMU_ARM`).
 #[test]
 #[ignore = "Requires ARM-capable Clang and LLD and qemu-arm; run with --ignored"]
 fn synthetic_glow_neon_parity() -> Result<()> {
-    const KERNELS: [&str; 7] = [
+    const KERNELS: [&str; 11] = [
         "glow_clip",
         "glow_clip_total",
         "glow_rgb",
@@ -494,6 +497,10 @@ fn synthetic_glow_neon_parity() -> Result<()> {
         "glow_ycc",
         "glow_luma",
         "glow_chroma",
+        "softness_halve_luma",
+        "softness_halve",
+        "softness_enlarge",
+        "softness_enlarge_luma",
     ];
     let tools = tools()?;
     let directory = tempfile::tempdir()?;
@@ -527,11 +534,20 @@ fn synthetic_glow_neon_parity() -> Result<()> {
                 ]),
         )
     };
-    let scalar: Vec<String> = std::iter::once("-DGLOW_SCALAR".to_string())
+    let scalar: Vec<String> = ["-DGLOW_SCALAR", "-DSOFTNESS_SCALAR"]
+        .map(String::from)
+        .into_iter()
         .chain(KERNELS.iter().map(|name| format!("-D{name}=scalar_{name}")))
         .collect();
     compile("glow_kernels.c", "neon.o", "-mthumb", &[])?;
     compile("glow_kernels.c", "scalar.o", "-mthumb", &scalar)?;
+    compile("softness_kernels.c", "softness-neon.o", "-mthumb", &[])?;
+    compile(
+        "softness_kernels.c",
+        "softness-scalar.o",
+        "-mthumb",
+        &scalar,
+    )?;
     // ARM mode: the entry point of the program.
     compile("neon_parity.c", "parity.o", "-marm", &[])?;
     let program = directory.path().join("parity");
@@ -542,8 +558,14 @@ fn synthetic_glow_neon_parity() -> Result<()> {
             .into_iter()
             .chain([program.display().to_string()])
             .chain(
-                ["parity.o", "neon.o", "scalar.o"]
-                    .map(|object| directory.path().join(object).display().to_string()),
+                [
+                    "parity.o",
+                    "neon.o",
+                    "scalar.o",
+                    "softness-neon.o",
+                    "softness-scalar.o",
+                ]
+                .map(|object| directory.path().join(object).display().to_string()),
             ),
     )?;
     let qemu = std::env::var("GRKIT_QEMU_ARM").unwrap_or_else(|_| "qemu-arm".into());

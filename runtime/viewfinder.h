@@ -702,8 +702,10 @@ static GRKIT_ICON_COMPACT u32 panel_layout(volatile u32 *h,const Surface *s,u32 
         icon=item[DETAIL_ITEM_ICON/4];
         g=DETAIL_GROUP(item[DETAIL_ITEM_META/4]);
         /* The look writes its name; another item writes its short value
-           after its icon, or its value without an icon. */
-        text=detail_text(item,g==DETAIL_GROUP_LOOK || !icon ? DETAIL_ITEM_VALUE : DETAIL_ITEM_SHORT);
+           after its icon. Without an icon and a short value, it writes its
+           value. */
+        text=detail_text(item,DETAIL_ITEM_SHORT);
+        if(g==DETAIL_GROUP_LOOK || (!icon && !text[0])) text=detail_text(item,DETAIL_ITEM_VALUE);
         text_width=overlay_text_width(text,DETAIL_VALUE_UNITS);
         width=(icon ? PANEL_ICON : 0)+(icon && text_width ? (g==DETAIL_GROUP_LOOK ? PANEL_ITEM_GAP : PANEL_TEXT_GAP) : 0)+text_width;
         if(g!=group) {

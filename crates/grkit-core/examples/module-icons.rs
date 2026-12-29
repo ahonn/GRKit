@@ -15,6 +15,8 @@ const RING_WIDTH: f64 = 2.0;
 // The center light: small inside Bloom's two rings, larger inside Halation's one.
 const BLOOM_LIGHT: f64 = 1.5;
 const HALATION_LIGHT: f64 = 3.0;
+// The part of the light of Softness that does not fade.
+const SOFTNESS_CORE: f64 = 2.0;
 const SAMPLES: usize = 16;
 
 // Preserve the shared list frame and clear its text to obtain a drawing surface.
@@ -78,6 +80,23 @@ fn glow_at(bloom: bool, center: (f64, f64)) -> Vec<u8> {
 fn glow_off(bloom: bool) -> Vec<u8> {
     let mut pixels = glow_at(bloom, (GLOW_CENTER.0, 20.0));
     artwork::strike(&mut pixels);
+    pixels
+}
+
+// Softness is one light whose edge fades away, without a ring.
+fn softness_at(center: (f64, f64)) -> Vec<u8> {
+    let mut pixels = list_tile();
+    let top = (center.1 - OUTER_RADIUS - 3.0) as usize;
+    for y in top..top + 22 {
+        for x in 9..31 {
+            let radius = (x as f64 + 0.5 - center.0).hypot(y as f64 + 0.5 - center.1);
+            let fade = ((radius - SOFTNESS_CORE) / (OUTER_RADIUS - SOFTNESS_CORE)).clamp(0.0, 1.0);
+            let light = 1.0 - fade * fade * (3.0 - 2.0 * fade);
+            let gray = f64::from(BACKGROUND) + f64::from(255 - BACKGROUND) * light;
+            let offset = (y * SIZE + x) * 4;
+            pixels[offset..offset + 3].fill(gray.round() as u8);
+        }
+    }
     pixels
 }
 
@@ -765,6 +784,15 @@ fn main() -> Result<()> {
         &modules.join("glow/tiles/off-halation.png"),
         &glow_off(false),
     )?;
+    for (level, name) in ["weak", "medium", "strong"].into_iter().enumerate() {
+        let mut pixels = softness_at(GLOW_CENTER);
+        list_steps(&mut pixels, level + 1, 3);
+        let file = format!("glow/tiles/softness-{name}.png");
+        save(&modules.join(file), &pixels)?;
+    }
+    let mut pixels = softness_at((GLOW_CENTER.0, 20.0));
+    artwork::strike(&mut pixels);
+    save(&modules.join("glow/tiles/off-softness.png"), &pixels)?;
     save(&modules.join("grain/tiles/0-module.png"), &grain(28, 70))?;
     // One density for every level: the steps give the strength.
     for (level, file) in ["1-weak.png", "2-medium.png", "3-strong.png", "4-extra.png"]

@@ -40,6 +40,7 @@ const GLOW_OFF: Glow = Glow {
     halation: 0,
     halation_color: Some(0),
     halation_size: None,
+    softness: None,
 };
 
 /// The camera lines of the color recipes: each but GR IV Monochrome.
@@ -125,6 +126,7 @@ impl Native {
             // A preset keeps the border of the camera.
             grain_style: None,
             grain_tone: None,
+            dust: None,
             border: None,
             white_balance: Some(WhiteBalance {
                 mode,
@@ -182,6 +184,7 @@ pub fn off_recipe(family: Family) -> Recipe {
         grain: Some(GRAIN_OFF),
         grain_style: None,
         grain_tone: None,
+        dust: None,
         glow: Some(Glow {
             halation_color: None,
             ..GLOW_OFF
@@ -226,10 +229,12 @@ pub fn presets() -> Vec<Preset> {
             halation: 2,
             halation_color: Some(0),
             halation_size: None,
+            softness: None,
         }),
         // A preset keeps the border of the camera.
         grain_style: None,
         grain_tone: None,
+        dust: None,
         border: None,
         white_balance: Some(WhiteBalance {
             shift_ba: CINESTILL_SHIFT_BA,

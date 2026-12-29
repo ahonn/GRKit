@@ -12,6 +12,7 @@ describe('recipe strings', () => {
       expect(strings.glowLevels).toHaveLength(5);
       expect(strings.halationColors).toHaveLength(5);
       expect(strings.grainTones).toHaveLength(2);
+      expect(strings.dustLevels).toHaveLength(4);
       expect(strings.borderStyles).toHaveLength(4);
       expect(strings.borderColors).toHaveLength(2);
     }

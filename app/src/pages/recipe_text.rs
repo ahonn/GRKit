@@ -177,6 +177,15 @@ fn groups_in(
         }
         None => Setting::keep(t("recipes.grain"), &keep, grain),
     });
+    // Off, the default, has no row, as on the camera.
+    if let Some(dust) = recipe.dust.filter(|dust| *dust > 0) {
+        style.push(Setting::new(
+            t("recipes.dust"),
+            t(&format!("recipes.dust.{}", dust.min(3))),
+            level(dust),
+            grain,
+        ));
+    }
     let glow = Icon::Module("GLOW");
     match recipe.glow {
         Some(g) => {
@@ -203,6 +212,15 @@ fn groups_in(
                 level(g.halation),
                 glow,
             ));
+            // Off, the default, has no row, as on the camera.
+            if let Some(softness) = g.softness.filter(|softness| *softness > 0) {
+                style.push(Setting::new(
+                    t("recipes.softness"),
+                    t(&format!("recipes.glow.{}", softness.min(3))),
+                    level(softness),
+                    glow,
+                ));
+            }
         }
         None => style.push(Setting::keep(t("recipes.halation"), &keep, glow)),
     }
@@ -369,9 +387,11 @@ mod tests {
         // Bloom Extra Weak is value 4, after Strong; Film-like grain, Slide.
         if let Some(glow) = recipe.glow.as_mut() {
             glow.bloom = 4;
+            glow.softness = Some(2);
         }
         recipe.grain_style = Some(1);
         recipe.grain_tone = Some(1);
+        recipe.dust = Some(3);
         let look = Setting::new("look".into(), "Vision3".into(), State::Set, Icon::Look);
         let settings: Vec<Setting> = groups_in(&recipe, look, None, &|key| key.to_owned())
             .into_iter()
@@ -385,10 +405,14 @@ mod tests {
                 .unwrap_or_else(|| panic!("no setting {name}"))
         };
         assert_eq!(state("recipes.grain".into()), State::Set);
+        let dust = settings.iter().find(|s| s.name == "recipes.dust");
+        assert_eq!(dust.map(|s| s.value.as_str()), Some("recipes.dust.3"));
         assert_eq!(state("recipes.halation".into()), State::Set);
         assert_eq!(state("recipes.bloom".into()), State::Set);
         let bloom = settings.iter().find(|s| s.name == "recipes.bloom");
         assert_eq!(bloom.map(|s| s.value.as_str()), Some("recipes.glow.4"));
+        let softness = settings.iter().find(|s| s.name == "recipes.softness");
+        assert_eq!(softness.map(|s| s.value.as_str()), Some("recipes.glow.2"));
         let grain = settings
             .iter()
             .find(|s| s.name == "recipes.grain")

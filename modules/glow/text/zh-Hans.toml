@@ -6,6 +6,9 @@ title = "柔光"
 [children.HALATION]
 title = "胶片光晕"
 
+[children.SOFTNESS]
+title = "柔化"
+
 [settings.BLOOM]
 label = "强度"
 values = ["关闭", "弱", "中", "强", "特弱"]
@@ -29,3 +32,7 @@ values = ["开启", "关闭"]
 [settings.HALATION_SIZE]
 label = "大小"
 values = ["小", "中", "大"]
+
+[settings.SOFTNESS]
+label = "强度"
+values = ["关闭", "弱", "中", "强"]

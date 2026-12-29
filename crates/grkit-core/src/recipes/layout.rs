@@ -209,6 +209,15 @@ pub const SETTING_MASKS: [u32; SETTINGS.len()] = {
                 "a setting belongs to one earlier setting"
             );
         }
+        if let Some(super::Owner::Setting(owner)) = SETTINGS[i].comes_with {
+            assert!(
+                owner < i
+                    && SETTINGS[owner].more_of.is_none()
+                    && SETTINGS[owner].refines.is_none()
+                    && SETTINGS[i].belongs.is_none(),
+                "a setting comes with one earlier setting"
+            );
+        }
         i += 1;
     }
     masks

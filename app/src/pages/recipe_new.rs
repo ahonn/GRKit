@@ -90,6 +90,7 @@ fn blank(family: Family) -> Recipe {
         grain: None,
         grain_style: None,
         grain_tone: None,
+        dust: None,
         glow: None,
         border: None,
         white_balance: None,
@@ -322,26 +323,53 @@ fn settings(
                         r.grain = level.map(|level| Grain { level, size: 0 });
                         r.grain_style = None;
                         r.grain_tone = None;
+                        // The dust is kept with Grain, as Grain is.
+                        if level.is_none() {
+                            r.dust = None;
+                        }
                     })
                 },
             )
             .into_row(false),
         );
     }
-    // Bloom and Halation: Glow holds both, or keeps both.
-    for halation in [false, true] {
+    // The dust and scratches of Grain, also with its level Off. Off, the
+    // default, is no dust in the recipe.
+    if recipe.grain.is_some() {
         let edit = edit.clone();
-        let current = recipe
-            .glow
-            .map(|g| if halation { g.halation } else { g.bloom });
-        let name = tr(
-            if halation {
-                "recipes.halation"
-            } else {
-                "recipes.bloom"
-            },
-            &[],
+        let dust = recipe.dust.unwrap_or(0);
+        let name = tr("recipes.dust", &[]);
+        let choices = (0..=3)
+            .map(|v| {
+                (
+                    v.to_string(),
+                    tr(&format!("recipes.dust.{v}"), &[]),
+                    dust == v,
+                )
+            })
+            .collect();
+        style.push(
+            pick_row(
+                name.clone(),
+                module_icon(app, "GRAIN", &name),
+                choices,
+                move |id| {
+                    let Ok(dust) = id.parse::<u8>() else { return };
+                    edit(&|r| r.dust = (dust > 0).then_some(dust))
+                },
+            )
+            .into_row(false),
         );
+    }
+    // Bloom, Halation, and Softness: Glow holds all, or keeps all.
+    for part in ["bloom", "halation", "softness"] {
+        let edit = edit.clone();
+        let current = recipe.glow.map(|g| match part {
+            "bloom" => g.bloom,
+            "halation" => g.halation,
+            _ => g.softness.unwrap_or(0),
+        });
+        let name = tr(&format!("recipes.{part}"), &[]);
         let mut choices = vec![("keep".to_owned(), keep.clone(), current.is_none())];
         choices.extend((0..=3).map(|v| {
             (
@@ -364,15 +392,19 @@ fn settings(
                                 halation: 0,
                                 halation_color: (!mono).then_some(0),
                                 halation_size: None,
+                                softness: None,
                             });
-                            if halation {
-                                glow.halation = v;
-                                // A recipe holds a size only with Halation.
-                                if v == 0 {
-                                    glow.halation_size = None;
+                            match part {
+                                "bloom" => glow.bloom = v,
+                                "halation" => {
+                                    glow.halation = v;
+                                    // A recipe holds a size only with Halation.
+                                    if v == 0 {
+                                        glow.halation_size = None;
+                                    }
                                 }
-                            } else {
-                                glow.bloom = v;
+                                // Off, the default, is no softness in the recipe.
+                                _ => glow.softness = (v > 0).then_some(v),
                             }
                             glow
                         });

@@ -105,50 +105,54 @@
 /* The settings of modules that a recipe holds (grkit_core::recipes::SETTINGS):
    GLOW.BLOOM, GLOW.HALATION, GLOW.HALATION_COLOR, CORE.BORDER,
    CORE.BORDER_COLOR, GRAIN.STYLE, GLOW.BLOOM, GLOW.HALATION, GRAIN.STYLE,
-   GLOW.HALATION_COLOR, GLOW.HALATION_SIZE. GRKIT_RECIPE_SETTING_IDS gives the
-   handle of a capability (bit i of GRKIT_RECIPE_SETTING_CORE), else the state
-   file ID, which finds the setting in the settings table. Its bits are at
-   _SHIFTS in word _WORDS: one bit holds it, then its value, at most _MASKS.
-   Bit i of _COLOR_ONLY: GR IV Monochrome does not hold it. Of _LOOK: it is
-   part of the whole look. Of _WITH_PREVIOUS: a save holds it only while
-   setting i - 1 is not 0. Of _MORE_OF: it holds the values of an earlier
-   setting past the bits of that one and is no setting of its own. _MORE gives
-   the setting that holds the values of each past its bits, else 0: there value
-   v is value _MASKS + 1 + v, and the bits of the setting hold _FALLBACKS,
-   which an earlier build applies. Of _REFINES: it tells apart the last values
-   of an earlier setting and is no setting of its own. _REFINE gives the
-   setting that tells apart the values of each from _REFINE_FIRSTS on, else 0:
-   there value v is value _REFINE_FIRSTS + v, and the bits of the setting hold
-   _REFINE_FIRSTS. _OWNERS gives 1 + the earlier setting that each belongs to,
-   else 0: while that one is not 0, a recipe without the setting has value
-   _DEFAULTS. _MODULES gives the module of each, by its position in
-   GRKIT_RECIPE_MODULES: GLOW, BORDER, GRAIN. */
-#define GRKIT_RECIPE_SETTINGS 11U
-#define GRKIT_RECIPE_SETTING_IDS 73603892U, 979977653U, 208924775U, 265U, 266U, 252484306U, 73603892U, 979977653U, 252484306U, 208924775U, 649956955U
+   GLOW.HALATION_COLOR, GLOW.HALATION_SIZE, GRAIN.DUST, GLOW.SOFTNESS.
+   GRKIT_RECIPE_SETTING_IDS gives the handle of a capability (bit i of
+   GRKIT_RECIPE_SETTING_CORE), else the state file ID, which finds the setting
+   in the settings table. Its bits are at _SHIFTS in word _WORDS: one bit holds
+   it, then its value, at most _MASKS. Bit i of _COLOR_ONLY: GR IV Monochrome
+   does not hold it. Of _LOOK: it is part of the whole look. Of _WITH_PREVIOUS:
+   a save holds it only while setting i - 1 is not 0. Of _MORE_OF: it holds the
+   values of an earlier setting past the bits of that one and is no setting of
+   its own. _MORE gives the setting that holds the values of each past its
+   bits, else 0: there value v is value _MASKS + 1 + v, and the bits of the
+   setting hold _FALLBACKS, which an earlier build applies. Of _REFINES: it
+   tells apart the last values of an earlier setting and is no setting of its
+   own. _REFINE gives the setting that tells apart the values of each from
+   _REFINE_FIRSTS on, else 0: there value v is value _REFINE_FIRSTS + v, and
+   the bits of the setting hold _REFINE_FIRSTS. _OWNERS gives 1 + the earlier
+   setting that each belongs to, else 0: while that one is not 0, a recipe
+   without the setting has value _DEFAULTS. _COME_WITH gives the effect that
+   each came later than: 0 none, 1 Grain, else 2 + the earlier setting. A
+   recipe that holds that effect without the setting has 0. _MODULES gives the
+   module of each, by its position in GRKIT_RECIPE_MODULES: GLOW, BORDER,
+   GRAIN. */
+#define GRKIT_RECIPE_SETTINGS 13U
+#define GRKIT_RECIPE_SETTING_IDS 73603892U, 979977653U, 208924775U, 265U, 266U, 252484306U, 73603892U, 979977653U, 252484306U, 208924775U, 649956955U, 71558068U, 183353114U
 #define GRKIT_RECIPE_SETTING_CORE 24U
-#define GRKIT_RECIPE_SETTING_WORDS 4U, 4U, 4U, 5U, 5U, 5U, 5U, 5U, 5U, 5U, 5U
-#define GRKIT_RECIPE_SETTING_SHIFTS 0U, 3U, 6U, 0U, 4U, 6U, 8U, 9U, 10U, 12U, 14U
-#define GRKIT_RECIPE_SETTING_MASKS 3U, 3U, 3U, 7U, 1U, 1U, 0U, 0U, 1U, 1U, 3U
+#define GRKIT_RECIPE_SETTING_WORDS 4U, 4U, 4U, 5U, 5U, 5U, 5U, 5U, 5U, 5U, 5U, 5U, 5U
+#define GRKIT_RECIPE_SETTING_SHIFTS 0U, 3U, 6U, 0U, 4U, 6U, 8U, 9U, 10U, 12U, 14U, 17U, 20U
+#define GRKIT_RECIPE_SETTING_MASKS 3U, 3U, 3U, 7U, 1U, 1U, 0U, 0U, 1U, 1U, 3U, 3U, 3U
 #define GRKIT_RECIPE_SETTING_COLOR_ONLY 516U
-#define GRKIT_RECIPE_SETTING_LOOK 1063U
+#define GRKIT_RECIPE_SETTING_LOOK 7207U
 #define GRKIT_RECIPE_SETTING_WITH_PREVIOUS 16U
 #define GRKIT_RECIPE_SETTING_MORE_OF 704U
-#define GRKIT_RECIPE_SETTING_MORE 6U, 7U, 9U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U
-#define GRKIT_RECIPE_SETTING_FALLBACKS 1U, 1U, 1U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U
+#define GRKIT_RECIPE_SETTING_MORE 6U, 7U, 9U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U
+#define GRKIT_RECIPE_SETTING_FALLBACKS 1U, 1U, 1U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U
 #define GRKIT_RECIPE_SETTING_REFINES 256U
-#define GRKIT_RECIPE_SETTING_REFINE 0U, 0U, 0U, 0U, 0U, 8U, 0U, 0U, 0U, 0U, 0U
-#define GRKIT_RECIPE_SETTING_REFINE_FIRSTS 0U, 0U, 0U, 0U, 0U, 1U, 0U, 0U, 0U, 0U, 0U
-#define GRKIT_RECIPE_SETTING_OWNERS 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 2U
-#define GRKIT_RECIPE_SETTING_DEFAULTS 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 1U
-#define GRKIT_RECIPE_SETTING_MODULES 0U, 0U, 0U, 1U, 1U, 2U, 0U, 0U, 2U, 0U, 0U
+#define GRKIT_RECIPE_SETTING_REFINE 0U, 0U, 0U, 0U, 0U, 8U, 0U, 0U, 0U, 0U, 0U, 0U, 0U
+#define GRKIT_RECIPE_SETTING_REFINE_FIRSTS 0U, 0U, 0U, 0U, 0U, 1U, 0U, 0U, 0U, 0U, 0U, 0U, 0U
+#define GRKIT_RECIPE_SETTING_OWNERS 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 2U, 0U, 0U
+#define GRKIT_RECIPE_SETTING_DEFAULTS 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 1U, 0U, 0U
+#define GRKIT_RECIPE_SETTING_COME_WITH 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 1U, 2U
+#define GRKIT_RECIPE_SETTING_MODULES 0U, 0U, 0U, 1U, 1U, 2U, 0U, 0U, 2U, 0U, 0U, 2U, 0U
 #define GRKIT_RECIPE_MODULES 3U
 #define GRKIT_RECIPE_SETTING_GRAIN_STYLE 5U
 #define GRKIT_RECIPE_SETTING_HALATION_COLOR 2U
-/* The module settings that came later than a setting that they change: the
-   state file ID of that one, their own ID, and their default. A photo or a set
-   of the mode dial that holds the first without the second is from before it,
-   and has the default. */
-#define GRKIT_ADDED_SETTINGS {979977653U, 649956955U, 1U}
+/* The module settings that came later than a setting that they are used with:
+   the state file ID of that one, their own ID, and their default. A photo or a
+   set of the mode dial that holds the first without the second is from before
+   it, and has the default. */
+#define GRKIT_ADDED_SETTINGS {979977653U, 649956955U, 1U}, {252484306U, 71558068U, 0U}, {73603892U, 183353114U, 0U}
 /* The words of the Off row of the Recipes page
    (grkit_core::recipes::off_recipe): Film Look Off, Standard with neutral
    levels and no native grain, Grain, Bloom, Halation, and the border Off, and
@@ -1144,7 +1148,7 @@
    namespace, and each setting that changes the picture: its state file ID, its
    core handle or 0, and its property. */
 #define GRKIT_PHOTO_XMP_NAMESPACE "https://grkit.app/ns/1.0/"
-#define GRKIT_PHOTO_XMP_SETTINGS {790270076U,0x102U,"Grain"},{977751003U,0x103U,"GrainSize"},{73603892U,0x0U,"Bloom"},{979977653U,0x0U,"Halation"},{208924775U,0x0U,"HalationColor"},{649956955U,0x0U,"HalationSize"},{862826181U,0x109U,"Border"},{360900158U,0x10aU,"BorderColor"},{233827622U,0x10bU,"BorderFit"},{484706023U,0x101U,"Framing"},{660632122U,0x107U,"Crop"},{157666443U,0x0U,"DateImprint"},{247126882U,0x0U,"DateLook"},{330071171U,0x0U,"DatePosition"},{609169099U,0x10cU,"FlashCompensation"},{346689626U,0x10dU,"FlashExposure"},{34171261U,0x10eU,"FlashBackground"},{112067390U,0x10fU,"FlashSlowestShutter"},{672064233U,0x111U,"FlashGuideNumber"},{452306399U,0x113U,"FlashOutput"},{809375371U,0x112U,"FlashSync"}
+#define GRKIT_PHOTO_XMP_SETTINGS {790270076U,0x102U,"Grain"},{977751003U,0x103U,"GrainSize"},{71558068U,0x0U,"Dust"},{73603892U,0x0U,"Bloom"},{979977653U,0x0U,"Halation"},{208924775U,0x0U,"HalationColor"},{649956955U,0x0U,"HalationSize"},{183353114U,0x0U,"Softness"},{862826181U,0x109U,"Border"},{360900158U,0x10aU,"BorderColor"},{233827622U,0x10bU,"BorderFit"},{484706023U,0x101U,"Framing"},{660632122U,0x107U,"Crop"},{157666443U,0x0U,"DateImprint"},{247126882U,0x0U,"DateLook"},{330071171U,0x0U,"DatePosition"},{609169099U,0x10cU,"FlashCompensation"},{346689626U,0x10dU,"FlashExposure"},{34171261U,0x10eU,"FlashBackground"},{112067390U,0x10fU,"FlashSlowestShutter"},{672064233U,0x111U,"FlashGuideNumber"},{452306399U,0x113U,"FlashOutput"},{809375371U,0x112U,"FlashSync"}
 
 /* An Image Control record. The records follow the header. */
 #define GRKIT_RECORD_SIZE 0x1100

@@ -25,9 +25,11 @@ pub(crate) fn sample() -> Vec<Recipe> {
                 halation: 3,
                 halation_color: Some(2),
                 halation_size: None,
+                softness: None,
             }),
             grain_style: Some(1),
             grain_tone: Some(1),
+            dust: None,
             border: Some(Border {
                 style: 2,
                 color: Some(1),
@@ -68,6 +70,7 @@ pub(crate) fn sample() -> Vec<Recipe> {
             glow: None,
             grain_style: None,
             grain_tone: None,
+            dust: None,
             border: Some(Border {
                 style: 0,
                 color: None,
@@ -105,9 +108,11 @@ pub(crate) fn sample() -> Vec<Recipe> {
                 halation: 2,
                 halation_color: None,
                 halation_size: None,
+                softness: None,
             }),
             grain_style: None,
             grain_tone: None,
+            dust: None,
             border: None,
             white_balance: None,
             corrections: [Some(0), Some(4), Some(0), Some(5)],
@@ -302,6 +307,7 @@ fn glow_holds_bloom_and_halation_together() {
         halation: 2,
         halation_color: Some(1),
         halation_size: None,
+        softness: None,
     });
     assert!(
         recipes[2].check().is_err(),
@@ -312,6 +318,7 @@ fn glow_holds_bloom_and_halation_together() {
         halation: 0,
         halation_color: None,
         halation_size: None,
+        softness: None,
     });
     assert!(recipes[0].check().is_err(), "Extra Weak is the last value");
 }
@@ -326,6 +333,7 @@ fn extra_weak_is_weak_with_a_later_bit() {
         halation: 4,
         halation_color: Some(2),
         halation_size: None,
+        softness: None,
     });
     recipe.check().unwrap();
     let words = recipe.words().unwrap();
@@ -637,7 +645,7 @@ fn a_package_library_holds_no_ids() {
 fn the_words_keep_the_settings_of_a_later_build() {
     let recipe = sample()[0].clone();
     let mut words = recipe.words().unwrap();
-    words[SETTINGS_WORD] |= 0b11 << 20;
+    words[SETTINGS_WORD] |= 0b11 << 23;
     let mut read = Recipe::from_words(recipe.name.clone(), recipe.family, words).unwrap();
     assert_eq!(read.glow, recipe.glow);
     read.name = "Renamed".into();
@@ -648,7 +656,7 @@ fn the_words_keep_the_settings_of_a_later_build() {
     let json = serde_json::to_string(&read).unwrap();
     assert_eq!(serde_json::from_str::<Recipe>(&json).unwrap(), read);
     read.glow.as_mut().unwrap().halation_color = Some(1);
-    assert_eq!(read.words().unwrap()[SETTINGS_WORD] >> 20, 0);
+    assert_eq!(read.words().unwrap()[SETTINGS_WORD] >> 23, 0);
 }
 
 /// Scarlet, value 4 of the Halation color, is Orange in its bits, which an
@@ -713,6 +721,60 @@ fn the_halation_size_is_a_later_setting_of_the_released_builds() {
 
     recipe.glow.as_mut().unwrap().halation_size = Some(3);
     assert!(recipe.check().is_err(), "Large is the last size");
+}
+
+/// The dust of Grain takes bits past the settings of the released builds,
+/// which keep them as later settings. A recipe without it has the words and
+/// the JSON from before the dust.
+#[test]
+fn the_dust_is_a_later_setting_of_the_released_builds() {
+    let mut recipe = sample()[0].clone();
+    let clean = recipe.words().unwrap();
+    let (word, shift) = SETTING_PLACES[11];
+    assert_eq!(word, SETTINGS_WORD);
+    assert!(!serde_json::to_string(&recipe).unwrap().contains("dust"));
+    recipe.dust = Some(3);
+    let words = recipe.words().unwrap();
+    let mut expected = clean;
+    expected[SETTINGS_WORD] |= 0b111 << shift;
+    assert_eq!(words, expected);
+    let read = Recipe::from_words(recipe.name.clone(), recipe.family, words).unwrap();
+    assert_eq!(read, recipe);
+
+    // A recipe that a released build kept in its JSON holds the dust as a
+    // later setting: the words have it again, until Glow changes there.
+    let mut kept = sample()[0].clone();
+    kept.later_settings = Some(LaterSettings {
+        bits: 0b111 << shift,
+        with: u64::from(clean[MODULE_WORD] & 0x1ff) | u64::from(clean[SETTINGS_WORD]) << 9,
+    });
+    assert_eq!(kept.words().unwrap(), words);
+    kept.glow.as_mut().unwrap().halation = 1;
+    assert_eq!(kept.words().unwrap()[SETTINGS_WORD] >> shift, 0);
+
+    recipe.dust = Some(4);
+    assert!(recipe.check().is_err(), "Heavy is the last level");
+}
+
+/// The softness of Glow comes after the dust. A recipe without it has the
+/// words and the JSON from before it, and one with it holds Glow.
+#[test]
+fn the_softness_is_a_later_setting_of_the_released_builds() {
+    let mut recipe = sample()[0].clone();
+    let sharp = recipe.words().unwrap();
+    let (word, shift) = SETTING_PLACES[12];
+    assert_eq!(word, SETTINGS_WORD);
+    assert!(!serde_json::to_string(&recipe).unwrap().contains("softness"));
+    recipe.glow.as_mut().unwrap().softness = Some(2);
+    let words = recipe.words().unwrap();
+    let mut expected = sharp;
+    expected[SETTINGS_WORD] |= 0b101 << shift;
+    assert_eq!(words, expected);
+    let read = Recipe::from_words(recipe.name.clone(), recipe.family, words).unwrap();
+    assert_eq!(read, recipe);
+
+    recipe.glow.as_mut().unwrap().softness = Some(4);
+    assert!(recipe.check().is_err(), "Strong is the last level");
 }
 
 /// A setting that a recipe does not give takes a value that the camera

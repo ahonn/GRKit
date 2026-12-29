@@ -6,6 +6,9 @@ title = "ブルーム"
 [children.HALATION]
 title = "ハレーション"
 
+[children.SOFTNESS]
+title = "ソフト"
+
 [settings.BLOOM]
 label = "強度"
 values = ["オフ", "弱", "中", "強", "特弱"]
@@ -29,3 +32,7 @@ values = ["オン", "オフ"]
 [settings.HALATION_SIZE]
 label = "サイズ"
 values = ["小", "中", "大"]
+
+[settings.SOFTNESS]
+label = "強度"
+values = ["オフ", "弱", "中", "強"]

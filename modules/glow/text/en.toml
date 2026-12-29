@@ -6,6 +6,9 @@ title = "Bloom"
 [children.HALATION]
 title = "Halation"
 
+[children.SOFTNESS]
+title = "Softness"
+
 [settings.BLOOM]
 label = "Strength"
 values = ["Off", "Weak", "Medium", "Strong", "Extra Weak"]
@@ -29,3 +32,7 @@ values = ["On", "Off"]
 [settings.HALATION_SIZE]
 label = "Size"
 values = ["Small", "Medium", "Large"]
+
+[settings.SOFTNESS]
+label = "Strength"
+values = ["Off", "Weak", "Medium", "Strong"]

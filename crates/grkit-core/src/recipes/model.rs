@@ -172,6 +172,20 @@ pub struct Setting {
     /// It is a later addition to an earlier setting, and a recipe without it
     /// has its default (`Belongs`).
     pub belongs: Option<Belongs>,
+    /// It came later than an effect of its module, and a recipe that holds the
+    /// effect, also Off, without it has 0 (Off): apply sets that, and a match
+    /// needs it. A save leaves the setting out at 0, so that the words stay as
+    /// before the setting.
+    pub comes_with: Option<Owner>,
+}
+
+/// The effect that a later setting comes with (`Setting::comes_with`).
+#[derive(Clone, Copy, Debug)]
+pub enum Owner {
+    /// Grain, which a recipe holds outside `SETTINGS`.
+    Grain,
+    /// The setting with this index.
+    Setting(usize),
 }
 
 /// A setting that came later than setting `to`, which it changes while that
@@ -221,9 +235,10 @@ impl Setting {
 /// (`layout::SETTING_PLACES`): Glow (`modules/glow`), Border
 /// (`modules/border`), the style of Grain (`modules/grain`), Extra Weak of
 /// Bloom and of Halation, the tone of Grain, Scarlet of the Halation color,
-/// and the size of Halation. A new setting comes last, so the bits of the others stay
+/// the size of Halation, the dust of Grain, and the softness of Glow. A new
+/// setting comes last, so the bits of the others stay
 /// (`layout::SETTING_PLACES`).
-pub const SETTINGS: [Setting; 11] = [
+pub const SETTINGS: [Setting; 13] = [
     Setting {
         module: "GLOW",
         key: "BLOOM",
@@ -235,6 +250,7 @@ pub const SETTINGS: [Setting; 11] = [
         more_of: None,
         refines: None,
         belongs: None,
+        comes_with: None,
     },
     Setting {
         module: "GLOW",
@@ -247,6 +263,7 @@ pub const SETTINGS: [Setting; 11] = [
         more_of: None,
         refines: None,
         belongs: None,
+        comes_with: None,
     },
     Setting {
         module: "GLOW",
@@ -259,6 +276,7 @@ pub const SETTINGS: [Setting; 11] = [
         more_of: None,
         refines: None,
         belongs: None,
+        comes_with: None,
     },
     // Three bits leave room for more styles.
     Setting {
@@ -272,6 +290,7 @@ pub const SETTINGS: [Setting; 11] = [
         more_of: None,
         refines: None,
         belongs: None,
+        comes_with: None,
     },
     Setting {
         module: "BORDER",
@@ -284,6 +303,7 @@ pub const SETTINGS: [Setting; 11] = [
         more_of: None,
         refines: None,
         belongs: None,
+        comes_with: None,
     },
     // 0 System, the grain of the camera; 1 a film style, Print, or Slide
     // with the tone of the setting that refines it. A recipe from
@@ -299,6 +319,7 @@ pub const SETTINGS: [Setting; 11] = [
         more_of: None,
         refines: None,
         belongs: None,
+        comes_with: None,
     },
     // Extra Weak, value 4 of Bloom and of Halation: Bloom or Halation holds
     // Weak, which an earlier build applies, and this bit makes it Extra Weak.
@@ -313,6 +334,7 @@ pub const SETTINGS: [Setting; 11] = [
         more_of: Some(More { of: 0, fallback: 1 }),
         refines: None,
         belongs: None,
+        comes_with: None,
     },
     Setting {
         module: "GLOW",
@@ -325,6 +347,7 @@ pub const SETTINGS: [Setting; 11] = [
         more_of: Some(More { of: 1, fallback: 1 }),
         refines: None,
         belongs: None,
+        comes_with: None,
     },
     // The tone of the film styles of Grain: 0 Print, 1 Slide. The camera
     // has them as styles 1 Print and 2 Slide; the style holds 1
@@ -341,6 +364,7 @@ pub const SETTINGS: [Setting; 11] = [
         more_of: None,
         refines: Some(Refine { of: 5, first: 1 }),
         belongs: None,
+        comes_with: None,
     },
     // Scarlet, value 4 of the Halation color: the color holds Orange, which
     // an earlier build applies, and this setting makes it Scarlet. Its bit
@@ -356,6 +380,7 @@ pub const SETTINGS: [Setting; 11] = [
         more_of: Some(More { of: 2, fallback: 1 }),
         refines: None,
         belongs: None,
+        comes_with: None,
     },
     // The size of Halation, 0 Small, 1 Medium, 2 Large: a recipe from before
     // it has Medium, the only size then. Two bits leave room for one more.
@@ -370,6 +395,37 @@ pub const SETTINGS: [Setting; 11] = [
         more_of: None,
         refines: None,
         belongs: Some(Belongs { to: 1, default: 1 }),
+        comes_with: None,
+    },
+    // The dust and scratches of Grain, 0 Off to 3 Heavy: a recipe from before
+    // them has none.
+    Setting {
+        module: "GRAIN",
+        key: "DUST",
+        values: 4,
+        bits: 2,
+        color_only: false,
+        look: true,
+        with_previous: false,
+        more_of: None,
+        refines: None,
+        belongs: None,
+        comes_with: Some(Owner::Grain),
+    },
+    // The softness of Glow, 0 Off to 3 Strong: a recipe from before it has
+    // none, also with Bloom and Halation Off.
+    Setting {
+        module: "GLOW",
+        key: "SOFTNESS",
+        values: 4,
+        bits: 2,
+        color_only: false,
+        look: true,
+        with_previous: false,
+        more_of: None,
+        refines: None,
+        belongs: None,
+        comes_with: Some(Owner::Setting(0)),
     },
 ];
 
@@ -432,8 +488,9 @@ pub fn setting_modules() -> Vec<&'static str> {
 /// 3 Strong, or 4 Extra Weak, and the color of Halation, 0 Red, 1 Orange,
 /// 2 Gold, 3 White, 4 Scarlet. A recipe without a color keeps the color of
 /// the camera. GR IV Monochrome has no color. The size of Halation is 0
-/// Small, 1 Medium, 2 Large, or `None`, which is Medium: the JSON of a recipe
-/// without it has no key, as before the size.
+/// Small, 1 Medium, 2 Large, or `None`, which is Medium. Softness is 0 Off, 1
+/// Weak, 2 Medium, 3 Strong, or `None`, which is Off. The JSON of a recipe
+/// without one of these two has no key, as before it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Glow {
@@ -443,6 +500,8 @@ pub struct Glow {
     pub halation_color: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub halation_size: Option<u8>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub softness: Option<u8>,
 }
 
 /// The border of a recipe (`CORE.BORDER`, `CORE.BORDER_COLOR`): the style,
@@ -480,6 +539,8 @@ impl Recipe {
             self.grain_tone,
             None,
             self.glow.and_then(|glow| glow.halation_size),
+            self.dust,
+            self.glow.and_then(|glow| glow.softness),
         ];
         for (index, setting) in SETTINGS.iter().enumerate() {
             let Some(more) = setting.more_of else {
@@ -494,9 +555,10 @@ impl Recipe {
         values
     }
 
-    /// Set Glow, Border, and the Grain style and tone from the value of each
+    /// Set Glow, Border, and the Grain style, tone, and dust from the value of each
     /// of `SETTINGS`. Bloom and Halation are held together, and the Halation
-    /// color and size only with them; a border color only with a style.
+    /// color and size and the softness only with them; a border color only with
+    /// a style.
     pub(super) fn set_setting_values(
         &mut self,
         mut values: [Option<u8>; SETTINGS.len()],
@@ -514,12 +576,13 @@ impl Recipe {
             values[more.of] = Some(SETTINGS[more.of].values + value);
         }
         self.glow = match [values[0], values[1], values[2]] {
-            [None, None, None] if values[10].is_none() => None,
+            [None, None, None] if values[10].is_none() && values[12].is_none() => None,
             [Some(bloom), Some(halation), halation_color] => Some(Glow {
                 bloom,
                 halation,
                 halation_color,
                 halation_size: values[10],
+                softness: values[12],
             }),
             _ => bail!("A recipe holds Bloom and Halation together"),
         };
@@ -530,6 +593,7 @@ impl Recipe {
         };
         self.grain_style = values[5];
         self.grain_tone = values[8];
+        self.dust = values[11];
         Ok(())
     }
 }
@@ -598,6 +662,11 @@ pub struct Recipe {
     /// of a recipe without it has no key, as before the tone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grain_tone: Option<u8>,
+    /// The dust and scratches of Grain (`GRAIN.DUST`): 0 Off, 1 Light, 2
+    /// Medium, 3 Heavy, or `None`, which is Off in a recipe with Grain. The
+    /// JSON of a recipe without it has no key, as before the dust.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dust: Option<u8>,
     #[serde(default)]
     pub glow: Option<Glow>,
     #[serde(default)]
