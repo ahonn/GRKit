@@ -303,6 +303,7 @@ export const es: DocsContent = {
         { kind: 'p', text: 'Cargar (GR III/IIIx) y Cargar cuadro Modo de usuario (GR IV) no restauran los ajustes de GRKit. Usa [Recetas](doc:recipes) o [Guardar ajustes actuales](doc:mode-dial).' },
         { kind: 'h2', id: 'format', text: '¿Qué pasa si formateo la tarjeta?' },
         { kind: 'p', text: 'Al formatear se borran GRKit y sus ajustes. Antes, copia tus fotos y la carpeta `GRKIT` a un ordenador. Después de formatear, instala GRKit y devuelve la carpeta a la raíz de la tarjeta.' },
+        { kind: 'p', text: 'Para borrar solo las fotos, pulsa el botón de borrar en el modo de reproducción y elige **Borrar todas**. GRKit y sus ajustes se quedan en la tarjeta.' },
         { kind: 'h2', id: 'import', text: '¿Por qué mi móvil no puede importar las fotos?' },
         { kind: 'p', text: 'GRKit no escribe nada en la carpeta `DCIM`. Actualiza GR World a la última versión. Si una aplicación del móvil sigue fallando, [envía un informe](doc:report).' },
         { kind: 'h2', id: 'to-computer', text: '¿Puedo enviar fotos al ordenador sin cable?' },

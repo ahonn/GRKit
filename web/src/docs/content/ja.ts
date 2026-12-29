@@ -303,6 +303,7 @@ export const ja: DocsContent = {
         { kind: 'p', text: 'カメラの［呼び出し］（GR III/IIIx）や［USER モードBOX 呼び出し］（GR IV）では GRKit の設定は復元されません。[レシピ](doc:recipes)か[現在の設定を保存](doc:mode-dial)を使ってください。' },
         { kind: 'h2', id: 'format', text: 'カードをフォーマットするとどうなりますか？' },
         { kind: 'p', text: 'フォーマットすると、GRKit とその設定が削除されます。先に写真と `GRKIT` フォルダーをパソコンにコピーします。フォーマットの後、GRKit をインストールし、フォルダーをカードのルートに戻します。' },
+        { kind: 'p', text: '写真だけを消すときは、再生モードで削除ボタンを押し、**全画像消去**を選びます。GRKit とその設定はカードに残ります。' },
         { kind: 'h2', id: 'import', text: 'スマートフォンに写真を取り込めないのはなぜですか？' },
         { kind: 'p', text: 'GRKit は `DCIM` フォルダーに何も書き込みません。GR World を最新バージョンにアップデートします。それでもスマートフォンのアプリで失敗する場合は、[レポートを送って](doc:report)ください。' },
         { kind: 'h2', id: 'to-computer', text: 'ケーブルなしで写真をパソコンに送れますか？' },

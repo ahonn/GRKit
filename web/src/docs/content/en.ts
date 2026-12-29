@@ -380,6 +380,7 @@ export const en: DocsContent = {
         { kind: 'p', text: 'Recall (GR III/IIIx) and Load User Mode Box (GR IV) do not restore GRKit settings. Use [Recipes](doc:recipes) or [Save Current Settings](doc:mode-dial).' },
         { kind: 'h2', id: 'format', text: 'What happens when I format the card?' },
         { kind: 'p', text: 'A format deletes GRKit and its settings. First copy your photos and the `GRKIT` folder to a computer. After the format, install GRKit and copy the folder back to the card root.' },
+        { kind: 'p', text: 'To delete only the photos, press the delete button in playback and select **Delete All Images**. GRKit and its settings stay on the card.' },
         { kind: 'h2', id: 'import', text: 'Why can my phone not import photos?' },
         { kind: 'p', text: 'GRKit writes nothing into the `DCIM` folder. Update GR World to the latest version. If a phone app still fails, [send a report](doc:report).' },
         { kind: 'h2', id: 'to-computer', text: 'Can I send photos to a computer without a cable?' },

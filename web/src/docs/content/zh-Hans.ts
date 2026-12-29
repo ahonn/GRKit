@@ -380,6 +380,7 @@ export const zhHans: DocsContent = {
         { kind: 'p', text: '相机的“调出”（GR III/IIIx）和“加载 USER 模式 BOX”（GR IV）不会恢复 GRKit 设置。请使用[配方](doc:recipes)或[保存当前设置](doc:mode-dial)。' },
         { kind: 'h2', id: 'format', text: '格式化存储卡后会怎样？' },
         { kind: 'p', text: '格式化会删除 GRKit 及其设置。请先把照片和 `GRKIT` 文件夹复制到电脑。格式化后，安装 GRKit，再把这个文件夹复制回存储卡根目录。' },
+        { kind: 'p', text: '如果只想清空照片，请在回放时按删除按钮，选择**删除所有影像**。GRKit 及其设置会保留在存储卡上。' },
         { kind: 'h2', id: 'import', text: '为什么手机无法导入照片？' },
         { kind: 'p', text: 'GRKit 不会向 `DCIM` 文件夹写入任何内容。请把 GR World 更新到最新版本。如果手机应用仍然失败，请[提交报告](doc:report)。' },
         { kind: 'h2', id: 'to-computer', text: '可以不用数据线把照片传到电脑吗？' },

@@ -303,6 +303,7 @@ export const zhHant: DocsContent = {
         { kind: 'p', text: '相機的「調出」（GR III/IIIx）和「載入 USER 模式 BOX」（GR IV）不會還原 GRKit 設定。請使用[配方](doc:recipes)或[儲存目前設定](doc:mode-dial)。' },
         { kind: 'h2', id: 'format', text: '格式化記憶卡會怎樣？' },
         { kind: 'p', text: '格式化會刪除 GRKit 及其設定。請先把照片和 `GRKIT` 資料夾複製到電腦。格式化後，安裝 GRKit，再把這個資料夾複製回記憶卡根目錄。' },
+        { kind: 'p', text: '如果只想清空照片，請在播放時按刪除按鈕，選擇**刪除所有影像**。GRKit 及其設定會保留在記憶卡上。' },
         { kind: 'h2', id: 'import', text: '為什麼手機無法匯入照片？' },
         { kind: 'p', text: 'GRKit 不會在 `DCIM` 資料夾中寫入任何內容。請把 GR World 更新到最新版本。如果手機 App 仍然失敗，請[傳送報告](doc:report)。' },
         { kind: 'h2', id: 'to-computer', text: '可以不用傳輸線把照片傳到電腦嗎？' },

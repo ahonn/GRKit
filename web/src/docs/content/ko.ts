@@ -303,6 +303,7 @@ export const ko: DocsContent = {
         { kind: 'p', text: '카메라의 불러오기(GR III/IIIx)와 USER모드 BOX 불러오기(GR IV)는 GRKit 설정을 복원하지 않습니다. [레시피](doc:recipes) 또는 [현재 설정 저장](doc:mode-dial)을 사용합니다.' },
         { kind: 'h2', id: 'format', text: '카드를 포맷하면 어떻게 됩니까?' },
         { kind: 'p', text: '포맷하면 GRKit과 그 설정이 삭제됩니다. 먼저 사진과 `GRKIT` 폴더를 컴퓨터에 복사합니다. 포맷한 뒤 GRKit을 설치하고 이 폴더를 카드 최상위에 다시 복사합니다.' },
+        { kind: 'p', text: '사진만 지우려면 재생 모드에서 삭제 버튼을 누르고 **모든 화상 삭제**를 선택합니다. GRKit과 그 설정은 카드에 남습니다.' },
         { kind: 'h2', id: 'import', text: '휴대폰으로 사진을 왜 가져올 수 없습니까?' },
         { kind: 'p', text: 'GRKit은 `DCIM` 폴더에 아무것도 쓰지 않습니다. GR World를 최신 버전으로 업데이트합니다. 그래도 휴대폰 앱에서 실패하면 [보고서를 보냅니다](doc:report).' },
         { kind: 'h2', id: 'to-computer', text: '케이블 없이 사진을 컴퓨터로 보낼 수 있습니까?' },
