@@ -140,6 +140,14 @@ Filters run after the color of the effect, in ascending stage. In one stage, the
 
 The planes keep the landscape layout of the sensor. `PictureSet.turns` gives the quarter turns that show the picture upright. A filter sees the picture without the border of `CORE.BORDER`.
 
+A filter can use only these bytes of a plane:
+
+- Read the first `width` bytes of each row, for `height` rows.
+- Write only the visible area, from `left` to `right` and from `top` to `bottom`. `right` and `bottom` are not part of the area.
+- Get the address of a chroma row from `chroma_row`. Keep temporary data in `scratch`.
+
+`pitch` is the distance between two rows. The bytes from `width` to `pitch` do not belong to the plane and can hold another picture. So process a plane row by row. Do not copy or fill `pitch * height` bytes as one block.
+
 ### events
 
 The core calls the event handler in the App task, the task of the camera UI. So a handler can call the timer and UI services. A handler must return at once. A `setting_set` in a handler sends no second event, so a handler cannot loop. `runtime/sdk/grkit.h` gives the events and their arguments.

@@ -429,7 +429,9 @@ typedef struct GrkitPage {
 #ifndef GRKIT_CORE_SURFACE
 /* One YCbCr plane of a recorded picture, with its visible area. Luma rows are
    `pitch` bytes apart. Interleaved CbCr rows follow, one for every second
-   luma row when `half` is set. */
+   luma row when `half` is set. A plane owns only the first `width` bytes of
+   each row. The bytes from `width` to `pitch` can hold another picture, so
+   work row by row, never on `pitch * height` bytes as one block. */
 typedef struct { u32 y, c, width, height, pitch, half, left, top, right, bottom; } Plane;
 /* The planes of one encode: the main picture, the screennail, and the
    thumbnail, without duplicates. `mono` is set for a monochrome picture.
