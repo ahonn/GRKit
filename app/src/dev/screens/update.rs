@@ -409,4 +409,21 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.push(Route::SoftwareUpdate);
         },
     },
+    // U23 — Updates, with a module that is new in the version on offer.
+    DemoScreen {
+        id: "U23",
+        key_text: "New Modules",
+        alert: false,
+        seed: |seed| seed.new_module(),
+    },
+    // U24 — the new module is added: it installs with the update.
+    DemoScreen {
+        id: "U24",
+        key_text: "Installs with this update.",
+        alert: false,
+        seed: |seed| {
+            seed.new_module();
+            seed.app.toggle_module_add("WIRELESS");
+        },
+    },
 ];

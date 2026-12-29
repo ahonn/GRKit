@@ -77,6 +77,8 @@ pub struct FakeConfig {
     pub card_full_bytes: u64,
     /// The camera is out of the phone's reach: Add Camera finds nothing.
     pub away: bool,
+    /// The release on offer has modules that the camera does not have.
+    pub missing_modules: bool,
 }
 
 impl Default for FakeConfig {
@@ -91,6 +93,7 @@ impl Default for FakeConfig {
             fail: DemoFail::None,
             card_full_bytes: 12 * 1024 * 1024,
             away: false,
+            missing_modules: false,
         }
     }
 }
@@ -613,7 +616,11 @@ impl CameraApi for FakeCamera {
             presets: IndexPreset::all(&Default::default()),
             bytes: config.package_bytes,
             offline: None,
-            modules: Vec::new(),
+            modules: if config.missing_modules {
+                fake_modules::demo_missing_modules()
+            } else {
+                Vec::new()
+            },
             package: Rc::new(FakeRelease {
                 version: config.available,
                 prefetched,

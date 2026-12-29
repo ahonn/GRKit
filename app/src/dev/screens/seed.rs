@@ -79,6 +79,19 @@ impl Seed<'_> {
         self.connected_available();
     }
 
+    /// Updates, with a release that has a module new to the camera.
+    pub(super) fn new_module(self) {
+        self.demo.configure(FakeConfig {
+            missing_modules: true,
+            ..FakeConfig::default()
+        });
+        self.connected_available();
+        self.app.set_sheet(None);
+        self.app.set_tab(Tab::Camera);
+        self.app.refresh_update_info();
+        self.app.push(Route::SoftwareUpdate);
+    }
+
     /// Connected, on a page of GRKit Settings.
     pub(super) fn grkit_settings(self, page: Route) {
         self.connected_up_to_date();

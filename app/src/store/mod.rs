@@ -34,6 +34,7 @@ pub use camera_settings::{PictureRead, SettingsRead};
 pub use looks::{
     Availability, CatalogItem, ImportDraft, LookAction, LookKey, LookPhotos, LookRef, LooksStore,
 };
+pub use module_draft::InstallableModule;
 pub use modules::{ModulePart, ModulesBlock, ModulesStore};
 pub use new_recipe::Pasted;
 pub use phone::{Part, SaveTarget};

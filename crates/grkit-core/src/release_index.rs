@@ -115,8 +115,28 @@ impl IndexPreset {
 pub struct ModuleInfo {
     /// The title by language code.
     pub titles: BTreeMap<String, String>,
+    /// One short sentence without a period that says what the module does,
+    /// by language code. Empty for a module without one.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub descriptions: BTreeMap<String, String>,
+    /// The PNG of the module's tile, in hexadecimal digits in the index.
+    /// Empty without one.
+    #[serde(skip_serializing_if = "Vec::is_empty", serialize_with = "as_hex")]
+    pub icon: Vec<u8>,
+    /// The first GRKit version with the module (`modules::Official::since`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub since: Option<String>,
     pub color_only: bool,
 }
+
+fn as_hex<S: serde::Serializer>(bytes: &[u8], serializer: S) -> Result<S::Ok, S::Error> {
+    serializer.serialize_str(&hex::encode(bytes))
+}
+
+/// The longest description of a module, in characters.
+pub const MODULE_DESCRIPTION_CHARS: usize = 80;
+/// The largest PNG of a module's tile, in bytes.
+pub const MODULE_ICON_BYTES: usize = 4096;
 
 /// The release that a site holds. Its JSON has these fields and `format`
 /// (`FORMAT`); a reader leaves out the parts of the optional fields that do
@@ -350,8 +370,11 @@ impl Index {
             module_info.insert(
                 module.id.clone(),
                 ModuleInfo {
-                    titles: BTreeMap::new(),
+                    since: crate::modules::official(&module.id)
+                        .and_then(|official| official.since)
+                        .map(str::to_owned),
                     color_only: module.color_only()?,
+                    ..ModuleInfo::default()
                 },
             );
         }
@@ -438,14 +461,20 @@ fn entries<T: serde::de::DeserializeOwned>(value: &Value) -> impl Iterator<Item 
         .filter_map(|entry| serde_json::from_value(entry.clone()).ok())
 }
 
-/// The modules of an index as a reader takes them: a title that is not a
-/// text is left out.
+/// The modules of an index as a reader takes them: a part that does not fit
+/// is left out.
 fn read_modules(value: &Value) -> BTreeMap<String, ModuleInfo> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct Entry {
         #[serde(default)]
         titles: BTreeMap<String, Value>,
+        #[serde(default)]
+        descriptions: BTreeMap<String, Value>,
+        #[serde(default)]
+        icon: Value,
+        #[serde(default)]
+        since: Value,
         #[serde(default)]
         color_only: Option<bool>,
     }
@@ -461,6 +490,25 @@ fn read_modules(value: &Value) -> BTreeMap<String, ModuleInfo> {
                     .into_iter()
                     .filter_map(|(language, title)| Some((language, title.as_str()?.to_owned())))
                     .collect(),
+                descriptions: entry
+                    .descriptions
+                    .into_iter()
+                    .filter_map(|(language, text)| Some((language, text.as_str()?.to_owned())))
+                    .filter(|(_, text)| {
+                        plain(text) && text.chars().count() <= MODULE_DESCRIPTION_CHARS
+                    })
+                    .collect(),
+                icon: entry
+                    .icon
+                    .as_str()
+                    .filter(|icon| icon.len() <= 2 * MODULE_ICON_BYTES)
+                    .and_then(|icon| hex::decode(icon).ok())
+                    .unwrap_or_default(),
+                since: entry
+                    .since
+                    .as_str()
+                    .filter(|version| semver(version).is_some())
+                    .map(str::to_owned),
                 color_only: entry.color_only.unwrap_or(false),
             });
             (id.clone(), info)
@@ -790,6 +838,37 @@ mod tests {
         assert!(index.files.keys().any(|path| path.starts_with("modules/")));
         let bytes = index.to_bytes().unwrap();
         assert_eq!(Index::parse(&bytes).unwrap(), index);
+    }
+
+    #[test]
+    fn module_info_round_trips_and_a_part_that_does_not_fit_is_left_out() {
+        let (site, _, _) = signed_site(&camera::GR3, "1.7.0");
+        let mut index = Index::of_site(&site).unwrap();
+        let info = ModuleInfo {
+            titles: BTreeMap::from([("en".into(), "New".into())]),
+            descriptions: BTreeMap::from([("en".into(), "Does one thing".into())]),
+            icon: vec![0x89, b'P', b'N', b'G'],
+            since: Some("1.9.0".into()),
+            color_only: true,
+        };
+        index.modules = BTreeMap::from([("NEW".into(), info.clone())]);
+        let bytes = index.to_bytes().unwrap();
+        assert_eq!(Index::parse(&bytes).unwrap().modules["NEW"], info);
+
+        let mut value: Value = serde_json::from_slice(&bytes).unwrap();
+        value["modules"]["NEW"]["descriptions"] =
+            json!({"en": "x".repeat(MODULE_DESCRIPTION_CHARS + 1), "ja": 1});
+        value["modules"]["NEW"]["icon"] = json!("not hex");
+        value["modules"]["NEW"]["since"] = json!(2);
+        let parsed = Index::parse(&serde_json::to_vec(&value).unwrap()).unwrap();
+        assert_eq!(
+            parsed.modules["NEW"],
+            ModuleInfo {
+                titles: info.titles,
+                color_only: true,
+                ..ModuleInfo::default()
+            }
+        );
     }
 
     #[test]

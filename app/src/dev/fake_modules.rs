@@ -3,6 +3,8 @@
 
 use serde_json::json;
 
+use grkit_core::release_index::ModuleInfo;
+
 use crate::domain::modules::{
     CatalogRead, ModuleCatalog, ModulePatch, ModuleState, ModuleStatus, ModulesState,
     parse_module_catalog, parse_modules_state,
@@ -254,6 +256,52 @@ pub fn patch(
     }
     state.revision += 1;
     Ok((module, state.revision))
+}
+
+/// The modules of the release on offer that the demo camera does not have:
+/// Wireless Transfer, new in that release, and Flash, which the installed
+/// GRKit had too.
+pub fn demo_missing_modules() -> Vec<(String, ModuleInfo)> {
+    let texts = |all: [(&str, &str); 5]| {
+        all.into_iter()
+            .map(|(language, text)| (language.to_owned(), text.to_owned()))
+            .collect()
+    };
+    let wireless = ModuleInfo {
+        titles: texts([
+            ("en", "Wireless Transfer"),
+            ("zh-Hans", "无线传输"),
+            ("zh-Hant", "無線傳輸"),
+            ("ja", "ワイヤレス転送"),
+            ("ko", "무선 전송"),
+        ]),
+        descriptions: texts([
+            ("en", "Sends photos to a computer"),
+            ("zh-Hans", "把照片发送到电脑"),
+            ("zh-Hant", "將照片傳送到電腦"),
+            ("ja", "写真をパソコンに送信"),
+            ("ko", "사진을 컴퓨터로 보내기"),
+        ]),
+        icon: include_bytes!("../../../modules/wireless/tiles/0-module.png").to_vec(),
+        since: Some("1.7.0".to_owned()),
+        color_only: false,
+    };
+    let flash = ModuleInfo {
+        titles: texts([
+            ("en", "Flash"),
+            ("zh-Hans", "闪光灯"),
+            ("zh-Hant", "閃光燈"),
+            ("ja", "フラッシュ"),
+            ("ko", "플래시"),
+        ]),
+        icon: include_bytes!("../../../modules/flash/tiles/0-module.png").to_vec(),
+        since: Some("1.6.0".to_owned()),
+        ..ModuleInfo::default()
+    };
+    vec![
+        ("FLASH".to_owned(), flash),
+        ("WIRELESS".to_owned(), wireless),
+    ]
 }
 
 /// The icon tile that the camera shows for a demo module: the module's own

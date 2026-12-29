@@ -480,6 +480,10 @@ pub struct LayerSpec {
 #[serde(deny_unknown_fields)]
 struct PageText {
     title: String,
+    /// What the module does, in one short sentence without a period. The
+    /// camera does not show it: the phone does, for a module that the camera
+    /// does not have (`release_info`).
+    description: Option<String>,
     /// One label for each value of the page setting. A page whose rows the
     /// core gives (`CORE_ROWS`) has none.
     #[serde(default)]
@@ -613,26 +617,37 @@ fn registration(point: &str, implementation: &str) -> String {
     format!("{{.point = {point}, .impl = &{implementation}}}")
 }
 
-/// The title of the module in `directory` in each language code, from its
-/// text files.
-pub fn source_titles(directory: &Path) -> Result<std::collections::BTreeMap<String, String>> {
-    grkit_core::language::Language::ALL
-        .iter()
-        .map(|language| {
-            let path = directory
-                .join("text")
-                .join(format!("{}.toml", language.code()));
-            let text = std::fs::read_to_string(&path)
-                .with_context(|| format!("Read {}", path.display()))?;
-            let value: toml::Value =
-                toml::from_str(&text).with_context(|| format!("Read {}", path.display()))?;
-            let title = value
-                .get("title")
-                .and_then(toml::Value::as_str)
-                .with_context(|| format!("{} has no title", path.display()))?;
-            Ok((language.code().to_owned(), title.to_owned()))
-        })
-        .collect()
+/// Add to `info` what the source of the module in `directory` gives a phone:
+/// its title and description by language code, and its tile.
+pub fn release_info(
+    directory: &Path,
+    info: &mut grkit_core::release_index::ModuleInfo,
+) -> Result<()> {
+    use grkit_core::release_index::{MODULE_DESCRIPTION_CHARS, MODULE_ICON_BYTES};
+    for language in Language::ALL {
+        let (path, text) = read_text(directory, language)?;
+        let code = language.code().to_owned();
+        if let Some(description) = text.description {
+            ensure!(
+                description.chars().count() <= MODULE_DESCRIPTION_CHARS,
+                "{}: a description has at most {MODULE_DESCRIPTION_CHARS} characters",
+                path.display()
+            );
+            info.descriptions.insert(code.clone(), description);
+        }
+        info.titles.insert(code, text.title);
+    }
+    let manifest: Manifest = read_toml(&directory.join("module.toml"))?;
+    if let Some(tile) = manifest.tiles.first() {
+        let path = directory.join(tile);
+        info.icon = fs::read(&path).with_context(|| format!("Read {}", path.display()))?;
+        ensure!(
+            info.icon.len() <= MODULE_ICON_BYTES,
+            "{} has more than {MODULE_ICON_BYTES} bytes",
+            path.display()
+        );
+    }
+    Ok(())
 }
 
 /// Read `module.toml` in `directory`, check it, and generate the C file of the

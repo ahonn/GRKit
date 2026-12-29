@@ -63,6 +63,21 @@ fn module_folders() -> Vec<std::path::PathBuf> {
 /// address: it reaches the firmware only through the services and capabilities
 /// of the core (`runtime/sdk/grkit.h`). Host tests (`test.c`) are exempt.
 #[test]
+fn a_release_describes_each_official_module_and_a_new_one_in_words() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../modules");
+    for official in grkit_core::modules::OFFICIAL {
+        let mut info = Default::default();
+        crate::module::release_info(&root.join(official.folder), &mut info).unwrap();
+        let languages = grkit_core::language::Language::ALL.len();
+        assert_eq!(info.titles.len(), languages, "{}", official.id);
+        assert!(!info.icon.is_empty(), "{} has no tile", official.id);
+        if official.id == "WIRELESS" {
+            assert_eq!(info.descriptions.len(), languages);
+        }
+    }
+}
+
+#[test]
 fn official_modules_name_no_firmware_address() {
     for folder in module_folders() {
         for entry in fs::read_dir(&folder).unwrap() {

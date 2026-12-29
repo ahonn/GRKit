@@ -23,6 +23,10 @@ pub struct Official {
     pub flash: Option<camera::Flash>,
     /// The module needs `Camera::joins_wifi`.
     pub needs_wifi: bool,
+    /// The first GRKit version with the module, for a module that came after
+    /// the updates over Wi-Fi: an update from an older version offers it as
+    /// new.
+    pub since: Option<&'static str>,
 }
 
 /// The official modules, in the default order of ADJ and MENU (the `order`
@@ -35,6 +39,7 @@ pub const OFFICIAL: &[Official] = &[
         needs_effects: false,
         flash: None,
         needs_wifi: false,
+        since: None,
     },
     Official {
         id: "FILMLOOK",
@@ -43,6 +48,7 @@ pub const OFFICIAL: &[Official] = &[
         needs_effects: true,
         flash: None,
         needs_wifi: false,
+        since: None,
     },
     Official {
         id: "FRAMING",
@@ -51,6 +57,7 @@ pub const OFFICIAL: &[Official] = &[
         needs_effects: false,
         flash: None,
         needs_wifi: false,
+        since: None,
     },
     Official {
         id: "CROP",
@@ -59,6 +66,7 @@ pub const OFFICIAL: &[Official] = &[
         needs_effects: false,
         flash: None,
         needs_wifi: false,
+        since: None,
     },
     Official {
         id: "GUIDES",
@@ -67,6 +75,7 @@ pub const OFFICIAL: &[Official] = &[
         needs_effects: false,
         flash: None,
         needs_wifi: false,
+        since: None,
     },
     Official {
         id: "DATE",
@@ -75,6 +84,7 @@ pub const OFFICIAL: &[Official] = &[
         needs_effects: false,
         flash: None,
         needs_wifi: false,
+        since: None,
     },
     Official {
         id: "GLOW",
@@ -83,6 +93,7 @@ pub const OFFICIAL: &[Official] = &[
         needs_effects: false,
         flash: None,
         needs_wifi: false,
+        since: None,
     },
     Official {
         id: "BORDER",
@@ -91,6 +102,7 @@ pub const OFFICIAL: &[Official] = &[
         needs_effects: false,
         flash: None,
         needs_wifi: false,
+        since: None,
     },
     Official {
         id: "GRAIN",
@@ -99,6 +111,7 @@ pub const OFFICIAL: &[Official] = &[
         needs_effects: false,
         flash: None,
         needs_wifi: false,
+        since: None,
     },
     Official {
         id: "FLASH",
@@ -107,6 +120,7 @@ pub const OFFICIAL: &[Official] = &[
         needs_effects: false,
         flash: Some(camera::Flash::Exposure),
         needs_wifi: false,
+        since: Some("1.8.0"),
     },
     Official {
         id: "FLASHGR3",
@@ -115,6 +129,7 @@ pub const OFFICIAL: &[Official] = &[
         needs_effects: false,
         flash: Some(camera::Flash::Gf2Mode),
         needs_wifi: false,
+        since: Some("1.8.0"),
     },
     Official {
         id: "WIRELESS",
@@ -123,6 +138,7 @@ pub const OFFICIAL: &[Official] = &[
         needs_effects: false,
         flash: None,
         needs_wifi: true,
+        since: Some("1.9.0"),
     },
 ];
 

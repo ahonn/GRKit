@@ -4160,6 +4160,18 @@ software.modules:
   zh-Hant: "模組變更"
   ja: "モジュールの変更"
   ko: "모듈 변경"
+software.new_modules:
+  en: "New Modules"
+  zh-Hans: "新模块"
+  zh-Hant: "新模組"
+  ja: "新しいモジュール"
+  ko: "새 모듈"
+software.new_modules_note:
+  en: "Installs with this update."
+  zh-Hans: "和这次更新一起安装。"
+  zh-Hant: "和這次更新一起安裝。"
+  ja: "このアップデートと一緒にインストールされます。"
+  ko: "이 업데이트와 함께 설치됩니다."
 software.module_note:
   en: "Confirm on the camera, then restart it."
   zh-Hans: "需要在相机上确认并重启。"

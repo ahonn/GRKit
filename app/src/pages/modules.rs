@@ -9,14 +9,14 @@ use crate::domain::modules::{
 use crate::pages::kit::{
     ROW_GAP, edit_header_buttons, edit_header_items, no_camera, offline_card, refresh_notice,
 };
-use crate::store::{AppState, EditList, ModulePart, ModulesBlock, Route};
+use crate::store::{AppState, EditList, InstallableModule, ModulePart, ModulesBlock, Route};
 use crate::strings::tr;
 use crate::ui::PageTitle;
 use crate::ui::ty::text;
 use crate::ui::{
-    ButtonKind, ButtonSize, ChipTone, Choice, Choices, ListRow, RowGestures, button, check_circle,
-    chip, drag_handle, empty_state, glyph, list_row, list_section, notice_card, reorder_list,
-    system_switch_live, token,
+    ButtonKind, ButtonSize, ChipTone, Choice, Choices, ListRow, ListSection, RowGestures, button,
+    check_circle, chip, drag_handle, empty_state, glyph, list_row, list_section, notice_card,
+    reorder_list, system_switch_live, token,
 };
 
 /// The side of a module's tile in a row.
@@ -196,18 +196,32 @@ fn pending_end(title: String, on_undo: impl Fn() + 'static) -> AnyElement {
 
 /// The official modules that the camera can add.
 fn install_section(app: AppState) -> Option<AnyElement> {
-    let draft = app.module_draft();
     let modules = app.installable_modules();
     if modules.is_empty() {
         return None;
     }
+    Some(
+        install_rows(app, modules)
+            .header(tr("modules.not_installed", &[]))
+            .into_element(),
+    )
+}
+
+/// A row for each of `modules`, with Add, or Undo for one that waits for the
+/// update.
+pub(super) fn install_rows(app: AppState, modules: Vec<InstallableModule>) -> ListSection {
+    let draft = app.module_draft();
     let manageable = app.modules_manageable();
-    let rows = modules.into_iter().map(|(id, title)| {
+    list_section(modules.into_iter().map(|module| {
+        let id = module.id;
         let pending = draft.add.contains(&id);
         let toggle = id.clone();
-        let row = list_row(title)
+        let mut row = list_row(module.title)
             .leading(module_tile(app, id.clone(), ROW_TILE, false))
             .test_id(format!("install:{id}"));
+        if !module.description.is_empty() {
+            row = row.subtitle(module.description);
+        }
         if pending {
             row.trailing(pending_end(tr("modules.pending_add", &[]), move || {
                 app.toggle_module_add(&toggle)
@@ -219,12 +233,7 @@ fn install_section(app: AppState) -> Option<AnyElement> {
         } else {
             row
         }
-    });
-    Some(
-        list_section(rows)
-            .header(tr("modules.not_installed", &[]))
-            .into_element(),
-    )
+    }))
 }
 
 /// The actions of a module, on a long press.

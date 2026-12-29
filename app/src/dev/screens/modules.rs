@@ -243,4 +243,14 @@ pub(super) const SCREENS: &[DemoScreen] = &[
             app.push(Route::ModuleDetail("GRAIN".into()));
         },
     },
+    // M19 — an official module that the camera does not have.
+    DemoScreen {
+        id: "M19",
+        key_text: "Not Installed",
+        alert: false,
+        seed: |seed| {
+            seed.new_module();
+            seed.app.open_modules_page();
+        },
+    },
 ];

@@ -28,7 +28,7 @@ use crate::domain::{
     },
 };
 use crate::records::{CachedIcon, ModuleCache};
-use crate::strings::app_language;
+use crate::strings::{app_language, localized};
 
 /// Why the tab shows a message in place of the modules.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -154,8 +154,12 @@ impl AppState {
         self.module_rows()?.into_iter().find(|r| r.id() == id)
     }
 
+    /// The icon of a module: from the camera, else from the release.
     pub fn module_icon(self, id: &str) -> Option<String> {
-        self.modules.icons.with(|icons| icons.get(id).cloned())
+        self.modules
+            .icons
+            .with(|icons| icons.get(id).cloned())
+            .or_else(|| pixel_icon_svg(&self.release_module(id)?.icon))
     }
 
     pub fn modules_block(self) -> Option<ModulesBlock> {
@@ -267,15 +271,8 @@ impl AppState {
         {
             return title;
         }
-        self.release_modules()
-            .into_iter()
-            .find(|(module, _)| module == id)
-            .and_then(|(_, info)| {
-                info.titles
-                    .get(app_language())
-                    .or_else(|| info.titles.get("en"))
-                    .cloned()
-            })
+        self.release_module(id)
+            .and_then(|info| localized(&info.titles))
             .unwrap_or_else(|| id.to_owned())
     }
 }

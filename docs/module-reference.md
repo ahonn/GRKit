@@ -148,6 +148,8 @@ The core calls the event handler in the App task, the task of the camera UI. So 
 
 An unknown key is an error. The build checks that the font of the camera can draw each text of each language.
 
+`description` is optional. It says in one short sentence, without a period, what the module does. The camera does not show it. The phone app shows it for an official module that the camera does not have.
+
 The GRKit section of MENU shows the title of the page as the module name. A choice root row shows the title and the summary of the value. A group root row shows the title and the titles of the children that are on, or Off. A settings root row shows only the title. The length limit of a text also applies to the composed root row.
 
 ## Tiles

@@ -90,6 +90,15 @@ impl AppState {
         })
     }
 
+    /// What the release on offer says of its official module `id`.
+    pub(super) fn release_module(self, id: &str) -> Option<ModuleInfo> {
+        self.release.release.with(|release| {
+            let modules = &release.as_ref()?.modules;
+            let (_, info) = modules.iter().find(|(module, _)| module == id)?;
+            Some(info.clone())
+        })
+    }
+
     /// The release on offer, which an update downloads.
     pub(super) fn offered_release(self) -> Option<ReleaseOffer> {
         self.release.release.get()

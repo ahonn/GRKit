@@ -249,8 +249,9 @@ enum Command {
         /// holds each preset of the site, with these descriptions.
         #[arg(long)]
         preset_text: Option<PathBuf>,
-        /// The `modules/` source folder, for the titles of the official
-        /// modules, which a phone shows before a camera has them.
+        /// The `modules/` source folder, for the titles, descriptions and
+        /// tiles of the official modules, which a phone shows before a camera
+        /// has them.
         #[arg(long)]
         module_text: Option<PathBuf>,
     },
@@ -1030,8 +1031,7 @@ fn run(command: Command) -> Result<Value> {
                 for (id, info) in &mut index.modules {
                     let official = grkit_core::modules::official(id)
                         .with_context(|| format!("{id} is not an official module"))?;
-                    info.titles =
-                        grkit_build::module::source_titles(&folder.join(official.folder))?;
+                    grkit_build::module::release_info(&folder.join(official.folder), info)?;
                 }
             }
             if let Some(notes) = notes {

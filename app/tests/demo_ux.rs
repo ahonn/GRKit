@@ -214,6 +214,30 @@ fn demo_update_sheet_stays_open_and_closes_without_cancelling() {
 }
 
 #[test]
+fn updates_adds_a_new_module_and_leaves_out_one_from_before() {
+    let _guard = lock_demo();
+    set_demo(None);
+    unsafe {
+        env::set_var("GRKIT_DEMO_SCREEN", "U23");
+    }
+    let mut app = start_phone();
+    let shown = app.wait_for_within("Wireless Transfer", WAIT);
+    unsafe {
+        env::remove_var("GRKIT_DEMO_SCREEN");
+    }
+    shown.unwrap();
+    // The installed GRKit had Flash: the person left it out.
+    app.wait_for_gone("Flash", WAIT).unwrap();
+    app.press("Add").unwrap();
+    app.wait_for_within("Installs with this update.", WAIT)
+        .unwrap();
+    // Its own row shows the change, not a second list.
+    app.wait_for_gone("Module Changes", WAIT).unwrap();
+    app.press("Undo").unwrap();
+    app.wait_for_within("Add", WAIT).unwrap();
+}
+
+#[test]
 fn demo_card_full_error() {
     let _guard = lock_demo();
     set_demo(Some("card_full"));

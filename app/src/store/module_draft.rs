@@ -6,6 +6,19 @@ use nsh_core::prelude::*;
 
 use super::AppState;
 use crate::domain::modules::{ModuleDraft, package_can_install};
+use crate::domain::version_at_least;
+use crate::strings::localized;
+
+/// An official module that the camera can add.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InstallableModule {
+    pub id: String,
+    pub title: String,
+    /// What it does, or empty.
+    pub description: String,
+    /// The first GRKit version with it, when the release names one.
+    since: Option<String>,
+}
 
 /// The draft of the shown camera, kept in the module state.
 #[derive(Clone, Copy)]
@@ -89,25 +102,46 @@ impl AppState {
         !draft.is_empty() && !package_can_install(&draft.after(&self.package_module_ids()))
     }
 
-    /// The official modules that this camera can use and does not have, with
-    /// their names.
-    pub fn installable_modules(self) -> Vec<(String, String)> {
-        let (installed, monochrome): (Vec<String>, bool) = self
-            .with_module_state(|state| {
-                (
-                    state.modules.iter().map(|m| m.id.clone()).collect(),
-                    state.monochrome,
-                )
-            })
-            .unwrap_or_default();
+    /// The official modules that this camera can use and does not have. Empty
+    /// until the camera's modules are read.
+    pub fn installable_modules(self) -> Vec<InstallableModule> {
+        let Some((installed, monochrome)) = self.with_module_state(|state| {
+            let ids: Vec<String> = state.modules.iter().map(|m| m.id.clone()).collect();
+            (ids, state.monochrome)
+        }) else {
+            return Vec::new();
+        };
         self.release_modules()
             .into_iter()
             .filter(|(id, info)| !installed.contains(id) && !(monochrome && info.color_only))
-            .map(|(id, _)| {
-                let title = self.module_title(&id);
-                (id, title)
+            .map(|(id, info)| InstallableModule {
+                title: self.module_title(&id),
+                description: localized(&info.descriptions).unwrap_or_default(),
+                since: info.since,
+                id,
             })
             .collect()
+    }
+
+    /// The modules of [`Self::installable_modules`] that came after the
+    /// installed GRKit. A module that the person left out of an earlier
+    /// version is not new.
+    pub fn new_modules(self) -> Vec<InstallableModule> {
+        let installed = self
+            .package
+            .with(|package| package.as_ref().map(|p| p.installed.clone()))
+            .filter(|installed| !installed.is_empty());
+        let Some(installed) = installed else {
+            return Vec::new();
+        };
+        let mut modules = self.installable_modules();
+        modules.retain(|module| {
+            module
+                .since
+                .as_deref()
+                .is_some_and(|since| !version_at_least(&installed, since))
+        });
+        modules
     }
 
     /// The changes of the draft: the ID, the name, and whether it is added.

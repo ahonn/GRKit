@@ -4,6 +4,8 @@
 //! compile it in, and [`translations`] gives it to the roots nsh does not
 //! generate.
 
+use std::collections::BTreeMap;
+
 use nsh_core::{i18n::Translations, prelude::*};
 
 /// The language tag for a system locale: one of the five the app and the
@@ -35,6 +37,15 @@ pub fn language_tag(locale: &str) -> &'static str {
 /// The app's current language tag, for UI copy and camera requests.
 pub fn app_language() -> &'static str {
     language_tag(&locale().to_string())
+}
+
+/// The text of the app language in `texts`, by language code, else the
+/// English one.
+pub fn localized(texts: &BTreeMap<String, String>) -> Option<String> {
+    texts
+        .get(app_language())
+        .or_else(|| texts.get("en"))
+        .cloned()
 }
 
 /// The text of `key` in [`app_language`], with `%{name}` placeholders filled

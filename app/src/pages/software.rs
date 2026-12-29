@@ -10,8 +10,8 @@ use crate::domain::release_notes::{
 };
 use crate::domain::{ReleaseProblem, SiteFailure, UpdateKind};
 use crate::store::{
-    AppState, RELEASES_URL, ReleaseState, Route, SavedCheck, SavedDownload, SavedRelease,
-    app_store_url,
+    AppState, InstallableModule, RELEASES_URL, ReleaseState, Route, SavedCheck, SavedDownload,
+    SavedRelease, app_store_url,
 };
 use crate::strings::tr;
 use crate::ui::PageTitle;
@@ -62,7 +62,14 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
     let model = format!("RICOH {}", app.model_name());
     let state = app.release_state();
     let refresh = move || app.refresh_update_info();
-    let changes = app.module_changes();
+    let mut changes = app.module_changes();
+    // The new modules of the version on offer, each with Add. Their own rows
+    // show those that the person added.
+    let new_modules = match &state {
+        ReleaseState::Available(_) if pending_state(app).is_none() => app.new_modules(),
+        _ => Vec::new(),
+    };
+    changes.retain(|(id, _, _)| new_modules.iter().all(|module| module.id != *id));
     let on_release = package
         .as_ref()
         .is_some_and(|p| p.available.as_deref() == Some(p.installed.as_str()));
@@ -261,6 +268,7 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                             .into_element(),
                     })
                     .child(blocked.then(|| notice_card(tr("modules.film_alone", &[]))))
+                    .child((!new_modules.is_empty()).then(|| new_modules_card(app, new_modules)))
                     .child((!changes.is_empty()).then(|| module_changes_card(app, changes)))
                     // Its own dynamic: "Show All" redraws the notes alone and
                     // keeps the scroll position.
@@ -434,7 +442,21 @@ fn saved_content(app: AppState, release: SavedRelease, expanded: Signal<bool>) -
     )
 }
 
-/// The modules that this update adds and removes.
+/// The modules that came after the installed GRKit. An update keeps the
+/// modules of the camera, so the person adds a new one here.
+fn new_modules_card(app: AppState, modules: Vec<InstallableModule>) -> impl IntoElement {
+    let draft = app.module_draft();
+    let added = modules.iter().any(|module| draft.add.contains(&module.id));
+    let section =
+        super::modules::install_rows(app, modules).header(tr("software.new_modules", &[]));
+    if added {
+        section.footer(tr("software.new_modules_note", &[]))
+    } else {
+        section
+    }
+}
+
+/// The other modules that this update adds and removes.
 fn module_changes_card(app: AppState, changes: Vec<(String, String, bool)>) -> impl IntoElement {
     let rows = changes.into_iter().map(|(id, title, add)| {
         list_row(title)
