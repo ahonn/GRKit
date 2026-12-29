@@ -165,11 +165,18 @@ int main(void)
         assert(flash_plan(&s, &quarter) && abs(quarter.av - p.av) <= 2 && quarter.sv == p.sv && quarter.tv == p.tv);
     }
     /* Its output stays: GN 20 at 50 cm is too much for ISO 100 and f/16
-       without the ND filter, where the camera would lower a GF-2. */
+       without the ND filter, where the camera would lower a GF-2. The plan
+       stays at these limits, out of range. */
     s = scene(); s.distance = 500; s.ev = 8 * 256; s.nd_mode = 2; s.gn = 8;
-    assert(!flash_plan(&s, &p) && p.error > FLASH_ERROR_MOST && flash_out_of_range(0, &p));
+    assert(flash_plan(&s, &p) && p.error > FLASH_ERROR_MOST && flash_out_of_range(1, &p));
+    assert(p.sv == s.sv_low && p.av == s.av_high);
     s.gn = 0;
     assert(flash_plan(&s, &p) && !flash_out_of_range(1, &p));
+    /* Too much light of the scene, not of the flash, keeps the exposure of
+       the camera: GN 5 at 2 m in the sun, Av f/2.8, 1/1000 s at most. */
+    s = scene(); s.distance = 2000; s.ev = 15 * 256; s.nd_mode = 2; s.gn = 10;
+    s.mode = FLASH_MODE_AV; s.tv_high = FLASH_TV_OTHER;
+    assert(!flash_plan(&s, &p) && p.error > FLASH_ERROR_MOST);
     assert(flash_guide(0, 3) == FLASH_GUIDE && flash_guide(4, 0) - flash_guide(4, 2) == 512 && flash_guide(14, 0) == FLASH_GUIDE);
     /* Without a subject distance, the Snap focus distance; Infinity is none. */
     assert(flash_distance(443, 250) == 443);

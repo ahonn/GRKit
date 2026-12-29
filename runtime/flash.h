@@ -100,7 +100,8 @@ static const u8 flash_slowest_tv[FLASH_SLOWESTS]={5,6,7,8,2,3,4,5};
 #define FLASH_SV_100 (5*FLASH_EV_ONE)
 /* The EV of the ND filter. */
 #define FLASH_ND_EV (2*FLASH_EV_ONE)
-/* The most error of a plan, else the camera keeps its own exposure. */
+/* The most error of a plan, else the camera keeps its own exposure, except
+   for a flash that alone is too bright (flash_plan). */
 #define FLASH_ERROR_MOST FLASH_EV_ONE
 /* The background of FLASH_AMBIENT 0 to 2, b = 1 to 3 EV darker than a
    correct exposure, takes 2^-b of the exposure, and the flash the rest:
@@ -204,7 +205,8 @@ typedef struct {
     u32 gn,output;
 } FlashShot;
 
-typedef struct { int tv,av,sv,error; u32 nd; } FlashPlan;
+/* `over` is not 0 when the flash alone is too bright for the plan. */
+typedef struct { int tv,av,sv,error; u32 nd,over; } FlashPlan;
 
 /* The slowest shutter speed of a plan: that of the setting, but only a
    slow-sync flash mode (`slow_sync`) takes one slower than 1/30 s. */
@@ -268,12 +270,16 @@ static void flash_plan_nd(const FlashShot *s,u32 nd,FlashPlan *p) {
         tv=flash_clamp(tv,lowest,most);
     }
     p->error=flash_sum(flash-y,scene-tv-y);
-    p->tv=tv; p->av=av; p->sv=sv; p->nd=nd;
+    p->tv=tv; p->av=av; p->sv=sv; p->nd=nd; p->over=flash>y;
 }
 
 /* The plan of FLASH_MODE 1: 0 when no plan is within FLASH_ERROR_MOST, so
-   that the camera keeps its own exposure. ND Auto puts the ND filter in for
-   a subject 1/2 EV too bright when it makes the error 1/4 EV smaller. */
+   that the camera keeps its own exposure. A flash that alone is too bright,
+   as one that the camera does not set close up, keeps the plan: its
+   sensitivity and aperture are then at their limits, and the camera, which
+   does not know the flash, would make the subject brighter still. ND Auto
+   puts the ND filter in for a subject 1/2 EV too bright when it makes the
+   error 1/4 EV smaller. */
 static u32 flash_plan(const FlashShot *s,FlashPlan *p) {
     FlashPlan nd;
     flash_plan_nd(s,s->nd_mode==1,p);
@@ -281,7 +287,7 @@ static u32 flash_plan(const FlashShot *s,FlashPlan *p) {
         flash_plan_nd(s,1,&nd);
         if(nd.error>-FLASH_EV_ONE/2 && flash_abs(nd.error)<p->error-FLASH_EV_ONE/4) *p=nd;
     }
-    return flash_abs(p->error)<=FLASH_ERROR_MOST;
+    return p->over || flash_abs(p->error)<=FLASH_ERROR_MOST;
 }
 
 /* The most error of a plan within the range of the flash, 1/2 EV. */
