@@ -96,10 +96,12 @@
 
    Exposure Preview, a row of Shooting Settings on a camera whose build has
    its hooks (POINT_LIVE_EXPOSURE): On, the default, is the live view
-   of the camera. Off keeps the live view of stills at a normal brightness
-   in M and with exposure compensation, so that a person with a flash can
-   compose in the dark with a fast shutter speed and a low ISO. Pictures
-   still take the exposure that is set, and movies do not change. The hooks
+   of the camera, which in M with ISO Auto at an end of its range also gets
+   as dark or bright as the picture. Off keeps the live view of stills at a
+   normal brightness in M and with exposure compensation, so that a person
+   with a flash can compose in the dark with a fast shutter speed and a low
+   ISO. Pictures still take the exposure that is set, and movies do not
+   change. The hooks
    of the auto exposure of the live view read the copy of the setting
    (runtime/framing.S: exposure_program), so a change applies at the next
    frame. Its setting, CORE.EXPPRV, follows Follow Film in the table. A
@@ -295,8 +297,8 @@
 #define MANAGE_FOLLOW_KEY "CORE.FOLLOW"
 #define MANAGE_FOLLOW_VALUES 2U
 /* The setting of Exposure Preview: 0 Off, the exposure of the shot does not
-   change the brightness of the live view of stills, 1 On, as the camera,
-   the default. */
+   change the brightness of the live view of stills, 1 On, the default, it
+   does, also at the limits of ISO Auto in M. */
 #define MANAGE_EXPOSURE_PREVIEW_KEY "CORE.EXPPRV"
 #define MANAGE_EXPOSURE_PREVIEW_OFF 0U
 #define MANAGE_EXPOSURE_PREVIEW_ON 1U
@@ -932,8 +934,10 @@ static u32 exposure_preview_on(volatile u32 *h) {
     return !at || setting_value(h,at-1)!=MANAGE_EXPOSURE_PREVIEW_OFF;
 }
 /* The hooks read the copy, the value + 1 (runtime/framing.S:
-   EXPOSURE_PREVIEW_COPY_OFF), so a change applies at the next frame. */
-_Static_assert(MANAGE_EXPOSURE_PREVIEW_OFF+1U==1U,"runtime/framing.S reads 1 in the copy as Off");
+   EXPOSURE_PREVIEW_COPY_OFF, EXPOSURE_PREVIEW_COPY_ON), so a change applies
+   at the next frame. */
+_Static_assert(MANAGE_EXPOSURE_PREVIEW_OFF+1U==1U && MANAGE_EXPOSURE_PREVIEW_ON+1U==2U,
+               "runtime/framing.S reads 1 in the copy as Off and 2 as On");
 static void exposure_preview_set(volatile u32 *h,u32 value) {
     u32 at=exposure_preview_handle(h);
     if(at && value<MANAGE_EXPOSURE_PREVIEW_VALUES) {

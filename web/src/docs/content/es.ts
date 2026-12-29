@@ -731,7 +731,7 @@ export const es: DocsContent = {
         { kind: 'table', head: ['Ajuste', 'Qué hace'], rows: [
           ['RAW sin recortar', 'Conserva toda la imagen del sensor en cada DNG.'],
           ['Base de color', 'Elige los colores de [Conservar color](doc:partial-color): Estándar, Intenso o Película positiva.'],
-          ['Previsualizar exposición', 'En Off, la imagen en directo mantiene un brillo normal en M y con compensación de exposición, para que puedas encuadrar de noche con [flash](doc:flash). La foto conserva la exposición que ajustes.'],
+          ['Previsualizar exposición', 'En On, la imagen en directo muestra el brillo de la foto, también en M cuando ISO Auto llega a su límite. En Off, la imagen en directo mantiene un brillo normal en M y con compensación de exposición, para que puedas encuadrar de noche con [flash](doc:flash). La foto conserva la exposición que ajustes.'],
           ['Desfase UTC', 'Guarda en cada JPEG y DNG la diferencia entre el reloj de la cámara y UTC (OffsetTimeOriginal), para que las apps de fotos muestren la hora local de cada foto. En **Off** no guarda nada. La cámara no cambia sola al horario de verano: cámbialo cuando cambie la hora.'],
         ] },
         { kind: 'h2', id: 'display', text: 'Ajustes de pantalla' },

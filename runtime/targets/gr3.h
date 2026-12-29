@@ -667,6 +667,11 @@
 #define EXPOSURE_MODE_M 5
 #define EXPOSURE_BIAS_CODE 0x16c       /* u16 */
 #define EXPOSURE_BIAS_CODE_ZERO 64
+#define EXPOSURE_MISS_CODE 0x16e       /* u16: 64 - 8 EV by which the shot is
+                                          brighter than the camera wants */
+#define EXPOSURE_ND_MODE 0x659         /* u8: 1 with ND On */
+#define EXPOSURE_ND_MODE_ON 1
+#define EXPOSURE_ND FLASH_GF2_ND
 
 /* The native processing applies saturation before the tone curves. GR IV
    applies it after them, so a native look moves it (runtime/picture.c). */

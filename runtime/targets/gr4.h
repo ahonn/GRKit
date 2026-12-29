@@ -563,6 +563,12 @@
 #define EXPOSURE_MODE_M_AUTO_ISO FLASH_MODE_M_AUTO_ISO
 #define EXPOSURE_MODE_M FLASH_MODE_M
 #define EXPOSURE_BIAS_FLOAT FLASH_BIAS
+#define EXPOSURE_MISS_FLOAT 0xe0       /* float: Ev - Tv - Av + Sv - 5, within
+                                          8 EV: over 0, the shot is brighter
+                                          than the camera wants */
+#define EXPOSURE_ND_MODE FLASH_ND_MODE
+#define EXPOSURE_ND_MODE_ON 1
+#define EXPOSURE_ND FLASH_ND
 #define FLASH_AV_LOWEST 0xec           /* float: the range of the lens */
 #define FLASH_AV_HIGHEST 0xf0
 #define FLASH_ND_MODE 0x55d            /* u8: 0 ND Auto, 1 on, 2 off */

@@ -929,7 +929,7 @@ export const en: DocsContent = {
         { kind: 'table', head: ['Setting', 'What it does'], rows: [
           ['Uncropped RAW', 'Keeps the whole sensor picture in each DNG.'],
           ['Partial Color Base', 'Sets the colors of [Partial Color](doc:partial-color): Standard, Vivid, or Positive Film.'],
-          ['Exposure Preview', 'Off keeps the live view bright in M and with exposure compensation, so you can compose at night for a [flash](doc:flash). The photo keeps the exposure that you set.'],
+          ['Exposure Preview', 'On shows the brightness of the photo, also in M when ISO Auto reaches its limit. Off keeps the live view bright in M and with exposure compensation, so you can compose at night for a [flash](doc:flash). The photo keeps the exposure that you set.'],
           ['UTC Offset', 'Writes the offset of the camera clock from UTC into each JPEG and DNG, as OffsetTimeOriginal. Photos apps then show the local time of each photo. **Off** writes nothing. The camera has no daylight saving time, so change it when the clocks change.'],
         ] },
         { kind: 'h2', id: 'display', text: 'Display Settings' },

@@ -623,21 +623,65 @@ flash_gf2_distance:
    Off and the record is of stills (EXPOSURE_MOVIE 0), exposure_program
    gives P for M, with or without ISO Auto, so the live view takes the auto
    exposure of P, and exposure_bias gives 0 EV, so the live view is not
-   darker or brighter by the exposure compensation. The shot keeps the
-   exposure that is set. As the getters, a stub changes only its result (r0
-   or s0), ip, and the flags, and calls no C code. The copy holds the value
-   of the setting + 1, so 1 is Off. */
+   darker or brighter by the exposure compensation.
+
+   While the copy is On, exposure_bias completes the live view of M with ISO
+   Auto. The camera shows only the exposure compensation there, also when ISO
+   Auto is at an end of its range and the picture gets darker or brighter.
+   The stub adds the EV by which the shot is over or under the exposure that
+   the camera wants, which the record keeps next to the bias
+   (EXPOSURE_MISS_FLOAT or EXPOSURE_MISS_CODE). It is 0 inside the range.
+   With ND Auto and the filter in, that field does not count the 2 EV of the
+   filter, so the stub takes them off. The live view limits the sum itself.
+   While the GRKit switch is off, the live view is that of the camera.
+
+   The shot keeps the exposure that is set. As the getters, a stub changes
+   only its result (r0 or s0), ip, and the flags, and calls no C code. A copy
+   holds the value of its setting + 1. */
 #define EXPOSURE_PREVIEW_COPY (GRKIT_HOST_MANAGE_COPY + 4 * GRKIT_MANAGE_COPY_EXPOSURE_PREVIEW)
 #define EXPOSURE_PREVIEW_COPY_OFF 1
+#define EXPOSURE_PREVIEW_COPY_ON 2
+#define EXPOSURE_SWITCH_COPY (GRKIT_HOST_MANAGE_COPY + 4 * GRKIT_MANAGE_COPY_SWITCH)
+#define EXPOSURE_SWITCH_COPY_ON 1
+/* Compares the header word at `offset` with `value`. It changes only ip and
+   the flags. */
+.macro exposure_copy_is offset, value
+    ldr ip, =GRKIT_HEADER_REFERENCE
+    add ip, ip, #(\offset & ~0xfff)
+    ldr ip, [ip, #(\offset & 0xfff)]
+    cmp ip, #\value
+.endm
 /* Sets Z while the setting is Off and r0 is a record of stills, with ip 0
    then. It changes only ip and the flags. */
 .macro exposure_preview_off
-    ldr ip, =GRKIT_HEADER_REFERENCE
-    add ip, ip, #(EXPOSURE_PREVIEW_COPY & ~0xfff)
-    ldr ip, [ip, #(EXPOSURE_PREVIEW_COPY & 0xfff)]
-    cmp ip, #EXPOSURE_PREVIEW_COPY_OFF
+    exposure_copy_is EXPOSURE_PREVIEW_COPY, EXPOSURE_PREVIEW_COPY_OFF
     ldrbeq ip, [r0, #EXPOSURE_MOVIE]
     cmpeq ip, #0
+.endm
+/* Goes to `other` unless the setting and the GRKit switch are on and r0 is a
+   record of stills in M with ISO Auto. It changes only ip and the flags. */
+.macro exposure_unless_auto_iso other
+    exposure_copy_is EXPOSURE_PREVIEW_COPY, EXPOSURE_PREVIEW_COPY_ON
+    bne \other
+    exposure_copy_is EXPOSURE_SWITCH_COPY, EXPOSURE_SWITCH_COPY_ON
+    ldrbeq ip, [r0, #EXPOSURE_MOVIE]
+    cmpeq ip, #0
+#ifdef EXPOSURE_PROGRAM_HALF
+    ldrheq ip, [r0, #EXPOSURE_PROGRAM_HALF]
+#else
+    ldrbeq ip, [r0, #EXPOSURE_PROGRAM_BYTE]
+#endif
+    cmpeq ip, #EXPOSURE_MODE_M_AUTO_ISO
+    bne \other
+.endm
+/* Clears Z while the ND filter is in for the shot and the miss does not
+   count it: with ND On, the camera counts it. It changes only ip and the
+   flags. */
+.macro exposure_nd_uncounted
+    ldrb ip, [r0, #EXPOSURE_ND_MODE]
+    cmp ip, #EXPOSURE_ND_MODE_ON
+    ldrbne ip, [r0, #EXPOSURE_ND]
+    cmpne ip, #0
 .endm
 .fpu vfpv3
 .arm
@@ -671,14 +715,39 @@ exposure_program_3:
 exposure_bias:
     exposure_preview_off
 #ifdef EXPOSURE_BIAS_CODE
-    /* The offset does not fit ldrh. */
+    moveq r0, #EXPOSURE_BIAS_CODE_ZERO
+    bxeq lr
+    exposure_unless_auto_iso 1f
+    push {r1, r2}
+    /* The offsets do not fit ldrh. */
+    add ip, r0, #EXPOSURE_BIAS_CODE
+    ldrh r1, [ip]
+    ldrh r2, [ip, #(EXPOSURE_MISS_CODE - EXPOSURE_BIAS_CODE)]
+    add r1, r1, r2
+    sub r1, r1, #EXPOSURE_BIAS_CODE_ZERO
+    exposure_nd_uncounted
+    addne r1, r1, #(2 * 8)
+    /* The getter gives a u16. */
+    usat r0, #16, r1
+    pop {r1, r2}
+    bx lr
+1:
     add r0, r0, #EXPOSURE_BIAS_CODE
     ldrh r0, [r0]
-    moveq r0, #EXPOSURE_BIAS_CODE_ZERO
 #else
     vldr s0, [r0, #EXPOSURE_BIAS_FLOAT]
     /* ip is 0 here: the bits of 0.0f. */
     vmoveq s0, ip
+    bxeq lr
+    exposure_unless_auto_iso 1f
+    vpush {s1}
+    vldr s1, [r0, #EXPOSURE_MISS_FLOAT]
+    vadd.f32 s0, s0, s1
+    exposure_nd_uncounted
+    vmov.f32 s1, #2.0
+    vsubne.f32 s0, s0, s1
+    vpop {s1}
+1:
 #endif
     bx lr
 .ltorg
