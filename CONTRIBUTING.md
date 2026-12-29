@@ -11,7 +11,21 @@ The reference toolchain is Apple Clang 21.0.0 with LLD 21.1.8. Other versions ca
 
 ## Build packages
 
-The [README](README.md#build-from-source) builds a GR III package. For other packages:
+These commands build a GR III package from the official firmware file:
+
+```sh
+cargo install --path crates/grkit-cli --locked
+grkit effects build --source effects --out build/effects
+grkit build --target gr3-2.10 --firmware firmware/fwdc239b.bin --out build/runtime
+for module in modules/*/; do grkit module build --dir "$module" --out "build/modules/$(basename "$module").GRM"; done
+sh .github/scripts/install-guide-tools.sh build/guide-tools
+sh .github/scripts/build-guides.sh grkit build/guide-tools build/guides
+grkit package --single-build --build build/runtime --effects build/effects $(for m in build/modules/*.GRM; do printf -- '--module %s ' "$m"; done) \
+  --guide build/guides/gr3/en.pdf --out dist/GRKit.zip
+grkit verify --single-build dist/GRKit.zip
+```
+
+For other packages:
 
 - Builds: a package holds the runtime of each firmware build of its camera, in release order. `grkit cameras` lists them. Give one `--build` for each. To package one build only, add `--single-build`. That package installs only on that firmware.
 - GR IIIx: package with `--camera gr3x` and `--guide build/guides/gr3x/en.pdf`. The runtime is the same as for GR III.
