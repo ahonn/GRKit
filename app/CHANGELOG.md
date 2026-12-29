@@ -1,3 +1,13 @@
+## 1.5.0 (2026-12-29)
+
+### Features
+
+- Set the Softness of Glow in a new recipe: Weak, Medium, or Strong.
+- Set the Dust & Scratches of Grain in a new recipe: Light, Medium, or Heavy.
+- Set the Size of Halation in a new recipe: Small, Medium, or Large.
+- Updates shows the new modules of a GRKit version, and Add installs one with the update.
+- Add Snap Dial to Focus Settings for a GR III or GR IIIx that has it.
+
 ## 1.4.3 (2026-12-26)
 
 ### Fixes
