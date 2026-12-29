@@ -513,6 +513,14 @@ impl ModuleRow {
             .collect()
     }
 
+    /// A value of its page is on. A module without values, or one that the
+    /// catalog does not name yet, is only on or off.
+    pub fn in_use(&self) -> bool {
+        self.page_settings()
+            .iter()
+            .any(|setting| self.value_of(setting).is_some_and(|value| value != 0))
+    }
+
     /// What the list shows under the title.
     pub fn summary(&self) -> Summary {
         let page = self.page_settings();
@@ -745,8 +753,12 @@ mod tests {
             definition: catalog.modules.iter().find(|m| m.id == state.id).cloned(),
         };
         assert_eq!(row(&glow).summary(), Summary::NotUsed);
+        assert!(!row(&glow).in_use());
         glow.values.insert("g.h".into(), 1);
         assert_eq!(row(&glow).summary(), Summary::Value("Halation Low".into()));
+        assert!(row(&glow).in_use());
+        // An update added it: the catalog of the phone does not name it yet.
+        assert!(!row(&module("NEW", ModulePlace::Root, false)).in_use());
     }
 
     #[test]

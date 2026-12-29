@@ -764,7 +764,7 @@ fn modules_row(app: AppState) -> Option<ListRow> {
         .collect();
     let in_use: Vec<_> = on
         .iter()
-        .filter(|row| !matches!(row.summary(), crate::domain::modules::Summary::NotUsed))
+        .filter(|row| row.in_use())
         .map(|row| row.title())
         .collect();
     let subtitle = if on.is_empty() {
