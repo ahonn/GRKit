@@ -261,6 +261,39 @@ export const DOC_SCREENS = {
       th: 'หน้าข้อมูลภาพในโหมดเล่นภาพ แสดงไอคอนเอฟเฟกต์ GRKit ที่ใช้กับภาพนั้น',
     },
   },
+  'transfer-menu': {
+    alt: {
+      en: 'A photo in playback with the menu of the Movie button on the right. File Transfer is highlighted.',
+      'zh-Hans': '重播照片时，右侧显示影片按钮打开的菜单，“传输”处于高亮状态。',
+      'zh-Hant': '重播照片時，右側顯示影片按鈕開啟的選單，「傳輸」處於反白狀態。',
+      ja: '再生中の写真の右側に動画ボタンのメニューが表示され、「転送」が選ばれています。',
+      ko: '재생 중인 사진 오른쪽에 동영상 버튼 메뉴가 표시되고 전송이 선택되어 있습니다.',
+      es: 'Una foto en reproducción con el menú del botón de vídeo a la derecha y la transferencia de archivos resaltada.',
+      th: 'รูปในโหมดเล่นภาพ มีเมนูของปุ่ม Movie อยู่ด้านขวา และไฮไลต์ File Transfer อยู่',
+    },
+  },
+  'transfer-options': {
+    alt: {
+      en: 'File Transfer shows Cancel, Transfer 1 image, and Send.',
+      'zh-Hans': '“传输”显示“取消”“传输1张影像”和“发送”。',
+      'zh-Hant': '「傳輸」顯示「取消」、「傳輸1幅影像」和「傳送」。',
+      ja: '「転送」に「キャンセル」「1画像転送」「送信」が表示されています。',
+      ko: '전송에 취소, 화상 1개 전송, 보내기가 표시되어 있습니다.',
+      es: 'La transferencia de archivos muestra Cancelar, Transferir 1 imagen y Enviar.',
+      th: 'File Transfer แสดง Cancel, Transfer 1 image และ Send',
+    },
+  },
+  'transfer-page': {
+    alt: {
+      en: 'The Wireless Transfer page shows two reserved photos in Send Photos, LocalSend, and the Wi-Fi network.',
+      'zh-Hans': '“无线传输”页面显示“发送照片”有 2 张预约照片，下面是传输方式 LocalSend 和 Wi-Fi 网络。',
+      'zh-Hant': '「無線傳輸」頁面顯示「傳送照片」有 2 張預約照片，下面是傳輸方式 LocalSend 和 Wi-Fi 網路。',
+      ja: 'ワイヤレス転送の画面に、予約した写真 2 枚、送信方法の LocalSend、Wi-Fi ネットワークが表示されています。',
+      ko: '무선 전송 화면에 예약한 사진 2장, 전송 방식 LocalSend, Wi-Fi 네트워크가 표시되어 있습니다.',
+      es: 'La página Transferencia Wi-Fi muestra dos fotos reservadas en Enviar fotos, LocalSend y la red Wi-Fi.',
+      th: 'หน้า Wireless Transfer แสดงรูปที่จองไว้ 2 รูปใน Send Photos, LocalSend และเครือข่าย Wi-Fi',
+    },
+  },
   'transfer-devices': {
     alt: {
       en: 'The Choose Device page lists Searching and a Mac mini, which is highlighted.',
