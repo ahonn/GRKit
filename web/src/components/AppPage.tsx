@@ -2,22 +2,9 @@ import { useState } from 'react';
 import { loadFonts } from '../fonts';
 import { APP_FEATURES, applyLanguage, appScreenLanguage, STRINGS, type Language } from '../i18n';
 import { installPath, pagePath } from '../languagePage';
-import { APK_PATH, APP_STORE_URL, GOOGLE_PLAY_URL } from '../links';
+import { APK_PATH } from '../links';
 import { Footer, Masthead } from './SiteChrome';
-
-/**
- * The width of Apple's "Download on the App Store" badge of each language at its height of 40,
- * from the official artwork in `public/badges/`.
- */
-const APP_STORE_BADGE_WIDTH: Record<Language, number> = {
-  en: 120,
-  es: 120,
-  ja: 109,
-  ko: 130,
-  'zh-Hans': 109,
-  'zh-Hant': 109,
-  th: 120,
-};
+import { StoreBadge } from './StoreBadge';
 
 /**
  * The page of the GRKit phone app (`/app/` under each language page): where to get it, what it
@@ -27,8 +14,6 @@ export function AppPage({ initialLanguage }: { initialLanguage: Language }) {
   const [language, setLanguage] = useState(initialLanguage);
   const t = STRINGS[language];
   const page = t.appPage;
-  // The store badges in public/badges/ are named by the lowercase language.
-  const badge = language.toLowerCase();
 
   function chooseLanguage(next: Language) {
     loadFonts(next);
@@ -44,32 +29,18 @@ export function AppPage({ initialLanguage }: { initialLanguage: Language }) {
           <img className="app-icon" src="/app-icon.svg" alt="" width="112" height="112" />
           <div className="app-copy">
             <div className="app-title">
-              <h1 id="app-label">GRKit</h1>
-              <p className="app-tagline">{page.tagline}</p>
+              <h1 id="app-label">{page.name}</h1>
+              <p className="app-tagline">{t.grkitAppNote}</p>
             </div>
             <div className="app-downloads">
               <div className="app-download">
                 <p className="app-platform">iPhone</p>
-                <a className="app-store-badge" href={APP_STORE_URL} aria-label={page.ios}>
-                  <img
-                    src={`/badges/app-store-${badge}.svg`}
-                    alt=""
-                    width={APP_STORE_BADGE_WIDTH[language]}
-                    height="40"
-                  />
-                </a>
+                <StoreBadge store="appStore" strings={t} language={language} />
                 <p className="note">{page.iosNote}</p>
               </div>
               <div className="app-download">
                 <p className="app-platform">Android</p>
-                <a className="app-store-badge" href={GOOGLE_PLAY_URL} aria-label={page.googlePlay}>
-                  <img
-                    src={`/badges/google-play-${badge}.png`}
-                    alt=""
-                    width={language === 'en' ? 134 : 135}
-                    height="40"
-                  />
-                </a>
+                <StoreBadge store="googlePlay" strings={t} language={language} />
                 <p className="note">
                   {page.androidNote}
                   <br />

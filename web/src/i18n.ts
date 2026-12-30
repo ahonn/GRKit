@@ -390,7 +390,8 @@ const en = {
     /** The document title. */
     title: 'GRKit app for iPhone and Android',
     description: 'Manage GRKit on your RICOH GR from your phone. App Store on iPhone, Google Play on Android.',
-    tagline: 'Manage GRKit on your RICOH GR',
+    /** The heading of the page and of its section on the home page. The logo and the icon already say GRKit. */
+    name: 'Phone app',
     ios: 'Download on the App Store',
     iosNote: 'iOS 17 or later.',
     googlePlay: 'Get it on Google Play',
@@ -1206,7 +1207,7 @@ const zhHans: Strings = {
   appPage: {
     title: 'GRKit App：iPhone 与 Android',
     description: '用手机在 RICOH GR 上管理 GRKit。iPhone 在 App Store 下载，Android 在 Google Play 下载。',
-    tagline: '在 RICOH GR 上管理 GRKit',
+    name: '手机 App',
     ios: '在 App Store 下载',
     iosNote: '需要 iOS 17 或更高版本。',
     googlePlay: '下载应用，请到 Google Play',
@@ -1926,7 +1927,7 @@ const zhHant: Strings = {
   appPage: {
     title: 'GRKit App：iPhone 與 Android',
     description: '用手機在 RICOH GR 上管理 GRKit。iPhone 在 App Store 下載，Android 在 Google Play 下載。',
-    tagline: '在 RICOH GR 上管理 GRKit',
+    name: '手機 App',
     ios: '在 App Store 下載',
     iosNote: '需要 iOS 17 或更新版本。',
     googlePlay: '前往 Google Play 下載',
@@ -2651,7 +2652,7 @@ const ja: Strings = {
   appPage: {
     title: 'GRKit アプリ（iPhone・Android）',
     description: 'スマートフォンから RICOH GR の GRKit を管理。iPhone は App Store、Android は Google Play です。',
-    tagline: 'RICOH GR の GRKit を管理',
+    name: 'スマホアプリ',
     ios: 'App Store でダウンロード',
     iosNote: 'iOS 17 以降が必要です。',
     googlePlay: 'Google Play で手に入れよう',
@@ -3374,7 +3375,7 @@ const ko: Strings = {
   appPage: {
     title: 'GRKit 앱 (iPhone, Android)',
     description: '휴대폰으로 RICOH GR의 GRKit을 관리합니다. iPhone은 App Store, Android는 Google Play입니다.',
-    tagline: 'RICOH GR의 GRKit 관리',
+    name: '휴대폰 앱',
     ios: 'App Store에서 다운로드',
     iosNote: 'iOS 17 이상이 필요합니다.',
     googlePlay: 'Google Play에서 다운로드',
@@ -4151,7 +4152,7 @@ const es: Strings = {
     /** The document title. */
     title: 'App de GRKit para iPhone y Android',
     description: 'Gestiona GRKit en tu RICOH GR desde el móvil. App Store para iPhone, Google Play para Android.',
-    tagline: 'Gestiona GRKit en tu RICOH GR',
+    name: 'App para el móvil',
     ios: 'Descargar en el App Store',
     iosNote: 'iOS 17 o posterior.',
     googlePlay: 'Disponible en Google Play',
@@ -4980,7 +4981,7 @@ const th: Strings = {
     /** The document title. */
     title: 'แอป GRKit สำหรับ iPhone และ Android',
     description: 'จัดการ GRKit บนกล้อง RICOH GR ของคุณจากมือถือ ดาวน์โหลดจาก App Store สำหรับ iPhone หรือ Google Play สำหรับ Android',
-    tagline: 'จัดการ GRKit บนกล้อง RICOH GR ของคุณ',
+    name: 'แอปมือถือ',
     ios: 'ดาวน์โหลดจาก App Store',
     iosNote: 'iOS 17 ขึ้นไป',
     googlePlay: 'ดาวน์โหลดจาก Google Play',

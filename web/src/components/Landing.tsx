@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Handle, HandleRoot, Item, Provider, Root } from 'react-compare-slider/components';
 import { useReactCompareSlider } from 'react-compare-slider/hooks';
-import { sentences, type Language, type Strings } from '../i18n';
+import { isAndroidDevice, isAppleMobileDevice, type DeviceNavigator } from '../device';
+import { appScreenLanguage, sentences, type Language, type Strings } from '../i18n';
 import type { DocSlug } from '../docs/pages';
 import { DOC_SCREENS, screenUrl } from '../docs/screens';
 import { fastbootPath, installPath, pagePath, resourcesPath } from '../languagePage';
@@ -29,6 +30,7 @@ import {
 import { Picture, PRESET_PICTURES, prefetchPictures } from '../pictures';
 import { EffectIcon } from './EffectIcon';
 import { RichText } from './RichText';
+import { StoreBadge, type Store } from './StoreBadge';
 
 type Photo = keyof typeof LANDING_PHOTOS;
 type Look = (typeof LANDING_LOOKS)[number];
@@ -133,6 +135,15 @@ export function Landing({ strings, language, canWrite }: Props) {
         </div>
       </section>
 
+      <section className="section" aria-labelledby="landing-app">
+        <h2 id="landing-app">
+          <a className="doc-title-link" href={pagePath(language, 'app')}>{strings.appPage.name}</a>
+        </h2>
+        <div className="section-body">
+          <PhoneApp strings={strings} language={language} />
+        </div>
+      </section>
+
       <section className="section" aria-labelledby="landing-faq">
         <h2 id="landing-faq">{t.faqTitle}</h2>
         <div className="section-body faq">
@@ -222,6 +233,56 @@ function InstallAction({ strings, language, canWrite }: { strings: Strings; lang
         {t.install}
       </a>
       <p className="note">{sentences(t.supports, canWrite ? t.installNote : t.installNoteZip)}</p>
+    </div>
+  );
+}
+
+/** The features whose screenshots stand for the app on the home page. */
+const APP_SCREENS = ['looks', 'recipes'] as const;
+
+/** The stores for this device: its own on a phone or a tablet, both on a computer. */
+function deviceStores(): readonly Store[] {
+  if (typeof navigator !== 'undefined') {
+    const device = navigator as DeviceNavigator;
+    if (isAppleMobileDevice(device)) return ['appStore'];
+    if (isAndroidDevice(device)) return ['googlePlay'];
+  }
+  return ['appStore', 'googlePlay'];
+}
+
+/** The GRKit phone app: what it does and where to get it. A computer also gets the QR code of the app page. */
+function PhoneApp({ strings, language }: { strings: Strings; language: Language }) {
+  const page = strings.appPage;
+  const stores = deviceStores();
+  return (
+    <div className="landing-app">
+      <div className="landing-app-copy">
+        <p className="landing-app-lead">{strings.grkitAppNote}</p>
+        <div className="landing-app-stores">
+          {stores.map((store) => (
+            <StoreBadge key={store} store={store} strings={strings} language={language} />
+          ))}
+        </div>
+        {stores.length > 1 && (
+          <div className="landing-app-code">
+            <img src={`/qr/app-${language.toLowerCase()}.svg`} alt="" width="112" height="112" loading="lazy" />
+            <p className="note">{strings.appOfferScan}</p>
+          </div>
+        )}
+        <p className="note">{page.needs}</p>
+      </div>
+      <div className="landing-app-screens">
+        {APP_SCREENS.map((feature) => (
+          <img
+            key={feature}
+            src={`/app-screens/${feature}.${appScreenLanguage(language)}.jpg`}
+            alt={page.features[feature][0]}
+            width="540"
+            height="1173"
+            loading="lazy"
+          />
+        ))}
+      </div>
     </div>
   );
 }

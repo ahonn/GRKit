@@ -800,6 +800,69 @@ label.download[aria-disabled='true'] {
   background: #000;
 }
 
+/* The phone app: the text and the stores beside the tops of two screenshots, or above them on a
+   phone. */
+.landing-app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  align-items: center;
+  gap: 32px 56px;
+}
+
+.landing-app-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.landing-app-lead {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.landing-app-stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.landing-app-code {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.landing-app-screens {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.landing-app-screens img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+@media (max-width: 860px) {
+  .landing-app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .landing-app-screens {
+    max-width: 440px;
+    gap: 12px;
+  }
+}
+
 .landing-details {
   display: grid;
   /* Six cards: two to a row, one on a phone. */
