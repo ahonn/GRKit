@@ -21,7 +21,7 @@ export function guideUrl(name: 'RECOVERY' | 'DUMP' | 'TERMS', language: Language
 }
 
 /** Where a GR Snap link sits on the site, which the link reports to the GR Snap site. */
-export type GrSnapPlacement = 'android-bar' | 'footer' | 'card-done';
+export type GrSnapPlacement = 'footer' | 'card-done' | 'home-transfer' | 'docs-transfer';
 
 /**
  * GR Snap, the RICOH GR app by the author of GRKit, on its site in the page language. Its site has

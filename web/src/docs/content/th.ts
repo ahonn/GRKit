@@ -291,7 +291,7 @@ export const th: DocsContent = {
       lead: 'อาการที่ควรพบ การเปิดกล้อง แบตเตอรี่ การ์ดหน่วยความจำ และการนำเข้าภาพลงมือถือ',
       keywords: 'คำถามที่พบบ่อย ปกติ อาการปกติ บั๊ก ภาพแรก ๆ โกลว์ DNG กล่อง เรียกคืน ฟอร์แมต exFAT FAT32 การ์ด iPhone Android GR WORLD นำเข้า โอนภาพ โหลดช้า เปิดกล้องช้า แบตหมดเร็ว แบตเตอรี่ ร้อน เฟิร์มแวร์ดัดแปลง พรีวิว',
       published: '2026-12-04',
-      updated: '2026-12-28',
+      updated: '2026-12-30',
       blocks: [
         { kind: 'h2', id: 'first-photos', text: 'ทำไมภาพแรก ๆ ถึงไม่มีฟิล์มลุค' },
         { kind: 'p', text: 'ระหว่างที่ GRKit กำลังโหลด กล้องจะใช้การตั้งค่าของตัวเอง [เริ่มทำงานเร็ว](doc:fast-start) ช่วยลดเวลารอ' },
@@ -307,7 +307,7 @@ export const th: DocsContent = {
         { kind: 'h2', id: 'import', text: 'ทำไมโทรศัพท์ถึงนำเข้ารูปไม่ได้?' },
         { kind: 'p', text: 'GRKit จะไม่เขียนข้อมูลใดๆ ลงในโฟลเดอร์ `DCIM` ให้อัปเดต GR World เป็นเวอร์ชันล่าสุด หากยังนำเข้ารูปผ่านแอปบนโทรศัพท์ไม่ได้ [ส่งรายงาน](doc:report)' },
         { kind: 'h2', id: 'to-computer', text: 'ส่งรูปไปคอมพิวเตอร์โดยไม่ใช้สายได้ไหม?' },
-        { kind: 'p', text: 'ได้ โมดูล Wireless Transfer ส่งรูปจากกล้องไปคอมพิวเตอร์ผ่าน Wi-Fi ด้วย LocalSend หรือ AirDrop บน Mac ดูที่ [Wireless Transfer](doc:wireless-transfer)' },
+        { kind: 'p', text: 'ได้ โมดูล Wireless Transfer ส่งรูปจากกล้องไปคอมพิวเตอร์ผ่าน Wi-Fi ด้วย LocalSend หรือ AirDrop บน Mac ดูที่ [Wireless Transfer](doc:wireless-transfer) ถ้าจะส่งไปมือถือ ดูที่ [ส่งรูปไปมือถือ](doc:wireless-transfer#phone)' },
         { kind: 'h2', id: 'battery', text: 'GRKit ทำให้แบตหมดเร็วขึ้นหรือกล้องร้อนขึ้นไหม' },
         { kind: 'p', text: 'เอฟเฟกต์ทำให้กล้องต้องประมวลผลแต่ละภาพมากขึ้น และ Wi-Fi ของกล้องก็ใช้แบตเตอรี่ด้วย ถ้าอยากเปรียบเทียบ ให้ใช้กล้อง 10 นาทีโดยตั้ง **Enable GRKit** เป็น On แล้วใช้อีก 10 นาทีโดยตั้งเป็น Off ถ้ากล้องร้อนมาก ให้ปิดกล้องแล้วรอให้เย็นลง ถ้าต่างกันมาก ให้[ส่งรายงาน](doc:report)พร้อมผลที่ได้' },
         { kind: 'h2', id: 'other-firmware', text: 'ใช้ GRKit ร่วมกับเฟิร์มแวร์ดัดแปลงตัวอื่นได้ไหม' },
@@ -535,7 +535,7 @@ export const th: DocsContent = {
       lead: 'ส่งรูปที่จองไว้บนกล้องไปยังคอมพิวเตอร์ผ่าน Wi-Fi ที่บ้าน โดยไม่ต้องใช้สายหรือโทรศัพท์',
       keywords: 'airdrop localsend reserve reservation wifi wi-fi transfer send photos computer mac windows pc home network ไร้สาย ส่งรูป โอนรูป คอมพิวเตอร์ เครือข่ายบ้าน raw dng jpg',
       published: '2026-12-26',
-      updated: '2026-12-28',
+      updated: '2026-12-30',
       blocks: [
         { kind: 'facts', items: [['ตำแหน่งเมนู', 'MENU › GRKit › Wireless Transfer'], ['กล้อง', 'GR III, GR IIIx และ GR IV'], ['สิ่งที่ต้องมี', '[LocalSend](https://localsend.org) บนคอมพิวเตอร์ หรือ Mac ที่ใช้ AirDrop ได้']] },
         { kind: 'p', text: 'เลือกโมดูล Wireless Transfer ใน[หน้าติดตั้ง](site:install) ค่าเริ่มต้นคือไม่ได้เลือกไว้' },
@@ -565,7 +565,7 @@ export const th: DocsContent = {
           ['Wi-Fi Network', 'เครือข่าย, Forget Network', 'กล้องจำได้หนึ่งเครือข่าย'],
         ] },
         { kind: 'h2', id: 'send-now', text: 'ส่งรูปเดียวทันที' },
-        { kind: 'p', text: 'ขณะดูรูป ให้กดปุ่ม VIDEO แล้วเลือก **File Transfer** › **Send** กล้องจะส่งเฉพาะรูปนี้ รายการจองอื่นยังอยู่เหมือนเดิม ถ้าเป็นรูป RAW+JPG จะมี **Send JPG** และ **Send RAW** ให้เลือก' },
+        { kind: 'p', text: 'ขณะดูรูป ให้กดปุ่ม Movie แล้วเลือก **File Transfer** › **Send** กล้องจะส่งเฉพาะรูปนี้ รายการจองอื่นยังอยู่เหมือนเดิม ถ้าเป็นรูป RAW+JPG จะมี **Send JPG** และ **Send RAW** ให้เลือก' },
         { kind: 'h2', id: 'airdrop', text: 'ส่งด้วย AirDrop' },
         { kind: 'steps', items: [
           'บน Mac ให้เปิด AirDrop ใน Finder แล้วตั้งให้ **ทุกคน** ค้นพบเครื่องได้',
@@ -575,6 +575,8 @@ export const th: DocsContent = {
         ] },
         { kind: 'p', text: 'บน GR III AirDrop ช้ากว่า LocalSend มาก เหมาะกับ JPG ไม่กี่รูป ถ้ามีหลายรูปให้ใช้ LocalSend ทุกรูปส่งรวมกันในครั้งเดียว ถ้าหยุดกลางทาง รูปทั้งหมดจะยังอยู่ในรายการจอง ตอนนี้การส่งไป iPhone หรือ iPad ยังไม่เสถียร' },
         { kind: 'note', tone: 'plain', title: 'รหัสผ่าน Wi-Fi', text: 'กล้องเก็บรหัสผ่านเป็นข้อความธรรมดาใน SD card ที่ `GRKIT/WIRELESS` ก่อนให้การ์ดกับคนอื่น ให้เลือก **Forget Network** แป้นพิมพ์ของกล้องพิมพ์ได้ไม่เกิน 32 ตัวอักษร และไม่มี `$ ; \\ { } |` ไม่รองรับรหัสผ่านที่พิมพ์บนกล้องไม่ได้' },
+        { kind: 'h2', id: 'phone', text: 'ส่งรูปไปมือถือ' },
+        { kind: 'p', text: 'ถ้าอยากได้รูปในมือถือ ใช้ [GR Snap](site:gr-snap) ได้ เป็นอีกแอปจากผู้สร้าง GRKit แบบเสียเงิน รองรับ iPhone และ Android ดาวน์โหลดรูปที่จองไว้บนกล้องและสั่งถ่ายจากมือถือได้ GRKit ใช้งานได้โดยไม่ต้องติดตั้งแอปนี้' },
         { kind: 'h2', id: 'problems', text: 'ถ้าใช้งานไม่ได้' },
         { kind: 'list', items: [
           '**None Reserved**: ไม่มีรูปที่รอส่ง ให้จองรูปบนกล้องก่อน',

@@ -368,7 +368,7 @@ export const en: DocsContent = {
       lead: 'Expected behavior, startup, battery, memory cards, and phone import.',
       keywords: 'faq normal expected bug first photos glow dng box recall format exfat fat32 card iphone android gr world import transfer slow start load time battery drain hot heat overheating third-party modified firmware preview',
       published: '2026-12-03',
-      updated: '2026-12-28',
+      updated: '2026-12-30',
       blocks: [
         { kind: 'h2', id: 'first-photos', text: 'Why do my first photos have no film look?' },
         { kind: 'p', text: 'Until GRKit loads, the camera uses its own settings. [Fast start](doc:fast-start) shortens the wait.' },
@@ -384,7 +384,7 @@ export const en: DocsContent = {
         { kind: 'h2', id: 'import', text: 'Why can my phone not import photos?' },
         { kind: 'p', text: 'GRKit writes nothing into the `DCIM` folder. Update GR World to the latest version. If a phone app still fails, [send a report](doc:report).' },
         { kind: 'h2', id: 'to-computer', text: 'Can I send photos to a computer without a cable?' },
-        { kind: 'p', text: 'Yes. The Wireless Transfer module sends photos from the camera to a computer over Wi-Fi, with LocalSend or with AirDrop on a Mac. See [Wireless Transfer](doc:wireless-transfer).' },
+        { kind: 'p', text: 'Yes. The Wireless Transfer module sends photos from the camera to a computer over Wi-Fi, with LocalSend or with AirDrop on a Mac. See [Wireless Transfer](doc:wireless-transfer). For a phone, see [Send photos to a phone](doc:wireless-transfer#phone).' },
         { kind: 'h2', id: 'battery', text: 'Does GRKit use more battery or make the camera warmer?' },
         { kind: 'p', text: 'The effects add work for each photo, and the Wi-Fi of the camera also uses power. To compare, use the camera for 10 minutes with **Enable GRKit** on, then for 10 minutes with it off. If the camera gets hot, turn it off and let it cool. If the difference is large, [send a report](doc:report) with the result.' },
         { kind: 'h2', id: 'other-firmware', text: 'Can I use GRKit with other modified firmware?' },
@@ -733,7 +733,7 @@ export const en: DocsContent = {
       lead: 'Sends the photos that you reserve on the camera to a computer on your home Wi-Fi, without a cable or a phone.',
       keywords: 'airdrop localsend reserve reservation wifi wi-fi transfer send photos computer mac windows pc home network wireless import raw dng jpg',
       published: '2026-12-26',
-      updated: '2026-12-28',
+      updated: '2026-12-30',
       blocks: [
         { kind: 'facts', items: [['Where', 'MENU › GRKit › Wireless Transfer'], ['Cameras', 'GR III, GR IIIx, and GR IV'], ['You need', '[LocalSend](https://localsend.org) on the computer, or a Mac with AirDrop']] },
         { kind: 'p', text: 'Select the Wireless Transfer module on the [install page](site:install). It is off there at first.' },
@@ -763,7 +763,7 @@ export const en: DocsContent = {
           ['Wi-Fi Network', 'A network, Forget Network', 'The camera keeps one network.'],
         ] },
         { kind: 'h2', id: 'send-now', text: 'Send one photo now' },
-        { kind: 'p', text: 'In playback, press the VIDEO button and select **File Transfer** › **Send**. The camera sends only this photo, and the other reservations stay. A RAW+JPG photo has **Send JPG** and **Send RAW** instead.' },
+        { kind: 'p', text: 'In playback, press the Movie button and select **File Transfer** › **Send**. The camera sends only this photo, and the other reservations stay. A RAW+JPG photo has **Send JPG** and **Send RAW** instead.' },
         { kind: 'h2', id: 'airdrop', text: 'Send with AirDrop' },
         { kind: 'steps', items: [
           'On the Mac, open AirDrop in the Finder. Set **Allow me to be discovered by** to **Everyone**.',
@@ -773,6 +773,8 @@ export const en: DocsContent = {
         ] },
         { kind: 'p', text: 'On the GR III, AirDrop is much slower than LocalSend. Use it for some JPG photos, and LocalSend for more. All photos go as one transfer: if it stops, they stay reserved. Transfers to an iPhone or iPad do not work reliably yet.' },
         { kind: 'note', tone: 'plain', title: 'Your Wi-Fi password', text: 'The camera saves the password as text on the SD card, in `GRKIT/WIRELESS`. Select **Forget Network** before you give the card to another person. The keyboard of the camera takes up to 32 characters and does not have `$ ; \\ { } |`. Other passwords are not supported.' },
+        { kind: 'h2', id: 'phone', text: 'Send photos to a phone' },
+        { kind: 'p', text: 'To get your photos on a phone, use [GR Snap](site:gr-snap), a separate paid app for iPhone and Android by the maker of GRKit. It downloads the photos that you reserve on the camera, and it can shoot remotely. GRKit works without it.' },
         { kind: 'h2', id: 'problems', text: 'If it does not work' },
         { kind: 'list', items: [
           '**None Reserved**: no photo waits. Reserve photos on the camera first.',

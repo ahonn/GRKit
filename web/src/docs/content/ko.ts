@@ -291,7 +291,7 @@ export const ko: DocsContent = {
       lead: '정상 동작, 시작, 배터리, 메모리 카드, 휴대폰 가져오기.',
       keywords: 'faq normal expected bug first photos glow dng box recall format exfat fat32 card iphone android gr world import transfer 자주 묻는 질문 정상 버그 첫 사진 글로우 포맷 카드 아이폰 안드로이드 가져오기 전송 휴대폰 로딩 느림 부팅 느림 발열 뜨거움 배터리 소모 서드파티 펌웨어 수정 펌웨어 미리보기',
       published: '2026-12-03',
-      updated: '2026-12-28',
+      updated: '2026-12-30',
       blocks: [
         { kind: 'h2', id: 'first-photos', text: '처음 찍은 사진에 왜 필름 룩이 없습니까?' },
         { kind: 'p', text: 'GRKit을 불러오기 전까지 카메라는 자체 설정을 사용합니다. [빠른 시작](doc:fast-start)을 쓰면 기다리는 시간이 줄어듭니다.' },
@@ -307,7 +307,7 @@ export const ko: DocsContent = {
         { kind: 'h2', id: 'import', text: '휴대폰으로 사진을 왜 가져올 수 없습니까?' },
         { kind: 'p', text: 'GRKit은 `DCIM` 폴더에 아무것도 쓰지 않습니다. GR World를 최신 버전으로 업데이트합니다. 그래도 휴대폰 앱에서 실패하면 [보고서를 보냅니다](doc:report).' },
         { kind: 'h2', id: 'to-computer', text: '케이블 없이 사진을 컴퓨터로 보낼 수 있습니까?' },
-        { kind: 'p', text: '네. 무선 전송 모듈을 쓰면 Wi-Fi로 카메라에서 컴퓨터로 사진을 보낼 수 있습니다. LocalSend를 쓰며, Mac에서는 AirDrop도 쓸 수 있습니다. [무선 전송](doc:wireless-transfer)을 참고하세요.' },
+        { kind: 'p', text: '네. 무선 전송 모듈을 쓰면 Wi-Fi로 카메라에서 컴퓨터로 사진을 보낼 수 있습니다. LocalSend를 쓰며, Mac에서는 AirDrop도 쓸 수 있습니다. [무선 전송](doc:wireless-transfer)을 참고하세요. 휴대폰으로 보내려면 [휴대폰으로 보내기](doc:wireless-transfer#phone)를 참고하세요.' },
         { kind: 'h2', id: 'battery', text: 'GRKit을 쓰면 배터리가 더 빨리 닳거나 카메라가 뜨거워집니까?' },
         { kind: 'p', text: '효과를 적용하면 사진마다 처리할 작업이 늘어나고, 카메라의 Wi-Fi도 전력을 씁니다. 비교하려면 **GRKit 사용**을 켜고 10분, 끄고 10분 동안 써 봅니다. 카메라가 뜨거워지면 전원을 끄고 식힙니다. 차이가 크면 그 결과를 적어 [보고서를 보냅니다](doc:report).' },
         { kind: 'h2', id: 'other-firmware', text: '다른 수정 펌웨어와 함께 쓸 수 있습니까?' },
@@ -535,7 +535,7 @@ export const ko: DocsContent = {
       lead: '카메라에서 전송 예약한 사진을 집 Wi-Fi로 컴퓨터에 보냅니다. 케이블도 휴대폰도 필요 없습니다.',
       keywords: 'airdrop 에어드롭 localsend reserve reservation wifi wi-fi transfer send photos computer mac windows pc home network 무선 전송 사진 보내기 가져오기 컴퓨터 집 네트워크 raw dng jpg',
       published: '2026-12-26',
-      updated: '2026-12-28',
+      updated: '2026-12-30',
       blocks: [
         { kind: 'facts', items: [['위치', 'MENU › GRKit › 무선 전송'], ['카메라', 'GR III, GR IIIx, GR IV'], ['준비물', '컴퓨터의 [LocalSend](https://localsend.org) 또는 AirDrop을 쓸 수 있는 Mac']] },
         { kind: 'p', text: '[설치 페이지](site:install)에서 무선 전송 모듈을 선택합니다. 처음에는 꺼져 있습니다.' },
@@ -575,6 +575,8 @@ export const ko: DocsContent = {
         ] },
         { kind: 'p', text: 'GR III에서 AirDrop은 LocalSend보다 훨씬 느립니다. JPEG 몇 장을 보낼 때 쓰고, 사진이 많으면 LocalSend를 쓰세요. 모든 사진을 한 번에 묶어 보내므로 중간에 끊기면 모두 예약 목록에 남습니다. iPhone과 iPad로 보내기는 아직 안정적이지 않습니다.' },
         { kind: 'note', tone: 'plain', title: 'Wi-Fi 비밀번호', text: '비밀번호는 SD 카드의 `GRKIT/WIRELESS`에 암호화되지 않은 텍스트로 저장됩니다. 카드를 다른 사람에게 주기 전에 **네트워크 지우기**를 선택하세요. 카메라 키보드는 32자까지 입력할 수 있고 `$ ; \\ { } |`는 없습니다. 입력할 수 없는 비밀번호는 지원하지 않습니다.' },
+        { kind: 'h2', id: 'phone', text: '휴대폰으로 보내기' },
+        { kind: 'p', text: '휴대폰으로 사진을 가져오려면 [GR Snap](site:gr-snap)을 써 보세요. GRKit 개발자가 만든 별도의 유료 앱으로, iPhone과 Android를 지원합니다. 카메라에서 전송 예약한 사진을 내려받고 원격 촬영도 할 수 있습니다. GR Snap이 없어도 GRKit을 쓸 수 있습니다.' },
         { kind: 'h2', id: 'problems', text: '문제가 있을 때' },
         { kind: 'list', items: [
           '**전송 예약 없음**: 기다리는 사진이 없습니다. 먼저 카메라에서 예약하세요.',

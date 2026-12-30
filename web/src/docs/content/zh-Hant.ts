@@ -291,7 +291,7 @@ export const zhHant: DocsContent = {
       lead: '正常現象、開機、電量、記憶卡與手機匯入。',
       keywords: 'faq normal expected bug first photos glow dng box recall format exfat fat32 card iphone android gr world import transfer 常見問題 正常 第一張照片 光暈 格式化 記憶卡 SD 卡 手機 匯入 傳輸 載入慢 啟動慢 開機慢 發熱 發燙 耗電 續航 電池 第三方韌體 修改版韌體 衝突 預覽圖',
       published: '2026-12-03',
-      updated: '2026-12-28',
+      updated: '2026-12-30',
       blocks: [
         { kind: 'h2', id: 'first-photos', text: '為什麼最初幾張照片沒有底片風格？' },
         { kind: 'p', text: '在 GRKit 載入前，相機使用自己的設定。[快速啟動](doc:fast-start)可以縮短等待時間。' },
@@ -307,7 +307,7 @@ export const zhHant: DocsContent = {
         { kind: 'h2', id: 'import', text: '為什麼手機無法匯入照片？' },
         { kind: 'p', text: 'GRKit 不會在 `DCIM` 資料夾中寫入任何內容。請把 GR World 更新到最新版本。如果手機 App 仍然失敗，請[傳送報告](doc:report)。' },
         { kind: 'h2', id: 'to-computer', text: '可以不用傳輸線把照片傳到電腦嗎？' },
-        { kind: 'p', text: '可以。無線傳輸模組透過 Wi-Fi 把照片從相機傳到電腦，使用 LocalSend，Mac 也可以用 AirDrop。請見[無線傳輸](doc:wireless-transfer)。' },
+        { kind: 'p', text: '可以。無線傳輸模組透過 Wi-Fi 把照片從相機傳到電腦，使用 LocalSend，Mac 也可以用 AirDrop。請見[無線傳輸](doc:wireless-transfer)。想傳到手機，請見[傳到手機](doc:wireless-transfer#phone)。' },
         { kind: 'h2', id: 'battery', text: 'GRKit 會讓相機更耗電或發熱嗎？' },
         { kind: 'p', text: '每張照片的效果都需要額外處理，相機的 Wi-Fi 也會耗電。想要比較，可以在**啟用 GRKit** 開啟和關閉時各使用 10 分鐘。相機發燙時，請關機等它冷卻。如果差別很大，請[傳送報告](doc:report)並寫明比較結果。' },
         { kind: 'h2', id: 'other-firmware', text: 'GRKit 可以和其他修改版韌體一起使用嗎？' },
@@ -535,7 +535,7 @@ export const zhHant: DocsContent = {
       lead: '將在相機上預約的照片透過家裡的 Wi-Fi 傳到電腦，不需要傳輸線，也不需要手機。',
       keywords: 'airdrop localsend reserve reservation wifi wi-fi transfer send photos computer mac windows pc home network 無線 傳輸 傳照片 匯入 電腦 家用網路 區域網路 raw dng jpg',
       published: '2026-12-26',
-      updated: '2026-12-28',
+      updated: '2026-12-30',
       blocks: [
         { kind: 'facts', items: [['位置', 'MENU › GRKit › 無線傳輸'], ['相機', 'GR III、GR IIIx、GR IV'], ['準備', '電腦上安裝 [LocalSend](https://localsend.org)，或使用支援 AirDrop 的 Mac']] },
         { kind: 'p', text: '在[安裝頁面](site:install)勾選無線傳輸模組，預設不勾選。' },
@@ -565,7 +565,7 @@ export const zhHant: DocsContent = {
           ['Wi-Fi 網路', '網路清單、忘記此網路', '相機只儲存一個網路。'],
         ] },
         { kind: 'h2', id: 'send-now', text: '單獨傳送一張照片' },
-        { kind: 'p', text: '重播照片時按 VIDEO 鍵，選擇**傳輸** › **傳送**。相機只傳送這一張，其他預約不變。RAW+JPEG 照片會顯示**傳送JPEG** 和**傳送RAW** 兩個選項。' },
+        { kind: 'p', text: '重播照片時按影片按鈕，選擇**傳輸** › **傳送**。相機只傳送這一張，其他預約不變。RAW+JPEG 照片會顯示**傳送JPEG** 和**傳送RAW** 兩個選項。' },
         { kind: 'h2', id: 'airdrop', text: '用 AirDrop 傳送' },
         { kind: 'steps', items: [
           '在 Mac 的 Finder 中開啟 AirDrop，將**允許我被下列對象搜尋到**設為**所有人**。',
@@ -575,6 +575,8 @@ export const zhHant: DocsContent = {
         ] },
         { kind: 'p', text: '在 GR III 上，AirDrop 比 LocalSend 慢很多，適合傳少量 JPEG，照片多時請用 LocalSend。所有照片會作為一次傳輸送出，中途中斷時，照片仍保留在預約清單中。目前傳到 iPhone 和 iPad 還不穩定。' },
         { kind: 'note', tone: 'plain', title: 'Wi-Fi 密碼', text: '密碼以明文儲存在 SD 卡的 `GRKIT/WIRELESS` 資料夾。把卡交給別人之前，請先選擇**忘記此網路**。相機鍵盤最多輸入 32 個字元，也沒有 `$ ; \\ { } |`。不支援超出這些限制的密碼。' },
+        { kind: 'h2', id: 'phone', text: '傳到手機' },
+        { kind: 'p', text: '想把照片傳到手機，可以用 [GR Snap](site:gr-snap)。它是 GRKit 作者開發的另一款付費 App，支援 iPhone 和 Android，可以下載在相機上預約的照片，也可以遙控拍攝。不安裝它也能正常使用 GRKit。' },
         { kind: 'h2', id: 'problems', text: '遇到問題' },
         { kind: 'list', items: [
           '**沒有預約照片**：沒有等待傳輸的照片，請先在相機上預約。',

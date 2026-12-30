@@ -6,7 +6,7 @@ import { appScreenLanguage, sentences, type Language, type Strings } from '../i1
 import type { DocSlug } from '../docs/pages';
 import { DOC_SCREENS, screenUrl } from '../docs/screens';
 import { fastbootPath, installPath, pagePath, resourcesPath } from '../languagePage';
-import { REPOSITORY } from '../links';
+import { grSnapUrl, REPOSITORY } from '../links';
 import { PRESETS } from '../generated/recipes';
 import { RECIPE_STRINGS } from '../recipeStrings';
 import { pressFor } from '../resources';
@@ -108,6 +108,11 @@ export function Landing({ strings, language, canWrite }: Props) {
         </h2>
         <div className="section-body">
           <p className="landing-text">{t.transferText}</p>
+          <p className="note">
+            {t.transferPhone[0]}
+            <a href={grSnapUrl(language, 'home-transfer')}>GR Snap</a>
+            {t.transferPhone[1]}
+          </p>
           <div className="landing-screens">
             {TRANSFER_SCREENS.map((screen, index) => (
               <figure key={screen}>

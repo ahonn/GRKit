@@ -368,7 +368,7 @@ export const zhHans: DocsContent = {
       lead: '正常现象、启动、电量、存储卡和手机导入。',
       keywords: 'faq normal expected bug first photos glow dng box recall format exfat fat32 card iphone android gr world import transfer 常见问题 正常 头几张照片 光晕 存储卡 格式化 手机 导入 传输 加载慢 启动慢 开机慢 发热 发烫 耗电 续航 电池 第三方固件 修改版固件 冲突 预览图 TF卡 内存卡',
       published: '2026-12-03',
-      updated: '2026-12-28',
+      updated: '2026-12-30',
       blocks: [
         { kind: 'h2', id: 'first-photos', text: '为什么头几张照片没有胶片风格？' },
         { kind: 'p', text: 'GRKit 加载完成前，相机使用自己的设定。[快速启动](doc:fast-start)可以缩短等待时间。' },
@@ -384,7 +384,7 @@ export const zhHans: DocsContent = {
         { kind: 'h2', id: 'import', text: '为什么手机无法导入照片？' },
         { kind: 'p', text: 'GRKit 不会向 `DCIM` 文件夹写入任何内容。请把 GR World 更新到最新版本。如果手机应用仍然失败，请[提交报告](doc:report)。' },
         { kind: 'h2', id: 'to-computer', text: '可以不用数据线把照片传到电脑吗？' },
-        { kind: 'p', text: '可以。无线传输模块通过 Wi-Fi 把照片从相机传到电脑，使用 LocalSend，Mac 也可以用隔空投送。见[无线传输](doc:wireless-transfer)。' },
+        { kind: 'p', text: '可以。无线传输模块通过 Wi-Fi 把照片从相机传到电脑，使用 LocalSend，Mac 也可以用隔空投送。见[无线传输](doc:wireless-transfer)。想传到手机，见[传到手机](doc:wireless-transfer#phone)。' },
         { kind: 'h2', id: 'battery', text: 'GRKit 会让相机更耗电或发热吗？' },
         { kind: 'p', text: '每张照片的效果都需要额外处理，相机的 Wi-Fi 也会耗电。想要对比，可以在**启用 GRKit** 开启和关闭时各使用 10 分钟。相机发烫时，请关机等它冷却。如果差别很大，请[提交报告](doc:report)并写明对比结果。' },
         { kind: 'h2', id: 'other-firmware', text: 'GRKit 能和其他修改版固件一起用吗？' },
@@ -733,7 +733,7 @@ export const zhHans: DocsContent = {
       lead: '把在相机上预约的照片通过家里的 Wi-Fi 传到电脑，不用数据线，也不用手机。',
       keywords: 'airdrop 隔空投送 localsend reserve reservation wifi wi-fi transfer send photos computer mac windows pc home network 无线 传输 传照片 导入 电脑 家庭网络 局域网 raw dng jpg',
       published: '2026-12-26',
-      updated: '2026-12-28',
+      updated: '2026-12-30',
       blocks: [
         { kind: 'facts', items: [['位置', 'MENU › GRKit › 无线传输'], ['相机', 'GR III、GR IIIx、GR IV'], ['准备', '电脑上安装 [LocalSend](https://localsend.org)，或使用支持隔空投送的 Mac']] },
         { kind: 'p', text: '在[安装页面](site:install)勾选无线传输模块，它默认不勾选。' },
@@ -763,7 +763,7 @@ export const zhHans: DocsContent = {
           ['Wi-Fi 网络', '网络列表、忘记此网络', '相机只保存一个网络。'],
         ] },
         { kind: 'h2', id: 'send-now', text: '单独发送一张照片' },
-        { kind: 'p', text: '回放照片时按 VIDEO 键，选择**传输** › **发送**。相机只发送这一张，其他预约不变。RAW+JPEG 照片会显示**发送JPEG** 和**发送RAW** 两个选项。' },
+        { kind: 'p', text: '回放照片时按影片按钮，选择**传输** › **发送**。相机只发送这一张，其他预约不变。RAW+JPEG 照片会显示**发送JPEG** 和**发送RAW** 两个选项。' },
         { kind: 'h2', id: 'airdrop', text: '用 AirDrop 发送' },
         { kind: 'steps', items: [
           '在 Mac 的访达中打开“隔空投送”，把**允许这些人发现我**设为**所有人**。',
@@ -773,6 +773,8 @@ export const zhHans: DocsContent = {
         ] },
         { kind: 'p', text: '在 GR III 上，AirDrop 比 LocalSend 慢很多，适合传少量 JPEG，照片多时请用 LocalSend。所有照片作为一次传输发送，中途断开时，照片仍保留在预约列表里。目前向 iPhone 和 iPad 发送还不稳定。' },
         { kind: 'note', tone: 'plain', title: 'Wi-Fi 密码', text: '密码以明文保存在 SD 卡的 `GRKIT/WIRELESS` 文件夹里。把卡交给别人之前，请先选择**忘记此网络**。相机键盘最多输入 32 个字符，也没有 `$ ; \\ { } |`。不支持超出这些限制的密码。' },
+        { kind: 'h2', id: 'phone', text: '传到手机' },
+        { kind: 'p', text: '想把照片传到手机，可以用 [GR Snap](site:gr-snap)。它是 GRKit 作者开发的另一款付费 App，支持 iPhone 和 Android，可以下载在相机上预约的照片，也可以遥控拍摄。不安装它也能正常使用 GRKit。' },
         { kind: 'h2', id: 'problems', text: '遇到问题' },
         { kind: 'list', items: [
           '**没有预约照片**：没有等待传输的照片，请先在相机上预约。',

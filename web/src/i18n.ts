@@ -80,6 +80,8 @@ const en = {
     /** The Wireless Transfer section: a text, then the captions of its two camera screens. */
     transferText: 'Send photos from the camera straight to your computer over Wi-Fi, without a cable or a phone. Use LocalSend on Windows, Mac, or Linux, or AirDrop on a Mac.',
     transferCaptions: ['Choose the device that receives.', 'Follow the progress on the camera.'] as readonly [string, string],
+    /** Under that text, before and after the GR Snap link. */
+    transferPhone: ['Want the photos on your phone? Try ', '.'] as readonly [string, string],
     inCamera: 'On the camera',
     adjCaption: 'Press ADJ and choose GRK.',
     menuCaption: 'All settings are in the GRKit section of MENU.',
@@ -695,8 +697,6 @@ const en = {
   appPromoMaker: 'By the maker of GRKit',
   appPromoOpen: 'View',
   appPromoClose: 'Close',
-  /** After the GR Snap name in the bar on Android, where GR Snap looks for testers. */
-  appPromoBeta: 'Android beta',
   /** Under the GR Snap name when the package is ready, on a computer: what it does. */
   grSnapNote: 'Get photos off your GR and shoot remotely from your phone.',
   /** The GRKit app card after a download or a card write. */
@@ -932,6 +932,7 @@ const zhHans: Strings = {
     recipesLink: '去安装页添加配方',
     transferText: '照片从相机直接传到电脑，不用数据线，也不用手机中转。Windows、Mac 和 Linux 用 LocalSend，Mac 也可以用隔空投送。',
     transferCaptions: ['选择接收的设备。', '在相机上查看进度。'],
+    transferPhone: ['想传到手机？试试 ', ''] as readonly [string, string],
     inCamera: '在相机里',
     adjCaption: '按 ADJ，选择 GRK。',
     menuCaption: '全部设置在 MENU 的 GRKit 小节。',
@@ -1450,7 +1451,6 @@ const zhHans: Strings = {
   appPromoMaker: 'GRKit 作者开发',
   appPromoOpen: '查看',
   appPromoClose: '关闭',
-  appPromoBeta: 'Android 测试版',
   grSnapNote: '用手机从 GR 取图和遥控拍摄。',
   grkitAppName: 'GRKit App',
   grkitAppNote: '用手机管理胶片风格、配方和更新。',
@@ -1652,6 +1652,7 @@ const zhHant: Strings = {
     recipesLink: '到安裝頁新增配方',
     transferText: '照片從相機直接傳到電腦，不用傳輸線，也不用手機中轉。Windows、Mac 和 Linux 用 LocalSend，Mac 也可以用 AirDrop。',
     transferCaptions: ['選擇接收的裝置。', '在相機上查看進度。'],
+    transferPhone: ['想傳到手機？試試 ', ''] as readonly [string, string],
     inCamera: '在相機裡',
     adjCaption: '按 ADJ，選擇 GRK。',
     menuCaption: '所有設定都在 MENU 的 GRKit 小節。',
@@ -2170,7 +2171,6 @@ const zhHant: Strings = {
   appPromoMaker: 'GRKit 作者開發',
   appPromoOpen: '查看',
   appPromoClose: '關閉',
-  appPromoBeta: 'Android 測試版',
   grSnapNote: '用手機從 GR 取圖和遙控拍攝。',
   grkitAppName: 'GRKit App',
   grkitAppNote: '用手機管理底片風格、配方和更新。',
@@ -2372,6 +2372,7 @@ const ja: Strings = {
     recipesLink: 'インストールページでレシピを追加',
     transferText: '撮った写真を、ケーブルもスマートフォンも使わずにカメラからパソコンへ直接送れます。Windows、Mac、Linux では LocalSend、Mac では AirDrop も使えます。',
     transferCaptions: ['送り先のデバイスを選びます。', '進み具合はカメラで確認できます。'],
+    transferPhone: ['スマートフォンに取り込むなら ', ' をどうぞ。'] as readonly [string, string],
     inCamera: 'カメラでの操作',
     adjCaption: 'ADJ を押して GRK を選びます。',
     menuCaption: 'すべての設定は MENU の GRKit にあります。',
@@ -2896,7 +2897,6 @@ const ja: Strings = {
   appPromoMaker: 'GRKit の作者が開発',
   appPromoOpen: '見る',
   appPromoClose: '閉じる',
-  appPromoBeta: 'Android ベータ版',
   grSnapNote: 'スマートフォンで GR の写真を取り込み、リモート撮影。',
   grkitAppName: 'GRKit アプリ',
   grkitAppNote: 'スマートフォンでフィルムルック、レシピ、アップデートを管理。',
@@ -3098,6 +3098,7 @@ const ko: Strings = {
     recipesLink: '설치 페이지에서 레시피 추가',
     transferText: '케이블도 휴대폰도 없이 카메라에서 컴퓨터로 사진을 바로 보냅니다. Windows, Mac, Linux에서는 LocalSend를, Mac에서는 AirDrop도 쓸 수 있습니다.',
     transferCaptions: ['받을 기기를 선택합니다.', '카메라에서 진행 상황을 확인합니다.'],
+    transferPhone: ['휴대폰으로 가져오고 싶다면 ', '을 써 보세요.'] as readonly [string, string],
     inCamera: '카메라에서',
     adjCaption: 'ADJ를 누르고 GRK를 선택합니다.',
     menuCaption: '모든 설정은 MENU의 GRKit 항목에 있습니다.',
@@ -3637,7 +3638,6 @@ const ko: Strings = {
   appPromoMaker: 'GRKit 개발자가 만든 앱',
   appPromoOpen: '보기',
   appPromoClose: '닫기',
-  appPromoBeta: 'Android 베타',
   grSnapNote: '휴대폰으로 GR 사진을 가져오고 원격 촬영합니다.',
   grkitAppName: 'GRKit 앱',
   grkitAppNote: '휴대폰으로 필름 룩, 레시피, 업데이트를 관리합니다.',
@@ -3845,6 +3845,7 @@ const es: Strings = {
     recipesLink: 'Añadir recetas en la página de instalación',
     transferText: 'Envía las fotos de la cámara directamente al ordenador por Wi-Fi, sin cable ni móvil. Usa LocalSend en Windows, Mac o Linux, o AirDrop en un Mac.',
     transferCaptions: ['Elige el dispositivo que recibe.', 'Sigue el progreso en la cámara.'],
+    transferPhone: ['¿Quieres las fotos en el móvil? Prueba ', '.'] as readonly [string, string],
     inCamera: 'En la cámara',
     adjCaption: 'Pulsa ADJ y elige GRK.',
     menuCaption: 'Todos los ajustes están en la sección GRKit de MENU.',
@@ -4454,8 +4455,6 @@ const es: Strings = {
   appPromoMaker: 'Del creador de GRKit',
   appPromoOpen: 'Ver',
   appPromoClose: 'Cerrar',
-  /** After the GR Snap name in the bar on Android, where GR Snap looks for testers. */
-  appPromoBeta: 'Beta para Android',
   /** Under the GR Snap name when the package is ready, on a computer: what it does. */
   grSnapNote: 'Descarga las fotos de tu GR y dispara a distancia desde el móvil.',
   /** The GRKit app card after a download or a card write. */
@@ -4673,6 +4672,7 @@ const th: Strings = {
     recipesLink: 'เพิ่มสูตรสีในหน้าติดตั้ง',
     transferText: 'ส่งรูปจากกล้องไปคอมพิวเตอร์ได้โดยตรงผ่าน Wi-Fi ไม่ต้องใช้สายหรือมือถือ ใช้ LocalSend บน Windows, Mac หรือ Linux หรือใช้ AirDrop บน Mac',
     transferCaptions: ['เลือกอุปกรณ์ที่จะรับรูป', 'ดูความคืบหน้าได้บนกล้อง'],
+    transferPhone: ['อยากได้รูปในมือถือ? ลองใช้ ', ''] as readonly [string, string],
     inCamera: 'วิธีใช้บนกล้อง',
     adjCaption: 'กด ADJ แล้วเลือก GRK',
     menuCaption: 'การตั้งค่าทั้งหมดอยู่ในหมวด GRKit ของ MENU',
@@ -5284,8 +5284,6 @@ const th: Strings = {
   appPromoMaker: 'จากผู้สร้าง GRKit',
   appPromoOpen: 'ดู',
   appPromoClose: 'ปิด',
-  /** After the GR Snap name in the bar on Android, where GR Snap looks for testers. */
-  appPromoBeta: 'เบต้าบน Android',
   /** Under the GR Snap name when the package is ready, on a computer: what it does. */
   grSnapNote: 'ดึงรูปจาก GR และสั่งถ่ายจากมือถือได้ง่ายๆ',
   /** The GRKit app card after a download or a card write. */

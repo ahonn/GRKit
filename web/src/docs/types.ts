@@ -4,7 +4,7 @@ import type { DocScreen } from './screens';
 /**
  * Text with inline marks: `code`, **bold**, {{KEY}} for a camera button, and [label](target).
  * A target is `doc:<slug>` or `doc:<slug>#<id>`, `site:install`, `site:fastboot`, `site:app`,
- * `site:looks`, `site:recipes`, `support`, or an https address.
+ * `site:looks`, `site:recipes`, `site:gr-snap`, `support`, or an https address.
  */
 export type Inline = string;
 

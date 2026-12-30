@@ -1,17 +1,21 @@
 import { useState, useSyncExternalStore } from 'react';
 import { isAndroidDevice, isAppleMobileDevice, type DeviceNavigator } from '../device';
-import type { Language, Strings } from '../i18n';
+import type { Strings } from '../i18n';
 import { LANDING_HERO } from '../landing';
-import { grSnapUrl } from '../links';
 
-/** GR Snap on the App Store. GR Snap is an iOS app by the same author as GRKit. */
-const APP_URL = 'https://apps.apple.com/app/gr-snap-ricoh-gr-wireless/id6768040383';
+/** The device the bar is for. Each has its own store and its own closed state. */
+type Platform = 'ios' | 'android';
 
 /**
- * The device the bar is for: an iPhone or an iPad gets the App Store, an Android device the GR Snap
- * site, where GR Snap looks for Android testers. Each has its own closed state.
+ * GR Snap, an app by the author of GRKit, in the store of each platform. The referrer names this
+ * bar in the reports of Google Play.
  */
-type Platform = 'ios' | 'android';
+const STORE_URLS: Readonly<Record<Platform, string>> = {
+  ios: 'https://apps.apple.com/app/gr-snap-ricoh-gr-wireless/id6768040383',
+  android:
+    'https://play.google.com/store/apps/details?id=studio.techflow.grsnap.android&referrer=utm_source%3Dgrkit%26utm_medium%3Dandroid-bar',
+};
+
 const CLOSED_KEYS: Readonly<Record<Platform, string>> = {
   ios: 'grkit.appPromo',
   android: 'grkit.appPromoAndroid',
@@ -53,10 +57,10 @@ function pastHero(): boolean {
  * A bar at the bottom of the screen that links to GR Snap, on an iPhone, an iPad or an Android
  * device until the user closes it.
  */
-export function AppPromo({ strings, language }: { strings: Strings; language: Language }) {
+export function AppPromo({ strings }: { strings: Strings }) {
   const [platform, setPlatform] = useState(initialPlatform);
   if (!platform) return null;
-  return <PromoBar strings={strings} language={language} platform={platform} onClose={() => setPlatform(null)} />;
+  return <PromoBar strings={strings} platform={platform} onClose={() => setPlatform(null)} />;
 }
 
 /**
@@ -65,12 +69,10 @@ export function AppPromo({ strings, language }: { strings: Strings; language: La
  */
 function PromoBar({
   strings,
-  language,
   platform,
   onClose,
 }: {
   strings: Strings;
-  language: Language;
   platform: Platform;
   onClose: () => void;
 }) {
@@ -93,14 +95,11 @@ function PromoBar({
       <aside className="app-promo" aria-label="GR Snap">
         <img src="/gr-snap.png" alt="" width="40" height="40" />
         <div className="app-promo-text">
-          <strong>
-            GR Snap
-            {platform === 'android' && <em className="app-promo-tag">{strings.appPromoBeta}</em>}
-          </strong>
+          <strong>GR Snap</strong>
           <span>{strings.appPromo}</span>
           <small>{strings.appPromoMaker}</small>
         </div>
-        <a className="button small primary" href={platform === 'ios' ? APP_URL : grSnapUrl(language, 'android-bar')}>
+        <a className="button small primary" href={STORE_URLS[platform]}>
           {strings.appPromoOpen}
         </a>
         <button type="button" className="app-promo-close" aria-label={strings.appPromoClose} onClick={close}>

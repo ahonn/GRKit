@@ -302,17 +302,6 @@ label.download[aria-disabled='true'] {
   color: var(--muted);
 }
 
-/* "Android beta" after the GR Snap name. */
-.app-promo-tag {
-  margin-left: 6px;
-  padding: 0 4px;
-  border: 1px solid var(--ink);
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 400;
-  vertical-align: 2px;
-}
-
 .app-promo-text small {
   color: var(--muted);
   font-size: 11px;

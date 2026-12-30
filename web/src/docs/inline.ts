@@ -1,5 +1,6 @@
 import type { Language } from '../i18n';
 import { fastbootPath, installPath, pagePath } from '../languagePage';
+import { grSnapUrl } from '../links';
 import type { DocSlug } from './pages';
 
 export type InlinePart =
@@ -43,6 +44,7 @@ export function targetUrl(target: string, language: Language, support: string): 
   if (target === 'site:app') return pagePath(language, 'app');
   if (target === 'site:looks') return pagePath(language, 'looks');
   if (target === 'site:recipes') return pagePath(language, 'recipes');
+  if (target === 'site:gr-snap') return grSnapUrl(language, 'docs-transfer');
   if (target.startsWith('doc:')) {
     const [slug, id] = target.slice(4).split('#');
     return `${pagePath(language, `docs/${slug as DocSlug}`)}${id ? `#${id}` : ''}`;
