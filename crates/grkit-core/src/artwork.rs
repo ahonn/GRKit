@@ -77,11 +77,20 @@ fn gray(shade: u8) -> Rgb {
 /// Draw `label` centered horizontally, with its capitals centered on `middle`.
 /// The size shrinks from `size` until the label fits within `width` pixels.
 fn text(rgba: &mut [u8], label: &str, size: f32, width: f32, middle: f32, ink: u8) {
+    tall_text(rgba, label, size, width, middle, ink, 1.0);
+}
+
+/// `text` with glyphs that are `tall` times as high at the same width.
+fn tall_text(rgba: &mut [u8], label: &str, size: f32, width: f32, middle: f32, ink: u8, tall: f32) {
     let ink = gray(ink);
     let font = FontRef::try_from_slice(FONT).expect("embedded font is valid");
     let mut scale = size;
     loop {
-        let scaled = font.as_scaled(PxScale::from(scale));
+        let pixels = PxScale {
+            x: scale,
+            y: scale * tall,
+        };
+        let scaled = font.as_scaled(pixels);
         let mut caret = 0.0;
         let mut previous = None;
         let mut glyphs = Vec::new();
@@ -90,7 +99,7 @@ fn text(rgba: &mut [u8], label: &str, size: f32, width: f32, middle: f32, ink: u
             if let Some(previous) = previous {
                 caret += scaled.kern(previous, id);
             }
-            glyphs.push(id.with_scale_and_position(scale, point(caret, 0.0)));
+            glyphs.push(id.with_scale_and_position(pixels, point(caret, 0.0)));
             caret += scaled.h_advance(id);
             previous = Some(id);
         }
@@ -111,8 +120,8 @@ fn text(rgba: &mut [u8], label: &str, size: f32, width: f32, middle: f32, ink: u
             continue;
         }
         let capital = font
-            .outline_glyph(scaled.glyph_id('H').with_scale(scale))
-            .map_or(scale * 0.73, |outline| outline.px_bounds().height());
+            .outline_glyph(scaled.glyph_id('H').with_scale(pixels))
+            .map_or(pixels.y * 0.73, |outline| outline.px_bounds().height());
         // Whole-pixel offsets keep vertical and horizontal stems sharp.
         let dx = (20.0 - (bounds.min.x + bounds.max.x) / 2.0).round() as i32;
         let dy = (middle + capital / 2.0).round() as i32;
@@ -709,20 +718,36 @@ pub fn modules_update_pixels() -> Vec<u8> {
     rgba
 }
 
-/// The icon of the GRKit tab of MENU: "GRK" in the shades of the native tab
-/// icons, gray, white for the current tab, and black on the yellow mark of
-/// the focus. Only its text pixels are opaque.
+/// The icon of the GRKit tab of MENU: "GRK" cut out of a solid block, as the
+/// triangle of the native Playback icon. The block has the shades of the native
+/// tab icons, gray, white for the current tab, and black on the yellow mark of
+/// the focus. Only its pixels are opaque.
 pub fn tab_pixels(state: TabIcon) -> Vec<u8> {
+    // The columns and rows of the block.
+    const COLUMNS: std::ops::Range<i32> = 2..38;
+    const ROWS: std::ops::Range<i32> = 7..33;
     const SIZE: f32 = 23.0;
-    const WIDTH: f32 = 38.0;
+    const WIDTH: f32 = 31.0;
+    const TALL: f32 = 1.2;
     let (ground, ink) = match state {
         TabIcon::Current => ([0, 0, 0], 255),
         TabIcon::Focused => ([255, 225, 0], 0),
         TabIcon::Other => ([0, 0, 0], 80),
     };
+    let mut letters = [0, 0, 0, 255].repeat(40 * 40);
+    tall_text(&mut letters, "GRK", SIZE, WIDTH, 20.0, 255, TALL);
     let ground = [ground[0], ground[1], ground[2], 255];
     let mut rgba = ground.repeat(40 * 40);
-    text(&mut rgba, "GRK", SIZE, WIDTH, 20.0, ink);
+    for y in ROWS {
+        for x in COLUMNS {
+            let side = (x == COLUMNS.start || x == COLUMNS.end - 1) as u8;
+            let edge = (y == ROWS.start || y == ROWS.end - 1) as u8;
+            // Round corners, as the native block has them.
+            let block = if side + edge == 2 { 0.25 } else { 1.0 };
+            let letter = f32::from(letters[(y as usize * 40 + x as usize) * 4]) / 255.0;
+            blend(&mut rgba, x, y, gray(ink), block * (1.0 - letter));
+        }
+    }
     for pixel in rgba.as_chunks_mut::<4>().0 {
         if *pixel == ground {
             pixel.fill(0);

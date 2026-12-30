@@ -151,9 +151,9 @@ static const u8 modules_off_pixels[] __attribute__((aligned(4))) = { /* 6400 val
 static const u8 rotate_pixels[] __attribute__((aligned(4))) = { /* 6400 values, SHA-256 8a5f3688e3432fc4c20d670e4b092cf937baf93ebd9db2e934d4e3ce63ae2d56 */ };
 static const u8 update_pixels[] __attribute__((aligned(4))) = { /* 6400 values, SHA-256 8ddfd7452751bc907391a6957d788e12c54a5e1dc5c13acf6224c5e102e83f38 */ };
 static const u8 modules_update_pixels[] __attribute__((aligned(4))) = { /* 6400 values, SHA-256 df74e3d471b91ebdf5e322dc862b8a9488e2bd874ca2392b128aebba979a9d2b */ };
-static const u8 tab_current_pixels[] __attribute__((aligned(4))) = { /* 6400 values, SHA-256 26881e328965bd2fe9f548435625307adb9225e716946f9e2e74d21e72daf53a */ };
-static const u8 tab_focused_pixels[] __attribute__((aligned(4))) = { /* 6400 values, SHA-256 db410c72089ca37254f89dcc4c365bee683863575108243f620a0906e3df929a */ };
-static const u8 tab_other_pixels[] __attribute__((aligned(4))) = { /* 6400 values, SHA-256 85a7728bc0c643d3d3d90ddab2f0b41dbd2daf9fa4a0dc0f82e37616b7b02023 */ };
+static const u8 tab_current_pixels[] __attribute__((aligned(4))) = { /* 6400 values, SHA-256 b3026d13025cd22bcfae9d02aaa85a985787bfb0c8cb24b6a27d3e47663c165b */ };
+static const u8 tab_focused_pixels[] __attribute__((aligned(4))) = { /* 6400 values, SHA-256 2f7e6c931326222db3c1d81be916a517fcb22e288769480b823ed73b8f043d2b */ };
+static const u8 tab_other_pixels[] __attribute__((aligned(4))) = { /* 6400 values, SHA-256 eb466aa96dfaaf2b5927c1ce12811efc9499f222dc5848ddafd1898186f3d1d2 */ };
 #define SCALE_LABEL_WIDTH 30U
 #define SCALE_LABEL_HEIGHT 20U
 static const u8 scale_feet_pixels[] __attribute__((aligned(4))) = { /* 2400 values, SHA-256 3035b84a34c34a48cf875d679bf732869c4b70c8e01f9a1a6c904e721f5bc1ef */ };
