@@ -303,6 +303,9 @@ pub fn watch(service: &Service, package: &Path, host: &Host) -> ! {
     // The count of all changes at the last look, and that of the page that the
     // program knows.
     let (mut seen, mut known, mut failures, mut first) = (None, 0, 0, true);
+    // The page gets the saved settings before the person opens it. A failure
+    // stays silent: the page asks again when it opens.
+    let mut early = true;
     loop {
         std::thread::sleep(POLL);
         let changes = Mailbox::changes(service);
@@ -313,8 +316,14 @@ pub fn watch(service: &Service, package: &Path, host: &Host) -> ! {
             continue;
         };
         // Another code means that the camera does not have the module.
-        let page = Header::parse(&page).filter(|page| code == 0 && page.edits != known);
-        let Some(page) = page else {
+        let page = Header::parse(&page).filter(|_| code == 0);
+        if std::mem::take(&mut early)
+            && page.is_some_and(|page| page.edits == known && !page.loaded)
+        {
+            let _ = run(package, service, host);
+            continue;
+        }
+        let Some(page) = page.filter(|page| page.edits != known) else {
             seen = changes;
             continue;
         };

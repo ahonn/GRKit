@@ -149,6 +149,11 @@ static const u16 *wireless_count_text(volatile u32 *h) {
     return wireless_says(h,WIRELESS_SAYS_COUNT,total,minutes);
 }
 static const u16 wireless_nothing[]={0};
+/* A value that the service did not tell yet. Without the service, or once it
+   failed, nobody tells it. */
+static const u16 *wireless_waits(volatile u32 *h) {
+    return h[GRKIT_HOST_WLAN/4] && wireless_word(h,WIRELESS_STATE)[0]!=GRKIT_WIRELESS_FAILED ? text(h,WIRELESS_SAYS_CONNECTING) : wireless_nothing;
+}
 /* What the person does on the device while the camera does not reach it. */
 static u32 wireless_says_open(volatile u32 *h) {
     return wireless_airdrop(h) ? WIRELESS_SAYS_EVERYONE : WIRELESS_SAYS_DETAIL(GRKIT_WIRELESS_DETAIL_NO_RECEIVER);
@@ -165,9 +170,11 @@ static const u16 *wireless_state_text(volatile u32 *h) {
     if(wireless_running(h)) return text(h,detail && wireless_sends(state) ? WIRELESS_SAYS_DETAIL(detail) : WIRELESS_SAYS_CONNECTING);
     if(state==GRKIT_WIRELESS_DONE) return text(h,WIRELESS_SAYS_DONE);
     if(state==GRKIT_WIRELESS_FAILED) return text(h,wireless_says_why(h));
+    if(!wireless_word(h,WIRELESS_LOADED)[0]) return wireless_waits(h);
     /* Without the service, the camera does not know its photos. */
-    if(!h[GRKIT_HOST_WLAN/4] || !wireless_word(h,WIRELESS_LOADED)[0] || !wireless_word(h,WIRELESS_COUNTED)[0])
-        return wireless_nothing;
+    if(!h[GRKIT_HOST_WLAN/4]) return wireless_nothing;
+    if(!wireless_word(h,WIRELESS_COUNTED)[0])
+        return wireless_word(h,WIRELESS_REQUEST)[0]==GRKIT_WIRELESS_COUNT ? wireless_waits(h) : wireless_nothing;
     return wireless_count_text(h);
 }
 
@@ -316,10 +323,11 @@ static u32 wireless_send_select(volatile u32 *h,u32 controller,u32 value) {
 static const u16 wireless_localsend_text[]={'L','o','c','a','l','S','e','n','d',0};
 static const u16 wireless_airdrop_text[]={'A','i','r','D','r','o','p',0};
 static const u16 *wireless_method_label(volatile u32 *h) { return text(h,WIRELESS_LABEL_METHOD); }
-/* The page has one row until it knows the method that the card holds. */
+/* The page has one row until it knows the method that the card holds. Its
+   first texts come before wireless_page_starts. */
 static u32 wireless_method_values(volatile u32 *h) { return wireless_word(h,WIRELESS_LOADED)[0] ? 2U : 1U; }
 static const u16 *wireless_method_text(volatile u32 *h,u32 value) {
-    if(!wireless_word(h,WIRELESS_LOADED)[0]) return wireless_page(h)==WIRELESS_ROW_METHOD ? text(h,WIRELESS_SAYS_CONNECTING) : wireless_nothing;
+    if(!wireless_word(h,WIRELESS_LOADED)[0]) return settings_value_row(h)==WIRELESS_FIRST_ROW+WIRELESS_ROW_METHOD ? text(h,WIRELESS_SAYS_CONNECTING) : wireless_waits(h);
     return value ? wireless_airdrop_text : wireless_localsend_text;
 }
 static u32 wireless_method_select(volatile u32 *h,u32 controller,u32 value) {
@@ -354,7 +362,7 @@ static const u16 *wireless_network_text(volatile u32 *h,u32 value) {
     if(value==WIRELESS_VALUE_STATE)
         /* Without the service, the camera does not know its network. */
         return wireless_has_network(h) ? (const u16 *)wireless_text(h,GRKIT_WIRELESS_NETWORK) :
-               wireless_word(h,WIRELESS_LOADED)[0] ? text(h,WIRELESS_SAYS_NOT_SET) : wireless_nothing;
+               wireless_word(h,WIRELESS_LOADED)[0] ? text(h,WIRELESS_SAYS_NOT_SET) : wireless_waits(h);
     if(value<wireless_network_found(h)) return (const u16 *)wireless_item(h,GRKIT_WIRELESS_LIST_NETWORKS,value);
     if(value>=wireless_network_rows(h)) return text(h,WIRELESS_SAYS_FORGET);
     if(wireless_running(h)) return wireless_state_text(h);

@@ -7771,9 +7771,11 @@ static void wireless_leads_to_the_devices(void)
     wireless_opens_row(WIRELESS_ROW_METHOD);
     assert(send[WIRELESS_ROW_METHOD].values(h) == 1 && same(send[WIRELESS_ROW_METHOD].value_text(h, 0), "Connecting"));
     assert(send[WIRELESS_ROW_METHOD].select(h, WIRELESS_CANVAS, 0) && wireless_page(h) == WIRELESS_ROW_METHOD);
-    wireless_word(h, WIRELESS_LOADED)[0] = 1;
     wlan_on_value = 1;
     menu_timers_due();
+    /* The rows of the module say that their values come. */
+    assert(same(send->value_text(h, send->get(h)), "Connecting") && same(network->value_text(h, WIRELESS_VALUE_STATE), "Connecting"));
+    wireless_word(h, WIRELESS_LOADED)[0] = 1;
     wireless_ticks(1);
     assert(wlan_set == 2 && !wireless_word(h, WIRELESS_BOX)[0]);
     wireless_goes_back();
