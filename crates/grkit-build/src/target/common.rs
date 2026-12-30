@@ -361,29 +361,38 @@ pub const DEVELOP_TONE: &[HookSpec] = &[
     bl("menu_develop_top_icon", Menu, Tuning),
 ];
 
-/// The GRKit row after the native rows of RawDevelopmentTopController
+/// The GRKit row before the native rows of RawDevelopmentTopController
 /// (`runtime/menu.c`): the BL to the list setup and to the row count, the
-/// end test of the setup loop of the rows, the end of the fill of the rows,
-/// and the defaults of the decide, row name, and subtitle switches.
+/// end test of the setup loop of the rows, the BLs to the highlighted row in
+/// the decide, subtitle, and row name methods, the BLs of the fill to the
+/// view of a native row, the end of that fill, and the defaults of the
+/// decide, row name, and subtitle switches.
 pub const DEVELOP_TOP: &[HookSpec] = &[
     bl_shared("menu_develop_top_cells", Menu, Tuning, DEVELOP_MODULES),
     bl_shared("menu_develop_top_count", Menu, Tuning, DEVELOP_MODULES),
     b_shared("menu_develop_top_setup", Menu, Tuning, DEVELOP_MODULES),
+    bl_shared("menu_develop_top_index_0", Menu, Tuning, DEVELOP_MODULES),
+    bl_shared("menu_develop_top_index_1", Menu, Tuning, DEVELOP_MODULES),
+    bl_shared("menu_develop_top_index_2", Menu, Tuning, DEVELOP_MODULES),
+    bl_shared("menu_develop_top_view_0", Menu, Tuning, DEVELOP_MODULES),
+    bl_shared("menu_develop_top_view_1", Menu, Tuning, DEVELOP_MODULES),
+    bl_shared("menu_develop_top_view_2", Menu, Tuning, DEVELOP_MODULES),
     b_shared("menu_develop_top_fill", Menu, Tuning, DEVELOP_MODULES),
     b_shared("menu_develop_top_decide", Menu, Tuning, DEVELOP_MODULES),
     b_shared("menu_develop_top_name", Menu, Tuning, DEVELOP_MODULES),
     b_shared("menu_develop_top_value", Menu, Tuning, DEVELOP_MODULES),
 ];
 
-/// The GRKit row after the kinds of the native rows of
-/// RawDevelopmentTopController on GR IV (`runtime/menu.c`): the default of
-/// the check of a kind, both end tests of the loop over the kinds, the
+/// The GRKit row before the native rows of RawDevelopmentTopController on
+/// GR IV (`runtime/menu.c`): the default of the check of a kind, both end
+/// tests of the loop over the kinds, the start of a pass of that loop, the
 /// default of the fill switch, and the defaults of the decide, row name,
 /// and subtitle switches.
 pub const DEVELOP_TOP_KINDS: &[HookSpec] = &[
     b_shared("menu_develop_top_available", Menu, Tuning, DEVELOP_MODULES),
     b_shared("menu_develop_top_kinds_0", Menu, Tuning, DEVELOP_MODULES),
     b_shared("menu_develop_top_kinds_1", Menu, Tuning, DEVELOP_MODULES),
+    b_shared("menu_develop_top_kind", Menu, Tuning, DEVELOP_MODULES),
     b_shared("menu_develop_top_kind_fill", Menu, Tuning, DEVELOP_MODULES),
     b_shared("menu_develop_top_decide", Menu, Tuning, DEVELOP_MODULES),
     b_shared("menu_develop_top_name", Menu, Tuning, DEVELOP_MODULES),

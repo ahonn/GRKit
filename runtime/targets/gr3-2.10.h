@@ -163,6 +163,9 @@
    The family header gives its state (DEVELOP_STATE). */
 #define FW_DEVELOP_GUARD FIRMWARE(0x550662d0)
 #define FW_DEVELOP_MODEL FIRMWARE(0x550666e0)
+/* The model passes all of its settings on to the processing (model), as at
+   the start of a development (runtime/develop_recipe.h). */
+#define FW_DEVELOP_PUSH FIRMWARE(0x5328a030)
 /* The update of the development model after a store of Toning. */
 #define FW_DEVELOP_TONING_UPDATE FIRMWARE(0x532878d4)
 /* The update of the development model after the store of a filter value,

@@ -97,7 +97,7 @@
 /* RawDevelopmentModel: 1 after the Cancel of a list of the development,
    which sets it after the restore of the model. The next controller of
    the development then develops the preview again (runtime/menu.c:
-   develop_preview_kept). */
+   develop_preview_kept, runtime/develop_film.h: develop_model_changed). */
 #define DEVELOP_PREVIEW_AGAIN 0x38
 /* The contents that playback opens (FW_CONTENTS): the handle of the open
    file, and in it the path of the file, whose first byte, the drive
@@ -145,6 +145,22 @@
    parameter set of Standard (DEVELOP_PARAMETERS). */
 #define DEVELOP_CATEGORY 0x9c
 #define DEVELOP_VALUES 0x9d
+/* RAW development, a recipe (runtime/develop_recipe.h). The model holds the
+   white balance mode, its A-B and G-M shifts, a byte for each mode, the
+   color temperature, Peripheral Illumination, Noise Reduction, and Shadow
+   Correction. The build header gives the last three, and the strength and
+   the size of the grain, two bytes for each Image Control. A parameter set
+   has DEVELOP_SET_SIZE bytes, and the set of Image Control n is n - 1 sets
+   after that of Standard. */
+#define DEVELOP_BALANCE 0x64
+#define DEVELOP_TEMPERATURE 0x68
+#define DEVELOP_BALANCE_BA 0x70
+#define DEVELOP_BALANCE_GM 0x82
+#define DEVELOP_BALANCE_SIZE (0x94U - DEVELOP_BALANCE)
+#define DEVELOP_SET_SIZE 19U
+#define DEVELOP_TYPES {1,2,3,4,5,6,7,8,11,12,13,14,9,10,15,16,17,18,19,22,21}
+#define DEVELOP_BALANCES {1,0,2,3,4,5,6,7,8,9,10,11,12,13,14,0,0,0}
+#define DEVELOP_PARAMETER_KINDS {0,1,2,3,4,5,6,14,15,7,9,10,11,18,12,8,13,16,0xff,0xff,17}
 #define DEVELOP_SQUARE 4
 /* The value of the Standard Image Control in the development (category 0). */
 #define DEVELOP_STANDARD 1
@@ -171,11 +187,11 @@
 #define DEVELOP_CATEGORY_FIRST "ldrb r3, [r0, #5]"
 #define DEVELOP_LIST_TITLE ldr r3, [r4, #0x160]
 #define DEVELOP_TOP_TITLE mov r3, r6
-/* RawDevelopmentTopController: the kinds of its native rows, then the
-   GRKit kind (runtime/menu.c); the register of the kind in its switches of
-   the kinds; the end of the decide method of its rows (r4 the controller),
-   of its row name method (the text ID in r0), and of its check of a kind
-   (1 in r0); the offset from the default of its subtitle switch (r5 the
+/* RawDevelopmentTopController: the kinds of its native rows, and the
+   GRKit kind after them, whose row comes first (runtime/menu.c); the
+   register of the kind in its switches of the kinds; the end of the decide
+   method of its rows (r4 the controller), of its row name method (the text
+   ID in r0), and of its check of a kind (1 in r0); the offset from the default of its subtitle switch (r5 the
    controller) to the branch to the subtitle without a value; the offset
    from the default of its fill switch to the branch to the fill of the row;
    and the icon of the GRKit row, GRKIT_ICON_GRKIT. Each build header gives

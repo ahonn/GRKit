@@ -53,11 +53,13 @@ static __attribute__((unused)) u32 tone_record(volatile u32 *h,u32 value) {
    counts as 0. module_parameters (runtime/processing.h) computes the same
    value. Two subtractions take the rest: the runtime has no division. The
    includer defines BYTE. */
-static __attribute__((unused)) u32 record_parameter(u32 record,u32 index) {
-    u32 value=BYTE(record,GRKIT_RECORD_PARAMETERS+index);
+static __attribute__((unused)) u32 record_level(u32 record,u32 index,u32 value) {
     value=(value>8 ? 0 : value)+BYTE(record,GRKIT_RECORD_FN_DEFAULTS+index)+4;
     if(value>=18) value-=18;
     if(value>=9) value-=9;
     return value;
+}
+static __attribute__((unused)) u32 record_parameter(u32 record,u32 index) {
+    return record_level(record,index,BYTE(record,GRKIT_RECORD_PARAMETERS+index));
 }
 #endif

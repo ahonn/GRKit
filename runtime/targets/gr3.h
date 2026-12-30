@@ -381,6 +381,23 @@
 #define DEVELOP_CATEGORY 0x82
 #define DEVELOP_VALUES 0x83
 #define DEVELOP_PARAMETERS 0x97
+/* RAW development, a recipe (runtime/develop_recipe.h). The model holds the
+   white balance mode, its A-B and G-M shifts, a byte for each mode, the
+   color temperature, Peripheral Illumination, Noise Reduction, and Shadow
+   Correction. A parameter set has DEVELOP_SET_SIZE bytes, and the set of
+   Image Control n is n - 1 sets after that of Standard. */
+#define DEVELOP_BALANCE 0x4c
+#define DEVELOP_TEMPERATURE 0x50
+#define DEVELOP_BALANCE_BA 0x58
+#define DEVELOP_BALANCE_GM 0x69
+#define DEVELOP_BALANCE_SIZE (0x7aU - DEVELOP_BALANCE)
+#define DEVELOP_PERIPHERAL 0x38d
+#define DEVELOP_NOISE 0x394
+#define DEVELOP_SHADOW 0x395
+#define DEVELOP_SET_SIZE 17U
+#define DEVELOP_TYPES {1,2,3,4,5,6,7,8,9,10,11,12,0,0,0,0,0,0,0,0,0}
+#define DEVELOP_BALANCES {1,2,0,0,3,4,5,6,7,8,9,10,11,12,13,0,0,0}
+#define DEVELOP_PARAMETER_KINDS {0,1,2,3,4,5,6,13,14,7,8,9,10,16,11,0xff,12,15,0xff,0xff,0xff}
 /* RAW development, the Image Control list and the aspect list
    (runtime/menu.c): the controller ID word, the ID of each list, the ID of
    Preview, the full-screen picture that the preview button opens from the
@@ -406,8 +423,9 @@
 #define DEVELOP_CATEGORY_FIRST "ldrb r3, [r0, #5]"
 #define DEVELOP_LIST_TITLE ldr r3, [r4, #0x160]
 #define DEVELOP_TOP_TITLE mov r3, r6
-/* RawDevelopmentTopController: its native rows, then the GRKit row
-   (runtime/menu.c); the register of the row in its switches of the rows;
+/* RawDevelopmentTopController: its native rows, and the kind of the GRKit
+   row before them (runtime/menu.c); the register of the kind in its switches
+   of the rows;
    the end of the decide method of its rows (r4 the controller) and of its
    row name method (the text ID in r0); and the
    offset from the default of its subtitle switch (r5 the controller) to

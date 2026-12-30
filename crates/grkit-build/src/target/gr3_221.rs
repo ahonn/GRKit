@@ -288,12 +288,19 @@ const SITES: &[Site] = &[
     ("menu_develop_aspect_top_text", 0x531875c8, "3c1404eb"),
     ("menu_develop_aspect_top_icon", 0x53187824, "961304eb"),
     // RawDevelopmentTopController: the BL to the list setup and to the row
-    // count, the end test of the setup loop of the rows, the branch at the
-    // end of the fill of the rows, and the defaults of the decide, row name,
-    // and subtitle switches.
+    // count, the end test of the setup loop of the rows, the BLs to the
+    // highlighted row in the decide, subtitle, and row name methods, the BLs
+    // to a row view in the fill of the rows, the branch at its end, and the
+    // defaults of the decide, row name, and subtitle switches.
     ("menu_develop_top_cells", 0x53186964, "b54108eb"),
     ("menu_develop_top_count", 0x53186a50, "994308eb"),
     ("menu_develop_top_setup", 0x53186aac, "090054e3"),
+    ("menu_develop_top_index_0", 0x53186dd4, "1d4108eb"),
+    ("menu_develop_top_index_1", 0x53187498, "6c3f08eb"),
+    ("menu_develop_top_index_2", 0x53187b2c, "c73d08eb"),
+    ("menu_develop_top_view_0", 0x53187724, "973e08eb"),
+    ("menu_develop_top_view_1", 0x5318784c, "4d3e08eb"),
+    ("menu_develop_top_view_2", 0x531878d0, "2c3e08eb"),
     ("menu_develop_top_fill", 0x53187910, "4fffffea"),
     ("menu_develop_top_decide", 0x53186de0, "5c0000ea"),
     ("menu_develop_top_name", 0x53187b38, "1a0000ea"),

@@ -529,21 +529,11 @@ static void recipe_look_write(volatile u32 *h,u32 record,u32 fn,u32 color) {
     ++h[GRKIT_HOST_PARAMETER_CHANGES/4];
     GRKIT_STATE_CHANGED(h);
 }
-/* Set the GRKit settings of a recipe that can apply. The Fn adjustments go
-   to the record before the effect commits, so the live view builds once
-   with them. The RECIPE_SKIPPED bits of the settings that it left out. The
-   native settings come after them: Film Look Off first, then the native
-   type that it shows. */
-static u32 recipe_set(volatile u32 *h,const u32 *w) {
-    u32 look=RECIPE_LOOK(w[0]), index, skipped=0, i, k, value;
-    if(look==RECIPE_LOOK_EFFECT && RECIPE_CAPABILITY(h,TONE)) {
-        index=recipe_effect(h,RECIPE_CODE(w[0]));
-        if(index<GRKIT_TEXT_RECORDS) {
-            recipe_look_write(h,recipe_record(h,index),w[RECIPE_FN_WORD],RECIPE_KEEP(w));
-            setting_store(h,GRKIT_CORE_TONE,index+1);
-        }
-    }
-    else if(look==RECIPE_LOOK_OFF && RECIPE_CAPABILITY(h,TONE)) setting_store(h,GRKIT_CORE_TONE,0);
+/* Set the settings of Grain, Glow, and Border of a recipe that can apply:
+   the RECIPE_SKIPPED bits of the settings that it left out. In a RAW
+   development they change only the development (runtime/setting_store.h). */
+static u32 recipe_set_modules(volatile u32 *h,const u32 *w) {
+    u32 skipped=0, i, k, value;
     if((w[0]&RECIPE_GRAIN) && RECIPE_CAPABILITY(h,GRAIN)) {
         setting_store(h,GRKIT_CORE_GRAIN,RECIPE_GRAIN_LEVEL(w[0]));
         if(RECIPE_CAPABILITY(h,GRAIN_SIZE)) setting_store(h,GRKIT_CORE_GRAIN_SIZE,RECIPE_GRAIN_SIZE(w[0]));
@@ -559,6 +549,23 @@ static u32 recipe_set(volatile u32 *h,const u32 *w) {
         else setting_store(h,k,value);
     }
     return skipped;
+}
+/* Set the GRKit settings of a recipe that can apply. The Fn adjustments go
+   to the record before the effect commits, so the live view builds once
+   with them. The RECIPE_SKIPPED bits of the settings that it left out. The
+   native settings come after them: Film Look Off first, then the native
+   type that it shows. */
+static u32 recipe_set(volatile u32 *h,const u32 *w) {
+    u32 look=RECIPE_LOOK(w[0]), index;
+    if(look==RECIPE_LOOK_EFFECT && RECIPE_CAPABILITY(h,TONE)) {
+        index=recipe_effect(h,RECIPE_CODE(w[0]));
+        if(index<GRKIT_TEXT_RECORDS) {
+            recipe_look_write(h,recipe_record(h,index),w[RECIPE_FN_WORD],RECIPE_KEEP(w));
+            setting_store(h,GRKIT_CORE_TONE,index+1);
+        }
+    }
+    else if(look==RECIPE_LOOK_OFF && RECIPE_CAPABILITY(h,TONE)) setting_store(h,GRKIT_CORE_TONE,0);
+    return recipe_set_modules(h,w);
 }
 /* Whether the current settings `now` (recipe_capture) equal each setting
    of the look that the words `w` hold and that runs. A recipe that holds

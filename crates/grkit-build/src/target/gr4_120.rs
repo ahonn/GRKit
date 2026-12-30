@@ -288,11 +288,12 @@ const SITES: &[Site] = &[
     ("menu_develop_aspect_top_text", 0x5319f880, "ef9007eb"),
     ("menu_develop_aspect_top_icon", 0x5319fb70, "229007eb"),
     // RawDevelopmentTopController: the default of the check of a kind of
-    // row, both end tests of the loop over the kinds, and the defaults of the
-    // fill, decide, row name, and subtitle switches.
+    // row, both end tests of the loop over the kinds, the start of its pass,
+    // and the defaults of the fill, decide, row name, and subtitle switches.
     ("menu_develop_top_available", 0x5319e65c, "230000ea"),
     ("menu_develop_top_kinds_0", 0x5319e75c, "090054e3"),
     ("menu_develop_top_kinds_1", 0x5319e798, "090054e3"),
+    ("menu_develop_top_kind", 0x5319e764, "7460efe6"),
     ("menu_develop_top_kind_fill", 0x5319f9a0, "830000ea"),
     ("menu_develop_top_decide", 0x5319f0ec, "5c0000ea"),
     ("menu_develop_top_name", 0x5319fd6c, "1a0000ea"),

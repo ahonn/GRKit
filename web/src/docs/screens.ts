@@ -164,13 +164,13 @@ export const DOC_SCREENS = {
   },
   'raw-dev': {
     alt: {
-      en: 'RAW development shows the GRK row at the end of the list.',
-      'zh-Hans': 'RAW 处理列表末尾显示 GRK 行。',
-      'zh-Hant': 'RAW 處理清單最後顯示 GRK 列。',
-      ja: 'RAW 現像の一覧の最後に GRK の行が表示されています。',
-      ko: 'RAW 현상 목록 끝에 GRK 행이 표시되어 있습니다.',
-      es: 'El revelado RAW muestra la fila GRK al final de la lista.',
-      th: 'หน้า RAW development แสดง GRK เป็นรายการสุดท้าย',
+      en: 'RAW development shows the GRK row at the top of the list.',
+      'zh-Hans': 'RAW 处理列表第一行是 GRK。',
+      'zh-Hant': 'RAW 處理清單第一列是 GRK。',
+      ja: 'RAW 現像の一覧の先頭に GRK の行が表示されています。',
+      ko: 'RAW 현상 목록 맨 위에 GRK 행이 표시되어 있습니다.',
+      es: 'El revelado RAW muestra la fila GRK al principio de la lista.',
+      th: 'หน้า RAW development แสดง GRK เป็นรายการแรก',
     },
   },
   grain: {

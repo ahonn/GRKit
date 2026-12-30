@@ -232,6 +232,15 @@
    The family header gives its state (DEVELOP_STATE). */
 #define FW_DEVELOP_GUARD FIRMWARE(0x55089158)
 #define FW_DEVELOP_MODEL FIRMWARE(0x55089570)
+/* The model passes all of its settings on to the processing (model), as at
+   the start of a development (runtime/develop_recipe.h). */
+#define FW_DEVELOP_PUSH FIRMWARE(0x53382a3c)
+/* The fields of the model for a recipe (runtime/targets/gr4.h). */
+#define DEVELOP_PERIPHERAL 0x7c5
+#define DEVELOP_NOISE 0x7cc
+#define DEVELOP_SHADOW 0x7cd
+#define DEVELOP_GRAIN_STRENGTH 0x71a
+#define DEVELOP_GRAIN_SIZE 0x71b
 /* The time of the photo in the playback metadata (runtime/targets/gr4.h). */
 #define METADATA_TIME 0x3e0
 /* The EXIF Orientation of the photo in the playback metadata. */

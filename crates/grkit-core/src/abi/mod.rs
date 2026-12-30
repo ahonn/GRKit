@@ -607,7 +607,7 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// opened. Cancel restores it, as the list restores its native value.
     HOST_DEVELOP_SAVED: 4;
     /// The native rows of that list. The effects follow them (runtime/menu.c).
-    HOST_DEVELOP_ROWS: 4;
+    HOST_DEVELOP_TYPE: 4;
     /// The text ID of the native Standard label of the development, which
     /// shows the name of a GRKit effect (GRKIT_HOST_DEVELOP_NAME) instead.
     HOST_DEVELOP_TEXT: 4;

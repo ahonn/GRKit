@@ -1,0 +1,72 @@
+#ifndef GRKIT_DEVELOP_FILM_H
+#define GRKIT_DEVELOP_FILM_H
+/* Film Look in a RAW development: the GRKit list of the development shows
+   Off and the effects of its page in ADJ (runtime/tone_page.h), and applies
+   them to the development only (GRKIT_HOST_DEVELOP, runtime/menu.c).
+
+   An effect is native Standard to RawDevelopmentModel, so the choice of an
+   effect selects Standard, and Off gives back the Image Control that the
+   development had before its effect (GRKIT_HOST_DEVELOP_TYPE). The target
+   headers give the fields of the model, and FW_DEVELOP_PUSH passes the whole
+   model on to the processing, as the start of a development does.
+
+   The includer includes runtime/develop.h, and defines develop_set,
+   develop_index, and develop_record (runtime/menu.c). A host test defines
+   DEVELOP_FIELD and DEVELOP_PUSH. */
+#ifndef DEVELOP_FIELD
+#define DEVELOP_FIELD(at) BYTE(FW_DEVELOP_MODEL,(at))
+#endif
+#ifndef DEVELOP_PUSH
+#define DEVELOP_PUSH() ((void)CALL1(FW_DEVELOP_PUSH)(FW_DEVELOP_MODEL))
+#endif
+/* After a change of the model at OK: pass it on, and on GR IV develop the
+   preview again, which the OK of the list asked for before the change. */
+static void develop_model_changed(void) {
+    DEVELOP_PUSH();
+#ifdef DEVELOP_PREVIEW_AGAIN
+    DEVELOP_FIELD(DEVELOP_PREVIEW_AGAIN)=1;
+#endif
+}
+/* Select an Image Control in the model. */
+static void develop_type_select(u32 category,u32 value) {
+    DEVELOP_FIELD(DEVELOP_CATEGORY)=(u8)category;
+    DEVELOP_FIELD(DEVELOP_VALUES)=(u8)value;
+}
+/* The effect `record` for the development. */
+static void develop_effect_set(volatile u32 *h,u32 record) {
+    if(develop_index(h)==DEVELOP_NONE)
+        h[GRKIT_HOST_DEVELOP_TYPE/4]=(u32)DEVELOP_FIELD(DEVELOP_CATEGORY)<<8|DEVELOP_FIELD(DEVELOP_VALUES);
+    h[GRKIT_HOST_DEVELOP/4]=record;
+    develop_set(h);
+    develop_type_select(0,DEVELOP_STANDARD);
+}
+/* The row of the effect of the development, or 0 without one or for an
+   effect that the page does not show. */
+static u32 develop_film_row(volatile u32 *h) {
+    u8 records[GRKIT_TEXT_RECORDS];
+    u32 k=tone_shown(h,records), index=develop_index(h), i;
+    for(i=0;i<k;++i) if(records[i]==index) return i+1U;
+    return 0;
+}
+/* Set row `row` of the page for the development. An effect that the DNG
+   records has no Image Control before it, and Off gives Standard. */
+static void develop_film_set(volatile u32 *h,u32 row) {
+    u32 index=tone_row_index(h,row), type;
+    if(index!=EFFECTS_NO_RECORD) {
+        develop_effect_set(h,develop_record(h,index));
+        return;
+    }
+    if(develop_index(h)==DEVELOP_NONE) return;
+    h[GRKIT_HOST_DEVELOP/4]=1;
+    develop_set(h);
+    type=h[GRKIT_HOST_DEVELOP_TYPE/4];
+    develop_type_select(type>>8,type ? type&0xffU : DEVELOP_STANDARD);
+}
+/* OK on row `row`: the choice of the highlighted row set it already, except
+   for a row without that choice. */
+static void develop_film_apply(volatile u32 *h,u32 row) {
+    u32 was=h[GRKIT_HOST_DEVELOP/4];
+    develop_film_set(h,row);
+    if(was!=h[GRKIT_HOST_DEVELOP/4]) develop_model_changed();
+}
+#endif

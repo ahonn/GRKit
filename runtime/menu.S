@@ -1515,7 +1515,7 @@ SETTINGS_METHOD menu_settings_current_4, menu_settings_current, 4, HOOK_MENU_SET
 #ifdef HOOK_MENU_DEVELOP_COUNT
 /* The Image Control list of a RAW development (runtime/menu.c). Each entry
    hook replaces the first instruction of its function. */
-/* GetListItemCount: run it, then add the effects to the Image Control list. */
+/* GetListItemCount: run it, then give the count of a GRKit list. */
 .global menu_develop_count
 .type menu_develop_count, %function
 menu_develop_count:
@@ -1525,7 +1525,7 @@ menu_develop_count:
     ldr pc, =HOOK_MENU_DEVELOP_COUNT_RESUME
 1:  pop {r1,lr}
     b menu_develop_count_after
-/* An entry that menu.c answers for an effect row: menu.c returns the value,
+/* An entry that menu.c answers for a GRKit row: menu.c returns the value,
    or -1 to run the native function from its second instruction. */
 .macro DEVELOP_ANSWER name, helper, first, resume
 .global \name
@@ -1578,7 +1578,7 @@ menu_develop_restore:
 .type menu_develop_list_text, %function
 menu_develop_list_text:
     DEVELOP_LIST_TITLE
-    b menu_develop_label
+    b menu_develop_list_label
 .global menu_develop_top_text
 .type menu_develop_top_text, %function
 menu_develop_top_text:
@@ -1614,13 +1614,12 @@ menu_develop_aspect_top_text:
 #endif
 #endif
 #ifdef HOOK_MENU_DEVELOP_TOP_DECIDE
-/* RawDevelopmentTopController: one GRKit row after its DEVELOP_TOP_ROWS
+/* RawDevelopmentTopController: one GRKit row before its DEVELOP_TOP_ROWS
    native rows (runtime/menu.c). The default of the switch of the rows that
    opens a screen opens the GRKit list; the defaults of the row name and the
    subtitle switches name the row, and the subtitle opens the list again for
-   its next step (r5 the controller). DEVELOP_TOP_ROW holds the row of GR
-   III, or the kind of row of GR IV, whose GRKit row is the kind after the
-   native ones. */
+   its next step (r5 the controller). DEVELOP_TOP_ROW holds the kind of the
+   row: a native row, or DEVELOP_TOP_ROWS for the GRKit row. */
 /* r4 the controller. */
 .global menu_develop_top_decide
 .type menu_develop_top_decide, %function
@@ -1653,7 +1652,10 @@ menu_develop_top_value:
 /* GR III: the rows are DEVELOP_TOP_ROWS cells. The BL to the list setup
    gets a layout for each row, the BL to the row count and the setup loop
    of the rows count the GRKit row, and the end of the fill of the rows
-   fills it. */
+   fills it. A native row has its number as its kind, so the BLs to the
+   highlighted row of the decide, subtitle, and row name methods give the
+   kind (menu_develop_top_index_*), and the BLs of the fill to the view of a
+   native row take the view after it (menu_develop_top_view_*). */
 .global menu_develop_top_cells
 .type menu_develop_top_cells, %function
 menu_develop_top_cells:
@@ -1680,6 +1682,30 @@ menu_develop_top_count:
 menu_develop_top_setup:
     cmp r4, #DEVELOP_TOP_ROWS+1
     ldr pc, =HOOK_MENU_DEVELOP_TOP_SETUP_RESUME
+.macro DEVELOP_TOP_INDEX name, target
+.global \name
+.type \name, %function
+\name:
+    push {r4, lr}
+    ldr r12, =\target
+    blx r12
+    subs r0, r0, #1
+    movmi r0, #DEVELOP_TOP_ROWS
+    pop {r4, pc}
+.endm
+DEVELOP_TOP_INDEX menu_develop_top_index_0, HOOK_MENU_DEVELOP_TOP_INDEX_0_TARGET
+DEVELOP_TOP_INDEX menu_develop_top_index_1, HOOK_MENU_DEVELOP_TOP_INDEX_1_TARGET
+DEVELOP_TOP_INDEX menu_develop_top_index_2, HOOK_MENU_DEVELOP_TOP_INDEX_2_TARGET
+.macro DEVELOP_TOP_VIEW name, target
+.global \name
+.type \name, %function
+\name:
+    add r1, r1, #1
+    ldr pc, =\target
+.endm
+DEVELOP_TOP_VIEW menu_develop_top_view_0, HOOK_MENU_DEVELOP_TOP_VIEW_0_TARGET
+DEVELOP_TOP_VIEW menu_develop_top_view_1, HOOK_MENU_DEVELOP_TOP_VIEW_1_TARGET
+DEVELOP_TOP_VIEW menu_develop_top_view_2, HOOK_MENU_DEVELOP_TOP_VIEW_2_TARGET
 /* r9 the list view. menu_develop_top_row returns to the end of the fill. */
 .global menu_develop_top_fill
 .type menu_develop_top_fill, %function
@@ -1692,8 +1718,9 @@ menu_develop_top_fill:
 #ifdef HOOK_MENU_DEVELOP_TOP_AVAILABLE
 /* GR IV: the rows are the kinds of row that the development has, which a
    loop over the kinds finds. The default of the check of a kind takes the
-   GRKit kind, both ends of the loop take one kind more, and the default of
-   the fill of a kind gives it the GRKit icon. */
+   GRKit kind, both ends of the loop take one kind more, the start of a pass
+   gives the GRKit kind first, and the default of the fill of a kind gives it
+   the GRKit icon. */
 /* r4 the kind. */
 .global menu_develop_top_available
 .type menu_develop_top_available, %function
@@ -1712,6 +1739,13 @@ menu_develop_top_kinds_0:
 menu_develop_top_kinds_1:
     cmp r4, #DEVELOP_TOP_ROWS+1
     ldr pc, =HOOK_MENU_DEVELOP_TOP_KINDS_1_RESUME
+/* r4 the pass, r6 its kind. */
+.global menu_develop_top_kind
+.type menu_develop_top_kind, %function
+menu_develop_top_kind:
+    subs r6, r4, #1
+    movmi r6, #DEVELOP_TOP_ROWS
+    ldr pc, =HOOK_MENU_DEVELOP_TOP_KIND_RESUME
 /* r2 the kind: the icon in r7, and no mark (DEVELOP_TOP_FILL_MARK). */
 .global menu_develop_top_kind_fill
 .type menu_develop_top_kind_fill, %function

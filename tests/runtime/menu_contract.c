@@ -447,6 +447,13 @@ static unsigned test_shown_number(void)
    one byte for each parameter kind. */
 static uint8_t develop_model_set[17];
 #define DEVELOP_SET(kind) develop_model_set[(kind)]
+/* The fields of the development model that a recipe changes, and the number
+   of times that the model passed its settings on
+   (runtime/develop_recipe.h). */
+static uint8_t develop_model_fields[0x900];
+static unsigned develop_pushes;
+#define DEVELOP_FIELD(at) develop_model_fields[(at)]
+#define DEVELOP_PUSH() ((void)++develop_pushes)
 /* Whether a RAW development runs, for its copy of the settings
    (runtime/develop_settings.h). Only the tests of the GRKit list of the
    development turn it on. */
@@ -4602,8 +4609,8 @@ static void the_image_control_label_after_the_development_list_is_measured(void)
     assert(menu_develop_label(0, 0, 1, view) == 0x301 && test_header[GRKIT_HOST_DEVELOP_TEXT / 4] == 0x301);
     develop_word(test_header, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_OFF;
     view_calls = 0;
-    assert(menu_develop_label(0, 0, 2, view) == 0x302 && !view_calls);
-    assert(menu_develop_label(0, 0, 1, view) == 0x301);
+    assert(menu_develop_list_label(0, 0, 2, view) == 0x302 && !view_calls);
+    assert(menu_develop_list_label(0, 0, 1, view) == 0x301);
     assert(view_calls == 1 && view_functions[0] == FW_STRING_VIEW_RESET && view_args[0][0] == view);
     develop_copy_running = 0;
 }
@@ -4789,6 +4796,140 @@ static void the_development_list_names_a_setting_in_full(void)
     develop_word(h, DEVELOP_COPY_CURSOR)[0] = 1;
     assert(develop_subtitle_is("Posicion de fecha", "Segun orientacion"));
     develop_copy_running = 0;
+}
+
+/* Recipes lists Off and the shown recipes. OK applies the look of a recipe
+   to the development only: an effect with its Fn adjustments, or a native
+   type with its white balance and corrections. The shooting settings stay,
+   and a recipe that cannot apply changes nothing. */
+static void the_development_list_applies_a_recipe(void)
+{
+    volatile u32 *h = test_header;
+    const u32 a = TEST_OBJECTS, slot = 4;
+    volatile u32 *w = h + GRKIT_HOST_RECIPES / 4;
+    reset();
+    install_page(slot, "Recipes", 0, 0, GRKIT_CORE_RECIPE, 19);
+    h[GRKIT_HOST_CAPABILITIES / 4] |= GRKIT_CORE_RECIPE_BIT | GRKIT_CORE_TONE_BIT;
+    h[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
+    h[GRKIT_HOST_RECORDS / 4] = a;
+    h[GRKIT_HOST_COUNT / 4] = 1;
+    h[GRKIT_HOST_ACTIVE / 4] = 0;
+    h[GRKIT_HOST_GRAIN / 4] = 3;
+    BYTE(a, GRKIT_RECORD_ID) = 'a';
+    BYTE(a, GRKIT_RECORD_ID + 1) = 0;
+    BYTE(a, GRKIT_RECORD_FN_DEFAULTS) = 8;
+    const u32 code = recipe_effect_code(a);
+    /* 0: effect a with saturation +3, on a look whose own
+       saturation is -1 (stored 8), so the model has 6, and Grain 1. 1: hidden. 2:
+       Positive Film (type 7) with contrast stored as 6, Color Temperature
+       of 5000 K with A-B 2 and G-M 5, and Peripheral Illumination On. 3: an
+       effect that is not installed. */
+    header_recipe(0, "", RECIPE_USED | RECIPE_LOOK_EFFECT | code << RECIPE_CODE_SHIFT | RECIPE_GRAIN | 1U << RECIPE_GRAIN_LEVEL_SHIFT);
+    w[RECIPE_FN_WORD] = 3;
+    header_recipe(1, "", RECIPE_USED | RECIPE_HIDDEN | RECIPE_LOOK_OFF);
+    header_recipe(2, "", RECIPE_USED | RECIPE_LOOK_OFF);
+    w[2 * GRKIT_RECIPE_WORDS + NATIVE_LEVELS_WORD] = 6U * 9U * 9U * 9U;
+    w[2 * GRKIT_RECIPE_WORDS + NATIVE_LOOK_WORD] = 8U << NATIVE_TYPE_SHIFT |
+        (NATIVE_MODE_TEMPERATURE + 1U) << NATIVE_MODE_SHIFT | 2U << NATIVE_BA_SHIFT | 5U << NATIVE_GM_SHIFT;
+    w[2 * GRKIT_RECIPE_WORDS + NATIVE_EXTRA_WORD] =
+        (5000U - NATIVE_TEMPERATURE_MIN) / NATIVE_TEMPERATURE_STEP | 2U << (NATIVE_CORRECTION_SHIFT + 6U);
+    header_recipe(3, "", RECIPE_USED | RECIPE_LOOK_EFFECT | ((code + 1U) & RECIPE_CODE_MASK) << RECIPE_CODE_SHIFT);
+    assert(NATIVE_CORRECTION(w[2 * GRKIT_RECIPE_WORDS + NATIVE_EXTRA_WORD], 2U) == 2U);
+
+    memset(develop_model_fields, 0, sizeof develop_model_fields);
+    memset(develop_model_set, 4, sizeof develop_model_set);
+    DEVELOP_FIELD(DEVELOP_BALANCE) = 7;
+    DEVELOP_FIELD(DEVELOP_PERIPHERAL) = 2;
+    develop_pushes = 0;
+    develop_copy_running = 1;
+    develop_copy_start(h, (volatile u32 *)settings_memory);
+    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_VALUES + slot;
+    assert(develop_list_rows(h) == 4 && develop_list_current(h) == 0);
+    assert(develop_list_icon(h, 0) == GRKIT_ICON_OFF && develop_list_icon(h, 2) == GRKIT_ICON_RECIPE(2));
+
+    develop_ok(1);
+    assert(h[GRKIT_HOST_DEVELOP / 4] == a && develop_model_set[develop_kinds[0]] == 6 && develop_pushes == 1);
+    assert(DEVELOP_FIELD(DEVELOP_CATEGORY) == 0 && DEVELOP_FIELD(DEVELOP_VALUES) == DEVELOP_STANDARD);
+    assert(DEVELOP_COPY(GRKIT_CORE_GRAIN) == 1 && develop_word(h, DEVELOP_COPY_RECIPE)[0] == 1);
+    assert(h[GRKIT_HOST_ACTIVE / 4] == 0 && h[GRKIT_HOST_GRAIN / 4] == 3 && recipe_undo_count(h) == 0);
+
+    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_VALUES + slot;
+    develop_ok(3);
+    assert(h[GRKIT_HOST_DEVELOP / 4] == a && develop_pushes == 1 && develop_word(h, DEVELOP_COPY_RECIPE)[0] == 1);
+
+    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_VALUES + slot;
+    develop_ok(2);
+    const u32 type = develop_types[7], mode = develop_balances[NATIVE_MODE_TEMPERATURE];
+    assert(h[GRKIT_HOST_DEVELOP / 4] == 1 && develop_model_set[develop_kinds[0]] == 4 && develop_pushes == 2);
+    assert(DEVELOP_FIELD(DEVELOP_VALUES) == type);
+    assert(DEVELOP_FIELD(DEVELOP_PARAMETERS + (type - 1U) * DEVELOP_SET_SIZE + 3U) == native_level(6));
+    assert(DEVELOP_FIELD(DEVELOP_BALANCE) == mode && DEVELOP_FIELD(DEVELOP_BALANCE_BA + mode) == 2 &&
+           DEVELOP_FIELD(DEVELOP_BALANCE_GM + mode) == 5);
+    assert((DEVELOP_FIELD(DEVELOP_TEMPERATURE) | DEVELOP_FIELD(DEVELOP_TEMPERATURE + 1) << 8) == 5000);
+    assert(DEVELOP_FIELD(DEVELOP_PERIPHERAL) == 1);
+
+    /* Off gives the white balance and the corrections of the photo back. */
+    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_VALUES + slot;
+    develop_ok(0);
+    assert(h[GRKIT_HOST_DEVELOP / 4] == 1 && DEVELOP_FIELD(DEVELOP_VALUES) == DEVELOP_STANDARD);
+    assert(DEVELOP_FIELD(DEVELOP_BALANCE) == 7 && DEVELOP_FIELD(DEVELOP_BALANCE_BA + mode) == 0);
+    assert(DEVELOP_FIELD(DEVELOP_PERIPHERAL) == 2 && develop_word(h, DEVELOP_COPY_RECIPE)[0] == 0);
+    develop_copy_running = 0;
+}
+
+/* The rows of Film Look set the effect of the development at each highlighted
+   row, and not that of the shooting settings. MENU gives the effect before
+   the list back with the native restore, Fn opens the parameter page of an
+   effect, and Off gives back the Image Control before the effect. The Image
+   Control list keeps its native rows. */
+static void the_development_list_sets_a_film_look(void)
+{
+    volatile u32 *h = test_header;
+    const u32 a = TEST_OBJECTS, slot = 4, list = TEST_OBJECTS + 0x2c00, page = TEST_OBJECTS + 0x2e00;
+    reset();
+    install_page(slot, "Film Look", 0, 0, GRKIT_CORE_TONE, 19);
+    h[GRKIT_HOST_CAPABILITIES / 4] |= GRKIT_CORE_TONE_BIT;
+    h[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
+    h[GRKIT_HOST_RECORDS / 4] = a;
+    h[GRKIT_HOST_COUNT / 4] = 2;
+    h[GRKIT_HOST_ACTIVE / 4] = 0;
+    h[GRKIT_HOST_DEVELOP / 4] = 1;
+    develop_guard = develop_model_state = develop_copy_running = 1;
+    develop_copy_start(h, (volatile u32 *)settings_memory);
+    DEVELOP_FIELD(DEVELOP_CATEGORY) = 0;
+    DEVELOP_FIELD(DEVELOP_VALUES) = 7;
+    develop_pushes = 0;
+    WORD(list, CONTROLLER_ID) = DEVELOP_TONE_LIST;
+    WORD(page, CONTROLLER_ID) = DEVELOP_PARAMETER_PAGE;
+    assert(menu_develop_count_after(12, list) == 12 && menu_develop_current_answer(list, 0) == DEVELOP_NONE);
+
+    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_VALUES + slot;
+    menu_develop_opened(list);
+    assert(develop_list_rows(h) == 3 && develop_list_current(h) == 0 && menu_develop_fn_answer(list) == 0);
+    menu_develop_choose(list, 2);
+    assert(h[GRKIT_HOST_DEVELOP / 4] == a + GRKIT_RECORD_SIZE && h[GRKIT_HOST_ACTIVE / 4] == 0);
+    assert(DEVELOP_FIELD(DEVELOP_VALUES) == DEVELOP_STANDARD && develop_list_current(h) == 2);
+    assert(menu_develop_restored() == 1 && h[GRKIT_HOST_DEVELOP / 4] == 1);
+    DEVELOP_FIELD(DEVELOP_VALUES) = 7;
+    develop_word(h, DEVELOP_COPY_CANCEL)[0] = 0;
+
+    menu_develop_choose(list, 1);
+    develop_ok(1);
+    assert(h[GRKIT_HOST_DEVELOP / 4] == a && !develop_pushes);
+    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_VALUES + slot;
+    assert(menu_develop_fn_answer(list) == 1);
+    assert(develop_list_next(h, list, DEVELOP_PARAMETER_PAGE) == DEVELOP_PARAMETER_PAGE);
+    assert(develop_list_next(h, page, DEVELOP_TONE_LIST) == DEVELOP_TONE_LIST);
+    assert(develop_shows(DEVELOP_LIST_VALUES + slot, 1));
+    menu_develop_choose(list, 0);
+    assert(h[GRKIT_HOST_DEVELOP / 4] == 1 && DEVELOP_FIELD(DEVELOP_VALUES) == 7);
+
+    menu_develop_choose(list, 1);
+    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_OFF;
+    menu_develop_choose(list, 0);
+    assert(h[GRKIT_HOST_DEVELOP / 4] == 1);
+    WORD(list, CONTROLLER_ID) = WORD(page, CONTROLLER_ID) = 0;
+    develop_guard = develop_model_state = develop_copy_running = 0;
 }
 #endif
 
@@ -10177,6 +10318,8 @@ int main(void)
     the_development_list_returns_to_the_child_of_a_group();
     the_development_list_shows_the_settings_that_it_copies();
     the_development_list_names_a_setting_in_full();
+    the_development_list_applies_a_recipe();
+    the_development_list_sets_a_film_look();
     the_development_list_shows_the_abbreviation_of_each_value();
     the_development_list_maps_rows_past_a_hidden_row();
     the_development_list_shows_a_settings_page_as_a_child();
