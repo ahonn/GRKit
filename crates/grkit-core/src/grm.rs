@@ -99,6 +99,7 @@ mod layout {
     pub const REGISTRATION: usize = 8;
     pub const REGISTRATION_IMPL_AT: usize = 4;
     pub const POINT_VIEWFINDER_INDICATOR: u32 = 5;
+    pub const POINT_MORE_INDICATOR: u32 = 6;
     pub const INDICATOR: usize = 24;
     pub const INDICATOR_PLACEMENT_AT: usize = 4;
     pub const INDICATOR_SLOT_AT: usize = 8;
@@ -314,7 +315,8 @@ impl Module {
         let mut placements = Vec::new();
         for index in 0..count {
             let entry = list as usize + index * REGISTRATION;
-            if word(&self.code, entry)? != POINT_VIEWFINDER_INDICATOR {
+            let point = word(&self.code, entry)?;
+            if point != POINT_VIEWFINDER_INDICATOR && point != POINT_MORE_INDICATOR {
                 continue;
             }
             let address = word(&self.code, entry + REGISTRATION_IMPL_AT)?;
@@ -690,6 +692,7 @@ mod tests {
                 "GRM_POINT_VIEWFINDER_INDICATOR",
                 POINT_VIEWFINDER_INDICATOR.into(),
             ),
+            ("GRM_POINT_MORE_INDICATOR", POINT_MORE_INDICATOR.into()),
             ("GRM_INDICATOR", INDICATOR as u64),
             ("GRM_INDICATOR_PLACEMENT_AT", INDICATOR_PLACEMENT_AT as u64),
             ("GRM_INDICATOR_SLOT_AT", INDICATOR_SLOT_AT as u64),

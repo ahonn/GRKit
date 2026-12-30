@@ -24,6 +24,7 @@
 #define GRM_POINT_PICTURE_PLANE 3U
 #define GRM_POINT_EVENT 4U
 #define GRM_POINT_VIEWFINDER_INDICATOR 5U
+#define GRM_POINT_MORE_INDICATOR 6U
 /* The events of a subscriber (GRKIT_EVENT_*). */
 #define GRM_EVENTS 3U
 #define GRM_PAGE_CHOICE 1U

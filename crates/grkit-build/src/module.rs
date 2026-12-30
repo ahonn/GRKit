@@ -1825,10 +1825,14 @@ fn indicators(m: &Manifest, c: &mut String) -> Result<Vec<String>> {
             c,
         )?;
         writeln!(c, "static const GrkitIndicator indicator_{i} = {{.size = sizeof(GrkitIndicator), .placement = {placement}, .slot = {slot}, .condition_count = {}, .conditions = indicator_{i}_conditions, .icon = &indicator_{i}_icon}};", count)?;
-        registrations.push(registration(
-            "GRKIT_POINT_VIEWFINDER_INDICATOR",
-            &format!("indicator_{i}"),
-        ));
+        // GRKit 1.8 refuses an update with more than 8 icons that it counts.
+        let more = matches!(indicator.placement, IndicatorPlacement::StatusRow) && status_rows > 2;
+        let point = if more {
+            "GRKIT_POINT_MORE_INDICATOR"
+        } else {
+            "GRKIT_POINT_VIEWFINDER_INDICATOR"
+        };
+        registrations.push(registration(point, &format!("indicator_{i}")));
     }
     Ok(registrations)
 }

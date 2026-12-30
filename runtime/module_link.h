@@ -386,7 +386,8 @@ static u32 grm_indicators(const struct grm_module *m, const u8 *code, u32 base, 
     u32 count = 0, n = grm_word(d + GRM_DESCRIPTOR_REGISTRATION_COUNT_AT);
     const u8 *list = grm_code_at(m, code, base, grm_word(d + GRM_DESCRIPTOR_REGISTRATIONS_AT), n * GRM_REGISTRATION);
     for (u32 i = 0; i < n; ++i)
-        if (grm_word(list + i * GRM_REGISTRATION) == GRM_POINT_VIEWFINDER_INDICATOR)
+        if (grm_word(list + i * GRM_REGISTRATION) == GRM_POINT_VIEWFINDER_INDICATOR ||
+            grm_word(list + i * GRM_REGISTRATION) == GRM_POINT_MORE_INDICATOR)
             addresses[count++] = grm_word(list + i * GRM_REGISTRATION + GRM_REGISTRATION_IMPL_AT);
     return count;
 }
@@ -583,7 +584,7 @@ static int grm_registrations(const struct grm_module *m, const u8 *code, u32 bas
             if (*filter_count >= max) return GRM_NO_ROOM;
             struct grm_filter *f = filters + (*filter_count)++;
             f->apply = apply; f->setting = setting; f->stage = stage; f->enabled_by = enabled_by;
-        } else if (point == GRM_POINT_VIEWFINDER_INDICATOR) {
+        } else if (point == GRM_POINT_VIEWFINDER_INDICATOR || point == GRM_POINT_MORE_INDICATOR) {
             if (!grm_indicator(m, code, base, impl, settings, setting_count, use_count, tile_count))
                 return GRM_BAD_DESCRIPTOR;
         } else if (point != GRM_POINT_EVENT) return GRM_BAD_DESCRIPTOR;

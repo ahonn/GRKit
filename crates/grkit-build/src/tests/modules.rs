@@ -197,6 +197,33 @@ fn official_modules_fit_together() -> Result<()> {
     Ok(())
 }
 
+/// The update service of GRKit 1.8 on the camera checks the package of a later
+/// GRKit: it refuses more than 8 status-row icons, and counts those of the
+/// first indicator point only.
+#[test]
+fn grkit_1_8_accepts_the_icons_of_the_official_modules() -> Result<()> {
+    let mut modules = Vec::new();
+    for folder in module_folders() {
+        let (manifest, code, _) = module::generate(&folder)?;
+        let slots = code
+            .matches(".placement = GRKIT_INDICATOR_NATIVE_SLOT")
+            .count();
+        let counted = code
+            .matches(".point = GRKIT_POINT_VIEWFINDER_INDICATOR")
+            .count();
+        modules.push((manifest.id, counted - slots));
+    }
+    for camera in grkit_core::camera::CAMERAS {
+        let icons: usize = modules
+            .iter()
+            .filter(|(id, _)| grkit_core::modules::installs_on(id, camera))
+            .map(|(_, icons)| icons)
+            .sum();
+        assert!(icons <= 8, "{} has {icons} icons", camera.name);
+    }
+    Ok(())
+}
+
 /// Each module folder passes its host test (`grkit module test`). The test
 /// needs a host C compiler: `cc`, or GRKIT_HOST_CC.
 #[test]

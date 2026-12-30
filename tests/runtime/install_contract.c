@@ -573,7 +573,10 @@ static u32 add_module(const char *folder, const char *file, const struct spec *s
     for (u32 k = 0; k < s->filter_count; ++k) { emit(GRM_POINT_PICTURE_PLANE); emit_pointer(filter_at[k], 0); }
     if (s->page_rows) { emit(GRM_POINT_MENU_PAGE); emit_pointer(page_at, 0); }
     if (s->group_page) for (u32 k = 0; k < 2; ++k) { emit(GRM_POINT_MENU_PAGE); emit_pointer(child_at[k], 0); }
-    for (u32 k = 0; k < s->indicator_count; ++k) { emit(GRM_POINT_VIEWFINDER_INDICATOR); emit_pointer(indicator_at[k], 0); }
+    for (u32 k = 0; k < s->indicator_count; ++k) {
+        emit(k < 2 ? GRM_POINT_VIEWFINDER_INDICATOR : GRM_POINT_MORE_INDICATOR);
+        emit_pointer(indicator_at[k], 0);
+    }
     u32 descriptor = emit(s->module_flags ? GRM_DESCRIPTOR_FLAGS : GRM_DESCRIPTOR);
     emit(abi);
     emit_list(registrations, s->layer_count + s->filter_count + s->indicator_count + (s->page_rows ? 1 : 0) + (s->group_page ? 2 : 0));
