@@ -123,6 +123,19 @@ static void develop_look_write(volatile u32 *h,const u32 *w) {
     /* The kept color of the set goes to the record. */
     develop_set(h);
 }
+/* The row of the recipe that the development applied last, or 0 without one
+   or after another choice in Film Look or Image Control. */
+static u32 develop_recipe_row(volatile u32 *h) {
+    u32 w[GRKIT_RECIPE_WORDS], row=develop_word(h,DEVELOP_COPY_RECIPE)[0], t;
+    if(!row || row>recipe_shown_count(h)) return 0;
+    recipe_entry_words(h,recipe_shown_at(h,row-1U),w);
+    if(RECIPE_LOOK(w[0])==RECIPE_LOOK_EFFECT)
+        return h[GRKIT_HOST_DEVELOP/4]==recipe_record(h,recipe_effect(h,RECIPE_CODE(w[0]))) ? row : 0;
+    if(develop_index(h)!=DEVELOP_NONE) return 0;
+    t=NATIVE_TYPE(w[NATIVE_LOOK_WORD]);
+    if(!t || !develop_types[t-1U]) return row;
+    return !DEVELOP_FIELD(DEVELOP_CATEGORY) && DEVELOP_FIELD(DEVELOP_VALUES)==develop_types[t-1U] ? row : 0;
+}
 /* Apply entry e, a recipe or Off, of row `row` of the list to the
    development. An entry that cannot apply changes nothing. */
 static void develop_recipe_apply(volatile u32 *h,u32 e,u32 row) {

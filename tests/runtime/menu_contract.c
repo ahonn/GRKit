@@ -4853,6 +4853,12 @@ static void the_development_list_applies_a_recipe(void)
     assert(DEVELOP_COPY(GRKIT_CORE_GRAIN) == 1 && develop_word(h, DEVELOP_COPY_RECIPE)[0] == 1);
     assert(h[GRKIT_HOST_ACTIVE / 4] == 0 && h[GRKIT_HOST_GRAIN / 4] == 3 && recipe_undo_count(h) == 0);
 
+    /* Another film look or type is not the look of the recipe. */
+    assert(develop_recipe_row(h) == 1);
+    h[GRKIT_HOST_DEVELOP / 4] = 1;
+    assert(develop_recipe_row(h) == 0);
+    h[GRKIT_HOST_DEVELOP / 4] = a;
+
     develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_VALUES + slot;
     develop_ok(3);
     assert(h[GRKIT_HOST_DEVELOP / 4] == a && develop_pushes == 1 && develop_word(h, DEVELOP_COPY_RECIPE)[0] == 1);
@@ -4867,6 +4873,9 @@ static void the_development_list_applies_a_recipe(void)
            DEVELOP_FIELD(DEVELOP_BALANCE_GM + mode) == 5);
     assert((DEVELOP_FIELD(DEVELOP_TEMPERATURE) | DEVELOP_FIELD(DEVELOP_TEMPERATURE + 1) << 8) == 5000);
     assert(DEVELOP_FIELD(DEVELOP_PERIPHERAL) == 1);
+    assert(develop_recipe_row(h) == 2);
+    DEVELOP_FIELD(DEVELOP_VALUES) = DEVELOP_STANDARD;
+    assert(develop_recipe_row(h) == 0);
 
     /* Off gives the white balance and the corrections of the photo back. */
     develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_VALUES + slot;

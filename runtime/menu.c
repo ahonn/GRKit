@@ -2011,12 +2011,13 @@ static void develop_page_end(volatile u32 *h,const DevelopPage *saved) {
 static u32 develop_page_row(volatile u32 *h,const MenuPage *page,u32 k) {
     return page==&recipe_module ? k+recipe_off_row(h) : k;
 }
-/* The icon of Recipes in the modules: the recipe that the development
-   applied last, else the tile of the module, as the root of ADJ shows the
-   recipe of the shooting settings. */
+static u32 develop_recipe_row(volatile u32 *h);
+/* The icon of Recipes in the modules: the recipe of the development, else
+   the tile of the module, as the root of ADJ shows the recipe of the
+   shooting settings. */
 static u32 develop_recipe_icon(volatile u32 *h) {
-    u32 row=develop_word(h,DEVELOP_COPY_RECIPE)[0];
-    return row && row<=recipe_shown_count(h) ? GRKIT_ICON_RECIPE(recipe_shown_at(h,row-1U)) : choice_tile(h,RECIPE_TILE_MODULE);
+    u32 row=develop_recipe_row(h);
+    return row ? GRKIT_ICON_RECIPE(recipe_shown_at(h,row-1U)) : choice_tile(h,RECIPE_TILE_MODULE);
 }
 /* The icon of Film Look in the modules: the effect of the development, else
    tile 0 of the module. */
@@ -2141,10 +2142,7 @@ static u32 develop_list_current(volatile u32 *h) {
     DevelopPage saved;
     if(develop_view(h,&slot,&setting)!=DEVELOP_LIST_VALUES) return develop_word(h,DEVELOP_COPY_CURSOR)[0];
     page=develop_page(h,slot,MENU_MODULE,&saved);
-    if(page==&recipe_module) {
-        row=develop_word(h,DEVELOP_COPY_RECIPE)[0];
-        if(row>recipe_shown_count(h)) row=0;
-    }
+    if(page==&recipe_module) row=develop_recipe_row(h);
     else if(page==&tone_module) row=develop_film_row(h);
     else row=setting ? choice_settings[setting].get(h) : page->committed(h);
     develop_page_end(h,&saved);
