@@ -514,12 +514,12 @@
 #define GRKIT_HOST_GAMMA_KEY 980
 /* The effect of the RAW development in playback: 1 for native processing, else
    an owned record. The start of a development sets the effect that its DNG
-   records (runtime/picture.c), and its GRKit list changes it (runtime/menu.c). The
+   records (runtime/picture.c), and its lists change it (runtime/menu.c). The
    still builds of a development apply it instead of the selected effect
    (runtime/processing.h). */
 #define GRKIT_HOST_DEVELOP 984
-/* GRKIT_HOST_DEVELOP when a list of the development opened.
-   Cancel restores it, as the list restores its native value. */
+/* GRKIT_HOST_DEVELOP when a list of the development opened. Cancel restores
+   it, as the list restores its native value. */
 #define GRKIT_HOST_DEVELOP_SAVED 988
 /* The Image Control of the development before its effect: the category in bits
    8-15 and the value in bits 0-7, or 0 for an effect that the DNG records

@@ -2,4 +2,4 @@
 default: minor
 ---
 
-Move Film Look from the Image Control list of RAW Development to the GRK list, which is now the first row.
+Add Film Look to the GRK list of RAW Development, which is now the first row.

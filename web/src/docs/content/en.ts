@@ -899,7 +899,7 @@ export const en: DocsContent = {
       updated: '2026-12-30',
       blocks: [
         { kind: 'steps', items: ['Open a DNG in the playback mode and start RAW development.', 'Open the **GRK** row at the top of the list to set Recipes, Film Look, Grain, Glow, Border, or Date Imprint. A module lists its settings, such as the grain size or the halation color.', 'Run the development.'] },
-        { kind: 'p', text: 'Development starts from the GRKit settings that the DNG records. The GRK values apply to that development only, and the Framing ratio stays. A recipe there sets its look, white balance, and corrections, but not its exposure settings. The Image Control list shows only the types of the camera, and a type that you select there turns Film Look off.' },
+        { kind: 'p', text: 'Development starts from the GRKit settings that the DNG records. The GRK values apply to that development only, and the Framing ratio stays. A recipe there sets its look, white balance, and corrections, but not its exposure settings. You can also select a film look at the end of the Image Control list. A camera type that you select there turns Film Look off.' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: 'On a computer' },
         { kind: 'p', text: 'XMP readers such as exiftool show the GRKit settings of a photo. With **Uncropped RAW**, Lightroom and Camera Raw open the DNG with the crop of the shot, and you can undo that crop. The preview in the DNG keeps the crop, so an app that shows only the preview shows a cropped photo.' },

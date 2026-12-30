@@ -701,7 +701,7 @@ export const es: DocsContent = {
       updated: '2026-12-30',
       blocks: [
         { kind: 'steps', items: ['Abre un DNG en el modo de reproducción e inicia el revelado RAW.', 'Para ajustar Recetas, Look de película, Grano, Glow, Borde o Impresión de fecha, abre la fila **GRK**, la primera de la lista. Cada módulo muestra sus ajustes, como el tamaño del grano o el color de Halation.', 'Ejecuta el revelado.'] },
-        { kind: 'p', text: 'El revelado parte de los ajustes de GRKit que registra el DNG. Los valores de GRK se aplican solo a ese revelado, y la proporción de Encuadre se mantiene. Una receta aplica ahí su look, su balance de blancos y sus correcciones, pero no sus ajustes de exposición. La lista de Control de imagen muestra solo los tipos de la cámara; si eliges uno, el look de película se desactiva.' },
+        { kind: 'p', text: 'El revelado parte de los ajustes de GRKit que registra el DNG. Los valores de GRK se aplican solo a ese revelado, y la proporción de Encuadre se mantiene. Una receta aplica ahí su look, su balance de blancos y sus correcciones, pero no sus ajustes de exposición. También puedes elegir un look de película al final de la lista de Control de imagen. Si eliges ahí un tipo de la cámara, el look de película se desactiva.' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: 'En un ordenador' },
         { kind: 'p', text: 'Los lectores de XMP, como exiftool, muestran los ajustes de GRKit de una foto. Con **RAW sin recortar**, Lightroom y Camera Raw abren el DNG con el recorte de la toma, y puedes deshacer ese recorte. La vista previa del DNG mantiene el recorte, así que las apps que solo muestran esa vista previa enseñan la foto recortada.' },

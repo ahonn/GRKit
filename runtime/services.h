@@ -414,8 +414,9 @@
    the photo records, or 0 (runtime/photo_xmp.h: photo_xmp_apply), and for
    the step that the list shows, the settings rows of its page that show
    and its rows whose tile is in a card slot, a bit each
-   (runtime/menu.c: develop_go); then the header
-   words of the core settings, the value of each module setting, and the
+   (runtime/menu.c: develop_go), and the native rows of the Image Control
+   list, which its effects follow (runtime/menu.c: develop_row); then the
+   header words of the core settings, the value of each module setting, and the
    buffer of the record of a photo. */
 #define SERVICES_DEVELOP (SERVICES_RECIPE_LAST + 4U)
 #define DEVELOP_COPY_MARK 0U
@@ -434,7 +435,8 @@
 #define DEVELOP_COPY_ASPECT 52U
 #define DEVELOP_COPY_SHOWN 56U
 #define DEVELOP_COPY_TILES 60U
-#define DEVELOP_COPY_BALANCE 64U
+#define DEVELOP_COPY_TYPES 64U
+#define DEVELOP_COPY_BALANCE 68U
 #define DEVELOP_COPY_BALANCE_BYTES 52U
 #define DEVELOP_COPY_HEADER (DEVELOP_COPY_BALANCE + DEVELOP_COPY_BALANCE_BYTES)
 #define DEVELOP_COPY_HEADER_WORDS 5U

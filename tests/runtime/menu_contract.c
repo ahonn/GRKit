@@ -4609,8 +4609,8 @@ static void the_image_control_label_after_the_development_list_is_measured(void)
     assert(menu_develop_label(0, 0, 1, view) == 0x301 && test_header[GRKIT_HOST_DEVELOP_TEXT / 4] == 0x301);
     develop_word(test_header, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_OFF;
     view_calls = 0;
-    assert(menu_develop_list_label(0, 0, 2, view) == 0x302 && !view_calls);
-    assert(menu_develop_list_label(0, 0, 1, view) == 0x301);
+    assert(menu_develop_label(0, 0, 2, view) == 0x302 && !view_calls);
+    assert(menu_develop_label(0, 0, 1, view) == 0x301);
     assert(view_calls == 1 && view_functions[0] == FW_STRING_VIEW_RESET && view_args[0][0] == view);
     develop_copy_running = 0;
 }
@@ -4889,8 +4889,7 @@ static void the_development_list_applies_a_recipe(void)
 /* The rows of Film Look set the effect of the development at each highlighted
    row, and not that of the shooting settings. MENU gives the effect before
    the list back with the native restore, Fn opens the parameter page of an
-   effect, and Off gives back the Image Control before the effect. The Image
-   Control list keeps its native rows. */
+   effect, and Off gives back the Image Control before the effect. */
 static void the_development_list_sets_a_film_look(void)
 {
     volatile u32 *h = test_header;
@@ -4910,8 +4909,6 @@ static void the_development_list_sets_a_film_look(void)
     develop_pushes = 0;
     WORD(list, CONTROLLER_ID) = DEVELOP_TONE_LIST;
     WORD(page, CONTROLLER_ID) = DEVELOP_PARAMETER_PAGE;
-    assert(menu_develop_count_after(12, list) == 12 && menu_develop_current_answer(list, 0) == DEVELOP_NONE);
-
     develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_VALUES + slot;
     menu_develop_opened(list);
     assert(develop_list_rows(h) == 3 && develop_list_current(h) == 0 && menu_develop_fn_answer(list) == 0);
@@ -4933,10 +4930,25 @@ static void the_development_list_sets_a_film_look(void)
     menu_develop_choose(list, 0);
     assert(h[GRKIT_HOST_DEVELOP / 4] == 1 && DEVELOP_FIELD(DEVELOP_VALUES) == 7);
 
-    menu_develop_choose(list, 1);
+    /* The Image Control list has the effects after its native rows. Off gives
+       back the type before the list opened, not one that the highlight
+       passed on its way to an effect. */
     develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_OFF;
-    menu_develop_choose(list, 0);
+    develop_word(h, DEVELOP_COPY_TYPES)[0] = 12;
+    menu_develop_opened(list);
+    assert(menu_develop_current_answer(list, 0) == DEVELOP_NONE && menu_develop_current_answer(list, 12) == 0);
+    assert(menu_develop_value_answer(FW_DEVELOP_MODEL, 11) == DEVELOP_NONE && menu_develop_fn_answer(list) == DEVELOP_NONE);
+    menu_develop_choose(list, 11);
+    DEVELOP_FIELD(DEVELOP_VALUES) = 12;
     assert(h[GRKIT_HOST_DEVELOP / 4] == 1);
+    menu_develop_choose(list, 13);
+    assert(menu_develop_category_answer(FW_DEVELOP_MODEL, 13) == 0 && menu_develop_value_answer(FW_DEVELOP_MODEL, 13) == DEVELOP_STANDARD);
+    assert(h[GRKIT_HOST_DEVELOP / 4] == a + GRKIT_RECORD_SIZE && menu_develop_fn_answer(list) == 1);
+    assert(menu_develop_current_answer(list, 13) == 1 && menu_develop_current_answer(list, 0) == 0);
+    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_VALUES + slot;
+    assert(develop_list_current(h) == 2);
+    menu_develop_choose(list, 0);
+    assert(h[GRKIT_HOST_DEVELOP / 4] == 1 && DEVELOP_FIELD(DEVELOP_VALUES) == 7);
     WORD(list, CONTROLLER_ID) = WORD(page, CONTROLLER_ID) = 0;
     develop_guard = develop_model_state = develop_copy_running = 0;
 }

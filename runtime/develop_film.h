@@ -2,7 +2,9 @@
 #define GRKIT_DEVELOP_FILM_H
 /* Film Look in a RAW development: the GRKit list of the development shows
    Off and the effects of its page in ADJ (runtime/tone_page.h), and applies
-   them to the development only (GRKIT_HOST_DEVELOP, runtime/menu.c).
+   them to the development only (GRKIT_HOST_DEVELOP, runtime/menu.c). The
+   Image Control list of the development shows the effects too, after its
+   native rows (runtime/menu.c: develop_row).
 
    An effect is native Standard to RawDevelopmentModel, so the choice of an
    effect selects Standard, and Off gives back the Image Control that the
@@ -32,10 +34,14 @@ static void develop_type_select(u32 category,u32 value) {
     DEVELOP_FIELD(DEVELOP_CATEGORY)=(u8)category;
     DEVELOP_FIELD(DEVELOP_VALUES)=(u8)value;
 }
-/* The effect `record` for the development. */
-static void develop_effect_set(volatile u32 *h,u32 record) {
+/* Keep the Image Control of the model for Off, while no effect replaces it. */
+static void develop_type_keep(volatile u32 *h) {
     if(develop_index(h)==DEVELOP_NONE)
         h[GRKIT_HOST_DEVELOP_TYPE/4]=(u32)DEVELOP_FIELD(DEVELOP_CATEGORY)<<8|DEVELOP_FIELD(DEVELOP_VALUES);
+}
+/* The effect `record` for the development. */
+static void develop_effect_set(volatile u32 *h,u32 record) {
+    develop_type_keep(h);
     h[GRKIT_HOST_DEVELOP/4]=record;
     develop_set(h);
     develop_type_select(0,DEVELOP_STANDARD);

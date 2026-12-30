@@ -2460,6 +2460,12 @@ static u32 aspect_text(volatile u32 *h,u32 id) {
 #define aspect_list(controller) 0
 #define aspect_text(h,id) 0U
 #endif
+/* The effect of a row of the Image Control list, or DEVELOP_NONE for a native
+   row. */
+static u32 develop_row(volatile u32 *h,u32 row) {
+    u32 rows=h[GRKIT_HOST_SERVICES/4] ? develop_word(h,DEVELOP_COPY_TYPES)[0] : 0;
+    return rows && row>=rows && row-rows<develop_effects(h) ? row-rows : DEVELOP_NONE;
+}
 /* Add row views until the list has `rows`. The list init of the controller
    gives each row view its children, an icon, a text, and a mark, as here. */
 static void develop_grow(u32 list,u32 rows) {
@@ -2472,9 +2478,9 @@ static void develop_grow(u32 list,u32 rows) {
         CALL2(FW_STRING_VIEW_STYLE)(CALL2(FW_ROW_CHILD)(row,1),0);
     }
 }
-/* The row count of a list of the development. The Image Control list keeps
-   its native rows, and gets the row views of the GRKit list, which it
-   keeps. */
+/* The row count of a list of the development. The Image Control list has a
+   row for each effect after its native rows. The two lists share their row
+   views, which the list keeps. */
 A32_ENTRY u32 menu_develop_count_after(u32 count,u32 controller) {
     volatile u32 *h=menu_header();
 #ifdef DEVELOP_ASPECT_LIST
@@ -2486,38 +2492,49 @@ A32_ENTRY u32 menu_develop_count_after(u32 count,u32 controller) {
         return count+ratios;
     }
 #endif
-    if(!develop_grkit(h,controller)) return count;
+    if(!develop_list(controller) || !h[GRKIT_HOST_SERVICES/4]) return count;
     {
         /* The list asserts on more rows than it has row views. */
-        u32 list=WORD(controller,DEVELOP_LIST_VIEW), rows=develop_list_rows(h), views;
+        u32 list=WORD(controller,DEVELOP_LIST_VIEW), rows, views;
+        if(develop_grkit(h,controller)) rows=develop_list_rows(h);
+        else {
+            develop_word(h,DEVELOP_COPY_TYPES)[0]=count;
+            rows=count+develop_effects(h);
+        }
         develop_grow(list,rows);
         views=list_capacity(list);
         return views && rows>views ? views : rows;
     }
 }
-/* The category and the value of a row of the GRKit list: the Image Control
-   of the model. */
+/* The category and the value of an effect row: Standard; of a row of the
+   GRKit list, the Image Control of the model. */
 A32_ENTRY u32 menu_develop_category_answer(u32 model,u32 row) {
-    (void)row;
-    return develop_state(menu_header())!=DEVELOP_LIST_OFF ? BYTE(model,DEVELOP_CATEGORY) : DEVELOP_NONE;
+    volatile u32 *h=menu_header();
+    if(develop_state(h)!=DEVELOP_LIST_OFF) return BYTE(model,DEVELOP_CATEGORY);
+    return develop_row(h,row)==DEVELOP_NONE ? DEVELOP_NONE : 0;
 }
 A32_ENTRY u32 menu_develop_value_answer(u32 model,u32 row) {
-    (void)row;
-    return develop_state(menu_header())!=DEVELOP_LIST_OFF ? BYTE(model,DEVELOP_VALUES) : DEVELOP_NONE;
+    volatile u32 *h=menu_header();
+    if(develop_state(h)!=DEVELOP_LIST_OFF) return BYTE(model,DEVELOP_VALUES);
+    return develop_row(h,row)==DEVELOP_NONE ? DEVELOP_NONE : DEVELOP_STANDARD;
 }
-/* The fill of a GRKit row or a ratio row: its icon, no text, no mark. */
+/* The fill of an effect row, a GRKit row, or a ratio row: its icon, no text,
+   no mark. */
 A32_ENTRY u32 menu_develop_row_answer(u32 controller,u32 view,u32 row) {
     volatile u32 *h=menu_header();
-#ifdef DEVELOP_ASPECT_LIST
     u32 i;
+#ifdef DEVELOP_ASPECT_LIST
     if(aspect_list(controller)) return (i=aspect_ratio(h,row)) ? develop_fill(view,aspect_icon(h,i)) : DEVELOP_NONE;
 #endif
-    return develop_grkit(h,controller) ? develop_fill(view,develop_list_icon(h,row)) : DEVELOP_NONE;
+    if(develop_grkit(h,controller)) return develop_fill(view,develop_list_icon(h,row));
+    if(!develop_list(controller) || (i=develop_row(h,row))==DEVELOP_NONE) return DEVELOP_NONE;
+    return develop_fill(view,GRKIT_ICON_EFFECT(i));
 }
-/* The current row. The Image Control list shows an effect as Standard, its
-   Image Control in the model. */
+/* The current row: on the Image Control list, the row of the effect of the
+   development, else the native row of the native value. */
 A32_ENTRY u32 menu_develop_current_answer(u32 controller,u32 row) {
     volatile u32 *h=menu_header();
+    u32 effect;
 #ifdef DEVELOP_ASPECT_LIST
     /* The row of the ratio of the development, else the native row of the
        native value. */
@@ -2527,7 +2544,11 @@ A32_ENTRY u32 menu_develop_current_answer(u32 controller,u32 row) {
         return aspect_ratio(h,row) ? 0 : DEVELOP_NONE;
     }
 #endif
-    return develop_grkit(h,controller) ? row==develop_list_current(h) : DEVELOP_NONE;
+    if(!develop_list(controller)) return DEVELOP_NONE;
+    if(develop_grkit(h,controller)) return row==develop_list_current(h);
+    effect=develop_index(h);
+    if(effect!=DEVELOP_NONE) return develop_row(h,row)==effect;
+    return develop_row(h,row)==DEVELOP_NONE ? DEVELOP_NONE : 0;
 }
 /* Fill the Standard set of the model for the effect of the development, or
    give it its own values back for native processing (runtime/develop.h). */
@@ -2727,21 +2748,29 @@ static u32 develop_keep_titled(volatile u32 *h) { (void)h; return 0; }
 #include "develop_film.h"
 #include "develop_recipe.h"
 /* The choice of a row, also of each highlighted row for the preview. It runs
-   before the native choice, which passes the parameter set of the row on. A
-   native row turns the effect of the development off. */
+   before the native choice, which passes the parameter set of the row on. On
+   the Image Control list, an effect row sets its effect, and a native row
+   turns the effect of the development off. */
 A32_ENTRY void menu_develop_choose(u32 controller,u32 row) {
     volatile u32 *h=menu_header();
+    u32 i;
     if(develop_grkit(h,controller)) {
         develop_word(h,DEVELOP_COPY_CURSOR)[0]=row;
         if(develop_film_list(h)) develop_film_set(h,row);
         return;
     }
-    h[GRKIT_HOST_DEVELOP/4]=1;
+    i=develop_row(h,row);
+    h[GRKIT_HOST_DEVELOP/4]=i==DEVELOP_NONE ? 1 : develop_record(h,i);
     develop_set(h);
 }
+/* The list keeps the effect for MENU, and the Image Control for Off of Film
+   Look: the highlight passes native rows on its way to an effect row. */
 A32_ENTRY void menu_develop_opened(u32 controller) {
     volatile u32 *h=menu_header();
-    if(develop_list(controller)) h[GRKIT_HOST_DEVELOP_SAVED/4]=h[GRKIT_HOST_DEVELOP/4];
+    if(develop_list(controller)) {
+        h[GRKIT_HOST_DEVELOP_SAVED/4]=h[GRKIT_HOST_DEVELOP/4];
+        develop_type_keep(h);
+    }
     if(aspect_list(controller)) h[GRKIT_HOST_DEVELOP_RATIO_SAVED/4]=h[GRKIT_HOST_DEVELOP_RATIO/4];
 }
 /* MENU on a list of the development: 1 for the native restore of the
@@ -2757,23 +2786,18 @@ A32_ENTRY u32 menu_develop_restored(void) {
     develop_set(h);
     return 1;
 }
-/* Fn on the row of an effect of Film Look opens the parameter page of the
+/* Fn on the row of an effect, in either list, opens the parameter page of the
    development for native Standard, whose set then holds the Fn adjustments
    of the effect (runtime/develop.h). The list may open on the effect that
    the DNG records without a native choice, so the model selects Standard
    first. The builds of an effect read the set, not the processing that a
    selection passes it to. A target without the set has no page for an
-   effect: Fn does nothing on its row. On the Image Control list, Fn on the
-   row that shows an effect as Standard edits Standard itself, so the effect
-   ends as at a choice of the row. */
+   effect: Fn does nothing on its row. */
 A32_ENTRY u32 menu_develop_fn_answer(u32 controller) {
     volatile u32 *h=menu_header();
     if(!develop_list(controller)) return DEVELOP_NONE;
-    if(!develop_grkit(h,controller)) {
-        if(develop_index(h)!=DEVELOP_NONE) menu_develop_choose(controller,0);
-        return DEVELOP_NONE;
-    }
-    if(!develop_film_list(h) || develop_index(h)==DEVELOP_NONE) return 0;
+    if(develop_grkit(h,controller) && !develop_film_list(h)) return 0;
+    if(develop_index(h)==DEVELOP_NONE) return develop_grkit(h,controller) ? 0 : DEVELOP_NONE;
 #ifdef DEVELOP_PARAMETERS
     develop_set(h);
     develop_type_select(0,DEVELOP_STANDARD);
@@ -2803,19 +2827,6 @@ A32_ENTRY u32 menu_develop_label(u32 model,u32 category,u32 value,u32 view) {
     }
     /* The view can still hold the width of a GRKit text with the same ID. */
     else if(id && id==h[GRKIT_HOST_DEVELOP_TEXT/4]) MENU_VIEW3(FW_STRING_VIEW_RESET,view,0,0);
-    return id;
-}
-/* The label of the Image Control list, whose rows are native: the effect of
-   the development does not name its Standard. */
-A32_ENTRY u32 menu_develop_list_label(u32 model,u32 category,u32 value,u32 view) {
-    volatile u32 *h=menu_header();
-    u32 id;
-    if(develop_state(h)!=DEVELOP_LIST_OFF) return menu_develop_label(model,category,value,view);
-    id=CALL3(FW_DEVELOP_TONE_TEXT)(model,category,value);
-    if(id && id==h[GRKIT_HOST_DEVELOP_TEXT/4]) {
-        h[GRKIT_HOST_DEVELOP_TEXT/4]=0;
-        MENU_VIEW3(FW_STRING_VIEW_RESET,view,0,0);
-    }
     return id;
 }
 /* The icon of an Image Control in the rows of the development, which show

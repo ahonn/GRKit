@@ -599,14 +599,16 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     HOST_GAMMA_KEY: 4;
     /// The effect of the RAW development in playback: 1 for native processing,
     /// else an owned record. The start of a development sets the effect that
-    /// its DNG records (runtime/picture.c), and its Image Control list changes
-    /// it. The still builds of a development apply it instead of the selected
-    /// effect (runtime/processing.h).
+    /// its DNG records (runtime/picture.c), and its lists change it
+    /// (runtime/menu.c). The still builds of a development apply it instead of
+    /// the selected effect (runtime/processing.h).
     HOST_DEVELOP: 4;
-    /// GRKIT_HOST_DEVELOP when the Image Control list of the development
-    /// opened. Cancel restores it, as the list restores its native value.
+    /// GRKIT_HOST_DEVELOP when a list of the development opened.
+    /// Cancel restores it, as the list restores its native value.
     HOST_DEVELOP_SAVED: 4;
-    /// The native rows of that list. The effects follow them (runtime/menu.c).
+    /// The Image Control of the development before its effect: the category in
+    /// bits 8-15 and the value in bits 0-7, or 0 for an effect that the DNG
+    /// records (runtime/develop_film.h).
     HOST_DEVELOP_TYPE: 4;
     /// The text ID of the native Standard label of the development, which
     /// shows the name of a GRKit effect (GRKIT_HOST_DEVELOP_NAME) instead.

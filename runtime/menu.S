@@ -1578,7 +1578,7 @@ menu_develop_restore:
 .type menu_develop_list_text, %function
 menu_develop_list_text:
     DEVELOP_LIST_TITLE
-    b menu_develop_list_label
+    b menu_develop_label
 .global menu_develop_top_text
 .type menu_develop_top_text, %function
 menu_develop_top_text:
