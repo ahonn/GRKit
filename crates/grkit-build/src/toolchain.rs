@@ -83,7 +83,28 @@ fn resolve(command: &str) -> Result<(PathBuf, String)> {
             .to_owned();
         return Ok((path, version));
     }
+    if command == "ld.lld" {
+        if let Some(lld) = rust_lld() {
+            return resolve(&lld);
+        }
+    }
     bail!("Required tool not found: {command}; provide its executable path")
+}
+
+/// The LLD of the Rust toolchain, for a computer without `ld.lld` on `PATH`.
+fn rust_lld() -> Option<String> {
+    let output = Command::new("rustc")
+        .args(["--print", "sysroot"])
+        .output()
+        .ok()?;
+    let sysroot = PathBuf::from(String::from_utf8(output.stdout).ok()?.trim());
+    std::fs::read_dir(sysroot.join("lib/rustlib"))
+        .ok()?
+        .flatten()
+        .map(|target| target.path().join("bin/gcc-ld/ld.lld"))
+        .find(|lld| lld.is_file())?
+        .to_str()
+        .map(str::to_owned)
 }
 
 #[cfg(all(test, unix))]

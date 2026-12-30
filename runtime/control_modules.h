@@ -406,7 +406,7 @@ static CONTROL_FRAME u32 control_modules_order(volatile u32 *h,const u8 *payload
         seen|=1U<<module;
     }
     CONTROL_UNBLOCKED(h);
-    for(i=0;i<p.roots;++i) setting_store(h,manage_off_handle(h,control_word(payload+4U*i))+1U,i+1U);
+    for(i=0;i<p.roots;++i) setting_store(h,manage_off_handle(h,control_word(payload+4U*i))+1U,manage_root_value(i+1U));
     return 0;
 }
 /* The places of each module that ADJ can show, as MENU > ADJ Order sets
@@ -439,7 +439,7 @@ static CONTROL_FRAME u32 control_modules_layout(volatile u32 *h,const u8 *payloa
     for(i=0,j=0;i<n;++i) {
         u32 word=control_word(payload+4U*i), module=word&0xffU, place=word>>GRKIT_CONTROL_MODULE_PLACE_SHIFT, position;
         if(place==GRKIT_CONTROL_MODULE_TOOLBAR) position=MANAGE_POS_PIN+j++;
-        else if(place==GRKIT_CONTROL_MODULE_ROOT) position=++roots;
+        else if(place==GRKIT_CONTROL_MODULE_ROOT) position=manage_root_value(++roots);
         else position=MANAGE_POS_HIDDEN;
         setting_store(h,manage_off_handle(h,module)+1U,position);
     }

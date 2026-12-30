@@ -555,6 +555,18 @@ static void read_camera(int with_record)
     (void)with_record;
 #endif
 }
+/* The number of the camera (camera_model of runtime/sdk/grkit.h) by its name
+   in rtos_cameras (crates/grkit-core/src/camera.rs). */
+static u32 camera_number(void)
+{
+    static const char names[][8] = {"GR III", "GR IIIx", "GR IV"};
+    for (u32 i = 0; camera_name && i < sizeof(names) / sizeof(names[0]); ++i) {
+        u32 n = 0;
+        while (names[i][n] && names[i][n] == camera_name[n]) ++n;
+        if (!names[i][n] && !camera_name[n]) return i == 2 && monochrome_camera() ? 4 : i + 1;
+    }
+    return 0;
+}
 #include "install_modules.h"
 #ifndef RTOS_NATIVE
 /* The value behind new recipe IDs (runtime/recipe_id.h). INSTALL runs as a
@@ -1095,6 +1107,7 @@ static int install(void)
     if ((status = check_arrays(&arrays))) return status;
     hide_color_effects();
     write_header(&arrays);
+    store(arrays.base + GRKIT_HOST_CAMERA, camera_number());
 #ifndef GRKIT_NO_IMAGE_CONTROL
     write_records(&arrays, pixels);
 #endif

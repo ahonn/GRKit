@@ -19,7 +19,7 @@ The code defines each key, field, limit, and number. This document does not copy
 
 ## Module folder
 
-A module folder holds `module.toml`. A module with a page also holds one text file for each menu language, `text/<language>.toml`. The menu languages are `Language::ALL` in `crates/grkit-core/src/language.rs`. A module with C sources also holds `test.c`, the host test. A module with only data has no C sources and no test.
+A module folder holds `module.toml`. A module with a page also holds its text, `text/<language>.toml`. `text/en.toml` is necessary, and a menu language without a file gets the English text. The menu languages are `Language::ALL` in `crates/grkit-core/src/language.rs`. A module with C sources also holds `test.c`, the host test. A module with only data has no C sources and no test.
 
 The package modules are in `SCRIPT/GRKIT/MODULES`. A person adds modules in `GRKIT/MODULES`. A file in `GRKIT/MODULES` replaces the package module with the same name. The installer loads a file only if its name is `<ID>.GRM`.
 
@@ -87,7 +87,7 @@ OK on a group child opens the list of the values of its first setting. OK on a v
 
 In MENU, a group page shows Enable and one row for each child. Each child row shows the value of the first setting of the child, and opens the same native settings page as ADJ. The Enable setting of the module controls the whole module.
 
-Each module also has a row in the GRKit section of MENU. It opens Enable, then the rows of the settings page, or the row of the page setting for a page without settings rows.
+Each module also has a row in the GRKit section of MENU. When the tab has too few rows, the last modules are on the More Modules page of the section. The row of a module opens Enable, then the rows of the settings page, or the row of the page setting for a page without settings rows.
 
 In an in-camera RAW development, the GRK row lists Grain, Glow, Border, and Date Imprint. OK on a module, or on a child of a group, shows the rows of its settings page that change the picture, and OK on a row shows its values. The list shows only icons: a row shows the icon of its value, and each value its own icon, from the page for the first row, and for a later row a text tile that the core draws from [`abbreviations`](#icon-sources). A page with one such row shows its values at once. OK on a value sets it for that development only, and shows the row again. MENU goes back one step: from a child, to the children of its group. The first row always shows. A later row shows if the development copies its setting, which is each module setting and the core settings of Grain and Border, and if the setting is no condition of an indicator of a module that is not stopped, except the setting of the icon of that indicator. So the `ICON` switch of a module does not show, and a setting that changes the picture must not be a condition of an indicator.
 
@@ -236,19 +236,29 @@ The build or the installer rejects a module that breaks these rules:
 
 - Call only the services that `grkit.h` declares. Do not name a firmware address or symbol, because the same file runs on each camera.
 - Do not divide by a variable with `/` or `%`. Do not clear or copy a large array in one statement. The compiler calls helpers for them, which the core does not export. Use `divide(n, d)` and loops.
-- Keep each stack frame at 1536 bytes or less. Module code runs on the stacks of firmware tasks. The build does not check the total stack of nested calls.
+- Use at most 1536 bytes of stack in each call from the core, with all nested calls. Module code runs on the stacks of firmware tasks. Keep a filter below 800 bytes, because its task also runs the picture code of the firmware.
+- Do not call a function recursively.
+
+The build cannot check these rules:
+
+- Return at once from an event handler, a timer callback, and a UI callback. They run in the task of the camera UI.
+- Keep `paint` short. The core can call it for each frame of the live view. Compute a value one time, when its setting changes, and not for each pixel.
+- Keep a filter short. The camera records the next picture of a burst after it. [Measure](modules.md#measure-the-cpu-use-on-the-camera) the module, and compare it with the official modules on the same camera.
+- Layers, filters, and event handlers run in different tasks, and one can interrupt another. Share data between them only through settings or one aligned `volatile u32`. Do not expect two variables to change together.
+- Write only the pixels of the surface or plane: 720 pixels of a surface row, and `width` bytes of a plane row. The bytes after them belong to others.
+- Y, Cb, and Cr of a plane use the full range. Y is 0 for black and 255 for white. Cb and Cr are 128 for gray.
 
 A module has no init function. The installer runs no module code at power-on: it reads the constant descriptor. Constant data is read-only. Static variables are writable.
 
 ## Compatibility
 
-The installer loads a module whose ABI major version equals that of the core, and whose minor version is not larger. A minor version only adds functions, registration types, capabilities, or fields at the end of a descriptor. It does not change an existing contract. The installer accepts the smaller descriptors of earlier minor versions. `grkit module build` writes the ABI of its `grkit.h`, so a module needs a core at least as new as that SDK.
+The installer loads a module whose ABI major version equals that of the core, and whose minor version is not larger. A minor version only adds functions, registration types, capabilities, or fields at the end of a descriptor. It does not change an existing contract. The installer accepts the smaller descriptors of earlier minor versions. `grkit module build` finds the lowest minor version that has everything that the module uses, writes it to the module file, and prints it as `abi`. So a module that uses only older services also loads on an older GRKit.
 
 ## Limits
 
 The build checks the limits of one module. The installer checks the limits that all loaded modules share. A module that does not fit in what the earlier modules left does not load. The limits are in `runtime/abi.h` and `crates/grkit-core/src/runtime`.
 
-GRKit lists a limited number of module files from both folders. A full list keeps the package modules, then the first other files in the default order. A file of `GRKIT/MODULES` never takes the place of a package module. The report gives the number of files that it left out.
+GRKit loads up to 16 module files from both folders. A full list keeps the package modules, then the first other files in the default order. A file of `GRKIT/MODULES` never takes the place of a package module. The report gives the number of files that it left out, and the More Modules page in MENU shows it as Not Loaded.
 
 ## Report errors
 

@@ -69,15 +69,15 @@ pub const MODULE_ARRAY_WORDS: usize = 65536;
 /// The most modules that GRKit lists at a start, from the package and from
 /// `GRKIT/MODULES` together. The package modules come first, then the first
 /// other ones in their default order. The GRKit section of MENU has a row
-/// for each listed module, and each build keeps room for them in the
-/// Customize tab (runtime/menu_section.h).
-pub const MODULES_MAX: usize = 11;
+/// for each listed module that the Customize tab has room for, and its More
+/// Modules page a row for each other one (runtime/menu_section.h).
+pub const MODULES_MAX: usize = 16;
 /// The most settings of all modules (`runtime/settings.h`).
-pub const MODULE_SETTINGS_MAX: usize = 176;
+pub const MODULE_SETTINGS_MAX: usize = 216;
 /// The settings of the modules themselves that always fit in the table, beside
 /// the choices that `MODULES_MAX` modules and the listed effects take
 /// (runtime/install_plan.h checks the sum).
-pub const MODULE_OWN_SETTINGS: usize = 36;
+pub const MODULE_OWN_SETTINGS: usize = 54;
 /// The most artwork tiles of all modules. The installer puts them in the
 /// icon chunks after the effect icons.
 pub const MODULE_TILES_MAX: usize = 128;
@@ -213,7 +213,7 @@ pub const HOST_MAGIC_VALUE: u32 = 0x314d5247;
 pub const HOST_VERSION_VALUE: u32 = 1;
 /// The most module pages that the header holds: one for each listed module,
 /// and one for each child of a group page (Glow has a group of two).
-pub const MODULE_PAGES_MAX: usize = 16;
+pub const MODULE_PAGES_MAX: usize = 22;
 /// The words of each module page in `HOST_MODULE_PAGES`.
 pub const MODULE_PAGE_WORDS: usize = 4;
 // The menu keeps the pages, the GRKit switch, Modules, and About as bits of
@@ -260,11 +260,10 @@ pub const DIAL_USER_MODES: usize = 3;
 /// a word never changes: GRKit 1.7 wrote the first `DIAL_SET_FIRST` keys,
 /// and a new capability adds its key at the end of `DIAL_SET_KEYS`.
 ///
-/// The settings table holds at most `DIAL_SET_PAIRS` such settings: it keeps
-/// a choice for each listed effect, at most 64 (runtime/effects.h), and the
-/// position, the options, and the Enable of each module, and Enable at Start,
-/// among its `MODULE_SETTINGS_MAX` entries (runtime/install_plan.h checks
-/// the bound).
+/// A start loads no more module settings than a set can hold: a module whose
+/// settings do not fit the `DIAL_SET_PAIRS` pairs, beside the Enable of each
+/// listed module and the switch, does not load (runtime/install_plan.h:
+/// plan_modules).
 pub const DIAL_SET_PAIRS: usize = 93;
 pub const DIAL_SET_COUNT: usize = 0;
 pub const DIAL_SET_CORE: usize = 1;
@@ -922,6 +921,10 @@ packed_fields!(HEADER_FIELDS, HOST_HEADER_SIZE {
     /// lens waits for it, 1 from a press of Up that it takes to the release,
     /// then the text descriptor and the text for the Snap setting Infinity.
     HOST_SNAP_DIAL: 48;
+    /// The camera that runs the core (`camera_model` of runtime/sdk/grkit.h):
+    /// 0 unknown, 1 GR III, 2 GR IIIx, 3 GR IV, 4 GR IV Monochrome. INSTALL
+    /// writes it.
+    HOST_CAMERA: 4;
 });
 
 /// The values of GRKIT_HOST_UPDATE.
@@ -1150,9 +1153,10 @@ pub const SHOT_ENTRIES: usize = 8;
 /// posture (`SHOT_LAST_TURNS`), then entry n at `SHOT_ENTRY + SHOT_STRIDE * n`,
 /// which holds the key at `SHOT_KEY`, the record at `SHOT_RECORD`, the
 /// posture of the electronic level at `SHOT_POSTURE`, the effective
-/// capture crop at `SHOT_FRAME_CROP`, and the border at `SHOT_BORDER`
-/// (CORE.BORDER, and CORE.BORDER_COLOR in bits 8 to 15). The other words of
-/// an entry are reserved.
+/// capture crop at `SHOT_FRAME_CROP`, the border at `SHOT_BORDER`
+/// (CORE.BORDER, and CORE.BORDER_COLOR in bits 8 to 15), and the angles of the
+/// electronic level at `SHOT_ROLL` and `SHOT_PITCH`, as the firmware holds them,
+/// or `SHOT_NO_ANGLE`. The other words of an entry are reserved.
 pub const SHOT_LAST_TURNS: usize = 4;
 pub const SHOT_ENTRY: usize = 8;
 pub const SHOT_STRIDE: usize = 32;
@@ -1161,12 +1165,16 @@ pub const SHOT_RECORD: usize = 4;
 pub const SHOT_POSTURE: usize = 8;
 pub const SHOT_FRAME_CROP: usize = 12;
 pub const SHOT_BORDER: usize = 16;
+pub const SHOT_ROLL: usize = 20;
+pub const SHOT_PITCH: usize = 24;
+/// No angle: neither a whole number of a GR III nor a finite float of a GR IV.
+pub const SHOT_NO_ANGLE: u32 = 0x7fff_ffff;
 /// The layout of `GrkitShot` (runtime/sdk/grkit.h) that picture_shot fills:
 /// its size in bytes, then the byte offset of each field, then the bits of
 /// `known`. runtime/picture.c writes these offsets, and
 /// tests/runtime/layout_contract.c checks them against the SDK struct.
-pub const SHOT_INFO: [(&str, usize); 25] = [
-    ("BYTES", 52),
+pub const SHOT_INFO: [(&str, usize); 28] = [
+    ("BYTES", 56),
     ("SIZE", 0),
     ("KNOWN", 4),
     ("AV", 8),
@@ -1183,6 +1191,8 @@ pub const SHOT_INFO: [(&str, usize); 25] = [
     ("METERING", 41),
     ("FLASH", 42),
     ("TAKEN", 44),
+    ("ROLL", 52),
+    ("PITCH", 54),
     ("KNOWN_EXPOSURE", 0x01),
     ("KNOWN_COMPENSATION", 0x02),
     ("KNOWN_FOCAL", 0x04),
@@ -1190,7 +1200,8 @@ pub const SHOT_INFO: [(&str, usize); 25] = [
     ("KNOWN_FLASH", 0x10),
     ("KNOWN_PROGRAM", 0x20),
     ("KNOWN_METERING", 0x40),
-    ("KNOWN_ALL", 0x7f),
+    ("KNOWN_LEVEL", 0x80),
+    ("KNOWN_ALL", 0xff),
 ];
 /// The canvas table after the shot ring (runtime/canvas_shot.h): an entry of
 /// `CANVAS_ENTRY_SIZE` bytes for each developed picture with a border that
@@ -1207,18 +1218,16 @@ pub const LABELS_SIZE: usize = 88576;
 /// The text area, a script array of its own (`HOST_TEXT_AREA`): the menu
 /// text, then the live-view labels.
 pub const TEXT_AREA_SIZE: usize = menu_text::TEXT_SIZE + LABELS_SIZE;
-/// The profile table after the picture scratch (runtime/profile.h): for each of the
-/// first `PROFILE_MODULES` listed modules its code start, its code end, and 8
+/// The profile table after the picture scratch (runtime/profile.h): for each
+/// listed module its code start, its code end, and 8
 /// ASCII bytes of its name, then a
 /// counter slot of calls, cycles, and the largest call for each core point
 /// and for each module and kind.
 pub const PROFILE: usize = PICTURE_SCRATCH;
 pub const PROFILE_MODULE_SIZE: usize = 16;
 pub const PROFILE_NAME_BYTES: usize = 8;
-/// The modules that the profile counts. The loader writes the lines of each
-/// in its own script code, so more modules make the resident script longer.
-pub const PROFILE_MODULES: usize = 8;
-const _: () = assert!(PROFILE_MODULES <= MODULES_MAX);
+/// The modules that the profile counts: each listed one.
+pub const PROFILE_MODULES: usize = MODULES_MAX;
 pub const PROFILE_SLOTS: usize = PROFILE_MODULES * PROFILE_MODULE_SIZE;
 pub const PROFILE_SLOT_SIZE: usize = 12;
 /// The core points, in slot order: the name in the profile file, and the C
@@ -1237,7 +1246,19 @@ pub const PROFILE_POINTS: [(&str, &str); 7] = [
 pub const PROFILE_KINDS: [(&str, &str); 3] =
     [("paint", "PAINT"), ("filter", "FILTER"), ("call", "CALL")];
 pub const PROFILE_SLOT_COUNT: usize = PROFILE_POINTS.len() + PROFILE_MODULES * PROFILE_KINDS.len();
-pub const PROFILE_SIZE: usize = PROFILE_SLOTS + PROFILE_SLOT_COUNT * PROFILE_SLOT_SIZE;
+/// The log of the modules after the counter slots (`debug_log` of
+/// runtime/sdk/grkit.h): the number of lines since the start, then the last
+/// `PROFILE_LOG_LINES` lines. Line n is at index n modulo that number: n + 1
+/// once the line is complete, its value, then `PROFILE_LOG_TEXT` ASCII bytes
+/// with the module name and the text.
+pub const PROFILE_LOG: usize = PROFILE + PROFILE_SLOTS + PROFILE_SLOT_COUNT * PROFILE_SLOT_SIZE;
+pub const PROFILE_LOG_HEADER: usize = 4;
+pub const PROFILE_LOG_LINES: usize = 32;
+pub const PROFILE_LOG_TEXT: usize = 56;
+pub const PROFILE_LOG_LINE_SIZE: usize = 8 + PROFILE_LOG_TEXT;
+const _: () = assert!(PROFILE_LOG_LINES.is_power_of_two());
+pub const PROFILE_SIZE: usize =
+    PROFILE_LOG - PROFILE + PROFILE_LOG_HEADER + PROFILE_LOG_LINES * PROFILE_LOG_LINE_SIZE;
 /// The own red and blue curves of the native looks with Toning, which INSTALL
 /// keeps so that a Toning change can make the record curves again: for each
 /// slot the 256 u16 red samples, then the blue ones.
@@ -2417,7 +2438,9 @@ pub fn header() -> String {
          Entry n is at GRKIT_SHOT_ENTRY + GRKIT_SHOT_STRIDE n and holds the key at \
          GRKIT_SHOT_KEY, the record at GRKIT_SHOT_RECORD, the posture of the \
          electronic level at GRKIT_SHOT_POSTURE, the effective capture crop \
-         at GRKIT_SHOT_FRAME_CROP, and the border at GRKIT_SHOT_BORDER \
+         at GRKIT_SHOT_FRAME_CROP, the border at GRKIT_SHOT_BORDER, and the \
+         angles of the level at GRKIT_SHOT_ROLL and GRKIT_SHOT_PITCH, or \
+         GRKIT_SHOT_NO_ANGLE \
          (runtime/processing.h).",
         "SHOT_RING",
         PICTURE_MASKS,
@@ -2431,6 +2454,9 @@ pub fn header() -> String {
         ("POSTURE", SHOT_POSTURE),
         ("FRAME_CROP", SHOT_FRAME_CROP),
         ("BORDER", SHOT_BORDER),
+        ("ROLL", SHOT_ROLL),
+        ("PITCH", SHOT_PITCH),
+        ("NO_ANGLE", SHOT_NO_ANGLE as usize),
         ("LAST_TURNS", SHOT_LAST_TURNS),
     ] {
         writeln!(out, "#define GRKIT_SHOT_{name} {value}").unwrap();
@@ -2490,6 +2516,11 @@ pub fn header() -> String {
     );
     for (name, value) in [
         ("SIZE", PROFILE_SIZE),
+        ("LOG", PROFILE_LOG - PROFILE),
+        ("LOG_HEADER", PROFILE_LOG_HEADER),
+        ("LOG_LINES", PROFILE_LOG_LINES),
+        ("LOG_TEXT", PROFILE_LOG_TEXT),
+        ("LOG_LINE_SIZE", PROFILE_LOG_LINE_SIZE),
         ("MODULES", PROFILE_MODULES),
         ("MODULE_SIZE", PROFILE_MODULE_SIZE),
         ("NAME_BYTES", PROFILE_NAME_BYTES),

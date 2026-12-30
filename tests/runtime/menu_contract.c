@@ -128,7 +128,7 @@ static unsigned test_language;
    TEST_PAGE_TEXT + n * 128. */
 #define TEST_PAGE 0x5d000000U
 #define TEST_PAGE_SIZE 0x400U
-#define TEST_PAGE_SLOTS 11U
+#define TEST_PAGE_SLOTS 16U
 #define TEST_PAGE_TEXT 0x5d800000U
 static unsigned page_memory[TEST_PAGE_SLOTS * TEST_PAGE_SIZE / 4];
 static unsigned short page_texts[1024][64];
@@ -154,7 +154,7 @@ static volatile unsigned *mapped_settings(unsigned address)
 /* The module list of the Modules page, then at TEST_EFFECTS the effect list
    of the Effects page. */
 #define TEST_MANAGE 0x5e000000U
-#define TEST_EFFECTS (TEST_MANAGE + 0x300U)
+#define TEST_EFFECTS (TEST_MANAGE + 0x480U)
 static unsigned manage_memory[(TEST_EFFECTS - TEST_MANAGE + 12 + 3 * 44) / 4];
 /* The module list: the header, then module i at word MANAGE_ENTRY(i). */
 #define MANAGE_ENTRY(i) (MANAGE_HEADER / 4 + (i) * (MANAGE_STRIDE / 4))
@@ -2954,7 +2954,7 @@ static void the_date_imprint_settings_page_reads_and_stores_values(void)
 static void install_module_list(void)
 {
     u32 entry;
-    _Static_assert(MANAGE_STRIDE == 60 && MANAGE_HEADER == 92, "The test list matches manage.h");
+    _Static_assert(MANAGE_STRIDE == 60 && MANAGE_HEADER == 96, "The test list matches manage.h");
     settings_memory[0] = 12;
     for (u32 i = 0; i < 3; ++i) {
         settings_memory[2 + (3 + 3 * i) * 3 + 1] = 0;
@@ -3410,7 +3410,7 @@ static void the_adj_order_page_has_a_row_for_each_module(void)
     assert(menu_settings_row_label(native, TEST_OBJECTS, last) == SETTINGS_TITLE_TEXT);
     assert(menu_text_override(view, SETTINGS_TITLE_TEXT) ==
            ((u32)(block + SETTINGS_VIEWS / 4 + SETTINGS_LABEL_SLOT(last) * 3 + 1) | 1U));
-    assert(block[SUBMENU_KIND_VALUES / 4 + 2 * last] == (u32)(unsigned long)menu_settings_value_10);
+    assert(block[SUBMENU_KIND_VALUES / 4 + 2 * last] == (u32)(unsigned long)menu_settings_value_15);
     /* OK on a row of the entry opens its own value page. */
     assert(menu_settings_row_controller(pages[1], 1) == pages[1]);
     assert(!(h[GRKIT_HOST_SETTINGS / 4] & SETTINGS_OPEN_ROWS));
@@ -3423,7 +3423,7 @@ static void the_adj_order_page_has_a_row_for_each_module(void)
     assert(menu_settings_count(0, 0, SETTINGS_ALIAS) == MANAGE_PINS + MANAGE_MODULES + 1 + 1);
     assert(menu_settings_current(MANAGE_PINS + last, 0, SETTINGS_ALIAS) == 2);
     assert(menu_settings_apply(MANAGE_PINS, 0, SETTINGS_ALIAS) == 1);
-    assert(same(manage_settings[0].label(h), "Module K") && same(manage_settings[1].label(h), "Module A"));
+    assert(same(manage_settings[0].label(h), "Module P") && same(manage_settings[1].label(h), "Module A"));
     /* The return to the page forgets the row. */
     assert(menu_settings_controller(SETTINGS_SUBMENU) == SETTINGS_SUBMENU);
     assert(settings_alias(h, SETTINGS_ALIAS) == SETTINGS_ALIAS);
@@ -3443,6 +3443,26 @@ static void the_adj_order_page_has_a_row_for_each_module(void)
     h[GRKIT_HOST_SETTINGS / 4] = 0;
     assert(menu_settings_kinds_draw(list) == FW_SUBMENU_KINDS && settings_rows(h) == 5);
     WORD(list, LIST_ROWS) = WORD(list, LIST_ROWS + 4) = 0;
+}
+
+/* The state file keeps CORE.POS, so a release never changes its values: 1 to
+   10 are positions of the root, 11 is Hidden, 12 to 15 are the entries of the
+   toolbar, and the positions after 10 follow. */
+static void the_saved_places_keep_their_values(void)
+{
+    volatile u32 *h = test_header;
+    static const struct { u32 saved, place, key; } places[] = {
+        {0, MANAGE_PLACE_ROOT, MANAGE_DEFAULT_KEY}, {1, MANAGE_PLACE_ROOT, MANAGE_PINS + 1},
+        {10, MANAGE_PLACE_ROOT, MANAGE_PINS + 10}, {11, MANAGE_PLACE_HIDDEN, 2 * MANAGE_DEFAULT_KEY},
+        {12, MANAGE_PLACE_PIN, 0}, {15, MANAGE_PLACE_PIN + 3, 3}, {16, MANAGE_PLACE_ROOT, MANAGE_PINS + 11},
+    };
+    reset();
+    install_module_list();
+    for (u32 i = 0; i < sizeof(places) / sizeof(places[0]); ++i) {
+        settings_memory[2 + 4 * 3 + 1] = places[i].saved;
+        assert(manage_place(h, 0) == places[i].place && manage_key(h, 0) == places[i].key);
+    }
+    assert(manage_root_value(1) == 1 && manage_root_value(10) == 10 && manage_root_value(11) == 16);
 }
 
 /* The effect list: Portra 400 and Velvia 100 installed as records 0 and
@@ -7387,7 +7407,7 @@ static void the_section_starts_with_the_switch(void)
 {
     static const u32 kinds[] = {MENU_ROW_SWITCH, MENU_ROW_CORE, MENU_ROW_LISTED, MENU_ROW_LISTED, MENU_ROW_LISTED,
                                 MENU_ROW_GRKIT},
-                     short_kinds[] = {MENU_ROW_SWITCH, MENU_ROW_CORE, MENU_ROW_LISTED, MENU_ROW_LISTED, MENU_ROW_GRKIT};
+                     short_kinds[] = {MENU_ROW_SWITCH, MENU_ROW_CORE, MENU_ROW_LISTED, MENU_ROW_MORE, MENU_ROW_GRKIT};
     volatile u32 *h = test_header, *menu;
     u32 n;
     /* The switch is setting 12, Enable at Start setting 13, and Distance
@@ -7474,7 +7494,6 @@ static void the_section_starts_with_the_switch(void)
     manage_memory[MANAGE_UNIT / 4] = 14 + 1;
     menu_rows_install(h);
     assert(menu[MENU_ROWS_COUNT / 4] == 5 && BYTE(tab_copy(), MENU_TAB_ROWS) == MENU_TAB_MAX_ROWS);
-    assert(menu_row(h, 3)[MENU_ROW_MODULE / 4] == 1);
     for (u32 slot = 0; slot < 5; ++slot) assert(menu_row(h, slot)[MENU_ROW_KIND / 4] == short_kinds[slot]);
     /* Without the switch, as in safe mode, GRKit Settings has Display
        Settings, Mode Dial, and ADJ Order. */
@@ -9377,8 +9396,8 @@ static void an_open_menu_keeps_its_instance(void)
     }
 }
 /* A tab with all its sections gets the rows in its last section. A tab
-   without room for each row keeps GRKit Settings and About GRKit, and gives
-   rows to the first modules only. */
+   without room for each row keeps GRKit Settings and About GRKit, gives
+   rows to the first modules, and puts the others in More Modules. */
 static void a_full_tab_gets_no_new_section(void)
 {
     volatile u32 *h = test_header, *menu;
@@ -9392,15 +9411,42 @@ static void a_full_tab_gets_no_new_section(void)
     for (u32 s = 0; s < MENU_TAB_MAX_SECTIONS; ++s)
         assert(HALF(copy, MENU_TAB_TITLES + 2 * s) == HALF(TEST_TAB, MENU_TAB_TITLES + 2 * s) &&
                BYTE(copy, MENU_TAB_STARTS + s) == BYTE(TEST_TAB, MENU_TAB_STARTS + s));
-    /* Room for four rows: GRKit Settings, the first two modules, and About. */
-    static const u32 kinds[] = {MENU_ROW_CORE, MENU_ROW_LISTED, MENU_ROW_LISTED, MENU_ROW_GRKIT},
-                     modules[] = {0, 0, 1, 0};
+    /* Room for four rows: GRKit Settings, the first module, More Modules,
+       and About. */
+    static const u32 kinds[] = {MENU_ROW_CORE, MENU_ROW_LISTED, MENU_ROW_MORE, MENU_ROW_GRKIT},
+                     modules[] = {0, 0, 0, 0};
     install_stock_tab(MENU_TAB_MAX_ROWS - 4, 3);
     menu_rows_install(h);
     assert(menu[MENU_ROWS_COUNT / 4] == 4 && BYTE(copy, MENU_TAB_ROWS) == MENU_TAB_MAX_ROWS);
     assert(BYTE(copy, MENU_TAB_SECTIONS) == 4 && BYTE(copy, MENU_TAB_STARTS + 3) == MENU_TAB_MAX_ROWS - 4);
     for (u32 slot = 0; slot < 4; ++slot)
         assert(menu_row(h, slot)[MENU_ROW_KIND / 4] == kinds[slot] && menu_row(h, slot)[MENU_ROW_MODULE / 4] == modules[slot]);
+    /* More Modules has a row for each other module, with the texts of its row
+       in MENU, then the count of the module files past the limit, whose OK
+       does nothing. OK on a module opens its page, and MENU there returns to
+       More Modules with the cursor on the module, then to MENU. */
+    manage_memory[MANAGE_OVERFLOW / 4] = 2;
+    assert(menu_rows_controller(h, MENU_ROW_TARGET + 2) == SETTINGS_SUBMENU);
+    assert(settings_page(h) == more_settings && settings_rows(h) == 3 && same(more_title(h), "More Modules"));
+    for (u32 row = 0; row < 2; ++row) {
+        const u16 *label, *value;
+        listed_texts(h, 1 + row, &label, &value);
+        assert(more_settings[row].label(h) == label && more_settings[row].value_text(h, 0) == value);
+    }
+    assert(same(more_settings[2].label(h), "Not Loaded") && same(more_settings[2].value_text(h, 0), "2"));
+    services_word(h, SERVICES_MENU + MENU_ROWS_CURRENT)[0] = SETTINGS_SUBMENU;
+    assert(!menu_settings_controller(MENU_ACTION_TARGET + 2) && settings_page(h) == more_settings);
+    assert(menu_settings_controller(MENU_ACTION_TARGET + 1) == SETTINGS_SUBMENU);
+    assert(h[GRKIT_HOST_SETTINGS / 4] == (LISTED_PAGE + 1 | SETTINGS_IN_MORE) && listed(h) == 2);
+    /* A return from a value page keeps the way back. */
+    services_word(h, SERVICES_MENU + MENU_ROWS_CURRENT)[0] = settings_pages[0];
+    assert(menu_settings_controller(SETTINGS_SUBMENU) == SETTINGS_SUBMENU);
+    assert(h[GRKIT_HOST_SETTINGS / 4] == (LISTED_PAGE + 1 | SETTINGS_IN_MORE));
+    assert(menu_rows_controller(h, menu_return(h)) == SETTINGS_SUBMENU);
+    assert(h[GRKIT_HOST_SETTINGS / 4] == MORE_PAGE + 1 && services_word(h, SERVICES_MENU + MENU_ROWS_BACK_ROW)[0] == 2);
+    assert(menu_rows_controller(h, menu_return(h)) == menu_return(h));
+    h[GRKIT_HOST_SETTINGS / 4] = 0;
+    manage_memory[MANAGE_OVERFLOW / 4] = 0;
     /* Room for two rows: GRKit Settings and About, no module. */
     install_stock_tab(MENU_TAB_MAX_ROWS - 2, 3);
     menu_rows_install(h);
@@ -9984,6 +10030,7 @@ int main(void)
     a_later_settings_row_lists_its_values_in_its_order();
     the_adj_order_page_moves_modules();
     the_adj_order_page_has_a_row_for_each_module();
+    the_saved_places_keep_their_values();
     options_hide_values_that_are_off_in_adj();
     enable_applies_at_once();
     the_switch_stops_each_module_at_once();

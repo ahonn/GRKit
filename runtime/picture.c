@@ -327,6 +327,19 @@ static int shot_log2(u32 v) {
 }
 static void info_half(u8 *out,u32 at,u32 v) { out[at]=(u8)v; out[at+1]=(u8)(v>>8); }
 static void info_word(u8 *out,u32 at,u32 v) { info_half(out,at,v&0xffff); info_half(out,at+2,v>>16); }
+static u32 shot_word(volatile u32 *h,u32 shot,u32 field,u32 *out);
+/* An angle of the electronic level in 1/100 degree, from `zero` degrees. */
+static int shot_angle(u32 raw,int zero) {
+#ifdef LEVEL_FLOAT
+    int v=(shot_q8(raw)*100+128)>>8;
+#else
+    int v=(int)raw*25;
+#endif
+    v-=zero*100;
+    while(v>18000) v-=36000;
+    while(v<=-18000) v+=36000;
+    return v;
+}
 __attribute__((used)) void grkit_export_picture_shot(const PictureSet *set,u8 *out) {
     static const u8 program[]={SHOT_PROGRAM_CODES}, metering[]={5,2,3};
     u8 info[GRKIT_SHOT_INFO_BYTES];
@@ -381,6 +394,19 @@ __attribute__((used)) void grkit_export_picture_shot(const PictureSet *set,u8 *o
             info[GRKIT_SHOT_INFO_TAKEN+5]=BYTE(shot,SHOT_TAKEN+6);
             info[GRKIT_SHOT_INFO_TAKEN+6]=BYTE(shot,SHOT_TAKEN+7);
             known|=GRKIT_SHOT_INFO_KNOWN_TAKEN;
+        }
+    }
+    {
+        /* The roll of the level turns the other way: posture 4, EXIF
+           Orientation 8, is a roll of 90 there. Its pitch has the sign of
+           the pitch in the MakerNote: positive with the lens up. */
+        u32 roll, pitch;
+        volatile u32 *h=framing_header();
+        if(shot_word(h,shot,GRKIT_SHOT_ROLL,&roll) && shot_word(h,shot,GRKIT_SHOT_PITCH,&pitch) &&
+           roll!=GRKIT_SHOT_NO_ANGLE && pitch!=GRKIT_SHOT_NO_ANGLE) {
+            info_half(info,GRKIT_SHOT_INFO_ROLL,(u32)-shot_angle(roll,LEVEL_ROLL_ZERO));
+            info_half(info,GRKIT_SHOT_INFO_PITCH,(u32)shot_angle(pitch,0));
+            known|=GRKIT_SHOT_INFO_KNOWN_LEVEL;
         }
     }
     /* The fields that the module's GrkitShot has: its size, as the module

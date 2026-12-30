@@ -1,5 +1,6 @@
 /* The core of `grkit module test` (grkit_test.h). */
 #include <assert.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -9,6 +10,8 @@ u8 grkit_test_scratch[GRKIT_PLANE_SCRATCH];
 GrkitDateTime grkit_test_time = {2026, 10, 25, 9, 5, 0, 0};
 u8 grkit_test_white[3] = {255, 255, 255};
 GrkitShot grkit_test_shot;
+u32 grkit_test_camera = GRKIT_CAMERA_GR3;
+u32 camera_model(void) { return grkit_test_camera; }
 u32 grkit_test_film;
 u32 grkit_test_settings[GRKIT_TEST_SETTINGS];
 u32 grkit_test_labels;
@@ -26,6 +29,7 @@ volatile u32 *grkit_test_pixels(u32 address)
     u32 offset = address - GRKIT_TEST_PIXELS;
     /* Every write stays inside the surface and on a pixel. */
     assert(address >= GRKIT_TEST_PIXELS && !(offset & 3) && offset / 4 < GRKIT_TEST_STRIDE * 480);
+    assert(offset / 4 % GRKIT_TEST_STRIDE < 720 && "a draw past the right side of the surface");
     return pixels + offset / 4;
 }
 u32 grkit_test_pixel(u32 x, u32 y) { return pixels[y * GRKIT_TEST_STRIDE + x]; }
@@ -35,8 +39,47 @@ volatile u8 *grkit_test_bytes(u32 address)
     assert(address >= GRKIT_TEST_PLANES && address - GRKIT_TEST_PLANES < GRKIT_TEST_PLANE_BYTES);
     return planes + (address - GRKIT_TEST_PLANES);
 }
+/* The picture of grkit_test_picture: its planes, and the byte of each place
+   that no plane owns. */
+#define TEST_UNOWNED 0xa5U
+static Plane test_picture[2];
+static u32 test_picture_bytes;
+static int test_owned(u32 at)
+{
+    for (u32 i = 0; i < 2; ++i) {
+        const Plane *p = &test_picture[i];
+        u32 address = GRKIT_TEST_PLANES + at;
+        if (address >= p->y && (address - p->y) / p->pitch < p->height && (address - p->y) % p->pitch < p->width) return 1;
+        if (address >= p->c && (address - p->c) / p->pitch < p->height / 2 && (address - p->c) % p->pitch < p->width) return 1;
+    }
+    return 0;
+}
+void grkit_test_picture_check(void)
+{
+    for (u32 at = 0; at < test_picture_bytes; ++at)
+        assert((test_owned(at) || planes[at] == TEST_UNOWNED) && "a filter wrote outside the rows of its plane");
+}
+PictureSet grkit_test_picture(u32 width, u32 height)
+{
+    static int checked;
+    PictureSet set = {.count = 2, .scratch = grkit_test_scratch};
+    u32 pitch = width + width / 4 + 32, chroma = GRKIT_TEST_PLANES + pitch * height;
+    assert(width && height && !(width % 8) && !(height % 8));
+    test_picture_bytes = pitch * (height + height / 2);
+    assert(test_picture_bytes <= GRKIT_TEST_PLANE_BYTES);
+    for (u32 i = 0; i < 2; ++i) {
+        u32 w = i ? width / 4 : width, h = i ? height / 4 : height, left = i ? width : 0;
+        test_picture[i] = (Plane){.y = GRKIT_TEST_PLANES + left, .c = chroma + left, .width = w, .height = h,
+                                  .pitch = pitch, .half = 1, .right = w, .bottom = h};
+        set.planes[i] = test_picture[i];
+    }
+    for (u32 at = 0; at < test_picture_bytes; ++at) planes[at] = test_owned(at) ? 128 : TEST_UNOWNED;
+    if (!checked) checked = !atexit(grkit_test_picture_check);
+    return set;
+}
 void local_time(GrkitDateTime *out) { *out = grkit_test_time; }
 u32 divide(u32 n, u32 d) { assert(d); return n / d; }
+void debug_log(const char *text, s32 value) { fprintf(stderr, "log: %s %d\n", text, value); }
 void picture_white(const PictureSet *set, u8 white[3])
 {
     (void)set;

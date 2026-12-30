@@ -283,14 +283,65 @@ fn synthetic_module_template_builds() -> Result<()> {
     let tools = tools()?;
     let directory = tempfile::tempdir()?;
     let folder = template_folder(directory.path(), "HELLO")?;
-    let (id, bytes) = build_module_manifest(
+    let built = build_module_manifest(
         &folder,
         &directory.path().join("objects"),
         tools.clang.to_str().unwrap(),
         tools.lld.to_str().unwrap(),
     )?;
-    assert_eq!(id, "HELLO");
-    assert_eq!(grkit_core::grm::Module::decode(&bytes)?.id, "HELLO");
+    assert_eq!(built.id, "HELLO");
+    assert_eq!(built.stack.chain, ["module_paint"]);
+    let module = grkit_core::grm::Module::decode(&built.bytes)?;
+    assert_eq!(module.id, "HELLO");
+    // It needs nothing newer than the floor, so older cores load it. The
+    // descriptor has the version of the header.
+    assert_eq!((module.abi, built.abi), (2 << 16 | 12, 2 << 16 | 12));
+    let at = module.descriptor as usize + grkit_core::grm::DESCRIPTOR_ABI_AT;
+    assert_eq!(module.code[at..at + 4], module.abi.to_le_bytes());
+    Ok(())
+}
+
+/// A module that breaks a code rule does not build, and the error names the
+/// function or the source and what to do. A newer service raises the ABI.
+#[test]
+#[ignore = "Requires ARM-capable Clang and LLD; run with --ignored"]
+fn synthetic_module_code_rules() -> Result<()> {
+    let tools = tools()?;
+    let build = |body: &str| -> Result<BuiltModule> {
+        let directory = tempfile::tempdir()?;
+        let folder = template_folder(directory.path(), "RULES")?;
+        fs::write(
+            folder.join("module.c"),
+            format!("#include \"grkit.h\"\n#include \"grkit_module.h\"\n{body}"),
+        )?;
+        build_module_manifest(
+            &folder,
+            &directory.path().join("objects"),
+            tools.clang.to_str().unwrap(),
+            tools.lld.to_str().unwrap(),
+        )
+    };
+    let paint = |code: &str| format!("void module_paint(const Surface *s, u32 v) {{ {code} }}\n");
+    let nested = format!(
+        "__attribute__((noinline)) static u32 inner(u32 v) {{ volatile u8 b[1000]; b[v] = 1; return b[v + 1]; }}\n{}",
+        paint("volatile u8 b[1000]; b[v] = (u8)inner(v); SURFACE_PIXEL(s, b[v], 2) = 1;")
+    );
+    for (body, message) in [
+        (
+            paint("SURFACE_PIXEL(s, s->area / v, 2) = 1;"),
+            "Use divide(n, d)",
+        ),
+        (nested, "module_paint > inner take"),
+        (
+            paint("(void)s; *(volatile u32 *)0x50000000 = v;"),
+            "module_paint in",
+        ),
+    ] {
+        let error = build(&body).err().context("The module builds")?;
+        assert!(format!("{error:#}").contains(message), "{error:#}");
+    }
+    let built = build(&paint("(void)s; debug_log(\"value\", (s32)v);"))?;
+    assert_eq!(built.abi, 2 << 16 | 17);
     Ok(())
 }
 
@@ -319,21 +370,21 @@ fn synthetic_module_folders_build() -> Result<()> {
     );
     for folder in module_folders() {
         let directory = tempfile::tempdir()?;
-        let (id, bytes) = build_module_manifest(
+        let built = build_module_manifest(
             &folder,
             &directory.path().join("objects"),
             tools.clang.to_str().unwrap(),
             tools.lld.to_str().unwrap(),
         )?;
-        let module = grkit_core::grm::Module::decode(&bytes)?;
-        assert_eq!(module.id, id);
+        let module = grkit_core::grm::Module::decode(&built.bytes)?;
+        assert_eq!(module.id, built.id);
         assert!(module
             .imports
             .iter()
             .all(|i| grkit_core::grm::importable(&i.name)));
         // The installer accepts its pages, layers, filters, and indicators.
         let file = directory.path().join("MODULE.GRM");
-        fs::write(&file, &bytes)?;
+        fs::write(&file, &built.bytes)?;
         let output = std::process::Command::new(&contract).arg(&file).output()?;
         assert_eq!(
             String::from_utf8_lossy(&output.stdout).trim(),

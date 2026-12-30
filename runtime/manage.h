@@ -202,7 +202,10 @@
 #define MANAGE_ORDER_NIBBLES 7U
 #define MANAGE_ORDER_VALUES (MANAGE_ORDER_NIBBLES * MANAGE_ORDER_WORDS)
 #define MANAGE_ORDER_LIMIT (1U << 4U * MANAGE_ORDER_NIBBLES)
-#define MANAGE_HEADER 92U
+/* The number of module files that GRKit did not list, as it lists
+   MANAGE_MODULES at most. */
+#define MANAGE_OVERFLOW 92U
+#define MANAGE_HEADER 96U
 /* Each module: its status at this start, the address of the title texts of
    its page or 0, the global index of its tile 0 or MANAGE_NO_TILE, the start
    and the end of its code, the capabilities that it uses, and the number of
@@ -232,14 +235,18 @@
 /* A position without a CORE.POS value sorts after each position. */
 #define MANAGE_DEFAULT_KEY 1000U
 /* CORE.POS of a module: 0 for its default place in the GRKit root of ADJ,
-   or its position there, 1 to MANAGE_MODULES; MANAGE_POS_HIDDEN while ADJ
-   does not show it; or MANAGE_POS_PIN + k while it has entry k of the ADJ
-   toolbar, before the GRKit entry (k < MANAGE_PINS, runtime/menu.c). The
-   module works in each place. */
+   or its position there from 1 (manage_root_value); MANAGE_POS_HIDDEN while
+   ADJ does not show it; or MANAGE_POS_PIN + k while it has entry k of the
+   ADJ toolbar, before the GRKit entry (k < MANAGE_PINS, runtime/menu.c). The
+   module works in each place. The state file keeps these values, so they
+   never change: a release with 10 modules wrote the values below
+   MANAGE_POS_MORE, and a later position of the root has a value from there. */
 #define MANAGE_PINS (GRKIT_CORE_ADJ_VALUES-2U)
-#define MANAGE_POS_HIDDEN (MANAGE_MODULES+1U)
-#define MANAGE_POS_PIN (MANAGE_MODULES+2U)
-#define MANAGE_POS_VALUES (MANAGE_POS_PIN+MANAGE_PINS)
+#define MANAGE_POS_FIRST 10U
+#define MANAGE_POS_HIDDEN 11U
+#define MANAGE_POS_PIN 12U
+#define MANAGE_POS_MORE 16U
+#define MANAGE_POS_VALUES (MANAGE_POS_MORE+MANAGE_MODULES-MANAGE_POS_FIRST)
 /* The place of a module (manage_place): the GRKit root, hidden, or entry
    MANAGE_PLACE_PIN + k of the toolbar. */
 #define MANAGE_PLACE_ROOT 0U
@@ -367,9 +374,15 @@ static u32 manage_order_value(volatile u32 *h,u32 module,u32 k) {
 }
 _Static_assert(MANAGE_ORDER_WORDS==2U && MANAGE_ORDER_VALUES+2U>=MANAGE_OPTION_VALUES,
                "The nibbles order each page with options");
+_Static_assert(MANAGE_POS_PIN+MANAGE_PINS==MANAGE_POS_MORE && MANAGE_MODULES>=MANAGE_POS_FIRST,
+               "The saved places keep their values");
+/* The CORE.POS of position `position` of the root, from 1. */
+static u32 manage_root_value(u32 position) {
+    return position<=MANAGE_POS_FIRST ? position : MANAGE_POS_MORE+position-MANAGE_POS_FIRST-1U;
+}
 static u32 manage_place(volatile u32 *h,u32 module) {
     u32 position=manage_position(h,module);
-    if(position>=MANAGE_POS_PIN && position<MANAGE_POS_VALUES) return MANAGE_PLACE_PIN+position-MANAGE_POS_PIN;
+    if(position>=MANAGE_POS_PIN && position<MANAGE_POS_MORE) return MANAGE_PLACE_PIN+position-MANAGE_POS_PIN;
     return position==MANAGE_POS_HIDDEN ? MANAGE_PLACE_HIDDEN : MANAGE_PLACE_ROOT;
 }
 /* The sort key of a module: an entry of the toolbar first, then its
@@ -377,8 +390,9 @@ static u32 manage_place(volatile u32 *h,u32 module) {
    ADJ does not show last. */
 static u32 manage_key(volatile u32 *h,u32 module) {
     u32 position=manage_position(h,module);
-    if(position>=MANAGE_POS_PIN && position<MANAGE_POS_VALUES) return position-MANAGE_POS_PIN;
+    if(position>=MANAGE_POS_PIN && position<MANAGE_POS_MORE) return position-MANAGE_POS_PIN;
     if(position==MANAGE_POS_HIDDEN) return 2U*MANAGE_DEFAULT_KEY+module;
+    if(position>=MANAGE_POS_MORE) position-=MANAGE_POS_MORE-MANAGE_POS_FIRST-1U;
     return position ? MANAGE_PINS+position : MANAGE_DEFAULT_KEY+module;
 }
 /* The module of a row: the modules in the order of their keys. Equal keys
@@ -583,7 +597,7 @@ _Static_assert(MANAGE_MODULES<=SUBMENU_ROWS,"The ADJ Order page has a row for ea
    (runtime/menu_settings.h: settings_long). */
 _Static_assert(MANAGE_PINS+MANAGE_MODULES+1U<=MENU_VALUES_MAX,"A value page holds each place");
 static const u16 manage_positions[][3]={{'1',0},{'2',0},{'3',0},{'4',0},{'5',0},{'6',0},{'7',0},{'8',0},{'9',0},
-    {'1','0',0},{'1','1',0}};
+    {'1','0',0},{'1','1',0},{'1','2',0},{'1','3',0},{'1','4',0},{'1','5',0},{'1','6',0}};
 _Static_assert(sizeof(manage_positions)/sizeof(manage_positions[0])==MANAGE_MODULES,"A text for each position");
 /* The modules of the page by place: the module of each entry of the
    toolbar (or MANAGE_MODULES), the root in order, and the hidden ones. */
@@ -668,7 +682,7 @@ static void manage_place_set(volatile u32 *h,u32 row,u32 value) {
     else p.hidden[p.hiddens++]=module;
     for(i=0;i<MANAGE_PINS;++i)
         if(p.pins[i]<MANAGE_MODULES) setting_store(h,manage_off_handle(h,p.pins[i])+1,MANAGE_POS_PIN+i);
-    for(i=0;i<p.roots;++i) setting_store(h,manage_off_handle(h,p.root[i])+1,i+1);
+    for(i=0;i<p.roots;++i) setting_store(h,manage_off_handle(h,p.root[i])+1,manage_root_value(i+1));
     for(i=0;i<p.hiddens;++i) setting_store(h,manage_off_handle(h,p.hidden[i])+1,MANAGE_POS_HIDDEN);
     /* The page shows again with the cursor on the module at its new row. */
     if(h[GRKIT_HOST_SERVICES/4]) services_word(h,SERVICES_MENU+MENU_ROWS_MOVED)[0]=module+1;
@@ -681,12 +695,14 @@ static void manage_place_set(volatile u32 *h,u32 row,u32 value) {
     static u32 manage_get_##n(volatile u32 *h) { return manage_place_value(h,n); } \
     static void manage_set_##n(volatile u32 *h,u32 value) { manage_place_set(h,n,value); }
 MANAGE_ROW(0) MANAGE_ROW(1) MANAGE_ROW(2) MANAGE_ROW(3) MANAGE_ROW(4) MANAGE_ROW(5) MANAGE_ROW(6) MANAGE_ROW(7)
-MANAGE_ROW(8) MANAGE_ROW(9) MANAGE_ROW(10)
+MANAGE_ROW(8) MANAGE_ROW(9) MANAGE_ROW(10) MANAGE_ROW(11) MANAGE_ROW(12) MANAGE_ROW(13) MANAGE_ROW(14) MANAGE_ROW(15)
 #define MANAGE_SETTING(n) {manage_label_##n,manage_values_##n,manage_text_##n,manage_get_##n,manage_set_##n}
+_Static_assert(SUBMENU_ROWS==16U,"A function set for each row");
 static const Setting manage_settings[SUBMENU_ROWS]={
     MANAGE_SETTING(0),MANAGE_SETTING(1),MANAGE_SETTING(2),MANAGE_SETTING(3),MANAGE_SETTING(4),
     MANAGE_SETTING(5),MANAGE_SETTING(6),MANAGE_SETTING(7),MANAGE_SETTING(8),MANAGE_SETTING(9),
-    MANAGE_SETTING(10),
+    MANAGE_SETTING(10),MANAGE_SETTING(11),MANAGE_SETTING(12),MANAGE_SETTING(13),MANAGE_SETTING(14),
+    MANAGE_SETTING(15),
 };
 #define MANAGE_PAGE {manage_title,manage_summary,manage_rows,manage_label,manage_icon, \
     manage_checked,manage_apply,manage_committed,0,0,manage_settings}

@@ -2541,6 +2541,20 @@ int main(void)
         assert(SLOT(MODULE_SLOT(1,GRKIT_PROFILE_PAINT),0)==2 && SLOT(MODULE_SLOT(1,GRKIT_PROFILE_PAINT),1)==200);
         assert(SLOT(MODULE_SLOT(1,GRKIT_PROFILE_PAINT),2)==100);
         /* A call of another core counter, and code outside each module, count nothing. */
+        /* The log: the name of the module that holds the caller, the text cut
+           to the line, and the value. The oldest line makes room. */
+        {
+            volatile u32 *names=PROFILE_MAP(TEST_PROFILE);
+            const char *line;
+            memcpy((void *)(names+2),"HELLO\0\0",8);
+            profile_log(header,names[0],"a \x80 text",7);
+            line=(const char *)PROFILE_MAP(TEST_PROFILE+GRKIT_PROFILE_LOG+GRKIT_PROFILE_LOG_HEADER);
+            assert(((const u32 *)line)[0]==1 && ((const u32 *)line)[1]==7 && !strcmp(line+8,"HELLO a ? text"));
+            for(u32 i=0;i<GRKIT_PROFILE_LOG_LINES;++i)
+                profile_log(header,0,"0123456789012345678901234567890123456789012345678901234567890",i);
+            assert(PROFILE_MAP(TEST_PROFILE+GRKIT_PROFILE_LOG)[0]==GRKIT_PROFILE_LOG_LINES+1);
+            assert(((const u32 *)line)[0]==GRKIT_PROFILE_LOG_LINES+1 && line[8+GRKIT_PROFILE_LOG_TEXT-1]=='5');
+        }
         profile_add(TEST_PROFILE,GRKIT_PROFILE_FRAME_BIND,PROFILE_DISCARD);
         assert(SLOT(GRKIT_PROFILE_FRAME_BIND,0)==1);
         {

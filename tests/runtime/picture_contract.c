@@ -344,8 +344,18 @@ static void store_posed(uint32_t shot, uint32_t r, uint32_t posture)
     WORD(entry, GRKIT_SHOT_KEY) = shot;
     WORD(entry, GRKIT_SHOT_RECORD) = r;
     WORD(entry, GRKIT_SHOT_POSTURE) = posture;
+    WORD(entry, GRKIT_SHOT_ROLL) = WORD(entry, GRKIT_SHOT_PITCH) = GRKIT_SHOT_NO_ANGLE;
     WORD(entry, GRKIT_SHOT_FRAME_CROP) = header[GRKIT_HOST_FRAME_CROP / 4];
     WORD(ring, 0) = n + 1;
+}
+static void store_angles(uint32_t shot, uint32_t roll, uint32_t pitch)
+{
+    uint32_t ring = SCRATCH + GRKIT_SHOT_RING, n;
+    store_posed(shot, 0, 1);
+    n = WORD(ring, 0) - 1;
+    n = ring + GRKIT_SHOT_ENTRY + (n & (GRKIT_SHOT_ENTRIES - 1)) * GRKIT_SHOT_STRIDE;
+    WORD(n, GRKIT_SHOT_ROLL) = roll;
+    WORD(n, GRKIT_SHOT_PITCH) = pitch;
 }
 static void store_shot(uint32_t shot, uint32_t r) { store_posed(shot, r, 1); }
 static void still(uint32_t r) { store_shot(SHOT, r); }
@@ -685,7 +695,7 @@ static uint32_t float_bits(float f) { uint32_t u; memcpy(&u, &f, 4); return u; }
 static void shot_contract(void)
 {
     struct { u32 size, known; int av, tv, sv, ev, xv; u32 us; u16 f, iso, focal, focal35; u8 program, metering; u16 flash;
-             u16 year; u8 month, day, hour, minute, second, reserved; } info;
+             u16 year; u8 month, day, hour, minute, second, reserved; s16 roll, pitch; } info;
     PictureSet s;
     reset();
     memset(&s, 0, sizeof s);
@@ -718,6 +728,25 @@ static void shot_contract(void)
     {
         static const u8 codes[] = {SHOT_PROGRAM_CODES};
         assert(info.program == codes[1]);
+    }
+    /* The angles of the level at the still build. The camera is turned
+       clockwise by 12.25 degrees with the lens 30 degrees up. */
+    {
+#ifdef LEVEL_FLOAT
+        u32 roll = float_bits(-12.25f), pitch = float_bits(30.0f), turned = float_bits(192.5f);
+#else
+        u32 roll = (u32)((-12 + LEVEL_ROLL_ZERO) * 4 - 1), pitch = 30 * 4, turned = (u32)((192 + LEVEL_ROLL_ZERO) * 4 + 2);
+#endif
+        store_angles(TEST_SHOT, roll, pitch);
+        grkit_export_picture_shot(&s, (u8 *)&info);
+        assert(info.known == 0xff && info.roll == 1225 && info.pitch == 3000);
+        store_angles(TEST_SHOT, turned, pitch);
+        grkit_export_picture_shot(&s, (u8 *)&info);
+        assert(info.roll == 16750);
+        store_angles(TEST_SHOT, GRKIT_SHOT_NO_ANGLE, GRKIT_SHOT_NO_ANGLE);
+        info.roll = 1;
+        grkit_export_picture_shot(&s, (u8 *)&info);
+        assert(info.known == 0x7f && info.roll == 0);
     }
     /* A 30 s time exposure: its time decides the shutter value (-4.91). */
     BYTE(TEST_SHOT, SHOT_LONG_MODE) = SHOT_LONG_FIRST;

@@ -6,6 +6,7 @@ pub mod fastboot;
 pub mod firmware;
 pub mod loader;
 pub mod module;
+pub mod module_check;
 pub mod port;
 pub mod relocation;
 pub mod target;
@@ -240,26 +241,36 @@ pub fn build_module(
         })
         .collect::<Result<_>>()?;
     let sources: Vec<&Path> = sources.iter().map(PathBuf::as_path).collect();
-    module::build(
+    let (module, _) = module::build(
         id,
         version,
         &sources,
         &runtime.join("sdk"),
         &directory,
         &tools,
-    )?
-    .encode()
+    )?;
+    module.encode()
+}
+
+/// A module file and what its build found.
+pub struct BuiltModule {
+    pub id: String,
+    /// The ABI of the core that the module needs.
+    pub abi: u32,
+    /// The deepest chain of calls.
+    pub stack: module_check::Stack,
+    pub bytes: Vec<u8>,
 }
 
 /// Build the module of `module.toml` in `module_directory` into a module file
 /// (`grkit_core::grm`). `directory` must not exist; it receives the generated
-/// files and the objects. Returns the module ID and the file.
+/// files and the objects.
 pub fn build_module_manifest(
     module_directory: &Path,
     directory: &Path,
     clang: &str,
     lld: &str,
-) -> Result<(String, Vec<u8>)> {
+) -> Result<BuiltModule> {
     let tools = Toolchain::discover(clang, lld)?;
     fs::create_dir_all(directory.parent().unwrap_or(Path::new(".")))?;
     fs::create_dir(directory)
@@ -267,7 +278,7 @@ pub fn build_module_manifest(
     let directory = directory.canonicalize().map(crate::plain_path)?;
     let runtime = directory.join("runtime");
     materialize_runtime(&runtime)?;
-    let module = module::build_manifest(
+    let (module, stack) = module::build_manifest(
         &module_directory
             .canonicalize()
             .map(crate::plain_path)
@@ -276,7 +287,12 @@ pub fn build_module_manifest(
         &directory,
         &tools,
     )?;
-    Ok((module.id.clone(), module.encode()?))
+    Ok(BuiltModule {
+        id: module.id.clone(),
+        abi: module.abi,
+        stack,
+        bytes: module.encode()?,
+    })
 }
 
 /// Run the host test of the module in `module_directory` (`test.c`) with the

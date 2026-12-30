@@ -418,6 +418,11 @@
    and 4 the two vertical postures, 5 and 6 the lens down or up
    (runtime/picture.c: picture_turns). */
 #define LEVEL_POSTURE 0x7c
+/* The angles of the same object, s16 in quarters of a degree. LEVEL_ROLL_ZERO:
+   the roll of a level camera in degrees. */
+#define LEVEL_ROLL 0x86
+#define LEVEL_PITCH 0x8a
+#define LEVEL_ROLL_ZERO (-90)
 /* Picture processing. GAMMA_BUILT: the word of the gamma object that is 1
    after the native curves are built. */
 #define GAMMA_BUILT 0x3230

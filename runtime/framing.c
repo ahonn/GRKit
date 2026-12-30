@@ -65,6 +65,14 @@ static u32 native_display(void) { return FRAMING_DISPLAY_MODE(); }
 __attribute__((used)) void grkit_export_overlay_label(const Surface *s,u32 label,u32 left,u32 top) {
     overlay_label(s,label,left,top);
 }
+/* The module is the one that the call returns to. */
+#ifndef FRAMING_CALLER
+#define FRAMING_CALLER() ((u32)__builtin_return_address(0))
+#endif
+__attribute__((used,noinline)) void grkit_export_debug_log(const char *text,u32 value) {
+    profile_log(framing_header(),FRAMING_CALLER(),text,value);
+}
+__attribute__((used)) u32 grkit_export_camera_model(void) { return framing_header()[GRKIT_HOST_CAMERA/4]; }
 __attribute__((used)) u32 grkit_export_setting_get(u32 handle) { return setting_value(framing_header(),handle); }
 
 /* The capture aspect id of the crop: 0 = 3:2, 1 = 4:3, 2 = 16:9

@@ -107,9 +107,10 @@
 #define MENU_VALUE_TEXT_AT 8U
 #define MENU_VALUE_TEXT 16U
 #define MENU_VALUE_SIZE (MENU_VALUE_TEXT + 2U * MENU_VALUE_UNITS)
-/* A row for the GRKit switch, GRKit Settings, each listed module, and About
-   GRKit (runtime/menu_section.h). */
-#define MENU_ROWS_SLOTS 14U
+/* A row for the GRKit switch, GRKit Settings, the listed modules or the
+   first of them and More Modules, and About GRKit: the most that a Customize
+   tab has room for (runtime/menu_section.h). */
+#define MENU_ROWS_SLOTS 16U
 #define MENU_ROW_MODULE 0U
 #define MENU_ROW_LABEL 4U
 #define MENU_ROW_VALUE 8U
@@ -158,7 +159,10 @@
    as Save Settings of the Recipes page adds the Order row. */
 #define MENU_ROWS_MOVED (MENU_ROWS_TITLE_LOW + 4U)
 #define MENU_MOVED_SETTING 0x100U
-#define MENU_ROWS_TAB (MENU_ROWS_MOVED + 4U)
+/* The number of modules with an own row in MENU: the others are the rows of
+   the More Modules page (runtime/menu_settings.h: MORE_PAGE). */
+#define MENU_ROWS_SHOWN (MENU_ROWS_MOVED + 4U)
+#define MENU_ROWS_TAB (MENU_ROWS_SHOWN + 4U)
 #define MENU_ROWS_TAB_SIZE 0x384U
 /* The MENU controller that the pages of the GRKit rows return to
    (runtime/menu_settings.h: menu_return), or 0 before the first change from

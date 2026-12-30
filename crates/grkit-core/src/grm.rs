@@ -35,7 +35,7 @@ pub const DATA_LOCATION: u32 = 0x8000_0000;
 /// in the low half. The installer loads a module whose major equals its own
 /// and whose minor is not larger than its own (`runtime/sdk/grkit.h`).
 pub const ABI_MAJOR: u32 = 2;
-pub const ABI_MINOR: u32 = 16;
+pub const ABI_MINOR: u32 = 17;
 /// The largest code, data, or BSS size of one module that the installer
 /// accepts.
 pub const MAX_SEGMENT: usize = 0x10000;
@@ -60,6 +60,8 @@ pub const EXPORTS: &[(&str, &str)] = &[
     ("setting_set", "grkit_export_setting_set"),
     ("local_time", "grkit_export_local_time"),
     ("divide", "grkit_export_divide"),
+    ("debug_log", "grkit_export_debug_log"),
+    ("camera_model", "grkit_export_camera_model"),
     ("picture_white", "grkit_export_picture_white"),
     ("picture_shot", "grkit_export_picture_shot"),
     ("picture_film", "grkit_export_picture_film"),
@@ -77,6 +79,8 @@ pub const EXPORTS: &[(&str, &str)] = &[
 /// The import that the installer fills with the context of each module
 /// (`GrkitContext` in `runtime/sdk/grkit.h`).
 pub const CONTEXT: &str = "grkit_self";
+/// The offset of the ABI in the module descriptor.
+pub const DESCRIPTOR_ABI_AT: usize = 4;
 /// The smallest module descriptor: `GrkitModule` before ABI 2.4.
 pub const DESCRIPTOR_SIZE: u32 = 40;
 /// The size of a descriptor with the module flags (ABI 2.4), which the
@@ -148,6 +152,8 @@ pub struct Import {
 pub struct Module {
     pub id: String,
     pub version: u32,
+    /// The ABI of the core that the module needs, as its descriptor gives it.
+    pub abi: u32,
     /// The default place of the module in the GRKit root of ADJ and in the
     /// GRKit section of MENU: a smaller order first, then by ID. The
     /// installer reads it from the header before it reads the rest.
@@ -335,6 +341,14 @@ impl Module {
     /// The file bytes.
     pub fn encode(&self) -> Result<Vec<u8>> {
         self.validate()?;
+        // Not in `validate`: a tool also reads the modules of a later GRKit.
+        ensure!(
+            self.abi >> 16 == ABI_MAJOR && self.abi & 0xffff <= ABI_MINOR,
+            "{} needs ABI {}.{}, and this GRKit has {ABI_MAJOR}.{ABI_MINOR}",
+            self.id,
+            self.abi >> 16,
+            self.abi & 0xffff
+        );
         let mut names = Vec::new();
         for import in &self.imports {
             names.extend_from_slice(import.name.as_bytes());
@@ -349,7 +363,7 @@ impl Module {
         let put = |out: &mut Vec<u8>, value: u32| out.extend_from_slice(&value.to_le_bytes());
         put(&mut out, MAGIC);
         put(&mut out, FORMAT_VERSION);
-        put(&mut out, ABI_MAJOR << 16 | ABI_MINOR);
+        put(&mut out, self.abi);
         out.extend_from_slice(&id);
         put(&mut out, self.version);
         put(&mut out, self.code.len() as u32);
@@ -448,6 +462,7 @@ impl Module {
         let module = Self {
             id,
             version,
+            abi: word(bytes, 8)?,
             order,
             code,
             data,
@@ -482,7 +497,8 @@ pub fn template(id: &str) -> Result<crate::Files> {
 id = "{id}"
 version = 1
 # The default place in the GRKit root of ADJ and in the GRKit section of
-# MENU: a smaller order first, then by ID. The official modules use 5 to 50.
+# MENU: a smaller order first, then by ID. The official modules come first
+# at an equal order.
 order = {order}
 sources = ["module.c"]
 # Tile n shows value n of the page setting. Tile 0 is the module tile, which
@@ -599,6 +615,7 @@ mod tests {
         Module {
             id: "PROBE".into(),
             version: 1,
+            abi: ABI_MAJOR << 16 | ABI_MINOR,
             order: 30,
             code,
             data: vec![0; 8],

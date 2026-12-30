@@ -9,7 +9,7 @@ use anyhow::{bail, ensure, Result};
 use crate::language::Language;
 
 /// The size of the text area after the picture scratch.
-pub const TEXT_SIZE: usize = 39936;
+pub const TEXT_SIZE: usize = 40192;
 /// Where the Image Control summaries start in the text area. The label table
 /// must end before it. The summaries of `abi::MAX_COUNT` records end before the
 /// value of a group page (`abi`), which leaves 104 bytes after them.
@@ -18,9 +18,9 @@ pub const TEXT_SUMMARY: usize = 19584;
 /// session. Words: the page, its vtable, the descriptor of the effect name,
 /// then the descriptor of the Partial Color row of a monochrome effect.
 pub const TEXT_PARAMETER_TITLE: usize = TEXT_SIZE - 24;
-/// The 536 bytes before the parameter page title: the native settings page of
+/// The 736 bytes before the parameter page title: the native settings page of
 /// a GRKit session (`runtime/menu.c`).
-pub const TEXT_SETTINGS: usize = TEXT_PARAMETER_TITLE - 536;
+pub const TEXT_SETTINGS: usize = TEXT_PARAMETER_TITLE - 736;
 /// The units of the value of a group page in MENU and on the ADJ root, with
 /// its NUL: the titles of its children that are on, joined by a slash.
 pub const GROUP_UNITS: usize = 256;
@@ -32,7 +32,7 @@ pub const SUMMARY_UNITS: usize = 32;
 /// `RECIPE_UNITS` of `runtime/services.h`.
 const BOX_UNITS: usize = 96;
 /// The number of strings in each language (`GRKIT_TEXT_STRINGS`).
-pub const STRINGS: usize = 141;
+pub const STRINGS: usize = 143;
 /// The project address that About GRKit shows.
 const PROJECT: &str = "github.com/ahonn/grkit";
 /// The longest effect name in a record.
@@ -65,6 +65,9 @@ struct Words {
     off: &'static str,
     /// The name in the summary of module management (runtime/manage.h).
     modules: &'static str,
+    /// The page of the modules without an own row in MENU, then its row for
+    /// the module files past the limit (runtime/menu_section.h).
+    more_modules: [&'static str; 2],
     /// The Modules summary after a change that applies at the next start.
     restart: &'static str,
     safe_mode: &'static str,
@@ -222,6 +225,7 @@ const ENGLISH: Words = Words {
     version: "Version",
     off: "Off",
     modules: "Modules",
+    more_modules: ["More Modules", "Not Loaded"],
     restart: "Restart to apply",
     safe_mode: "Safe mode",
     enable: "Enable",
@@ -358,6 +362,7 @@ const SIMPLIFIED_CHINESE: Words = Words {
     version: "版本",
     off: "关闭",
     modules: "模块",
+    more_modules: ["更多模块", "未加载"],
     restart: "重新开机后生效",
     safe_mode: "安全模式",
     enable: "启用",
@@ -494,6 +499,7 @@ const TRADITIONAL_CHINESE: Words = Words {
     version: "版本",
     off: "關閉",
     modules: "模組",
+    more_modules: ["更多模組", "未載入"],
     restart: "重新開機後生效",
     safe_mode: "安全模式",
     enable: "啟用",
@@ -632,6 +638,7 @@ const JAPANESE: Words = Words {
     version: "バージョン",
     off: "オフ",
     modules: "モジュール",
+    more_modules: ["その他のモジュール", "未読み込み"],
     restart: "再起動後に反映",
     safe_mode: "セーフモード",
     enable: "有効",
@@ -773,6 +780,7 @@ const KOREAN: Words = Words {
     version: "버전",
     off: "꺼짐",
     modules: "모듈",
+    more_modules: ["모듈 더 보기", "로드되지 않음"],
     restart: "재시작 후 적용",
     safe_mode: "안전 모드",
     enable: "사용",
@@ -909,6 +917,7 @@ const SPANISH: Words = Words {
     version: "Versión",
     off: "Off",
     modules: "Módulos",
+    more_modules: ["Más módulos", "No cargados"],
     restart: "Reiniciar para aplicar",
     safe_mode: "Modo seguro",
     enable: "Activar",
@@ -1262,6 +1271,13 @@ pub const RUNS: &[Run] = &[
          guide, of the title, of the number of the photos, and of the options in \
          playback, in the order of its enum.",
     ),
+    run(
+        "MORE",
+        2,
+        "The row and the page of the modules that the Customize tab has no row for, \
+         then the row of that page that counts the module files that did not load, as \
+         GRKit loads `MODULES_MAX` modules at most.",
+    ),
 ];
 
 /// The first string ID of each run, in table order.
@@ -1364,6 +1380,7 @@ fn run_strings(w: &Words, name: &str, version: &str) -> Vec<String> {
         "UPDATE" => words(&w.update),
         "UTC_OFFSET" => words(&[w.utc_offset]),
         "WIRELESS" => words(&w.wireless),
+        "MORE" => words(&w.more_modules),
         _ => unreachable!("Unknown menu text run {name}"),
     }
 }

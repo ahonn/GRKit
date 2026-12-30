@@ -9,8 +9,9 @@ use crate::abi::{
     HOST_UPDATE_VERSION, HOST_WLAN, PERSIST_CORE, PERSIST_EFFECTS, PERSIST_EFFECT_COUNT,
     PERSIST_EFFECT_WORDS, PERSIST_MODULES, PERSIST_MODULE_COUNT, PERSIST_MODULE_WORDS,
     PERSIST_READY, PERSIST_RELEASE, PERSIST_REQUEST, PERSIST_REVISION, PERSIST_WORDS, PROFILE,
-    PROFILE_KINDS, PROFILE_MODULES, PROFILE_MODULE_SIZE, PROFILE_POINTS, PROFILE_SLOTS,
-    PROFILE_SLOT_SIZE, UPDATE_CONFIRMED, UPDATE_READY, UPDATE_WAITING,
+    PROFILE_KINDS, PROFILE_LOG, PROFILE_LOG_HEADER, PROFILE_LOG_LINES, PROFILE_LOG_LINE_SIZE,
+    PROFILE_LOG_TEXT, PROFILE_MODULE_SIZE, PROFILE_NAME_BYTES, PROFILE_POINTS, PROFILE_SLOTS,
+    PROFILE_SLOT_COUNT, PROFILE_SLOT_SIZE, UPDATE_CONFIRMED, UPDATE_READY, UPDATE_WAITING,
 };
 use crate::capabilities::{self, StateFile};
 use crate::card::{DATA_FOLDER, RTOS_PACKAGE_FOLDER, SLOT_REQUEST, SLOT_TRIES, SLOT_VERSION};
@@ -990,37 +991,29 @@ fn profile_path() -> String {
 /// each `PROFILE_POLLS` polls appends a period to `PROFILE.LOG`: a line with
 /// its number and the live-view frames, then a line for each counter slot
 /// with calls: its name, the calls, the cycles, and the cycles of the largest
-/// call. The loader clears each slot that it writes. The module names come
-/// from the profile table, 8 ASCII bytes each.
+/// call. The loader clears each slot that it writes. Then it writes the new
+/// lines of the modules (`debug_log` of runtime/sdk/grkit.h). It loops over
+/// the modules and the lines, so their number does not make it longer.
 fn profile_script() -> Vec<String> {
     let table = PROFILE / 4;
     let path = profile_path();
+    // Append the byte in `pc` to the string `name`, and end the string at 0.
+    let next_byte = |word: &str, byte: &str, name: &str, end: &str| {
+        [
+            format!("pshift = ({byte} and 3) * 8"),
+            format!("pword = {word} + {byte} / 4"),
+            "pc = (tailarea[pword] >> pshift) and 255".into(),
+            format!("if pc = 0 goto {end}"),
+            "code2str ps pc".into(),
+            format!("strconcat {name} ps"),
+        ]
+    };
     let mut lines: Vec<String> = vec![
         ":profile_watch".into(),
         "ppolls = 0".into(),
         "pperiod = 0".into(),
+        "plog = 0".into(),
         format!("pframes = registry[{}]", HOST_PROCESSING_CALLS / 4),
-    ];
-    // The module names: the bytes up to the first 0.
-    for module in 0..PROFILE_MODULES {
-        let base = table + module * PROFILE_MODULE_SIZE / 4 + 2;
-        let end = format!("profile_name{module}_end");
-        lines.push(format!("pname{module} = ''"));
-        for byte in 0..8 {
-            lines.extend([
-                format!(
-                    "pc = (tailarea[{}] >> {}) and 255",
-                    base + byte / 4,
-                    byte % 4 * 8
-                ),
-                format!("if pc = 0 goto {end}"),
-                "code2str ps pc".into(),
-                format!("strconcat pname{module} ps"),
-            ]);
-        }
-        lines.push(format!(":{end}"));
-    }
-    lines.extend([
         // A new file, or the end of the file of an earlier start.
         format!("filesearch '{path}'"),
         "if result != 0 goto profile_append".into(),
@@ -1034,7 +1027,7 @@ fn profile_script() -> Vec<String> {
         "fileclose pfh".into(),
         ":profile_poll".into(),
         format!("mpause {STATE_POLL_MS}"),
-    ]);
+    ];
     lines.extend(services_poll());
     lines.extend([
         "ppolls = ppolls + 1".into(),
@@ -1056,47 +1049,110 @@ fn profile_script() -> Vec<String> {
         "filewrite pfh ' frames '".into(),
         "int2str ps pframe".into(),
         "filewriteln pfh ps".into(),
+        "pslot = 0".into(),
+        ":profile_slot".into(),
+        format!(
+            "pat = {} + pslot * {}",
+            table + PROFILE_SLOTS / 4,
+            PROFILE_SLOT_SIZE / 4
+        ),
+        "pcalls = tailarea[pat]".into(),
+        "if pcalls = 0 goto profile_slot_next".into(),
+        "pname = ''".into(),
     ]);
-    let mut slot_lines = |slot: usize, name: Vec<String>| {
-        let at = table + (PROFILE_SLOTS + slot * PROFILE_SLOT_SIZE) / 4;
-        let end = format!("profile_slot{slot}");
-        lines.extend([
-            format!("pc = tailarea[{at}]"),
-            format!("if pc = 0 goto {end}"),
-            format!("pcy = tailarea[{}]", at + 1),
-            format!("pmx = tailarea[{}]", at + 2),
-            format!("tailarea[{at}] = 0"),
-            format!("tailarea[{}] = 0", at + 1),
-            format!("tailarea[{}] = 0", at + 2),
-        ]);
-        lines.extend(name);
-        for (value, last) in [("pc", false), ("pcy", false), ("pmx", true)] {
-            lines.push(format!("int2str ps {value}"));
-            lines.push("filewrite pfh ps".into());
-            lines.push(if last {
-                "filewriteln pfh ''".into()
-            } else {
-                "filewrite pfh ' '".into()
-            });
-        }
-        lines.push(format!(":{end}"));
-    };
+    // The name of a core point.
     for (slot, (name, _)) in PROFILE_POINTS.iter().enumerate() {
-        slot_lines(slot, vec![format!("filewrite pfh '{name} '")]);
-    }
-    for module in 0..PROFILE_MODULES {
-        for (kind, (name, _)) in PROFILE_KINDS.iter().enumerate() {
-            let slot = PROFILE_POINTS.len() + module * PROFILE_KINDS.len() + kind;
-            slot_lines(
-                slot,
-                vec![
-                    format!("filewrite pfh pname{module}"),
-                    format!("filewrite pfh ' {name} '"),
-                ],
-            );
-        }
+        lines.push(format!("if pslot = {slot} pname = '{name}'"));
     }
     lines.extend([
+        format!(
+            "if pslot < {} goto profile_slot_write",
+            PROFILE_POINTS.len()
+        ),
+        // The name of a module, at most 8 ASCII bytes, then of the kind.
+        format!(
+            "pmodule = (pslot - {}) / {}",
+            PROFILE_POINTS.len(),
+            PROFILE_KINDS.len()
+        ),
+        format!(
+            "pkind = pslot - {} - pmodule * {}",
+            PROFILE_POINTS.len(),
+            PROFILE_KINDS.len()
+        ),
+        format!(
+            "pbytes = {} + pmodule * {}",
+            table + 2,
+            PROFILE_MODULE_SIZE / 4
+        ),
+        "pbyte = 0".into(),
+        ":profile_name".into(),
+    ]);
+    lines.extend(next_byte("pbytes", "pbyte", "pname", "profile_name_end"));
+    lines.extend([
+        "pbyte = pbyte + 1".into(),
+        format!("if pbyte < {PROFILE_NAME_BYTES} goto profile_name"),
+        ":profile_name_end".into(),
+    ]);
+    for (kind, (name, _)) in PROFILE_KINDS.iter().enumerate() {
+        lines.push(format!("if pkind = {kind} strconcat pname ' {name}'"));
+    }
+    lines.extend([
+        ":profile_slot_write".into(),
+        "filewrite pfh pname".into(),
+        "pword = 0".into(),
+        ":profile_count".into(),
+        "pcount = tailarea[pat + pword]".into(),
+        "tailarea[pat + pword] = 0".into(),
+        "filewrite pfh ' '".into(),
+        "int2str ps pcount".into(),
+        "filewrite pfh ps".into(),
+        "pword = pword + 1".into(),
+        "if pword < 3 goto profile_count".into(),
+        "filewriteln pfh ''".into(),
+        ":profile_slot_next".into(),
+        "pslot = pslot + 1".into(),
+        format!("if pslot < {PROFILE_SLOT_COUNT} goto profile_slot"),
+        // The lines of the modules from `plog`, the lines that are written.
+        format!("pcount = tailarea[{}]", PROFILE_LOG / 4),
+        "plost = pcount - plog".into(),
+        format!("if plost <= {PROFILE_LOG_LINES} goto profile_log"),
+        format!("plog = pcount - {PROFILE_LOG_LINES}"),
+        format!("plost = plost - {PROFILE_LOG_LINES}"),
+        "filewrite pfh 'log lines lost '".into(),
+        "int2str ps plost".into(),
+        "filewriteln pfh ps".into(),
+        ":profile_log".into(),
+        "if plog >= pcount goto profile_log_end".into(),
+        format!(
+            "pat = {} + (plog and {}) * {}",
+            (PROFILE_LOG + PROFILE_LOG_HEADER) / 4,
+            PROFILE_LOG_LINES - 1,
+            PROFILE_LOG_LINE_SIZE / 4
+        ),
+        "plog = plog + 1".into(),
+        // A line that its module still writes waits for the next period.
+        "if tailarea[pat] = plog goto profile_log_line".into(),
+        "plog = plog - 1".into(),
+        "goto profile_log_end".into(),
+        ":profile_log_line".into(),
+        "pname = 'log '".into(),
+        "pbytes = pat + 2".into(),
+        "pbyte = 0".into(),
+        ":profile_log_text".into(),
+    ]);
+    lines.extend(next_byte("pbytes", "pbyte", "pname", "profile_log_value"));
+    lines.extend([
+        "pbyte = pbyte + 1".into(),
+        format!("if pbyte < {PROFILE_LOG_TEXT} goto profile_log_text"),
+        ":profile_log_value".into(),
+        "filewrite pfh pname".into(),
+        "filewrite pfh ' '".into(),
+        "pcount2 = tailarea[pat + 1]".into(),
+        "int2str ps pcount2".into(),
+        "filewriteln pfh ps".into(),
+        "goto profile_log".into(),
+        ":profile_log_end".into(),
         "fileclose pfh".into(),
         ":profile_write_end".into(),
         "return".into(),

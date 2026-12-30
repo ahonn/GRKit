@@ -18,7 +18,10 @@
    Order, which orders the module pages in ADJ (runtime/menu_settings.h:
    CORE_PAGE); a row for each listed module, which opens its Enable row, its
    Options row, and the settings of its module page; then About GRKit, which
-   shows the GRKit version and the project address.
+   shows the GRKit version and the project address. The tab has a fixed
+   number of rows: without room for each module, the first ones have a row
+   and More Modules opens a page with the others (runtime/menu_settings.h:
+   MORE_PAGE).
 
    A row targets MENU_ROW_TARGET + its slot, which no controller has: the
    controller change becomes a change to the borrowed settings submenu with
@@ -33,6 +36,7 @@
 #define MENU_ROW_LISTED 2U
 #define MENU_ROW_SWITCH 4U
 #define MENU_ROW_CORE 5U
+#define MENU_ROW_MORE 6U
 /* The model snapshot that a cancel of the parameter page restores, as
    open_parameters takes it from ADJ. FW_ADJ_SNAPSHOT reads only the movie
    flag of its controller: GR III the byte ADJ_MOVIE_FIELD, GR IV a global
@@ -70,15 +74,17 @@ static u32 menu_rows_add(volatile u32 *h,u32 copy,u32 *rows,u32 slots,u32 kind,u
     ++*rows;
     return slots+1;
 }
-/* The GRKit rows fit the Customize tab of each build: its stock rows
-   (MENU_TAB_STOCK_ROWS of the build header), then the GRKit switch, GRKit
-   Settings, a row for each listed module, and About GRKit. */
-_Static_assert(MENU_ROWS_SLOTS==MANAGE_MODULES+3U,"A row slot for each GRKit row");
-_Static_assert(MENU_TAB_STOCK_ROWS+MENU_ROWS_SLOTS<=MENU_TAB_MAX_ROWS,"The Customize tab holds each GRKit row");
+/* The Customize tab of each build has room after its stock rows
+   (MENU_TAB_STOCK_ROWS of the build header) for the GRKit switch, GRKit
+   Settings, More Modules, About GRKit, and enough modules that the others
+   fit the More Modules page with the row of the files that did not load. */
+#define MENU_ROWS_FIXED 4U
+_Static_assert(MENU_TAB_STOCK_ROWS+MENU_ROWS_FIXED+MANAGE_MODULES+1U<=MENU_TAB_MAX_ROWS+SUBMENU_ROWS &&
+               MENU_ROWS_FIXED+MANAGE_MODULES+1U<=MENU_ROWS_SLOTS+SUBMENU_ROWS,"MENU has a row for each module");
 static void menu_rows_install(volatile u32 *h) {
     volatile u32 *state=services_word(h,SERVICES_MENU);
     u32 copy=(u32)services_word(h,SERVICES_MENU+MENU_ROWS_TAB), stock, rows, sections, slots=0, i, top;
-    u32 listed=0, on=manage_switch_shown(h), core, n;
+    u32 listed=0, on=manage_switch_shown(h), core, n, room, more;
     if(state[MENU_ROWS_DONE/4]) return;
     /* A color-only module on a monochrome camera gets no row. */
     for(i=0;i<manage_count(h);++i) listed+=manage_status(h,i)!=MANAGE_COLOR_ONLY;
@@ -100,11 +106,13 @@ static void menu_rows_install(volatile u32 *h) {
         BYTE(copy,MENU_TAB_SECTIONS)=(u8)(sections+1);
     }
     descriptor(services_word(h,SERVICES_MENU+MENU_ROWS_TITLE_AT),grkit_title);
-    /* A build with more stock rows than its header gives, such as a build
-       that INSTALL relocates, keeps the switch, GRKit Settings, and About
-       GRKit: the last modules of the default order get no row. */
-    if(rows+on+core+listed+1U>MENU_TAB_MAX_ROWS)
-        listed=MENU_TAB_MAX_ROWS>rows+on+core+1U ? MENU_TAB_MAX_ROWS-rows-on-core-1U : 0;
+    /* The switch, GRKit Settings, and About GRKit always have a row. Without
+       room for each module, the last modules of the default order go to More
+       Modules, as does the count of the files that did not load. */
+    room=MENU_TAB_MAX_ROWS-rows<MENU_ROWS_SLOTS ? MENU_TAB_MAX_ROWS-rows : MENU_ROWS_SLOTS;
+    room=room>on+core+1U ? room-on-core-1U : 0;
+    more=room && (listed>room || manage_word(h,MANAGE_OVERFLOW));
+    if(listed>room-more) listed=room-more;
     if(on) slots=menu_rows_add(h,copy,&rows,slots,MENU_ROW_SWITCH,0);
     if(core) slots=menu_rows_add(h,copy,&rows,slots,MENU_ROW_CORE,0);
     /* The modules in their default order, which the ADJ Order row changes
@@ -114,6 +122,8 @@ static void menu_rows_install(volatile u32 *h) {
         slots=menu_rows_add(h,copy,&rows,slots,MENU_ROW_LISTED,i);
         ++n;
     }
+    services_word(h,SERVICES_MENU+MENU_ROWS_SHOWN)[0]=n;
+    if(more) slots=menu_rows_add(h,copy,&rows,slots,MENU_ROW_MORE,0);
     slots=menu_rows_add(h,copy,&rows,slots,MENU_ROW_GRKIT,0);
     state[MENU_ROWS_COUNT/4]=slots;
     BYTE(copy,MENU_TAB_ROWS)=(u8)rows;
@@ -122,6 +132,14 @@ static void menu_rows_install(volatile u32 *h) {
        factory, the next MENU builds a new one with the copy. */
     top=((u32 (*)(void))FW_CONTROLLER_FACTORY)();
     if(top) WORD(top,MENU_TOP_SLOT)=0;
+}
+/* Open the page of listed module `module`. */
+static u32 menu_listed_opens(volatile u32 *h,u32 module) {
+    services_word(h,SERVICES_MENU+MENU_ROWS_LISTED)[0]=module;
+    services_word(h,SERVICES_MENU+MENU_ROWS_PAGE)[0]=listed_page(h,module);
+    settings_start(h,LISTED_PAGE);
+    wireless_opens(h);
+    return SETTINGS_SUBMENU;
 }
 static u32 menu_rows_controller(volatile u32 *h,u32 id) {
     u32 slot=id-MENU_ROW_TARGET, kind, module;
@@ -133,12 +151,13 @@ static u32 menu_rows_controller(volatile u32 *h,u32 id) {
     u32 self_back=id==SETTINGS_SUBMENU && services_word(h,SERVICES_MENU+MENU_ROWS_CURRENT)[0]==SETTINGS_SUBMENU;
     /* Only a return to a parent page keeps a row for the cursor. */
     services_word(h,SERVICES_MENU+MENU_ROWS_BACK_ROW)[0]=0;
-    /* A child returns to its group, and a group of the core and ADJ Order
-       to GRKit Settings, with the cursor on the row that opened it
-       (menu_settings_transition). */
+    /* A child returns to its group, a group of the core and ADJ Order to
+       GRKit Settings, and a module of More Modules to that page, with the
+       cursor on the row that opened it (menu_settings_transition). */
     if((id==menu_return(h) || self_back) && (h[GRKIT_HOST_SETTINGS/4]&SETTINGS_PARENT)) {
-        u32 child=(h[GRKIT_HOST_SETTINGS/4]&0xffffU)-1U, row;
+        u32 child=(h[GRKIT_HOST_SETTINGS/4]&0xffffU)-1U, row, in_more=h[GRKIT_HOST_SETTINGS/4]&SETTINGS_IN_MORE;
         settings_start(h,LISTED_PAGE);
+        h[GRKIT_HOST_SETTINGS/4]|=in_more;
         for(row=0;row<listed_rows(h) && listed_child(h,row)!=child;++row) {}
         if(row<listed_rows(h)) services_word(h,SERVICES_MENU+MENU_ROWS_BACK_ROW)[0]=row+1U;
         return SETTINGS_SUBMENU;
@@ -152,6 +171,20 @@ static u32 menu_rows_controller(volatile u32 *h,u32 id) {
         if(row<core_rows(h)) services_word(h,SERVICES_MENU+MENU_ROWS_BACK_ROW)[0]=row+1U;
         return SETTINGS_SUBMENU;
     }
+    if((id==menu_return(h) || self_back) && (h[GRKIT_HOST_SETTINGS/4]&SETTINGS_IN_MORE)) {
+        u32 row;
+        settings_start(h,MORE_PAGE);
+        for(row=0;row<more_rows(h) && more_module(h,row)!=listed(h);++row) {}
+        if(row<more_rows(h)) services_word(h,SERVICES_MENU+MENU_ROWS_BACK_ROW)[0]=row+1U;
+        return SETTINGS_SUBMENU;
+    }
+    if(id>=MENU_MORE_TARGET && id<MENU_MORE_TARGET+SUBMENU_ROWS && settings_page(h)==more_settings) {
+        module=more_module(h,id-MENU_MORE_TARGET);
+        if(module>=MANAGE_MODULES) return SETTINGS_SUBMENU;
+        id=menu_listed_opens(h,module);
+        h[GRKIT_HOST_SETTINGS/4]|=SETTINGS_IN_MORE;
+        return id;
+    }
     if((id==MENU_ADJ_TARGET || (id>=MENU_GROUP_PAGE_TARGET && id<MENU_GROUP_PAGE_TARGET+CORE_GROUPS)) &&
        settings_page(h)==core_page_settings) {
         settings_start(h,id==MENU_ADJ_TARGET ? MANAGE_MODULE : GROUP_PAGE(id-MENU_GROUP_PAGE_TARGET));
@@ -163,8 +196,9 @@ static u32 menu_rows_controller(volatile u32 *h,u32 id) {
     if(id>=MENU_GROUP_TARGET && id<MENU_GROUP_TARGET+SETTING_ROWS && settings_page(h)==listed_settings) {
         u32 child=listed_child(h,id-MENU_GROUP_TARGET);
         if(child<module_pages(h)) {
+            u32 in_more=h[GRKIT_HOST_SETTINGS/4]&SETTINGS_IN_MORE;
             settings_start(h,child);
-            h[GRKIT_HOST_SETTINGS/4]|=SETTINGS_PARENT;
+            h[GRKIT_HOST_SETTINGS/4]|=SETTINGS_PARENT|in_more;
             return SETTINGS_SUBMENU;
         }
     }
@@ -190,11 +224,9 @@ static u32 menu_rows_controller(volatile u32 *h,u32 id) {
         settings_start(h,CORE_PAGE);
         return SETTINGS_SUBMENU;
     }
-    if(kind==MENU_ROW_LISTED) {
-        services_word(h,SERVICES_MENU+MENU_ROWS_LISTED)[0]=module;
-        services_word(h,SERVICES_MENU+MENU_ROWS_PAGE)[0]=listed_page(h,module);
-        settings_start(h,LISTED_PAGE);
-        wireless_opens(h);
+    if(kind==MENU_ROW_LISTED) return menu_listed_opens(h,module);
+    if(kind==MENU_ROW_MORE) {
+        settings_start(h,MORE_PAGE);
         return SETTINGS_SUBMENU;
     }
     /* About GRKit opens the page of an update over Wi-Fi that waits, the
@@ -218,12 +250,32 @@ static const u16 *grkit_value(volatile u32 *h) {
        h[GRKIT_HOST_UPDATE/4]==GRKIT_UPDATE_READY) return text(h,TEXT_RESTART);
     return text(h,TEXT_ABOUT+2);
 }
+/* The label and the value of the row of listed module `module`, and whether
+   it is Wireless Transfer. A loaded page shows the value that it gives
+   (MenuListing), such as the children of a group that are on, else a choice
+   page its value, and a settings-only page the value of its first row, as
+   Flash its compensation. Each shows Off while the module or switch is Off.
+   Another module shows its Enable value. */
+static u32 listed_texts(volatile u32 *h,u32 module,const u16 **label,const u16 **value) {
+    u32 page=listed_page(h,module);
+    const MenuPage *m;
+    if(page>=module_pages(h)) {
+        *label=manage_name(h,module);
+        *value=on_off_text(h,manage_off(h,module));
+        return 0;
+    }
+    m=menu_page(h,page);
+    *label=m->title(h);
+    *value=manage_halted(h,module) ? on_off_text(h,1) : m->menu && m->menu->value ? m->menu->value(h) :
+           choice_direct(h) ? child_summary(h) : m->label(h,m->committed(h));
+    return m==&wireless_module;
+}
 /* A filler: the label and the value of row view `row`. The views are known
    first, because a setter asks the text hook at once. A view measures its
    text only when its ID changes, so each gets ID 0 first. */
 static void menu_row_fill(u32 slot,u32 row) {
     volatile u32 *h=menu_header(), *at=menu_row(h,slot);
-    u32 kind, module, page, wireless=0;
+    u32 kind, module, wireless=0;
     const u16 *label, *value;
     if(!h[GRKIT_HOST_SERVICES/4] || slot>=services_word(h,SERVICES_MENU)[MENU_ROWS_COUNT/4]) return;
     /* The text hook finds a row by the address of its view, and a row view
@@ -242,22 +294,8 @@ static void menu_row_fill(u32 slot,u32 row) {
     module=at[MENU_ROW_MODULE/4];
     if(kind==MENU_ROW_SWITCH) { label=switch_menu_label(h); value=on_off_text(h,manage_all_off(h)); }
     else if(kind==MENU_ROW_CORE) { label=core_settings_title(h); value=no_text; }
-    else if(kind==MENU_ROW_LISTED) {
-        /* A loaded page shows the value that it gives (MenuListing), such
-           as the children of a group that are on, else a choice page its
-           value, and a settings-only page the value of its first row, as
-           Flash its compensation. Each shows Off while the module or switch
-           is Off. Another module shows its Enable value. */
-        page=listed_page(h,module);
-        if(page<module_pages(h)) {
-            const MenuPage *m=menu_page(h,page);
-            label=m->title(h);
-            wireless=m==&wireless_module;
-            value=manage_halted(h,module) ? on_off_text(h,1) : m->menu && m->menu->value ? m->menu->value(h) :
-                  choice_direct(h) ? child_summary(h) : m->label(h,m->committed(h));
-        }
-        else { label=manage_name(h,module); value=on_off_text(h,manage_off(h,module)); }
-    }
+    else if(kind==MENU_ROW_MORE) { label=more_title(h); value=no_text; }
+    else if(kind==MENU_ROW_LISTED) wireless=listed_texts(h,module,&label,&value);
     else { label=text(h,TEXT_ABOUT); value=grkit_value(h); }
     descriptor(at+MENU_ROW_LABEL_TEXT_AT/4,label);
     descriptor(at+MENU_ROW_VALUE_TEXT_AT/4,value);
@@ -273,13 +311,13 @@ static void menu_row_fill(u32 slot,u32 row) {
 MENU_ROW_FILLER(0) MENU_ROW_FILLER(1) MENU_ROW_FILLER(2) MENU_ROW_FILLER(3)
 MENU_ROW_FILLER(4) MENU_ROW_FILLER(5) MENU_ROW_FILLER(6) MENU_ROW_FILLER(7)
 MENU_ROW_FILLER(8) MENU_ROW_FILLER(9) MENU_ROW_FILLER(10) MENU_ROW_FILLER(11)
-MENU_ROW_FILLER(12) MENU_ROW_FILLER(13)
-_Static_assert(MENU_ROWS_SLOTS==14,"A filler for each row");
+MENU_ROW_FILLER(12) MENU_ROW_FILLER(13) MENU_ROW_FILLER(14) MENU_ROW_FILLER(15)
+_Static_assert(MENU_ROWS_SLOTS==16,"A filler for each row");
 static void (*const fillers[MENU_ROWS_SLOTS])(u32,u32)={
     menu_row_fill_0,menu_row_fill_1,menu_row_fill_2,menu_row_fill_3,
     menu_row_fill_4,menu_row_fill_5,menu_row_fill_6,menu_row_fill_7,
     menu_row_fill_8,menu_row_fill_9,menu_row_fill_10,menu_row_fill_11,
-    menu_row_fill_12,menu_row_fill_13};
+    menu_row_fill_12,menu_row_fill_13,menu_row_fill_14,menu_row_fill_15};
 /* Draw the value of the row of Wireless Transfer again while its MENU tab
    shows: a send changes it without a key. After a scroll the view can hold a
    row of the camera, which stays as it is. The view starts at its column

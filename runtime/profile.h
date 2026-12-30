@@ -4,8 +4,8 @@
    INSTALL sets GRKIT_HOST_PROFILE to the profile table (runtime/abi.h: GRKIT_PROFILE), and
    the core counts the calls and the CPU cycles of its hook points and of each
    module. The resident loader writes the counts of each period to
-   GRKIT/PROFILE.LOG and clears them. Without the file, each point costs one
-   read of the header word.
+   GRKIT/PROFILE.LOG and clears them, then the lines that modules logged. Without
+   the file, each point costs one read of the header word.
 
    The cycle counter of the PMU is per core and runs only after it is enabled
    on that core, so each start enables it where it is off. The firmware lets
@@ -63,6 +63,49 @@ static inline u32 profile_core(void)
 #define PROFILE_MAP(address) ((volatile u32 *)(address))
 #endif
 #define PROFILE_DISCARD 0x40000000U
+
+/* A line of the log of the modules (debug_log of runtime/sdk/grkit.h) from
+   the module whose code holds `caller`, in the layout of PROFILE_LOG
+   (crates/grkit-core/src/abi/mod.rs). Each task may write: a caller takes its
+   line with one atomic step. The first word of the line is 0 while the line
+   changes, so the loader never writes a half line. */
+#if defined(__arm__)
+#define PROFILE_BARRIER() __asm__ volatile("dmb ish" ::: "memory")
+#else
+#define PROFILE_BARRIER() ((void)0)
+#endif
+static __attribute__((unused)) void profile_log(volatile u32 *h, u32 caller, const char *text, u32 value)
+{
+    u32 table = h[GRKIT_HOST_PROFILE / 4], line, i, n = 0, word = 0;
+    volatile u32 *at, *name = 0;
+    if (!table) return;
+    for (i = 0; i < GRKIT_PROFILE_MODULES; ++i) {
+        volatile u32 *m = PROFILE_MAP(table + i * GRKIT_PROFILE_MODULE_SIZE);
+        if (caller >= m[0] && caller < m[1]) { name = m + 2; break; }
+    }
+    line = __atomic_fetch_add(PROFILE_MAP(table + GRKIT_PROFILE_LOG), 1U, __ATOMIC_RELAXED);
+    at = PROFILE_MAP(table + GRKIT_PROFILE_LOG + GRKIT_PROFILE_LOG_HEADER +
+                     (line & (GRKIT_PROFILE_LOG_LINES - 1U)) * GRKIT_PROFILE_LOG_LINE_SIZE);
+    at[0] = 0;
+    PROFILE_BARRIER();
+    at[1] = value;
+    /* The name, a space, then the text, in whole words. */
+    for (i = 0; n < GRKIT_PROFILE_LOG_TEXT; ++n) {
+        u32 c = 0;
+        if (name) {
+            c = i < GRKIT_PROFILE_NAME_BYTES ? name[i / 4] >> (i % 4 * 8) & 0xffU : 0;
+            ++i;
+            if (!c) { name = 0; c = ' '; }
+        } else if (text && *text) {
+            c = (u8)*text++;
+            if (c < ' ' || c > '~') c = '?';
+        }
+        word |= c << (n % 4 * 8);
+        if (n % 4 == 3) { at[2 + n / 4] = word; word = 0; }
+    }
+    PROFILE_BARRIER();
+    at[0] = line + 1U;
+}
 
 /* The start of a point, or 0 without the profile: the counter value with
    the core in its low 2 bits. */

@@ -142,12 +142,10 @@ pub const OFFICIAL: &[Official] = &[
     },
 ];
 
-// GRKit lists each official module that a camera installs. The MENU
-// Customize tab has no room for more module rows (runtime/menu_section.h), so
-// the official modules of a camera can take every place: a person's module
-// (`GRKIT/MODULES`) then loads only in the place of an official module that
-// the card does not have. The test `each_camera_installs_at_most_modules_max`
-// checks the count of each camera.
+// GRKit lists each official module that a camera installs, and the other
+// places of `MODULES_MAX` are for the modules of a person (`GRKIT/MODULES`).
+// The test `each_camera_leaves_places_for_other_modules` checks the count of
+// each camera.
 
 /// The official module of an ID.
 pub fn official(id: &str) -> Option<&'static Official> {
@@ -280,14 +278,14 @@ mod tests {
     }
 
     #[test]
-    fn each_camera_installs_at_most_modules_max() {
+    fn each_camera_leaves_places_for_other_modules() {
         for camera in camera::CAMERAS {
             let count = OFFICIAL
                 .iter()
                 .filter(|module| installs_on(module.id, camera))
                 .count();
             assert!(
-                count <= MODULES_MAX,
+                count + 4 <= MODULES_MAX,
                 "{} installs {count} modules",
                 camera.id
             );

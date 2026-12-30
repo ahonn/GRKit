@@ -255,6 +255,76 @@ pub fn undefined_symbols(blob: &[u8]) -> Result<Vec<String>> {
     Ok(result)
 }
 
+/// A function of an object file with a section for each function
+/// (`-ffunction-sections`) and the stack sizes (`-fstack-size-section`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ObjectFunction {
+    pub name: String,
+    /// The bytes of its stack frame, or 0 for an assembly function.
+    pub frame: u32,
+    /// The functions that it calls with a branch.
+    pub calls: Vec<String>,
+}
+
+/// The functions of an object file (`ObjectFunction`).
+pub fn object_functions(blob: &[u8]) -> Result<Vec<ObjectFunction>> {
+    /// The branches of Thumb code: `R_ARM_THM_CALL`, `R_ARM_THM_JUMP24`, and
+    /// `R_ARM_THM_JUMP19`.
+    const BRANCHES: [u8; 3] = [10, 30, 51];
+    let elf = Elf::parse(blob)?;
+    let mut functions = BTreeMap::new();
+    for (index, section) in elf.sections.iter().enumerate() {
+        if let Some(name) = elf.name(section)?.strip_prefix(".text.") {
+            functions.insert(
+                index,
+                ObjectFunction {
+                    name: name.to_owned(),
+                    frame: 0,
+                    calls: Vec::new(),
+                },
+            );
+        }
+    }
+    let names: BTreeMap<usize, String> = functions
+        .iter()
+        .map(|(&index, function)| (index, function.name.clone()))
+        .collect();
+    for section in elf.sections.iter().filter(|section| section[1] == 9) {
+        let of = section[7] as usize;
+        let target = elf.sections.get(of).context("Invalid ELF relocation")?;
+        let sizes = elf.name(target)?.starts_with(".stack_sizes");
+        if !sizes && !functions.contains_key(&of) {
+            continue;
+        }
+        let symbols = elf.symbols(section[6] as usize)?;
+        for entry in elf.content(section)?.as_chunks::<8>().0 {
+            let (offset, info) = (u32_at(entry, 0)? as usize, u32_at(entry, 4)?);
+            let &(name, _, index) = symbols
+                .get((info >> 8) as usize)
+                .context("Invalid ELF relocation symbol")?;
+            if sizes {
+                // The address of the function, then its size as ULEB128.
+                let mut size = 0u32;
+                for (at, byte) in elf.content(target)?.iter().skip(offset + 4).enumerate() {
+                    size |= u32::from(byte & 0x7f) << (7 * at.min(4));
+                    if byte & 0x80 == 0 {
+                        break;
+                    }
+                }
+                if let Some(function) = functions.get_mut(&(index as usize)) {
+                    function.frame = size;
+                }
+            } else if BRANCHES.contains(&(info as u8)) {
+                let callee = names.get(&(index as usize)).map_or(name, String::as_str);
+                if let Some(function) = functions.get_mut(&of) {
+                    function.calls.push(callee.to_owned());
+                }
+            }
+        }
+    }
+    Ok(functions.into_values().collect())
+}
+
 /// A relocation that `--emit-relocs` keeps in a linked module.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModuleRelocation {

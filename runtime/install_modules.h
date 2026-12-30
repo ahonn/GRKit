@@ -597,6 +597,7 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
     store(list_at + MANAGE_SNAP_DIAL,
           (~(BUILD_POINTS & ~dropped_points) & (POINT_SNAP_DIAL | POINT_FOCUS)) ? 0 : snap_dial_handle + 1);
     store(list_at + MANAGE_ORDERS, order_handle + 1);
+    store(list_at + MANAGE_OVERFLOW, module_overflow);
     for (u32 i = 0; i < module_count; ++i) {
         u32 entry = list_at + MANAGE_HEADER + i * MANAGE_STRIDE, n = 0;
         volatile u16 *name = (volatile u16 *)at(entry + MANAGE_NAME);

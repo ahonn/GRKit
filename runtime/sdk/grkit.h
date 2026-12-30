@@ -9,19 +9,23 @@
    (GRKIT_MODULE). It has no init function: the installer reads the
    descriptor and registers the module, but it cannot run module code.
 
-   Module code runs on the stacks of firmware tasks: a function may use at
-   most 1536 bytes of stack, which `grkit module build` checks. */
+   Module code runs on the stacks of firmware tasks: a call of a module
+   function by the core, with each function that it calls, may use at most
+   1536 bytes of stack, which `grkit module build` checks. Keep a filter below
+   800 bytes, because the stack of its task also holds the picture code of the
+   firmware. */
 
 typedef unsigned int u32;
 typedef unsigned short u16;
 typedef unsigned char u8;
 typedef signed int s32;
+typedef signed short s16;
 
 /* The ABI of this file. The installer loads a module whose major version
    equals that of the core and whose minor version is not larger. A minor
    version adds functions, registration types, or trailing descriptor fields. */
 #define GRKIT_ABI_MAJOR 2U
-#define GRKIT_ABI_MINOR 16U
+#define GRKIT_ABI_MINOR 17U
 #define GRKIT_ABI (GRKIT_ABI_MAJOR << 16 | GRKIT_ABI_MINOR)
 
 /* ---- overlay.layer -------------------------------------------------------- */
@@ -289,7 +293,7 @@ typedef struct {
    on the full-information still viewfinder, and never previews ADJ values.
    NATIVE_SLOT replaces the still Image Control icon while active; otherwise
    the core retains the current native icon. Neither affects photo playback.
-   At most six STATUS_ROW indicators fit; IMAGE_CONTROL has one registrant.
+   At most eight STATUS_ROW indicators fit; IMAGE_CONTROL has one registrant.
    The core owns placement, redraw, and removal of the previous drawing. */
 typedef struct {
     u32 size;
@@ -431,7 +435,9 @@ typedef struct GrkitPage {
    `pitch` bytes apart. Interleaved CbCr rows follow, one for every second
    luma row when `half` is set. A plane owns only the first `width` bytes of
    each row. The bytes from `width` to `pitch` can hold another picture, so
-   work row by row, never on `pitch * height` bytes as one block. */
+   work row by row, never on `pitch * height` bytes as one block. Y, Cb, and Cr
+   use the full range of a JPEG: Y is 0 for black and 255 for white, and Cb and
+   Cr are 128 for gray. */
 typedef struct { u32 y, c, width, height, pitch, half, left, top, right, bottom; } Plane;
 /* The planes of one encode: the main picture, the screennail, and the
    thumbnail, without duplicates. `mono` is set for a monochrome picture.
@@ -482,6 +488,23 @@ void local_time(GrkitDateTime *out);
 /* n / d, rounded down, for d > 0. The core exports no compiler helper for
    division, so a module divides by a variable only through this function. */
 u32 divide(u32 n, u32 d);
+/* Write a line to GRKIT/PROFILE.LOG on the card: the module name, `text`, and
+   `value` as a signed number. It works only while the card has the file
+   GRKIT/PROFILE.TXT, and otherwise returns at once. Module code of each task may
+   call it. The core copies the first 47 characters of `text`, printable
+   ASCII, and writes the lines every few seconds. It keeps the last 32 lines
+   until then, and the file tells how many it lost, so log a change and not
+   each frame. Since ABI 2.17. */
+void debug_log(const char *text, s32 value);
+/* The camera that runs the module. An HDF camera is its base camera. A later
+   GRKit can add numbers, and it is GRKIT_CAMERA_UNKNOWN on a firmware that the core
+   does not know. Since ABI 2.17. */
+#define GRKIT_CAMERA_UNKNOWN 0U
+#define GRKIT_CAMERA_GR3 1U
+#define GRKIT_CAMERA_GR3X 2U
+#define GRKIT_CAMERA_GR4 3U
+#define GRKIT_CAMERA_GR4_MONOCHROME 4U
+u32 camera_model(void);
 /* The white of the effect of a recorded picture: the R, G, B levels (0-255)
    that its brightest light reaches, input 255 of the effect's curves after
    its post matrix. It is 255 each without an effect. A color effect ends
@@ -509,6 +532,7 @@ void picture_white(const PictureSet *set, u8 white[3]);
 #define GRKIT_SHOT_FLASH 0x10U        /* flash */
 #define GRKIT_SHOT_PROGRAM 0x20U      /* program */
 #define GRKIT_SHOT_METERING 0x40U     /* metering */
+#define GRKIT_SHOT_LEVEL 0x80U        /* roll, pitch */
 typedef struct {
     u32 size;
     u32 known;
@@ -526,6 +550,17 @@ typedef struct {
     u8 metering;      /* EXIF MeteringMode */
     u16 flash;        /* EXIF Flash */
     GrkitDateTime taken; /* the capture time, as EXIF DateTimeOriginal */
+    /* Since ABI 2.17: the angles of the camera body in 1/100 degree, from the
+       electronic level when the core starts to process the picture, just
+       after the exposure. They do not include Horizon Correction. A RAW
+       development does not know them.
+       roll: 0 in landscape, positive with the camera turned clockwise as
+       seen from behind, -18000 to 18000. Turn the picture clockwise by it to
+       make the horizon level. With the lens almost straight up or down, it
+       means nothing.
+       pitch: 0 with the lens level, positive with the lens up, -9000 to 9000.
+       A GR III measures steps of 1/4 degree. */
+    s16 roll, pitch;
 } GrkitShot;
 void picture_shot(const PictureSet *set, GrkitShot *shot);
 /* The film of the effect of a recorded picture, for a filter that draws what

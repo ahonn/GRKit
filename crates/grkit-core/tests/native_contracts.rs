@@ -1013,6 +1013,7 @@ fn the_installer_links_a_module_that_rust_writes() {
     data[0..4].copy_from_slice(&(grm::DATA_LINK + 8).to_le_bytes());
     let module = Module {
         id: "CROSS".into(),
+        abi: grm::ABI_MAJOR << 16 | grm::ABI_MINOR,
         version: 7,
         order: 42,
         code,

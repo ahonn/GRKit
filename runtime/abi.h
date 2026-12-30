@@ -7,9 +7,9 @@
 /* The private header: the start of the registry array. ARM code addresses it
    through the literal GRKIT_HEADER_REFERENCE, which the installer relocates. */
 #define GRKIT_HEADER_REFERENCE 0x58012340
-#define GRKIT_HOST_HEADER_SIZE 10096
+#define GRKIT_HOST_HEADER_SIZE 10196
 /* The most module pages, layers, and plane filters that the header holds. */
-#define GRKIT_MODULE_PAGES_MAX 16
+#define GRKIT_MODULE_PAGES_MAX 22
 #define GRKIT_MODULE_PAGE_WORDS 4
 #define GRKIT_MODULE_LAYERS_MAX 16
 #define GRKIT_MODULE_FILTERS_MAX 8
@@ -231,15 +231,15 @@
 #define GRKIT_DIAL_VALUE_ON 0U
 #define GRKIT_DIAL_VALUE_OFF 1U
 #define GRKIT_DIAL_VALUE_SNAPSHOT 2U
-#define GRKIT_MODULE_SETTINGS_MAX 176
-#define GRKIT_MODULE_OWN_SETTINGS 36U
+#define GRKIT_MODULE_SETTINGS_MAX 216
+#define GRKIT_MODULE_OWN_SETTINGS 54U
 /* The most modules that GRKit lists, and the words of the largest script
    array, which holds the module array. */
-#define GRKIT_MODULES_MAX 11U
+#define GRKIT_MODULES_MAX 16U
 #define GRKIT_MODULE_ARRAY_WORDS 65536U
 /* The row views of the borrowed native settings page: the ADJ Order page has a
    row for each listed module. Without a suffix, for the assembler. */
-#define GRKIT_SUBMENU_ROWS 11
+#define GRKIT_SUBMENU_ROWS 16
 /* Icon slots: the host icons, then the effect icons, then the module tiles, in
    chunks of GRKIT_ICONS_PER_CHUNK (GRKIT_HOST_ICON_CHUNKS).
    GRKIT_ICON_MODULE_TILE(n) is the icon ID of module tile n. */
@@ -495,214 +495,214 @@
    index of its tile 0 (GRKIT_ICON_MODULE_TILE), and the number of languages of
    each text of its module. */
 #define GRKIT_HOST_MODULE_PAGES 364
-#define GRKIT_HOST_MODULE_PAGES_WORDS 64
+#define GRKIT_HOST_MODULE_PAGES_WORDS 88
 /* The module page that the generic page callbacks of the menu serve. */
-#define GRKIT_HOST_MODULE_CHOICE 620
+#define GRKIT_HOST_MODULE_CHOICE 716
 /* Number of module layers in GRKIT_HOST_MODULE_LAYERS. INSTALL writes it. */
-#define GRKIT_HOST_MODULE_LAYER_COUNT 624
+#define GRKIT_HOST_MODULE_LAYER_COUNT 720
 /* Four words for each module layer, in painting order: its paint function,
    setting handle (GRKIT_NO_SETTING paints with value 1), flags in the low half
    with order in the high half, and an optional GrkitLayer descriptor with
    enabled conditions (0 for no conditions). */
-#define GRKIT_HOST_MODULE_LAYERS 628
+#define GRKIT_HOST_MODULE_LAYERS 724
 #define GRKIT_HOST_MODULE_LAYERS_WORDS 64
 /* Key of the inputs of the last private curve composition in the gamma stage,
    or 0 (runtime/processing.h). */
-#define GRKIT_HOST_GAMMA_KEY 884
+#define GRKIT_HOST_GAMMA_KEY 980
 /* The effect of the RAW development in playback: 1 for native processing, else
    an owned record. The start of a development sets the effect that its DNG
    records (runtime/picture.c), and its Image Control list changes it. The
    still builds of a development apply it instead of the selected effect
    (runtime/processing.h). */
-#define GRKIT_HOST_DEVELOP 888
+#define GRKIT_HOST_DEVELOP 984
 /* GRKIT_HOST_DEVELOP when the Image Control list of the development opened.
    Cancel restores it, as the list restores its native value. */
-#define GRKIT_HOST_DEVELOP_SAVED 892
+#define GRKIT_HOST_DEVELOP_SAVED 988
 /* The native rows of that list. The effects follow them (runtime/menu.c). */
-#define GRKIT_HOST_DEVELOP_ROWS 896
+#define GRKIT_HOST_DEVELOP_ROWS 992
 /* The text ID of the native Standard label of the development, which shows the
    name of a GRKit effect (GRKIT_HOST_DEVELOP_NAME) instead. */
-#define GRKIT_HOST_DEVELOP_TEXT 900
+#define GRKIT_HOST_DEVELOP_TEXT 996
 /* The text descriptor of that name. */
-#define GRKIT_HOST_DEVELOP_NAME 904
+#define GRKIT_HOST_DEVELOP_NAME 1000
 #define GRKIT_HOST_DEVELOP_NAME_WORDS 2
 /* Number of registered viewfinder indicators. INSTALL writes it. */
-#define GRKIT_HOST_INDICATOR_COUNT 912
+#define GRKIT_HOST_INDICATOR_COUNT 1008
 /* Descriptor address and module tile base for each indicator, in module load
    order and declaration order (runtime/sdk/grkit.h). */
-#define GRKIT_HOST_INDICATORS 916
+#define GRKIT_HOST_INDICATORS 1012
 #define GRKIT_HOST_INDICATORS_WORDS 32
 /* Code address of an ABI 2.0/2.1 module that supplies CORE.TONE, or 0. Its
    legacy native icon applies only without an explicit slot owner. */
-#define GRKIT_HOST_LEGACY_TONE_OWNER 1044
+#define GRKIT_HOST_LEGACY_TONE_OWNER 1140
 /* CORE.ASPECT_MODE: 0 crops photos, 1 draws a composition frame only. */
-#define GRKIT_HOST_ASPECT_MODE 1048
+#define GRKIT_HOST_ASPECT_MODE 1144
 /* The last live-view bind: the native aspect + 1 in the low byte, or 0 before
    the first bind, and above it the binds since the live view last looked for
    something to draw (runtime/viewfinder.h). */
-#define GRKIT_HOST_FRAME_NATIVE 1052
+#define GRKIT_HOST_FRAME_NATIVE 1148
 /* The Framing ratio of the RAW development in playback (a CORE.ASPECT value),
    or 0 for its native aspect. The start of a development clears it
    (runtime/picture.c), and the aspect list of the development sets it
    (runtime/menu.c). The development sends the capture aspect and the geometry
    of that ratio to the pipeline (runtime/framing.c). */
-#define GRKIT_HOST_DEVELOP_RATIO 1056
+#define GRKIT_HOST_DEVELOP_RATIO 1152
 /* GRKIT_HOST_DEVELOP_RATIO when the aspect list of the development opened.
    Cancel restores it, as the list restores its native value. */
-#define GRKIT_HOST_DEVELOP_RATIO_SAVED 1060
+#define GRKIT_HOST_DEVELOP_RATIO_SAVED 1156
 /* The native rows of that list. The Framing ratios follow them. */
-#define GRKIT_HOST_DEVELOP_ASPECT_ROWS 1064
+#define GRKIT_HOST_DEVELOP_ASPECT_ROWS 1160
 /* The text ID of the native aspect label that shows the name of the Framing
    ratio (GRKIT_HOST_DEVELOP_RATIO_NAME) instead. */
-#define GRKIT_HOST_DEVELOP_RATIO_TEXT 1068
+#define GRKIT_HOST_DEVELOP_RATIO_TEXT 1164
 /* The text descriptor of that name. */
-#define GRKIT_HOST_DEVELOP_RATIO_NAME 1072
+#define GRKIT_HOST_DEVELOP_RATIO_NAME 1168
 #define GRKIT_HOST_DEVELOP_RATIO_NAME_WORDS 2
 /* The effect record whose Fn adjustments the Standard parameter set of the
    development model holds, or 0 while the set holds its own values
    (runtime/develop.h). */
-#define GRKIT_HOST_DEVELOP_FILLED 1080
+#define GRKIT_HOST_DEVELOP_FILLED 1176
 /* The own values of that set while GRKIT_HOST_DEVELOP_FILLED is not 0: one
    byte for each Fn adjustment, in GRKIT_RECORD_PARAMETERS order. */
-#define GRKIT_HOST_DEVELOP_NATIVE 1084
+#define GRKIT_HOST_DEVELOP_NATIVE 1180
 #define GRKIT_HOST_DEVELOP_NATIVE_WORDS 3
 /* The effect record whose changed adjustments the development keeps while the
    set holds another one, or 0. The start of a development clears it. */
-#define GRKIT_HOST_DEVELOP_CHANGED 1096
+#define GRKIT_HOST_DEVELOP_CHANGED 1192
 /* Those adjustments, as GRKIT_HOST_DEVELOP_NATIVE. */
-#define GRKIT_HOST_DEVELOP_CHANGES 1100
+#define GRKIT_HOST_DEVELOP_CHANGES 1196
 #define GRKIT_HOST_DEVELOP_CHANGES_WORDS 3
 /* The native Image Control type plus 1 when ADJ last opened, or 0 when it was
    not readable. A half-press on the native Image Control slot with another
    type selects that type, as OK does (runtime/menu.c). */
-#define GRKIT_HOST_ADJ_IC_TYPE 1112
+#define GRKIT_HOST_ADJ_IC_TYPE 1208
 /* CORE.CROP: 0 Off, then a focal-length crop step (runtime/crop.h). */
-#define GRKIT_HOST_CROP 1116
+#define GRKIT_HOST_CROP 1212
 /* CORE.CROP_MODE: 0 crops photos, 1 draws the frame only, 2 crops photos and
    draws the frame in the uncropped live view. */
-#define GRKIT_HOST_CROP_MODE 1120
+#define GRKIT_HOST_CROP_MODE 1216
 /* The native crop factor that the core set for CORE.CROP, as float bits, or 0
    while the camera keeps its own (runtime/crop.h). */
-#define GRKIT_HOST_CROP_NATIVE 1124
+#define GRKIT_HOST_CROP_NATIVE 1220
 /* The crop factor of the next shot, as float bits, where it is longer than the
    native factor of the camera (40 and 70 mm), or 0. */
-#define GRKIT_HOST_CROP_SHOT 1128
+#define GRKIT_HOST_CROP_SHOT 1224
 /* The crop factor that the live view shows in place of the camera's, as float
    bits, or 0 for the camera's own (runtime/framing.S: crop_live). */
-#define GRKIT_HOST_CROP_LIVE 1132
+#define GRKIT_HOST_CROP_LIVE 1228
 /* The zoom of GRKIT_HOST_CROP_LIVE (the factor times 8192), or 0, and the zoom
    of the camera's crop factor that the core set: the live-view window takes
    the first in place of the second (runtime/framing.S: crop_window). */
-#define GRKIT_HOST_CROP_LIVE_ZOOM 1136
-#define GRKIT_HOST_CROP_CAMERA_ZOOM 1140
+#define GRKIT_HOST_CROP_LIVE_ZOOM 1232
+#define GRKIT_HOST_CROP_CAMERA_ZOOM 1236
 /* The zoom of the last live-view window of a crop (the factor times 8192), or
    0 before one (runtime/framing.S: crop_window). */
-#define GRKIT_HOST_CROP_LIVE_SEEN 1144
+#define GRKIT_HOST_CROP_LIVE_SEEN 1240
 /* The tries to make the live view read its factor again: the count in the high
    byte, and the second of the last try plus 1 below it (runtime/crop.h:
    crop_live_retry). */
-#define GRKIT_HOST_CROP_LIVE_RETRY 1148
+#define GRKIT_HOST_CROP_LIVE_RETRY 1244
 /* GR IV: the back end of the last shot, whose queue completion the core can
    post when a crop shot finishes before the shutter release stops
    (runtime/crop_queue.S). */
-#define GRKIT_HOST_CROP_QUEUE_OWNER 1152
+#define GRKIT_HOST_CROP_QUEUE_OWNER 1248
 /* GR IV: the flags of that shot (runtime/crop_queue.h): its start and start
    time, its queue completion, and the write of its files. */
-#define GRKIT_HOST_CROP_QUEUE_FLAGS 1156
+#define GRKIT_HOST_CROP_QUEUE_FLAGS 1252
 /* CORE.BORDER: 0 Off, 1 Thin, 2 Wide, 3 Instant (runtime/canvas.h). */
-#define GRKIT_HOST_BORDER 1160
+#define GRKIT_HOST_BORDER 1256
 /* CORE.BORDER_COLOR: 0 white, 1 black. */
-#define GRKIT_HOST_BORDER_COLOR 1164
+#define GRKIT_HOST_BORDER_COLOR 1260
 /* CORE.BORDER_FIT: the narrowest shape of the upright picture with its border,
    0 Off, 1 3:4, 2 4:5 (runtime/canvas.h). */
-#define GRKIT_HOST_BORDER_FIT 1168
+#define GRKIT_HOST_BORDER_FIT 1264
 /* CORE.FLASH_COMP: the flash compensation in steps of 1/3 EV, 0 for 0 EV
    (runtime/flash.h and runtime/flash_gf2.h). */
-#define GRKIT_HOST_FLASH_COMP 1172
+#define GRKIT_HOST_FLASH_COMP 1268
 /* CORE.FLASH_MODE: 0 the camera sets the flash exposure, 1 the core sets it
    from the distance of the subject (runtime/flash.h). */
-#define GRKIT_HOST_FLASH_MODE 1176
+#define GRKIT_HOST_FLASH_MODE 1272
 /* CORE.FLASH_AMBIENT: 0 to 2 a background 1 to 3 EV darker than a correct
    exposure, 3 the flash first. */
-#define GRKIT_HOST_FLASH_AMBIENT 1180
+#define GRKIT_HOST_FLASH_AMBIENT 1276
 /* CORE.FLASH_SLOWEST: 0 the camera's slowest shutter speed with the flash, 1
    to 3 1/60, 1/125, and 1/250 s, 4 to 7 1/4, 1/8, 1/15, and 1/30 s. */
-#define GRKIT_HOST_FLASH_SLOWEST 1184
+#define GRKIT_HOST_FLASH_SLOWEST 1280
 /* CORE.FLASH_POWER: 1 keeps the flash on when the camera turns off. */
-#define GRKIT_HOST_FLASH_POWER 1188
+#define GRKIT_HOST_FLASH_POWER 1284
 /* CORE.FLASH_GN: the guide number of the GF-2 Flash Mode of GR III and GR
    IIIx, 0 for the GF-2, 1 to 9 for GN 4 to 24, and 10 to 13 for GN 5, 7, 15,
    and 18 (runtime/flash_gf2.h). */
-#define GRKIT_HOST_FLASH_GN 1192
+#define GRKIT_HOST_FLASH_GN 1288
 /* CORE.FLASH_OUTPUT: the output of the flash of CORE.FLASH_GN, 0 full and 1 to
    6 for 1/2 to 1/64 (runtime/flash_gf2.h). */
-#define GRKIT_HOST_FLASH_OUTPUT 1196
+#define GRKIT_HOST_FLASH_OUTPUT 1292
 /* CORE.FLASH_SYNC: 0 the flash fires at the start of the exposure, 1 at its
    end (runtime/flash.h). */
-#define GRKIT_HOST_FLASH_SYNC 1200
+#define GRKIT_HOST_FLASH_SYNC 1296
 /* The µs by which the core delayed the trigger of the flash of the last shot
    for CORE.FLASH_SYNC 1, or 0: the hold of the trigger after it ends that much
    earlier (runtime/flash.h: flash_sync_hold). */
-#define GRKIT_HOST_FLASH_SYNC_DELAY 1204
+#define GRKIT_HOST_FLASH_SYNC_DELAY 1300
 /* 1 while ADJ shows in movie mode: GRKit then shows only the pages of settings
    that movies have (runtime/tone.h: tone_movie). */
-#define GRKIT_HOST_MENU_MOVIE 1208
+#define GRKIT_HOST_MENU_MOVIE 1304
 /* CORE.FLASH_RANGE: 0 without a plan of CORE.FLASH_MODE 1, 1 with the subject
    within the range of the flash, 2 out of it (runtime/flash.h). The core sets
    it, and keeps no copy. */
-#define GRKIT_HOST_FLASH_RANGE 1212
+#define GRKIT_HOST_FLASH_RANGE 1308
 /* The recipes (runtime/recipes.h): RECIPE_WORDS words for each of the
    RECIPE_SLOTS recipes. A recipe whose word 0 is 0 is empty. The resident
    loader saves each word that is not 0 in the recipe file
    (`capabilities::StateFile::Recipes`). */
-#define GRKIT_HOST_RECIPES 1216
+#define GRKIT_HOST_RECIPES 1312
 #define GRKIT_HOST_RECIPES_WORDS 384
 /* The names of the recipes, RECIPE_NAME_WORDS words each (RECIPE_NAME_CHARS),
    right after HOST_RECIPES, which the loader saves after the recipe words. */
-#define GRKIT_HOST_RECIPE_NAMES 2752
+#define GRKIT_HOST_RECIPE_NAMES 2848
 #define GRKIT_HOST_RECIPE_NAMES_WORDS 256
 /* The hash of the recipe library of the package that INSTALL imported last
    (runtime/install_recipes.h), after the names: the loader saves it with the
    recipes, so a package imports once. */
-#define GRKIT_HOST_RECIPE_IMPORTED 3776
+#define GRKIT_HOST_RECIPE_IMPORTED 3872
 /* The ID of each recipe, by slot, 1 to `runtime::RECIPE_ID_MAX`: a generated
    number, so that a recipe that the site moves to another card keeps an ID
    that no recipe of that card had. A reference to a recipe holds its ID, so
    that it stays valid when the recipes move. Each part that creates a recipe
    (the camera, INSTALL, the site) generates its ID. The loader saves the IDs
    after the import hash. */
-#define GRKIT_HOST_RECIPE_IDS 3780
+#define GRKIT_HOST_RECIPE_IDS 3876
 #define GRKIT_HOST_RECIPE_IDS_WORDS 64
 /* The count of changes of the recipes: the loader saves the recipe file after
    it changes (GRKIT_RECIPES_CHANGED). INSTALL sets 1 after an import. */
-#define GRKIT_HOST_RECIPE_CHANGES 4036
+#define GRKIT_HOST_RECIPE_CHANGES 4132
 /* The undo steps, the oldest first, RECIPE_WORDS words each. They are not
    saved: a start begins without them. */
-#define GRKIT_HOST_RECIPE_UNDO 4040
+#define GRKIT_HOST_RECIPE_UNDO 4136
 #define GRKIT_HOST_RECIPE_UNDO_WORDS 30
 /* Nonzero while a user-mode snapshot holds temporary settings. The persistence
    export reads dial-owned values from the shared copy. */
-#define GRKIT_HOST_STATE_HOLD 4160
+#define GRKIT_HOST_STATE_HOLD 4256
 /* The count of changes of the settings of the user modes (`HOST_DIAL_SETS` to
    `HOST_MANAGE_COPY`): the loader saves their file after it changes. */
-#define GRKIT_HOST_DIAL_SET_CHANGES 4164
+#define GRKIT_HOST_DIAL_SET_CHANGES 4260
 /* The snapshot of each user mode of the mode dial, U1 to U3, `DIAL_SET_WORDS`
    words each (runtime/mode_dial.h). The resident loader saves each word that
    is not 0 in their file (`capabilities::StateFile::DialSets`), and INSTALL
    restores them. */
-#define GRKIT_HOST_DIAL_SETS 4168
+#define GRKIT_HOST_DIAL_SETS 4264
 #define GRKIT_HOST_DIAL_SETS_WORDS 636
 /* What each user mode, U1 to U3, does, `DIAL_SLOT_WORDS` words each
    (runtime/mode_dial.h), right after HOST_DIAL_SETS: the loader saves them in
    the file of the sets after the sets, and INSTALL restores them. Only the
    camera writes them. */
-#define GRKIT_HOST_DIAL_SLOTS 6712
+#define GRKIT_HOST_DIAL_SLOTS 6808
 #define GRKIT_HOST_DIAL_SLOTS_WORDS 6
 /* The positions that share their settings, P, Av, Tv, and M (and Sn on GR IV),
    where GRKit is off: bit c for the position with code c, right after
    HOST_DIAL_SLOTS, in the same file (runtime/mode_dial.h). Bit 0, which no
    position has, is the older value for each of them off. */
-#define GRKIT_HOST_DIAL_SHARED_OFF 6736
+#define GRKIT_HOST_DIAL_SHARED_OFF 6832
 /* The copy of the switch, Enable at Start, Distance Unit, Uncropped RAW,
    Simplified Info. Battery, Custom Picture, Show Text, Effect Icons in
    Playback, Battery Percentage, Partial Color Base, Follow Film, Exposure
@@ -710,147 +710,151 @@
    words (runtime/manage.h), right after HOST_DIAL_SHARED_OFF, in the same
    file. INSTALL takes them from the copy before the main state file, and
    writes the values of the start here. */
-#define GRKIT_HOST_MANAGE_COPY 6740
+#define GRKIT_HOST_MANAGE_COPY 6836
 #define GRKIT_HOST_MANAGE_COPY_WORDS 18
 /* Word index of the PERSIST buffer within modulecode, not a native address. */
-#define GRKIT_HOST_PERSIST_WORD 6812
+#define GRKIT_HOST_PERSIST_WORD 6908
 /* The word index of the mailbox of the Wi-Fi service in the module array, or 0
    without modules (runtime/control_mailbox.h). */
-#define GRKIT_HOST_CONTROL_WORD 6816
+#define GRKIT_HOST_CONTROL_WORD 6912
 /* The record of the ADJ preview of a recipe whose Fn adjustments the live view
    takes from GRKIT_HOST_PREVIEW_FN_BYTES, not from the record, while
    GRKIT_HOST_PREVIEW is that record; else 0 (runtime/recipe_preview.h,
    runtime/processing.h). */
-#define GRKIT_HOST_PREVIEW_FN 6820
+#define GRKIT_HOST_PREVIEW_FN 6916
 /* Those adjustments: one stored byte each, in the order of RECORD_PARAMETERS.
    It follows GRKIT_HOST_PREVIEW_FN. */
-#define GRKIT_HOST_PREVIEW_FN_BYTES 6824
+#define GRKIT_HOST_PREVIEW_FN_BYTES 6920
 #define GRKIT_HOST_PREVIEW_FN_BYTES_WORDS 3
 /* The copy of the native settings record from the start of the ADJ preview of
    a recipe, in the services block, or 0 while no preview writes native
    settings. A capture of the current settings reads the native settings from
    it (runtime/recipes.h). */
-#define GRKIT_HOST_RECIPE_PREVIEW 6836
+#define GRKIT_HOST_RECIPE_PREVIEW 6932
 /* Battery Percentage: the value that the icon shows, 0 for the native icon,
    the picture that has it, and the time of its last change
    (runtime/battery_percent.h). */
-#define GRKIT_HOST_BATTERY_ICON 6840
+#define GRKIT_HOST_BATTERY_ICON 6936
 /* Battery Percentage: the average of the charge and the time of its last
    sample (runtime/battery_percent.h). */
-#define GRKIT_HOST_BATTERY_AVERAGE 6844
+#define GRKIT_HOST_BATTERY_AVERAGE 6940
 /* The Toning track that the parameter page shows for a native look with Toning
    (runtime/menu.c: toning_track): an 8-byte icon descriptor, then the pixels,
    in a firmware block that the core makes at its first use; else 0. */
-#define GRKIT_HOST_TONING_TRACK 6848
+#define GRKIT_HOST_TONING_TRACK 6944
 /* The Partial Color track that the parameter page shows for a monochrome
    effect (runtime/menu.c: keep_track): the native track of its row with a
    label for each color, as HOST_TONING_TRACK keeps it; else 0. */
-#define GRKIT_HOST_KEEP_TRACK 6852
+#define GRKIT_HOST_KEEP_TRACK 6948
 /* The look matrix of each look of Partial Color (`keep_color::LOOKS`), i16[9]
    each, which INSTALL copies from the camera: a kept color renders with the
    matrix of the look that Partial Color Base chooses (runtime/keep_color.h). */
-#define GRKIT_HOST_KEEP_LOOKS 6856
+#define GRKIT_HOST_KEEP_LOOKS 6952
 #define GRKIT_HOST_KEEP_LOOKS_WORDS 14
 /* The camera's Standard base gamma (u16[256], 0..16384 for scene-linear light
    at the index K * linear), which INSTALL copies from the firmware: Partial
    Color finds the light that the hue-sector stage sees for a color of a
    picture through it and the curves of a record (runtime/keep_color.h). */
-#define GRKIT_HOST_BASE_GAMMA 6912
+#define GRKIT_HOST_BASE_GAMMA 7008
 #define GRKIT_HOST_BASE_GAMMA_WORDS 128
 /* The work area of Partial Color when it places the hue sectors of a kept
    color (runtime/keep_color.h: keep_color_sectors). */
-#define GRKIT_HOST_KEEP_SCRATCH 7424
+#define GRKIT_HOST_KEEP_SCRATCH 7520
 #define GRKIT_HOST_KEEP_SCRATCH_WORDS 340
 /* The record whose Toning in the RAW development differs from its own
    (runtime/develop.h): while a development runs, its builds take the curves at
    GRKIT_DEVELOP_CURVES of the tail for it; else 0. */
-#define GRKIT_HOST_DEVELOP_TONED 8784
+#define GRKIT_HOST_DEVELOP_TONED 8880
 /* The record whose kept color the RAW development changed (runtime/menu.c:
    develop_keep), else 0, then the kept color of that record for shooting,
    which the record gets back when the development ends. */
-#define GRKIT_HOST_DEVELOP_KEPT 8788
+#define GRKIT_HOST_DEVELOP_KEPT 8884
 #define GRKIT_HOST_DEVELOP_KEPT_WORDS 2
 /* Fn Highlight below 0 for an effect (runtime/processing.h: .Lsoft_curves):
    the packet of the last live-view build of a record and its softening level
    (`soft_highlights::level`), then the packet and level of the last other
    build of a record. */
-#define GRKIT_HOST_SOFT_BUILDS 8796
+#define GRKIT_HOST_SOFT_BUILDS 8892
 #define GRKIT_HOST_SOFT_BUILDS_WORDS 4
 /* A count of the changes to the curves of a record or of a development after
    INSTALL. A softened curve set (`SOFT_CURVES`) keeps it, so that a change
    makes the set again. */
-#define GRKIT_HOST_CURVE_CHANGES 8812
+#define GRKIT_HOST_CURVE_CHANGES 8908
 /* An update over Wi-Fi (grkit_core::runtime::update): UPDATE_WAITING while it
    waits for the confirmation on the camera, which the resident loader sets;
    UPDATE_CONFIRMED after the confirmation in GRKit Settings
    (runtime/menu_settings.h); UPDATE_READY after the resident loader made the
    next start run it; else 0. */
-#define GRKIT_HOST_UPDATE 8816
+#define GRKIT_HOST_UPDATE 8912
 /* The version of that update, from `card::SLOT_VERSION`: major << 16, minor <<
    8, and patch, or 0 when the package does not name it. */
-#define GRKIT_HOST_UPDATE_VERSION 8820
+#define GRKIT_HOST_UPDATE_VERSION 8916
 /* The text of the load cue (GRKIT_HOST_LOAD_CUE): 0 for GRKit Loaded,
    CUE_UPDATE_READY while an update over Wi-Fi waits, or CUE_UPDATE_RESTART
    after its confirmation in ADJ. The cue sets it back to 0 when it ends
    (runtime/viewfinder.h). */
-#define GRKIT_HOST_CUE_LABEL 8824
+#define GRKIT_HOST_CUE_LABEL 8920
 /* 1 while the Wi-Fi access point of the camera is on, else 0. The App task
    copies it at each timer dispatch (runtime/menu.c); the resident loader
    starts the Wi-Fi service while it is 1 and stops it at 0. */
-#define GRKIT_HOST_WLAN 8828
+#define GRKIT_HOST_WLAN 8924
 /* Address of the text area, an array of its own: the menu text, then the
    live-view labels (`TEXT_AREA_SIZE`). INSTALL writes it. */
-#define GRKIT_HOST_TEXT_AREA 8832
+#define GRKIT_HOST_TEXT_AREA 8928
 /* Low-Light AF (runtime/focus.h): 1 while the AF hooks use the tuned AF data,
    else 0. The AF hooks of the camera read it (runtime/menu.S). */
-#define GRKIT_HOST_FOCUS_LOW 8836
+#define GRKIT_HOST_FOCUS_LOW 8932
 /* AF-C Fast (runtime/focus.h): 1 while each AF-C search takes the drive of the
    continuous AF, else 0. */
-#define GRKIT_HOST_FOCUS_AFC 8840
+#define GRKIT_HOST_FOCUS_AFC 8936
 /* The offsets that the AF table hooks add to the address of a stock AF table,
    `FOCUS_TABLES` words: 0 for the stock table, else the tuned table of the
    core minus the stock table (runtime/focus.h). */
-#define GRKIT_HOST_FOCUS_DELTAS 8844
+#define GRKIT_HOST_FOCUS_DELTAS 8940
 #define GRKIT_HOST_FOCUS_DELTAS_WORDS 3
 /* The tuned copies of the AF tables (runtime/focus.h), in the order of
    `HOST_FOCUS_DELTAS`, at the offsets of the build header. */
-#define GRKIT_HOST_FOCUS_TABLE 8856
+#define GRKIT_HOST_FOCUS_TABLE 8952
 #define GRKIT_HOST_FOCUS_TABLE_WORDS 128
 /* The AF of the camera (runtime/focus.h): the millisecond of the start of the
    AF that runs, or 0 while none runs. */
-#define GRKIT_HOST_FOCUS_START 9368
+#define GRKIT_HOST_FOCUS_START 9464
 /* The last AF lock: its number (0 before one), the millisecond of its end, the
    focus distance of the lens in mm, and a reserved word. */
-#define GRKIT_HOST_FOCUS_LOCK 9372
+#define GRKIT_HOST_FOCUS_LOCK 9468
 #define GRKIT_HOST_FOCUS_LOCK_WORDS 4
 /* AF to Snap (runtime/focus.h): the Snap distance in cm whose focus takes the
    lens distance of an AF lock, or 0; the number of that lock; and the distance
    in mm. */
-#define GRKIT_HOST_FOCUS_SNAP 9388
+#define GRKIT_HOST_FOCUS_SNAP 9484
 #define GRKIT_HOST_FOCUS_SNAP_WORDS 3
 /* The texts of the Snap distances of the focus settings (runtime/distance.h):
    for each Snap distance text, up to 7 UTF-16 units and a NUL. */
-#define GRKIT_HOST_FOCUS_TEXT 9400
+#define GRKIT_HOST_FOCUS_TEXT 9496
 #define GRKIT_HOST_FOCUS_TEXT_WORDS 32
 /* The focus distance in the live view (runtime/focus.h): bit 0 while GRKit is
    on and the focus mode is an AF mode, bit 1 while the live view shows the
    distance of the last AF lock (runtime/viewfinder.h), and bit 2 while GRKit
    was Off at the last apply of the focus settings. The App task writes them. */
-#define GRKIT_HOST_FOCUS_SHOWN 9528
+#define GRKIT_HOST_FOCUS_SHOWN 9624
 /* The AF log (runtime/focus.h): the number of entries written, then
    `FOCUS_LOG_ENTRIES` entries of `FOCUS_LOG_ENTRY` bytes, entry n at n %
    `FOCUS_LOG_ENTRIES`: the millisecond of the AF start, its duration in ms
    (u16), its result (u8: 0 failed, 1 locked), the tuning (u8: bit 0 Low-Light
    AF, bit 1 AF-C Fast), the lens distance in mm, and the entry number. */
-#define GRKIT_HOST_FOCUS_LOG 9532
+#define GRKIT_HOST_FOCUS_LOG 9628
 #define GRKIT_HOST_FOCUS_LOG_WORDS 129
 /* Snap Dial (runtime/snap_dial.h): 1 while its adjustment is open, the
    distance of the dial in mm (all ones for Infinity, 0 without one), the Snap
    setting in cm that it stands for, 1 while Snap has it, 1 while the lens
    waits for it, 1 from a press of Up that it takes to the release, then the
    text descriptor and the text for the Snap setting Infinity. */
-#define GRKIT_HOST_SNAP_DIAL 10048
+#define GRKIT_HOST_SNAP_DIAL 10144
 #define GRKIT_HOST_SNAP_DIAL_WORDS 12
+/* The camera that runs the core (`camera_model` of runtime/sdk/grkit.h): 0
+   unknown, 1 GR III, 2 GR IIIx, 3 GR IV, 4 GR IV Monochrome. INSTALL writes
+   it. */
+#define GRKIT_HOST_CAMERA 10192
 /* Consumer request ticket, 1..2147483647. Zero means no request. */
 #define GRKIT_PERSIST_REQUEST 0
 /* Producer publishes this ticket after all payload stores are visible. */
@@ -870,12 +874,12 @@
 #define GRKIT_PERSIST_MODULE_COUNT 700
 /* Each module setting: state ID, value. Zero values must persist too. */
 #define GRKIT_PERSIST_MODULES 704
-#define GRKIT_PERSIST_MODULES_WORDS 352
+#define GRKIT_PERSIST_MODULES_WORDS 432
 #define GRKIT_PERSIST_CORE_COUNT 20U
 #define GRKIT_PERSIST_EFFECT_WORDS 3U
 #define GRKIT_PERSIST_MODULE_WORDS 2U
-#define GRKIT_PERSIST_SIZE 2112U
-#define GRKIT_PERSIST_WORDS 528U
+#define GRKIT_PERSIST_SIZE 2432U
+#define GRKIT_PERSIST_WORDS 608U
 
 #define GRKIT_CONTROL_MAGIC 0
 #define GRKIT_CONTROL_VERSION 4
@@ -1086,7 +1090,7 @@
 #define GRKIT_CORE_ADJ_VALUES 6U
 #define GRKIT_CORE_ADJ_BIT 0x20
 #define GRKIT_CORE_ADJ_MODULE 0x106U
-#define GRKIT_CORE_ADJ_MODULE_VALUES 16U
+#define GRKIT_CORE_ADJ_MODULE_VALUES 22U
 #define GRKIT_CORE_ADJ_MODULE_BIT 0x40
 #define GRKIT_CORE_CROP 0x107U
 #define GRKIT_CORE_CROP_VALUES 5U
@@ -1136,8 +1140,8 @@
 #define GRKIT_CORE_WIRELESS 0x116U
 #define GRKIT_CORE_WIRELESS_VALUES 0U
 #define GRKIT_CORE_WIRELESS_BIT 0x400000
-#define GRKIT_CORE_SETTING_WORDS 0,212,48,244,1048,260,192,1116,1120,1160,1164,1168,1172,1176,1180,1184,1188,1192,1200,1196,1212,0,0
-#define GRKIT_CORE_SETTING_VALUES 0,9,5,4,2,6,16,5,3,4,2,3,10,2,4,8,2,14,2,7,3,0,0
+#define GRKIT_CORE_SETTING_WORDS 0,212,48,244,1144,260,192,1212,1216,1256,1260,1264,1268,1272,1276,1280,1284,1288,1296,1292,1308,0,0
+#define GRKIT_CORE_SETTING_VALUES 0,9,5,4,2,6,22,5,3,4,2,3,10,2,4,8,2,14,2,7,3,0,0
 /* The bits of the CORE settings that the core sets
    (capabilities::State::Live): no page shows them, and the sets of the mode
    dial do not keep them. */
@@ -1419,8 +1423,9 @@
    the turns of the last shot with a known posture. Entry n is at
    GRKIT_SHOT_ENTRY + GRKIT_SHOT_STRIDE n and holds the key at GRKIT_SHOT_KEY,
    the record at GRKIT_SHOT_RECORD, the posture of the electronic level at
-   GRKIT_SHOT_POSTURE, the effective capture crop at GRKIT_SHOT_FRAME_CROP, and
-   the border at GRKIT_SHOT_BORDER (runtime/processing.h). */
+   GRKIT_SHOT_POSTURE, the effective capture crop at GRKIT_SHOT_FRAME_CROP, the
+   border at GRKIT_SHOT_BORDER, and the angles of the level at GRKIT_SHOT_ROLL
+   and GRKIT_SHOT_PITCH, or GRKIT_SHOT_NO_ANGLE (runtime/processing.h). */
 #define GRKIT_SHOT_RING 141376
 #define GRKIT_SHOT_ENTRIES 8
 #define GRKIT_SHOT_ENTRY 8
@@ -1430,6 +1435,9 @@
 #define GRKIT_SHOT_POSTURE 8
 #define GRKIT_SHOT_FRAME_CROP 12
 #define GRKIT_SHOT_BORDER 16
+#define GRKIT_SHOT_ROLL 20
+#define GRKIT_SHOT_PITCH 24
+#define GRKIT_SHOT_NO_ANGLE 2147483647
 #define GRKIT_SHOT_LAST_TURNS 4
 #define GRKIT_CANVAS_TABLE 141640
 #define GRKIT_CANVAS_ENTRIES 4
@@ -1439,7 +1447,7 @@
 /* The layout of GrkitShot (runtime/sdk/grkit.h) that picture_shot fills:
    its size in bytes, the byte offset of each field, and the bits of
    `known`. tests/runtime/layout_contract.c checks them against the SDK. */
-#define GRKIT_SHOT_INFO_BYTES 52
+#define GRKIT_SHOT_INFO_BYTES 56
 #define GRKIT_SHOT_INFO_SIZE 0
 #define GRKIT_SHOT_INFO_KNOWN 4
 #define GRKIT_SHOT_INFO_AV 8
@@ -1456,6 +1464,8 @@
 #define GRKIT_SHOT_INFO_METERING 41
 #define GRKIT_SHOT_INFO_FLASH 42
 #define GRKIT_SHOT_INFO_TAKEN 44
+#define GRKIT_SHOT_INFO_ROLL 52
+#define GRKIT_SHOT_INFO_PITCH 54
 #define GRKIT_SHOT_INFO_KNOWN_EXPOSURE 1
 #define GRKIT_SHOT_INFO_KNOWN_COMPENSATION 2
 #define GRKIT_SHOT_INFO_KNOWN_FOCAL 4
@@ -1463,7 +1473,8 @@
 #define GRKIT_SHOT_INFO_KNOWN_FLASH 16
 #define GRKIT_SHOT_INFO_KNOWN_PROGRAM 32
 #define GRKIT_SHOT_INFO_KNOWN_METERING 64
-#define GRKIT_SHOT_INFO_KNOWN_ALL 127
+#define GRKIT_SHOT_INFO_KNOWN_LEVEL 128
+#define GRKIT_SHOT_INFO_KNOWN_ALL 255
 
 /* Menu text after the picture scratch, in each menu language: 0 English, 1
    Simplified Chinese, 2 Traditional Chinese, 3 Japanese, 4 Korean, 5 Spanish.
@@ -1472,7 +1483,7 @@
    NUL-terminated UTF-16 strings. At GRKIT_TEXT_SUMMARY, the installer writes
    the Image Control summary of each record in each language,
    GRKIT_SUMMARY_UNITS units each, language-major. */
-#define GRKIT_TEXT_SIZE 39936
+#define GRKIT_TEXT_SIZE 40192
 /* Live-view labels after the menu text. The installer copies the label table
    of the build (grkit_core::artwork::overlay_labels): the labels, then the
    glyphs from GRKIT_GLYPH_FIRST. For entry n, a u16 width, a u16 height, and
@@ -1487,13 +1498,18 @@
    call. The core points come first, then GRKIT_PROFILE_KINDS slots for each of
    those modules. */
 #define GRKIT_PROFILE 141960
-#define GRKIT_PROFILE_SIZE 500
-#define GRKIT_PROFILE_MODULES 8
+#define GRKIT_PROFILE_SIZE 2968
+#define GRKIT_PROFILE_LOG 916
+#define GRKIT_PROFILE_LOG_HEADER 4
+#define GRKIT_PROFILE_LOG_LINES 32
+#define GRKIT_PROFILE_LOG_TEXT 56
+#define GRKIT_PROFILE_LOG_LINE_SIZE 64
+#define GRKIT_PROFILE_MODULES 16
 #define GRKIT_PROFILE_MODULE_SIZE 16
 #define GRKIT_PROFILE_NAME_BYTES 8
-#define GRKIT_PROFILE_SLOTS 128
+#define GRKIT_PROFILE_SLOTS 256
 #define GRKIT_PROFILE_SLOT_SIZE 12
-#define GRKIT_PROFILE_SLOT_COUNT 31
+#define GRKIT_PROFILE_SLOT_COUNT 55
 #define GRKIT_PROFILE_MODULE_BASE 7
 #define GRKIT_PROFILE_KINDS 3
 #define GRKIT_PROFILE_FRAME_BIND 0
@@ -1507,23 +1523,23 @@
 #define GRKIT_PROFILE_FILTER 1
 #define GRKIT_PROFILE_CALL 2
 /* The tail array: the picture scratch, the profile table, and the curves. */
-#define GRKIT_TAIL_SIZE 151196
+#define GRKIT_TAIL_SIZE 153664
 /* The text area array: the menu text, then the live-view labels. */
-#define GRKIT_TEXT_AREA_SIZE 128512
+#define GRKIT_TEXT_AREA_SIZE 128768
 /* The own red and blue curves of the native looks with Toning: for each of
    GRKIT_TONE_SLOTS slots, 256 u16 red samples, then the blue ones. */
-#define GRKIT_TONE_CURVES 142460
+#define GRKIT_TONE_CURVES 144928
 #define GRKIT_TONE_SLOTS 4
 #define GRKIT_TONE_SLOT_SIZE 1024
 /* The red, green, and blue curves of a RAW development with its own Toning
    (GRKIT_HOST_DEVELOP_TONED), 256 u16 samples each. */
-#define GRKIT_DEVELOP_CURVES 146556
+#define GRKIT_DEVELOP_CURVES 149024
 #define GRKIT_DEVELOP_CURVES_SIZE 1536
 /* The softened curves of Fn Highlight below 0 (GRKIT_HOST_SOFT_BUILDS): for
    the live view, then for the other builds, GRKIT_SOFT_TAG bytes (the curves
    that the entry softened, the level, and GRKIT_HOST_CURVE_CHANGES), then the
    red, green, and blue curves, 256 u16 samples each. */
-#define GRKIT_SOFT_CURVES 148092
+#define GRKIT_SOFT_CURVES 150560
 #define GRKIT_SOFT_TAG 16
 #define GRKIT_SOFT_ENTRY_SIZE 1552
 #define GRKIT_SOFT_ENTRIES 2
@@ -1531,15 +1547,15 @@
 /* The parameter page title of a GRKit session, after the summaries: the page,
    its vtable, the descriptor of the effect name, and the descriptor of the
    Partial Color row of a monochrome effect. */
-#define GRKIT_TEXT_PARAMETER_TITLE 39912
+#define GRKIT_TEXT_PARAMETER_TITLE 40168
 /* The native settings page of a GRKit session, before the parameter page
    title: the borrowed submenu entry, the text descriptors, and the views that
    show settings (runtime/menu.c). */
-#define GRKIT_TEXT_SETTINGS 39376
+#define GRKIT_TEXT_SETTINGS 39432
 /* The value of a group page in MENU and on the ADJ root, before the native
    settings page: the titles of the children that are on, joined by a slash,
    GRKIT_TEXT_GROUP_UNITS units with the NUL. */
-#define GRKIT_TEXT_GROUP_VALUE 38864
+#define GRKIT_TEXT_GROUP_VALUE 38920
 #define GRKIT_TEXT_GROUP_UNITS 256
 #define GRKIT_TEXT_LANGUAGES 6
 #define GRKIT_TEXT_RECORDS 50
@@ -1669,6 +1685,10 @@
    OK guide, of the title, of the number of the photos, and of the options in
    playback, in the order of its enum. */
 #define TEXT_WIRELESS 110
-#define GRKIT_TEXT_STRINGS 141
+/* The row and the page of the modules that the Customize tab has no row for,
+   then the row of that page that counts the module files that did not load, as
+   GRKit loads `MODULES_MAX` modules at most. */
+#define TEXT_MORE 141
+#define GRKIT_TEXT_STRINGS 143
 
 #endif

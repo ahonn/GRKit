@@ -1350,6 +1350,7 @@ fn indicator_module(id: &str, placements: &[(u32, u32)]) -> Vec<u8> {
     }
     grkit_core::grm::Module {
         id: id.into(),
+        abi: grkit_core::grm::ABI_MAJOR << 16 | grkit_core::grm::ABI_MINOR,
         code,
         code_relocations: relocations,
         ..Default::default()

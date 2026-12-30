@@ -188,6 +188,7 @@ pub fn module(id: &str) -> Vec<u8> {
     crate::grm::Module {
         id: id.into(),
         version: 1,
+        abi: crate::grm::ABI_MAJOR << 16 | crate::grm::ABI_MINOR,
         code: vec![0; 40],
         descriptor: 0,
         ..Default::default()

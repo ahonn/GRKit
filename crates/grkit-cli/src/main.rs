@@ -499,8 +499,16 @@ fn run(command: Command) -> Result<Value> {
         } => {
             storage::validate_output(&out)?;
             let objects = objects.unwrap_or_else(|| out.with_extension("objects"));
+            let mut found = json!({});
             let (id, bytes) = match (dir, id) {
-                (Some(dir), _) => grkit_build::build_module_manifest(&dir, &objects, &clang, &lld)?,
+                (Some(dir), _) => {
+                    let built = grkit_build::build_module_manifest(&dir, &objects, &clang, &lld)?;
+                    found = json!({
+                        "abi": format!("{}.{}", built.abi >> 16, built.abi & 0xffff),
+                        "stack": {"bytes": built.stack.bytes, "calls": built.stack.chain},
+                    });
+                    (built.id, built.bytes)
+                }
                 (None, Some(id)) => {
                     let bytes =
                         grkit_build::build_module(&id, version, &sources, &objects, &clang, &lld)?;
@@ -520,7 +528,12 @@ fn run(command: Command) -> Result<Value> {
                     "Name the file {card_name} on the card: GRKit loads a module only from its ID."
                 );
             }
-            Ok(json!({"output": out, "id": id, "bytes": bytes.len(), "card_name": card_name}))
+            let mut result =
+                json!({"output": out, "id": id, "bytes": bytes.len(), "card_name": card_name});
+            if let (Some(result), Some(found)) = (result.as_object_mut(), found.as_object_mut()) {
+                result.append(found);
+            }
+            Ok(result)
         }
         Command::Module {
             command: ModuleCommand::New { id, out },

@@ -105,13 +105,12 @@ static u32 module_list, effect_list, services_block;
    module. */
 #define CHOICE_ENTRIES(modules, effects) \
     ((MANAGE_PER_MODULE + MANAGE_ORDER_WORDS) * (modules) + 14U + FOCUS_SETTINGS + (effects))
-/* A set of a user mode of the mode dial (runtime/mode_dial.h) holds the
-   module settings, the Enable of each module, and the switch. plan_modules
-   leaves room for the choices of EFFECTS_LISTED effects, so the table holds
-   the most of them with one module: the settings beside its choices, its
-   Enable, and the switch. */
-_Static_assert(GRKIT_MODULE_SETTINGS_MAX - CHOICE_ENTRIES(1U, EFFECTS_LISTED) + 1U + 1U <= GRKIT_DIAL_SET_PAIRS,
-               "A set holds each setting that the table can hold for it");
+/* The pairs of a set of a user mode of the mode dial (runtime/mode_dial.h):
+   the module settings, the Enable of each module, and the switch.
+   plan_modules loads no module whose settings do not fit a set. */
+#define DIAL_SET_ENTRIES(modules, settings) ((settings) + (modules) + 1U)
+_Static_assert(DIAL_SET_ENTRIES(GRKIT_MODULES_MAX, GRKIT_MODULE_OWN_SETTINGS) <= GRKIT_DIAL_SET_PAIRS,
+               "A set holds the settings that always fit the table");
 _Static_assert(CHOICE_ENTRIES(GRKIT_MODULES_MAX, EFFECTS_LISTED) + GRKIT_MODULE_OWN_SETTINGS <= GRKIT_MODULE_SETTINGS_MAX,
                "The table has room for each listed module");
 /* The words of the module list and of the effect list. */
@@ -491,6 +490,7 @@ static void plan_modules(void)
         if (!status && module_tiles + tiles > GRKIT_MODULE_TILES_MAX) status = GRM_NO_ROOM;
         u32 words = (module.data_size + module.bss_size) / 4;
         if (!status && (setting_total + n + choices > GRKIT_MODULE_SETTINGS_MAX ||
+                        DIAL_SET_ENTRIES(module_count, setting_total + n) > GRKIT_DIAL_SET_PAIRS ||
                         SETTINGS_WORDS(setting_total + n + choices) + contexts + CONTEXT_WORDS(uses) + list + data + words > GRKIT_MODULE_ARRAY_WORDS ||
                         module_code_bytes + module.code_size > MODULE_CODE_LIMIT)) status = GRM_NO_ROOM;
         if (status) {

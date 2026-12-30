@@ -31,6 +31,8 @@ extern u8 grkit_test_white[3];
 /* The data that picture_shot gives: none known at start. Its `size` is
    ignored; picture_shot fills the caller's size. */
 extern GrkitShot grkit_test_shot;
+/* The camera that camera_model gives: GRKIT_CAMERA_GR3 at start. */
+extern u32 grkit_test_camera;
 /* The value that picture_film gives: 0, no film, at start. */
 extern u32 grkit_test_film;
 /* The scratch of a PictureSet, GRKIT_PLANE_SCRATCH bytes. */
@@ -39,8 +41,19 @@ extern u8 grkit_test_scratch[];
 u32 grkit_test_pixel(u32 x, u32 y);
 #define GRKIT_TEST_CLEAR 0x12345678U
 void grkit_test_clear(void);
+/* A write past the 720 pixels of a row fails the test: the bytes from there to
+   the stride are not part of the surface. */
 /* A 720 x 480 surface over the photo area `box` {left, top, right, bottom}. */
 Surface grkit_test_surface(const u16 *box);
+/* A recorded picture for a filter: a main picture of width x height pixels
+   and a preview of a quarter of each side, all gray (128). Both are in the same
+   rows, as pictures can be on the camera: the preview starts where the rows
+   of the main picture end, and other bytes follow it. When the test ends, the
+   harness checks that no filter wrote a byte that no picture owns, and
+   grkit_test_picture_check checks it at once. Width and height are multiples
+   of 8. */
+PictureSet grkit_test_picture(u32 width, u32 height);
+void grkit_test_picture_check(void);
 /* The values of the settings: handle n is entry n, and setting k of the
    module is handle GRKIT_TEST_SETTING_BASE + k, so its entry is
    grkit_test_settings[SETTING_<KEY>]. Used setting n is handle 1 + n, so

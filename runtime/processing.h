@@ -217,7 +217,7 @@ soft_done:
     bx lr
 
 // Store r0, the record of a non-live-view build (0 for native processing),
-// the posture of the electronic level, and the effective capture crop in
+// the posture and angles of the electronic level, and the effective capture crop in
 // the shot ring under the shot settings pointer r7. The live view and movies
 // (context kinds 1 and 2) store nothing. A reader in another task checks the key again after it reads the record, so the key
 // is cleared while the entry changes. FW_LEVEL is a static object whose second
@@ -273,6 +273,24 @@ soft_done:
     str r12, [r2, #(GRKIT_SHOT_ENTRY + GRKIT_SHOT_BORDER)]
     ldr r1, =FW_LEVEL
     ldr r1, [r1, #4]
+    // The angles of a still capture. The level of a RAW development is that
+    // of the camera now, not of the photo.
+    ldrb r12, [PROCESSING_CONTEXT, #0x2ac]
+    mvn r0, #0x80000000
+    mov r3, r0
+    cmp r1, #0
+    cmpne r12, #1
+    bcs .Lshot_angles
+#ifdef LEVEL_FLOAT
+    ldr r0, [r1, #LEVEL_ROLL]
+    ldr r3, [r1, #LEVEL_PITCH]
+#else
+    ldrsh r0, [r1, #LEVEL_ROLL]
+    ldrsh r3, [r1, #LEVEL_PITCH]
+#endif
+.Lshot_angles:
+    str r0, [r2, #(GRKIT_SHOT_ENTRY + GRKIT_SHOT_ROLL)]
+    str r3, [r2, #(GRKIT_SHOT_ENTRY + GRKIT_SHOT_PITCH)]
     cmp r1, #0
     ldrne r1, [r1, #LEVEL_POSTURE]
     str r1, [r2, #(GRKIT_SHOT_ENTRY + GRKIT_SHOT_POSTURE)]

@@ -10,11 +10,12 @@
 use crate::{
     arm::{defined_symbols, elf_module, undefined_symbols},
     components::path,
+    module_check::{self, Stack},
     toolchain::{run, Toolchain, CAMERA_TARGET},
 };
 use anyhow::{bail, ensure, Context, Result};
 use grkit_core::{
-    grm::{Import, Module, Segment, DATA_LINK},
+    grm::{Import, Module, Segment, ABI_MAJOR, DATA_LINK, DESCRIPTOR_ABI_AT},
     language::Language,
 };
 use std::{
@@ -42,7 +43,7 @@ pub fn build(
     sdk: &Path,
     directory: &Path,
     tools: &Toolchain,
-) -> Result<Module> {
+) -> Result<(Module, Stack)> {
     build_with(id, version, sources, &[sdk], directory, tools)
 }
 
@@ -54,43 +55,46 @@ fn build_with(
     includes: &[&Path],
     directory: &Path,
     tools: &Toolchain,
-) -> Result<Module> {
+) -> Result<(Module, Stack)> {
     ensure!(
         grkit_core::grm::valid_id(id),
         "Invalid module ID {id:?}: use 1 to 8 characters A-Z, 0-9, or _"
     );
     ensure!(!sources.is_empty(), "A module needs a source file");
+    // The flags of both compilations: the module file, and the checks.
+    let mut flags: Vec<String> = CAMERA_TARGET
+        .into_iter()
+        .chain([
+            "-mthumb",
+            "-Os",
+            "-ffreestanding",
+            "-fno-builtin",
+            "-fno-common",
+            "-fno-stack-protector",
+            "-fno-unwind-tables",
+            "-fno-asynchronous-unwind-tables",
+            "-mno-movt",
+        ])
+        .map(String::from)
+        .collect();
+    for include in includes {
+        flags.push("-I".to_owned());
+        flags.push(path(include)?.to_owned());
+    }
     let mut objects = Vec::new();
     for (index, source) in sources.iter().enumerate() {
         let object = directory.join(format!("module-{index}.o"));
-        let mut include_flags = Vec::new();
-        for include in includes {
-            include_flags.push("-I".to_owned());
-            include_flags.push(path(include)?.to_owned());
-        }
         run(
             &tools.clang,
-            CAMERA_TARGET
-                .into_iter()
-                .chain([
-                    "-mthumb",
-                    "-Os",
-                    "-ffreestanding",
-                    "-fno-builtin",
-                    "-fno-common",
-                    "-fno-stack-protector",
-                    "-fno-unwind-tables",
-                    "-fno-asynchronous-unwind-tables",
-                    "-mlong-calls",
-                    "-mno-movt",
-                    FRAME_LIMIT,
-                    "-Werror=frame-larger-than",
-                    "-c",
-                    path(source)?,
-                    "-o",
-                    path(&object)?,
-                ])
-                .chain(include_flags.iter().map(String::as_str)),
+            flags.iter().map(String::as_str).chain([
+                "-mlong-calls",
+                FRAME_LIMIT,
+                "-Werror=frame-larger-than",
+                "-c",
+                path(source)?,
+                "-o",
+                path(&object)?,
+            ]),
         )?;
         objects.push(object);
     }
@@ -111,8 +115,9 @@ fn build_with(
         .iter()
         .find(|name| !grkit_core::grm::importable(name))
     {
-        bail!("The module uses {name}, which the core does not export (runtime/sdk/grkit.h)");
+        bail!("{}", missing_import(name, sources, &objects)?);
     }
+    let stack = module_check::check(sources, &flags, directory, tools)?;
     let mut script = format!(
         "SECTIONS {{\n . = 0;\n .text : {{ *(.text*) *(.rodata*) *(.data.rel.ro*) . = ALIGN(4); }}\n . = {DATA_LINK:#x};\n .data : {{ *(.data*) . = ALIGN(4); }}\n .bss : {{ *(.bss*) *(COMMON) . = ALIGN(4); }}\n /DISCARD/ : {{ *(.ARM.exidx*) *(.ARM.extab*) *(.comment*) }}\n}}\n"
     );
@@ -138,7 +143,46 @@ fn build_with(
         arguments.push(path(object)?.to_owned());
     }
     run(&tools.lld, arguments.iter().map(String::as_str))?;
-    convert(id, version, &fs::read(elf)?, &placeholders)
+    Ok((convert(id, version, &fs::read(elf)?, &placeholders)?, stack))
+}
+
+/// Why a module cannot use `name`, which the core does not export: the
+/// sources that use it, and what to write instead of a compiler helper.
+fn missing_import(name: &str, sources: &[&Path], objects: &[PathBuf]) -> Result<String> {
+    let mut users = Vec::new();
+    for (source, object) in sources.iter().zip(objects) {
+        if undefined_symbols(&fs::read(object)?)?
+            .iter()
+            .any(|n| n == name)
+        {
+            users.push(source.display().to_string());
+        }
+    }
+    let instead = match name {
+        _ if name.contains("div")
+            && name.starts_with("__aeabi_")
+            && !name.contains("fdiv")
+            && !name.contains("ddiv") =>
+        {
+            ": it divides by a variable with / or %. Use divide(n, d) for unsigned numbers"
+        }
+        "memcpy" | "memset" | "memmove" | "__aeabi_memcpy" | "__aeabi_memset"
+        | "__aeabi_memclr" | "__aeabi_memcpy4" | "__aeabi_memset4" | "__aeabi_memclr4"
+        | "__aeabi_memclr8" | "__aeabi_memcpy8" | "__aeabi_memset8" | "__aeabi_memmove" => {
+            ": it copies or clears an array or a struct in one statement. Use a loop"
+        }
+        "__aeabi_lmul" | "__aeabi_llsl" | "__aeabi_llsr" | "__aeabi_lasr" => {
+            ": it uses 64-bit numbers. Use 32-bit numbers"
+        }
+        _ if name.starts_with("__aeabi_") => {
+            ": it uses floating-point numbers. Use fixed-point numbers"
+        }
+        _ => "",
+    };
+    Ok(format!(
+        "{} uses {name}, which the core does not export (runtime/sdk/grkit.h){instead}",
+        users.join(", ")
+    ))
 }
 
 /// The module of a linked ELF file.
@@ -207,6 +251,14 @@ fn convert(id: &str, version: u32, elf: &[u8], placeholders: &[(String, u32)]) -
     }
     module.code = linked.code;
     module.data = linked.data;
+    let abi = descriptor as usize + DESCRIPTOR_ABI_AT;
+    module.abi = u32::from_le_bytes(
+        module
+            .code
+            .get(abi..abi + 4)
+            .context("Truncated module descriptor")?
+            .try_into()?,
+    );
     module.validate()?;
     Ok(module)
 }
@@ -309,7 +361,7 @@ pub struct PageSpec {
     /// Row 0 shows the Off icon instead of tile 0.
     #[serde(default)]
     pub off_row: bool,
-    /// The rows of the native settings page: 1 to 8 keys of `settings`
+    /// The rows of the native settings page: 1 to 9 keys of `settings`
     /// (`grkit_core::runtime::NATIVE_SETTING_ROWS`), the
     /// first the page setting. The text names each in `[settings.<KEY>]`.
     #[serde(default)]
@@ -571,10 +623,14 @@ fn text_path(directory: &Path, language: Language) -> PathBuf {
     directory.join(format!("text/{}.toml", language.code()))
 }
 
-/// The page text of `language` and its path. Each text must be one that the
-/// camera's font of that language draws.
+/// The page text of `language` and its path: the English text for a language
+/// without a file. Each text must be one that the camera's font of that
+/// language draws.
 fn read_text(directory: &Path, language: Language) -> Result<(PathBuf, PageText)> {
-    let path = text_path(directory, language);
+    let mut path = text_path(directory, language);
+    if !path.exists() {
+        path = text_path(directory, Language::English);
+    }
     let text: PageText = read_toml(&path)?;
     let rows = text
         .settings
@@ -1955,6 +2011,61 @@ fn descriptor(m: &Manifest, registrations: &[String], c: &mut String) -> Result<
     Ok(())
 }
 
+/// The minor ABI versions from which the core has a service of a module, for
+/// the services after `ABI_FLOOR`.
+const SERVICE_ABI: &[(&str, u32)] = &[("debug_log", 17), ("camera_model", 17)];
+/// The same for the capabilities, by the last version that added values.
+const CAPABILITY_ABI: &[(&str, u32)] = &[
+    ("CORE.FLASH_GN", 13),
+    ("CORE.FLASH_OUTPUT", 13),
+    ("CORE.BORDER_FIT", 14),
+    ("CORE.FLASH_SLOWEST", 15),
+    ("CORE.WIRELESS", 16),
+];
+/// The oldest minor version that the build writes: the descriptor structs of
+/// `grkit.h` have their size from it. A later version that makes a struct
+/// larger raises it, or writes the smaller struct.
+const ABI_FLOOR: u32 = 12;
+/// The used settings and the rows of a settings page before ABI 2.13 and 2.14.
+const USES_BEFORE_13: usize = 8;
+const ROWS_BEFORE_14: usize = 8;
+
+/// The minor ABI version that a module needs, by its manifest and the
+/// services that it calls. A core that has it loads the module, so a module
+/// that needs nothing new also runs on an older GRKit.
+fn needed_minor(m: &Manifest, module: &Module) -> u32 {
+    let mut minor = ABI_FLOOR;
+    let mut need = |version: u32| minor = minor.max(version);
+    for import in &module.imports {
+        for (_, version) in SERVICE_ABI.iter().filter(|(name, _)| *name == import.name) {
+            need(*version);
+        }
+    }
+    for name in &m.uses {
+        let name = name.trim_start_matches('?');
+        for (_, version) in CAPABILITY_ABI.iter().filter(|(key, _)| *key == name) {
+            need(*version);
+        }
+    }
+    if m.uses.len() > USES_BEFORE_13 {
+        need(13);
+    }
+    if let Some(page) = &m.page {
+        if !page.orders.is_empty() {
+            need(13);
+        }
+        if page.settings.len() > ROWS_BEFORE_14
+            || page
+                .children
+                .iter()
+                .any(|child| child.settings.len() > ROWS_BEFORE_14)
+        {
+            need(14);
+        }
+    }
+    minor
+}
+
 /// Build the module of the manifest in `directory` (`module.toml`).
 /// `objects` receives the generated files and the objects.
 pub fn build_manifest(
@@ -1962,7 +2073,7 @@ pub fn build_manifest(
     sdk: &Path,
     objects: &Path,
     tools: &Toolchain,
-) -> Result<Module> {
+) -> Result<(Module, Stack)> {
     let (manifest, c, header) = generate(directory)?;
     let generated = objects.join("grkit_module.c");
     fs::write(&generated, c)?;
@@ -1978,7 +2089,7 @@ pub fn build_manifest(
         );
     }
     let sources: Vec<&Path> = sources.iter().map(|p| p.as_path()).collect();
-    let mut module = build_with(
+    let (mut module, stack) = build_with(
         &manifest.id,
         manifest.version,
         &sources,
@@ -1988,8 +2099,11 @@ pub fn build_manifest(
     )?;
     module.order = manifest.order;
     module.tiles = read_tiles(directory, &manifest)?;
+    module.abi = ABI_MAJOR << 16 | needed_minor(&manifest, &module);
+    let abi = module.descriptor as usize + DESCRIPTOR_ABI_AT;
+    module.code[abi..abi + 4].copy_from_slice(&module.abi.to_le_bytes());
     module.validate()?;
-    Ok(module)
+    Ok((module, stack))
 }
 
 /// Run the host test of the module in `directory`: its `test.c`, with the
