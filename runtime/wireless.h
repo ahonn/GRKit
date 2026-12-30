@@ -12,7 +12,7 @@
    GRKIT_CONTROL_WIRELESS_LIST. The live view shows the state on the Wi-Fi icon
    of the camera (runtime/wireless_badge.h).
 
-   The service runs only with the wireless LAN, so a page that needs it turns
+   The service runs only with the wireless LAN, so the page of the module turns
    it on, and GRKit turns it off again later (wireless_lan_done).
 
    Send Photos is one page from the search to the end: the list of the devices,
@@ -46,6 +46,7 @@ enum {
     WIRELESS_SAYS_CHOOSE,
     WIRELESS_SAYS_COUNT,
     WIRELESS_SAYS_PERCENT,
+    WIRELESS_SAYS_PASSWORD,
     /* Of a photo of one file, then of its JPEG file and its RAW file. */
     WIRELESS_SAYS_DIRECT
 };
@@ -102,13 +103,15 @@ static u32 wireless_listed(volatile u32 *h) {
 }
 /* The send is of one photo that playback showed (runtime/wireless_playback.h). */
 static u32 wireless_single(volatile u32 *h) { return wireless_word(h,WIRELESS_PHOTO)[0]!=0; }
+static void wireless_lan_needed(volatile u32 *h);
 static void wireless_opens(volatile u32 *h) {
     if(!h[GRKIT_HOST_SERVICES/4]) return;
     wireless_word(h,WIRELESS_HOME)[0]=0;
     if(!wireless_running(h)) wireless_word(h,WIRELESS_PHOTO)[0]=0;
-    if(!wireless_listed(h) || !wireless_shown(h) || !h[GRKIT_HOST_WLAN/4] || wireless_running(h)) return;
+    if(!wireless_listed(h) || !wireless_shown(h) || wireless_running(h)) return;
     if(wireless_word(h,WIRELESS_LOADED)[0] && wireless_word(h,WIRELESS_STATE)[0]==GRKIT_WIRELESS_FAILED) return;
-    wireless_ask(h,GRKIT_WIRELESS_COUNT);
+    if(h[GRKIT_HOST_WLAN/4]) wireless_ask(h,GRKIT_WIRELESS_COUNT);
+    else if(!manage_off(h,listed(h))) wireless_lan_needed(h);
 }
 
 /* ---- Texts ---------------------------------------------------------------- */
@@ -149,10 +152,13 @@ static const u16 *wireless_count_text(volatile u32 *h) {
     return wireless_says(h,WIRELESS_SAYS_COUNT,total,minutes);
 }
 static const u16 wireless_nothing[]={0};
+/* How many ticks the start of the wireless LAN and of the service has. */
+#define WIRELESS_LAN_TICKS 40U
 /* A value that the service did not tell yet. Without the service, or once it
    failed, nobody tells it. */
 static const u16 *wireless_waits(volatile u32 *h) {
-    return h[GRKIT_HOST_WLAN/4] && wireless_word(h,WIRELESS_STATE)[0]!=GRKIT_WIRELESS_FAILED ? text(h,WIRELESS_SAYS_CONNECTING) : wireless_nothing;
+    u32 comes=wireless_word(h,WIRELESS_LAN_OURS)[0] && wireless_word(h,WIRELESS_STEPS)[0]<WIRELESS_LAN_TICKS;
+    return (h[GRKIT_HOST_WLAN/4] || comes) && wireless_word(h,WIRELESS_STATE)[0]!=GRKIT_WIRELESS_FAILED ? text(h,WIRELESS_SAYS_CONNECTING) : wireless_nothing;
 }
 /* What the person does on the device while the camera does not reach it. */
 static u32 wireless_says_open(volatile u32 *h) {
@@ -172,7 +178,7 @@ static const u16 *wireless_state_text(volatile u32 *h) {
     if(state==GRKIT_WIRELESS_FAILED) return text(h,wireless_says_why(h));
     if(!wireless_word(h,WIRELESS_LOADED)[0]) return wireless_waits(h);
     /* Without the service, the camera does not know its photos. */
-    if(!h[GRKIT_HOST_WLAN/4]) return wireless_nothing;
+    if(!h[GRKIT_HOST_WLAN/4]) return wireless_waits(h);
     if(!wireless_word(h,WIRELESS_COUNTED)[0])
         return wireless_word(h,WIRELESS_REQUEST)[0]==GRKIT_WIRELESS_COUNT ? wireless_waits(h) : wireless_nothing;
     return wireless_count_text(h);
@@ -261,8 +267,10 @@ static u32 wireless_looking(volatile u32 *h) {
    camera may still need a network. */
 static u32 wireless_send_values(volatile u32 *h) { u32 n=wireless_devices(h); return 1U+(n ? n : wireless_looking(h)); }
 static u32 wireless_ended(volatile u32 *h) { return wireless_word(h,WIRELESS_FLAGS)[0]&GRKIT_WIRELESS_LIST_ENDED; }
+/* The mark of the network or the device that the camera has. */
+static const u16 wireless_dot[]={0x2022,' ',0};
 static const u16 *wireless_send_text(volatile u32 *h,u32 value) {
-    static const u16 dot[]={0x2022,' ',0}, waits[]={' ','.','.','.',0};
+    static const u16 waits[]={' ','.','.','.',0};
     volatile u16 *to=(volatile u16 *)wireless_word(h,WIRELESS_PROGRESS);
     const volatile u16 *name;
     u32 at=0;
@@ -273,7 +281,7 @@ static const u16 *wireless_send_text(volatile u32 *h,u32 value) {
     name=wireless_item(h,GRKIT_WIRELESS_LIST_RECEIVERS,value-1U);
     to[0]=0;
     /* AirDrop knows only the name of the last device: another can have it. */
-    if(wireless_airdrop(h) && wireless_same(name,wireless_text(h,GRKIT_WIRELESS_RECEIVER))) at=recipe_append(to,at,dot);
+    if(wireless_airdrop(h) && wireless_same(name,wireless_text(h,GRKIT_WIRELESS_RECEIVER))) at=recipe_append(to,at,wireless_dot);
     at=recipe_append(to,at,(const u16 *)name);
     if(value==1U && wireless_word(h,WIRELESS_FLAGS)[0]&GRKIT_WIRELESS_LIST_AWAY) recipe_append(to,at,waits);
     return (const u16 *)to;
@@ -343,8 +351,8 @@ static u32 wireless_method_select(volatile u32 *h,u32 controller,u32 value) {
     return 1;
 }
 
-/* Wi-Fi Network: the networks, or a row for the search, then Forget Network
-   while the camera has one. */
+/* Wi-Fi Network: the row of the search, the network that the camera has, the
+   other ones that it found, then Forget Network while it has one. */
 static const u16 *wireless_network_label(volatile u32 *h) { return text(h,WIRELESS_LABEL_NETWORK); }
 /* What the camera can join. */
 static const u16 *wireless_network_title(volatile u32 *h) {
@@ -356,15 +364,35 @@ static const u16 *wireless_network_title(volatile u32 *h) {
 static u32 wireless_network_found(volatile u32 *h) {
     return wireless_searched(h,GRKIT_WIRELESS_LIST_NETWORKS)[0] ? wireless_count(h,GRKIT_WIRELESS_LIST_NETWORKS)[0] : 0;
 }
-static u32 wireless_network_rows(volatile u32 *h) { u32 n=wireless_network_found(h); return n ? n : 1U; }
+/* The network of row `value`, or 0 for another row. */
+static const volatile u16 *wireless_network_at(volatile u32 *h,u32 value) {
+    const volatile u16 *has=wireless_has_network(h) ? wireless_text(h,GRKIT_WIRELESS_NETWORK) : 0, *item;
+    u32 n=wireless_network_found(h), row;
+    if(!value || (has && value==1U)) return value ? has : 0;
+    value-=has ? 2U : 1U;
+    for(row=0;row<n;++row) {
+        item=wireless_item(h,GRKIT_WIRELESS_LIST_NETWORKS,row);
+        if((!has || !wireless_same(item,has)) && !value--) return item;
+    }
+    return 0;
+}
+/* The rows before Forget Network. */
+static u32 wireless_network_rows(volatile u32 *h) { u32 n=1; while(wireless_network_at(h,n)) ++n; return n; }
 static u32 wireless_network_values(volatile u32 *h) { return wireless_network_rows(h)+wireless_has_network(h); }
 static const u16 *wireless_network_text(volatile u32 *h,u32 value) {
+    const volatile u16 *name;
+    volatile u16 *to=(volatile u16 *)wireless_word(h,WIRELESS_PROGRESS);
     if(value==WIRELESS_VALUE_STATE)
         /* Without the service, the camera does not know its network. */
         return wireless_has_network(h) ? (const u16 *)wireless_text(h,GRKIT_WIRELESS_NETWORK) :
                wireless_word(h,WIRELESS_LOADED)[0] ? text(h,WIRELESS_SAYS_NOT_SET) : wireless_waits(h);
-    if(value<wireless_network_found(h)) return (const u16 *)wireless_item(h,GRKIT_WIRELESS_LIST_NETWORKS,value);
-    if(value>=wireless_network_rows(h)) return text(h,WIRELESS_SAYS_FORGET);
+    name=wireless_network_at(h,value);
+    if(name) {
+        if(value!=1U || !wireless_has_network(h)) return (const u16 *)name;
+        recipe_append(to,recipe_append(to,0,wireless_dot),(const u16 *)name);
+        return (const u16 *)to;
+    }
+    if(value) return text(h,WIRELESS_SAYS_FORGET);
     if(wireless_running(h)) return wireless_state_text(h);
     return text(h,wireless_searched(h,GRKIT_WIRELESS_LIST_NETWORKS)[0] ? WIRELESS_SAYS_AGAIN : WIRELESS_SAYS_SEARCHING);
 }
@@ -372,7 +400,7 @@ static const u16 *wireless_network_text(volatile u32 *h,u32 value) {
 static void wireless_network_take(volatile u32 *h,u32 row,const volatile u8 *typed) {
     volatile u16 *to=wireless_text(h,GRKIT_WIRELESS_PASSWORD);
     u32 i=0;
-    wireless_copy(wireless_text(h,GRKIT_WIRELESS_NETWORK),wireless_item(h,GRKIT_WIRELESS_LIST_NETWORKS,row));
+    wireless_copy(wireless_text(h,GRKIT_WIRELESS_NETWORK),wireless_network_at(h,row));
     for(;i<UI_KEYBOARD_CHARS && typed[i];++i) to[i]=typed[i];
     to[i]=0;
     wireless_set_changed(h);
@@ -384,7 +412,7 @@ static void wireless_password_typed(u32 row) {
     volatile u32 *h=menu_header();
     const volatile u8 *typed=ui_keyboard_result(h);
     u32 n=0;
-    if(!typed || row>=wireless_network_found(h)) return;
+    if(!typed || !wireless_network_at(h,row)) return;
     while(n<8U && typed[n]) ++n;
     if(n<8U) { wireless_word(h,WIRELESS_RETURNS)[0]=WIRELESS_RETURNS_SHORT; return; }
     wireless_network_take(h,row,typed);
@@ -399,19 +427,19 @@ static u32 wireless_redirect(volatile u32 *h,u32 id) {
     if(!wireless_word(h,WIRELESS_FLOW)[0]) return SETTINGS_SUBMENU;
     return wireless_page_id(h,WIRELESS_ROW_SEND);
 }
-/* OK on a network opens the keyboard for its password. */
+/* OK on a network asks for its password, and the next OK opens the keyboard
+   (wireless_key). */
+static void wireless_box_asks(volatile u32 *h,u32 value);
 static u32 wireless_network_select(volatile u32 *h,u32 controller,u32 value) {
-    static const u16 none[]={0};
     u32 i;
+    (void)controller;
     if(value==SETTING_BACK) { wireless_leave(h); return 1; }
     if(!wireless_free(h)) return 1;
-    if(value<wireless_network_found(h)) {
-        ui_keyboard_on(h,controller,none,UI_KEYBOARD_CHARS,wireless_password_typed,value);
-        return 1;
-    }
-    if(value<wireless_network_rows(h)) {
+    if(wireless_network_at(h,value)) { wireless_box_asks(h,value); return 1; }
+    if(!value) {
         if(!wireless_searched(h,GRKIT_WIRELESS_LIST_NETWORKS)[0]) return 1;
         wireless_searched(h,GRKIT_WIRELESS_LIST_NETWORKS)[0]=0;
+        wireless_word(h,WIRELESS_CURSOR)[0]=0;
         wireless_ask(h,GRKIT_WIRELESS_SCAN);
         settings_value_again(h,0);
         return 1;
@@ -458,12 +486,10 @@ static void wireless_row_shows(volatile u32 *h,u32 row,u32 view) {
 static void wireless_timer(volatile u32 *h) {
     if(!wireless_word(h,WIRELESS_TIMER)[0]) wireless_word(h,WIRELESS_TIMER)[0]=WIRELESS_TIMER_START(WIRELESS_TICK_MS);
 }
-/* How many ticks the start of the service has, how long the devices wait for a
-   key after the search, how long the box of a good send shows, and how long
-   the camera shows the end of a send before its wireless LAN goes off. The
-   press that chose the device can come
-   twice: the box of the send takes no OK for the first ticks. */
-#define WIRELESS_LAN_TICKS 40U
+/* How many ticks the devices wait for a key after the search, how long the box
+   of a good send shows, and how long the camera shows the end of a send before
+   its wireless LAN goes off. The press that chose the device or the network can
+   come twice: the box takes no OK for the first ticks. */
 #define WIRELESS_KEY_TICKS 120U
 #define WIRELESS_DONE_TICKS 4U
 #define WIRELESS_END_TICKS 20U
@@ -504,7 +530,7 @@ static void WIRELESS_GUIDES_SHOW(volatile u32 *h,u32 controller,u32 guides) {
 static void wireless_guides(volatile u32 *h) {
     u32 box=wireless_word(h,WIRELESS_BOX)[0], guides=WIRELESS_GUIDE_HIDDEN;
     if(wireless_page(h)==WIRELESS_ROWS) return;
-    if(!box || box==WIRELESS_BOX_STOP) guides=WIRELESS_GUIDE_CANCEL;
+    if(!box || box==WIRELESS_BOX_STOP || box==WIRELESS_BOX_ASK) guides=WIRELESS_GUIDE_CANCEL;
     else if(box==WIRELESS_BOX_SEND) guides=WIRELESS_GUIDE_RETURN|WIRELESS_GUIDE_STOP;
     else if(box==WIRELESS_BOX_END && wireless_network_failed(h)) guides=WIRELESS_GUIDE_CANCEL|WIRELESS_GUIDE_NETWORK;
     if(wireless_word(h,WIRELESS_GUIDES)[0]==guides) return;
@@ -545,6 +571,14 @@ static void wireless_box_says(volatile u32 *h,u32 box,u32 id) {
     wireless_append(h,recipe_text_at(h,RECIPE_BOX_AT),0,id,0,0);
     wireless_box(h,box);
 }
+/* The network of row `value` and that the camera needs its password. */
+static void wireless_box_asks(volatile u32 *h,u32 value) {
+    static const u16 line[]={'\n',0};
+    volatile u16 *to=recipe_text_at(h,RECIPE_BOX_AT);
+    u32 at=recipe_append(to,0,(const u16 *)wireless_network_at(h,value));
+    wireless_append(h,to,recipe_append(to,at,line),WIRELESS_SAYS_PASSWORD,0,0);
+    wireless_box(h,WIRELESS_BOX_ASK);
+}
 /* One line: what the camera waits for, then the photo that goes. */
 static void wireless_box_send(volatile u32 *h) {
     volatile u16 *to=recipe_text_at(h,RECIPE_BOX_AT);
@@ -567,17 +601,22 @@ static void wireless_box_end(volatile u32 *h) {
     }
     wireless_box(h,WIRELESS_BOX_END);
 }
+/* Turn the wireless LAN on for the page, once until it went off again. */
+static void wireless_lan_needed(volatile u32 *h) {
+    if(wireless_word(h,WIRELESS_LAN_OURS)[0]) return;
+    wireless_word(h,WIRELESS_LAN_OURS)[0]=1;
+    wireless_word(h,WIRELESS_STEPS)[0]=0;
+    MENU_WLAN_SET(1);
+    wireless_ask(h,GRKIT_WIRELESS_COUNT);
+    wireless_timer(h);
+}
 /* The page has the wireless LAN and its saved settings. */
 static u32 wireless_gate(volatile u32 *h) {
     u32 failed=wireless_word(h,WIRELESS_STATE)[0]==GRKIT_WIRELESS_FAILED;
     if(h[GRKIT_HOST_WLAN/4] && wireless_word(h,WIRELESS_LOADED)[0]) return 1;
     /* The service found no program. */
     if(h[GRKIT_HOST_WLAN/4] && failed) { wireless_box_end(h); return 0; }
-    if(!h[GRKIT_HOST_WLAN/4] && !wireless_word(h,WIRELESS_LAN_OURS)[0]) {
-        wireless_word(h,WIRELESS_LAN_OURS)[0]=WIRELESS_LAN_PAGE;
-        MENU_WLAN_SET(1);
-        wireless_ask(h,GRKIT_WIRELESS_COUNT);
-    }
+    if(!h[GRKIT_HOST_WLAN/4]) wireless_lan_needed(h);
     return 0;
 }
 static void wireless_moves(volatile u32 *h) {
@@ -649,7 +688,6 @@ static void wireless_page_starts(volatile u32 *h,u32 controller) {
     wireless_word(h,WIRELESS_BOX)[0]=0;
     wireless_word(h,WIRELESS_STEPS)[0]=0;
     wireless_word(h,WIRELESS_CURSOR)[0]=0;
-    if(wireless_word(h,WIRELESS_LAN_OURS)[0]) wireless_word(h,WIRELESS_LAN_OURS)[0]=WIRELESS_LAN_PAGE;
     wireless_word(h,WIRELESS_PHASE)[0]=WIRELESS_PHASE_START;
     if(row==WIRELESS_ROW_SEND) {
         wireless_word(h,WIRELESS_FLOW)[0]=0;
@@ -679,8 +717,6 @@ static void wireless_page_ends(volatile u32 *h,u32 id) {
         if(!wireless_sending(h) && wireless_running(h)) wireless_ask(h,GRKIT_WIRELESS_STOP);
         /* The next search starts with an empty list. */
         wireless_count(h,GRKIT_WIRELESS_LIST_RECEIVERS)[0]=wireless_word(h,WIRELESS_FLAGS)[0]=0;
-        if(wireless_word(h,WIRELESS_LAN_OURS)[0] && !wireless_word(h,WIRELESS_FLOW)[0])
-            wireless_word(h,WIRELESS_LAN_OURS)[0]=WIRELESS_LAN_SEND;
     }
     wireless_word(h,WIRELESS_PAGE)[0]=0;
     wireless_word(h,WIRELESS_PHASE)[0]=WIRELESS_PHASE_START;
@@ -690,6 +726,7 @@ static void wireless_page_ends(volatile u32 *h,u32 id) {
 /* A key on the open page, whose box takes OK, MENU, and the choice of its
    buttons: 1, or 0 for the list. */
 static u32 wireless_key(volatile u32 *h,u32 controller,u32 kind,u32 back) {
+    static const u16 none[]={0};
     volatile u32 *box=wireless_word(h,WIRELESS_BOX);
     u32 was=box[0], steps=wireless_word(h,WIRELESS_STEPS)[0], ok=kind==EV_CONFIRM;
     if(wireless_page(h)==WIRELESS_ROWS || controller!=wireless_word(h,WIRELESS_CONTROLLER)[0]) return 0;
@@ -724,6 +761,13 @@ static u32 wireless_key(volatile u32 *h,u32 controller,u32 kind,u32 back) {
         box[0]=0; ui_close(h);
         wireless_step(h);
         return 1;
+    case WIRELESS_BOX_ASK:
+        if(ok && steps<WIRELESS_PRESS_TICKS) return 1;
+        box[0]=0; ui_close(h);
+        if(ok) ui_keyboard_on(h,controller,none,UI_KEYBOARD_CHARS,wireless_password_typed,wireless_list_row(h));
+        /* The search can have ended under the box. */
+        else { wireless_guides(h); wireless_again(h,wireless_list_row(h)); }
+        return 1;
     case WIRELESS_BOX_END:
         /* The send goes on after the choice of a network. */
         if(ok && wireless_network_failed(h)) {
@@ -740,12 +784,12 @@ static u32 wireless_key(volatile u32 *h,u32 controller,u32 kind,u32 back) {
 /* Turn the wireless LAN off again: after a send, once the camera showed its
    end, or once the person left the page of the module. */
 static void wireless_lan_done(volatile u32 *h) {
-    u32 ours=wireless_word(h,WIRELESS_LAN_OURS)[0], state=wireless_word(h,WIRELESS_STATE)[0], steps=wireless_word(h,WIRELESS_STEPS)[0];
+    u32 state=wireless_word(h,WIRELESS_STATE)[0], steps=wireless_word(h,WIRELESS_STEPS)[0];
     u32 current=services_word(h,SERVICES_MENU+MENU_ROWS_CURRENT)[0];
-    if(!ours || wireless_page(h)!=WIRELESS_ROWS || wireless_running(h)) return;
+    if(!wireless_word(h,WIRELESS_LAN_OURS)[0] || wireless_page(h)!=WIRELESS_ROWS || wireless_running(h)) return;
     /* A page that opens now did not start yet. */
     if(wireless_open(h) && (settings_value_row(h)<SUBMENU_ROWS || current==KEYBOARD_CONTROLLER ||
-       (ours==WIRELESS_LAN_PAGE && current==SETTINGS_SUBMENU))) return;
+       current==SETTINGS_SUBMENU)) return;
     if(h[GRKIT_HOST_WLAN/4] && steps<WIRELESS_END_TICKS &&
        (wireless_word(h,WIRELESS_REQUEST)[0] || state==GRKIT_WIRELESS_DONE || state==GRKIT_WIRELESS_FAILED)) return;
     wireless_word(h,WIRELESS_LAN_OURS)[0]=0;
@@ -758,16 +802,18 @@ static void wireless_lan_done(volatile u32 *h) {
 A32_ENTRY u32 menu_wireless_keeps_lan(u32 model) {
     volatile u32 *h=menu_header();
     if(!h[GRKIT_HOST_SERVICES/4] || BYTE(model,REMOTE_USB) || !wireless_sending(h)) return 0;
-    if(!wireless_word(h,WIRELESS_LAN_OURS)[0]) wireless_word(h,WIRELESS_LAN_OURS)[0]=WIRELESS_LAN_SEND;
+    wireless_word(h,WIRELESS_LAN_OURS)[0]=1;
     wireless_timer(h);
     return 1;
 }
 #endif
+static void wireless_redraw(volatile u32 *h);
 static u32 wireless_fired(volatile u32 *h,u32 id) {
     if(id!=wireless_word(h,WIRELESS_TIMER)[0]) return 0;
     wireless_word(h,WIRELESS_TIMER)[0]=0;
     if(wireless_running(h) && wireless_page(h)==WIRELESS_ROWS) wireless_word(h,WIRELESS_STEPS)[0]=0;
     else ++wireless_word(h,WIRELESS_STEPS)[0];
+    if(!h[GRKIT_HOST_WLAN/4] && wireless_word(h,WIRELESS_STEPS)[0]==WIRELESS_LAN_TICKS) wireless_redraw(h);
     wireless_step(h);
     wireless_lan_done(h);
     if(wireless_page(h)!=WIRELESS_ROWS || wireless_word(h,WIRELESS_LAN_OURS)[0]) wireless_timer(h);

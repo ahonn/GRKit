@@ -512,6 +512,7 @@ _Static_assert(WIRELESS_PROGRESS_BYTES == 2U * RECIPE_UNITS, "recipe_append ends
 #define WIRELESS_BOX_NOTE 3U
 #define WIRELESS_BOX_PASSWORD 4U
 #define WIRELESS_BOX_END 5U
+#define WIRELESS_BOX_ASK 6U
 /* The GRKIT_WIRELESS_DETAIL_* of the state; the seconds that a send of the
    photos in total takes; 1 once the page counted its photos, and once it has
    its saved settings; WIRELESS_SEARCHED for each list, once the camera has
@@ -525,16 +526,14 @@ _Static_assert(WIRELESS_PROGRESS_BYTES == 2U * RECIPE_UNITS, "recipe_append ends
 #define WIRELESS_SEARCHED (WIRELESS_LOADED + 4U)
 #define WIRELESS_COUNTS (WIRELESS_SEARCHED + 8U)
 /* The percent of the bytes that went; the GRKIT_WIRELESS_LIST_* flags of the
-   receivers; the timer of the page and its ticks since the last key; a
-   WIRELESS_LAN_* while the wireless LAN is on because of the page; 1 while the
+   receivers; the timer of the page and its ticks since the last key; 1
+   while the wireless LAN is on because of the page; 1 while the
    network page is a step of a send. */
 #define WIRELESS_PERCENT (WIRELESS_COUNTS + 8U)
 #define WIRELESS_FLAGS (WIRELESS_PERCENT + 4U)
 #define WIRELESS_TIMER (WIRELESS_FLAGS + 4U)
 #define WIRELESS_STEPS (WIRELESS_TIMER + 4U)
 #define WIRELESS_LAN_OURS (WIRELESS_STEPS + 4U)
-#define WIRELESS_LAN_PAGE 1U
-#define WIRELESS_LAN_SEND 2U
 #define WIRELESS_FLOW (WIRELESS_LAN_OURS + 4U)
 /* The own page that is open: its row plus 1, its controller, how far it is,
    and the row of its cursor; how the keyboard ended; 1 once a half-press ended

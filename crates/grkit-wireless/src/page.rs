@@ -547,7 +547,13 @@ impl<R: Read, W: Write> Sender for Wireless<'_, R, W> {
         })
     }
     fn networks(&mut self) -> Vec<String> {
-        network::scan()
+        let start = Instant::now();
+        let mut lines = "Wi-Fi search\n".to_owned();
+        let found = network::scan(&mut |line| {
+            lines += &format!("{:.1} {line}\n", start.elapsed().as_secs_f32());
+        });
+        self.card.log(&lines);
+        found
     }
 }
 impl<R: Read, W: Write> Wireless<'_, R, W> {

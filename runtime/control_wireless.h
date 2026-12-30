@@ -46,9 +46,13 @@ static CONTROL_FRAME u32 control_wireless_settings(volatile u32 *h,const struct 
 }
 /* The scan for the networks ended: their page shows them. */
 static CONTROL_FRAME void wireless_scan_ends(volatile u32 *h) {
+    u32 row;
     wireless_word(h,WIRELESS_REQUEST)[0]=0;
     wireless_searched(h,GRKIT_WIRELESS_LIST_NETWORKS)[0]=1;
-    if(wireless_page(h)==WIRELESS_ROW_NETWORK) wireless_again(h,wireless_list_row(h));
+    if(wireless_page(h)!=WIRELESS_ROW_NETWORK) return;
+    /* The networks take the row that Forget Network had. */
+    row=wireless_list_row(h);
+    wireless_again(h,row>wireless_has_network(h) ? 0 : row);
 }
 static CONTROL_FRAME u32 control_wireless_list(volatile u32 *h,const struct control_request *request) {
     const u8 *in=request->payload;

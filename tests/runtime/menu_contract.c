@@ -7815,6 +7815,14 @@ static void wireless_ticks(u32 n)
         ui_timer_fired(0, wireless_word(test_header, WIRELESS_TIMER)[0]);
     }
 }
+/* The person selects network row `row`, and OK in its box opens the keyboard. */
+static void wireless_asks_password(u32 row)
+{
+    wireless_test_row = row;
+    wireless_settings[WIRELESS_ROW_NETWORK].select(test_header, WIRELESS_CANVAS, row);
+    wireless_ticks(WIRELESS_PRESS_TICKS);
+    assert(wireless_ok() && !wireless_word(test_header, WIRELESS_BOX)[0] && controller_to == KEYBOARD_CONTROLLER);
+}
 static void wireless_types(volatile u32 *h, const char *typed)
 {
     strcpy((char *)ui_word(h, UI_KEYBOARD_TEXT), typed);
@@ -7881,9 +7889,16 @@ static void wireless_leads_to_the_devices(void)
     assert(settings_rows(h) == 1 + WIRELESS_ROWS && same(listed_label(h, 0), "Enable") &&
            same(listed_label(h, 1), "Send Photos") && same(listed_label(h, 2), "Send With") &&
            same(listed_label(h, 3), "Wi-Fi Network"));
-    /* The open page of the module does not turn it on. */
+    /* The open page of the module turns it on, unless the module is off. */
+    setting_store(h, manage_off_handle(h, 0), 1);
     wireless_opens(h);
     assert(!wlan_set && !wireless_requests() && !send->value_text(h, send->get(h))[0]);
+    setting_store(h, manage_off_handle(h, 0), 0);
+    wireless_opens(h);
+    assert(wlan_set == 2 && wireless_requests() == GRKIT_WIRELESS_COUNT && same(send->value_text(h, send->get(h)), "Connecting") &&
+           same(network->value_text(h, WIRELESS_VALUE_STATE), "Connecting"));
+    wireless_ticks(WIRELESS_LAN_TICKS);
+    assert(!send->value_text(h, send->get(h))[0]);
     wireless_opens_row(WIRELESS_ROW_SEND);
     assert(wlan_set == 2 && !wireless_word(h, WIRELESS_BOX)[0] && same(send->title(h), "Choose Device"));
     assert(send->values(h) == 1 && same(send->value_text(h, 0), "Searching") && send->select(h, WIRELESS_CANVAS, 0));
@@ -7901,11 +7916,13 @@ static void wireless_leads_to_the_devices(void)
     assert(!wireless_command(GRKIT_CONTROL_WIRELESS_SETTINGS, none, sizeof(none) / 4));
     assert(!wireless_reports(GRKIT_WIRELESS_IDLE, 0, 0, GRKIT_WIRELESS_COUNT, 0, 0));
     assert(wireless_boxed(WIRELESS_BOX_NOTE, "None Reserved") && same(send->value_text(h, send->get(h)), "None Reserved"));
+    /* It stays while the page of the module shows, and goes off after that. */
     wireless_goes_back();
-    /* Nothing goes, so the wireless LAN goes off again. */
+    wireless_ticks(WIRELESS_LAN_TICKS);
+    assert(wlan_set == 2);
+    services_word(h, SERVICES_MENU + MENU_ROWS_CURRENT)[0] = 0;
     wireless_ticks(1);
     assert(wlan_set == 1);
-    /* After Send With, it stays while the page of the module shows. */
     wlan_on_value = 0;
     menu_timers_due();
     wireless_word(h, WIRELESS_LOADED)[0] = 0;
@@ -7935,28 +7952,40 @@ static void wireless_leads_to_the_devices(void)
     assert(!wireless_lists(GRKIT_WIRELESS_LIST_NETWORKS, 0, 2) && same(network->value_text(h, 0), "Search Again"));
     network->select(h, WIRELESS_CANVAS, 0);
     assert(wireless_requests() == GRKIT_WIRELESS_SCAN && !wireless_lists(GRKIT_WIRELESS_LIST_NETWORKS, 0, 2));
-    assert(network->values(h) == 2 && same(network->value_text(h, 1), "b"));
+    assert(network->values(h) == 3 && same(network->value_text(h, 0), "Search Again") && same(network->value_text(h, 2), "b"));
+    /* A box asks for the password. MENU closes it, and OK opens the keyboard. */
+    check_list(h, CHECK_PAGE_RADIO)[0] = 1;
+    wireless_test_row = 2;
+    network->select(h, WIRELESS_CANVAS, 2);
+    assert(wireless_boxed(WIRELESS_BOX_ASK, "b\nEnter the Wi-Fi password") && wireless_ok() && wireless_word(h, WIRELESS_BOX)[0]);
+    assert(wireless_key(h, WIRELESS_CANVAS, EV_SWITCH, 1) && !wireless_word(h, WIRELESS_BOX)[0]);
+    assert(controller_to == wireless_page_id(h, WIRELESS_ROW_NETWORK) && network->cursor(h) == 2);
+    wireless_asks_password(2);
     /* A short password says so and keeps the page; a good one goes on. */
-    network->select(h, WIRELESS_CANVAS, 1);
-    assert(controller_to == KEYBOARD_CONTROLLER);
     wireless_changes_to(KEYBOARD_CONTROLLER);
     wireless_types(h, "short");
     wireless_changes_to(wireless_page_id(h, WIRELESS_ROW_NETWORK));
     assert(wireless_boxed(WIRELESS_BOX_PASSWORD, "Wrong Password") && !wireless_has_network(h));
     assert(wireless_ok() && wireless_page(h) == WIRELESS_ROW_NETWORK);
-    network->select(h, WIRELESS_CANVAS, 1);
+    wireless_asks_password(2);
     wireless_changes_to(KEYBOARD_CONTROLLER);
     wireless_types(h, "secret pass");
     wireless_changes_to(wireless_page_id(h, WIRELESS_ROW_NETWORK));
+    check_list(h, CHECK_PAGE_RADIO)[0] = 0;
     assert(wireless_page(h) == WIRELESS_ROW_SEND && same(network->value_text(h, network->get(h)), "b"));
     assert(wireless_text(h, GRKIT_WIRELESS_PASSWORD)[10] == 's' && wireless_requests() == GRKIT_WIRELESS_COUNT);
     assert(!wireless_reports(GRKIT_WIRELESS_IDLE, 0, 24, GRKIT_WIRELESS_COUNT, 0, 0) && wireless_requests() == GRKIT_WIRELESS_FIND);
     wireless_goes_back();
     assert(wireless_requests() == GRKIT_WIRELESS_STOP);
-    /* Forget Network is the last row. */
+    /* Forget Network is the last row. The network of the camera has a dot, and
+       stays when a search does not find it. */
     assert(!wireless_reports(GRKIT_WIRELESS_IDLE, 0, 24, GRKIT_WIRELESS_STOP, 0, 0));
     wireless_opens_row(WIRELESS_ROW_NETWORK);
-    assert(same(network->value_text(h, network->values(h) - 1), "Forget Network"));
+    assert(network->values(h) == 4 && network->value_text(h, 1)[0] == 0x2022 && network->value_text(h, 1)[2] == 'b');
+    assert(same(network->value_text(h, 2), "a") && same(network->value_text(h, 3), "Forget Network"));
+    network->select(h, WIRELESS_CANVAS, 0);
+    assert(network->values(h) == 3 && network->value_text(h, 1)[2] == 'b' && !wireless_lists(GRKIT_WIRELESS_LIST_NETWORKS, 0, 1));
+    assert(network->values(h) == 4 && network->value_text(h, 1)[2] == 'b' && same(network->value_text(h, 2), "a"));
     network->select(h, WIRELESS_CANVAS, network->values(h) - 1);
     assert(!wireless_has_network(h) && wireless_requests() == GRKIT_WIRELESS_COUNT);
     wireless_changes_to(SETTINGS_SUBMENU);
@@ -8150,7 +8179,7 @@ static void wireless_turns_its_lan_off(void)
     volatile u32 *h = test_header;
     for (u32 person = 0; person < 2; ++person) {
         wireless_reset_searching(1);
-        wireless_word(h, WIRELESS_LAN_OURS)[0] = WIRELESS_LAN_PAGE;
+        wireless_word(h, WIRELESS_LAN_OURS)[0] = 1;
         assert(!wireless_lists(GRKIT_WIRELESS_LIST_RECEIVERS, 0, 1) && wireless_settings[0].select(h, WIRELESS_CANVAS, 1));
         assert(!wireless_reports(GRKIT_WIRELESS_SENDING, 3, 24, GRKIT_WIRELESS_START, 0, 12));
         wireless_goes_back();
@@ -8225,8 +8254,10 @@ static void wireless_sends_from_playback(void)
     assert(controller_to == wireless_page_id(h, WIRELESS_ROW_NETWORK));
     wireless_changes_to(controller_to);
     assert(!wireless_lists(GRKIT_WIRELESS_LIST_NETWORKS, 0, 1));
-    wireless_settings[WIRELESS_ROW_NETWORK].select(h, WIRELESS_CANVAS, 0);
+    check_list(h, CHECK_PAGE_RADIO)[0] = 1;
+    wireless_asks_password(1);
     wireless_changes_to(KEYBOARD_CONTROLLER);
+    check_list(h, CHECK_PAGE_RADIO)[0] = 0;
     wireless_types(h, "secret pass");
     MENU_OBJECT_WORD(WIRELESS_CANVAS, SETTINGS_RETURN_TARGET) = 0;
     wireless_changes_to(wireless_page_id(h, WIRELESS_ROW_NETWORK));

@@ -135,8 +135,10 @@ impl Drop for Network {
 }
 
 pub const WL: &str = "/usr/sbin/wl";
-/// How long the Wi-Fi chip looks for networks.
+/// How long the Wi-Fi chip looks for networks in one scan.
 const SCAN: Duration = Duration::from_secs(4);
+/// One scan can miss a network, so a search joins the networks of some.
+const SCANS: u32 = 2;
 
 /// The signal and the rate of the connection, for the log.
 pub fn quality() -> String {
@@ -164,28 +166,60 @@ pub fn quality() -> String {
         })
         .join(", ")
 }
+/// An access point that a scan found.
+#[derive(Clone)]
+struct Found {
+    signal: i32,
+    /// The channel or the frequency, as the tool of the chip writes it.
+    channel: String,
+    name: String,
+    /// JOIN.SH joins the networks with a WPA2 password.
+    joins: bool,
+}
+
 /// The names of the networks that the camera can join, the strongest first.
-pub fn scan() -> Vec<String> {
+/// `log` takes each access point of each scan.
+pub fn scan(log: &mut dyn FnMut(&str)) -> Vec<String> {
+    let mut all = Vec::new();
+    for number in 1..=SCANS {
+        let found = scan_once();
+        log(&match &found {
+            Some(found) => format!("scan {number}: {} access points", found.len()),
+            None => format!("scan {number} did not run"),
+        });
+        for one in found.into_iter().flatten() {
+            let Found {
+                signal,
+                channel,
+                name,
+                joins,
+            } = &one;
+            let other = if *joins { "" } else { ", not WPA2" };
+            log(&format!("{signal} dBm, {channel}{other}: {name}"));
+            all.push(one);
+        }
+    }
+    strongest(all)
+}
+/// None when the chip refused the scan.
+fn scan_once() -> Option<Vec<Found>> {
     if Chip::of_camera() == Chip::Nxp {
         // The scan needs the interface, which the camera does not use.
         let _ = chip::output("/sbin/ifconfig", &[chip::STATION, "up"]);
         let text = chip::output(chip::IW, &["dev", chip::STATION, "scan"]);
-        return strongest(iw_networks(&text.unwrap_or_default()));
+        return text.map(|text| iw_networks(&text));
     }
     let run = |command: &str| Command::new(WL).arg(command).stdin(Stdio::null()).output();
-    if !run("scan").is_ok_and(|output| output.status.success()) {
-        return Vec::new();
-    }
+    run("scan").ok().filter(|output| output.status.success())?;
     std::thread::sleep(SCAN);
-    run("scanresults").map_or_else(
-        |_| Vec::new(),
-        |output| strongest(networks(&String::from_utf8_lossy(&output.stdout))),
-    )
+    run("scanresults")
+        .ok()
+        .map(|output| networks(&String::from_utf8_lossy(&output.stdout)))
 }
-/// The networks in the text of `wl scanresults`: a block for each, which
-/// starts with its name. JOIN.SH joins those with a WPA2 password.
-fn networks(text: &str) -> Vec<(i32, String)> {
-    let mut found: Vec<(i32, String)> = Vec::new();
+/// The access points in the text of `wl scanresults`: a block for each, which
+/// starts with its name.
+fn networks(text: &str) -> Vec<Found> {
+    let mut found = Vec::new();
     for block in format!("\n{text}").split("\nSSID: \"").skip(1) {
         let mut lines = block.lines();
         let name = lines.next().and_then(|line| line.rsplit_once('"'));
@@ -193,6 +227,7 @@ fn networks(text: &str) -> Vec<(i32, String)> {
             continue;
         };
         let (mut signal, mut rsn, mut wpa2) = (i32::MIN, false, false);
+        let mut channel = String::new();
         for line in lines {
             if let Some((_, rest)) = line.split_once("RSSI: ") {
                 signal = rest
@@ -201,24 +236,31 @@ fn networks(text: &str) -> Vec<(i32, String)> {
                     .and_then(|number| number.parse().ok())
                     .unwrap_or(signal);
             }
+            if let Some((_, rest)) = line.split_once("\tChannel: ") {
+                channel = format!("channel {}", rest.trim());
+            }
             // The fields of a part of the block are indented.
             if !line.starts_with(char::is_whitespace) {
                 rsn = line.starts_with("RSN");
             }
             wpa2 |= rsn && line.contains("AKM Suites") && line.contains("WPA2-PSK");
         }
-        if wpa2 && !name.is_empty() && name.encode_utf16().count() <= 32 {
-            found.push((signal, name));
-        }
+        found.push(Found {
+            signal,
+            channel,
+            name,
+            joins: wpa2,
+        });
     }
     found
 }
-/// The networks in the text of `iw scan`: a block for each access point, whose
+/// The access points in the text of `iw scan`: a block for each access point, whose
 /// fields are indented.
-fn iw_networks(text: &str) -> Vec<(i32, String)> {
+fn iw_networks(text: &str) -> Vec<Found> {
     let mut found = Vec::new();
     for block in format!("\n{text}").split("\nBSS ").skip(1) {
         let (mut signal, mut name, mut rsn, mut wpa2) = (i32::MIN, None, false, false);
+        let mut channel = String::new();
         for line in block.lines().skip(1) {
             if let Some(field) = line
                 .strip_prefix('\t')
@@ -227,6 +269,8 @@ fn iw_networks(text: &str) -> Vec<(i32, String)> {
                 rsn = field.starts_with("RSN:");
                 if let Some(text) = field.strip_prefix("SSID: ") {
                     name = unescape(text);
+                } else if let Some(text) = field.strip_prefix("freq: ") {
+                    channel = format!("{} MHz", text.trim());
                 } else if let Some(text) = field.strip_prefix("signal: ") {
                     let whole = text.split(['.', ' ']).next();
                     signal = whole.and_then(|text| text.parse().ok()).unwrap_or(signal);
@@ -235,17 +279,22 @@ fn iw_networks(text: &str) -> Vec<(i32, String)> {
             let suites = line.split_once("Authentication suites:");
             wpa2 |= rsn && suites.is_some_and(|(_, all)| all.split(' ').any(|one| one == "PSK"));
         }
-        let name = name.filter(|name| !name.is_empty() && name.encode_utf16().count() <= 32);
-        if let Some(name) = name.filter(|_| wpa2) {
-            found.push((signal, name));
+        if let Some(name) = name {
+            found.push(Found {
+                signal,
+                channel,
+                name,
+                joins: wpa2,
+            });
         }
     }
     found
 }
-fn strongest(mut found: Vec<(i32, String)>) -> Vec<String> {
-    found.sort_by_key(|(signal, _)| std::cmp::Reverse(*signal));
+fn strongest(mut found: Vec<Found>) -> Vec<String> {
+    found.retain(|one| one.joins && (1..=32).contains(&one.name.encode_utf16().count()));
+    found.sort_by_key(|one| std::cmp::Reverse(one.signal));
     let mut networks: Vec<String> = Vec::new();
-    for (_, name) in found {
+    for Found { name, .. } in found {
         // A network has a block for each of its access points.
         if networks.len() < WIRELESS_NETWORKS && !networks.contains(&name) {
             networks.push(name);
@@ -351,7 +400,7 @@ mod tests {
     fn the_list_has_the_networks_that_the_camera_can_join() {
         let block = |name: &str, signal: i32, capability: &str, security: &str| {
             format!(
-                "SSID: \"{name}\"\nMode: Managed\tRSSI: {signal} dBm\tSNR: 0 dB\nBSSID: 00:11:22:33:44:55\tCapability: ESS {capability}\n{security}\n"
+                "SSID: \"{name}\"\nMode: Managed\tRSSI: {signal} dBm\tSNR: 0 dB\tnoise: -92 dBm\tChannel: 6\nBSSID: 00:11:22:33:44:55\tCapability: ESS {capability}\n{security}\n"
             )
         };
         let wpa2 = "RSN (WPA2):\n\tAKM Suites(1): WPA2-PSK \nVHT Capable:";
@@ -365,7 +414,9 @@ mod tests {
             block("", -30, "WEP", wpa2),
         ]
         .concat();
-        assert_eq!(strongest(networks(&text)), ["far", "家 \"a\\"]);
+        let found = networks(&text);
+        assert_eq!((found.len(), &*found[0].channel), (7, "channel 6"));
+        assert_eq!(strongest(found), ["far", "家 \"a\\"]);
     }
 
     #[test]
@@ -392,7 +443,9 @@ mod tests {
             block("", -30, &suites("PSK")),
         ]
         .concat();
-        assert_eq!(strongest(iw_networks(&text)), ["far", "家 a\\"]);
+        let found = iw_networks(&text);
+        assert_eq!((found.len(), &*found[0].channel), (7, "5745 MHz"));
+        assert_eq!(strongest(found), ["far", "家 a\\"]);
     }
 
     #[test]

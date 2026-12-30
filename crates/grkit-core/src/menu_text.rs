@@ -32,7 +32,7 @@ pub const SUMMARY_UNITS: usize = 32;
 /// `RECIPE_UNITS` of `runtime/services.h`.
 const BOX_UNITS: usize = 96;
 /// The number of strings in each language (`GRKIT_TEXT_STRINGS`).
-pub const STRINGS: usize = 142;
+pub const STRINGS: usize = 143;
 /// The project address that About GRKit shows.
 const PROJECT: &str = "github.com/ahonn/grkit";
 /// The longest effect name in a record.
@@ -216,7 +216,7 @@ struct Words {
     update: [&'static str; 4],
     /// The rows of the Wireless Transfer page (runtime/wireless.h) and their values,
     /// then the text of each `WIRELESS_DETAIL_*` (`RUNS`).
-    wireless: [&'static str; 31],
+    wireless: [&'static str; 32],
 }
 
 const ENGLISH: Words = Words {
@@ -350,6 +350,7 @@ const ENGLISH: Words = Words {
         "Choose Device (#)",
         "# (@ min)",
         "Sending #%",
+        "Enter the Wi-Fi password",
         "Send",
         "Send JPG",
         "Send RAW",
@@ -487,6 +488,7 @@ const SIMPLIFIED_CHINESE: Words = Words {
         "选择设备（# 张）",
         "# 张（@ 分钟）",
         "正在发送 #%",
+        "请输入 Wi-Fi 密码",
         "发送",
         "发送JPEG",
         "发送RAW",
@@ -624,6 +626,7 @@ const TRADITIONAL_CHINESE: Words = Words {
         "選擇裝置（# 張）",
         "# 張（@ 分鐘）",
         "正在傳送 #%",
+        "請輸入 Wi-Fi 密碼",
         "傳送",
         "傳送JPEG",
         "傳送RAW",
@@ -768,6 +771,7 @@ const JAPANESE: Words = Words {
         "機器を選択（#枚）",
         "#枚（@分）",
         "送信中 #%",
+        "Wi-Fiのパスワードを入力",
         "送信",
         "JPEG送信",
         "RAW送信",
@@ -905,6 +909,7 @@ const KOREAN: Words = Words {
         "기기 선택(#장)",
         "#장(@분)",
         "보내는 중 #%",
+        "Wi-Fi 비밀번호를 입력하세요",
         "보내기",
         "JPEG 보내기",
         "RAW 보내기",
@@ -1042,6 +1047,7 @@ const SPANISH: Words = Words {
         "Elija dispositivo (#)",
         "# (@ min)",
         "Enviando #%",
+        "Escriba la contraseña Wi-Fi",
         "Enviar",
         "Enviar JPG",
         "Enviar RAW",
@@ -1263,12 +1269,12 @@ pub const RUNS: &[Run] = &[
     ),
     run(
         "WIRELESS",
-        31,
+        32,
         "The rows of the Wireless Transfer page (runtime/wireless.h): Send Photos, \
          Send With, and Wi-Fi Network, then the values Forget Network, Not Set, Search \
          Again, Connecting, Done, Failed, Searching, and None Reserved, then a text \
          for each GRKIT_WIRELESS_DETAIL_*, then the texts of the boxes, of the OK \
-         guide, of the title, of the number of the photos, and of the options in \
+         guide, of the title, of the number of the photos, of the password, and of the options in \
          playback, in the order of its enum.",
     ),
     run(

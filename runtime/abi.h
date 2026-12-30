@@ -1687,12 +1687,12 @@
    Send With, and Wi-Fi Network, then the values Forget Network, Not Set,
    Search Again, Connecting, Done, Failed, Searching, and None Reserved, then a
    text for each GRKIT_WIRELESS_DETAIL_*, then the texts of the boxes, of the
-   OK guide, of the title, of the number of the photos, and of the options in
-   playback, in the order of its enum. */
+   OK guide, of the title, of the number of the photos, of the password, and of
+   the options in playback, in the order of its enum. */
 #define TEXT_WIRELESS 110
 /* The MENU row that counts the module files that did not load, as GRKit loads
    `MODULES_MAX` modules at most. */
-#define TEXT_NOT_LOADED 141
-#define GRKIT_TEXT_STRINGS 142
+#define TEXT_NOT_LOADED 142
+#define GRKIT_TEXT_STRINGS 143
 
 #endif

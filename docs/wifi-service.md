@@ -96,7 +96,9 @@ The person selects **Send Photos** first, and then the device. The program searc
 
 The device shows the name of the camera. On GR IV, this is **Camera Name** in **Camera Information**. GR III does not have that setting, so the program uses the name of its wireless LAN, such as `GR_A1B2C3`.
 
-The page turns on the wireless LAN of the camera if it is off, because the service runs only with it. It turns the wireless LAN off again after the send. GR IV turns its wireless LAN off when it returns to the shooting screen. A hook keeps it on during a send ([`runtime/wireless.h`](../runtime/wireless.h)).
+The page of the module turns on the wireless LAN of the camera if it is off, because the service runs only with it. It turns the wireless LAN off again after the person leaves the page, or after a send in the background. GR IV turns its wireless LAN off when it returns to the shooting screen. A hook keeps it on during a send ([`runtime/wireless.h`](../runtime/wireless.h)).
+
+A search for networks joins the results of two scans, because one scan can miss a network. `GRKIT/WIRELESS/LAST.LOG` has the signal, channel, and name of each access point of each scan. The network that the card holds always has a row.
 
 The file transfer menu in playback has **Send** after its own options ([`runtime/wireless_playback.h`](../runtime/wireless_playback.h)). A photo with a RAW file and a JPEG file has **Send JPG** and **Send RAW** instead. The option sends only the photo on the screen. If that photo has a reservation, the reservation ends too. The other reservations stay.
 
