@@ -384,7 +384,7 @@ const SIMPLIFIED_CHINESE: Words = Words {
     shooting_settings: "拍摄设置",
     shutdown_screen: "自定义图片",
     shutdown_text: "显示文字",
-    playback_info: "回放效果图标",
+    playback_info: "重播效果图标",
     battery_percent: "电量百分比",
     adj_order: "ADJ 菜单顺序",
     adj_pins: ["顶栏 1", "顶栏 2", "顶栏 3", "顶栏 4"],
@@ -1597,7 +1597,7 @@ mod tests {
     fn the_playback_info_has_its_row_in_each_language() {
         let expected = [
             (Language::English, "Effect Icons in Playback"),
-            (Language::SimplifiedChinese, "回放效果图标"),
+            (Language::SimplifiedChinese, "重播效果图标"),
             (Language::TraditionalChinese, "播放效果圖示"),
             (Language::Japanese, "再生時の効果アイコン"),
             (Language::Korean, "재생 효과 아이콘"),

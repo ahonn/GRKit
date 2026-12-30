@@ -4481,7 +4481,7 @@ grkit.battery_percent:
   ko: "배터리 잔량 % 표시"
 grkit.playback_icons:
   en: "Effect Icons in Playback"
-  zh-Hans: "回放效果图标"
+  zh-Hans: "重播效果图标"
   zh-Hant: "播放效果圖示"
   ja: "再生時の効果アイコン"
   ko: "재생 효과 아이콘"

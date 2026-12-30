@@ -380,7 +380,7 @@ export const zhHans: DocsContent = {
         { kind: 'p', text: '相机的“调出”（GR III/IIIx）和“加载 USER 模式 BOX”（GR IV）不会恢复 GRKit 设置。请使用[配方](doc:recipes)或[保存当前设置](doc:mode-dial)。' },
         { kind: 'h2', id: 'format', text: '格式化存储卡后会怎样？' },
         { kind: 'p', text: '格式化会删除 GRKit 及其设置。请先把照片和 `GRKIT` 文件夹复制到电脑。格式化后，安装 GRKit，再把这个文件夹复制回存储卡根目录。' },
-        { kind: 'p', text: '如果只想清空照片，请在回放时按删除按钮，选择**删除所有影像**。GRKit 及其设置会保留在存储卡上。' },
+        { kind: 'p', text: '如果只想清空照片，请在重播模式下按删除按钮，选择**删除所有影像**。GRKit 及其设置会保留在存储卡上。' },
         { kind: 'h2', id: 'import', text: '为什么手机无法导入照片？' },
         { kind: 'p', text: 'GRKit 不会向 `DCIM` 文件夹写入任何内容。请把 GR World 更新到最新版本。如果手机应用仍然失败，请[提交报告](doc:report)。' },
         { kind: 'h2', id: 'to-computer', text: '可以不用数据线把照片传到电脑吗？' },
@@ -746,7 +746,7 @@ export const zhHans: DocsContent = {
         { kind: 'p', text: '也可以直接选择**发送照片**。没有设置过网络时，相机会先让你选择网络，然后继续发送。' },
         { kind: 'h2', id: 'reserve', text: '预约照片' },
         { kind: 'steps', items: [
-          '回放照片时打开菜单，选择**传输** › **传输1张影像**。也可以预约所有影像或整个文件夹。',
+          '在重播模式下打开菜单，选择**传输** › **传输1张影像**。也可以预约所有影像或整个文件夹。',
           '想让新照片自动预约，在相机菜单里打开**自动影像传输**。**传输的文件格式**可以选 JPEG、RAW 或两者。',
         ] },
         { kind: 'p', text: '电脑和手机共用相机的同一份预约列表。照片传到其中一个之后，就会从列表里移除。' },
@@ -763,7 +763,7 @@ export const zhHans: DocsContent = {
           ['Wi-Fi 网络', '网络列表、忘记此网络', '相机只保存一个网络。'],
         ] },
         { kind: 'h2', id: 'send-now', text: '单独发送一张照片' },
-        { kind: 'p', text: '回放照片时按影片按钮，选择**传输** › **发送**。相机只发送这一张，其他预约不变。RAW+JPEG 照片会显示**发送JPEG** 和**发送RAW** 两个选项。' },
+        { kind: 'p', text: '在重播模式下按影片按钮，选择**传输** › **发送**。相机只发送这一张，其他预约不变。RAW+JPEG 照片会显示**发送JPEG** 和**发送RAW** 两个选项。' },
         { kind: 'h2', id: 'airdrop', text: '用 AirDrop 发送' },
         { kind: 'steps', items: [
           '在 Mac 的访达中打开“隔空投送”，把**允许这些人发现我**设为**所有人**。',
@@ -907,7 +907,7 @@ export const zhHans: DocsContent = {
     settings: {
       title: '全部 GRKit 设置',
       lead: 'MENU › 自定义设定 › GRKit 小节。',
-      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 设置 开机启用 ADJ 菜单顺序 可选项 顺序 距离单位 电量 关机画面 回放效果图标 RAW 不裁切 曝光预览 对焦设置 弱光 AF AF-C 快速 AF 转 Snap Snap 距离 快照 合焦距离 对焦 弱光对焦 抓拍 街拍 扫街 夜景 触摸对焦 UTC 时差 时区 snap dial control dial snap 拨盘',
+      keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 设置 开机启用 ADJ 菜单顺序 可选项 顺序 距离单位 电量 关机画面 重播效果图标 回放 RAW 不裁切 曝光预览 对焦设置 弱光 AF AF-C 快速 AF 转 Snap Snap 距离 快照 合焦距离 对焦 弱光对焦 抓拍 街拍 扫街 夜景 触摸对焦 UTC 时差 时区 snap dial control dial snap 拨盘',
       published: '2026-12-03',
       updated: '2026-12-28',
       blocks: [
@@ -922,7 +922,7 @@ export const zhHans: DocsContent = {
         { kind: 'table', head: ['设置', '作用'], rows: [
           ['开机启用', '每次开机后 GRKit 的状态：开启、关闭或保持上次。'],
           ['[拍摄设置](doc:settings#shooting)', 'RAW 不裁切、局部色彩风格、曝光预览、UTC 时差'],
-          ['[显示设置](doc:settings#display)', '距离单位、简单信息电量、电量百分比、回放效果图标'],
+          ['[显示设置](doc:settings#display)', '距离单位、简单信息电量、电量百分比、重播效果图标'],
           ['[对焦设置](doc:settings#focus)', '调整自动对焦和快照距离。'],
           ['[关机画面](doc:settings#shutdown)', '自定义图片、显示文字'],
           ['[模式转盘](doc:mode-dial)', '为每个转盘位置设置 GRKit。'],
@@ -940,7 +940,7 @@ export const zhHans: DocsContent = {
           ['距离单位', '以米或英尺显示对焦距离。'],
           ['简单信息电量', '在简单信息显示中显示电池图标。'],
           ['电量百分比', '用数字显示剩余电量，以 2% 为一档。'],
-          ['回放效果图标', '在重播模式下显示照片所用的 GRKit 设置，详见[屏幕图标](doc:screen-icons)。'],
+          ['重播效果图标', '在重播模式下显示照片所用的 GRKit 设置，详见[屏幕图标](doc:screen-icons)。'],
         ] },
         { kind: 'h2', id: 'focus', text: '对焦设置' },
         { kind: 'p', text: '适用于 GR III、GR IIIx 和 GR IV。修改后立即生效，且只在 GRKit 开启时起作用，也可以在 [GRKit App](doc:app) 中修改。' },
@@ -989,7 +989,7 @@ export const zhHans: DocsContent = {
     'screen-icons': {
       title: '屏幕图标',
       lead: '拍摄画面和重播模式下各个 GRKit 图标的含义。',
-      keywords: 'icon icons status viewfinder live view display show icon playback info battery percentage 图标 屏幕 拍摄画面 实时显示 图标显示 重播 回放效果图标 电量百分比',
+      keywords: 'icon icons status viewfinder live view display show icon playback info battery percentage 图标 屏幕 拍摄画面 实时显示 图标显示 重播 重播效果图标 回放 电量百分比',
       published: '2026-12-08',
       updated: '2026-12-08',
       blocks: [
@@ -1007,7 +1007,7 @@ export const zhHans: DocsContent = {
         { kind: 'p', text: '电量不足或使用外接电源时，会改为显示相机自带的电池图标，相机的电量警告照常显示。' },
         { kind: 'h2', id: 'playback', text: '在重播模式下' },
         { kind: 'screen', screens: ['playback-icons'] },
-        { kind: 'p', text: '打开**回放效果图标**后，照片的信息页中会显示该照片的 GRKit 设置，按 {{DISP}} 可切换信息页。' },
+        { kind: 'p', text: '打开**重播效果图标**后，照片的信息页中会显示该照片的 GRKit 设置，按 {{DISP}} 可切换信息页。' },
       ],
     },
   },
