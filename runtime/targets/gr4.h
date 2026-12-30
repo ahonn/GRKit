@@ -157,6 +157,10 @@
    DEVELOP_CONTROLLERS, the first one, which each build header gives. */
 #define CONTROLLER_ID 0x124
 #define DEVELOP_TONE_LIST (DEVELOP_CONTROLLERS + 4U)
+/* The parameter page that Fn on the Image Control list opens, and the title
+   view of that page. */
+#define DEVELOP_PARAMETER_PAGE (DEVELOP_TONE_LIST + 6U)
+#define DEVELOP_PARAMETER_TITLE 0x15c
 /* The ID of Preview, the full-screen picture that the preview button opens
    from the development and from its lists. */
 #define DEVELOP_PREVIEW (DEVELOP_CONTROLLERS - 2U)
@@ -329,18 +333,21 @@
 #define ROW_VALUE_VIEW 0xfc
 /* The label view of a submenu row, which its label setter sets. */
 #define ROW_LABEL_VIEW 0xec
-/* Rows of modules in the native MENU (runtime/menu_section.h). MENU builds its
-   tabs at the first MENU of a start from the tab descriptors in the RAM
-   table FW_MENU_TABS of the build header; entry MENU_TAB_GRKIT is the
-   Customize tab. A descriptor holds the row count (u8) at MENU_TAB_ROWS, then for each of
-   MENU_TAB_MAX_ROWS rows its filler (a C++ member pointer), its target
-   controller, and its predicate (a member pointer, 0 for a row that always
-   shows). A filler gets the row view and sets its label view (+0xec) and
-   value view with the row setters. */
-/* The MENU tab of the GRKit section (Customize, C), and the sections of a
-   tab descriptor: their count, title text IDs, and first rows. The Setup
-   tab has all MENU_TAB_MAX_SECTIONS sections; Customize has 3. */
-#define MENU_TAB_GRKIT 3
+/* The tabs of the native MENU (runtime/menu_tab.h, runtime/menu_section.h).
+   MENU has five tabs, Setup the last (MENU_TAB_SETUP). The table FW_MENU_TABS
+   of the build header holds their descriptors. MENU copies each to a block of
+   its TopMenu object, with its layout, as it makes the object. A descriptor
+   has a title text ID; the icons of the tab while it is current, while the
+   focus is on it, and else; its sections: their count, title text IDs, and
+   first rows; and the row count (u8), then for each of MENU_TAB_MAX_ROWS rows
+   its filler (a C++ member pointer) and its target controller, which is
+   MENU_TAB_NO_PAGE for a row that opens nothing. A filler gets the row view
+   and sets its label view and value view with the row setters. */
+#define MENU_TAB_SETUP 4U
+#define MENU_TAB_TITLE 0x8
+#define MENU_TAB_ICON 0xa
+#define MENU_TAB_ICON_FOCUS 0xc
+#define MENU_TAB_ICON_OTHER 0xe
 /* The camera information page (Setup tab, Camera Information), which About
    GRKit opens: its controller, and three rows of a label (a text ID of the
    build, INFO_LABEL_TEXTS) and a value, an ASCII string view that the page
@@ -355,18 +362,30 @@
 #define MENU_TAB_SECTIONS 0x68
 #define MENU_TAB_TITLES 0x6a
 #define MENU_TAB_STARTS 0x80
-#define MENU_TAB_MAX_SECTIONS 11
-/* The TopMenu instance in the controller factory (FW_CONTROLLER_FACTORY). */
-#define MENU_TOP_SLOT 0x80
+/* The TopMenu object: its root view, the view that marks the focus, the five
+   tab icon views, the current tab (u8), the position record of each tab, the
+   focus level (u8; 0: the tab icons, 1: the sections, 2: the rows), and the
+   tab blocks. A block has the size MENU_TOP_BLOCK_SIZE. */
+#define MENU_TOP_ROOT 0x158
+#define MENU_TOP_MARKER 0x168
+#define MENU_TOP_ICONS 0x16c
+#define MENU_TOP_TAB 0x1b0
+#define MENU_TOP_RECORDS 0x1b4
+#define MENU_TOP_LEVEL 0x1f0
+#define MENU_TOP_BLOCKS 0x230
+#define MENU_TOP_BLOCK_SIZE 0x38c
+/* After the descriptor, a block has its number of pages of MENU_TAB_PAGE_ROWS
+   rows (u8), then the first row of each page (u8). */
+#define MENU_TAB_PAGES 0x384
+#define MENU_TAB_PAGE_ROWS 7U
 /* The controller IDs with which the shooting screen and playback open MENU.
    A return from a page of MENU has other IDs. */
 #define MENU_OPEN_SHOOTING 0x2000061U
 #define MENU_OPEN_PLAYBACK 0x2000063U
-#define MENU_TAB_SIZE 0x384
 #define MENU_TAB_ROWS 0x8b
 #define MENU_TAB_FILLERS 0x8c
 #define MENU_TAB_TARGETS 0x1bc
-#define MENU_TAB_PREDICATES 0x254
+#define MENU_TAB_NO_PAGE 0x10000000U
 #define MENU_TAB_MAX_ROWS 38
 #define MENU_ROW_LABEL_VIEW 0xec
 #define MENU_ROW_VALUE_VIEW 0xfc

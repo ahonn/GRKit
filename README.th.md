@@ -11,7 +11,7 @@ GRKit เพิ่มฟิล์มลุค การครอปภาพแ�
 
 <p>
   <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-root.jpg" alt="หน้า GRKit ในเมนู ADJ" width="49%">
-  <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-menu.jpg" alt="ส่วน GRKit ในแท็บ Customize ของ MENU" width="49%">
+  <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-menu.jpg" alt="แท็บ GRKit ของ MENU" width="49%">
 </p>
 
 ภาพ: [MIKI Yoshihito](https://www.flickr.com/photos/mujitra/53311001084/), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
@@ -56,7 +56,7 @@ GRKit เพิ่มฟิล์มลุค การครอปภาพแ�
 
 ## การใช้งาน
 
-ขณะถ่ายภาพ ให้กดก้าน ADJ แล้วเลือก GRK ซึ่งเป็นรายการที่ 6 หลังเปิดกล้อง GRKit ใช้เวลาโหลดประมาณ 8–10 วินาที โดยจะใช้เวลานานขึ้นบน GR IV หรือเมื่อเปิดกล้องครั้งแรกหลังติดตั้งหรืออัปเดต ระหว่างโหลด กล้องจะใช้ค่าที่ตั้งไว้ในตัวกล้อง การตั้งค่าทั้งหมดของ GRKit อยู่ในส่วน GRKit ท้ายแท็บ Customize ใน MENU
+ขณะถ่ายภาพ ให้กดก้าน ADJ แล้วเลือก GRK ซึ่งเป็นรายการที่ 6 หลังเปิดกล้อง GRKit ใช้เวลาโหลดประมาณ 8–10 วินาที โดยจะใช้เวลานานขึ้นบน GR IV หรือเมื่อเปิดกล้องครั้งแรกหลังติดตั้งหรืออัปเดต ระหว่างโหลด กล้องจะใช้ค่าที่ตั้งไว้ในตัวกล้อง การตั้งค่าทั้งหมดของ GRKit อยู่ในแท็บ GRKit ซึ่งเป็นแท็บสุดท้ายของ MENU
 
 **Fast start:** เมื่อใช้ [fast-boot firmware](resources/FASTBOOT.th.md) เสริม GRKit ตัวเดียวกันนี้จะโหลดขึ้นมาอย่างรวดเร็วหลังเปิดเครื่อง คุณสร้างได้เองที่หน้า [Fast start page](https://grkit.app/th/fastboot/) ของ grkit.app จากเฟิร์มแวร์ทางการของ Ricoh และติดตั้งในรูปแบบการอัปเดตเฟิร์มแวร์ ตัว GRKit เองจะไม่มีการเขียนข้อมูลลงในเฟิร์มแวร์
 

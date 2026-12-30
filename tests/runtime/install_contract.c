@@ -893,7 +893,7 @@ static void install_writes_the_settings_and_the_contexts(void)
     for (u32 k = 0; k < CORE_STATE_COUNT; ++k) assert(core_ids[k] == id_of(core_setting_names[k]));
     save_state(pairs, sizeof pairs / sizeof pairs[0] / 2);
     assert(install() == 0);
-    /* The settings of the modules, the choices of the GRKit section, the
+    /* The settings of the modules, the choices of the GRKit tab, the
        switch, Enable at Start, Distance Unit, Uncropped RAW, Simplified Info.
        Battery, Custom Picture, Show Text, Effect Icons in Playback, Battery
        Percentage, Partial Color Base, Follow Film, Exposure Preview, the

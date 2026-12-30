@@ -1152,6 +1152,20 @@ menu_settings_change:
     pop {r0-r3, r12, lr}
     bx lr
 
+/* A touch of a tab icon of MENU (runtime/menu_tab.h). The C function gives the
+   tab for the native method, or -1 when the touch is done. */
+.global menu_tab_tap
+.type menu_tab_tap, %function
+menu_tab_tap:
+    push {r0-r3, r12, lr}
+    bl menu_tab_touched
+    cmp r0, #0
+    str r0, [sp, #4]
+    pop {r0-r3, r12, lr}
+    bxlt lr
+    .inst HOOK_MENU_TAB_TAP_STOCK
+    ldr pc, =HOOK_MENU_TAB_TAP_RESUME
+
 /* The entry of the controller factory (r0 the factory, r1 the controller
    ID): the checkbox page of an options page (menu_check_controller), else
    the native factory. */

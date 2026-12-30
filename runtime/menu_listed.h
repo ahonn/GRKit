@@ -1,10 +1,10 @@
 #ifndef GRKIT_MENU_LISTED_H
 #define GRKIT_MENU_LISTED_H
-/* The settings of a module page in the GRKit section of MENU (runtime/menu.c):
+/* The settings of a module page in the GRKit tab of MENU (runtime/menu.c):
    Enable, Options, Order, and the settings of the page, and the option list. The
    settings page code (runtime/menu_settings.h) reads them, so the includer
    includes this file inside that one. */
-/* The page of a listed module in the GRKit section of MENU
+/* The page of a listed module in the GRKit tab of MENU
    (menu_rows_install, LISTED_PAGE), which
    shows an Enable row, then the settings of its module page. SERVICES_MENU +
    MENU_ROWS_LISTED holds the listed module, and MENU_ROWS_PAGE its page

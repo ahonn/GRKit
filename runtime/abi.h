@@ -243,7 +243,7 @@
 /* Icon slots: the host icons, then the effect icons, then the module tiles, in
    chunks of GRKIT_ICONS_PER_CHUNK (GRKIT_HOST_ICON_CHUNKS).
    GRKIT_ICON_MODULE_TILE(n) is the icon ID of module tile n. */
-#define GRKIT_HOST_ICON_COUNT 27
+#define GRKIT_HOST_ICON_COUNT 30
 #define GRKIT_ICONS_PER_CHUNK 40
 #define GRKIT_MODULE_TILES_MAX 128
 #define GRKIT_EFFECTS_LISTED 64U
@@ -289,9 +289,12 @@
 #define GRKIT_ICON_SLOT_MODULES_UPDATE 22
 #define GRKIT_ICON_SLOTS_MODULES_UPDATE 1
 #define GRKIT_ICON_MODULES_UPDATE 0x7fe9
-#define GRKIT_ICON_SLOT_BATTERY 23
+#define GRKIT_ICON_SLOT_TAB 23
+#define GRKIT_ICON_SLOTS_TAB 3
+#define GRKIT_ICON_TAB(n) (0x7fe8-(n))
+#define GRKIT_ICON_SLOT_BATTERY 26
 #define GRKIT_ICON_SLOTS_BATTERY 4
-#define GRKIT_ICON_BATTERY(n) (0x7fe8-(n))
+#define GRKIT_ICON_BATTERY(n) (0x7fe5-(n))
 #define GRKIT_ICON_MODULE_TILE(n) (0x7000+(n))
 #define GRKIT_ICON_RECIPE(n) (0x7080+(n))
 #define GRKIT_ICON_CORE_LABEL(n) (0x70c0+(n))
@@ -1404,7 +1407,7 @@
 #define GRKIT_PLANNED_FILE_WORDS 4
 /* Its status at this start (runtime/effects.h). */
 #define GRKIT_PLANNED_STATUS 80
-/* Its choice in the GRKit section of MENU. */
+/* Its choice in the GRKit tab of MENU. */
 #define GRKIT_PLANNED_CHOICE 84
 /* Its record, or EFFECTS_NO_RECORD. */
 #define GRKIT_PLANNED_RECORD 88
@@ -1685,10 +1688,9 @@
    OK guide, of the title, of the number of the photos, and of the options in
    playback, in the order of its enum. */
 #define TEXT_WIRELESS 110
-/* The row and the page of the modules that the Customize tab has no row for,
-   then the row of that page that counts the module files that did not load, as
-   GRKit loads `MODULES_MAX` modules at most. */
-#define TEXT_MORE 141
-#define GRKIT_TEXT_STRINGS 143
+/* The MENU row that counts the module files that did not load, as GRKit loads
+   `MODULES_MAX` modules at most. */
+#define TEXT_NOT_LOADED 141
+#define GRKIT_TEXT_STRINGS 142
 
 #endif

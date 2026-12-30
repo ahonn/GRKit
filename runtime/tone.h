@@ -12,7 +12,7 @@
    A module page of CORE.TONE, such as that of Image Control, gets its rows
    from the core: the effect names, their icons, the live-view preview of the
    highlighted row, and the Fn adjustments of each effect. The options rows
-   of the GRKit section of MENU turn each effect on or off
+   of the GRKit tab of MENU turn each effect on or off
    (runtime/effects.h). The page gives only its title, and runtime/tone_page.h
    has its rows. runtime/setting_store.h sets the value. The includer defines
    u32 and the header fields. */

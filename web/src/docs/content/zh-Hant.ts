@@ -169,7 +169,7 @@ export const zhHant: DocsContent = {
         ] },
         { kind: 'screen', screens: ['adj-grk', 'adj-grk-gr4'] },
         { kind: 'h2', id: 'version', text: '查看 GRKit 版本' },
-        { kind: 'p', text: '開啟 MENU，**關於 GRKit** 就在自定義設定中 GRKit 小節的最後。傳送報告時請附上這個版本，App 要求更新 GRKit 時也請先看這裡。' },
+        { kind: 'p', text: '開啟 MENU，**關於 GRKit** 就在 GRKit 分頁的最後。傳送報告時請附上這個版本，App 要求更新 GRKit 時也請先看這裡。' },
       ],
     },
     update: {
@@ -400,7 +400,7 @@ export const zhHant: DocsContent = {
         { kind: 'h2', id: 'manage', text: '加入、隱藏、排序和刪除' },
         { kind: 'list', items: [
           '**加入：**新風格會加到卡上已有的風格中，不必先刪除其他風格。相機最多載入 50 個風格。',
-          '**隱藏：**在 MENU 的 GRKit 小節中開啟底片風格 › **可選項**，取消勾選。也可以在 App 中關閉**在相機選單中顯示**。',
+          '**隱藏：**在 MENU 的 GRKit 分頁中開啟底片風格 › **可選項**，取消勾選。也可以在 App 中關閉**在相機選單中顯示**。',
           '**排序：**在同一處開啟**順序**，或在 App 中拖曳風格。',
           '**刪除：**在[安裝頁](site:install)取消勾選，再寫入記憶卡。也可以在 App 中開啟這個風格，選擇**刪除底片風格**。',
         ] },
@@ -708,7 +708,7 @@ export const zhHant: DocsContent = {
     },
     settings: {
       title: '全部 GRKit 設定',
-      lead: 'MENU › 自定義設定 › GRKit 小節。',
+      lead: 'MENU › GRKit 分頁。',
       keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 設定 選單 開機啟用 ADJ 選單順序 可選項 順序 距離單位 電量 關機畫面 播放效果圖示 RAW 不裁切 曝光預覽 對焦設定 弱光 AF AF-C 快速 AF 轉 Snap Snap 距離 快照 合焦距離 弱光對焦 抓拍 街拍 夜景 觸控對焦 UTC 時差 時區 snap dial control dial snap 撥盤',
       published: '2026-12-03',
       updated: '2026-12-28',
@@ -838,7 +838,7 @@ export const zhHant: DocsContent = {
         { kind: 'h2', id: 'needs-grkit', text: '「需要 GRKit 1.7.0 或更新版本」' },
         { kind: 'steps', items: [
           '開啟相機，等拍攝畫面頂部出現 **GRKit** 後，再回到 App 重試。',
-          '到 MENU 中 GRKit 小節最後的**關於 GRKit** 查看 GRKit 版本。',
+          '到 MENU 中 GRKit 分頁最後的**關於 GRKit** 查看 GRKit 版本。',
           '版本低於 1.7.0 時，請用電腦透過[安裝頁](site:install)更新一次記憶卡，之後就能用 App 更新 GRKit。',
           '版本是 1.7.0 或更新時，請把 App 更新到最新版，將相機關機再開機後重試。',
         ] },
@@ -875,7 +875,7 @@ export const zhHant: DocsContent = {
         { kind: 'h2', id: 'test', text: '先確認是不是 GRKit 的問題' },
         { kind: 'p', text: '有些問題其實來自相機或記憶卡。請先做以下測試，並把結果寫進報告。' },
         { kind: 'steps', items: [
-          '在 MENU 的 GRKit 小節中把**啟用 GRKit** 設為**關閉**，再試一次。',
+          '在 MENU 的 GRKit 分頁中把**啟用 GRKit** 設為**關閉**，再試一次。',
           '換一張沒有 GRKit 的記憶卡再試一次。',
           '如果沒有 GRKit 時問題依然發生，就是相機或記憶卡的問題。請參閱相機使用說明書，或聯絡 Ricoh。',
         ] },
@@ -883,7 +883,7 @@ export const zhHant: DocsContent = {
         { kind: 'list', items: [
           '**相機**：型號，例如 GR IIIx 或 GR IV HDF。',
           '**韌體**：相機功能表中顯示的版本，以及是否安裝了[快速啟動韌體](doc:fast-start)。',
-          '**GRKit 版本**：MENU 中 GRKit 小節最後**關於 GRKit** 顯示的版本號，請不要寫「最新版」。如果 GRKit 沒有載入，附上下方的檔案即可。',
+          '**GRKit 版本**：MENU 中 GRKit 分頁最後**關於 GRKit** 顯示的版本號，請不要寫「最新版」。如果 GRKit 沒有載入，附上下方的檔案即可。',
           '**安裝方式**：使用安裝頁還是 GRKit.zip，以及用哪台電腦或手機寫入記憶卡。',
           '**記憶卡**：容量，以及在哪裡格式化。',
           '**App 問題**：手機型號、系統版本、App 版本，以及 App 卡在哪個步驟。請附上診斷記錄，在 App 的**設定 › 支援 › 匯出診斷記錄**中匯出。',

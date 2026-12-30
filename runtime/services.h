@@ -68,15 +68,13 @@
 #define UI_KEYBOARD_CHARS 32U
 #define UI_KEYBOARD_SHORT 16U
 #define UI_SIZE (UI_KEYBOARD_TEXT + ((UI_KEYBOARD_CHARS + 4U) & ~3U))
-/* The GRKit section of the native MENU (runtime/menu_section.h): whether the Customize
-   tab has been patched, the number of rows, the controller of the last
-   controller change,
+/* The GRKit tab of the native MENU (runtime/menu_section.h): whether its rows
+   are made, the number of rows, the controller of the last controller change,
    the listed module of the open module page and its page slot, whether ADJ
    has refreshed after INSTALL, the text descriptor of the section title,
    and whether an options value page stays open; for each row its module,
    its label and value views, their text descriptors, and what it
-   opens; then the private copy of the Customize
-   tab descriptor. */
+   opens; then the tab (MENU_ROWS_TAB). */
 #define SERVICES_MENU (SERVICES_UI + UI_SIZE)
 #define MENU_ROWS_DONE 0U
 #define MENU_ROWS_COUNT 4U
@@ -107,10 +105,9 @@
 #define MENU_VALUE_TEXT_AT 8U
 #define MENU_VALUE_TEXT 16U
 #define MENU_VALUE_SIZE (MENU_VALUE_TEXT + 2U * MENU_VALUE_UNITS)
-/* A row for the GRKit switch, GRKit Settings, the listed modules or the
-   first of them and More Modules, and About GRKit: the most that a Customize
-   tab has room for (runtime/menu_section.h). */
-#define MENU_ROWS_SLOTS 16U
+/* A row for the GRKit switch, GRKit Settings, each listed module, the module
+   files that did not load, and About GRKit (runtime/menu_section.h). */
+#define MENU_ROWS_SLOTS (GRKIT_MODULES_MAX + 4U)
 #define MENU_ROW_MODULE 0U
 #define MENU_ROW_LABEL 4U
 #define MENU_ROW_VALUE 8U
@@ -159,15 +156,21 @@
    as Save Settings of the Recipes page adds the Order row. */
 #define MENU_ROWS_MOVED (MENU_ROWS_TITLE_LOW + 4U)
 #define MENU_MOVED_SETTING 0x100U
-/* The number of modules with an own row in MENU: the others are the rows of
-   the More Modules page (runtime/menu_settings.h: MORE_PAGE). */
-#define MENU_ROWS_SHOWN (MENU_ROWS_MOVED + 4U)
-#define MENU_ROWS_TAB (MENU_ROWS_SHOWN + 4U)
-#define MENU_ROWS_TAB_SIZE 0x384U
+/* The tab that shares the place of Setup in the TopMenu object and is not in
+   it now (runtime/menu_tab.h): GRKit, or Setup while GRKit shows. Its tab
+   block, up to MENU_ROWS_TAB_SIZE bytes, then its position record. After
+   them, the tab icon view of GRKit and the TopMenu that has it, and 1 while
+   MENU is closed or shows a page that the GRKit tab opened. */
+#define MENU_ROWS_TAB (MENU_ROWS_MOVED + 4U)
+#define MENU_ROWS_TAB_SIZE 0x38cU
+#define MENU_ROWS_TAB_RECORD (MENU_ROWS_TAB + MENU_ROWS_TAB_SIZE)
+#define MENU_ROWS_TAB_ICON (MENU_ROWS_TAB_RECORD + 12U)
+#define MENU_ROWS_TAB_TOP (MENU_ROWS_TAB_ICON + 4U)
+#define MENU_ROWS_TAB_RESUME (MENU_ROWS_TAB_TOP + 4U)
 /* The MENU controller that the pages of the GRKit rows return to
    (runtime/menu_settings.h: menu_return), or 0 before the first change from
    one. */
-#define MENU_ROWS_RETURN (MENU_ROWS_TAB + MENU_ROWS_TAB_SIZE)
+#define MENU_ROWS_RETURN (MENU_ROWS_TAB_RESUME + 4U)
 /* The code of the modules that a soft Off stopped at this start
    (runtime/manage.h): their count, then the start and the end of the code of
    each. The core calls no module code in these ranges. */

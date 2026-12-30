@@ -657,7 +657,7 @@ static u32 page_shown(volatile u32 *h,const MenuPage *page) {
 /* The listed modules that the root of ADJ can show (runtime/manage.h): each
    with a module page that ADJ shows (page_shown), also while a soft Off
    stops it. The search reads each module page, so only the menu runs it,
-   when the GRKit section is added and when ADJ Order opens. The text hooks
+   when the GRKit tab is added and when ADJ Order opens. The text hooks
    of the page read the result (GRKIT_HOST_ADJ_MODULES). */
 static void manage_adj_refresh(volatile u32 *h) {
     u32 choice=h[GRKIT_HOST_MODULE_CHOICE/4], mask=0, slot, listed;

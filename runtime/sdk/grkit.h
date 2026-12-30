@@ -341,7 +341,7 @@ typedef struct {
    page, the first the page setting, also when the page setting is a used
    setting. Fn on the root row or on the page opens
    it when it has 2 rows or more. Each module also has a row in the GRKit
-   section of the Customize tab of the native MENU, which opens the native
+   tab of the native MENU, which opens the native
    settings page with an Enable row before its rows, or Enable and the row
    of the page setting for a page without settings rows;
    so MENU shows Enable and at most GRKIT_SETTING_ROWS rows of a page. The row of a page of CORE.TONE
@@ -366,7 +366,7 @@ typedef struct {
 #define GRKIT_PAGE_CHILDREN 4U
 #define GRKIT_CHOICE_OFF_ROW 1U
 #define GRKIT_CHOICE_CORE_ROWS 2U
-/* The settings page of the module in the GRKit section of MENU has an
+/* The settings page of the module in the GRKit tab of MENU has an
    Options row: a list that turns each value of the page but Off on or off in
    ADJ, or each effect for a page of CORE.TONE. A value that is off does not
    show in ADJ, and Off of the value of the setting sets the setting to 0. A
@@ -694,7 +694,7 @@ typedef struct {
 } GrkitModule;
 
 /* The module loads only on a camera with a color sensor. On GR IV
-   Monochrome the installer does not load it, and the GRKit section of MENU
+   Monochrome the installer does not load it, and the GRKit tab of MENU
    does not list it. */
 #define GRKIT_MODULE_COLOR_ONLY 1U
 

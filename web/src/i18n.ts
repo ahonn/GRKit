@@ -84,7 +84,7 @@ const en = {
     transferPhone: ['Want the photos on your phone? Try ', '.'] as readonly [string, string],
     inCamera: 'On the camera',
     adjCaption: 'Press ADJ and choose GRK.',
-    menuCaption: 'All settings are in the GRKit section of MENU.',
+    menuCaption: 'All settings are in the GRKit tab of MENU.',
     safe: 'Safe to try',
     /** The fast-boot firmware, after the safety facts: a title, a text, and a link. */
     fastFact: ['Optional fast start', 'GRKit loads one to two seconds after power-on.', 'About fast start'] as readonly [string, string, string],
@@ -505,7 +505,7 @@ const en = {
     ['Delete the ', '`SCRIPT', ' folder from the card.'],
     ['Open the new GRKit.zip. From ', '`SD_ROOT', ', copy only the ', '`SCRIPT', ' folder to the card root.'],
     ['Insert the card and turn the camera on. You do not need to hold MENU.'],
-    ['Film looks already on the card stay. To hide one, turn it off in Options of Film Look in the GRKit section of MENU.'],
+    ['Film looks already on the card stay. To hide one, turn it off in Options of Film Look in the GRKit tab of MENU.'],
   ] as readonly RichText[],
   faqTitle: 'FAQ',
   faq: [
@@ -545,7 +545,7 @@ const en = {
     },
     {
       q: 'Which GRKit version is on my card?',
-      a: ['In the camera, open MENU. About GRKit is at the end of the GRKit section in the Customize tab.'],
+      a: ['In the camera, open MENU. About GRKit is at the end of the GRKit tab.'],
     },
   ] as readonly { q: string; a: RichText }[],
   /** The section of the fast-boot firmware: the text, then the patch of an official file. */
@@ -935,7 +935,7 @@ const zhHans: Strings = {
     transferPhone: ['想传到手机？试试 ', ''] as readonly [string, string],
     inCamera: '在相机里',
     adjCaption: '按 ADJ，选择 GRK。',
-    menuCaption: '全部设置在 MENU 的 GRKit 小节。',
+    menuCaption: '全部设置在 MENU 的 GRKit 标签页。',
     safe: '放心安装',
     fastFact: ['可选快速启动', '开机一到两秒即可加载。', '了解快速启动'],
     press: ['媒体报道：', '。'],
@@ -1295,7 +1295,7 @@ const zhHans: Strings = {
     ['从存储卡删除 ', '`SCRIPT', ' 文件夹。'],
     ['打开新的 GRKit.zip，只把 ', '`SD_ROOT', ' 中的 ', '`SCRIPT', ' 文件夹复制到存储卡根目录。'],
     ['插入存储卡，正常开机，不需要按住 MENU。'],
-    ['卡上已有的胶片风格会保留。不想要的胶片风格，可以在 MENU GRKit 小节中胶片风格的“可选项”里隐藏。'],
+    ['卡上已有的胶片风格会保留。不想要的胶片风格，可以在 MENU GRKit 标签页中胶片风格的“可选项”里隐藏。'],
   ],
   faqTitle: '常见问题',
   faq: [
@@ -1329,7 +1329,7 @@ const zhHans: Strings = {
     },
     {
       q: '卡上装的是哪个版本？',
-      a: ['在相机上打开 MENU，“关于 GRKit”在自定义页 GRKit 小节的最后。'],
+      a: ['在相机上打开 MENU，“关于 GRKit”在 GRKit 标签页的最后。'],
     },
   ],
   fastboot: {
@@ -1655,7 +1655,7 @@ const zhHant: Strings = {
     transferPhone: ['想傳到手機？試試 ', ''] as readonly [string, string],
     inCamera: '在相機裡',
     adjCaption: '按 ADJ，選擇 GRK。',
-    menuCaption: '所有設定都在 MENU 的 GRKit 小節。',
+    menuCaption: '所有設定都在 MENU 的 GRKit 分頁。',
     safe: '放心試用',
     fastFact: ['可選快速啟動', '開機一到兩秒即可載入。', '了解快速啟動'],
     press: ['媒體報導：', '。'],
@@ -2015,7 +2015,7 @@ const zhHant: Strings = {
     ['從記憶卡刪除 ', '`SCRIPT', ' 資料夾。'],
     ['開啟新的 GRKit.zip，只把 ', '`SD_ROOT', ' 中的 ', '`SCRIPT', ' 資料夾複製到記憶卡根目錄。'],
     ['插入記憶卡，正常開機，不需要按住 MENU。'],
-    ['卡上已有的底片風格會保留。不想要的底片風格，可以在 MENU GRKit 小節中底片風格的「可選項」裡隱藏。'],
+    ['卡上已有的底片風格會保留。不想要的底片風格，可以在 MENU GRKit 分頁中底片風格的「可選項」裡隱藏。'],
   ],
   faqTitle: '常見問題',
   faq: [
@@ -2049,7 +2049,7 @@ const zhHant: Strings = {
     },
     {
       q: '卡上裝的是哪個版本？',
-      a: ['在相機上開啟 MENU，「自定義設定」功能表中 GRKit 小節的最後有「關於 GRKit」。'],
+      a: ['在相機上開啟 MENU，GRKit 分頁的最後有「關於 GRKit」。'],
     },
   ],
   fastboot: {
@@ -2775,7 +2775,7 @@ const ja: Strings = {
     },
     {
       q: 'カードの GRKit のバージョンは？',
-      a: ['カメラで MENU を開き、「カスタマイズ設定」の GRKit の最後にある「GRKit について」で確認できます。'],
+      a: ['カメラで MENU を開き、GRKit タブの最後にある「GRKit について」で確認できます。'],
     },
   ],
   fastboot: {
@@ -3101,7 +3101,7 @@ const ko: Strings = {
     transferPhone: ['휴대폰으로 가져오고 싶다면 ', '을 써 보세요.'] as readonly [string, string],
     inCamera: '카메라에서',
     adjCaption: 'ADJ를 누르고 GRK를 선택합니다.',
-    menuCaption: '모든 설정은 MENU의 GRKit 항목에 있습니다.',
+    menuCaption: '모든 설정은 MENU의 GRKit 탭에 있습니다.',
     safe: '안심하고 써 보세요',
     fastFact: ['선택 사항: 빠른 시작', '전원을 켜고 1~2초면 로드됩니다.', '빠른 시작 알아보기'],
     press: ['소개된 곳: ', '.'],
@@ -3475,7 +3475,7 @@ const ko: Strings = {
     ['카드에서 ', '`SCRIPT', ' 폴더를 삭제합니다.'],
     ['새 GRKit.zip을 열고, ', '`SD_ROOT', ' 안의 ', '`SCRIPT', ' 폴더만 카드 최상위에 복사합니다.'],
     ['카드를 넣고 전원을 켭니다. MENU 버튼을 누른 채 켜지 않아도 됩니다.'],
-    ['카드에 있던 필름 룩은 그대로 남습니다. 숨기려면 MENU의 GRKit 항목에서 필름 룩의 옵션으로 끄세요.'],
+    ['카드에 있던 필름 룩은 그대로 남습니다. 숨기려면 MENU의 GRKit 탭에서 필름 룩의 옵션으로 끄세요.'],
   ],
   faqTitle: '자주 묻는 질문',
   faq: [
@@ -3515,7 +3515,7 @@ const ko: Strings = {
     },
     {
       q: '카드에 있는 GRKit 버전은 어떻게 확인하나요?',
-      a: ['카메라에서 MENU를 엽니다. 사용자 설정 탭의 GRKit 항목 맨 끝에 있는 GRKit 정보에서 확인할 수 있습니다.'],
+      a: ['카메라에서 MENU를 엽니다. GRKit 탭 맨 끝에 있는 GRKit 정보에서 확인할 수 있습니다.'],
     },
   ],
   fastboot: {
@@ -3848,7 +3848,7 @@ const es: Strings = {
     transferPhone: ['¿Quieres las fotos en el móvil? Prueba ', '.'] as readonly [string, string],
     inCamera: 'En la cámara',
     adjCaption: 'Pulsa ADJ y elige GRK.',
-    menuCaption: 'Todos los ajustes están en la sección GRKit de MENU.',
+    menuCaption: 'Todos los ajustes están en la pestaña GRKit de MENU.',
     safe: 'Se puede probar sin riesgo',
     /** The fast-boot firmware, after the safety facts: a title, a text, and a link. */
     fastFact: ['Inicio rápido opcional', 'GRKit se carga de uno a dos segundos después de encender la cámara.', 'Sobre el inicio rápido'] as readonly [string, string, string],
@@ -4264,7 +4264,7 @@ const es: Strings = {
     ['Borra la carpeta ', '`SCRIPT', ' de la tarjeta.'],
     ['Abre el nuevo GRKit.zip. De ', '`SD_ROOT', ', copia solo la carpeta ', '`SCRIPT', ' en la raíz de la tarjeta.'],
     ['Inserta la tarjeta y enciende la cámara. No hace falta mantener pulsado MENU.'],
-    ['Los looks de película que ya están en la tarjeta se conservan. Para ocultar uno, desactívalo en Opciones de Film Look, en la sección GRKit de MENU.'],
+    ['Los looks de película que ya están en la tarjeta se conservan. Para ocultar uno, desactívalo en Opciones de Film Look, en la pestaña GRKit de MENU.'],
   ] as readonly RichText[],
   faqTitle: 'Preguntas frecuentes',
   faq: [
@@ -4304,7 +4304,7 @@ const es: Strings = {
     },
     {
       q: '¿Qué versión de GRKit hay en mi tarjeta?',
-      a: ['En la cámara, abre MENU. Acerca de GRKit está al final de la sección GRKit de la pestaña Ajustes de personalización.'],
+      a: ['En la cámara, abre MENU. Acerca de GRKit está al final de la pestaña GRKit.'],
     },
   ] as readonly { q: string; a: RichText }[],
   /** The section of the fast-boot firmware: the text, then the patch of an official file. */
@@ -4675,7 +4675,7 @@ const th: Strings = {
     transferPhone: ['อยากได้รูปในมือถือ? ลองใช้ ', ''] as readonly [string, string],
     inCamera: 'วิธีใช้บนกล้อง',
     adjCaption: 'กด ADJ แล้วเลือก GRK',
-    menuCaption: 'การตั้งค่าทั้งหมดอยู่ในหมวด GRKit ของ MENU',
+    menuCaption: 'การตั้งค่าทั้งหมดอยู่ในแท็บ GRKit ของ MENU',
     safe: 'ลองใช้ได้อย่างปลอดภัย',
     /** The fast-boot firmware, after the safety facts: a title, a text, and a link. */
     fastFact: ['ตัวเลือกสำหรับเปิดกล้องเร็วขึ้น', 'หลังเปิดกล้อง 1–2 วินาที GRKit จะโหลด', 'เกี่ยวกับการเปิดกล้องเร็วขึ้น'] as readonly [string, string, string],
@@ -5092,7 +5092,7 @@ const th: Strings = {
     ['ลบโฟลเดอร์ ', '`SCRIPT', ' ออกจากการ์ด'],
     ['เปิดไฟล์ GRKit.zip เวอร์ชันใหม่ จากโฟลเดอร์ ', '`SD_ROOT', ' ให้คัดลอกเฉพาะโฟลเดอร์ ', '`SCRIPT', ' ไปไว้ที่ชั้นนอกสุดของการ์ด'],
     ['ใส่การ์ดแล้วเปิดกล้อง ไม่ต้องกดปุ่ม MENU ค้างไว้'],
-    ['ฟิล์มลุคเดิมในการ์ดจะยังอยู่ครบ ถ้าอยากซ่อนลุคไหน ให้ไปที่หมวด GRKit ใน MENU แล้วปิดลุคนั้นใน Options ของ Film Look'],
+    ['ฟิล์มลุคเดิมในการ์ดจะยังอยู่ครบ ถ้าอยากซ่อนลุคไหน ให้ไปที่แท็บ GRKit ใน MENU แล้วปิดลุคนั้นใน Options ของ Film Look'],
   ] as readonly RichText[],
   faqTitle: 'คำถามที่พบบ่อย',
   faq: [
@@ -5132,7 +5132,7 @@ const th: Strings = {
     },
     {
       q: 'GRKit ในการ์ดเป็นเวอร์ชันไหน',
-      a: ['กด MENU บนกล้อง แล้วไปที่แท็บ Customize รายการ About GRKit อยู่ท้ายหมวด GRKit'],
+      a: ['กด MENU บนกล้อง แล้วไปที่แท็บ GRKit รายการ About GRKit อยู่ท้ายแท็บ'],
     },
   ] as readonly { q: string; a: RichText }[],
   /** The section of the fast-boot firmware: the text, then the patch of an official file. */

@@ -169,7 +169,7 @@ export const es: DocsContent = {
         ] },
         { kind: 'screen', screens: ['adj-grk', 'adj-grk-gr4'] },
         { kind: 'h2', id: 'version', text: 'Comprobar la versión de GRKit' },
-        { kind: 'p', text: 'Abre MENU: **Acerca de GRKit** es lo último de la sección GRKit, en la pestaña Ajustes de personalización. Indica esta versión cuando envíes un informe y compruébala si la app te pide un GRKit más reciente.' },
+        { kind: 'p', text: 'Abre MENU: **Acerca de GRKit** es lo último de la pestaña GRKit. Indica esta versión cuando envíes un informe y compruébala si la app te pide un GRKit más reciente.' },
       ],
     },
     update: {
@@ -400,7 +400,7 @@ export const es: DocsContent = {
         { kind: 'h2', id: 'manage', text: 'Añadir, ocultar, ordenar o eliminar looks' },
         { kind: 'list', items: [
           '**Añadir:** el look nuevo se suma a los que ya hay en la tarjeta, así que no hace falta eliminar otro antes. La cámara carga hasta 50 looks.',
-          '**Ocultar:** en la sección GRKit del MENU, abre Film Look › **Opciones** y desmarca el look. En la app, desactiva **Show in Camera Menu**.',
+          '**Ocultar:** en la pestaña GRKit del MENU, abre Film Look › **Opciones** y desmarca el look. En la app, desactiva **Show in Camera Menu**.',
           '**Ordenar:** en el mismo sitio, abre **Orden**. En la app, arrastra los looks.',
           '**Eliminar:** en la [página de instalación](site:install), desmarca el look y escribe en la tarjeta. En la app, abre el look y selecciona **Delete Film Look**.',
         ] },
@@ -708,7 +708,7 @@ export const es: DocsContent = {
     },
     settings: {
       title: 'Todos los ajustes de GRKit',
-      lead: 'MENU › Ajustes de personalización › sección GRKit.',
+      lead: 'MENU › pestaña GRKit.',
       keywords: 'menú activar al iniciar orden de adj opciones orden unidad de distancia batería pantalla de apagado imagen personalizada iconos reproducción raw sin recortar previsualizar exposición ajustes de enfoque af con poca luz af-c rápido af a snap distancias snap distancia de enfoque poca luz movimiento calle noche táctil desfase utc zona horaria snap dial control dial dial snap',
       published: '2026-12-03',
       updated: '2026-12-28',
@@ -838,7 +838,7 @@ export const es: DocsContent = {
         { kind: 'h2', id: 'needs-grkit', text: '"GRKit 1.7.0 or Later Needed"' },
         { kind: 'steps', items: [
           'Enciende la cámara y espera a que aparezca **GRKit** en la parte superior de la pantalla de disparo. Después, vuelve a intentarlo en la app.',
-          'Mira la versión de GRKit en **Acerca de GRKit**, al final de la sección GRKit del MENU.',
+          'Mira la versión de GRKit en **Acerca de GRKit**, al final de la pestaña GRKit del MENU.',
           'Si es anterior a la 1.7.0, actualiza la tarjeta una vez desde un ordenador con la [página de instalación](site:install). A partir de entonces, la app ya puede actualizar GRKit.',
           'Si es la 1.7.0 o posterior, actualiza la app a la última versión, apaga y vuelve a encender la cámara, e inténtalo de nuevo.',
         ] },
@@ -875,7 +875,7 @@ export const es: DocsContent = {
         { kind: 'h2', id: 'test', text: '¿Es un problema de GRKit?' },
         { kind: 'p', text: 'Algunos problemas se deben a la cámara o a la tarjeta. Haz primero estas pruebas e incluye los resultados en el informe.' },
         { kind: 'steps', items: [
-          'En la sección GRKit del MENU, pon **Activar GRKit** en **Off** y vuelve a intentarlo.',
+          'En la pestaña GRKit del MENU, pon **Activar GRKit** en **Off** y vuelve a intentarlo.',
           'Prueba de nuevo con una tarjeta sin GRKit.',
           'Si el problema también se produce sin GRKit, se debe a la cámara o a la tarjeta. Consulta el manual de la cámara o ponte en contacto con Ricoh.',
         ] },
@@ -883,7 +883,7 @@ export const es: DocsContent = {
         { kind: 'list', items: [
           '**Cámara**: el modelo, por ejemplo GR IIIx o GR IV HDF.',
           '**Firmware**: la versión que aparece en el menú de la cámara y si la cámara tiene el [firmware de arranque rápido](doc:fast-start).',
-          '**Versión de GRKit**: el número que aparece en **Acerca de GRKit**, al final de la sección GRKit del MENU. No pongas "la última". Si GRKit no se carga, adjunta los archivos que se indican abajo.',
+          '**Versión de GRKit**: el número que aparece en **Acerca de GRKit**, al final de la pestaña GRKit del MENU. No pongas "la última". Si GRKit no se carga, adjunta los archivos que se indican abajo.',
           '**Instalación**: si usaste la página de instalación o GRKit.zip, y desde qué ordenador o móvil escribiste en la tarjeta.',
           '**Tarjeta**: la capacidad y dónde la formateaste.',
           '**Problemas con la app**: el modelo del móvil, la versión del sistema, la versión de la app y el paso en el que se detiene. Adjunta el registro que exportas en la app desde **Settings › Support › Export Diagnostic Logs**.',

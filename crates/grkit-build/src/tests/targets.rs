@@ -457,6 +457,21 @@ fn build_headers_agree_with_the_target_tables() {
         } else {
             "FW_USER_MODE_ASSIGN"
         };
+        // Each BL hook of the GRKit tab calls the method that it replaces.
+        for (name, symbol) in [
+            ("FW_MENU_TAB_STORE", "menu_tab_store"),
+            ("FW_MENU_TAB_ENTER", "menu_tab_enter"),
+        ] {
+            let sites = target.layout.sites;
+            let site = sites.iter().find(|site| site.0 == symbol).unwrap();
+            let word = u32::from_le_bytes(hex::decode(site.2).unwrap().try_into().unwrap());
+            assert_eq!(
+                firmware_definition(value(name)),
+                crate::arm::branch_target(site.1, word).map(|target| (target, 0)),
+                "{} {name}",
+                target.name
+            );
+        }
         for (name, symbol) in [
             ("FW_ADJ_REFRESH", "menu_refresh"),
             ("FW_CHANGE_CONTROLLER", "menu_settings_change"),

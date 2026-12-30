@@ -169,7 +169,7 @@ export const en: DocsContent = {
         ] },
         { kind: 'screen', screens: ['adj-grk', 'adj-grk-gr4'] },
         { kind: 'h2', id: 'version', text: 'Check the GRKit version' },
-        { kind: 'p', text: 'Open MENU. **About GRKit** is at the end of the GRKit section in the Customize tab. Give this version in a report, and check it when the app asks for a newer GRKit.' },
+        { kind: 'p', text: 'Open MENU. **About GRKit** is at the end of the GRKit tab. Give this version in a report, and check it when the app asks for a newer GRKit.' },
       ],
     },
     update: {
@@ -321,7 +321,7 @@ export const en: DocsContent = {
         { kind: 'h2', id: 'needs-grkit', text: '"GRKit 1.7.0 or Later Needed"' },
         { kind: 'steps', items: [
           'Turn the camera on. Wait until the shooting screen shows **GRKit** at the top. Then try again in the app.',
-          'Read the GRKit version in **About GRKit**, at the end of the GRKit section of MENU.',
+          'Read the GRKit version in **About GRKit**, at the end of the GRKit tab of MENU.',
           'If the version is older than 1.7.0, update the card once on a computer with the [install page](site:install). After that, the app can update GRKit.',
           'If the version is 1.7.0 or later, update the app to the latest version. Turn the camera off and on, then try again.',
         ] },
@@ -401,7 +401,7 @@ export const en: DocsContent = {
         { kind: 'h2', id: 'test', text: 'Is it GRKit?' },
         { kind: 'p', text: 'Some problems come from the camera or the card. Do these tests first, and put the results in the report.' },
         { kind: 'steps', items: [
-          'In the GRKit section of MENU, set **Enable GRKit** to **Off**. Then try again.',
+          'In the GRKit tab of MENU, set **Enable GRKit** to **Off**. Then try again.',
           'Try again with a card that does not have GRKit.',
           'If the problem also occurs without GRKit, it comes from the camera or the card. See the camera manual, or contact Ricoh.',
         ] },
@@ -409,7 +409,7 @@ export const en: DocsContent = {
         { kind: 'list', items: [
           '**Camera**: the model, for example GR IIIx or GR IV HDF.',
           '**Firmware**: the version in the camera menu, and if the camera has the [fast-boot firmware](doc:fast-start).',
-          '**GRKit version**: the number in **About GRKit**, at the end of the GRKit section of MENU. Do not write "latest". If GRKit does not load, attach the files below.',
+          '**GRKit version**: the number in **About GRKit**, at the end of the GRKit tab of MENU. Do not write "latest". If GRKit does not load, attach the files below.',
           '**Install**: the install page or GRKit.zip, and the computer or phone that wrote the card.',
           '**Card**: the capacity, and where you formatted it.',
           '**App problems**: the phone model, its system version, the app version, and the step where the app stops. Attach the log from **Settings › Support › Export Diagnostic Logs** in the app.',
@@ -512,7 +512,7 @@ export const en: DocsContent = {
         { kind: 'h2', id: 'manage', text: 'Add, hide, reorder, or delete looks' },
         { kind: 'list', items: [
           '**Add:** a new look joins the looks on the card, so you do not have to delete one first. The camera loads up to 50 looks.',
-          '**Hide:** in the GRKit section of MENU, open Film Look › **Options** and clear the look. In the app, turn off **Show in Camera Menu**.',
+          '**Hide:** in the GRKit tab of MENU, open Film Look › **Options** and clear the look. In the app, turn off **Show in Camera Menu**.',
           '**Reorder:** in the same place, open **Order**. In the app, drag the looks.',
           '**Delete:** on the [install page](site:install), clear the look and write the card. In the app, open the look and select **Delete Film Look**.',
         ] },
@@ -906,7 +906,7 @@ export const en: DocsContent = {
     },
     settings: {
       title: 'All GRKit settings',
-      lead: 'MENU › Customize Settings › GRKit section.',
+      lead: 'MENU › GRKit tab.',
       keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw exposure preview focus settings low-light af af-c fast af to snap snap distances snap dial control dial focus distance snap focus moving subject dark night street utc offset time zone',
       published: '2026-12-03',
       updated: '2026-12-28',

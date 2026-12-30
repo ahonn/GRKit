@@ -133,7 +133,7 @@ _Static_assert(GRM_BAD_FILE > STATUS_OTHER_BUILD, "The module statuses follow th
 #include "manage.h"
 /* The effect files that GRKit lists (runtime/effects.h): the head of each
    profile, which holds its ID and name, its file name, its status at this
-   start, and its choice in the GRKit section of MENU: Off in bit 0, and its position
+   start, and its choice in the GRKit tab of MENU: Off in bit 0, and its position
    + 1, or 0 for the default place, above. SCAN lists them in ID order, then
    orders them by their choices. */
 #define LISTED_HEAD 64U
@@ -296,7 +296,7 @@ static u32 needed_points;
    module that needs one does not load (GRM_POINT_UNAVAILABLE). */
 static u32 dropped_points;
 /* The points that GRKit itself needs whatever the modules: the GRKit
-   section of MENU, the mode dial, and the shooting screen. */
+   tab of MENU, the mode dial, and the shooting screen. */
 #define CORE_POINTS (POINT_MENU_PAGE | POINT_MODE_DIAL | POINT_VIEWFINDER_OVERLAY)
 /* patch_points[i]: the extension points that need patch i, or 0 for code that
    each installation publishes. */
@@ -985,6 +985,9 @@ static void write_host_icons(const struct arrays *a, u32 pixels)
                 recipe_card_pixels,
             [GRKIT_ICON_SLOT_UPDATE] = update_pixels,
             [GRKIT_ICON_SLOT_MODULES_UPDATE] = modules_update_pixels,
+            [GRKIT_ICON_SLOT_TAB] = tab_current_pixels,
+            [GRKIT_ICON_SLOT_TAB + 1] = tab_focused_pixels,
+            [GRKIT_ICON_SLOT_TAB + 2] = tab_other_pixels,
         };
         u32 bytes = label ? SCALE_LABEL_WIDTH * SCALE_LABEL_HEIGHT * 4 : 6400;
         if (label) icon_sized(icon, pixels, SCALE_LABEL_WIDTH, SCALE_LABEL_HEIGHT);
@@ -1112,7 +1115,7 @@ static int install(void)
     write_records(&arrays, pixels);
 #endif
     write_host_icons(&arrays, pixels);
-    /* The GRKit section of MENU lists each module, also when none loads, so
+    /* The GRKit tab of MENU lists each module, also when none loads, so
        the menu hooks install with a listed module. */
     if (module_count && (status = write_modules(&arrays, pixels, module_start))) return status;
     /* The profile table: the code range and the name of each module that

@@ -34,7 +34,7 @@ Foto: [MIKI Yoshihito](https://www.flickr.com/photos/mujitra/53311001084/), [CC 
 - **Glow:** Bloom y Halation, solo en fotos JPEG y sin previsualización en Live View.
 - **Grano:** grano de película en las fotos. Pulsa Fn para elegir el tamaño del grano.
 
-Todos los ajustes están también en la sección **GRKit**, al final de la pestaña Ajustes de personalización (icono C) de MENU. Cada módulo tiene una fila. Allí puedes activar o desactivar el módulo, marcar los efectos, proporciones o estilos que ADJ muestra en **Opciones**, ponerlos en tu orden en **Orden** y fijar el orden de los módulos en **Orden de ADJ**. GRKit conserva tus ajustes al apagar la cámara.
+Todos los ajustes están también en la pestaña **GRKit** (GRK), la última de MENU. Cada módulo tiene una fila. Allí puedes activar o desactivar el módulo, marcar los efectos, proporciones o estilos que ADJ muestra en **Opciones**, ponerlos en tu orden en **Orden** y fijar el orden de los módulos en **Orden de ADJ**. GRKit conserva tus ajustes al apagar la cámara.
 
 ## Actualización
 

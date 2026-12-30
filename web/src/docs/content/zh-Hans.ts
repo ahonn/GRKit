@@ -169,7 +169,7 @@ export const zhHans: DocsContent = {
         ] },
         { kind: 'screen', screens: ['adj-grk', 'adj-grk-gr4'] },
         { kind: 'h2', id: 'version', text: '查看 GRKit 版本' },
-        { kind: 'p', text: '打开 MENU，在自定义设定的 GRKit 小节末尾打开**关于 GRKit**。提交报告时请写这个版本号。App 要求更新 GRKit 时，也请先查看它。' },
+        { kind: 'p', text: '打开 MENU，在 GRKit 标签页末尾打开**关于 GRKit**。提交报告时请写这个版本号。App 要求更新 GRKit 时，也请先查看它。' },
       ],
     },
     update: {
@@ -321,7 +321,7 @@ export const zhHans: DocsContent = {
         { kind: 'h2', id: 'needs-grkit', text: '提示“需要 GRKit 1.7.0 或更高版本”' },
         { kind: 'steps', items: [
           '打开相机，等待拍摄画面顶部显示 **GRKit**，然后在 App 中重试。',
-          '查看 GRKit 版本：MENU 中 GRKit 小节末尾的**关于 GRKit**。',
+          '查看 GRKit 版本：MENU 中 GRKit 标签页末尾的**关于 GRKit**。',
           '如果版本低于 1.7.0，用电脑在[安装页面](site:install)更新一次存储卡。之后就可以用 App 更新 GRKit。',
           '如果版本是 1.7.0 或更高，把 App 更新到最新版本。关闭相机再开机，然后重试。',
         ] },
@@ -401,7 +401,7 @@ export const zhHans: DocsContent = {
         { kind: 'h2', id: 'test', text: '先确认是不是 GRKit 的问题' },
         { kind: 'p', text: '有些问题来自相机或存储卡。请先做下面的测试，并把结果写进报告。' },
         { kind: 'steps', items: [
-          '在 MENU 的 GRKit 小节中，把**启用 GRKit**设为**关闭**，然后再试一次。',
+          '在 MENU 的 GRKit 标签页中，把**启用 GRKit**设为**关闭**，然后再试一次。',
           '换一张没有 GRKit 的存储卡，再试一次。',
           '如果没有 GRKit 时问题也出现，它来自相机或存储卡。请查看相机使用说明书，或联系 Ricoh。',
         ] },
@@ -409,7 +409,7 @@ export const zhHans: DocsContent = {
         { kind: 'list', items: [
           '**相机**：型号，例如 GR IIIx 或 GR IV HDF。',
           '**固件**：相机菜单中的版本号，以及相机是否安装了[快速启动](doc:fast-start)固件。',
-          '**GRKit 版本**：MENU 中 GRKit 小节末尾**关于 GRKit**里的版本号。不要写“最新版”。如果 GRKit 没有加载，附上下面的文件即可。',
+          '**GRKit 版本**：MENU 中 GRKit 标签页末尾**关于 GRKit**里的版本号。不要写“最新版”。如果 GRKit 没有加载，附上下面的文件即可。',
           '**安装方式**：用安装页面写入，还是复制 GRKit.zip。以及用哪台电脑或手机写的卡。',
           '**存储卡**：容量，以及在哪里格式化过。',
           '**App 问题**：手机型号、系统版本、App 版本，以及 App 停在哪一步。请附上诊断日志，在 App 的**设置 › 支持 › 导出诊断日志**中导出。',
@@ -512,7 +512,7 @@ export const zhHans: DocsContent = {
         { kind: 'h2', id: 'manage', text: '添加、隐藏、排序和删除' },
         { kind: 'list', items: [
           '**添加：**新风格会加到卡上已有的风格里，不需要先删除其他风格。相机最多加载 50 个风格。',
-          '**隐藏：**在 MENU 的 GRKit 小节中打开胶片风格 › **可选项**，取消勾选。也可以在 App 中关闭**在相机菜单中显示**。',
+          '**隐藏：**在 MENU 的 GRKit 标签页中打开胶片风格 › **可选项**，取消勾选。也可以在 App 中关闭**在相机菜单中显示**。',
           '**排序：**在同一处打开**顺序**，或在 App 中拖动风格。',
           '**删除：**在[安装页面](site:install)取消勾选，然后写入存储卡。也可以在 App 中打开这个风格，选择**删除胶片风格**。',
         ] },
@@ -906,7 +906,7 @@ export const zhHans: DocsContent = {
     },
     settings: {
       title: '全部 GRKit 设置',
-      lead: 'MENU › 自定义设定 › GRKit 小节。',
+      lead: 'MENU › GRKit 标签页。',
       keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 设置 开机启用 ADJ 菜单顺序 可选项 顺序 距离单位 电量 关机画面 重播效果图标 回放 RAW 不裁切 曝光预览 对焦设置 弱光 AF AF-C 快速 AF 转 Snap Snap 距离 快照 合焦距离 对焦 弱光对焦 抓拍 街拍 扫街 夜景 触摸对焦 UTC 时差 时区 snap dial control dial snap 拨盘',
       published: '2026-12-03',
       updated: '2026-12-28',

@@ -270,7 +270,7 @@ fn convert(id: &str, version: u32, elf: &[u8], placeholders: &[(String, u32)]) -
 pub struct Manifest {
     pub id: String,
     pub version: u32,
-    /// The default place in the GRKit root of ADJ and in the GRKit section
+    /// The default place in the GRKit root of ADJ and in the GRKit tab
     /// of MENU: a smaller order first, then by ID (`grkit_core::grm`).
     #[serde(default = "default_order")]
     pub order: u32,

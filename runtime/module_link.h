@@ -19,7 +19,7 @@
 #define GRM_NO_ROOM 54
 #define GRM_MISSING_SETTING 55
 /* A color-only module on a camera with a monochrome sensor. It is not an
-   error: the GRKit section of MENU does not list the module. */
+   error: the GRKit tab of MENU does not list the module. */
 #define GRM_COLOR_ONLY 56
 /* The running firmware build lacks a hook that the module needs: another
    build of the firmware version differs there (installer.c: relocate). */

@@ -11,7 +11,7 @@ GRKit은 RICOH GR III, GR IIIx, GR IV에 필름 느낌의 색감, XPan 같은 �
 
 <p>
   <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-root.ko.jpg" alt="ADJ 모드의 GRKit 페이지" width="49%">
-  <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-menu.ko.jpg" alt="MENU 사용자 설정 탭의 GRKit 항목" width="49%">
+  <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-menu.ko.jpg" alt="MENU의 GRKit 탭" width="49%">
 </p>
 
 사진: [MIKI Yoshihito](https://www.flickr.com/photos/mujitra/53311001084/), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
@@ -56,7 +56,7 @@ MENU 버튼을 누른 채 전원을 켜는 것은 처음 한 번뿐입니다. ZI
 
 ## 사용법
 
-촬영 중에 ADJ 레버를 누르고 여섯 번째 항목인 GRK를 선택합니다. GRKit은 전원을 켜고 8~10초쯤 뒤에 불러와집니다. GR IV나 설치·업데이트 후 처음 켤 때는 더 걸립니다. 그전까지는 카메라 본래 설정으로 촬영됩니다. 모든 설정은 MENU 사용자 설정 탭 마지막의 GRKit 항목에 있습니다.
+촬영 중에 ADJ 레버를 누르고 여섯 번째 항목인 GRK를 선택합니다. GRKit은 전원을 켜고 8~10초쯤 뒤에 불러와집니다. GR IV나 설치·업데이트 후 처음 켤 때는 더 걸립니다. 그전까지는 카메라 본래 설정으로 촬영됩니다. 모든 설정은 MENU 마지막의 GRKit 탭에 있습니다.
 
 **빠른 시작**: 선택 사항인 [빠른 시작 펌웨어](resources/FASTBOOT.ko.md)를 쓰면 같은 GRKit 패키지가 전원을 켠 직후에 불러와집니다. grkit.app의 [빠른 시작 페이지](https://grkit.app/ko/fastboot/)에서 리코 공식 펌웨어로 만들고 펌웨어 업데이트로 설치합니다. GRKit 자체는 펌웨어에 아무것도 쓰지 않습니다.
 

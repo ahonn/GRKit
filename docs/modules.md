@@ -173,13 +173,13 @@ The report gives one line for each module file. A module that did not load has a
 HELLO.GRM (GRKIT\MODULES)  not loaded: error 55, it uses a setting that no module has: GUIDES.STYLE
 ```
 
-[Report errors](module-reference.md#report-errors) tells where the error numbers are defined. To turn a module off or move its page, use its row and ADJ Order in the GRKit section of MENU. To remove a module, delete its file.
+[Report errors](module-reference.md#report-errors) tells where the error numbers are defined. To turn a module off or move its page, use its row and ADJ Order in the GRKit tab of MENU. To remove a module, delete its file.
 
-GRKit loads up to 16 modules. MENU shows as many of them as fit in its tab. The others are on the **More Modules** page at the end of the GRKit section. **Not Loaded** on that page gives the number of module files that did not fit in the 16 places.
+GRKit loads up to 16 modules. The GRKit tab of MENU has a row for each of them. If more module files are on the card, **Not Loaded** in that tab gives the number of the files that GRKit left out.
 
 ## If the camera stops at power-on
 
-Turn the module off with its **Enable** row in the GRKit section of MENU. If the camera stops before MENU opens, put an empty file `GRKIT/SAFE` on the card. Then no module loads. Remove the module, then delete `GRKIT/SAFE`. See [Report and safe mode](architecture.md#report-and-safe-mode).
+Turn the module off with its **Enable** row in the GRKit tab of MENU. If the camera stops before MENU opens, put an empty file `GRKIT/SAFE` on the card. Then no module loads. Remove the module, then delete `GRKIT/SAFE`. See [Report and safe mode](architecture.md#report-and-safe-mode).
 
 ## Write a log on the camera
 

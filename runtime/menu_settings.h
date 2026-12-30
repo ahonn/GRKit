@@ -67,9 +67,7 @@ static volatile u32 *settings_block(volatile u32 *h) { return SETTINGS_MAP(GRKIT
 /* A page that GRKit Settings opens, a group or ADJ Order, returns to GRKit
    Settings. */
 #define SETTINGS_IN_CORE 0x80000U
-/* A module that the More Modules page opens returns to that page. */
-#define SETTINGS_IN_MORE 0x100000U
-#define SETTINGS_PARENTS (SETTINGS_PARENT|SETTINGS_IN_CORE|SETTINGS_IN_MORE)
+#define SETTINGS_PARENTS (SETTINGS_PARENT|SETTINGS_IN_CORE)
 #define MENU_GROUP_TARGET 0x2000f60U
 #define MENU_RETURN_CONTROLLER 0x200004aU
 /* The MENU controller that a module page returns to, as the submenu holds
@@ -104,7 +102,7 @@ static u32 ui_keyboard_on(volatile u32 *h,u32 controller,const volatile u16 *tex
 static void settings_value_again(volatile u32 *h,u32 back);
 #include "menu_listed.h"
 #include "wireless.h"
-/* The page of GRKit Settings in the GRKit section of MENU, which has no ADJ
+/* The page of GRKit Settings in the GRKit tab of MENU, which has no ADJ
    page. Its rows: Update while an update over Wi-Fi waits (update_setting),
    Enable at Start while the switch shows, the groups of the settings of
    the core that have a setting (core_groups), Mode Dial
@@ -319,75 +317,12 @@ static const Setting core_group_page_settings[CORE_GROUP_MAX]={
     {core_group_row_label_4,core_group_row_values_4,core_group_row_text_4,core_group_row_get_4,core_group_row_set_4},
 };
 _Static_assert(CORE_GROUP_MAX==5U,"A row of the group page for each setting of a group");
-/* The More Modules page: a row for each listed module past the
-   MENU_ROWS_SHOWN modules with an own row in MENU (menu_rows_install), in
-   the default order, as its row in MENU (listed_texts). OK opens the page
-   of the module, whose MENU returns here. After them, a row counts the
-   module files that GRKit did not load, as it loads MANAGE_MODULES at most.
-   It does nothing. */
-#define MORE_PAGE GROUP_PAGE(CORE_GROUPS)
-#define MENU_MORE_TARGET 0x2000fd0U
-_Static_assert(MENU_GROUP_PAGE_TARGET+CORE_GROUPS<=MENU_MORE_TARGET && SUBMENU_ROWS<=16U,"The targets have own IDs");
-static u32 listed_texts(volatile u32 *h,u32 module,const u16 **label,const u16 **value);
-/* The listed module of row `row`, or MANAGE_MODULES past the modules. */
-static u32 more_module(volatile u32 *h,u32 row) {
-    u32 i, skip=services_word(h,SERVICES_MENU+MENU_ROWS_SHOWN)[0]+row;
-    for(i=0;i<manage_count(h);++i) if(manage_status(h,i)!=MANAGE_COLOR_ONLY && !skip--) return i;
-    return MANAGE_MODULES;
-}
-static u32 more_rows(volatile u32 *h) {
-    u32 n=0;
-    while(more_module(h,n)<MANAGE_MODULES) ++n;
-    return n+(manage_word(h,MANAGE_OVERFLOW)!=0);
-}
-static const u16 *more_title(volatile u32 *h) { return text(h,TEXT_MORE); }
-static const u16 *more_label(volatile u32 *h,u32 row) {
-    const u16 *label, *value;
-    u32 module=more_module(h,row);
-    if(module>=MANAGE_MODULES) return text(h,TEXT_MORE+1);
-    listed_texts(h,module,&label,&value);
-    return label;
-}
-static const u16 *more_text(volatile u32 *h,u32 row) {
-    const u16 *label, *value;
-    u32 module=more_module(h,row), n=manage_word(h,MANAGE_OVERFLOW);
-    if(module>=MANAGE_MODULES) return n && n<=MANAGE_MODULES ? manage_positions[n-1U] : no_value_text;
-    listed_texts(h,module,&label,&value);
-    return value;
-}
-static u32 more_select(volatile u32 *h,u32 row) { return more_module(h,row)<MANAGE_MODULES ? MENU_MORE_TARGET+row : 0; }
-#define MORE_ROW(n) \
-    static const u16 *more_label_##n(volatile u32 *h) { return more_label(h,n); } \
-    static const u16 *more_text_##n(volatile u32 *h,u32 value) { (void)value; return more_text(h,n); } \
-    static u32 more_select_##n(volatile u32 *h,u32 controller,u32 value) { \
-        (void)controller; (void)value; return more_select(h,n); }
-MORE_ROW(0) MORE_ROW(1) MORE_ROW(2) MORE_ROW(3) MORE_ROW(4) MORE_ROW(5) MORE_ROW(6) MORE_ROW(7)
-MORE_ROW(8) MORE_ROW(9) MORE_ROW(10) MORE_ROW(11) MORE_ROW(12) MORE_ROW(13) MORE_ROW(14) MORE_ROW(15)
-static const Setting more_settings[SUBMENU_ROWS]={
-    {more_label_0,one_value,more_text_0,no_value,no_set,more_select_0,SETTING_ACTION},
-    {more_label_1,one_value,more_text_1,no_value,no_set,more_select_1,SETTING_ACTION},
-    {more_label_2,one_value,more_text_2,no_value,no_set,more_select_2,SETTING_ACTION},
-    {more_label_3,one_value,more_text_3,no_value,no_set,more_select_3,SETTING_ACTION},
-    {more_label_4,one_value,more_text_4,no_value,no_set,more_select_4,SETTING_ACTION},
-    {more_label_5,one_value,more_text_5,no_value,no_set,more_select_5,SETTING_ACTION},
-    {more_label_6,one_value,more_text_6,no_value,no_set,more_select_6,SETTING_ACTION},
-    {more_label_7,one_value,more_text_7,no_value,no_set,more_select_7,SETTING_ACTION},
-    {more_label_8,one_value,more_text_8,no_value,no_set,more_select_8,SETTING_ACTION},
-    {more_label_9,one_value,more_text_9,no_value,no_set,more_select_9,SETTING_ACTION},
-    {more_label_10,one_value,more_text_10,no_value,no_set,more_select_10,SETTING_ACTION},
-    {more_label_11,one_value,more_text_11,no_value,no_set,more_select_11,SETTING_ACTION},
-    {more_label_12,one_value,more_text_12,no_value,no_set,more_select_12,SETTING_ACTION},
-    {more_label_13,one_value,more_text_13,no_value,no_set,more_select_13,SETTING_ACTION},
-    {more_label_14,one_value,more_text_14,no_value,no_set,more_select_14,SETTING_ACTION},
-    {more_label_15,one_value,more_text_15,no_value,no_set,more_select_15,SETTING_ACTION},
-};
 /* The settings of page `module`, or 0. */
 static const Setting *settings_of(volatile u32 *h,u32 module,u32 one) {
     if(module==LISTED_PAGE) return listed_settings;
     if(module==SWITCH_MODULE) return switch_settings;
     if(module==CORE_PAGE) return core_page_settings;
     if(module>=GROUP_PAGE(0) && module<GROUP_PAGE(CORE_GROUPS)) return core_group_page_settings;
-    if(module==MORE_PAGE) return more_settings;
     if(module>=MODULE_TOTAL) return 0;
     if(one) { menu_page(h,module); return choice_one; }
     return menu_page(h,module)->settings;
@@ -873,7 +808,7 @@ static void settings_note_return(volatile u32 *h,u32 controller) {
     u32 module=h[GRKIT_HOST_SETTINGS/4]&0xffffU, target;
     if(!controller || !h[GRKIT_HOST_SERVICES/4] ||
        services_word(h,SERVICES_MENU+MENU_ROWS_CURRENT)[0]!=SETTINGS_SUBMENU) return;
-    if(module!=LISTED_PAGE+1 && module!=CORE_PAGE+1 && module!=MORE_PAGE+1 && !(h[GRKIT_HOST_SETTINGS/4]&SETTINGS_PARENTS)) return;
+    if(module!=LISTED_PAGE+1 && module!=CORE_PAGE+1 && !(h[GRKIT_HOST_SETTINGS/4]&SETTINGS_PARENTS)) return;
     target=MENU_OBJECT_WORD(controller,SETTINGS_RETURN_TARGET);
     /* The targets of GRKit rows (0x2000f00 and later) are no controller. */
     if(target>>12!=SETTINGS_SUBMENU>>12 || (target&0xf00U)==0xf00U || settings_shows(target) ||
@@ -1208,7 +1143,6 @@ static u32 settings_count(volatile u32 *h,const Setting *page) {
     else if(page==manage_settings) n=manage_adj_count(h);
     else if(page==listed_settings) n=listed_rows(h);
     else if(page==core_page_settings) n=core_rows(h);
-    else if(page==more_settings) n=more_rows(h);
     else if(page==core_group_page_settings) n=core_group_rows(h,core_group_open(h));
     else while(n<SETTING_ROWS && page[n].label) ++n;
     return n<SUBMENU_ROWS ? n : SUBMENU_ROWS;
@@ -1262,7 +1196,6 @@ static void settings_open(volatile u32 *h,u32 module,u32 one) {
     else
     descriptor(block+SETTINGS_LABELS/4,module==MANAGE_MODULE ? manage_title(h) :
                module==CORE_PAGE ? core_settings_title(h) :
-               module==MORE_PAGE ? more_title(h) :
                module>=GROUP_PAGE(0) && module<GROUP_PAGE(CORE_GROUPS) ? core_group_label(h,module-GROUP_PAGE(0)) :
                module==SWITCH_MODULE ? grkit_title : menu_page(h,module)->title(h));
     for(i=0;i<SETTINGS_VIEW_SLOTS*3;++i) block[SETTINGS_VIEWS/4+i]=0;

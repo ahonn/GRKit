@@ -155,7 +155,7 @@ pub struct Module {
     /// The ABI of the core that the module needs, as its descriptor gives it.
     pub abi: u32,
     /// The default place of the module in the GRKit root of ADJ and in the
-    /// GRKit section of MENU: a smaller order first, then by ID. The
+    /// GRKit tab of MENU: a smaller order first, then by ID. The
     /// installer reads it from the header before it reads the rest.
     pub order: u32,
     pub code: Vec<u8>,
@@ -496,7 +496,7 @@ pub fn template(id: &str) -> Result<crate::Files> {
 # grkit module test --dir <this folder> runs test.c on this computer.
 id = "{id}"
 version = 1
-# The default place in the GRKit root of ADJ and in the GRKit section of
+# The default place in the GRKit root of ADJ and in the GRKit tab of
 # MENU: a smaller order first, then by ID. The official modules come first
 # at an equal order.
 order = {order}

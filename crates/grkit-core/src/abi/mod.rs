@@ -68,9 +68,8 @@ pub const ICONS_PER_CHUNK: usize = 40;
 pub const MODULE_ARRAY_WORDS: usize = 65536;
 /// The most modules that GRKit lists at a start, from the package and from
 /// `GRKIT/MODULES` together. The package modules come first, then the first
-/// other ones in their default order. The GRKit section of MENU has a row
-/// for each listed module that the Customize tab has room for, and its More
-/// Modules page a row for each other one (runtime/menu_section.h).
+/// other ones in their default order. The GRKit tab of MENU has a row for
+/// each listed module (runtime/menu_section.h).
 pub const MODULES_MAX: usize = 16;
 /// The most settings of all modules (`runtime/settings.h`).
 pub const MODULE_SETTINGS_MAX: usize = 216;
@@ -97,6 +96,9 @@ const fn host_icon(name: &'static str, slots: usize) -> HostIcon {
 /// The slots of the tiles of recipes that the core writes
 /// (`runtime/recipe_card.h`).
 pub const RECIPE_CARD_SLOTS: usize = 12;
+/// The slots of the icon of the GRKit tab of MENU (`runtime/menu_tab.h`): the
+/// current tab, the tab with the focus, and else.
+pub const TAB_ICON_SLOTS: usize = 3;
 /// The slots of the two pictures of Battery Percentage, of two slots each
 /// (`runtime/battery_percent.h`).
 pub const BATTERY_ICON_SLOTS: usize = 4;
@@ -106,11 +108,12 @@ pub const BATTERY_ICON_SLOTS: usize = 4;
 /// the Fn hint of a row where Fn turns a setting, "ft" and "16" of the manual
 /// focus scale in feet (`runtime/distance.h`), the tile of a recipe without
 /// its caption, the tiles of recipes, the Update tile, Modules with a dot (an
-/// update waits), and the pictures of Battery Percentage. Slot `s` has the icon ID `HOST_ICON_TOP - s`, so the
+/// update waits), the icon of the GRKit tab of MENU, and the pictures of
+/// Battery Percentage. Slot `s` has the icon ID `HOST_ICON_TOP - s`, so the
 /// menu finds a slot from an ID by one subtraction, and a new icon is one more
 /// entry. The installer writes the artwork of each slot
 /// (`runtime/installer.c`).
-pub const HOST_ICONS: [HostIcon; 13] = [
+pub const HOST_ICONS: [HostIcon; 14] = [
     host_icon("OFF", 1),
     host_icon("GRKIT", 1),
     host_icon("VERSION", 1),
@@ -123,6 +126,7 @@ pub const HOST_ICONS: [HostIcon; 13] = [
     host_icon("RECIPE_CARDS", RECIPE_CARD_SLOTS),
     host_icon("UPDATE", 1),
     host_icon("MODULES_UPDATE", 1),
+    host_icon("TAB", TAB_ICON_SLOTS),
     host_icon("BATTERY", BATTERY_ICON_SLOTS),
 ];
 
@@ -1139,7 +1143,7 @@ fields!(PLANNED_FIELDS {
     PLANNED_FILE = 64, 16;
     /// Its status at this start (runtime/effects.h).
     PLANNED_STATUS = 80, 4;
-    /// Its choice in the GRKit section of MENU.
+    /// Its choice in the GRKit tab of MENU.
     PLANNED_CHOICE = 84, 4;
     /// Its record, or EFFECTS_NO_RECORD.
     PLANNED_RECORD = 88, 4;

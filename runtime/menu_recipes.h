@@ -1,6 +1,6 @@
 #ifndef GRKIT_MENU_RECIPES_H
 #define GRKIT_MENU_RECIPES_H
-/* The page of the Recipes module in the GRKit section of MENU
+/* The page of the Recipes module in the GRKit tab of MENU
    (runtime/menu_listed.h). The person chooses a recipe first, then what to
    do with it.
 

@@ -789,7 +789,7 @@ static void recipe_shift(volatile u32 *h,u32 from,u32 to) {
     *recipe_id_at(h,to)=id;
 }
 /* Move entry `from` to entry `to`, as the Order row of the module in the
-   GRKit section of MENU does: the recipes between them move by one entry.
+   GRKit tab of MENU does: the recipes between them move by one entry.
    The lists of ADJ and MENU show the entries in this order, and the recipe
    file keeps it. */
 static void recipe_move(volatile u32 *h,u32 from,u32 to) {

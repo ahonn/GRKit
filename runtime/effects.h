@@ -2,7 +2,7 @@
 #define GRKIT_EFFECTS_H
 /* The effects of GRKIT/EFFECTS: the list of each effect file, also one that
    did not install. The options rows of a page of CORE.TONE in the GRKit
-   section of MENU turn each effect on or off (runtime/menu_listed.h). A change of
+   tab of MENU turn each effect on or off (runtime/menu_listed.h). A change of
    an installed effect applies at once: the page of CORE.TONE shows the
    installed effects that are On, in their order (runtime/tone.h). On of an
    effect that did not install applies at the next start, and the About
@@ -11,7 +11,7 @@
    One setting of the settings table keeps the choice of each listed effect
    (runtime/settings.h): CORE.EFFECT.<effect ID>, with Off in bit 0, and its
    position + 1, or 0 for the default place, above. The Order row of the page
-   in the GRKit section of MENU sets the positions (effects_move). The resident loader saves
+   in the GRKit tab of MENU sets the positions (effects_move). The resident loader saves
    it as other settings, and SCAN reads it to select and order the effects
    (runtime/install_effects.h). GRKit installs at most MAX_COUNT effects: those
    that are On, in that order, then those that are Off while there is room.

@@ -11,7 +11,7 @@ GRKit añade looks de película, recortes XPan y de otras proporciones, sello de
 
 <p>
   <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-root.es.jpg" alt="La página de GRKit en el menú ADJ" width="49%">
-  <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-menu.es.jpg" alt="La sección de GRKit en la pestaña Personalizar de MENU" width="49%">
+  <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-menu.es.jpg" alt="La pestaña GRKit de MENU" width="49%">
 </p>
 
 Foto: [MIKI Yoshihito](https://www.flickr.com/photos/mujitra/53311001084/), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).
@@ -56,7 +56,7 @@ Solo la primera vez, mantén pulsado MENU mientras enciendes la cámara. Para ac
 
 ## Uso
 
-Pulsa la palanca ADJ mientras fotografías y elige el sexto elemento, GRK. GRKit tarda de 8 a 10 segundos en cargarse tras encender la cámara, y más en la GR IV o en el primer arranque después de instalar o actualizar. Hasta entonces, la cámara usa sus propios ajustes. Todos los ajustes están en la sección GRKit, al final de la pestaña Personalizar de MENU.
+Pulsa la palanca ADJ mientras fotografías y elige el sexto elemento, GRK. GRKit tarda de 8 a 10 segundos en cargarse tras encender la cámara, y más en la GR IV o en el primer arranque después de instalar o actualizar. Hasta entonces, la cámara usa sus propios ajustes. Todos los ajustes están en la pestaña GRKit, la última de MENU.
 
 **Inicio rápido:** con el [firmware de arranque rápido](resources/FASTBOOT.es.md), opcional, el mismo paquete de GRKit se carga poco después de encender la cámara. Lo creas en la [página de Inicio rápido](https://grkit.app/es/fastboot/) de grkit.app a partir del firmware oficial de Ricoh y lo instalas como una actualización de firmware. GRKit en sí nunca escribe en el firmware.
 

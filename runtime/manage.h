@@ -1,6 +1,6 @@
 #ifndef GRKIT_MANAGE_H
 #define GRKIT_MANAGE_H
-/* Module management: the GRKit section of the native MENU lists each module
+/* Module management: the GRKit tab of the native MENU lists each module
    file of the package and of GRKIT/MODULES, also one that did not load. Its
    settings page turns the module on or off (Enable), and the ADJ Order row of
    the section orders the modules, and so their pages in the GRKit root of
@@ -19,7 +19,7 @@
    The resident loader saves them as other settings, and SCAN reads them to
    select and order the modules (runtime/install_plan.h).
 
-   The switch Enable GRKit, the first row of the GRKit section and a root
+   The switch Enable GRKit, the first row of the GRKit tab and a root
    row of ADJ after the module pages, stops each module at once as a soft
    Off does, and On starts again each module whose own Enable is On. Its
    setting, CORE.OFF, 1 for Off, follows the settings of the effects in the

@@ -47,6 +47,7 @@
 #define FW_VIEW_SET_PARENT FIRMWARE(0x533ac120)
 #define FW_VIEW_SET_TOUCHABLE FIRMWARE(0x533ac1b4)
 #define FW_VIEW_SET_X FIRMWARE(0x533ac568)
+#define FW_VIEW_SET_Y FIRMWARE(0x533ac5e4)
 #define FW_VIEW_INVALIDATE FIRMWARE(0x533ad308)
 /* ScreenDevice::OnSetLevelAlarm(screen, mode): sets the live-view highlight warning. */
 #define FW_LEVEL_ALARM FIRMWARE(0x536ce030)
@@ -117,6 +118,16 @@
 #define FW_ROW_VALUE FIRMWARE(0x533a6ad0)
 /* The MENU tab descriptors and the row setters (gr3.h: MENU_TAB_*). */
 #define FW_MENU_TABS FIRMWARE(0x55001eb8)
+/* The TopMenu methods of the GRKit tab (runtime/menu_tab.h): change to a tab
+   (top, tab), draw the title and the tab icons (top), fill the list of the
+   tab (top), set the focus level (top, level), store the position of the
+   tab (top), and restore the positions as MENU starts (top, controller). */
+#define FW_MENU_TAB_SET FIRMWARE(0x53199c48)
+#define FW_MENU_TAB_HEADER FIRMWARE(0x531999b4)
+#define FW_MENU_TAB_FILL FIRMWARE(0x53199ba4)
+#define FW_MENU_TAB_LEVEL FIRMWARE(0x53199b04)
+#define FW_MENU_TAB_STORE FIRMWARE(0x53199474)
+#define FW_MENU_TAB_ENTER FIRMWARE(0x53199334)
 #define FW_MENU_ROW_LABEL FIRMWARE(0x5339dc70)
 #define FW_MENU_ROW_VALUE FIRMWARE(0x5339de6c)
 #define FW_ADJ_REFRESH FIRMWARE(0x531a4114)
@@ -177,6 +188,7 @@
 #define FW_ROW_CHILDREN FIRMWARE(0x533a20dc)
 #define DEVELOP_ROW_LAYOUT FIRMWARE(0x53b33640)
 #define FW_ICON_VIEW_STYLE FIRMWARE(0x5339aa30)
+#define FW_ICON_VIEW_STYLE_Y FIRMWARE(0x5339aa44)
 #define FW_STRING_VIEW_STYLE FIRMWARE(0x53390ff8)
 /* Maker-note IFD entry setter: (entry, 0, value) stores a u16 value. */
 #define FW_IFD_SET_SHORT FIRMWARE(0x535d02c8)

@@ -149,6 +149,16 @@ const MENU_PAGES: &[HookSpec] = &[
     b("menu_settings_change", Menu, MenuPage),
     // The update of the camera information page, which About GRKit shows.
     b("menu_info_update", Menu, MenuPage),
+    // The GRKit tab of MENU (`runtime/menu_tab.h`): the change to the next
+    // and to the previous tab, a touch of a tab icon, the draw of the tab
+    // icons, the store of the position of the tab as MENU ends, and the
+    // restore of the positions as MENU starts.
+    b("menu_tab_next", Menu, MenuPage),
+    b("menu_tab_prev", Menu, MenuPage),
+    b("menu_tab_tap", Menu, MenuPage),
+    b("menu_tab_strip", Menu, MenuPage),
+    bl("menu_tab_store", Menu, MenuPage),
+    bl("menu_tab_enter", Menu, MenuPage),
     // The dispatch of the expired timers of the App task, which runs in each
     // start: on the shooting screen, in playback, and in the standby of a
     // Bluetooth start. It starts the poll of the saved state and the

@@ -32,8 +32,8 @@ These rules connect several keys:
 - A manifest gives at least one page, layer, indicator, filter, or event subscriber.
 - Each layer, indicator, filter, and the event subscriber is one registration. A page is one registration, and each child of a group page is one more. The limit of registrations counts all of them.
 - A setting reference is a key of `settings`, or a name of `uses` without its `?`.
-- `order` gives the default place of the module in ADJ and in the GRKit section of MENU. The official modules use small orders, so a module without `order` follows them. ADJ Order in MENU changes the place in ADJ.
-- A `color_only` module does not load on GR IV Monochrome. The GRKit section of MENU does not list it there.
+- `order` gives the default place of the module in ADJ and in the GRKit tab of MENU. The official modules use small orders, so a module without `order` follows them. ADJ Order in MENU changes the place in ADJ.
+- A `color_only` module does not load on GR IV Monochrome. The GRKit tab of MENU does not list it there.
 
 ### settings
 
@@ -87,7 +87,7 @@ OK on a group child opens the list of the values of its first setting. OK on a v
 
 In MENU, a group page shows Enable and one row for each child. Each child row shows the value of the first setting of the child, and opens the same native settings page as ADJ. The Enable setting of the module controls the whole module.
 
-Each module also has a row in the GRKit section of MENU. When the tab has too few rows, the last modules are on the More Modules page of the section. The row of a module opens Enable, then the rows of the settings page, or the row of the page setting for a page without settings rows.
+Each module also has a row in the GRKit tab of MENU. The row of a module opens Enable, then the rows of the settings page, or the row of the page setting for a page without settings rows.
 
 In an in-camera RAW development, the GRK row lists Grain, Glow, Border, and Date Imprint. OK on a module, or on a child of a group, shows the rows of its settings page that change the picture, and OK on a row shows its values. The list shows only icons: a row shows the icon of its value, and each value its own icon, from the page for the first row, and for a later row a text tile that the core draws from [`abbreviations`](#icon-sources). A page with one such row shows its values at once. OK on a value sets it for that development only, and shows the row again. MENU goes back one step: from a child, to the children of its group. The first row always shows. A later row shows if the development copies its setting, which is each module setting and the core settings of Grain and Border, and if the setting is no condition of an indicator of a module that is not stopped, except the setting of the icon of that indicator. So the `ICON` switch of a module does not show, and a setting that changes the picture must not be a condition of an indicator.
 
@@ -158,7 +158,7 @@ An unknown key is an error. The build checks that the font of the camera can dra
 
 `description` is optional. It says in one short sentence, without a period, what the module does. The camera does not show it. The phone app shows it for an official module that the camera does not have.
 
-The GRKit section of MENU shows the title of the page as the module name. A choice root row shows the title and the summary of the value. A group root row shows the title and the titles of the children that are on, or Off. A settings root row shows only the title. The length limit of a text also applies to the composed root row.
+The GRKit tab of MENU shows the title of the page as the module name. A choice root row shows the title and the summary of the value. A group root row shows the title and the titles of the children that are on, or Off. A settings root row shows only the title. The length limit of a text also applies to the composed root row.
 
 ## Tiles
 
@@ -258,7 +258,7 @@ The installer loads a module whose ABI major version equals that of the core, an
 
 The build checks the limits of one module. The installer checks the limits that all loaded modules share. A module that does not fit in what the earlier modules left does not load. The limits are in `runtime/abi.h` and `crates/grkit-core/src/runtime`.
 
-GRKit loads up to 16 module files from both folders. A full list keeps the package modules, then the first other files in the default order. A file of `GRKIT/MODULES` never takes the place of a package module. The report gives the number of files that it left out, and the More Modules page in MENU shows it as Not Loaded.
+GRKit loads up to 16 module files from both folders. A full list keeps the package modules, then the first other files in the default order. A file of `GRKIT/MODULES` never takes the place of a package module. The report gives the number of files that it left out, and the GRKit tab of MENU shows it as Not Loaded.
 
 ## Report errors
 

@@ -11,7 +11,7 @@ GRKit 给理光 GR III、GR IIIx 和 GR IV 加上胶片滤镜、XPan 等画幅�
 
 <p>
   <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-root.zh-Hans.jpg" alt="ADJ 模式中的 GRKit 页面" width="49%">
-  <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-menu.zh-Hans.jpg" alt="MENU 自定义页中的 GRKit 小节" width="49%">
+  <img src="https://github.com/ahonn/grkit/raw/main/resources/images/grkit-menu.zh-Hans.jpg" alt="MENU 的 GRKit 标签页" width="49%">
 </p>
 
 照片：[MIKI Yoshihito](https://www.flickr.com/photos/mujitra/53311001084/)，[CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)。
@@ -56,7 +56,7 @@ GR IV Monochrome 的胶片风格只列出黑白风格。其他机型和固件版
 
 ## 使用
 
-拍摄时按下 ADJ 拨杆，选择第 6 项 GRK。开机后 GRKit 需要约 8 到 10 秒加载，GR IV 以及安装或更新后的第一次开机会更久。在此之前相机使用原本的设置。完整设置在 MENU 自定义页最后的 GRKit 小节。
+拍摄时按下 ADJ 拨杆，选择第 6 项 GRK。开机后 GRKit 需要约 8 到 10 秒加载，GR IV 以及安装或更新后的第一次开机会更久。在此之前相机使用原本的设置。完整设置在 MENU 最后的 GRKit 标签页。
 
 **快速启动**：使用可选的[快速启动固件](resources/FASTBOOT.zh-Hans.md)，同一个 GRKit 安装包在开机后很快就能加载。它在 grkit.app 的[快速启动页面](https://grkit.app/zh-hans/fastboot/)上用 Ricoh 官方固件制作，以固件更新的方式安装。GRKit 本身从不写入固件。
 

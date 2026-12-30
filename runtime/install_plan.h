@@ -67,7 +67,7 @@ static char module_uses[GRKIT_MODULES_MAX][GRM_USES][GRM_NAME + 1];
 _Static_assert(GRKIT_MODULES_MAX == MANAGE_MODULES, "The Modules page lists each module");
 static u32 module_status[GRKIT_MODULES_MAX];
 static char module_detail[GRKIT_MODULES_MAX][GRM_NAME + 1];
-/* The choices of the GRKit section of MENU (runtime/manage.h): Off, the
+/* The choices of the GRKit tab of MENU (runtime/manage.h): Off, the
    position + 1 or 0, the values that are off in ADJ, and the order of the
    values in ADJ of each module. INSTALL also notes the title texts and tile
    0 of each module. */
@@ -351,8 +351,8 @@ static void start_switch(void)
     if (start_choice != MANAGE_START_KEEP)
         state_set(&saved_state, grm_state_id(MANAGE_SWITCH_KEY), start_choice == MANAGE_START_OFF);
 }
-/* Read the choices of the GRKit section. The list keeps the default order,
-   which the GRKit section of MENU shows. The core orders the GRKit root of
+/* Read the choices of the GRKit tab. The list keeps the default order,
+   which the GRKit tab of MENU shows. The core orders the GRKit root of
    ADJ by the positions (runtime/manage.h: manage_key). */
 static void order_modules(void)
 {
@@ -371,7 +371,7 @@ static void order_modules(void)
    capability without firmware points (CORE.ADJ and CORE.ADJ_MODULE, which
    apply_state restores without a module), a capability that a usable module
    uses, a saved setting of a usable module, or a choice of the GRKit
-   section. The Fn adjustments are not kept. A kept value would follow the
+   tab. The Fn adjustments are not kept. A kept value would follow the
    current one in the state file and win at the next start. */
 static int state_taken(u32 id)
 {
@@ -471,7 +471,7 @@ static void plan_modules(void)
        their count. */
     keep_monochrome();
     /* The module array: the settings table with the choices of the GRKit
-       section of MENU and the kept values, the contexts, the module list,
+       tab of MENU and the kept values, the contexts, the module list,
        the effect list, the services, then the data of each module. The
        effects are listed later (discover), so the modules leave room for
        each of them. plan_array counts the same parts. */

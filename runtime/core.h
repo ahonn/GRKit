@@ -122,7 +122,7 @@ typedef struct {
     u32 (*fn)(volatile u32 *,u32);
     /* MENU_PAGE_* flags. */
     u32 flags;
-    /* Optional: how the GRKit section of MENU shows the page, where it
+    /* Optional: how the GRKit tab of MENU shows the page, where it
        differs from a page of a module setting. */
     const struct MenuListing *menu;
     /* Optional: whether OK on a row of the page keeps ADJ open, as for a
@@ -132,13 +132,13 @@ typedef struct {
        under the cursor, as an exit or an ADJ press does. */
     void (*exit)(volatile u32 *);
 } MenuPage;
-/* The parts of the page of a module in the GRKit section of MENU
+/* The parts of the page of a module in the GRKit tab of MENU
    (runtime/menu_listed.h) that a page gives itself. Each hook is optional:
    without it, MENU shows the page as the page of its module setting. */
 typedef struct MenuListing {
     /* The settings after Enable and Options, and their count in *n. */
     const Setting *(*settings)(volatile u32 *,u32 *);
-    /* The value of the row of the module in the GRKit section. */
+    /* The value of the row of the module in the GRKit tab. */
     const u16 *(*value)(volatile u32 *);
     /* The options, which choose what ADJ shows: their count, then the
        label of option k, whether it is off, and a change to on (0) or off

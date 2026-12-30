@@ -23,7 +23,7 @@ extern u32 menu_destroy_original(u32);
 #define CALL3(a) ((u32 (*)(u32,u32,u32))(a))
 #endif
 /* A firmware call on a view or a controller of a MENU page: a settings page,
-   an options page, the GRKit section, or About GRKit. A host test defines
+   an options page, the GRKit tab, or About GRKit. A host test defines
    them to record the calls. */
 #ifndef MENU_VIEW1
 #define MENU_VIEW1(fn,a) CALL1(fn)(a)
@@ -1286,6 +1286,7 @@ static void control_publish(volatile u32 *h);
 #include "goodbye.h"
 #include "control.h"
 #include "menu_section.h"
+#include "menu_tab.h"
 #include "menu_about.h"
 #include "focus.h"
 #include "snap_dial.h"
@@ -1335,8 +1336,8 @@ A32_ENTRY void menu_timers_due(void) {
    screen, which the last controller change selects (MENU_ROWS_CURRENT): the
    camera information page shows About GRKit, the borrowed submenu and its
    value pages show a settings page, and another screen can show the rows of
-   the GRKit section. So the screens can use the same text IDs: the rows of
-   the GRKit section use those of the borrowed rows (MENU_ROW_LABEL_TEXT).
+   the GRKit tab. So the screens can use the same text IDs: the rows of
+   the GRKit tab use those of the borrowed rows (MENU_ROW_LABEL_TEXT).
    The Snap focus distances show in feet on each screen (distance_text). */
 static u32 develop_keep_titled(volatile u32 *h);
 #ifdef DEVELOP_TONE_LIST
@@ -2199,8 +2200,18 @@ static void develop_preview_kept(volatile u32 *h) {
     (void)h;
 #endif
 }
+/* The parameter page of the development keeps its title view, which measures
+   its text only when the text ID changes. An effect has the title ID of
+   Standard, so a longer name was cut to the width of the title before it.
+   Clear the title when the page closes. Preview returns to the page, which
+   then does not set its title again. */
+static void develop_parameters_closed(u32 controller,u32 id) {
+    if(controller && id!=DEVELOP_PREVIEW && develop_running() && WORD(controller,CONTROLLER_ID)==DEVELOP_PARAMETER_PAGE)
+        MENU_VIEW3(FW_STRING_VIEW_RESET,WORD(controller,DEVELOP_PARAMETER_TITLE),0,0);
+}
 static u32 develop_list_next(volatile u32 *h,u32 controller,u32 id) {
     u32 state=develop_state(h), top;
+    develop_parameters_closed(controller,id);
     if(state==DEVELOP_LIST_OFF || !controller) return id;
     if(WORD(controller,CONTROLLER_ID)==DEVELOP_PREVIEW) {
         if(id!=DEVELOP_TONE_LIST) develop_word(h,DEVELOP_COPY_LIST)[0]=DEVELOP_LIST_OFF;

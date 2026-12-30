@@ -118,13 +118,13 @@ export const DOC_SCREENS = {
   },
   'menu-grkit': {
     alt: {
-      en: 'The GRKit section of the Customize Settings menu.',
-      'zh-Hans': '自定义设定菜单中的 GRKit 部分。',
-      'zh-Hant': '自定義設定功能表中的 GRKit 部分。',
-      ja: 'カスタマイズ設定メニューの GRKit セクション。',
-      ko: '사용자 설정 메뉴의 GRKit 섹션.',
-      es: 'La sección GRKit del menú de ajustes de personalización.',
-      th: 'เมนู Customize Settings แสดงส่วน GRKit',
+      en: 'The GRKit tab of MENU.',
+      'zh-Hans': 'MENU 的 GRKit 标签页。',
+      'zh-Hant': 'MENU 的 GRKit 分頁。',
+      ja: 'MENU の GRKit タブ。',
+      ko: 'MENU의 GRKit 탭.',
+      es: 'La pestaña GRKit de MENU.',
+      th: 'แท็บ GRKit ของ MENU',
     },
   },
   'grkit-settings': {

@@ -169,7 +169,7 @@ export const th: DocsContent = {
         ] },
         { kind: 'screen', screens: ['adj-grk', 'adj-grk-gr4'] },
         { kind: 'h2', id: 'version', text: 'เช็กเวอร์ชัน GRKit' },
-        { kind: 'p', text: 'เปิด MENU ไปที่แท็บ Customize จะเห็น **About GRKit** อยู่ท้ายหมวด GRKit แจ้งเวอร์ชันนี้ทุกครั้งที่ส่งรายงาน และเช็กเวอร์ชันนี้เมื่อแอปแจ้งให้ใช้ GRKit ที่ใหม่กว่า' },
+        { kind: 'p', text: 'เปิด MENU ไปที่แท็บ GRKit จะเห็น **About GRKit** อยู่ท้ายแท็บ แจ้งเวอร์ชันนี้ทุกครั้งที่ส่งรายงาน และเช็กเวอร์ชันนี้เมื่อแอปแจ้งให้ใช้ GRKit ที่ใหม่กว่า' },
       ],
     },
     update: {
@@ -400,7 +400,7 @@ export const th: DocsContent = {
         { kind: 'h2', id: 'manage', text: 'เพิ่ม ซ่อน จัดลำดับ หรือลบฟิล์มลุค' },
         { kind: 'list', items: [
           '**เพิ่ม:** ฟิล์มลุคใหม่จะเพิ่มเข้าไปรวมกับที่มีอยู่ในการ์ด ไม่ต้องลบอันอื่นก่อน กล้องโหลดฟิล์มลุคได้สูงสุด 50 แบบ',
-          '**ซ่อน:** ในหมวด GRKit ของ MENU ให้เปิด Film Look › **Options** แล้วเอาเครื่องหมายออก หรือปิด **Show in Camera Menu** ในแอป',
+          '**ซ่อน:** ในแท็บ GRKit ของ MENU ให้เปิด Film Look › **Options** แล้วเอาเครื่องหมายออก หรือปิด **Show in Camera Menu** ในแอป',
           '**จัดลำดับ:** เปิด **Order** ในที่เดียวกัน หรือลากฟิล์มลุคในแอป',
           '**ลบ:** ใน[หน้าติดตั้ง](site:install) ให้เอาเครื่องหมายออกแล้วเขียนการ์ด หรือเปิดฟิล์มลุคนั้นในแอปแล้วเลือก **Delete Film Look**',
         ] },
@@ -708,7 +708,7 @@ export const th: DocsContent = {
     },
     settings: {
       title: 'การตั้งค่า GRKit ทั้งหมด',
-      lead: 'MENU › Customize Settings › หมวด GRKit',
+      lead: 'MENU › แท็บ GRKit',
       keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw เมนู เปิดใช้ตอนเปิดกล้อง ลำดับ ADJ ลำดับตัวเลือก หน่วยวัดระยะ แบตเตอรี่ หน้าจอปิดเครื่อง ไอคอนโหมดเล่นภาพ RAW ไม่ครอบตัด exposure preview focus settings low-light af af-c fast af to snap snap distances ตั้งค่าโฟกัส โฟกัสในที่แสงน้อย ระยะ snap ระยะโฟกัส แสงน้อย วัตถุเคลื่อนไหว สตรีท กลางคืน แตะโฟกัส utc offset เขตเวลา snap dial control dial',
       published: '2026-12-04',
       updated: '2026-12-28',
@@ -838,7 +838,7 @@ export const th: DocsContent = {
         { kind: 'h2', id: 'needs-grkit', text: '"GRKit 1.7.0 or Later Needed"' },
         { kind: 'steps', items: [
           'เปิดกล้อง รอจนหน้าจอถ่ายภาพขึ้น **GRKit** ที่ด้านบน แล้วลองใหม่ในแอป',
-          'ดูเวอร์ชัน GRKit ได้ที่ **About GRKit** ท้ายหมวด GRKit ใน MENU',
+          'ดูเวอร์ชัน GRKit ได้ที่ **About GRKit** ท้ายแท็บ GRKit ใน MENU',
           'ถ้าเวอร์ชันต่ำกว่า 1.7.0 ให้อัปเดตการ์ดผ่าน[หน้าติดตั้ง](site:install)บนคอมพิวเตอร์หนึ่งครั้ง หลังจากนั้นแอปจะอัปเดต GRKit ให้ได้',
           'ถ้าเวอร์ชันเป็น 1.7.0 ขึ้นไป ให้อัปเดตแอปเป็นเวอร์ชันล่าสุด ปิดแล้วเปิดกล้องใหม่ แล้วลองอีกครั้ง',
         ] },
@@ -875,7 +875,7 @@ export const th: DocsContent = {
         { kind: 'h2', id: 'test', text: 'ปัญหามาจาก GRKit หรือเปล่า' },
         { kind: 'p', text: 'บางปัญหามาจากตัวกล้องหรือการ์ด ให้ลองทดสอบตามนี้ก่อน แล้วใส่ผลไว้ในรายงาน' },
         { kind: 'steps', items: [
-          'ในหมวด GRKit ของ MENU ตั้ง **Enable GRKit** เป็น **Off** แล้วลองอีกครั้ง',
+          'ในแท็บ GRKit ของ MENU ตั้ง **Enable GRKit** เป็น **Off** แล้วลองอีกครั้ง',
           'ลองอีกครั้งกับการ์ดที่ไม่มี GRKit',
           'ถ้าไม่มี GRKit แล้วปัญหายังเกิดอยู่ แปลว่ามาจากกล้องหรือการ์ด ให้ดูคู่มือกล้องหรือติดต่อ Ricoh',
         ] },
@@ -883,7 +883,7 @@ export const th: DocsContent = {
         { kind: 'list', items: [
           '**กล้อง**: รุ่น เช่น GR IIIx หรือ GR IV HDF',
           '**เฟิร์มแวร์**: เวอร์ชันในเมนูกล้อง และกล้องใช้[เฟิร์มแวร์ fast-boot](doc:fast-start)อยู่หรือไม่',
-          '**เวอร์ชัน GRKit**: ตัวเลขใน **About GRKit** ท้ายหมวด GRKit ใน MENU อย่าเขียนแค่ว่า "ล่าสุด" ถ้า GRKit ไม่โหลด ให้แนบไฟล์ด้านล่าง',
+          '**เวอร์ชัน GRKit**: ตัวเลขใน **About GRKit** ท้ายแท็บ GRKit ใน MENU อย่าเขียนแค่ว่า "ล่าสุด" ถ้า GRKit ไม่โหลด ให้แนบไฟล์ด้านล่าง',
           '**การติดตั้ง**: ติดตั้งผ่านหน้าติดตั้งหรือ GRKit.zip และใช้คอมพิวเตอร์หรือมือถือเครื่องไหนเขียนการ์ด',
           '**การ์ด**: ความจุ และฟอร์แมตการ์ดที่ไหน',
           '**ปัญหาของแอป**: รุ่นมือถือ เวอร์ชันระบบปฏิบัติการ เวอร์ชันแอป และขั้นตอนที่แอปหยุด พร้อมแนบล็อกที่ส่งออกจาก **Settings › Support › Export Diagnostic Logs** ในแอป',

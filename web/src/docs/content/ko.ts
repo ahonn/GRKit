@@ -169,7 +169,7 @@ export const ko: DocsContent = {
         ] },
         { kind: 'screen', screens: ['adj-grk', 'adj-grk-gr4'] },
         { kind: 'h2', id: 'version', text: 'GRKit 버전 확인하기' },
-        { kind: 'p', text: 'MENU의 사용자 설정 탭에서 GRKit 항목 맨 끝에 있는 **GRKit 정보**를 엽니다. 보고서를 보낼 때는 여기 표시된 버전을 적고, 앱에서 더 새로운 GRKit이 필요하다고 할 때도 이 버전을 확인합니다.' },
+        { kind: 'p', text: 'MENU에서 GRKit 탭 맨 끝에 있는 **GRKit 정보**를 엽니다. 보고서를 보낼 때는 여기 표시된 버전을 적고, 앱에서 더 새로운 GRKit이 필요하다고 할 때도 이 버전을 확인합니다.' },
       ],
     },
     update: {
@@ -400,7 +400,7 @@ export const ko: DocsContent = {
         { kind: 'h2', id: 'manage', text: '룩 추가, 숨기기, 순서 변경, 삭제' },
         { kind: 'list', items: [
           '**추가:** 새 룩은 카드에 있는 룩에 더해지므로 다른 룩을 먼저 삭제하지 않아도 됩니다. 카메라는 룩을 최대 50개까지 불러옵니다.',
-          '**숨기기:** MENU의 GRKit 항목에서 필름 룩 › **옵션**을 열고 체크를 해제합니다. 앱에서는 **카메라 메뉴에 표시**를 끕니다.',
+          '**숨기기:** MENU의 GRKit 탭에서 필름 룩 › **옵션**을 열고 체크를 해제합니다. 앱에서는 **카메라 메뉴에 표시**를 끕니다.',
           '**순서 변경:** 같은 곳에서 **순서**를 엽니다. 앱에서는 룩을 끌어서 옮깁니다.',
           '**삭제:** [설치 페이지](site:install)에서 체크를 해제하고 카드에 기록합니다. 앱에서는 룩을 열고 **필름 룩 삭제**를 선택합니다.',
         ] },
@@ -708,7 +708,7 @@ export const ko: DocsContent = {
     },
     settings: {
       title: '전체 GRKit 설정',
-      lead: 'MENU › 사용자 설정 › GRKit 항목.',
+      lead: 'MENU › GRKit 탭.',
       keywords: 'menu enable at start adj order options order distance unit battery shutdown screen playback icons uncropped raw 메뉴 시작 시 사용 ADJ 메뉴 순서 옵션 순서 거리 단위 배터리 종료 화면 재생 효과 아이콘 RAW 크롭 없음 노출 미리보기 초점 설정 저조도 AF AF-C 고속 AF로 스냅 스냅 거리 초점 거리 어두운 곳 움직이는 피사체 스냅 거리 사진 야경 터치 UTC 시차 시간대 snap dial control dial 스냅 다이얼',
       published: '2026-12-03',
       updated: '2026-12-28',
@@ -838,7 +838,7 @@ export const ko: DocsContent = {
         { kind: 'h2', id: 'needs-grkit', text: '"GRKit 1.7.0 이상 필요"가 표시되는 경우' },
         { kind: 'steps', items: [
           '카메라를 켜고 촬영 화면 위쪽에 **GRKit**이 표시될 때까지 기다린 뒤 앱에서 다시 시도합니다.',
-          'MENU의 GRKit 항목 맨 끝에 있는 **GRKit 정보**에서 GRKit 버전을 확인합니다.',
+          'MENU의 GRKit 탭 맨 끝에 있는 **GRKit 정보**에서 GRKit 버전을 확인합니다.',
           '버전이 1.7.0 미만이면 컴퓨터에서 [설치 페이지](site:install)로 카드를 한 번 업데이트합니다. 그다음부터는 앱에서 GRKit을 업데이트할 수 있습니다.',
           '버전이 1.7.0 이상이면 앱을 최신 버전으로 업데이트하고, 카메라를 껐다 켠 뒤 다시 시도합니다.',
         ] },
@@ -875,7 +875,7 @@ export const ko: DocsContent = {
         { kind: 'h2', id: 'test', text: 'GRKit 문제인지 확인하기' },
         { kind: 'p', text: '카메라나 카드 때문에 생기는 문제도 있습니다. 먼저 아래와 같이 확인해 보고, 그 결과를 보고서에 적어 주십시오.' },
         { kind: 'steps', items: [
-          'MENU의 GRKit 항목에서 **GRKit 사용**을 **꺼짐**으로 설정한 뒤 다시 시도합니다.',
+          'MENU의 GRKit 탭에서 **GRKit 사용**을 **꺼짐**으로 설정한 뒤 다시 시도합니다.',
           'GRKit이 없는 카드로 다시 시도합니다.',
           'GRKit 없이도 같은 문제가 생기면 카메라나 카드의 문제입니다. 카메라 사용설명서를 참고하거나 Ricoh에 문의하십시오.',
         ] },
@@ -883,7 +883,7 @@ export const ko: DocsContent = {
         { kind: 'list', items: [
           '**카메라**: 모델명(예: GR IIIx, GR IV HDF)',
           '**펌웨어**: 카메라 메뉴에 표시되는 버전, [빠른 시작 펌웨어](doc:fast-start) 사용 여부',
-          '**GRKit 버전**: MENU의 GRKit 항목 맨 끝 **GRKit 정보**에 표시되는 번호. "최신"이라고 쓰지 말고 번호를 그대로 적어 주십시오. GRKit을 불러오지 못하면 아래 파일을 첨부합니다.',
+          '**GRKit 버전**: MENU의 GRKit 탭 맨 끝 **GRKit 정보**에 표시되는 번호. "최신"이라고 쓰지 말고 번호를 그대로 적어 주십시오. GRKit을 불러오지 못하면 아래 파일을 첨부합니다.',
           '**설치 방법**: 설치 페이지와 GRKit.zip 중 어느 것을 썼는지, 카드에 기록할 때 쓴 컴퓨터나 휴대폰',
           '**카드**: 용량, 포맷한 기기',
           '**앱 문제**: 휴대폰 모델, 시스템 버전, 앱 버전, 앱이 멈춘 단계. 앱의 **설정 › 지원 › 진단 로그 내보내기**에서 내보낸 로그도 첨부합니다.',

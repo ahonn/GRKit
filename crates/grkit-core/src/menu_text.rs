@@ -32,7 +32,7 @@ pub const SUMMARY_UNITS: usize = 32;
 /// `RECIPE_UNITS` of `runtime/services.h`.
 const BOX_UNITS: usize = 96;
 /// The number of strings in each language (`GRKIT_TEXT_STRINGS`).
-pub const STRINGS: usize = 143;
+pub const STRINGS: usize = 142;
 /// The project address that About GRKit shows.
 const PROJECT: &str = "github.com/ahonn/grkit";
 /// The longest effect name in a record.
@@ -65,9 +65,9 @@ struct Words {
     off: &'static str,
     /// The name in the summary of module management (runtime/manage.h).
     modules: &'static str,
-    /// The page of the modules without an own row in MENU, then its row for
-    /// the module files past the limit (runtime/menu_section.h).
-    more_modules: [&'static str; 2],
+    /// The MENU row of the module files past the limit
+    /// (runtime/menu_section.h).
+    not_loaded: &'static str,
     /// The Modules summary after a change that applies at the next start.
     restart: &'static str,
     safe_mode: &'static str,
@@ -225,7 +225,7 @@ const ENGLISH: Words = Words {
     version: "Version",
     off: "Off",
     modules: "Modules",
-    more_modules: ["More Modules", "Not Loaded"],
+    not_loaded: "Not Loaded",
     restart: "Restart to apply",
     safe_mode: "Safe mode",
     enable: "Enable",
@@ -362,7 +362,7 @@ const SIMPLIFIED_CHINESE: Words = Words {
     version: "版本",
     off: "关闭",
     modules: "模块",
-    more_modules: ["更多模块", "未加载"],
+    not_loaded: "未加载",
     restart: "重新开机后生效",
     safe_mode: "安全模式",
     enable: "启用",
@@ -499,7 +499,7 @@ const TRADITIONAL_CHINESE: Words = Words {
     version: "版本",
     off: "關閉",
     modules: "模組",
-    more_modules: ["更多模組", "未載入"],
+    not_loaded: "未載入",
     restart: "重新開機後生效",
     safe_mode: "安全模式",
     enable: "啟用",
@@ -638,7 +638,7 @@ const JAPANESE: Words = Words {
     version: "バージョン",
     off: "オフ",
     modules: "モジュール",
-    more_modules: ["その他のモジュール", "未読み込み"],
+    not_loaded: "未読み込み",
     restart: "再起動後に反映",
     safe_mode: "セーフモード",
     enable: "有効",
@@ -780,7 +780,7 @@ const KOREAN: Words = Words {
     version: "버전",
     off: "꺼짐",
     modules: "모듈",
-    more_modules: ["모듈 더 보기", "로드되지 않음"],
+    not_loaded: "로드되지 않음",
     restart: "재시작 후 적용",
     safe_mode: "안전 모드",
     enable: "사용",
@@ -917,7 +917,7 @@ const SPANISH: Words = Words {
     version: "Versión",
     off: "Off",
     modules: "Módulos",
-    more_modules: ["Más módulos", "No cargados"],
+    not_loaded: "No cargados",
     restart: "Reiniciar para aplicar",
     safe_mode: "Modo seguro",
     enable: "Activar",
@@ -1272,11 +1272,10 @@ pub const RUNS: &[Run] = &[
          playback, in the order of its enum.",
     ),
     run(
-        "MORE",
-        2,
-        "The row and the page of the modules that the Customize tab has no row for, \
-         then the row of that page that counts the module files that did not load, as \
-         GRKit loads `MODULES_MAX` modules at most.",
+        "NOT_LOADED",
+        1,
+        "The MENU row that counts the module files that did not load, as GRKit \
+         loads `MODULES_MAX` modules at most.",
     ),
 ];
 
@@ -1380,7 +1379,7 @@ fn run_strings(w: &Words, name: &str, version: &str) -> Vec<String> {
         "UPDATE" => words(&w.update),
         "UTC_OFFSET" => words(&[w.utc_offset]),
         "WIRELESS" => words(&w.wireless),
-        "MORE" => words(&w.more_modules),
+        "NOT_LOADED" => words(&[w.not_loaded]),
         _ => unreachable!("Unknown menu text run {name}"),
     }
 }

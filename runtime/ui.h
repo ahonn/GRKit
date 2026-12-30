@@ -35,6 +35,7 @@ static void leave(u32 controller);
 /* The text after ui_progress_close, until its timer. */
 #define UI_DONE_TEXT 5U
 #define UI_DONE_MS 1500U
+#define UI_VIEW_ICON 0x0aU
 #define UI_VIEW_MESSAGE 0x0eU
 #define UI_VIEW_PROGRESS 0x0fU
 /* A message with a native slider (ui_slider). */

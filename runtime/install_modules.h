@@ -108,7 +108,7 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
     symbols[self].hash = fnv((const u8 *)"grkit_self", sizeof("grkit_self") - 1);
     /* The settings table. A saved setting has its state file ID; a second
        setting with the same ID is not saved. The choices of the GRKit
-       section, those of the effects, and the kept values follow the settings
+       tab, those of the effects, and the kept values follow the settings
        of the modules. */
     u32 choices = CHOICE_ENTRIES(module_count, listed_count), total = setting_total + choices + kept_count;
     u32 table_buf[SETTINGS_WORDS(GRKIT_MODULE_SETTINGS_MAX)];
@@ -635,7 +635,7 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
         }
         store(services + SERVICES_SUSPENDED, stopped);
     }
-    /* The effect list of the GRKit section of MENU, with the record of each
+    /* The effect list of the GRKit tab of MENU, with the record of each
        installed effect. */
     effect_list = listed_count ? effects_list : 0;
     store(effects_list + EFFECTS_COUNT, listed_count);

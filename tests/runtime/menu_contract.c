@@ -97,16 +97,25 @@ static void test_focus_apply(void);
 #define KEY_SNAP_PRIORITY() (test_shot_priority)
 #define KEY_ISO_SETTING() (test_iso_setting)
 #endif
-/* The controller factory gives the TopMenu instance, which the GRKit section
-   takes out of it (runtime/menu_section.h). */
-#undef FW_CONTROLLER_FACTORY
-static unsigned factory_calls, factory_top;
-static unsigned controller_factory(void)
-{
-    ++factory_calls;
-    return factory_top;
-}
-#define FW_CONTROLLER_FACTORY controller_factory
+/* The TopMenu methods of the GRKit tab (runtime/menu_tab.h). */
+#undef FW_MENU_TAB_SET
+#undef FW_MENU_TAB_HEADER
+#undef FW_MENU_TAB_FILL
+#undef FW_MENU_TAB_LEVEL
+#undef FW_MENU_TAB_STORE
+#undef FW_MENU_TAB_ENTER
+static unsigned tab_set(unsigned top, unsigned tab);
+static unsigned tab_header(unsigned top);
+static unsigned tab_fill(unsigned top);
+static unsigned tab_level(unsigned top, unsigned level);
+static unsigned tab_store(unsigned top);
+static unsigned tab_enter(unsigned top, unsigned id);
+#define FW_MENU_TAB_SET tab_set
+#define FW_MENU_TAB_HEADER tab_header
+#define FW_MENU_TAB_FILL tab_fill
+#define FW_MENU_TAB_LEVEL tab_level
+#define FW_MENU_TAB_STORE tab_store
+#define FW_MENU_TAB_ENTER tab_enter
 /* The icon setup of a manual focus scale (runtime/distance.h). */
 #undef FW_FOCUS_SCALE_ICONS
 static unsigned scale_icon_setups, scale_icon_last;
@@ -184,7 +193,6 @@ static volatile unsigned *mapped_services(unsigned address)
 #define TEST_OBJECTS 0x5b000000U
 static unsigned object_memory[GRKIT_TEXT_RECORDS * GRKIT_RECORD_SIZE / 4];
 static unsigned stock_kinds[17 * 0x64 / 4];
-static unsigned menu_tabs[8];
 static unsigned *object_at(unsigned address);
 #define MENU_OBJECT_WORD(a,o) (*object_at((a)+(o)))
 #define MENU_OBJECT_BYTE(a,o) (((unsigned char *)object_at(((a)+(o)) & ~3U))[((a)+(o)) & 3U])
@@ -524,8 +532,8 @@ static unsigned view_call(unsigned fn, unsigned a, unsigned b, unsigned c, unsig
     return 0;
 }
 /* The flag word of a running RAW development (runtime/menu.c:
-   develop_running): no development runs. */
-static unsigned develop_guard;
+   develop_running) and the state of its model: no development runs. */
+static unsigned develop_guard, develop_model_state;
 /* The guard and the service of the power report (runtime/battery_percent.h). */
 static unsigned power_guard, power_service;
 /* The AF of the camera (runtime/focus.h): the settings domain, its control
@@ -559,13 +567,10 @@ static unsigned *object_at(unsigned address)
     if (address == FW_POWER_HOLDER + POWER_SERVICE) return &power_service;
 #ifdef FW_DEVELOP_GUARD
     if (address == (FW_DEVELOP_GUARD & ~3U)) return &develop_guard;
+    if (address == FW_DEVELOP_MODEL + DEVELOP_STATE) return &develop_model_state;
 #endif
     if (address >= FW_SUBMENU_KINDS && address < FW_SUBMENU_KINDS + sizeof(stock_kinds))
         return &stock_kinds[(address - FW_SUBMENU_KINDS) / 4];
-#ifdef FW_MENU_TABS
-    if (address >= FW_MENU_TABS && address < FW_MENU_TABS + sizeof(menu_tabs))
-        return &menu_tabs[(address - FW_MENU_TABS) / 4];
-#endif
     assert(address >= TEST_OBJECTS && address < TEST_OBJECTS + sizeof(object_memory) && !(address & 3));
     return &object_memory[(address - TEST_OBJECTS) / 4];
 }
@@ -794,7 +799,6 @@ static void reset(void)
     memset(services_memory, 0, sizeof services_memory);
     memset(object_memory, 0, sizeof object_memory);
     memset(stock_kinds, 0, sizeof stock_kinds);
-    memset(menu_tabs, 0, sizeof menu_tabs);
     memset(settings_memory, 0, sizeof settings_memory);
     memset(manage_memory, 0, sizeof manage_memory);
     memset(page_memory, 0, sizeof page_memory);
@@ -803,7 +807,6 @@ static void reset(void)
     view_calls = 0;
     framing_requests = requested_crop = native_aspect_value = native_sets = native_requested_crop = live_view_stops = 0;
     native_changes = native_applies = native_events = 0;
-    factory_calls = factory_top = 0;
     test_language = test_movie = 0;
     develop_copy_running = 0;
     assert(sizeof(menu_text_table) <= GRKIT_TEXT_SUMMARY);
@@ -3003,7 +3006,7 @@ static void the_adj_order_page_moves_modules(void)
     roots = count(test_header);
     assert(!(visible_modules(test_header) >> MANAGE_MODULE & 1));
     install_module_list();
-    /* The root has no ADJ Order row: it is in the GRKit section of MENU.
+    /* The root has no ADJ Order row: it is in the GRKit tab of MENU.
        A loaded page finds its listed module by its title, and each loaded
        page shows. */
     assert(count(test_header) == roots && !(visible_modules(test_header) >> MANAGE_MODULE & 1));
@@ -3467,7 +3470,7 @@ static void the_saved_places_keep_their_values(void)
 
 /* The effect list: Portra 400 and Velvia 100 installed as records 0 and
    1, and Gold 200 Off, not installed. Their choices follow the settings
-   of the GRKit section. The options rows of MENU (runtime/menu.c) turn
+   of the GRKit tab. The options rows of MENU (runtime/menu.c) turn
    them on or off with effects_turn. */
 static void install_effect_list(void)
 {
@@ -3839,8 +3842,8 @@ static void the_service_reads_and_changes_the_recipes(void)
     assert(look_command(GRKIT_CONTROL_RECIPE_ADD, words, GRKIT_RECIPE_WORDS + GRKIT_RECIPE_NAME_WORDS, &length) == GRKIT_CONTROL_INVALID);
 }
 
-/* The MENU pages: the settings page of a module in the GRKit section,
-   its options page, the GRKit section rows, and About GRKit. The listed
+/* The MENU pages: the settings page of a module in the GRKit tab,
+   its options page, the GRKit tab rows, and About GRKit. The listed
    modules are Film Look, Framing, and Guides, with their pages in slots
    0 to 2; their CORE.OFF, CORE.POS, and CORE.ROWS are handles 3 to 11.
    Guides has the settings rows of modules/guides. */
@@ -3853,7 +3856,7 @@ static void install_menu_pages(void)
     install_effect_list();
     h[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
     menu = services_word(h, SERVICES_MENU);
-    /* The section is in place: no copy of the native tab. */
+    /* The rows are in place. */
     menu[MENU_ROWS_DONE / 4] = 1;
     stock_kinds[(SETTINGS_SUBMENU_KIND * SUBMENU_KIND_SIZE + SUBMENU_KIND_ROW_KINDS) / 4] = kind;
     settings_memory[0] = 18;
@@ -4636,6 +4639,27 @@ static void the_development_list_stays_after_preview(void)
     assert(develop_state(h) == DEVELOP_LIST_OFF);
     WORD(list, CONTROLLER_ID) = WORD(preview, CONTROLLER_ID) = 0;
     develop_copy_running = 0;
+}
+
+/* The parameter page clears its title when it closes, so that the next title
+   with the same text ID measures its own text. Preview keeps the title. */
+static void the_development_parameter_page_forgets_its_title(void)
+{
+    const u32 page = TEST_OBJECTS + 0x2c00, view = TEST_OBJECTS + 0x2e00;
+    develop_word(test_header, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_OFF;
+    develop_guard = develop_model_state = 1;
+    WORD(page, DEVELOP_PARAMETER_TITLE) = view;
+    WORD(page, CONTROLLER_ID) = DEVELOP_TONE_LIST;
+    view_calls = 0;
+    develop_list_next(test_header, page, DEVELOP_PARAMETER_PAGE);
+    assert(!view_calls);
+    WORD(page, CONTROLLER_ID) = DEVELOP_PARAMETER_PAGE;
+    develop_list_next(test_header, page, DEVELOP_PREVIEW);
+    assert(!view_calls);
+    assert(develop_list_next(test_header, page, DEVELOP_TONE_LIST) == DEVELOP_TONE_LIST);
+    assert(view_calls == 1 && view_functions[0] == FW_STRING_VIEW_RESET && view_args[0][0] == view && !view_args[0][1]);
+    WORD(page, CONTROLLER_ID) = WORD(page, DEVELOP_PARAMETER_TITLE) = 0;
+    develop_guard = develop_model_state = 0;
 }
 
 /* A row that does not show leaves no gap: the rows after it map to their
@@ -7192,13 +7216,8 @@ static void record_index_finds_each_record_start(void)
 }
 
 #ifdef FW_MENU_TABS
-/* The Customize tab of the firmware at TEST_TAB: `rows` rows in `sections`
-   sections, a pattern in each other byte, and the TopMenu at TEST_TOP in the
-   controller factory. The module list has three modules, and the section is
-   not in place. */
-#define TEST_TAB (TEST_OBJECTS + 0x1000U)
-#define TEST_TOP (TEST_OBJECTS + 0x1800U)
-static void install_stock_tab(u32 rows, u32 sections)
+/* Three listed modules, and no row in place. */
+static void install_tab_modules(void)
 {
     reset();
     test_header[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
@@ -7210,62 +7229,63 @@ static void install_stock_tab(u32 rows, u32 sections)
         manage_memory[MANAGE_ENTRY(i) + 1] = i ? 0 : TEST_PAGE + 2 * TEST_PAGE_SIZE + PAGE_TITLES;
         manage_memory[MANAGE_ENTRY(i) + MANAGE_LANGUAGES / 4] = i ? 0 : GRKIT_TEXT_LANGUAGES;
     }
-    for (u32 i = 0; i < MENU_TAB_SIZE; i += 4) WORD(TEST_TAB, i) = 0xa5000000U | i;
-    BYTE(TEST_TAB, MENU_TAB_ROWS) = (u8)rows;
-    BYTE(TEST_TAB, MENU_TAB_SECTIONS) = (u8)sections;
-    menu_tabs[MENU_TAB_GRKIT] = TEST_TAB;
-    factory_top = TEST_TOP;
-    WORD(TEST_TOP, MENU_TOP_SLOT) = TEST_OBJECTS + 0x1c00;
 }
-/* The copy of the Customize tab in the services block. */
-static u32 tab_copy(void) { return (u32)services_word(test_header, SERVICES_MENU + MENU_ROWS_TAB); }
-/* The first MENU after INSTALL copies the Customize tab and adds
-   the GRKit section after its rows: GRKit Settings, which has ADJ Order for
-   the modules that ADJ shows, a row for each listed module in default
-   order, and About GRKit. The tab table points at the copy, and the factory
-   gives up its TopMenu. */
-static void the_section_rows_follow_the_listed_modules(void)
+/* The tab block of GRKit in the services block. */
+static u32 tab_block(void) { return (u32)services_word(test_header, SERVICES_MENU + MENU_ROWS_TAB); }
+/* The first MENU after INSTALL makes the rows of the GRKit tab: GRKit
+   Settings, which has ADJ Order for the modules that ADJ shows, a row for
+   each listed module in default order, the module files that did not load,
+   and About GRKit, in three sections. */
+static void the_tab_rows_follow_the_listed_modules(void)
 {
-    static const u32 kinds[] = {MENU_ROW_CORE, MENU_ROW_LISTED, MENU_ROW_LISTED, MENU_ROW_LISTED, MENU_ROW_GRKIT},
-                     modules[] = {0, 0, 1, 2, 0};
+    static const u32 kinds[] = {MENU_ROW_CORE, MENU_ROW_LISTED, MENU_ROW_LISTED, MENU_ROW_LISTED,
+                                MENU_ROW_NOT_LOADED, MENU_ROW_GRKIT},
+                     modules[] = {0, 0, 1, 2, 0, 0}, starts[] = {0, 1, 4};
     volatile u32 *h = test_header, *menu, title[2];
-    u32 copy;
-    install_stock_tab(10, 3);
+    u32 tab;
+    install_tab_modules();
+    manage_memory[MANAGE_OVERFLOW / 4] = 2;
     menu = services_word(h, SERVICES_MENU);
-    copy = tab_copy();
+    tab = tab_block();
     menu_rows_install(h);
-    assert(menu[MENU_ROWS_DONE / 4] && menu[MENU_ROWS_COUNT / 4] == 5);
-    assert(menu_tabs[MENU_TAB_GRKIT] == copy && BYTE(copy, MENU_TAB_ROWS) == 15);
-    assert(factory_calls == 1 && !WORD(TEST_TOP, MENU_TOP_SLOT));
-    /* The section: the title GRKit, from the first new row. */
-    assert(BYTE(copy, MENU_TAB_SECTIONS) == 4);
-    assert(HALF(copy, MENU_TAB_TITLES + 2 * 3) == MENU_ROW_LABEL_TEXT && BYTE(copy, MENU_TAB_STARTS + 3) == 10);
+    assert(menu[MENU_ROWS_DONE / 4] && menu[MENU_ROWS_COUNT / 4] == 6);
+    assert(HALF(tab, MENU_TAB_TITLE) == MENU_ROW_LABEL_TEXT && BYTE(tab, MENU_TAB_ROWS) == 6);
+    assert(BYTE(tab, MENU_TAB_SECTIONS) == 3);
+    for (u32 s = 0; s < 3; ++s)
+        assert(HALF(tab, MENU_TAB_TITLES + 2 * s) == MENU_ROW_LABEL_TEXT && BYTE(tab, MENU_TAB_STARTS + s) == starts[s]);
     descriptor(title, grkit_title);
     assert(menu[MENU_ROWS_TITLE_AT / 4] == title[0] && menu[MENU_ROWS_TITLE_AT / 4 + 1] == title[1]);
-    /* Each new row: the filler and the target of its slot, no predicate, and
-       its kind and module. */
-    for (u32 slot = 0; slot < 5; ++slot) {
-        const u32 row = 10 + slot;
-        assert(WORD(copy, MENU_TAB_FILLERS + 8 * row) == (u32)(unsigned long)fillers[slot]);
-        assert(!WORD(copy, MENU_TAB_FILLERS + 8 * row + 4));
-        assert(WORD(copy, MENU_TAB_TARGETS + 4 * row) == MENU_ROW_TARGET + slot);
-        assert(!WORD(copy, MENU_TAB_PREDICATES + 8 * row) && !WORD(copy, MENU_TAB_PREDICATES + 8 * row + 4));
+    /* Each row: the filler and the target of its slot, and its kind and
+       module. Not Loaded opens nothing. */
+    for (u32 slot = 0; slot < 6; ++slot) {
+        assert(WORD(tab, MENU_TAB_FILLERS + 8 * slot) == (u32)(unsigned long)fillers[slot]);
+        assert(WORD(tab, MENU_TAB_TARGETS + 4 * slot) ==
+               (kinds[slot] == MENU_ROW_NOT_LOADED ? MENU_TAB_NO_PAGE : MENU_ROW_TARGET + slot));
         assert(menu_row(h, slot)[MENU_ROW_KIND / 4] == kinds[slot] && menu_row(h, slot)[MENU_ROW_MODULE / 4] == modules[slot]);
     }
-    /* The stock sections and rows stay, the copy has no other new row, and
-       the stock tab stays as it is. */
-    for (u32 s = 0; s < 3; ++s)
-        assert(HALF(copy, MENU_TAB_TITLES + 2 * s) == HALF(TEST_TAB, MENU_TAB_TITLES + 2 * s) &&
-               BYTE(copy, MENU_TAB_STARTS + s) == BYTE(TEST_TAB, MENU_TAB_STARTS + s));
-    for (u32 row = 0; row <= 15; row += row == 9 ? 6 : 1)
-        assert(WORD(copy, MENU_TAB_FILLERS + 8 * row) == WORD(TEST_TAB, MENU_TAB_FILLERS + 8 * row) &&
-               WORD(copy, MENU_TAB_TARGETS + 4 * row) == WORD(TEST_TAB, MENU_TAB_TARGETS + 4 * row) &&
-               WORD(copy, MENU_TAB_PREDICATES + 8 * row) == WORD(TEST_TAB, MENU_TAB_PREDICATES + 8 * row));
-    assert(BYTE(TEST_TAB, MENU_TAB_ROWS) == 10 && BYTE(TEST_TAB, MENU_TAB_SECTIONS) == 3);
-    /* The section is added once. */
-    menu_tabs[MENU_TAB_GRKIT] = TEST_TAB;
+#ifdef MENU_TAB_PAGES
+    assert(BYTE(tab, MENU_TAB_PAGES) == 1 && !BYTE(tab, MENU_TAB_PAGES + 1));
+#endif
+    /* The rows are made once. */
+    BYTE(tab, MENU_TAB_ROWS) = 1;
     menu_rows_install(h);
-    assert(menu_tabs[MENU_TAB_GRKIT] == TEST_TAB && factory_calls == 1);
+    assert(BYTE(tab, MENU_TAB_ROWS) == 1);
+    /* All modules and each other row fit the tab. */
+    install_tab_modules();
+    settings_memory[0] = 13;
+    settings_memory[2 + 12 * 3 + 2] = 2;
+    manage_memory[MANAGE_SWITCH / 4] = 12 + 1;
+    manage_memory[0] = MANAGE_MODULES;
+    for (u32 i = 3; i < MANAGE_MODULES; ++i) manage_memory[MANAGE_ENTRY(i)] = 52;
+    manage_memory[MANAGE_OVERFLOW / 4] = 1;
+    menu_rows_install(h);
+    assert(menu[MENU_ROWS_COUNT / 4] == MENU_ROWS_SLOTS && BYTE(tab, MENU_TAB_ROWS) == MENU_ROWS_SLOTS);
+    assert(menu_row(h, MENU_ROWS_SLOTS - 1)[MENU_ROW_KIND / 4] == MENU_ROW_GRKIT);
+#ifdef MENU_TAB_PAGES
+    assert(BYTE(tab, MENU_TAB_PAGES) == 3 && BYTE(tab, MENU_TAB_PAGES + 3) == 14);
+#endif
+    install_tab_modules();
+    menu_rows_install(h);
     /* An update over Wi-Fi that waits shows Update first in GRKit
        Settings, and About GRKit reads Update and its version and opens the
        same page, whose confirm box opens with it. Cancel keeps the update
@@ -7372,7 +7392,7 @@ static void the_section_rows_follow_the_listed_modules(void)
     services_word(h, SERVICES_MENU + MENU_ROWS_CURRENT)[0] = 0;
     /* Without a module that ADJ can show, GRKit Settings has Mode Dial
        only: the mode dial belongs to the core. */
-    install_stock_tab(10, 3);
+    install_tab_modules();
     manage_memory[MANAGE_ENTRY(0) + 1] = 0;
     menu_rows_install(h);
     assert(menu[MENU_ROWS_COUNT / 4] == 5 && menu_row(h, 0)[MENU_ROW_KIND / 4] == MENU_ROW_CORE &&
@@ -7386,7 +7406,7 @@ static void the_section_rows_follow_the_listed_modules(void)
 static void a_color_only_module_gets_no_row(void)
 {
     volatile u32 *h = test_header, *menu;
-    install_stock_tab(10, 3);
+    install_tab_modules();
     manage_memory[MANAGE_ENTRY(1)] = MANAGE_COLOR_ONLY;
     menu = services_word(h, SERVICES_MENU);
     menu_rows_install(h);
@@ -7394,25 +7414,22 @@ static void a_color_only_module_gets_no_row(void)
     assert(menu_row(h, 1)[MENU_ROW_KIND / 4] == MENU_ROW_LISTED && menu_row(h, 1)[MENU_ROW_MODULE / 4] == 0);
     assert(menu_row(h, 2)[MENU_ROW_KIND / 4] == MENU_ROW_LISTED && menu_row(h, 2)[MENU_ROW_MODULE / 4] == 2);
     assert(menu_row(h, 3)[MENU_ROW_KIND / 4] == MENU_ROW_GRKIT);
-    assert(BYTE(tab_copy(), MENU_TAB_ROWS) == 14);
+    assert(BYTE(tab_block(), MENU_TAB_ROWS) == 4);
 }
-/* While a module loaded, the section starts with the GRKit switch, then
+/* While a module loaded, the tab starts with the GRKit switch, then
    GRKit Settings. OK on the switch opens its value page, and OK on GRKit
    Settings its page: Enable at Start, Display Settings, Mode Dial, then ADJ
    Order. Display Settings opens its page with Distance Unit, and MENU there
-   returns to GRKit Settings. A tab
-   without room for each row keeps the switch, GRKit Settings, and About
-   GRKit. */
-static void the_section_starts_with_the_switch(void)
+   returns to GRKit Settings. */
+static void the_tab_starts_with_the_switch(void)
 {
     static const u32 kinds[] = {MENU_ROW_SWITCH, MENU_ROW_CORE, MENU_ROW_LISTED, MENU_ROW_LISTED, MENU_ROW_LISTED,
-                                MENU_ROW_GRKIT},
-                     short_kinds[] = {MENU_ROW_SWITCH, MENU_ROW_CORE, MENU_ROW_LISTED, MENU_ROW_MORE, MENU_ROW_GRKIT};
+                                MENU_ROW_GRKIT};
     volatile u32 *h = test_header, *menu;
     u32 n;
     /* The switch is setting 12, Enable at Start setting 13, and Distance
        Unit setting 14 (runtime/install_modules.h). */
-    install_stock_tab(10, 3);
+    install_tab_modules();
     settings_memory[0] = 15;
     settings_memory[2 + 12 * 3 + 2] = 2;
     settings_memory[2 + 13 * 3 + 2] = MANAGE_START_VALUES;
@@ -7422,7 +7439,7 @@ static void the_section_starts_with_the_switch(void)
     manage_memory[MANAGE_UNIT / 4] = 14 + 1;
     menu = services_word(h, SERVICES_MENU);
     menu_rows_install(h);
-    assert(menu[MENU_ROWS_COUNT / 4] == 6 && BYTE(tab_copy(), MENU_TAB_ROWS) == 16);
+    assert(menu[MENU_ROWS_COUNT / 4] == 6);
     for (u32 slot = 0; slot < 6; ++slot) assert(menu_row(h, slot)[MENU_ROW_KIND / 4] == kinds[slot]);
     /* The row, Enable GRKit, opens its value page at once: On, then Off,
        as the Enable of a module. */
@@ -7488,16 +7505,9 @@ static void the_section_starts_with_the_switch(void)
     assert(unit_feet(h) && settings_memory[2 + 14 * 3 + 1] == MANAGE_UNIT_FEET && h[GRKIT_HOST_STATE_CHANGES / 4] == n + 1);
     core_settings[1].set(h, MANAGE_UNIT_METERS);
     h[GRKIT_HOST_SETTINGS / 4] = 0;
-    install_stock_tab(MENU_TAB_MAX_ROWS - 5, 3);
-    manage_memory[MANAGE_SWITCH / 4] = 12 + 1;
-    manage_memory[MANAGE_START / 4] = 13 + 1;
-    manage_memory[MANAGE_UNIT / 4] = 14 + 1;
-    menu_rows_install(h);
-    assert(menu[MENU_ROWS_COUNT / 4] == 5 && BYTE(tab_copy(), MENU_TAB_ROWS) == MENU_TAB_MAX_ROWS);
-    for (u32 slot = 0; slot < 5; ++slot) assert(menu_row(h, slot)[MENU_ROW_KIND / 4] == short_kinds[slot]);
     /* Without the switch, as in safe mode, GRKit Settings has Display
        Settings, Mode Dial, and ADJ Order. */
-    install_stock_tab(10, 3);
+    install_tab_modules();
     manage_memory[MANAGE_UNIT / 4] = 14 + 1;
     menu_rows_install(h);
     assert(menu[MENU_ROWS_COUNT / 4] == 5 && menu_row(h, 0)[MENU_ROW_KIND / 4] == MENU_ROW_CORE);
@@ -7506,7 +7516,7 @@ static void the_section_starts_with_the_switch(void)
     h[GRKIT_HOST_SETTINGS / 4] = 0;
     /* Without Enable at Start and Distance Unit in the module list, GRKit
        Settings has Mode Dial and ADJ Order. */
-    install_stock_tab(10, 3);
+    install_tab_modules();
     manage_memory[MANAGE_SWITCH / 4] = 12 + 1;
     menu_rows_install(h);
     assert(menu[MENU_ROWS_COUNT / 4] == 6 && menu_row(h, 1)[MENU_ROW_KIND / 4] == MENU_ROW_CORE);
@@ -7522,7 +7532,7 @@ static void battery_shows_in_the_simple_display(void)
     /* The switch is setting 12, Enable at Start setting 13, Distance Unit
        setting 14, Simplified Info. Battery setting 15, and Uncropped RAW
        setting 16. */
-    install_stock_tab(10, 3);
+    install_tab_modules();
     settings_memory[0] = 17;
     settings_memory[2 + 12 * 3 + 2] = 2;
     settings_memory[2 + 13 * 3 + 2] = MANAGE_START_VALUES;
@@ -8137,7 +8147,7 @@ static void exposure_preview_is_a_row_of_shooting_settings(void)
     volatile u32 *h = test_header;
     const Setting *row;
     /* Uncropped RAW is setting 12, and Exposure Preview setting 13. */
-    install_stock_tab(10, 3);
+    install_tab_modules();
     settings_memory[0] = 14;
     settings_memory[2 + 12 * 3 + 2] = MANAGE_RAW_VALUES;
     settings_memory[2 + 13 * 3 + 1] = MANAGE_EXPOSURE_PREVIEW_ON;
@@ -8164,7 +8174,7 @@ static void utc_offset_is_a_row_of_shooting_settings(void)
     const Setting *row;
     u32 services = h[GRKIT_HOST_SERVICES / 4];
     /* Uncropped RAW is setting 12, and UTC Offset setting 13. */
-    install_stock_tab(10, 3);
+    install_tab_modules();
     h[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
     settings_memory[0] = 14;
     settings_memory[2 + 12 * 3 + 2] = MANAGE_RAW_VALUES;
@@ -8194,7 +8204,7 @@ static void utc_offset_is_a_row_of_shooting_settings(void)
 static void the_shutdown_screen_has_its_row(void)
 {
     volatile u32 *h = test_header;
-    install_stock_tab(10, 3);
+    install_tab_modules();
     settings_memory[0] = 16;
     settings_memory[2 + 14 * 3 + 2] = MANAGE_UNIT_VALUES;
     settings_memory[2 + 15 * 3 + 1] = MANAGE_GOODBYE_ON;
@@ -8220,7 +8230,7 @@ static void the_shutdown_screen_has_its_row(void)
 static void the_playback_info_has_its_row(void)
 {
     volatile u32 *h = test_header;
-    install_stock_tab(10, 3);
+    install_tab_modules();
     settings_memory[0] = 18;
     settings_memory[2 + 17 * 3 + 1] = MANAGE_PLAYBACK_INFO_ON;
     settings_memory[2 + 17 * 3 + 2] = MANAGE_PLAYBACK_INFO_VALUES;
@@ -8335,7 +8345,7 @@ static void playback_lists_the_grkit_settings_of_a_photo(void)
 {
     volatile u32 *h = test_header, *count, *row;
     u32 c = TEST_OBJECTS + 8 * GRKIT_RECORD_SIZE, i;
-    install_stock_tab(10, 3);
+    install_tab_modules();
     count = services_word(h, SERVICES_PLAYBACK + PLAYBACK_DETAILS);
     row = services_word(h, SERVICES_PLAYBACK + PLAYBACK_ROW_RIGHT);
     settings_memory[0] = 18;
@@ -8446,7 +8456,7 @@ static void the_shutdown_screen_takes_a_usable_file(void)
 {
     volatile u32 *h = test_header;
     unsigned whole = sizeof test_goodbye_picture, at;
-    install_stock_tab(10, 3);
+    install_tab_modules();
     settings_memory[0] = 16;
     settings_memory[2 + 15 * 3 + 1] = MANAGE_GOODBYE_ON;
     settings_memory[2 + 15 * 3 + 2] = MANAGE_GOODBYE_VALUES;
@@ -8497,7 +8507,7 @@ static void the_shutdown_screen_takes_a_usable_file(void)
    then. */
 static void the_shutdown_screen_checks_its_file_at_the_start(void)
 {
-    install_stock_tab(10, 3);
+    install_tab_modules();
     settings_memory[0] = 16;
     settings_memory[2 + 15 * 3 + 1] = MANAGE_GOODBYE_ON;
     settings_memory[2 + 15 * 3 + 2] = MANAGE_GOODBYE_VALUES;
@@ -8524,7 +8534,7 @@ static void the_shutdown_screen_checks_its_file_at_the_start(void)
     assert(goodbye_shown() && goodbye_reads == 1);
     goodbye_length = 0;
     /* With the setting off at the start, the power-off checks the file. */
-    install_stock_tab(10, 3);
+    install_tab_modules();
     settings_memory[0] = 16;
     settings_memory[2 + 15 * 3 + 2] = MANAGE_GOODBYE_VALUES;
     manage_memory[MANAGE_GOODBYE / 4] = 15 + 1;
@@ -8545,7 +8555,7 @@ static void the_shutdown_text_hides_its_views(void)
 {
     volatile u32 *h = test_header;
     u32 controller = TEST_OBJECTS + 0x400, i;
-    install_stock_tab(10, 3);
+    install_tab_modules();
     settings_memory[0] = 17;
     settings_memory[2 + 15 * 3 + 2] = MANAGE_GOODBYE_VALUES;
     settings_memory[2 + 16 * 3 + 1] = MANAGE_GOODBYE_TEXT_ON;
@@ -8579,7 +8589,7 @@ static void snap_distances_show_in_feet(void)
     static const char *const feet[SNAP_DISTANCE_TEXTS] = {"1'", "1'", "3'", "5'", "7'", "8'", "11'", "16'"};
     volatile u32 *h = test_header;
     u32 view = TEST_OBJECTS + 0x100, i, text;
-    install_stock_tab(10, 3);
+    install_tab_modules();
     settings_memory[0] = 15;
     settings_memory[2 + 14 * 3 + 2] = MANAGE_UNIT_VALUES;
     manage_memory[MANAGE_UNIT / 4] = 14 + 1;
@@ -8622,7 +8632,7 @@ static void focus_distances_show_their_texts(void)
     focus_distance_text(out, 11900, 1);
     assert(same(out, "39ft"));
     assert(!focus_distance_text(out, 0, 0) && !focus_distance_text(out, FOCUS_DISTANCE_MOST + 1, 1) && !out[0]);
-    install_stock_tab(10, 3);
+    install_tab_modules();
     settings_memory[0] = 17;
     settings_memory[2 + 14 * 3 + 2] = MANAGE_UNIT_VALUES;
     manage_memory[MANAGE_UNIT / 4] = 14 + 1;
@@ -9358,7 +9368,7 @@ static void a_unit_change_lays_out_the_distances_again(void)
 {
     volatile u32 *h = test_header;
     u32 a = TEST_OBJECTS + 0x100, b = TEST_OBJECTS + 0x200, i;
-    install_stock_tab(10, 3);
+    install_tab_modules();
     settings_memory[0] = 15;
     settings_memory[2 + 14 * 3 + 2] = MANAGE_UNIT_VALUES;
     manage_memory[MANAGE_UNIT / 4] = 14 + 1;
@@ -9380,83 +9390,105 @@ static void a_unit_change_lays_out_the_distances_again(void)
     menu_scale_update(a);
     assert(scale_icon_setups == 2);
 }
-/* A MENU that is open during INSTALL keeps its instance through its pages and
-   its close. The next MENU gets the section. */
-static void an_open_menu_keeps_its_instance(void)
+/* A TopMenu whose native tabs t have the title 0x100 + t. The camera keeps
+   the positions of the tabs, or clears each position as its tab closes. */
+#define TEST_TOP (TEST_OBJECTS + 0x1000U)
+static u32 tab_keeps, tab_headers, tab_fills, tab_saved, tab_saved_row;
+static u32 top_title(u32 tab) { return HALF(TEST_TOP, MENU_TOP_BLOCKS + tab * MENU_TOP_BLOCK_SIZE + MENU_TAB_TITLE); }
+static volatile u32 *top_row(u32 tab) { return &WORD(TEST_TOP, MENU_TOP_RECORDS + MENU_TOP_RECORD_SIZE * tab + 8); }
+static u32 list_row;
+static unsigned tab_header(unsigned top) { ++tab_headers; return top; }
+/* The list takes the row of the record. */
+static unsigned tab_fill(unsigned top) { ++tab_fills; list_row = *top_row(BYTE(top, MENU_TOP_TAB)); return 0; }
+static unsigned tab_store(unsigned top) { *top_row(BYTE(top, MENU_TOP_TAB)) = list_row; return 0; }
+static unsigned tab_level(unsigned top, unsigned level) { BYTE(top, MENU_TOP_LEVEL) = (u8)level; return 0; }
+static unsigned tab_set(unsigned top, unsigned tab)
 {
-    static const u32 kept[] = {SETTINGS_SUBMENU, MENU_OPEN_SHOOTING - 1, MENU_OPEN_PLAYBACK - 1, 0x4000000, 0x8000000},
-                     opens[] = {MENU_OPEN_SHOOTING, MENU_OPEN_PLAYBACK};
-    for (u32 o = 0; o < 2; ++o) {
-        install_stock_tab(10, 3);
-        for (u32 i = 0; i < sizeof(kept) / sizeof(kept[0]); ++i)
-            assert(menu_rows_controller(test_header, kept[i]) == kept[i]);
-        assert(WORD(TEST_TOP, MENU_TOP_SLOT) && menu_tabs[MENU_TAB_GRKIT] == TEST_TAB);
-        assert(menu_rows_controller(test_header, opens[o]) == opens[o]);
-        assert(!WORD(TEST_TOP, MENU_TOP_SLOT) && menu_tabs[MENU_TAB_GRKIT] == tab_copy());
-    }
+    if (tab_keeps) tab_store(top);
+    else *top_row(BYTE(top, MENU_TOP_TAB)) = 0;
+    BYTE(top, MENU_TOP_TAB) = (u8)tab;
+    tab_header(top);
+    return tab_fill(top);
 }
-/* A tab with all its sections gets the rows in its last section. A tab
-   without room for each row keeps GRKit Settings and About GRKit, gives
-   rows to the first modules, and puts the others in More Modules. */
-static void a_full_tab_gets_no_new_section(void)
+/* The camera loads what it saved for a return, else it starts at tab 0. */
+static unsigned tab_enter(unsigned top, unsigned id)
 {
-    volatile u32 *h = test_header, *menu;
-    u32 copy;
-    install_stock_tab(10, MENU_TAB_MAX_SECTIONS);
-    menu = services_word(h, SERVICES_MENU);
-    copy = tab_copy();
+    u32 back = id == MENU_RETURN_CONTROLLER;
+    BYTE(top, MENU_TOP_TAB) = (u8)(back ? tab_saved : 0);
+    for (u32 t = 0; t < MENU_TABS_NATIVE; ++t) *top_row(t) = back && t == MENU_TAB_SETUP ? tab_saved_row : 0;
+    BYTE(top, MENU_TOP_LEVEL) = MENU_LEVEL_ROWS;
+    return 0;
+}
+/* MENU ends: the camera saves the tab and the position of Setup. */
+static void menu_ends(void)
+{
+    menu_tab_store(TEST_TOP);
+    assert(top_title(MENU_TAB_SETUP) == 0x100 + MENU_TAB_SETUP);
+    tab_saved = BYTE(TEST_TOP, MENU_TOP_TAB);
+    tab_saved_row = *top_row(MENU_TAB_SETUP);
+}
+/* The touch of the icon of GRKit (runtime/menu.S), which no test makes. */
+void menu_tab_tap(u32 top, u32 tab) { (void)top; (void)tab; }
+static void menu_starts(u32 id) { menu_tab_enter(TEST_TOP, id); tab_fill(TEST_TOP); }
+static void the_tab_of_grkit_shares_the_place_of_setup(void)
+{
+    volatile u32 *h = test_header;
+    install_tab_modules();
+    for (u32 t = 0; t < MENU_TABS_NATIVE; ++t)
+        HALF(TEST_TOP, MENU_TOP_BLOCKS + t * MENU_TOP_BLOCK_SIZE + MENU_TAB_TITLE) = (u16)(0x100 + t);
+    BYTE(TEST_TOP, MENU_TOP_LEVEL) = MENU_LEVEL_TABS;
+    /* Without rows, the native tabs wrap. */
+    menu_tab_prev(TEST_TOP, 0);
+    assert(menu_tab_current(TEST_TOP) == MENU_TAB_SETUP);
+    menu_tab_next(TEST_TOP, 0);
+    assert(!menu_tab_current(TEST_TOP));
     menu_rows_install(h);
-    assert(menu[MENU_ROWS_COUNT / 4] == 5 && menu_tabs[MENU_TAB_GRKIT] == copy);
-    assert(BYTE(copy, MENU_TAB_SECTIONS) == MENU_TAB_MAX_SECTIONS && BYTE(copy, MENU_TAB_ROWS) == 15);
-    for (u32 s = 0; s < MENU_TAB_MAX_SECTIONS; ++s)
-        assert(HALF(copy, MENU_TAB_TITLES + 2 * s) == HALF(TEST_TAB, MENU_TAB_TITLES + 2 * s) &&
-               BYTE(copy, MENU_TAB_STARTS + s) == BYTE(TEST_TAB, MENU_TAB_STARTS + s));
-    /* Room for four rows: GRKit Settings, the first module, More Modules,
-       and About. */
-    static const u32 kinds[] = {MENU_ROW_CORE, MENU_ROW_LISTED, MENU_ROW_MORE, MENU_ROW_GRKIT},
-                     modules[] = {0, 0, 0, 0};
-    install_stock_tab(MENU_TAB_MAX_ROWS - 4, 3);
-    menu_rows_install(h);
-    assert(menu[MENU_ROWS_COUNT / 4] == 4 && BYTE(copy, MENU_TAB_ROWS) == MENU_TAB_MAX_ROWS);
-    assert(BYTE(copy, MENU_TAB_SECTIONS) == 4 && BYTE(copy, MENU_TAB_STARTS + 3) == MENU_TAB_MAX_ROWS - 4);
-    for (u32 slot = 0; slot < 4; ++slot)
-        assert(menu_row(h, slot)[MENU_ROW_KIND / 4] == kinds[slot] && menu_row(h, slot)[MENU_ROW_MODULE / 4] == modules[slot]);
-    /* More Modules has a row for each other module, with the texts of its row
-       in MENU, then the count of the module files past the limit, whose OK
-       does nothing. OK on a module opens its page, and MENU there returns to
-       More Modules with the cursor on the module, then to MENU. */
-    manage_memory[MANAGE_OVERFLOW / 4] = 2;
-    assert(menu_rows_controller(h, MENU_ROW_TARGET + 2) == SETTINGS_SUBMENU);
-    assert(settings_page(h) == more_settings && settings_rows(h) == 3 && same(more_title(h), "More Modules"));
-    for (u32 row = 0; row < 2; ++row) {
-        const u16 *label, *value;
-        listed_texts(h, 1 + row, &label, &value);
-        assert(more_settings[row].label(h) == label && more_settings[row].value_text(h, 0) == value);
+    for (tab_keeps = 0; tab_keeps < 2; ++tab_keeps) {
+        /* Each tab in turn. GRKit is after Setup, and a repeat stops there. */
+        for (u32 t = 0; t <= MENU_TAB_GRKIT; ++t) {
+            assert(menu_tab_current(TEST_TOP) == t && BYTE(TEST_TOP, MENU_TOP_TAB) <= MENU_TAB_SETUP);
+            assert(top_title(MENU_TAB_SETUP) == (t == MENU_TAB_GRKIT ? MENU_ROW_LABEL_TEXT : 0x100 + MENU_TAB_SETUP));
+            list_row = 20 + t;
+            tab_fills = 0;
+            menu_tab_next(TEST_TOP, 1);
+            assert(!tab_fills == (t == MENU_TAB_GRKIT));
+        }
+        menu_tab_next(TEST_TOP, 0);
+        assert(!menu_tab_current(TEST_TOP) && top_title(MENU_TAB_SETUP) == 0x100 + MENU_TAB_SETUP);
+        /* Back through GRKit and Setup, each at its own position. */
+        menu_tab_prev(TEST_TOP, 1);
+        assert(!menu_tab_current(TEST_TOP));
+        menu_tab_prev(TEST_TOP, 0);
+        assert(menu_tab_current(TEST_TOP) == MENU_TAB_GRKIT && list_row == (tab_keeps ? 25U : 0U));
+        menu_tab_prev(TEST_TOP, 0);
+        assert(menu_tab_current(TEST_TOP) == MENU_TAB_SETUP && list_row == (tab_keeps ? 24U : 0U));
+        /* A touch of the other tab in the same place, then of the current
+           tab, which the native method takes. */
+        assert(menu_tab_touched(TEST_TOP, MENU_TAB_GRKIT) == -1 && menu_tab_current(TEST_TOP) == MENU_TAB_GRKIT);
+        assert(BYTE(TEST_TOP, MENU_TOP_LEVEL) == MENU_LEVEL_ROWS);
+        assert(menu_tab_touched(TEST_TOP, MENU_TAB_GRKIT) == (int)MENU_TAB_SETUP);
+        /* A page of GRKit returns to its row. The camera saves Setup. */
+        list_row = 7;
+        menu_ends();
+        assert(tab_saved == MENU_TAB_SETUP && tab_saved_row == (tab_keeps ? 24U : 0U));
+        menu_starts(MENU_RETURN_CONTROLLER);
+        assert(menu_tab_current(TEST_TOP) == MENU_TAB_GRKIT && list_row == 7);
+        /* A page of another tab returns to that tab. */
+        assert(menu_tab_touched(TEST_TOP, MENU_TAB_SETUP) == -1);
+        menu_ends();
+        menu_starts(MENU_RETURN_CONTROLLER);
+        assert(menu_tab_current(TEST_TOP) == MENU_TAB_SETUP);
+        /* A new MENU after one that closed on GRKit starts at the first tab,
+           and GRKit at its first row. */
+        menu_tab_touched(TEST_TOP, MENU_TAB_GRKIT);
+        list_row = 7;
+        menu_ends();
+        menu_starts(MENU_OPEN_SHOOTING);
+        assert(!menu_tab_current(TEST_TOP));
+        menu_tab_touched(TEST_TOP, MENU_TAB_GRKIT);
+        assert(!list_row);
+        menu_tab_touched(TEST_TOP, 0);
     }
-    assert(same(more_settings[2].label(h), "Not Loaded") && same(more_settings[2].value_text(h, 0), "2"));
-    services_word(h, SERVICES_MENU + MENU_ROWS_CURRENT)[0] = SETTINGS_SUBMENU;
-    assert(!menu_settings_controller(MENU_ACTION_TARGET + 2) && settings_page(h) == more_settings);
-    assert(menu_settings_controller(MENU_ACTION_TARGET + 1) == SETTINGS_SUBMENU);
-    assert(h[GRKIT_HOST_SETTINGS / 4] == (LISTED_PAGE + 1 | SETTINGS_IN_MORE) && listed(h) == 2);
-    /* A return from a value page keeps the way back. */
-    services_word(h, SERVICES_MENU + MENU_ROWS_CURRENT)[0] = settings_pages[0];
-    assert(menu_settings_controller(SETTINGS_SUBMENU) == SETTINGS_SUBMENU);
-    assert(h[GRKIT_HOST_SETTINGS / 4] == (LISTED_PAGE + 1 | SETTINGS_IN_MORE));
-    assert(menu_rows_controller(h, menu_return(h)) == SETTINGS_SUBMENU);
-    assert(h[GRKIT_HOST_SETTINGS / 4] == MORE_PAGE + 1 && services_word(h, SERVICES_MENU + MENU_ROWS_BACK_ROW)[0] == 2);
-    assert(menu_rows_controller(h, menu_return(h)) == menu_return(h));
-    h[GRKIT_HOST_SETTINGS / 4] = 0;
-    manage_memory[MANAGE_OVERFLOW / 4] = 0;
-    /* Room for two rows: GRKit Settings and About, no module. */
-    install_stock_tab(MENU_TAB_MAX_ROWS - 2, 3);
-    menu_rows_install(h);
-    assert(menu[MENU_ROWS_COUNT / 4] == 2 && BYTE(copy, MENU_TAB_ROWS) == MENU_TAB_MAX_ROWS);
-    assert(menu_row(h, 0)[MENU_ROW_KIND / 4] == MENU_ROW_CORE && menu_row(h, 1)[MENU_ROW_KIND / 4] == MENU_ROW_GRKIT);
-    /* A tab without room keeps the stock tab and the TopMenu. */
-    install_stock_tab(MENU_TAB_MAX_ROWS, 3);
-    menu_rows_install(h);
-    assert(menu[MENU_ROWS_DONE / 4] && !menu[MENU_ROWS_COUNT / 4]);
-    assert(menu_tabs[MENU_TAB_GRKIT] == TEST_TAB && !factory_calls);
 }
 #endif
 
@@ -10068,11 +10100,10 @@ int main(void)
     a_section_row_shows_its_module_and_value();
     about_grkit_shows_the_version_and_address();
 #ifdef FW_MENU_TABS
-    the_section_rows_follow_the_listed_modules();
+    the_tab_rows_follow_the_listed_modules();
+    the_tab_of_grkit_shares_the_place_of_setup();
     a_color_only_module_gets_no_row();
-    an_open_menu_keeps_its_instance();
-    a_full_tab_gets_no_new_section();
-    the_section_starts_with_the_switch();
+    the_tab_starts_with_the_switch();
     battery_shows_in_the_simple_display();
     exposure_preview_is_a_row_of_shooting_settings();
     wireless_leads_to_the_devices();
@@ -10150,6 +10181,7 @@ int main(void)
     the_development_list_ignores_a_stopped_indicator();
     the_image_control_label_after_the_development_list_is_measured();
     the_development_list_stays_after_preview();
+    the_development_parameter_page_forgets_its_title();
 #endif
     return 0;
 }

@@ -709,6 +709,36 @@ pub fn modules_update_pixels() -> Vec<u8> {
     rgba
 }
 
+/// The icon of the GRKit tab of MENU: "GRK" in the shades of the native tab
+/// icons, gray, white for the current tab, and black on the yellow mark of
+/// the focus. Only its text pixels are opaque.
+pub fn tab_pixels(state: TabIcon) -> Vec<u8> {
+    const SIZE: f32 = 23.0;
+    const WIDTH: f32 = 38.0;
+    let (ground, ink) = match state {
+        TabIcon::Current => ([0, 0, 0], 255),
+        TabIcon::Focused => ([255, 225, 0], 0),
+        TabIcon::Other => ([0, 0, 0], 80),
+    };
+    let ground = [ground[0], ground[1], ground[2], 255];
+    let mut rgba = ground.repeat(40 * 40);
+    text(&mut rgba, "GRK", SIZE, WIDTH, 20.0, ink);
+    for pixel in rgba.as_chunks_mut::<4>().0 {
+        if *pixel == ground {
+            pixel.fill(0);
+        }
+    }
+    rgba
+}
+
+/// The states of the icon of the GRKit tab, in the order of their slots.
+#[derive(Clone, Copy)]
+pub enum TabIcon {
+    Current,
+    Focused,
+    Other,
+}
+
 /// The Update row of the MOD page: an arrow down into a tray, as a new
 /// version comes to the camera.
 pub fn update_pixels() -> Vec<u8> {
