@@ -14,7 +14,7 @@
 #define GRKIT_MODULE_LAYERS_MAX 16
 #define GRKIT_MODULE_FILTERS_MAX 8
 #define GRKIT_INDICATORS_MAX 16
-#define GRKIT_STATUS_ICONS_MAX 8
+#define GRKIT_STATUS_ICONS_MAX 12
 /* The AF tables of Low-Light AF, the bytes of their copies, and the entries of
    the AF log and the bytes of each (runtime/focus.h). */
 #define GRKIT_FOCUS_TABLES 3U

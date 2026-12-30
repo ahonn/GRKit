@@ -1343,7 +1343,7 @@ static void test_filter_gate(PictureSet *set)
    Weak. Turning one effect off leaves the look of the other unchanged. */
 static void test_settings(PictureSet *set)
 {
-    assert(grkit_module.setting_count == 7);
+    assert(grkit_module.setting_count == 8);
     assert_setting_default("BLOOM", 5, 0);
     assert_setting_default("HALATION", 5, 0);
     assert_setting_default("HALATION_COLOR", 5, 1);
@@ -1352,6 +1352,7 @@ static void test_settings(PictureSet *set)
     /* The viewfinder icons show by default. */
     assert_setting_default("BLOOM_ICON", 2, 0);
     assert_setting_default("HALATION_ICON", 2, 0);
+    assert_setting_default("SOFTNESS_ICON", 2, 0);
     set_pair(0, 0);
     fill(40, 128, 128); square();
     u32 off = plane_sum(&set->planes[0]);

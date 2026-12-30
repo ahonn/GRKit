@@ -678,7 +678,7 @@ export const en: DocsContent = {
           ['Color', 'Red, Orange, Gold, White, Scarlet', 'The color of Halation. The default is Orange. Scarlet is redder than Orange.'],
           ['Size', 'Small, Medium, Large', 'How far the glow of Halation reaches. The default is Medium. For a subtle edge, use Small.'],
           ['Softness', 'Off, Weak, Medium, Strong', 'How soft the fine detail gets. Weak is easiest to see when you zoom in, Strong also on the whole photo.'],
-          ['Show Icon', 'On, Off', 'Shows the strength of Bloom or Halation on the [shooting screen](doc:screen-icons).'],
+          ['Show Icon', 'On, Off', 'Shows the strength of Bloom, Halation, or Softness on the [shooting screen](doc:screen-icons).'],
         ] },
         { kind: 'note', tone: 'plain', title: 'Check it in playback', text: 'Glow does not show in the live view. Take a photo and look at it in the playback mode.' },
         { kind: 'p', text: 'A black-and-white photo uses Orange. GR IV Monochrome has no Color setting. With [Follow Film](doc:film-look#follow), choosing a look sets the Color for its film. A recipe keeps the strengths, the Color, the Size, and the Softness.' },

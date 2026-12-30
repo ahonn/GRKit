@@ -935,7 +935,7 @@ export const es: DocsContent = {
           ['Color', 'Rojo, Naranja, Dorado, Blanco, Escarlata', 'Elige el color de Halation. Por defecto es Naranja. Escarlata es más rojo que Naranja.'],
           ['Tamaño', 'Pequeño, Medio, Grande', 'Ajusta hasta dónde llega el halo de Halation. Por defecto es Medio. Para un efecto más discreto, elige Pequeño.'],
           ['Suavidad', 'Off, Baja, Media, Alta', 'Ajusta cuánto se suaviza el detalle fino. Baja se aprecia sobre todo al ampliar la foto. Alta se nota también en la foto completa.'],
-          ['Mostrar icono', 'On, Off', 'Muestra la intensidad de Bloom o Halation en la [pantalla de disparo](doc:screen-icons).'],
+          ['Mostrar icono', 'On, Off', 'Muestra la intensidad de Bloom, Halation o Suavidad en la [pantalla de disparo](doc:screen-icons).'],
         ] },
         { kind: 'note', tone: 'plain', title: 'Compruébalo en reproducción', text: 'El glow no se ve en la pantalla de disparo. Haz una foto y mírala en el modo de reproducción.' },
         { kind: 'p', text: 'En las fotos en blanco y negro se usa Naranja. La GR IV Monochrome no tiene el ajuste Color. Con [Seguir película](doc:film-look#follow), al elegir un look el Color se ajusta a su película. Las recetas guardan las intensidades, el Color, el Tamaño y la Suavidad.' },

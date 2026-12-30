@@ -7,7 +7,8 @@ sources = ["glow.c", "glow_kernels.c", "softness.c", "softness_kernels.c"]
 # The module icon, the icons of each value of each effect in ADJ (Off,
 # Weak, Medium, Strong, and Extra Weak: tiles 1 to 10), then the icons of
 # each value but Off of each effect in the viewfinder (tiles 11 to 18), and
-# the icons of each value of Softness in ADJ (tiles 19 to 22).
+# the icons of each value of Softness in ADJ (tiles 19 to 22) and of each
+# value but Off in the viewfinder (tiles 23 to 25).
 tiles = [
     "tiles/0-module.png",
     "tiles/off-bloom.png",
@@ -32,6 +33,9 @@ tiles = [
     "tiles/softness-weak.png",
     "tiles/softness-medium.png",
     "tiles/softness-strong.png",
+    "tiles/vf-softness-weak.png",
+    "tiles/vf-softness-medium.png",
+    "tiles/vf-softness-strong.png",
 ]
 
 # 0 Off, 1 Weak, 2 Medium, 3 Strong, 4 Extra Weak. Extra Weak came last,
@@ -90,6 +94,13 @@ values = 4
 saved = true
 public = true
 
+# The viewfinder icon of Softness: 0 on, 1 off.
+[[settings]]
+key = "SOFTNESS_ICON"
+values = 2
+saved = true
+public = true
+
 [page]
 kind = "group"
 
@@ -108,7 +119,7 @@ abbreviations = { HALATION_COLOR = ["R", "O", "G", "W", "S"], HALATION_SIZE = ["
 
 [[page.children]]
 key = "SOFTNESS"
-settings = ["SOFTNESS"]
+settings = ["SOFTNESS", "SOFTNESS_ICON"]
 icon = { setting = "SOFTNESS", first_tile = 19 }
 
 # Value n shows tile first_tile + n; value 0 does not show.
@@ -123,6 +134,12 @@ id = "halation"
 placement = "status_row"
 enabled = { all = [{ setting = "HALATION", not_equals = 0 }, { setting = "HALATION_ICON", equals = 0 }] }
 icon = { setting = "HALATION", first_tile = 14 }
+
+[[indicators]]
+id = "softness"
+placement = "status_row"
+enabled = { all = [{ setting = "SOFTNESS", not_equals = 0 }, { setting = "SOFTNESS_ICON", equals = 0 }] }
+icon = { setting = "SOFTNESS", first_tile = 22 }
 
 # The filters run in this order: the light lies on the softer picture
 # (softness.c).

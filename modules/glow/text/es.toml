@@ -36,3 +36,7 @@ values = ["Pequeño", "Medio", "Grande"]
 [settings.SOFTNESS]
 label = "Intensidad"
 values = ["Off", "Baja", "Media", "Alta"]
+
+[settings.SOFTNESS_ICON]
+label = "Mostrar icono"
+values = ["On", "Off"]

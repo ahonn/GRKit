@@ -935,7 +935,7 @@ export const th: DocsContent = {
           ['Color', 'Red, Orange, Gold, White, Scarlet', 'สีของ Halation ค่าเริ่มต้นคือ Orange ส่วน Scarlet จะแดงกว่า Orange'],
           ['Size', 'Small, Medium, Large', 'ระยะที่แสงของ Halation แผ่ออกไป ค่าเริ่มต้นคือ Medium ถ้าอยากได้ขอบแสงบาง ๆ ให้เลือก Small'],
           ['Softness', 'Off, Weak, Medium, Strong', 'รายละเอียดเล็ก ๆ จะนุ่มลงแค่ไหน Weak เห็นชัดเมื่อซูมดู ส่วน Strong เห็นได้แม้ดูทั้งภาพ'],
-          ['Show Icon', 'On, Off', 'แสดงความแรงของ Bloom หรือ Halation บน[หน้าจอถ่ายภาพ](doc:screen-icons)'],
+          ['Show Icon', 'On, Off', 'แสดงความแรงของ Bloom, Halation หรือ Softness บน[หน้าจอถ่ายภาพ](doc:screen-icons)'],
         ] },
         { kind: 'note', tone: 'plain', title: 'ดูในโหมดเล่นภาพ', text: 'Glow ไม่แสดงบนหน้าจอถ่ายภาพ ให้ถ่ายภาพแล้วเปิดดูในโหมดเล่นภาพ' },
         { kind: 'p', text: 'ภาพขาวดำจะใช้สี Orange และ GR IV Monochrome ไม่มีการตั้งค่า Color เมื่อเปิด [Follow Film](doc:film-look#follow) การเลือกลุคจะตั้ง Color ตามฟิล์มของลุคนั้น สูตรสีจะเก็บความแรง, Color, Size และ Softness ไว้ด้วย' },

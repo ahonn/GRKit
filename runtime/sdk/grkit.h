@@ -293,7 +293,7 @@ typedef struct {
    on the full-information still viewfinder, and never previews ADJ values.
    NATIVE_SLOT replaces the still Image Control icon while active; otherwise
    the core retains the current native icon. Neither affects photo playback.
-   At most eight STATUS_ROW indicators fit; IMAGE_CONTROL has one registrant.
+   At most 12 STATUS_ROW indicators fit (8 before ABI 2.17); IMAGE_CONTROL has one registrant.
    The core owns placement, redraw, and removal of the previous drawing. */
 typedef struct {
     u32 size;

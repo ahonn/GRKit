@@ -36,3 +36,7 @@ values = ["小", "中", "大"]
 [settings.SOFTNESS]
 label = "强度"
 values = ["关闭", "弱", "中", "强"]
+
+[settings.SOFTNESS_ICON]
+label = "图标显示"
+values = ["开启", "关闭"]

@@ -225,7 +225,7 @@ pub const MODULE_LAYERS_MAX: usize = 16;
 pub const MODULE_FILTERS_MAX: usize = 8;
 /// The most registered viewfinder indicators and visible status-row cells.
 pub const INDICATORS_MAX: usize = 16;
-pub const STATUS_ICONS_MAX: usize = 8;
+pub const STATUS_ICONS_MAX: usize = 12;
 /// The camera recipes of `CORE.RECIPE` (runtime/recipes.h): the most recipes
 /// that the camera holds, the most of them that are on, the most undo steps,
 /// and the words of one recipe. The recipes that are on come first; the

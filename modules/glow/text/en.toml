@@ -36,3 +36,7 @@ values = ["Small", "Medium", "Large"]
 [settings.SOFTNESS]
 label = "Strength"
 values = ["Off", "Weak", "Medium", "Strong"]
+
+[settings.SOFTNESS_ICON]
+label = "Show Icon"
+values = ["On", "Off"]

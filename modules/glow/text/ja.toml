@@ -36,3 +36,7 @@ values = ["小", "中", "大"]
 [settings.SOFTNESS]
 label = "強度"
 values = ["オフ", "弱", "中", "強"]
+
+[settings.SOFTNESS_ICON]
+label = "アイコン表示"
+values = ["オン", "オフ"]

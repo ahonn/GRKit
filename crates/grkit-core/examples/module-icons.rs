@@ -654,6 +654,23 @@ fn mark_rings(marks: &mut [u8], radii: &[f64], light: f64) {
     });
 }
 
+// The light of Softness fades to a gray that stays visible inside the outline.
+fn mark_softness(marks: &mut [u8]) {
+    const RADIUS: f64 = 10.5;
+    const EDGE: f64 = 88.0;
+    for y in 2..38 {
+        for x in 2..38 {
+            let radius =
+                (x as f64 + 0.5 - VIEWFINDER_SYMBOL.0).hypot(y as f64 + 0.5 - VIEWFINDER_SYMBOL.1);
+            if radius <= RADIUS {
+                let fade = ((radius - SOFTNESS_CORE) / (RADIUS - SOFTNESS_CORE)).clamp(0.0, 1.0);
+                let light = 1.0 - fade * fade * (3.0 - 2.0 * fade);
+                marks[y * SIZE + x] = (EDGE + (255.0 - EDGE) * light).round() as u8;
+            }
+        }
+    }
+}
+
 // Sparse 2 x 2 grains whose outlines stay separate.
 fn mark_grain(marks: &mut [u8]) {
     for (x, y) in [
@@ -911,6 +928,13 @@ fn main() -> Result<()> {
                 &outlined(&m),
             )?;
         }
+    }
+    for (level, strength) in ["weak", "medium", "strong"].into_iter().enumerate() {
+        let mut m = marks();
+        mark_softness(&mut m);
+        mark_steps(&mut m, level + 1, 3);
+        let file = format!("glow/tiles/vf-softness-{strength}.png");
+        save(&modules.join(file), &outlined(&m))?;
     }
     // Border: the print as a frame with the bands of the style: [left, top,
     // right, bottom]. The bands are wider than the share of the style, as in
