@@ -246,6 +246,12 @@ settings.feedback:
   zh-Hant: "意見回饋"
   ja: "フィードバック"
   ko: "피드백"
+settings.email_copied:
+  en: "%{email} copied"
+  zh-Hans: "已复制 %{email}"
+  zh-Hant: "已複製 %{email}"
+  ja: "%{email} をコピーしました"
+  ko: "%{email} 주소를 복사했습니다"
 settings.about:
   en: About
   zh-Hans: 关于

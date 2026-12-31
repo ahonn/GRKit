@@ -427,3 +427,36 @@ fn a_new_recipe_sets_softness_with_bloom_and_halation() {
         Some("Unchanged")
     );
 }
+
+#[test]
+fn feedback_writes_to_support_or_copies_the_address() {
+    let _guard = lock_demo();
+    set_demo(None);
+    // What the app may open is what nsh.json lets it.
+    let manifest: serde_json::Value = serde_json::from_str(include_str!("../nsh.json")).unwrap();
+    let capabilities = manifest["capabilities"].to_string();
+    let root = Root::of::<App>()
+        .translations(grkit_app::translations())
+        .capabilities_json(&capabilities);
+    let mut config = EngineConfig::new(root);
+    config.environment.os = Os::Web;
+    config.clock = Clock::manual(SystemTime::now());
+    unsafe {
+        env::set_var("GRKIT_DEMO_SCREEN", "S10");
+    }
+    let mut app = Headless::start(config).unwrap();
+    let shown = app.wait_for_within("Feedback", WAIT);
+    unsafe {
+        env::remove_var("GRKIT_DEMO_SCREEN");
+    }
+    shown.unwrap();
+
+    app.press("Feedback").unwrap();
+    assert_eq!(app.screen().opened_urls(), ["mailto:support@grkit.app"]);
+    assert!(!app.shows("support@grkit.app copied"));
+
+    app.fail_open_urls("mailto:*").unwrap();
+    app.press("Feedback").unwrap();
+    app.wait_for_within("support@grkit.app copied", WAIT)
+        .unwrap();
+}

@@ -9,7 +9,7 @@ use super::camera::saved_row;
 use crate::domain::look_preview;
 use crate::records::PictureStyle;
 use crate::store::{
-    APP_VERSION, AppState, GR_SNAP_URL, PRIVACY_URL, Route, SUPPORT_EMAIL, rate_url,
+    APP_VERSION, AppState, GR_SNAP_URL, Notice, PRIVACY_URL, Route, SUPPORT_EMAIL, rate_url,
 };
 use crate::strings::tr;
 use crate::ui::PageTitle;
@@ -82,9 +82,15 @@ fn looks_section(app: AppState) -> impl IntoElement {
 /// camera that does not connect or work.
 fn support_section(app: AppState) -> impl IntoElement {
     list_section([
-        list_row(tr("settings.feedback", &[])).external(|| {
+        list_row(tr("settings.feedback", &[])).external(move || {
             spawn(async move {
-                let _ = open_url(format!("mailto:{SUPPORT_EMAIL}")).await;
+                // A phone without a mail app opens nothing: the address goes
+                // on the clipboard instead.
+                if !open_url(format!("mailto:{SUPPORT_EMAIL}")).await
+                    && set_clipboard_text(SUPPORT_EMAIL).await != ClipboardWrite::Failed
+                {
+                    app.notify(Notice::EmailCopied);
+                }
             });
         }),
         list_row(tr("diag.export", &[])).press(move || app.export_logs()),

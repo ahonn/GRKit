@@ -28,6 +28,7 @@
     "openUrl": {
       "schemes": [
         "https",
+        "mailto",
         "itms-apps",
         "app-settings"
       ]

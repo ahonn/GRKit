@@ -87,6 +87,8 @@ pub enum Notice {
     },
     /// The share sheet did not open: the link is on the clipboard.
     LinkCopied,
+    /// No app opened the mail to support: the address is on the clipboard.
+    EmailCopied,
     /// Saved to the phone; `new`: the phone did not have it.
     PhoneSaved {
         name: String,

@@ -7,7 +7,7 @@ use nsh_base::alert_dialog;
 use nsh_core::prelude::*;
 
 use crate::domain::{LookError, SiteFailure, recipes::RecipeError, share::ShareError};
-use crate::store::{Alert, AlertRequest, AppState, HudState, HudTask, Notice, Tab};
+use crate::store::{Alert, AlertRequest, AppState, HudState, HudTask, Notice, SUPPORT_EMAIL, Tab};
 use crate::strings::tr;
 
 /// Show each alert and notice that the store asks for, for as long as the
@@ -183,6 +183,7 @@ fn show_notice(app: AppState, toasts: crate::ui::Toasts, notice: Notice) {
         Notice::RecipeAdded { name, .. } => tr("recipes.added", &[("name", name)]),
         Notice::ShareAdded { name, .. } => tr("share.added", &[("name", name)]),
         Notice::LinkCopied => tr("share.copied", &[]),
+        Notice::EmailCopied => tr("settings.email_copied", &[("email", SUPPORT_EMAIL)]),
         Notice::PhoneSaved { name, new } => tr(
             if *new {
                 "phone.saved"
