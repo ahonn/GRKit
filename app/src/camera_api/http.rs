@@ -72,9 +72,10 @@ impl CameraApi for HttpCamera {
     fn look_catalog(
         &self,
         model: CameraModel,
+        monochrome: bool,
         firmware: Option<&str>,
     ) -> Fut<Result<(String, Catalog), CatalogProblem>> {
-        let target = looks::target(model, firmware);
+        let target = looks::target(model, monochrome, firmware);
         Box::pin(async move {
             let target = target.ok_or(CatalogProblem::Unsupported)?;
             looks::catalog(target)
@@ -233,12 +234,13 @@ impl CameraApi for HttpCamera {
     fn latest_release(
         &self,
         model: CameraModel,
+        monochrome: bool,
         firmware: Option<&str>,
         online: bool,
     ) -> Fut<Result<ReleaseOffer, ReleaseProblem>> {
         let firmware = firmware.map(str::to_owned);
         Box::pin(async move {
-            let release = release::latest(model, firmware.as_deref(), online).await?;
+            let release = release::latest(model, monochrome, firmware.as_deref(), online).await?;
             Ok(ReleaseOffer {
                 version: release.version.clone(),
                 notes: release.notes.clone(),

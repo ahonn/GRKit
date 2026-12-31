@@ -129,6 +129,7 @@ pub trait CameraApi {
     fn look_catalog(
         &self,
         model: CameraModel,
+        monochrome: bool,
         firmware: Option<&str>,
     ) -> Fut<Result<(String, Catalog), CatalogProblem>>;
     fn catalog_file(&self, target: &str, look: &CatalogLook) -> Fut<Result<Vec<u8>, SiteError>>;
@@ -234,6 +235,7 @@ pub trait CameraApi {
     fn latest_release(
         &self,
         model: CameraModel,
+        monochrome: bool,
         firmware: Option<&str>,
         online: bool,
     ) -> Fut<Result<ReleaseOffer, ReleaseProblem>>;

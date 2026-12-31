@@ -45,6 +45,16 @@ pub struct Release {
     pub target: &'static str,
 }
 
+/// The Monochrome model of a camera. It runs the firmware of the camera, but
+/// shows versions of its own.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Monochrome {
+    pub name: &'static str,
+    /// Each version that the model shows, and the version of the camera that
+    /// is the same firmware, oldest first.
+    pub versions: &'static [(&'static str, &'static str)],
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct Camera {
     /// The ID that the CLI, the site, and `grkit verify` use.
@@ -52,6 +62,8 @@ pub struct Camera {
     pub name: &'static str,
     /// The HDF model, which runs the same firmware and ModeSet file.
     pub hdf: &'static str,
+    /// The Monochrome model, which has the same package.
+    pub monochrome: Option<Monochrome>,
     /// The firmware releases that a GRKit runtime supports, oldest first.
     pub releases: &'static [Release],
     /// The ModeSet command file: the major and minor numbers of the RTOS.
@@ -84,6 +96,7 @@ pub const GR3: Camera = Camera {
     id: "gr3",
     name: "GR III",
     hdf: "GR III HDF",
+    monochrome: None,
     releases: &[
         Release {
             firmware: "2.10",
@@ -108,6 +121,7 @@ pub const GR3X: Camera = Camera {
     id: "gr3x",
     name: "GR IIIx",
     hdf: "GR IIIx HDF",
+    monochrome: None,
     releases: &[
         Release {
             firmware: "1.60",
@@ -132,6 +146,10 @@ pub const GR4: Camera = Camera {
     id: "gr4",
     name: "GR IV",
     hdf: "GR IV HDF",
+    monochrome: Some(Monochrome {
+        name: "GR IV Monochrome",
+        versions: &[("1.00", "1.11"), ("1.10", "1.20"), ("1.11", "1.21")],
+    }),
     releases: &[
         Release {
             firmware: "1.11",
@@ -194,6 +212,41 @@ impl Camera {
             }
         }
         versions
+    }
+
+    /// The versions that a model of the camera shows for `firmware`, versions
+    /// of the camera such as those of a release statement.
+    pub fn shown_versions<'a>(&self, monochrome: bool, firmware: &'a [String]) -> Vec<&'a str> {
+        match &self.monochrome {
+            Some(model) if monochrome => model
+                .versions
+                .iter()
+                .filter(|(_, own)| firmware.iter().any(|version| version == own))
+                .map(|(shown, _)| *shown)
+                .collect(),
+            _ => firmware.iter().map(String::as_str).collect(),
+        }
+    }
+
+    /// The runtime build for the version that a model of the camera shows.
+    pub fn target_for(&self, monochrome: bool, shown: &str) -> Option<&'static str> {
+        let firmware = match &self.monochrome {
+            Some(model) if monochrome => model.versions.iter().find(|(own, _)| *own == shown)?.1,
+            _ => shown,
+        };
+        self.releases
+            .iter()
+            .find(|release| release.firmware == firmware)
+            .map(|release| release.target)
+    }
+
+    /// Whether `model`, a name of the camera's HTTP API, is the Monochrome
+    /// model.
+    pub fn is_monochrome(&self, model: &str) -> bool {
+        let name = model.strip_prefix("RICOH ").unwrap_or(model);
+        self.monochrome
+            .as_ref()
+            .is_some_and(|mono| mono.name == name)
     }
 
     /// The firmware versions that run a runtime build, oldest first.
@@ -264,12 +317,13 @@ pub fn generated() -> Vec<(&'static str, String)> {
 }
 
 /// The camera of `model`, a model name of the camera's own HTTP API such
-/// as `RICOH GR III`. An HDF model has the package of its camera.
+/// as `RICOH GR III`. An HDF or Monochrome model has the package
+/// of its camera.
 pub fn of_api_model(model: &str) -> Option<&'static Camera> {
     let name = model.strip_prefix("RICOH ").unwrap_or(model);
     CAMERAS
         .into_iter()
-        .find(|camera| camera.name == name || camera.hdf == name)
+        .find(|camera| camera.name == name || camera.hdf == name || camera.is_monochrome(name))
 }
 
 pub fn find(id: &str) -> Result<&'static Camera> {
@@ -285,6 +339,47 @@ pub fn find(id: &str) -> Result<&'static Camera> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_api_model_has_the_package_of_its_camera() {
+        for (model, camera) in [
+            ("RICOH GR III", Some(&GR3)),
+            ("RICOH GR IIIx HDF", Some(&GR3X)),
+            ("RICOH GR IV HDF", Some(&GR4)),
+            ("RICOH GR IV Monochrome", Some(&GR4)),
+            ("RICOH GR III Monochrome", None),
+            ("RICOH GR II", None),
+        ] {
+            assert_eq!(of_api_model(model), camera, "{model}");
+        }
+    }
+
+    #[test]
+    fn a_monochrome_model_shows_versions_of_its_own() {
+        let released = GR4
+            .versions()
+            .into_iter()
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        assert_eq!(
+            GR4.shown_versions(true, &released),
+            ["1.00", "1.10", "1.11"]
+        );
+        assert_eq!(
+            GR4.shown_versions(false, &released),
+            ["1.11", "1.20", "1.21"]
+        );
+        assert_eq!(GR4.shown_versions(true, &["1.11".into()]), ["1.00"]);
+        for (monochrome, shown, target) in [
+            (true, "1.00", Some("gr4-1.11")),
+            (true, "1.10", Some("gr4-1.20")),
+            (true, "1.11", Some("gr4-1.21")),
+            (true, "1.20", None),
+            (false, "1.11", Some("gr4-1.11")),
+        ] {
+            assert_eq!(GR4.target_for(monochrome, shown), target, "{shown}");
+        }
+    }
 
     #[test]
     fn each_release_names_its_runtime_build() {

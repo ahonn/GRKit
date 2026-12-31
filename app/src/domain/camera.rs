@@ -55,6 +55,8 @@ pub struct PackageInfo {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Camera {
     pub model: CameraModel,
+    /// The Monochrome model of the line, which has recipes of its own.
+    pub monochrome: bool,
     /// The camera firmware, when the camera named it.
     pub firmware: Option<String>,
     pub installed_version: String,

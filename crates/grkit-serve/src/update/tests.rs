@@ -568,6 +568,53 @@ fn the_package_must_be_for_this_camera_and_its_firmware() {
     stage(&card, &next, &hdf).unwrap();
 }
 
+/// Each model takes the package of its camera, with each firmware version
+/// that the model shows, and no other package or version.
+#[test]
+fn each_model_and_version_takes_only_its_package() {
+    let models: [(&str, &camera::Camera, &[&str]); 7] = [
+        ("GR III", &camera::GR3, &["2.10", "2.20", "2.21"]),
+        ("GR III HDF", &camera::GR3, &["2.10", "2.20", "2.21"]),
+        ("GR IIIx", &camera::GR3X, &["1.60", "1.70", "1.71"]),
+        ("GR IIIx HDF", &camera::GR3X, &["1.60", "1.70", "1.71"]),
+        ("GR IV", &camera::GR4, &["1.11", "1.20", "1.21"]),
+        ("GR IV HDF", &camera::GR4, &["1.11", "1.20", "1.21"]),
+        ("GR IV Monochrome", &camera::GR4, &["1.00", "1.10", "1.11"]),
+    ];
+    let mut versions: Vec<&str> = models.iter().flat_map(|model| model.2).copied().collect();
+    versions.extend(["1.04", "9.99"]);
+    versions.sort_unstable();
+    versions.dedup();
+    for target in camera::CAMERAS {
+        let package = |version| testing::signed_package(target, version, &["test-effect"]);
+        let (_dir, card) = card_with(&package("1.7.0"));
+        let next = package("1.7.1");
+        for (model, own, supported) in models {
+            for firmware in &versions {
+                let device = Device {
+                    model: format!("RICOH {model}"),
+                    firmware: (*firmware).into(),
+                    ..gr3()
+                };
+                let result = stage(&card, &next, &device);
+                let error = result.as_ref().err().map(|error| format!("{error:#}"));
+                let context = format!("{model} {firmware}, package {}: {error:?}", target.id);
+                if own != target {
+                    assert!(
+                        error.unwrap().contains("The package is for the"),
+                        "{context}"
+                    );
+                } else if supported.contains(firmware) {
+                    assert!(card.cancel().unwrap(), "{context}");
+                } else {
+                    let expected = format!("firmware {firmware} of the {model}");
+                    assert!(error.unwrap().ends_with(&expected), "{context}");
+                }
+            }
+        }
+    }
+}
+
 #[test]
 fn a_package_that_is_not_valid_or_does_not_fit_changes_nothing() {
     let (_dir, card) = card_with(&package(&["test-effect"]));

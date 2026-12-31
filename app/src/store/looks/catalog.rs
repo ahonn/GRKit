@@ -9,8 +9,8 @@ use nsh_core::prelude::*;
 use super::{LookAction, LookKey, LookWork, Source};
 use crate::camera_api::CatalogProblem;
 use crate::domain::{
-    CameraModel, CatalogLook, Look, LookError, LookGroup, LookSource, LooksSnapshot, look_media,
-    looks::LookChange,
+    Camera, CameraModel, CatalogLook, Look, LookError, LookGroup, LookSource, LooksSnapshot,
+    look_media, looks::LookChange,
 };
 use crate::store::native_looks::Firmware;
 use crate::store::session::Sent;
@@ -24,9 +24,9 @@ pub(super) struct CatalogState {
     error: Signal<Option<String>>,
     /// The site's name of the camera firmware that the catalog is for.
     target: Signal<Option<String>>,
-    /// The camera model and firmware that the catalog, its error, and the
-    /// base gamma are for.
-    camera: Stored<Option<(CameraModel, Option<String>)>>,
+    /// The camera model, whether it is the Monochrome one, and the firmware
+    /// that the catalog, its error, and the base gamma are for.
+    camera: Stored<Option<(CameraModel, bool, Option<String>)>>,
     /// The camera's base gamma, from the catalog: imports fit to it.
     base_gamma: Stored<RefCell<Option<Vec<u16>>>>,
 }
@@ -228,14 +228,14 @@ impl AppState {
         let Some(status) = self.status.get() else {
             return;
         };
-        let camera = (status.camera.model, status.camera.firmware);
-        let catalog = self.api().look_catalog(camera.0, camera.1.as_deref()).await;
+        let key = |c: Camera| (c.model, c.monochrome, c.firmware);
+        let camera = key(status.camera);
+        let catalog = self
+            .api()
+            .look_catalog(camera.0, camera.1, camera.2.as_deref())
+            .await;
         // Another camera connected during the read.
-        if self
-            .status
-            .get()
-            .is_none_or(|s| (s.camera.model, s.camera.firmware) != camera)
-        {
+        if self.status.get().is_none_or(|s| key(s.camera) != camera) {
             return;
         }
         self.looks.catalog.camera.with(|key| *key = Some(camera));
@@ -277,10 +277,12 @@ impl AppState {
     /// A camera connected: forget the catalog and the base gamma of another
     /// model or firmware. The same camera keeps them, and so does the phone
     /// without a camera (`base_gamma`).
-    pub(crate) fn keep_catalog_for(self, model: CameraModel, firmware: Option<&str>) {
+    pub(crate) fn keep_catalog_for(self, camera: &Camera) {
         let other = self.looks.catalog.camera.with(|key| {
-            key.as_ref()
-                .is_some_and(|(m, f)| *m != model || f.as_deref() != firmware)
+            key.as_ref().is_some_and(|(model, monochrome, firmware)| {
+                (*model, *monochrome, firmware)
+                    != (camera.model, camera.monochrome, &camera.firmware)
+            })
         });
         if other {
             self.looks.catalog.camera.with(|key| *key = None);

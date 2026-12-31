@@ -629,6 +629,7 @@ mod tests {
                 };
                 let camera = crate::domain::Camera {
                     model,
+                    monochrome: false,
                     firmware: None,
                     installed_version: package.installed.clone(),
                 };

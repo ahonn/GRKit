@@ -158,9 +158,12 @@ impl AppState {
         };
         self.release.checking.set(true);
         self.release.problem.set(None);
-        let release =
-            self.api()
-                .latest_release(status.camera.model, status.camera.firmware.as_deref(), true);
+        let release = self.api().latest_release(
+            status.camera.model,
+            status.camera.monochrome,
+            status.camera.firmware.as_deref(),
+            true,
+        );
         self.run(async move {
             let release = self.within_session(release).await;
             let current = release.is_some();

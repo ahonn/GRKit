@@ -141,11 +141,15 @@ pub fn installed_to_models(
         .and_then(|c| c.model.as_deref())
         .and_then(model_from_name)
         .unwrap_or(fallback_model);
+    let monochrome = camera
+        .and_then(|c| c.model.as_deref())
+        .is_some_and(|name| name.to_ascii_uppercase().contains("MONOCHROME"));
     let firmware = camera
         .and_then(|c| c.firmware_version.clone())
         .filter(|s| !s.is_empty());
     let camera = Camera {
         model,
+        monochrome,
         firmware: firmware.clone(),
         installed_version: installed.clone(),
     };
@@ -227,6 +231,24 @@ mod tests {
             None
         );
         assert_eq!(bluetooth_off_with_camera("not json"), None);
+    }
+
+    #[test]
+    fn a_monochrome_camera_has_its_own_recipes() {
+        use crate::domain::recipes::family_of;
+        use grkit_core::recipes::Family;
+        for (name, family) in [
+            ("RICOH GR IV", Family::Gr4),
+            ("RICOH GR IV Monochrome", Family::Gr4Monochrome),
+            ("RICOH GR III", Family::Gr3),
+        ] {
+            let props = PropsCamera {
+                model: Some(name.into()),
+                firmware_version: None,
+            };
+            let (camera, _) = installed_to_models("1.9.0", Some(&props), CameraModel::Gr4).unwrap();
+            assert_eq!(family_of(camera.model, camera.monochrome), family, "{name}");
+        }
     }
 
     use serde_json::json;

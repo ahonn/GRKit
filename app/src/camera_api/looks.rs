@@ -218,13 +218,14 @@ fn camera_for(model: CameraModel) -> &'static camera::Camera {
 
 /// The catalog target of a camera firmware: the model's first target when
 /// the firmware is unknown or unnamed.
-pub fn target(model: CameraModel, firmware: Option<&str>) -> Option<&'static str> {
+pub fn target(
+    model: CameraModel,
+    monochrome: bool,
+    firmware: Option<&str>,
+) -> Option<&'static str> {
     let camera = camera_for(model);
-    camera
-        .releases
-        .iter()
-        .find(|release| Some(release.firmware) == firmware)
-        .map(|release| release.target)
+    firmware
+        .and_then(|firmware| camera.target_for(monochrome, firmware))
         .or_else(|| camera.targets().first().copied())
 }
 
@@ -332,6 +333,59 @@ pub async fn catalog_file(target: &str, look: &CatalogLook) -> Result<Vec<u8>, S
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Each model with each version that it shows, as the camera names them.
+    #[test]
+    fn each_model_and_version_has_the_catalog_of_its_build() {
+        use crate::domain::http_api::{PropsCamera, installed_to_models};
+        let gr3 = [
+            ("2.10", "gr3-2.10"),
+            ("2.20", "gr3-2.10"),
+            ("2.21", "gr3-2.21"),
+        ];
+        let gr3x = [
+            ("1.60", "gr3-2.10"),
+            ("1.70", "gr3-2.10"),
+            ("1.71", "gr3-2.21"),
+        ];
+        let gr4 = [
+            ("1.11", "gr4-1.11"),
+            ("1.20", "gr4-1.20"),
+            ("1.21", "gr4-1.21"),
+        ];
+        let mono = [
+            ("1.00", "gr4-1.11"),
+            ("1.10", "gr4-1.20"),
+            ("1.11", "gr4-1.21"),
+        ];
+        for (name, builds) in [
+            ("GR III", gr3),
+            ("GR III HDF", gr3),
+            ("GR IIIx", gr3x),
+            ("GR IIIx HDF", gr3x),
+            ("GR IV", gr4),
+            ("GR IV HDF", gr4),
+            ("GR IV Monochrome", mono),
+        ] {
+            for (firmware, build) in builds {
+                let props = PropsCamera {
+                    model: Some(format!("RICOH {name}")),
+                    firmware_version: Some(firmware.into()),
+                };
+                let (camera, _) =
+                    installed_to_models("1.9.0", Some(&props), CameraModel::Gr3).unwrap();
+                let found = target(camera.model, camera.monochrome, camera.firmware.as_deref());
+                assert_eq!(found, Some(build), "{name} {firmware}");
+                let released: Vec<String> = camera_for(camera.model)
+                    .versions()
+                    .into_iter()
+                    .map(str::to_owned)
+                    .collect();
+                let shown = camera_for(camera.model).shown_versions(camera.monochrome, &released);
+                assert_eq!(crate::domain::firmware_problem(&shown, firmware), None);
+            }
+        }
+    }
 
     /// A write without an answer may still finish; a refused connection
     /// is a lost camera.

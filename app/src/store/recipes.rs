@@ -252,7 +252,9 @@ impl AppState {
 
     /// The recipe family of the connected camera.
     pub fn recipe_family(self) -> Option<Family> {
-        self.status.get().map(|s| family_of(s.camera.model))
+        self.status
+            .get()
+            .map(|s| family_of(s.camera.model, s.camera.monochrome))
     }
 
     /// The presets for the connected camera.

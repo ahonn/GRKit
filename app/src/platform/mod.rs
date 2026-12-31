@@ -103,7 +103,8 @@ impl Connected {
             report.status.camera.model,
             report.setup.credentials.ssid.clone(),
         )
-        .with_device_id(report.status.device_id.clone());
+        .with_device_id(report.status.device_id.clone())
+        .with_monochrome(report.status.camera.monochrome);
         Self {
             status: report.status.clone(),
             package: report.package.clone(),

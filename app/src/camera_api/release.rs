@@ -323,6 +323,7 @@ async fn indexed_file(base: &str, index: &Index, path: &str) -> Result<Vec<u8>, 
 /// the site nothing.
 pub async fn latest(
     model: CameraModel,
+    monochrome: bool,
     firmware: Option<&str>,
     online: bool,
 ) -> Result<Release, ReleaseProblem> {
@@ -334,12 +335,7 @@ pub async fn latest(
             problem
         })?;
     // The signed release names its firmware, so a new one needs no new app.
-    let supported: Vec<&str> = release
-        .statement
-        .firmware
-        .iter()
-        .map(String::as_str)
-        .collect();
+    let supported = camera.shown_versions(monochrome, &release.statement.firmware);
     if let Some(problem) = firmware_problem(&supported, firmware.unwrap_or_default()) {
         app_warn!("Unsupported {} firmware: {firmware:?}", camera.name);
         return Err(problem);

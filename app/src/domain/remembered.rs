@@ -13,6 +13,9 @@ pub struct RememberedCamera {
     /// The camera body's stable identity, once a connect has read it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub device_id: Option<String>,
+    /// The Monochrome model, which shows firmware versions of its own.
+    #[serde(default)]
+    pub monochrome: bool,
 }
 
 impl RememberedCamera {
@@ -26,11 +29,17 @@ impl RememberedCamera {
             model,
             last_ssid: last_ssid.into(),
             device_id: None,
+            monochrome: false,
         }
     }
 
     pub fn with_device_id(mut self, device_id: Option<String>) -> Self {
         self.device_id = device_id;
+        self
+    }
+
+    pub fn with_monochrome(mut self, monochrome: bool) -> Self {
+        self.monochrome = monochrome;
         self
     }
 }
@@ -83,7 +92,8 @@ mod tests {
     fn round_trip() {
         let cams = vec![
             RememberedCamera::new("UUID-1", CameraModel::Gr4, "GR_AP")
-                .with_device_id(Some("camera-1".into())),
+                .with_device_id(Some("camera-1".into()))
+                .with_monochrome(true),
             RememberedCamera::new("UUID-2", CameraModel::Gr3, "GR_B"),
         ];
         let text = encode(&cams).unwrap();
@@ -94,7 +104,8 @@ mod tests {
     #[test]
     fn a_record_without_an_identity_still_loads() {
         let text = r#"[{"peripheral_id":"UUID-1","model":"gr3","last_ssid":"GR_AP"}]"#;
-        assert_eq!(decode(text).unwrap()[0].device_id, None);
+        let camera = &decode(text).unwrap()[0];
+        assert_eq!((&camera.device_id, camera.monochrome), (&None, false));
     }
 
     #[test]

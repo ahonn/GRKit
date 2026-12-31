@@ -149,6 +149,7 @@ impl State {
     fn camera(&self) -> Camera {
         Camera {
             model: self.config.model,
+            monochrome: false,
             firmware: Some(self.config.firmware.clone()),
             installed_version: self.installed.clone(),
         }
@@ -379,6 +380,7 @@ impl CameraApi for FakeCamera {
     fn look_catalog(
         &self,
         _model: CameraModel,
+        _monochrome: bool,
         _firmware: Option<&str>,
     ) -> Fut<Result<(String, Catalog), CatalogProblem>> {
         let looks = self
@@ -605,6 +607,7 @@ impl CameraApi for FakeCamera {
     fn latest_release(
         &self,
         _model: CameraModel,
+        _monochrome: bool,
         _firmware: Option<&str>,
         _online: bool,
     ) -> Fut<Result<ReleaseOffer, ReleaseProblem>> {

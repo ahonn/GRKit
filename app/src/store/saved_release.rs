@@ -211,9 +211,9 @@ impl AppState {
             offer.set(Some(base.clone()));
         }
         let online = force || ask_site(records.release_checked_ms(&id), now_ms());
-        let check = self
-            .api()
-            .latest_release(camera.model, Some(&firmware), online);
+        let check =
+            self.api()
+                .latest_release(camera.model, camera.monochrome, Some(&firmware), online);
         self.saved_update.running.replace(true);
         self.saved_update.checking.set(true);
         self.run(async move {

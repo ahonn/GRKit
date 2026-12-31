@@ -233,7 +233,7 @@ impl AppState {
             SessionEvent::Started => {
                 self.reset_looks();
                 if let Some(status) = self.status.get() {
-                    self.keep_catalog_for(status.camera.model, status.camera.firmware.as_deref());
+                    self.keep_catalog_for(&status.camera);
                 }
                 // The camera tab shows the Look in use.
                 self.refresh_looks();

@@ -285,11 +285,14 @@ fn check_camera(statement: &release::Statement, device: &Device) -> Result<()> {
         statement.camera.name,
         camera.name
     );
+    let monochrome = camera.is_monochrome(&device.model);
     ensure!(
-        statement.firmware.contains(&device.firmware),
+        camera
+            .shown_versions(monochrome, &statement.firmware)
+            .contains(&device.firmware.as_str()),
         "The package does not support firmware {} of the {}",
         device.firmware,
-        camera.name
+        device.model.strip_prefix("RICOH ").unwrap_or(&device.model)
     );
     Ok(())
 }

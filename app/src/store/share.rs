@@ -332,8 +332,10 @@ impl AppState {
     /// The camera line that a recipe text is made for: the connected
     /// camera's, else the last camera's.
     pub fn text_family(self) -> Option<Family> {
-        self.recipe_family()
-            .or_else(|| self.remembered().map(|camera| family_of(camera.model)))
+        self.recipe_family().or_else(|| {
+            self.remembered()
+                .map(|camera| family_of(camera.model, camera.monochrome))
+        })
     }
 
     /// The recipe of the open share, when it comes from copied text.

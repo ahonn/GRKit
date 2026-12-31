@@ -179,10 +179,11 @@ pub fn parse_recipes(body: &[u8]) -> Result<RecipesSnapshot, String> {
     })
 }
 
-/// The recipe family of a camera model.
-pub fn family_of(model: super::CameraModel) -> Family {
+/// The recipe family of a camera model, or of its `monochrome` model.
+pub fn family_of(model: super::CameraModel, monochrome: bool) -> Family {
     match model {
         super::CameraModel::Gr3 | super::CameraModel::Gr3x => Family::Gr3,
+        super::CameraModel::Gr4 if monochrome => Family::Gr4Monochrome,
         super::CameraModel::Gr4 => Family::Gr4,
     }
 }
