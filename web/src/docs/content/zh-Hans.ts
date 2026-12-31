@@ -811,10 +811,10 @@ export const zhHans: DocsContent = {
       lead: '为热靴闪光灯提供闪光补偿、按主体距离计算的闪光曝光，以及更暗的背景。',
       keywords: 'flash gf-2 hot shoe speedlite compensation guide number gn distance background slowest shutter night fill 闪光灯 闪光 热靴 闪光补偿 闪光指数 按距离 背景亮度 最慢快门 夜景 补光 godox lux cadet junior senior im30 it32 神牛 第三方闪光灯 外接闪光灯 夜拍 街拍',
       published: '2026-12-16',
-      updated: '2026-12-28',
+      updated: '2026-12-31',
       blocks: [
         { kind: 'facts', items: [['位置', 'ADJ › GRK › 闪光灯'], ['相机', 'GR III、GR IIIx、GR IV']] },
-        { kind: 'p', text: '在[安装页面](site:install)选择闪光灯模块。GR III/IIIx 和 GR IV 各用一个闪光灯模块，设置项也不同。' },
+        { kind: 'p', text: '在[安装页面](site:install)勾选闪光灯模块，它默认不勾选。GR III/IIIx 和 GR IV 各用一个闪光灯模块，设置项也不同。' },
         { kind: 'h2', id: 'gr3', text: 'GR III 和 GR IIIx' },
         { kind: 'p', text: '这些设置只在相机的 GF-2 闪光模式下生效，请先在 MENU › 拍摄设定中打开 GF-2 闪光模式。该模式下闪光灯始终全光输出，相机根据主体距离决定光圈和 ISO。半按快门即可看到曝光值。' },
         { kind: 'table', head: ['设置', '选项', '作用'], rows: [

@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { ALL_MODULES, DEFAULT_MODULES, MODULES, planModules, type ModuleKey } from './modules';
 
 describe('planModules', () => {
-  it('leaves only Wireless Transfer out of a first install', () => {
-    expect(MODULES.filter((module) => !DEFAULT_MODULES.has(module.key)).map((module) => module.id)).toEqual(['WIRELESS']);
+  it('leaves Flash and Wireless Transfer out of a first install', () => {
+    expect(MODULES.filter((module) => !DEFAULT_MODULES.has(module.key)).map((module) => module.id)).toEqual([
+      'FLASH',
+      'FLASHGR3',
+      'WIRELESS',
+    ]);
   });
 
   it('adds every module, in menu order', () => {

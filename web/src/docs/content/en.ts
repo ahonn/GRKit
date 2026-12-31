@@ -811,10 +811,10 @@ export const en: DocsContent = {
       lead: 'Flash compensation, a flash exposure from the subject distance, and a darker background for a flash on the hot shoe.',
       keywords: 'flash gf-2 hot shoe speedlite compensation guide number gn distance background slowest shutter sync second curtain rear curtain night fill third-party external flash godox lux cadet junior senior im30 it32 street',
       published: '2026-12-16',
-      updated: '2026-12-28',
+      updated: '2026-12-31',
       blocks: [
         { kind: 'facts', items: [['Where', 'ADJ › GRK › Flash'], ['Cameras', 'GR III, GR IIIx, and GR IV']] },
-        { kind: 'p', text: 'Select the Flash module on the [install page](site:install). GR III and GR IIIx have one Flash module, and GR IV has another, with different settings.' },
+        { kind: 'p', text: 'Select the Flash module on the [install page](site:install). It is off there at first. GR III and GR IIIx have one Flash module, and GR IV has another, with different settings.' },
         { kind: 'h2', id: 'gr3', text: 'GR III and GR IIIx' },
         { kind: 'p', text: 'The settings apply only in the GF-2 Flash Mode of the camera. Turn on **GF-2 Flash Mode** in MENU › Shooting Settings. In this mode, the flash fires at full output, and the camera sets the aperture and the ISO from the subject distance. Press the shutter button halfway to see the exposure.' },
         { kind: 'table', head: ['Setting', 'Choices', 'What it does'], rows: [

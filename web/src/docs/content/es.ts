@@ -613,10 +613,10 @@ export const es: DocsContent = {
       lead: 'Compensación del flash, exposición del flash según la distancia y un fondo más oscuro para el flash de la zapata.',
       keywords: 'flash gf-2 hot shoe speedlite compensation guide number gn distance background slowest shutter night fill flash zapata compensación número guía distancia fondo obturación lenta noche relleno godox lux cadet junior senior im30 it32 flash externo otras marcas callejera',
       published: '2026-12-16',
-      updated: '2026-12-28',
+      updated: '2026-12-31',
       blocks: [
         { kind: 'facts', items: [['Dónde', 'ADJ › GRK › Flash'], ['Cámaras', 'GR III, GR IIIx y GR IV']] },
-        { kind: 'p', text: 'Elige el módulo Flash en la [página de instalación](site:install). La GR III/IIIx y la GR IV tienen módulos Flash distintos, con ajustes distintos.' },
+        { kind: 'p', text: 'Elige el módulo Flash en la [página de instalación](site:install). Al principio está desactivado. La GR III/IIIx y la GR IV tienen módulos Flash distintos, con ajustes distintos.' },
         { kind: 'h2', id: 'gr3', text: 'GR III y GR IIIx' },
         { kind: 'p', text: 'Estos ajustes solo funcionan en el modo de flash GF-2 de la cámara. Actívalo en MENU › Ajustes de disparo. En este modo, el flash dispara siempre a plena potencia y la cámara elige el diafragma y el ISO según la distancia al sujeto. Pulsa el disparador hasta la mitad para ver la exposición.' },
         { kind: 'table', head: ['Ajuste', 'Opciones', 'Qué hace'], rows: [

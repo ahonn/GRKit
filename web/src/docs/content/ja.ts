@@ -613,10 +613,10 @@ export const ja: DocsContent = {
       lead: 'ホットシューのフラッシュに、調光補正、被写体距離からの露出、暗めの背景を加えます。',
       keywords: 'flash gf-2 hot shoe speedlite compensation guide number gn distance background slowest shutter night fill フラッシュ ストロボ ホットシュー 調光補正 ガイドナンバー 距離 背景 低速シャッター 夜景 日中シンクロ godox lux cadet junior senior im30 it32 ゴドックス 外付けフラッシュ 社外 夜 スナップ',
       published: '2026-12-16',
-      updated: '2026-12-28',
+      updated: '2026-12-31',
       blocks: [
         { kind: 'facts', items: [['場所', 'ADJ › GRK › フラッシュ'], ['カメラ', 'GR III、GR IIIx、GR IV']] },
-        { kind: 'p', text: '[インストールページ](site:install)でフラッシュモジュールを選びます。GR III/IIIx と GR IV はそれぞれ別のフラッシュモジュールを使い、設定項目も異なります。' },
+        { kind: 'p', text: '[インストールページ](site:install)でフラッシュモジュールを選びます。最初はオフになっています。GR III/IIIx と GR IV はそれぞれ別のフラッシュモジュールを使い、設定項目も異なります。' },
         { kind: 'h2', id: 'gr3', text: 'GR III と GR IIIx' },
         { kind: 'p', text: 'これらの設定は、カメラの GF-2 フラッシュモードでのみ働きます。MENU › 撮影設定で GF-2 フラッシュモードをオンにしてください。このモードではフラッシュが常にフル発光し、カメラが被写体距離から絞りと ISO 感度を決めます。シャッターボタンを半押しすると露出を確認できます。' },
         { kind: 'table', head: ['項目', '設定値', '内容'], rows: [

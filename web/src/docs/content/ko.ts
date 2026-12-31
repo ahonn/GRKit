@@ -613,10 +613,10 @@ export const ko: DocsContent = {
       lead: '핫슈 플래시에 플래시 보정, 피사체 거리에 따른 노출, 더 어두운 배경을 더합니다.',
       keywords: 'flash gf-2 hot shoe speedlite compensation guide number gn distance background slowest shutter night fill 플래시 스트로보 핫슈 플래시 보정 가이드 넘버 거리 배경 최저 셔터 속도 야경 보조광 godox lux cadet junior senior im30 it32 고독스 외장 플래시 서드파티 야간 스냅',
       published: '2026-12-16',
-      updated: '2026-12-28',
+      updated: '2026-12-31',
       blocks: [
         { kind: 'facts', items: [['위치', 'ADJ › GRK › 플래시'], ['카메라', 'GR III, GR IIIx, GR IV']] },
-        { kind: 'p', text: '[설치 페이지](site:install)에서 플래시 모듈을 선택합니다. GR III/IIIx와 GR IV는 서로 다른 플래시 모듈을 쓰며, 설정 항목도 다릅니다.' },
+        { kind: 'p', text: '[설치 페이지](site:install)에서 플래시 모듈을 선택합니다. 처음에는 꺼져 있습니다. GR III/IIIx와 GR IV는 서로 다른 플래시 모듈을 쓰며, 설정 항목도 다릅니다.' },
         { kind: 'h2', id: 'gr3', text: 'GR III 및 GR IIIx' },
         { kind: 'p', text: '이 설정은 카메라의 GF-2 플래시 모드에서만 작동합니다. 먼저 MENU › 촬영 설정에서 GF-2 플래시 모드를 켜세요. 이 모드에서는 플래시가 항상 최대 광량으로 발광하고, 카메라가 피사체 거리로 조리개와 ISO를 정합니다. 셔터 버튼을 반쯤 누르면 노출을 확인할 수 있습니다.' },
         { kind: 'table', head: ['설정', '선택 항목', '기능'], rows: [

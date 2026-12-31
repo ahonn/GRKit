@@ -613,10 +613,10 @@ export const th: DocsContent = {
       lead: 'ชดเชยแฟลช คำนวณแสงแฟลชจากระยะวัตถุ และทำฉากหลังให้มืดลง สำหรับแฟลชบนฮอตชู',
       keywords: 'flash gf-2 hot shoe speedlite compensation guide number gn distance background slowest shutter night fill แฟลช ฮอตชู ชดเชยแฟลช ไกด์นัมเบอร์ ระยะ ฉากหลัง ชัตเตอร์ช้าสุด กลางคืน godox lux cadet junior senior im30 it32 แฟลชนอก แฟลชยี่ห้ออื่น สตรีท',
       published: '2026-12-16',
-      updated: '2026-12-28',
+      updated: '2026-12-31',
       blocks: [
         { kind: 'facts', items: [['ตำแหน่ง', 'ADJ › GRK › Flash'], ['กล้อง', 'GR III, GR IIIx และ GR IV']] },
-        { kind: 'p', text: 'เลือกโมดูล Flash ใน[หน้าติดตั้ง](site:install) GR III/IIIx กับ GR IV ใช้โมดูล Flash คนละตัว และมีการตั้งค่าต่างกัน' },
+        { kind: 'p', text: 'เลือกโมดูล Flash ใน[หน้าติดตั้ง](site:install) ค่าเริ่มต้นคือไม่ได้เลือกไว้ GR III/IIIx กับ GR IV ใช้โมดูล Flash คนละตัว และมีการตั้งค่าต่างกัน' },
         { kind: 'h2', id: 'gr3', text: 'GR III และ GR IIIx' },
         { kind: 'p', text: 'การตั้งค่าเหล่านี้ใช้ได้เฉพาะใน GF-2 Flash Mode ของกล้อง ให้เปิด **GF-2 Flash Mode** ที่ MENU › Shooting Settings ก่อน ในโหมดนี้แฟลชจะยิงเต็มกำลังเสมอ และกล้องจะตั้งรูรับแสงกับ ISO ตามระยะวัตถุ กดชัตเตอร์ลงครึ่งหนึ่งเพื่อดูค่าแสง' },
         { kind: 'table', head: ['การตั้งค่า', 'ตัวเลือก', 'หน้าที่'], rows: [
