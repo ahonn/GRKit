@@ -32,7 +32,7 @@ pub const SUMMARY_UNITS: usize = 32;
 /// `RECIPE_UNITS` of `runtime/services.h`.
 const BOX_UNITS: usize = 96;
 /// The number of strings in each language (`GRKIT_TEXT_STRINGS`).
-pub const STRINGS: usize = 144;
+pub const STRINGS: usize = 146;
 /// The project address that About GRKit shows.
 const PROJECT: &str = "github.com/ahonn/grkit";
 /// The longest effect name in a record.
@@ -208,6 +208,9 @@ struct Words {
     /// The first row of Recipes in a RAW development whose settings match no
     /// row.
     develop_current: &'static str,
+    /// The first row of the recipes, which resets the look, and the mark after
+    /// the name of a recipe whose settings the person changed since its apply.
+    recipe_state: [&'static str; 2],
     /// The names of the native Image Control types in the order of
     /// `grkit_core::native::TYPES`, as the camera menus name them. The last
     /// seven are the types of GR IV Monochrome, with the names of its
@@ -281,7 +284,7 @@ const ENGLISH: Words = Words {
     ],
     turn: "",
     back: "Back",
-    recipe_undo: "Undo",
+    recipe_undo: "Restore Previous Settings",
     recipe_save: "Save Settings",
     recipe_saved: "Saved: ",
     recipe_delete: ("Delete ", "?"),
@@ -301,6 +304,7 @@ const ENGLISH: Words = Words {
     ],
     recipe_missing_mark: "effect missing",
     develop_current: "Current Settings",
+    recipe_state: ["Default", "Modified"],
     native_types: [
         "Standard",
         "Vivid",
@@ -420,7 +424,7 @@ const SIMPLIFIED_CHINESE: Words = Words {
     ],
     turn: "切换",
     back: "返回",
-    recipe_undo: "撤销",
+    recipe_undo: "恢复之前的设置",
     recipe_save: "保存设置",
     recipe_saved: "已保存：",
     recipe_delete: ("删除", "？"),
@@ -440,6 +444,7 @@ const SIMPLIFIED_CHINESE: Words = Words {
     ],
     recipe_missing_mark: "缺少效果",
     develop_current: "当前设置",
+    recipe_state: ["默认", "已修改"],
     native_types: [
         "标准",
         "鲜艳",
@@ -559,7 +564,7 @@ const TRADITIONAL_CHINESE: Words = Words {
     ],
     turn: "切換",
     back: "返回",
-    recipe_undo: "復原",
+    recipe_undo: "恢復先前的設定",
     recipe_save: "儲存設定",
     recipe_saved: "已儲存：",
     recipe_delete: ("刪除", "？"),
@@ -579,6 +584,7 @@ const TRADITIONAL_CHINESE: Words = Words {
     ],
     recipe_missing_mark: "缺少效果",
     develop_current: "目前設定",
+    recipe_state: ["預設", "已修改"],
     native_types: [
         "標準",
         "鮮豔",
@@ -700,7 +706,7 @@ const JAPANESE: Words = Words {
     ],
     turn: "切替",
     back: "戻る",
-    recipe_undo: "元に戻す",
+    recipe_undo: "前の設定に戻す",
     recipe_save: "設定を保存",
     recipe_saved: "保存しました:",
     recipe_delete: ("", "を削除しますか?"),
@@ -720,6 +726,7 @@ const JAPANESE: Words = Words {
     ],
     recipe_missing_mark: "エフェクトなし",
     develop_current: "現在の設定",
+    recipe_state: ["デフォルト", "変更あり"],
     native_types: [
         "スタンダード",
         "ビビッド",
@@ -844,7 +851,7 @@ const KOREAN: Words = Words {
     ],
     turn: "전환",
     back: "뒤로",
-    recipe_undo: "실행 취소",
+    recipe_undo: "이전 설정으로 되돌리기",
     recipe_save: "설정 저장",
     recipe_saved: "저장됨: ",
     recipe_delete: ("", " 삭제?"),
@@ -864,6 +871,7 @@ const KOREAN: Words = Words {
     ],
     recipe_missing_mark: "효과 없음",
     develop_current: "현재 설정",
+    recipe_state: ["기본값", "수정됨"],
     native_types: [
         "스탠다드",
         "비비드",
@@ -983,7 +991,7 @@ const SPANISH: Words = Words {
     ],
     turn: "",
     back: "Atrás",
-    recipe_undo: "Deshacer",
+    recipe_undo: "Restaurar ajustes previos",
     recipe_save: "Guardar ajustes",
     recipe_saved: "Guardado: ",
     recipe_delete: ("¿Borrar ", "?"),
@@ -1003,6 +1011,7 @@ const SPANISH: Words = Words {
     ],
     recipe_missing_mark: "falta el efecto",
     develop_current: "Ajustes actuales",
+    recipe_state: ["Predeterminado", "modificado"],
     native_types: [
         "Estándar",
         "Intenso",
@@ -1297,6 +1306,12 @@ pub const RUNS: &[Run] = &[
         1,
         "The first row of Recipes in a RAW development whose settings match no row.",
     ),
+    run(
+        "RECIPE_STATE",
+        2,
+        "The recipe page: the row that resets the look, and the mark of a recipe \
+         with changed settings.",
+    ),
 ];
 
 /// The first string ID of each run, in table order.
@@ -1401,6 +1416,7 @@ fn run_strings(w: &Words, name: &str, version: &str) -> Vec<String> {
         "WIRELESS" => words(&w.wireless),
         "NOT_LOADED" => words(&[w.not_loaded]),
         "DEVELOP_CURRENT" => words(&[w.develop_current]),
+        "RECIPE_STATE" => words(&w.recipe_state),
         _ => unreachable!("Unknown menu text run {name}"),
     }
 }

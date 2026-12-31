@@ -1,14 +1,14 @@
 #ifndef GRKIT_RECIPE_PAGE_H
 #define GRKIT_RECIPE_PAGE_H
 /* The rows of a module page of CORE.RECIPE (runtime/recipes.h), for the
-   menu. The rows are Undo while an undo step exists, Off, each recipe that
+   menu. The rows are Undo while an undo step exists, Default, each recipe that
    is on and shows in ADJ, then Save Settings. The rows are actions, so an
    ADJ exit applies none of them (MENU_PAGE_ACTIONS), except the entry that
    the live view previews (recipe_exit).
 
-   - Off is the entry RECIPE_ENTRY_OFF (runtime/recipes.h): it previews,
-     applies, and has its check mark as a recipe does, with the text and
-     the tile of Off. It has no panel and no Fn box.
+   - Default is the entry RECIPE_ENTRY_OFF (runtime/recipes.h): it
+     previews, applies, and has its check mark as a recipe does. It has no
+     panel and no Fn box.
 
    - A move of the cursor to a recipe shows it in the live view, as the
      native ADJ previews a highlighted value. MENU writes back the settings
@@ -41,8 +41,8 @@
      Save Settings, which holds the settings of still pictures, no preview
      of the row under the cursor, and no Fn box.
 
-   The tiles of the module: 0 the module, 1 Undo, 2 Save, 3 a recipe
-   without an effect icon or a native type icon. The includer is runtime/modules.h: it defines the
+   The tiles of the module: 0 the module, 1 Undo, 2 Save, 3 Default
+   and a recipe without an effect icon or a native type icon. The includer is runtime/modules.h: it defines the
    menu text, the choice functions, and the services; runtime/menu.c
    defines render and includes the UI services (runtime/ui.h,
    runtime/ui_keyboard.h) before it. */
@@ -79,12 +79,15 @@
    GRKIT_RECIPE_MODULES, which is not loaded. */
 #define RECIPE_TEXT_NO_MODULE(m) (TEXT_RECIPE+16U+(m))
 _Static_assert(TEXT_RECIPE+16U+GRKIT_RECIPE_MODULES==TEXT_NATIVE_TYPE,"a message for each module of the recipe settings ends the RECIPE run");
+/* The name of RECIPE_ENTRY_OFF, and the mark of recipe_modified. */
+#define RECIPE_TEXT_DEFAULT TEXT_RECIPE_STATE
+#define RECIPE_TEXT_MODIFIED (TEXT_RECIPE_STATE+1U)
 /* The row kinds besides a recipe slot. */
 #define RECIPE_ROW_UNDO 0xfffffffeU
 #define RECIPE_ROW_SAVE 0xfffffffdU
 /* The units of the effect name of a record, with its NUL. */
 #define RECIPE_NAME_UNITS 17U
-_Static_assert(RECIPE_ROWS_MAX>=GRKIT_RECIPE_ON_MAX+1U,"a text buffer for Undo and each recipe that is on");
+_Static_assert(RECIPE_ROWS_MAX>=GRKIT_RECIPE_ON_MAX+1U,"a text buffer for the MENU row of Save Settings and each recipe that is on");
 
 _Static_assert(RECIPE_ENTRY_OFF!=RECIPE_ROW_UNDO && RECIPE_ENTRY_OFF!=RECIPE_ROW_SAVE &&
                RECIPE_ENTRY_OFF!=RECIPE_NONE,"Off is neither a row kind nor no entry");
@@ -289,42 +292,45 @@ static u32 recipe_entry_matching(volatile u32 *h,u32 shown) {
     if(e!=RECIPE_NONE) return e;
     return recipe_matches(h,RECIPE_ENTRY_OFF) ? RECIPE_ENTRY_OFF : RECIPE_NONE;
 }
+/* Append " (mark)". */
+static u32 recipe_append_mark(volatile u16 *to,u32 at,const u16 *mark) {
+    static const u16 open[3]={' ','(',0}, close[2]={')',0};
+    return recipe_append(to,recipe_append(to,recipe_append(to,at,open),mark),close);
+}
 /* The root row: the title, then the name of the recipe that the current
-   settings match, else Off while they match Off. A recipe that ADJ does not
-   list shows its name too, while none of the list matches. */
+   settings match, else Default while they match it. A recipe that ADJ does
+   not list shows its name too, while none of the list matches. Else the last
+   recipe of the person shows with a mark (recipe_modified), as its other
+   settings still apply. */
 static const u16 *recipe_summary(volatile u32 *h) {
     volatile u16 *to=recipe_text_at(h,RECIPE_SUMMARY_AT);
-    u32 e=recipe_current(h), at=recipe_append(to,0,choice_title(h));
+    u32 e=recipe_modified(h), modified=e!=RECIPE_NONE, at=recipe_append(to,0,choice_title(h));
+    if(!modified) e=recipe_current(h);
     if(e==RECIPE_NONE) e=recipe_entry_matching(h,0);
     if(e==RECIPE_NONE) return (const u16 *)to;
-    if(e!=RECIPE_ENTRY_OFF) recipe_append_name(h,to,recipe_append(to,at,text(h,RECIPE_TEXT_SEPARATOR)),e);
-    else recipe_append(to,recipe_append(to,at,text(h,RECIPE_TEXT_SEPARATOR)),text(h,TEXT_OFF));
+    at=recipe_append(to,at,text(h,RECIPE_TEXT_SEPARATOR));
+    if(e==RECIPE_ENTRY_OFF) recipe_append(to,at,text(h,RECIPE_TEXT_DEFAULT));
+    else {
+        at=recipe_append_name(h,to,at,e);
+        if(modified) recipe_append_mark(to,at,text(h,RECIPE_TEXT_MODIFIED));
+    }
     return (const u16 *)to;
 }
 /* Append " (mark)" to a name when entry e cannot apply because its effect
    is not installed or Film Look does not run. */
 static u32 recipe_append_missing(volatile u32 *h,volatile u16 *to,u32 at,u32 e) {
-    static const u16 open[3]={' ','(',0}, close[2]={')',0};
     if(recipe_entry_reason(h,e)!=RECIPE_MISSING) return at;
-    at=recipe_append(to,recipe_append(to,at,open),text(h,RECIPE_TEXT_MISSING_MARK));
-    return recipe_append(to,at,close);
+    return recipe_append_mark(to,at,text(h,RECIPE_TEXT_MISSING_MARK));
 }
-/* Undo and each recipe have a text buffer: Undo the first, recipe n buffer
-   n + 1. A name that the person gave gets the missing mark; the automatic
+/* Recipe n has text buffer n + 1; the first is that of the MENU row of Save
+   Settings (runtime/menu_recipes.h). A name that the person gave gets the missing mark; the automatic
    name already says it. */
 static const u16 *recipe_label(volatile u32 *h,u32 row) {
-    static const u16 open[3]={' ','(',0}, close[2]={')',0};
     u32 e=recipe_row_slot(h,row), at;
     volatile u16 *to;
     if(e==RECIPE_ROW_SAVE) return text(h,RECIPE_TEXT_SAVE);
-    if(e==RECIPE_ENTRY_OFF) return text(h,TEXT_OFF);
-    if(e==RECIPE_ROW_UNDO) {
-        to=recipe_text_at(h,0);
-        at=recipe_append(to,0,text(h,RECIPE_TEXT_UNDO));
-        at=recipe_append_number(to,recipe_append(to,at,open),recipe_undo_count(h));
-        recipe_append(to,at,close);
-        return (const u16 *)to;
-    }
+    if(e==RECIPE_ENTRY_OFF) return text(h,RECIPE_TEXT_DEFAULT);
+    if(e==RECIPE_ROW_UNDO) return text(h,RECIPE_TEXT_UNDO);
     to=recipe_text_at(h,(e+1U)*RECIPE_TEXT_SIZE);
     at=recipe_append_name(h,to,0,e);
     if(recipe_name_length(h,e)) recipe_append_missing(h,to,at,e);
@@ -340,7 +346,7 @@ static u32 recipe_icon(volatile u32 *h,u32 row) {
     slot=recipe_row_slot(h,row);
     if(slot==RECIPE_ROW_UNDO) return choice_tile(h,RECIPE_TILE_UNDO);
     if(slot==RECIPE_ROW_SAVE) return choice_tile(h,RECIPE_TILE_SAVE);
-    if(slot==RECIPE_ENTRY_OFF) return GRKIT_ICON_OFF;
+    if(slot==RECIPE_ENTRY_OFF) return choice_tile(h,RECIPE_TILE_RECIPE);
     return slot<GRKIT_RECIPE_SLOTS ? GRKIT_ICON_RECIPE(slot) : choice_tile(h,RECIPE_TILE_RECIPE);
 }
 /* One row has the mark, also when more recipes match (recipe_matching). */

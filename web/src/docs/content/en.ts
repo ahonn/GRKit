@@ -872,7 +872,7 @@ export const en: DocsContent = {
       lead: 'Save a look with its camera settings and switch to it in one step.',
       keywords: 'save preset look settings apply undo update rename delete paste text share link app ricoh recipes import',
       published: '2026-12-03',
-      updated: '2026-12-26',
+      updated: '2026-12-31',
       blocks: [
         { kind: 'p', text: 'A recipe holds Film Look or Image Control, Grain, Glow, Border, the white balance, and the correction settings. It also holds the exposure settings: the exposure compensation, the upper limit of Auto ISO, the metering, and the ND filter. It does not hold Date Imprint, Framing, Crop, Guides, or the Vertical Fit of Border.' },
         { kind: 'p', text: 'Videos take the Image Control of a recipe too, with its parameters, and its white balance, if the camera offers them for videos. ADJ in movie mode has Recipes too: you can apply a recipe there and undo it. To save one, use still mode.' },
@@ -880,10 +880,11 @@ export const en: DocsContent = {
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**Save:** set your look, then select **Save Settings** in ADJ › GRK › Recipes.',
-          '**Apply:** highlight a recipe to preview it, then press {{OK}}. **Undo** goes back one step, to the settings from before the last recipe or Off. The camera keeps up to 5 steps until it turns off.',
+          '**Apply:** highlight a recipe to preview it, then press {{OK}}. **Restore Previous Settings** goes back one step, to the settings from before the last recipe or Default. The camera keeps up to 5 steps. It clears them when it turns off, or when the mode dial goes to or from U1, U2, or U3.',
           '**Preview:** while a recipe is previewed, a half-press of the shutter applies it too, so the photo gets the look on the screen. {{MENU}} leaves without applying. The preview does not show Grain, Glow, or Border, and movie mode has no preview.',
-          '**Off:** the first row turns off Film Look, Grain, Glow, and Border, and sets Standard with Auto white balance. The exposure settings stay as they are.',
+          '**Default:** turns off Film Look, Grain, Glow, and Border, and sets Standard with Auto white balance. The correction and exposure settings stay as they are.',
           '**Current recipe:** the dot shows the recipe that the camera settings match. If you change the look, the dot goes. If the new settings match another recipe, that recipe gets the dot. Border and exposure do not count, so if several recipes match, the one that you applied last gets it.',
+          '**Modified:** if you change the look or the border after you apply a recipe, the GRK list shows **Modified** after its name. The other settings of the recipe still apply. The mark goes when the camera turns off, but the settings stay.',
           '**Rename or delete:** press {{Fn}} on a recipe.',
           '**Update:** in MENU › GRKit › Recipes, select a recipe, then **Update**, and confirm. The recipe takes the current settings and keeps its name.',
           '**Add more:** select popular recipes on the [install page](site:install). In the app, you can also paste the text of a recipe from another site, or a GRKit recipe link.',
@@ -916,7 +917,7 @@ export const en: DocsContent = {
       updated: '2026-12-31',
       blocks: [
         { kind: 'steps', items: ['Open a DNG in the playback mode and start RAW development.', 'Open the **GRK** row at the top of the list to set Recipes, Film Look, Grain, Glow, Border, or Date Imprint. A module lists its settings, such as the grain size or the halation color.', 'Run the development.'] },
-        { kind: 'p', text: 'Development starts from the GRKit settings that the DNG records. Effects that the DNG does not record start off. The GRK values apply to that development only, and the Framing ratio stays. A recipe there sets its look, white balance, and corrections, but not its exposure settings. You can also select a film look at the end of the Image Control list. A camera type that you select there turns Film Look off.' },
+        { kind: 'p', text: 'Development starts from the GRKit settings that the DNG records. Effects that the DNG does not record start off. The GRK values apply to that development only, and the Framing ratio stays. A recipe there sets its look, white balance, and corrections, but not its exposure settings. **Default** turns off the look and the effects, and sets the white balance back to the value from before the recipe. You can also select a film look at the end of the Image Control list. A camera type that you select there turns Film Look off.' },
         { kind: 'p', text: 'The preview shows each value while you move the cursor over it. {{OK}} keeps the value, and {{MENU}} goes back to the one before. The enlarged picture that **Preview** opens does not show Print or Slide grain, dust, glow, softness, or the date. The preview is too small to compare grain sizes.' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: 'On a computer' },

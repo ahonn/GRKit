@@ -141,7 +141,7 @@ static u32 native_movie_follow(volatile u32 *words,volatile u32 *kept,u32 image)
     if(!record) return 0;
     w[NATIVE_LEVELS_WORD]=0; w[NATIVE_LOOK_WORD]=0; w[NATIVE_EXTRA_WORD]=0; w[NATIVE_EXPOSURE_WORD]=0;
     native_read_at(w,1,record);
-    s.live=record; s.base=record; s.mode=NATIVE_FOLLOW; s.from=0; s.to=w; s.keep=0; s.before=0;
+    s.live=record; s.base=record; s.mode=NATIVE_FOLLOW; s.from=0; s.to=w; s.keep=0; s.before=0; s.differ=0; s.still=0;
     if(words) {
         if(kept[0]>1U) {
             native_before(kept,record,image);
@@ -167,7 +167,7 @@ static void native_movie_restore(const volatile u32 *words,volatile u32 *kept,u3
     if(record && kept[0]>1U) {
         native_before(kept,record,image);
         for(i=0;i<GRKIT_RECIPE_WORDS;++i) old[i]=words[i];
-        s.live=record; s.base=image; s.mode=NATIVE_RESTORE; s.from=old; s.to=0; s.keep=0; s.before=0;
+        s.live=record; s.base=image; s.mode=NATIVE_RESTORE; s.from=old; s.to=0; s.keep=0; s.before=0; s.differ=0; s.still=0;
         native_movie_run(&s);
     }
     kept[0]=0;

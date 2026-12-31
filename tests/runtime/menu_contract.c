@@ -1927,9 +1927,9 @@ static void the_recipe_page_saves_applies_and_deletes(void)
     assert(PAGE_ICON(GRAIN_MODULE, GRAIN_ROW) == GRAIN_TILE(0));
     menu_confirm(test_header);
     assert(test_header[GRKIT_HOST_MENU_LEVEL / 4] == MENU_MODULE && test_header[GRKIT_HOST_MENU_CURSOR / 4] == 1);
-    assert(same(current_module(test_header)->label(test_header, 0), "Off"));
+    assert(same(current_module(test_header)->label(test_header, 0), "Default"));
     assert(same(current_module(test_header)->label(test_header, 1), "Save Settings"));
-    assert(CURRENT_ICON(0) == GRKIT_ICON_OFF && CURRENT_ICON(1) == GRAIN_TILE(2));
+    assert(CURRENT_ICON(0) == GRAIN_TILE(3) && CURRENT_ICON(1) == GRAIN_TILE(2));
     /* OK on Save adds a recipe and puts the cursor on it. The second of a
        look gets a number. */
     menu_confirm(test_header);
@@ -1952,9 +1952,9 @@ static void the_recipe_page_saves_applies_and_deletes(void)
     menu_confirm(test_header);
     assert(test_header[GRKIT_HOST_GRAIN / 4] == 0 && recipe_undo_count(test_header) == 1);
     assert(count(test_header) == 5);
-    assert(same(current_module(test_header)->label(test_header, 0), "Undo (1)"));
+    assert(same(current_module(test_header)->label(test_header, 0), "Restore Previous Settings"));
     assert(CURRENT_ICON(0) == GRAIN_TILE(1));
-    assert(same(current_module(test_header)->label(test_header, 1), "Off"));
+    assert(same(current_module(test_header)->label(test_header, 1), "Default"));
     assert(same(current_module(test_header)->label(test_header, 3), "Film Look: Off 2"));
     assert(current_module(test_header)->committed(test_header) == 2);
     /* An ADJ exit on a recipe applies nothing, and an ADJ press closes ADJ
@@ -2033,6 +2033,10 @@ static void the_recipe_page_saves_applies_and_deletes(void)
     test_header[GRKIT_HOST_MENU_CURSOR / 4] = 1;
     menu_confirm(test_header);
     assert(recipe_undo_count(test_header) == 1 && test_header[GRKIT_HOST_MENU_CURSOR / 4] == 2);
+    /* OK on the recipe that is on changes nothing and takes no step. */
+    menu_confirm(test_header);
+    assert(recipe_undo_count(test_header) == 1);
+    test_header[GRKIT_HOST_GRAIN / 4] ^= 1U;
     menu_confirm(test_header);
     assert(recipe_undo_count(test_header) == 2);
     test_header[GRKIT_HOST_MENU_CURSOR / 4] = 0;
@@ -2180,6 +2184,7 @@ static void the_recipe_page_opens_on_save_without_a_match(void)
     BYTE(b, GRKIT_RECORD_ID) = 'b';
     header_recipe(0, "A", RECIPE_USED | RECIPE_LOOK_EFFECT | recipe_effect_code(a) << RECIPE_CODE_SHIFT);
     header_recipe(1, "B", RECIPE_USED | RECIPE_LOOK_OFF);
+    h[GRKIT_HOST_ACTIVE / 4] = b;
     assert(recipe_apply(h, 1) == RECIPE_READY);
     h[GRKIT_HOST_MENU_CONTROLLER / 4] = ADJ_C;
     /* The rows: Undo, Off, A, B, and Save. */
@@ -2266,6 +2271,22 @@ static void the_root_row_names_a_hidden_recipe(void)
     assert(same(menu_page(h, GRAIN_MODULE)->summary(h), "Recipes: Street"));
     h[GRKIT_HOST_GRAIN / 4] = 3;
     assert(same(menu_page(h, GRAIN_MODULE)->summary(h), "Recipes"));
+}
+
+/* The root row marks the last recipe once its look changes. */
+static void the_root_row_marks_a_modified_recipe(void)
+{
+    volatile u32 *h = test_header;
+    reset();
+    install_page(4, "Recipes", 0, 0, GRKIT_CORE_RECIPE, 19);
+    h[GRKIT_HOST_CAPABILITIES / 4] |= GRKIT_CORE_RECIPE_BIT;
+    h[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
+    header_recipe(0, "Street", RECIPE_USED | RECIPE_LOOK_OFF | RECIPE_GRAIN | 2U << RECIPE_GRAIN_LEVEL_SHIFT);
+    *recipe_id_at(h, 0) = 7;
+    assert(recipe_apply(h, 0) == RECIPE_READY);
+    assert(same(menu_page(h, GRAIN_MODULE)->summary(h), "Recipes: Street"));
+    h[GRKIT_HOST_GRAIN / 4] = 3;
+    assert(same(menu_page(h, GRAIN_MODULE)->summary(h), "Recipes: Street (Modified)"));
 }
 
 /* OK on the Recipes page writes the native type itself: an apply the type
@@ -2476,7 +2497,7 @@ static void the_recipe_page_lists_the_shown_recipes(void)
     test_header[GRKIT_HOST_MENU_CURSOR / 4] = GRAIN_ROW;
     menu_confirm(test_header);
     assert(count(test_header) == 3);
-    assert(same(current_module(test_header)->label(test_header, 0), "Off"));
+    assert(same(current_module(test_header)->label(test_header, 0), "Default"));
     assert(same(current_module(test_header)->label(test_header, 1), "Street"));
     assert(same(current_module(test_header)->label(test_header, 2), "Save Settings"));
     /* Save goes after the recipes, and the cursor shows it. */
@@ -2545,7 +2566,7 @@ static void the_recipe_page_shows_recipe_tiles(void)
     assert(count(test_header) == 5);
     assert(icons[0] && icons[0] < GRKIT_ICON_FIRST);
     /* The Off row shows the icon of Off. */
-    assert(CURRENT_ICON(0) == GRKIT_ICON_OFF);
+    assert(CURRENT_ICON(0) == GRAIN_TILE(3));
     assert(CURRENT_ICON(1) == GRKIT_ICON_RECIPE(0));
     assert(CURRENT_ICON(2) == GRKIT_ICON_RECIPE(1));
     assert(CURRENT_ICON(3) == GRKIT_ICON_RECIPE(2));
@@ -3825,7 +3846,9 @@ static void the_service_reads_and_changes_the_recipes(void)
     ui_word(h, UI_KEYBOARD)[0] = 0;
     assert(look_command(GRKIT_CONTROL_RECIPE_DELETE, words, 1, &length) == 0 && recipe_count(h) == 2);
     assert(look_command(GRKIT_CONTROL_RECIPE_DELETE, words, 1, &length) == GRKIT_CONTROL_CHANGED);
-    /* An apply leaves an undo step, and the undo removes it. */
+    /* An apply leaves an undo step, also when only the last recipe changes,
+       and the undo removes it. */
+    recipe_last_set(h, 12);
     words[0] = 13;
     assert(look_command(GRKIT_CONTROL_RECIPE_APPLY, words, 1, &length) == 0 && length == 4 && recipe_undo_count(h) == 1);
     /* The current recipe can be one that is off. */
@@ -4865,7 +4888,7 @@ static void the_development_list_applies_a_recipe(void)
     WORD(list, CONTROLLER_ID) = DEVELOP_TONE_LIST;
     develop_go(h, DEVELOP_LIST_VALUES + slot, 0);
     assert(develop_list_rows(h) == 5 && develop_list_current(h) == 0);
-    assert(develop_label_is(text(h, TEXT_DEVELOP_CURRENT)) && develop_list_icon(h, 1) == GRKIT_ICON_OFF &&
+    assert(develop_label_is(text(h, TEXT_DEVELOP_CURRENT)) && develop_list_icon(h, 1) == GRAIN_TILE(3) &&
            develop_list_icon(h, 3) == GRKIT_ICON_RECIPE(2));
     menu_develop_choose(list, 1);
     assert(DEVELOP_COPY(GRKIT_CORE_GRAIN) == 0);
@@ -5423,7 +5446,7 @@ static void the_recipes_menu_page_chooses_a_recipe_then_an_action(void)
     /* The list has Off, then each recipe, also one that ADJ does not show.
        Without an entry that the settings match, the row shows no value, the
        page has no mark, and the cursor is on the first recipe. */
-    assert(listed_values(h, 3) == 4 && same(listed_text(h, 3, 0), "Off"));
+    assert(listed_values(h, 3) == 4 && same(listed_text(h, 3, 0), "Default"));
     assert(same(listed_text(h, 3, 1), "Far Away") && same(listed_text(h, 3, 3), "Corner"));
     assert(listed_get(h, 3) == RECIPE_NONE && same(listed_text(h, 3, listed_get(h, 3)), ""));
     assert(recipes->cursor(h) == 1 && !recipes->title(h));
@@ -5559,7 +5582,7 @@ static void the_recipes_menu_page_chooses_a_recipe_then_an_action(void)
     /* Recipes lists only Off, with the cursor on it. OK on Off applies it
        with an undo step and returns to the Recipes page, as Apply does. */
     recipes = listed_setting(h, 1);
-    assert(listed_values(h, 1) == 1 && same(listed_text(h, 1, 0), "Off") && recipes->cursor(h) == 0);
+    assert(listed_values(h, 1) == 1 && same(listed_text(h, 1, 0), "Default") && recipes->cursor(h) == 0);
     const u32 undo = recipe_undo_count(h), sets = native_sets_count;
     assert(recipes->select(h, 0, 0));
     assert(recipe_undo_count(h) == undo + 1 && native_sets_count > sets && !*state);
@@ -5595,7 +5618,8 @@ static void the_recipes_menu_page_tells_what_apply_left_out(void)
     assert(recipes->select(h, controller, SETTING_BACK) && recipes->select(h, controller, 2));
     assert(recipes->select(h, controller, RECIPE_ACTION_APPLY));
     assert(same((const u16 *)recipe_text_at(h, RECIPE_BOX_AT), "Grain needs the Grain module"));
-    assert(!*state && recipe_undo_count(h) == 1 && menu[MENU_ROWS_MOVED / 4] == MENU_MOVED_SETTING);
+    /* It changed no setting, so there is nothing to undo. */
+    assert(!*state && !recipe_undo_count(h) && menu[MENU_ROWS_MOVED / 4] == MENU_MOVED_SETTING);
 }
 
 /* A camera whose MENU has another controller ID, as GR IV: the parent page
@@ -7295,6 +7319,48 @@ static void the_mode_dial_acts_once_where_the_dial_stays(void)
     dial_loaded = 1;
     dial_fire();
     assert(dial_base() && manage_grkit_off(h));
+}
+
+/* The settings of P/Av/Tv/M and those of a user mode are not the same, so an
+   undo step of one never writes into the other: a move of the dial into or
+   out of a user mode, and a snapshot that ends in place, drop the steps and
+   the last recipe. A move among P/Av/Tv/M keeps them. */
+static void undo_steps_stay_with_their_settings(void)
+{
+    volatile u32 *h = test_header;
+    dial_reset();
+    dial_start(DIAL_P);
+    dial_saved_settings();
+    dial_save_as(2, "Street");
+    dial_saved_base();
+    /* From P to a user mode without a snapshot, and to one with it. */
+    for (u32 u = 1; u <= 2; ++u) {
+        assert(recipe_apply(h, 1) == RECIPE_READY && h[GRKIT_HOST_GRAIN / 4] == 4);
+        dial_to(DIAL_TV);
+        dial_fire();
+        assert(recipe_undo_count(h) == 1);
+        dial_to(DIAL_U(u));
+        dial_fire();
+        assert(!recipe_undo_count(h) && !recipe_last(h));
+        dial_to(DIAL_P);
+        dial_fire();
+        setting_store(h, GRKIT_CORE_GRAIN, 1);
+        assert(dial_base());
+    }
+    /* From a snapshot to P, whose settings the state file keeps. */
+    dial_to(DIAL_U(2));
+    dial_fire();
+    assert(recipe_apply(h, 0) == RECIPE_READY && recipe_undo_count(h) == 1);
+    dial_to(DIAL_P);
+    dial_fire();
+    recipe_undo(h);
+    assert(dial_base());
+    /* The switch Off ends a snapshot without a move of the dial. */
+    dial_to(DIAL_U(2));
+    dial_fire();
+    assert(recipe_apply(h, 0) == RECIPE_READY && recipe_undo_count(h) == 1);
+    manage_set_all_off(h, 1);
+    assert(!recipe_undo_count(h));
 }
 
 /* At a start the firmware sends no dial event: the first shooting screen
@@ -10322,6 +10388,7 @@ int main(void)
     the_recipe_page_opens_on_save_without_a_match();
     an_exit_applies_the_previewed_recipe();
     the_root_row_names_a_hidden_recipe();
+    the_root_row_marks_a_modified_recipe();
     recipe_type_writes_are_no_native_choice();
     the_keyboard_serves_the_grkit_text_only_while_borrowed();
     the_keyboard_keeps_an_unchanged_automatic_name();
@@ -10436,6 +10503,7 @@ int main(void)
     a_native_save_ends_the_snapshot_of_its_slot();
     the_mode_dial_acts_once_where_the_dial_stays();
     the_mode_dial_lands_at_a_start();
+    undo_steps_stay_with_their_settings();
     an_older_dial_file_keeps_what_each_position_does();
     the_mode_dial_belongs_to_the_core();
     the_dial_values_survive_a_restore();

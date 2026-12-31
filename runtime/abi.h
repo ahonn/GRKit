@@ -1695,6 +1695,9 @@
 #define TEXT_NOT_LOADED 142
 /* The first row of Recipes in a RAW development whose settings match no row. */
 #define TEXT_DEVELOP_CURRENT 143
-#define GRKIT_TEXT_STRINGS 144
+/* The recipe page: the row that resets the look, and the mark of a recipe with
+   changed settings. */
+#define TEXT_RECIPE_STATE 144
+#define GRKIT_TEXT_STRINGS 146
 
 #endif

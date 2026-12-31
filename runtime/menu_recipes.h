@@ -90,9 +90,9 @@ static const u16 *menu_recipe_name(volatile u32 *h,u32 e) {
     recipe_append_name(h,to,0,e);
     return (const u16 *)to;
 }
-/* The text of entry e: Off, the name of a recipe, or no value. */
+/* The text of entry e: Default, the name of a recipe, or no value. */
 static const u16 *recipe_list_text(volatile u32 *h,u32 e) {
-    if(e==RECIPE_ENTRY_OFF) return text(h,TEXT_OFF);
+    if(e==RECIPE_ENTRY_OFF) return text(h,RECIPE_TEXT_DEFAULT);
     return e<recipe_entries(h) ? menu_recipe_name(h,e) : no_value_text;
 }
 /* The values of the list: Off, then entry e as value e + 1. */
@@ -247,7 +247,7 @@ static u32 recipes_row_select(volatile u32 *h,u32 controller,u32 value) {
 }
 static const u16 *save_row_label(volatile u32 *h) { return text(h,RECIPE_TEXT_SAVE); }
 /* The number of recipes that are on and the most of them, such as 12/40, in
-   the text buffer of Undo, which shows only in ADJ. */
+   the first text buffer, which no recipe has. */
 static const u16 *save_row_text(volatile u32 *h,u32 value) {
     static const u16 slash[2]={'/',0};
     volatile u16 *to=recipe_text_at(h,0);

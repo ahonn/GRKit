@@ -25,6 +25,9 @@
      the movies may hold those of the user mode from the session before.
      Then movies take the Image Control and the white balance of still
      pictures at the next position.
+   The undo steps and the last recipe of the recipes (runtime/recipes.h)
+   belong to the settings that they changed: a move into, out of, or between
+   user modes drops them, and so does a snapshot that applies or ends.
    GRKit off by the dial is a flag of this session (DIAL_SUSPENDED), not the
    switch: the modules stop as with the switch Off (runtime/manage.h:
    manage_halted), and nothing saves it. The Enable row of ADJ turns GRKit
@@ -546,6 +549,7 @@ static void dial_suspend(volatile u32 *h,u32 off) {
 /* Leave a snapshot: restore the shared settings that the export kept. */
 static void dial_leave(volatile u32 *h) {
     if(!dial_word(h,DIAL_ACTIVE)[0]) return;
+    recipe_history_clear(h);
     dial_restore(h);
     dial_word(h,DIAL_ACTIVE)[0]=0;
     h[GRKIT_HOST_STATE_HOLD/4]=0;
@@ -555,6 +559,7 @@ static void dial_leave(volatile u32 *h) {
 static void dial_enter(volatile u32 *h,u32 u) {
     u32 active=dial_word(h,DIAL_ACTIVE)[0];
     if(active==u) return;
+    recipe_history_clear(h);
     if(!active) {
         dial_snapshot(h);
         h[GRKIT_HOST_STATE_HOLD/4]=1;
@@ -592,6 +597,10 @@ static void dial_land(volatile u32 *h,u32 position) {
        leaves a snapshot that the check forgets. */
     if(u && dial_enabled(h)) dial_check(h,u);
     dial_word(h,DIAL_AT)[0]=position+1U;
+    /* The firmware loaded the native settings of a user mode, or those of
+       the other positions back. */
+    if(dial_word(h,DIAL_USER)[0]!=u) recipe_history_clear(h);
+    dial_word(h,DIAL_USER)[0]=u;
     if(!dial_enabled(h)) {
         dial_movie(h,0,first);
         dial_leave(h);

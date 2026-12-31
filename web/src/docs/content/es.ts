@@ -674,7 +674,7 @@ export const es: DocsContent = {
       lead: 'Guarda un look con los ajustes de la cámara y cambia a él en un solo paso.',
       keywords: 'receta guardar preset look ajustes aplicar deshacer renombrar borrar pegar compartir enlace importar app',
       published: '2026-12-03',
-      updated: '2026-12-26',
+      updated: '2026-12-31',
       blocks: [
         { kind: 'p', text: 'Una receta contiene Film Look o Control de imagen, grano, resplandor, balance de blancos, los ajustes de corrección y exposición, y el borde.' },
         { kind: 'p', text: 'Los vídeos también usan el Control de imagen de la receta, sus parámetros y su balance de blancos, si el modo de vídeo los tiene. El ADJ del modo de vídeo también tiene Recetas: allí puedes aplicar una receta y deshacerla. Para guardar una, usa el modo de foto.' },
@@ -682,10 +682,11 @@ export const es: DocsContent = {
         { kind: 'screen', screens: ['recipes'] },
         { kind: 'list', items: [
           '**Guardar:** configura tu look y selecciona **Guardar ajustes** en ADJ › GRK › Recetas.',
-          '**Aplicar:** resalta una receta para previsualizarla y pulsa {{OK}}. **Deshacer** vuelve a los ajustes anteriores a la última receta u Off. Permite hasta 5 pasos, que se borran al apagar la cámara.',
+          '**Aplicar:** resalta una receta para previsualizarla y pulsa {{OK}}. **Restaurar ajustes previos** vuelve a los ajustes anteriores a la última receta o a Predeterminado. Permite hasta 5 pasos, que se borran al apagar la cámara o al girar el dial de modos hacia o desde U1, U2 o U3.',
           '**Vista previa:** si pulsas el disparador hasta la mitad durante la vista previa, la receta también se aplica y la foto sale con el look de la pantalla. Con {{MENU}} sales sin aplicarla. La vista previa no muestra Grano, Glow ni Borde, y el modo de vídeo no tiene vista previa.',
-          '**Off:** la primera fila desactiva Film Look, Grano, Glow y Borde, y deja la cámara en Estándar con balance de blancos automático. Los ajustes de exposición no cambian.',
+          '**Predeterminado:** desactiva Film Look, Grano, Glow y Borde, y deja la cámara en Estándar con balance de blancos automático. Los ajustes de corrección y exposición no cambian.',
           '**Receta actual:** el punto indica la receta que coincide con los ajustes de la cámara. Si cambias el look, el punto desaparece. Si los nuevos ajustes coinciden con otra receta, pasa a esa. El borde y la exposición no cuentan: si coinciden varias recetas, el punto queda en la última que aplicaste.',
+          '**Modificado:** si cambias el look o el borde después de aplicar una receta, la lista GRK muestra **modificado** tras su nombre. Los demás ajustes de la receta siguen activos. La marca desaparece al apagar la cámara, pero los ajustes se conservan.',
           '**Renombrar o borrar:** pulsa {{Fn}} sobre una receta.',
           '**Actualizar:** en MENU › GRKit › Recetas, elige una receta y selecciona **Actualizar** y confirma para guardar en ella los ajustes actuales. El nombre no cambia.',
           '**Añadir más:** selecciona recetas populares en la [página de instalación](site:install). En la app también puedes pegar el texto de una receta de otra web o un enlace de receta de GRKit.',
@@ -718,7 +719,7 @@ export const es: DocsContent = {
       updated: '2026-12-31',
       blocks: [
         { kind: 'steps', items: ['Abre un DNG en el modo de reproducción e inicia el revelado RAW.', 'Para ajustar Recetas, Look de película, Grano, Glow, Borde o Impresión de fecha, abre la fila **GRK**, la primera de la lista. Cada módulo muestra sus ajustes, como el tamaño del grano o el color de Halation.', 'Ejecuta el revelado.'] },
-        { kind: 'p', text: 'El revelado parte de los ajustes de GRKit que registra el DNG. Los efectos que el DNG no registra empiezan desactivados. Los valores de GRK se aplican solo a ese revelado, y la proporción de Encuadre se mantiene. Una receta aplica ahí su look, su balance de blancos y sus correcciones, pero no sus ajustes de exposición. También puedes elegir un look de película al final de la lista de Control de imagen. Si eliges ahí un tipo de la cámara, el look de película se desactiva.' },
+        { kind: 'p', text: 'El revelado parte de los ajustes de GRKit que registra el DNG. Los efectos que el DNG no registra empiezan desactivados. Los valores de GRK se aplican solo a ese revelado, y la proporción de Encuadre se mantiene. Una receta aplica ahí su look, su balance de blancos y sus correcciones, pero no sus ajustes de exposición. **Predeterminado** desactiva el look y los efectos, y devuelve el balance de blancos al valor anterior a la receta. También puedes elegir un look de película al final de la lista de Control de imagen. Si eliges ahí un tipo de la cámara, el look de película se desactiva.' },
         { kind: 'p', text: 'La vista previa muestra cada valor al mover el cursor. {{OK}} lo conserva y {{MENU}} recupera el anterior. La imagen ampliada que abre **Vista previa** no muestra el grano Copia en papel o Diapositiva, el polvo, el glow, la suavidad ni la fecha. La vista previa es demasiado pequeña para comparar tamaños de grano.' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: 'En un ordenador' },

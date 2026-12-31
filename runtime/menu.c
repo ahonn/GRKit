@@ -701,7 +701,10 @@ static void render_step(u32 controller,u32 step) {
     list_frame(view,total);
     list_cursor(view,cursor-start,n,step,kept);
     descriptor(h+GRKIT_HOST_MENU_TITLE/4,h[GRKIT_HOST_MENU_LEVEL/4]==MENU_ROOT ? grkit_title : module->title(h));
-    descriptor(h+GRKIT_HOST_MENU_DETAIL/4,h[GRKIT_HOST_MENU_LEVEL/4]==MENU_ROOT ? module->summary(h) : module->label(h,cursor));
+    /* A summary holds the title, a name, and a mark, so it can be longer than
+       descriptor() takes. */
+    if(h[GRKIT_HOST_MENU_LEVEL/4]==MENU_ROOT) descriptor_most(h+GRKIT_HOST_MENU_DETAIL/4,module->summary(h),RECIPE_UNITS);
+    else descriptor(h+GRKIT_HOST_MENU_DETAIL/4,module->label(h,cursor));
     label(WORD(controller,ADJ_TITLE));
     /* The summary ends before the list at x=620; native labels use 400 pixels. */
     detail_width(controller,h[GRKIT_HOST_MENU_LEVEL/4]==MENU_ROOT ? 620 : 400);

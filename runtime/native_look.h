@@ -533,7 +533,10 @@ static void native_set_parameter(u32 movie,u32 t,u32 p,u32 v) {
    fields of its main set, which is active while they change.
    A value of `base` goes back exactly; the exposure floats too.
    With `keep`, each field that `to` holds keeps its value in `before`, the
-   settings before the write, for an undo (native_keep). */
+   settings before the write, for an undo (native_keep). With `differ`,
+   nothing is written: it becomes 1 when a field that `to` holds has another
+   value in `live` (native_differs), and `still` leaves out the fields of
+   movies. */
 #define NATIVE_UNHELD 0xffffffffU
 #define NATIVE_FOLLOW 0U
 #define NATIVE_APPLY 1U
@@ -549,12 +552,16 @@ typedef struct {
     u32 live, base, mode;
     const volatile u32 *from, *to;
     volatile u32 *keep;
-    u32 before;
+    u32 before, *differ, still;
 } NativeSync;
 /* Whether to write a field that shows `now` and holds `base` in the base,
    which `to` sets to `want` (`held`) and `from` to `was` (`had`). `known`
    is 0 for a field that cannot be read. */
 static u32 native_due(const NativeSync *s,u32 known,u32 now,u32 base,u32 held,u32 want,u32 had,u32 was) {
+    if(s->differ) {
+        if(held && (!known || now!=want)) *s->differ=1;
+        return 0;
+    }
     if(s->mode==NATIVE_RESTORE) return known && had && now!=base;
     if(!known) return held;
     if(s->mode==NATIVE_APPLY && held) return 1;
@@ -791,6 +798,7 @@ static u32 native_run_type(const NativeSync *s,u32 movie) {
        its fields. Only a change of the set writes it. Field by field: the
        core links no memcpy for a copy of the whole. */
     once.live=s->live; once.base=s->base; once.from=from; once.to=to; once.keep=s->keep; once.before=s->before;
+    once.differ=s->differ;
     once.mode=s->mode==NATIVE_APPLY ? NATIVE_FOLLOW : s->mode;
     if(s->live && native_due_field(&once,movie ? NATIVE_MOVIE_ACTIVE_SET_FIELD : NATIVE_ACTIVE_SET_FIELD,1,
                                    tt ? 0U : NATIVE_UNHELD,ft ? 0U : NATIVE_UNHELD,&v))
@@ -805,10 +813,10 @@ static u32 native_run_type(const NativeSync *s,u32 movie) {
 }
 static void native_run(const NativeSync *s) {
     const volatile u32 *from=s->from, *to=s->to;
-    u32 v, c, x, y, active=native_run_type(s,0), movie=native_run_type(s,1);
+    u32 v, c, x, y, active=native_run_type(s,0), movie=s->still ? NATIVE_UNHELD : native_run_type(s,1);
     if(movie!=NATIVE_UNHELD && movie) native_set_active(1,movie);
     native_run_balance(s,0);
-    native_run_balance(s,1);
+    if(!s->still) native_run_balance(s,1);
     for(c=0;c<NATIVE_CORRECTIONS;++c)
         if(native_due_field(s,native_correction_fields[c],1,native_correction_held(to,c),native_correction_held(from,c),&v))
             native_set_correction(c,v);
@@ -828,7 +836,7 @@ static void native_run(const NativeSync *s) {
     if(active!=NATIVE_UNHELD && active) native_set_active(0,active);
 }
 static void native_sync(u32 live,u32 base,const volatile u32 *from,const volatile u32 *to,u32 mode) {
-    NativeSync s={live,live ? base : 0,mode,from,to,0,0};
+    NativeSync s={live,live ? base : 0,mode,from,to,0,0,0,0};
     native_run(&s);
 }
 
@@ -851,8 +859,17 @@ static void native_movie_run(const NativeSync *s) {
    (native_keep); without a settings record, keep[0] is 0. */
 static void native_write(const volatile u32 *w,volatile u32 *keep,u32 before) {
     u32 record=native_record();
-    NativeSync s={record,record,NATIVE_APPLY,0,w,keep,before};
+    NativeSync s={record,record,NATIVE_APPLY,0,w,keep,before,0,0};
     if(keep) keep[0]=record && before ? 1U : 0U;
     native_run(&s);
+}
+/* Whether a write of the words w would change the settings record `record`,
+   or a copy of one; with `still`, apart from the fields of movies. 1
+   without a record when the words hold a setting. */
+static u32 native_differs(const volatile u32 *w,u32 record,u32 still) {
+    u32 differ=0;
+    NativeSync s={record,record,NATIVE_APPLY,0,w,0,0,&differ,still};
+    native_run(&s);
+    return differ;
 }
 #endif

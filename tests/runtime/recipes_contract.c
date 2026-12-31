@@ -527,8 +527,11 @@ static void apply_sets_the_look_and_stores_an_undo_step(void)
     u32 step = recipe_at(header, GRKIT_RECIPE_SLOTS)[0];
     assert(RECIPE_LOOK(step) == RECIPE_LOOK_EFFECT && RECIPE_CODE(step) == code_of(0));
     assert(RECIPE_GRAIN_LEVEL(step) == 1 && RECIPE_GRAIN_SIZE(step) == 2);
-    /* Equal Fn adjustments count no change. */
-    assert(recipe_apply(header, 0) == RECIPE_READY);
+    /* An apply that changes nothing takes no step, and equal Fn adjustments
+       count no change. */
+    assert(recipe_apply(header, 0) == RECIPE_READY && recipe_undo_count(header) == 1);
+    set_grain(2, 1);
+    assert(recipe_apply(header, 0) == RECIPE_READY && recipe_undo_count(header) == 2);
     assert(header[GRKIT_HOST_PARAMETER_CHANGES / 4] == parameters + 1);
     /* Undo goes back one apply at a time. */
     recipe_undo(header);
@@ -1204,6 +1207,39 @@ static void glow_saves_applies_and_undoes(void)
 }
 
 
+/* The last recipe counts as modified (recipe_modified) once its look or its
+   border changes, until the settings match a recipe or Off again. The
+   exposure does not count. An undo of Off gives the modified recipe back. */
+static void a_changed_recipe_is_modified(void)
+{
+    reset();
+    header[GRKIT_HOST_CAPABILITIES / 4] = RUNNING | BORDER_BITS;
+    set_native_look();
+    dispatch_live = 1;
+    header[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
+    select_effect(1); set_grain(3, 2); set_border(2, 1);
+    assert(recipe_save(header) == 0);
+    recipe_kept(header, 0);
+    assert(recipe_modified(header) == RECIPE_NONE);
+    set_border(1, 1);
+    assert(recipe_modified(header) == 0 && recipe_current(header) == 0);
+    set_border(2, 1);
+    select_effect(0);
+    assert(recipe_modified(header) == 0 && recipe_current(header) == RECIPE_NONE);
+    assert(recipe_apply(header, RECIPE_ENTRY_OFF) == RECIPE_READY && recipe_modified(header) == RECIPE_NONE);
+    recipe_undo(header);
+    assert(header[GRKIT_HOST_ACTIVE / 4] == record_at(0) && recipe_modified(header) == 0);
+    /* Settings that match another recipe are that recipe. */
+    assert(recipe_save(header) == 1 && recipe_modified(header) == RECIPE_NONE);
+    /* The dial drops the history (recipe_history_clear): no name shows, and
+       an apply of the current recipe takes no step. */
+    recipe_history_clear(header);
+    set_grain(1, 2);
+    assert(recipe_modified(header) == RECIPE_NONE && !recipe_undo_count(header));
+    set_grain(3, 2);
+    assert(recipe_apply(header, 1) == RECIPE_READY && !recipe_undo_count(header));
+    assert(recipe_last(header) == *recipe_id_at(header, 1));
+}
 /* Off (RECIPE_ENTRY_OFF): Film Look Off and Standard with neutral levels,
    Grain, Glow, and the border Off, and Auto white balance. It keeps the
    color of Halation, matches after the apply, and an undo takes it back. On
@@ -2451,6 +2487,67 @@ static void undo_restores_the_settings_record(void)
     assert(native_record_bytes[NATIVE_TYPE_FIELD] == native_type_codes[TYPE_POSITIVE]);
 }
 
+/* An apply that changes nothing takes no undo step: after an update of the
+   recipe and another apply of it, one undo gives the settings from before
+   the first apply back. A setting that an apply changes takes a step, also
+   one that does not decide the match. */
+static void an_apply_without_a_change_takes_no_step(void)
+{
+    undo_camera();
+    assert(recipe_apply(header, 0) == RECIPE_READY && recipe_undo_count(header) == 1);
+    native_call_count = 0;
+    set_grain(2, 1);
+    recipe_update(header, 0);
+    assert(recipe_apply(header, 0) == RECIPE_READY && recipe_undo_count(header) == 1);
+    native_call_count = 0;
+    /* The same during its preview, which starts from these settings. */
+    recipe_preview_show(header, 0);
+    assert(recipe_apply(header, 0) == RECIPE_READY && recipe_undo_count(header) == 1);
+    recipe_preview_drop(header);
+    native_call_count = 0;
+    /* Another type, which movies have too: the apply gives it to movies, and
+       that alone is no step. */
+    native_record_bytes[NATIVE_TYPE_FIELD] = native_type_codes[TYPE_POSITIVE];
+    recipe_update(header, 0);
+    assert(recipe_apply(header, 0) == RECIPE_READY && recipe_undo_count(header) == 1);
+    assert(native_record_bytes[NATIVE_MOVIE_TYPE_FIELD] == native_type_codes[TYPE_POSITIVE]);
+    native_call_count = 0;
+    /* In movie mode it is a step. */
+    native_record_bytes[NATIVE_MOVIE_TYPE_FIELD] = native_type_codes[TYPE_STANDARD];
+    header[GRKIT_HOST_MENU_MOVIE / 4] = 1;
+    assert(recipe_apply(header, 0) == RECIPE_READY && recipe_undo_count(header) == 2);
+    recipe_undo(header);
+    assert(native_record_bytes[NATIVE_MOVIE_TYPE_FIELD] == native_type_codes[TYPE_STANDARD]);
+    header[GRKIT_HOST_MENU_MOVIE / 4] = 0;
+    native_call_count = 0;
+    /* A Custom set that the apply changes. */
+    native_record_bytes[NATIVE_ACTIVE_SET_FIELD] = 1;
+    assert(recipe_apply(header, 0) == RECIPE_READY && recipe_undo_count(header) == 2);
+    recipe_undo(header);
+    assert(native_record_bytes[NATIVE_ACTIVE_SET_FIELD] == 1);
+    native_call_count = 0;
+    native_record_bytes[NATIVE_ACTIVE_SET_FIELD] = 0;
+    recipe_undo(header);
+    assert(!recipe_undo_count(header) && recipe_current(header) == RECIPE_NONE);
+
+    /* The adjustments of the effect. */
+    reset();
+    header[GRKIT_HOST_SERVICES / 4] = TEST_SERVICES;
+    select_effect(1); set_fn(1, 2, 5);
+    assert(recipe_save(header) == 0);
+    select_effect(0);
+    assert(recipe_apply(header, 0) == RECIPE_READY && recipe_undo_count(header) == 1);
+    set_fn(1, 2, 6);
+    recipe_update(header, 0);
+    assert(recipe_apply(header, 0) == RECIPE_READY && recipe_undo_count(header) == 1);
+    set_fn(1, 2, 4);
+    assert(recipe_apply(header, 0) == RECIPE_READY && recipe_undo_count(header) == 2);
+    recipe_undo(header);
+    assert(fn_of(1, 2) == 4 && header[GRKIT_HOST_ACTIVE / 4] == record_at(1));
+    recipe_undo(header);
+    assert(header[GRKIT_HOST_ACTIVE / 4] == record_at(0));
+}
+
 /* Movies take the type of a recipe and its parameters where they have
    them: Negative Film without Clarity, and no Soft Monotone. They take its
    white balance too. Undo gives their Image Control and their white
@@ -2683,6 +2780,7 @@ int main(void)
     border_saves_applies_and_does_not_match();
     the_applied_recipe_wins_among_equal_looks();
     undo_restores_the_adjustments_of_the_look();
+    a_changed_recipe_is_modified();
     off_resets_the_look();
     exposure_saves_applies_and_fits_the_camera();
     preview_copy_holds_each_field();
@@ -2691,6 +2789,7 @@ int main(void)
     preview_commits_with_the_undo_step_before_it();
     preview_needs_a_recipe_that_applies();
     undo_restores_the_settings_record();
+    an_apply_without_a_change_takes_no_step();
     movies_take_the_native_type();
     movies_follow_the_still_type();
     movies_get_back_what_they_had();

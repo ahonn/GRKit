@@ -279,7 +279,10 @@
 #define DIAL_MOVIE (DIAL_BASE_TONING + ((GRKIT_TEXT_RECORDS + 3U) & ~3U))
 #define DIAL_MOVIE_WORDS (DIAL_MOVIE + 4U)
 #define DIAL_MOVIE_KEPT (DIAL_MOVIE_WORDS + 4U * GRKIT_RECIPE_WORDS)
-#define DIAL_SIZE (DIAL_MOVIE_KEPT + 4U + 4U * UNDO_KEPT_MAX)
+/* The user mode of the position that the core acted on last, or 0 at another
+   position: the undo steps of the recipes belong to it (dial_land). */
+#define DIAL_USER (DIAL_MOVIE_KEPT + 4U + 4U * UNDO_KEPT_MAX)
+#define DIAL_SIZE (DIAL_USER + 4U)
 /* Distance Unit (runtime/distance.h): the text descriptors of the Snap focus
    distances in feet; the string views that showed a Snap focus distance and
    the manual focus scales, each with the unit it shows in bit 0; and the
