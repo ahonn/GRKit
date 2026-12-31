@@ -446,7 +446,13 @@ typedef struct { u32 y, c, width, height, pitch, half, left, top, right, bottom;
    is the quarter turns clockwise that show the picture upright, as its EXIF
    Orientation does: 0 (Orientation 1), 1 (6), 2 (3), or 3 (8). The core
    reads `reserved_shot` for picture_shot (since ABI 2.1); a module does
-   not use it, as it does not use `reserved`. */
+   not use it, as it does not use `reserved`. `preview` is 1 for the preview of
+   a RAW development (since ABI 2.17): `planes[1]` is the picture that shows,
+   and `planes[0]` is the main picture, to measure by. No one sees changes to
+   the main picture then, so a filter leaves it out to save time. `seed` is a
+   number that differs from picture to picture, for a filter that draws
+   something random (since ABI 2.17). The preview of a RAW development and its
+   JPEG have the same one. */
 typedef struct {
     Plane planes[4];
     u32 count;
@@ -455,6 +461,8 @@ typedef struct {
     u8 *scratch;
     u32 turns;
     u32 reserved_shot;
+    u32 preview;
+    u32 seed;
 } PictureSet;
 /* The address of the chroma row of luma row y. */
 static inline u32 chroma_row(const Plane *p, u32 y) { return p->c + (p->half ? y >> 1 : y) * p->pitch; }

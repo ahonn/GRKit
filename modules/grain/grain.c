@@ -1202,13 +1202,18 @@ void grain_draw(PictureSet *set, u32 level, u32 size)
     const Plane *main = main_plane(set);
     if (!main) return;
     Scratch *s = (Scratch *)(void *)set->scratch;
-    u32 state = picture_seed(set, main, 0x6a09e667U);
+    u32 state = picture_seed(set, 0x6a09e667U);
     tone_kind = setting_get(SETTING_STYLE) == STYLE_SLIDE ? TONE_SLIDE : TONE_PRINT;
-    grain_tiles(s, set->mono ? 1U : TEXTURES, area_halves[level - 1U], blur_of_size[size - 1U], &state);
+    /* The camera shows a photo by picking samples of the main picture. On its
+       display the grain so keeps its strength, and each pixel has its own
+       grain. A preview shows the same: the finest grain, at full strength. */
+    grain_tiles(s, set->mono ? 1U : TEXTURES, area_halves[set->preview ? 0 : level - 1U],
+                blur_of_size[set->preview ? 0 : size - 1U], &state);
     for (u32 i = 0; i < set->count; ++i) {
         const Plane *p = &set->planes[i];
         if (p->right <= p->left || p->bottom <= p->top) continue;
-        u32 seed = mix(&state), scale = grain_scale(level, p->width, main->width);
+        u32 seed = mix(&state), scale = grain_scale(level, set->preview ? main->width : p->width, main->width);
+        if (set->preview && p == main) continue;
         s->cell_row = ~0U;
         grain_constants(s, scale);
         if (set->mono) grain_mono(p, s, seed, (int)scale);

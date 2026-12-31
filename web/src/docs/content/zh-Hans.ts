@@ -913,10 +913,11 @@ export const zhHans: DocsContent = {
       lead: 'GRKit 不会修改原始数据。在相机内用 GRKit 设置处理 DNG。',
       keywords: 'dng raw development lightroom xmp uncropped RAW 处理 显影 机内显影 不裁切 没有 GRK 找不到 GRK 胶片风格 预览图 裁切 35mm 40mm',
       published: '2026-12-03',
-      updated: '2026-12-30',
+      updated: '2026-12-31',
       blocks: [
         { kind: 'steps', items: ['在重播模式下打开一张 DNG，开始 RAW 处理。', '要设置配方、胶片风格、颗粒感、光晕、边框或加印日期，打开列表第一行 **GRK**。每个模块都会列出其设置，例如颗粒大小或胶片光晕的颜色。', '执行 RAW 处理。'] },
         { kind: 'p', text: 'RAW 处理会从 DNG 记录的 GRKit 设置开始。GRK 行的值只对这次 RAW 处理有效，画幅比例保持不变。在这里选择配方，会应用它的风格、白平衡和校正设置，不会应用曝光设置。也可以在影像控制列表里选择胶片风格，它们排在相机自带的类型后面。在那里选择相机自带的类型，会关闭胶片风格。' },
+        { kind: 'p', text: '移动光标时，预览会显示当前选中的效果。按 {{OK}} 保留，按 {{MENU}} 恢复原来的值。按**预览**打开的放大画面不显示光晕、灰尘和日期。' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: '在电脑上' },
         { kind: 'p', text: 'exiftool 等 XMP 读取工具可以显示照片的 GRKit 设置。使用 **RAW 不裁切**时，Lightroom 和 Camera Raw 打开 DNG 时会带上拍摄时的裁切，你可以撤销这个裁切。DNG 里的预览图仍是裁切后的画面，只显示预览图的应用看到的也是裁切后的照片。' },

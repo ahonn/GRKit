@@ -445,6 +445,10 @@
    that a DNG gets, or the start of the DNG that a development reads. */
 #define DEVELOP_COPY_RECORD (DEVELOP_COPY_MODULE + 4U * GRKIT_MODULE_SETTINGS_MAX)
 #define DEVELOP_RECORD_SIZE 4096U
+/* While the GRKit list of a development shows the values of a setting, the
+   same buffer holds the development as it was when they opened
+   (runtime/menu.c: develop_values_keep). */
+#define DEVELOP_COPY_KEPT DEVELOP_COPY_RECORD
 #define DEVELOP_COPY_SIZE (DEVELOP_COPY_RECORD + DEVELOP_RECORD_SIZE)
 /* The Camera Raw crop in the XMP packet of the DNG that the camera writes
    while Uncropped RAW is On (runtime/picture.c: picture_dng_xmp_add and

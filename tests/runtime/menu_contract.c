@@ -4449,8 +4449,22 @@ static void the_development_list_sets_each_setting_of_a_page(void)
     assert(develop_list_icon(h, 4) == icon);
     develop_word(h, DEVELOP_COPY_CURSOR)[0] = 4;
     assert(develop_label_is(menu_page(h, DATE_MODULE)->label(h, 4)));
+    develop_word(h, DEVELOP_COPY_CURSOR)[0] = 2;
     develop_menu();
     assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 0) && DEVELOP_COPY(1) == 2);
+    /* Each highlighted style shows in the preview, and MENU gives back the
+       style before the list. */
+    const u32 list = TEST_OBJECTS + 0x2c00;
+    WORD(list, CONTROLLER_ID) = DEVELOP_TONE_LIST;
+    develop_ok(0);
+    menu_develop_choose(list, 3);
+    assert(DEVELOP_COPY(1) == 3);
+    menu_develop_choose(list, 4);
+    assert(DEVELOP_COPY(1) == 4 && DATE_STYLE == 2);
+    assert(menu_develop_restored() == 1 && DEVELOP_COPY(1) == 2);
+    assert(develop_list_step(h, DEVELOP_TEST_TOP) == DEVELOP_TONE_LIST);
+    assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 0) && DEVELOP_COPY(1) == 2);
+    WORD(list, CONTROLLER_ID) = 0;
     /* OK on a style sets it. */
     develop_ok(0);
     develop_ok(4);
@@ -4883,6 +4897,21 @@ static void the_development_list_applies_a_recipe(void)
     assert(h[GRKIT_HOST_DEVELOP / 4] == 1 && DEVELOP_FIELD(DEVELOP_VALUES) == DEVELOP_STANDARD);
     assert(DEVELOP_FIELD(DEVELOP_BALANCE) == 7 && DEVELOP_FIELD(DEVELOP_BALANCE_BA + mode) == 0);
     assert(DEVELOP_FIELD(DEVELOP_PERIPHERAL) == 2 && develop_word(h, DEVELOP_COPY_RECIPE)[0] == 0);
+
+    /* The preview of a highlighted recipe keeps nothing of the one before it,
+       and MENU gives back the development before the list. */
+    const u32 list = TEST_OBJECTS + 0x2c00, grain = DEVELOP_COPY(GRKIT_CORE_GRAIN);
+    WORD(list, CONTROLLER_ID) = DEVELOP_TONE_LIST;
+    develop_go(h, DEVELOP_LIST_VALUES + slot, 0);
+    menu_develop_choose(list, 2);
+    assert(DEVELOP_FIELD(DEVELOP_VALUES) == type && DEVELOP_FIELD(DEVELOP_BALANCE) == mode);
+    menu_develop_choose(list, 1);
+    assert(h[GRKIT_HOST_DEVELOP / 4] == a && DEVELOP_FIELD(DEVELOP_BALANCE) == 7 && DEVELOP_COPY(GRKIT_CORE_GRAIN) == 1);
+    assert(menu_develop_restored() == 1);
+    assert(h[GRKIT_HOST_DEVELOP / 4] == 1 && DEVELOP_FIELD(DEVELOP_VALUES) == DEVELOP_STANDARD);
+    assert(DEVELOP_FIELD(DEVELOP_BALANCE) == 7 && DEVELOP_FIELD(DEVELOP_PERIPHERAL) == 2);
+    assert(DEVELOP_COPY(GRKIT_CORE_GRAIN) == grain && develop_word(h, DEVELOP_COPY_RECIPE)[0] == 0);
+    WORD(list, CONTROLLER_ID) = 0;
     develop_copy_running = 0;
 }
 

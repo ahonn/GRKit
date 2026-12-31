@@ -41,6 +41,8 @@ static PictureSet set_of_color(u8 y, u8 cb, u8 cr, u32 planes, u32 mono)
     s.scratch = grkit_test_scratch;
     s.turns = 0;
     s.reserved_shot = 0;
+    s.preview = 0;
+    s.seed = 1;
     at = flat(&s.planes[0], at, WIDTH, HEIGHT, y, cb, cr);
     if (planes > 1U) flat(&s.planes[1], at, SMALL_WIDTH, SMALL_HEIGHT, y, cb, cr);
     return s;
@@ -386,10 +388,18 @@ int main(void)
     grain_draw(&s, 2, 2);
     for (u32 i = 0; i < 512U; ++i) assert(GRKIT_BYTES(s.planes[0].y + 300U * WIDTH + i)[0] == first[i]);
     s = set_of(129, 1, 0);
+    s.seed = 2;
     grain_draw(&s, 2, 2);
     u32 same = 0;
     for (u32 i = 0; i < 512U; ++i) same += GRKIT_BYTES(s.planes[0].y + 300U * WIDTH + i)[0] == first[i] + 1U;
     assert(same < 256U);
+
+    /* The preview of a RAW development: the main picture keeps its samples,
+       and the grain of the small one is as strong as that of a main picture. */
+    s = set_of(128, 2, 0);
+    s.preview = 1;
+    grain_draw(&s, 2, 3);
+    assert(stats(&s.planes[0], 0).sd == 0 && stats(&s.planes[1], 0).sd > 4.5);
 
     /* Only the visible area changes, also in 4:2:0. */
     for (u32 half = 0; half < 2U; ++half) {

@@ -715,10 +715,11 @@ export const ko: DocsContent = {
       lead: 'GRKit은 RAW 데이터를 바꾸지 않습니다. GRKit 설정으로 카메라에서 DNG를 현상합니다.',
       keywords: 'dng raw development lightroom xmp uncropped RAW 현상 라이트룸 크롭 없음 GRK 없음 필름 룩 미리보기 크롭 35mm 40mm',
       published: '2026-12-03',
-      updated: '2026-12-30',
+      updated: '2026-12-31',
       blocks: [
         { kind: 'steps', items: ['재생 모드에서 DNG를 열고 RAW 현상을 시작합니다.', '레시피, 필름 룩, 입자감, 글로우, 테두리, 날짜 각인을 설정하려면 목록 맨 위의 **GRK** 행을 엽니다. 각 모듈에는 입자 크기나 헐레이션 색상 같은 설정이 표시됩니다.', '현상을 실행합니다.'] },
         { kind: 'p', text: '현상은 DNG에 기록된 GRKit 설정에서 시작합니다. GRK 행의 값은 그 현상에만 적용되며 프레이밍 비율은 유지됩니다. 여기서 레시피를 고르면 룩, 화이트 밸런스, 보정이 적용되고 노출 설정은 적용되지 않습니다. 필름 룩은 화상 컨트롤 목록에서도 카메라 기본 종류 다음에 나오며, 거기서 바로 고를 수 있습니다. 카메라 기본 종류를 고르면 필름 룩이 꺼집니다.' },
+        { kind: 'p', text: '커서를 옮기면 선택한 값이 미리보기에 바로 나타납니다. {{OK}}를 누르면 적용되고 {{MENU}}를 누르면 이전 값으로 돌아갑니다. **미리보기**로 여는 확대 화면에는 글로우, 먼지, 날짜가 나타나지 않습니다.' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: '컴퓨터에서' },
         { kind: 'p', text: 'exiftool 등 XMP를 읽는 프로그램에서 사진의 GRKit 설정을 볼 수 있습니다. **RAW 크롭 없음**을 쓰면 Lightroom과 Camera Raw는 촬영 시의 크롭을 적용해 DNG를 열며, 이 크롭은 취소할 수 있습니다. DNG 안의 미리보기는 크롭된 상태로 남으므로, 미리보기만 보여 주는 앱에서는 크롭된 사진이 보입니다.' },

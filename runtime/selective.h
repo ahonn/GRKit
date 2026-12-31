@@ -93,6 +93,7 @@ static void selective_encode(PictureSet *set) {
     u8 *table=set->scratch;
     u32 i;
     selective_table(set->record,table,(SelectiveFactors *)(table+SELECTIVE_TABLE));
-    for(i=0;i<set->count;++i) selective_plane(&set->planes[i],table);
+    /* A preview shows only its second picture. */
+    for(i=set->preview;i<set->count;++i) selective_plane(&set->planes[i],table);
 }
 #endif

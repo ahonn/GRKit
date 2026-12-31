@@ -1920,9 +1920,10 @@ static u32 develop_list(u32 controller) { return WORD(controller,CONTROLLER_ID)=
    next step (menu_develop_top_shown): each step is a native return and a
    native open, as the controller history of the development expects. A
    row gives the Image Control of the model (menu_develop_category_answer),
-   and MENU skips the native restore, so the model keeps its values. Only the
-   rows of Film Look change the model at each highlighted row, as in ADJ, so
-   MENU on them takes the native restore. */
+   and MENU skips the native restore, so the model keeps its values. A value
+   row sets its value at once for the preview, as in ADJ. MENU then gives back
+   what the development had (runtime/develop_kept.h), and on the rows of Film
+   Look takes the native restore. */
 #define DEVELOP_LIST_OFF 0U
 #define DEVELOP_LIST_MODULES 1U
 /* The children or the settings of module page n: DEVELOP_LIST_PAGE + n. */
@@ -2242,10 +2243,13 @@ static void develop_title_reset(volatile u32 *h) {
    asks for a new preview (DEVELOP_PREVIEW_AGAIN). On GR IV the development
    then shows its rows, and opens the list again for the next step, only
    after that preview, and before it a second MENU ends the development. MENU
-   on the rows of Film Look restores the model, which needs that preview. */
+   on the rows of Film Look, or on another value than the one that the list
+   opened on, restores the development, which needs that preview. */
+static u32 develop_previewed(volatile u32 *h);
 static void develop_preview_kept(volatile u32 *h) {
 #ifdef DEVELOP_PREVIEW_AGAIN
-    if(develop_word(h,DEVELOP_COPY_CANCEL)[0]==1U && !develop_film_list(h)) BYTE(FW_DEVELOP_MODEL,DEVELOP_PREVIEW_AGAIN)=0;
+    if(develop_word(h,DEVELOP_COPY_CANCEL)[0]==1U && !develop_film_list(h) && !develop_previewed(h))
+        BYTE(FW_DEVELOP_MODEL,DEVELOP_PREVIEW_AGAIN)=0;
 #else
     (void)h;
 #endif
@@ -2305,6 +2309,7 @@ static void develop_tiles(volatile u32 *h) {
     }
     develop_word(h,DEVELOP_COPY_TILES)[0]=tiles;
 }
+static void develop_values_keep(volatile u32 *h);
 /* The next step of the list shows `state`, with the cursor on row
    `cursor`, or on the values on the row of the value. */
 static u32 develop_go(volatile u32 *h,u32 state,u32 cursor) {
@@ -2313,6 +2318,7 @@ static u32 develop_go(volatile u32 *h,u32 state,u32 cursor) {
     develop_word(h,DEVELOP_COPY_CURSOR)[0]=cursor;
     develop_word(h,DEVELOP_COPY_CURSOR)[0]=develop_list_current(h);
     develop_word(h,DEVELOP_COPY_CANCEL)[0]=DEVELOP_STEP;
+    develop_values_keep(h);
     return DEVELOP_TONE_LIST;
 }
 /* The level that OK on module page `slot` shows: the children of a group,
@@ -2338,6 +2344,14 @@ static u32 develop_back(volatile u32 *h,u32 slot) {
    when it ends. */
 static void develop_recipe_apply(volatile u32 *h,u32 e,u32 row);
 static void develop_film_apply(volatile u32 *h,u32 row);
+/* Set value row `row` of settings row `setting` of the selected page. */
+static void develop_value_set(volatile u32 *h,const MenuPage *page,u32 setting,u32 row) {
+    if(row>=develop_values(h,page,setting)) return;
+    if(setting) choice_settings[setting].set(h,row);
+    else if(page==&recipe_module) develop_recipe_apply(h,recipe_row_slot(h,develop_page_row(h,page,row)),row);
+    else if(page==&tone_module) develop_film_apply(h,row);
+    else page->apply(h,row);
+}
 static u32 develop_list_step(volatile u32 *h,u32 top) {
     u32 slot, setting, level=develop_view(h,&slot,&setting), cancel, row, shown, next=DEVELOP_LIST_OFF, child=MODULE_TOTAL;
     const MenuPage *page;
@@ -2364,12 +2378,7 @@ static u32 develop_list_step(volatile u32 *h,u32 top) {
         return next!=DEVELOP_LIST_OFF ? develop_go(h,next,0) : develop_back(h,slot);
     }
     /* OK on a value sets it. */
-    if(!cancel && row<develop_values(h,page,setting)) {
-        if(setting) choice_settings[setting].set(h,row);
-        else if(page==&recipe_module) develop_recipe_apply(h,recipe_row_slot(h,develop_page_row(h,page,row)),row);
-        else if(page==&tone_module) develop_film_apply(h,row);
-        else page->apply(h,row);
-    }
+    if(!cancel) develop_value_set(h,page,setting,row);
     row=develop_shown(h,setting);
     develop_page_end(h,&saved);
     return shown>1U ? develop_go(h,DEVELOP_LIST_PAGE+slot,row) : develop_back(h,slot);
@@ -2747,6 +2756,7 @@ static u32 develop_keep_titled(volatile u32 *h) { (void)h; return 0; }
 #endif
 #include "develop_film.h"
 #include "develop_recipe.h"
+#include "develop_kept.h"
 /* The choice of a row, also of each highlighted row for the preview. It runs
    before the native choice, which passes the parameter set of the row on. On
    the Image Control list, an effect row sets its effect, and a native row
@@ -2755,8 +2765,10 @@ A32_ENTRY void menu_develop_choose(u32 controller,u32 row) {
     volatile u32 *h=menu_header();
     u32 i;
     if(develop_grkit(h,controller)) {
+        i=develop_word(h,DEVELOP_COPY_CURSOR)[0];
         develop_word(h,DEVELOP_COPY_CURSOR)[0]=row;
         if(develop_film_list(h)) develop_film_set(h,row);
+        else if(row!=i) develop_value_preview(h,row);
         return;
     }
     i=develop_row(h,row);
@@ -2775,12 +2787,17 @@ A32_ENTRY void menu_develop_opened(u32 controller) {
 }
 /* MENU on a list of the development: 1 for the native restore of the
    model. MENU on the GRKit list goes one step back (develop_list_next),
-   and the model keeps its values, except on the rows of Film Look. */
+   and the model keeps its values, except on the rows of Film Look and after
+   the preview of another value. */
 A32_ENTRY u32 menu_develop_restored(void) {
     volatile u32 *h=menu_header();
     if(develop_state(h)!=DEVELOP_LIST_OFF) {
         develop_word(h,DEVELOP_COPY_CANCEL)[0]=1;
-        if(!develop_film_list(h)) return 0;
+        if(!develop_film_list(h)) {
+            if(!develop_previewed(h)) return 0;
+            develop_values_back(h);
+            return 1;
+        }
     }
     h[GRKIT_HOST_DEVELOP/4]=h[GRKIT_HOST_DEVELOP_SAVED/4];
     develop_set(h);

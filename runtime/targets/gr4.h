@@ -93,6 +93,8 @@
    The playback metadata holds the Exif 35 mm focal length of the photo in
    mm, below 256 for each lens, at METADATA_FOCAL_35MM (build header). */
 #define DEVELOP_STATE 4
+/* 1 while the development makes its JPEG, from Execute to its end. */
+#define DEVELOP_EXECUTES 0x14
 #define DEVELOP_SETTINGS 0x24
 /* RawDevelopmentModel: 1 after the Cancel of a list of the development,
    which sets it after the restore of the model. The next controller of

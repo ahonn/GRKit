@@ -1134,26 +1134,27 @@ void date_apply(PictureSet *set, u32 style)
         if (set->planes[i].width * set->planes[i].height > set->planes[main].width * set->planes[main].height) main = i;
     if (look == LOOK_GR2) {
         n = gr2_text(text, dt, style);
-        for (i = 0; i < set->count; ++i) gr2_paint(&set->planes[i], &set->planes[main], text, n, set->mono, turns);
+        for (i = set->preview; i < set->count; ++i) gr2_paint(&set->planes[i], &set->planes[main], text, n, set->mono, turns);
         return;
     }
     n = date_text(text, dt, style, look == LOOK_DOTS);
-    if (!turns) {
+    if (!turns && !set->preview) {
         if (stamp(set->scratch, &set->planes[main], text, n, set->mono, look, &st))
             for (i = 0; i < set->count; ++i)
                 if (i != main) stamp_sample(&set->planes[i], &set->planes[main], &st, set->mono, 0);
         return;
     }
-    /* A turned picture renders the mask upright. The smaller pictures sample
-       it; the main picture draws it turned back (mask_view), cell for cell as
-       a landscape picture does. */
+    /* A turned picture renders the mask upright, and so does a preview, which
+       leaves the main picture out. The smaller pictures sample it; the main
+       picture draws it turned back (mask_view), cell for cell as a landscape
+       picture does. */
     {
         const Plane *p = &set->planes[main];
         u32 w = p->right - p->left, h = p->bottom - p->top;
-        if (!stamp_mask(set->scratch, turns & 1 ? h : w, turns & 1 ? w : h, text, n, look, 1, &st)) return;
+        if (!stamp_mask(set->scratch, turns & 1 ? h : w, turns & 1 ? w : h, text, n, look, turns != 0, &st)) return;
         for (i = 0; i < set->count; ++i)
-            if (i != main || st.ss != 1) stamp_sample(&set->planes[i], p, &st, set->mono, turns);
-        if (st.ss == 1) {
+            if (i != main || (st.ss != 1 && !set->preview)) stamp_sample(&set->planes[i], p, &st, set->mono, turns);
+        if (st.ss == 1 && !set->preview) {
             MaskView v = mask_view(&st, turns);
             int box[4];
             stored_box(p, turns, st.ox, st.oy, st.ox + (int)(st.mw * st.f), st.oy + (int)(st.mh * st.f), box);

@@ -200,6 +200,20 @@ static void soften(const Plane *p, Scratch *s, const u8 *gain)
     }
 }
 
+/* The softness on the picture of a preview, whose sample spans 2^k samples of
+   the main picture: its band 0 is band k of the main picture. */
+static void soften_preview(PictureSet *set, const Plane *main, const u8 *gain)
+{
+    const Plane *p = &set->planes[1];
+    u8 bands[BANDS];
+    u32 k = 0;
+    if (p->right < p->left + 64U || p->bottom < p->top + 64U) return;
+    while (p->width << (k + 1U) <= main->width) ++k;
+    if (k >= BANDS) return;
+    for (u32 i = 0; i < BANDS; ++i) bands[i] = i + k < BANDS ? gain[i + k] : GAIN_ONE;
+    soften(p, (Scratch *)(void *)set->scratch, bands);
+}
+
 /* The filter of STRENGTH (1 to 3). The bands are those of the full size, so
    only the main picture changes: the screennail and the thumbnail are too
    small to show them. */
@@ -210,5 +224,6 @@ void softness_apply(PictureSet *set, u32 strength)
     for (u32 i = 1; i < set->count; ++i)
         if (set->planes[i].width > main->width) main = &set->planes[i];
     if (main->right < main->left + 64U || main->bottom < main->top + 64U || main->right - main->left > MAX_WIDTH) return;
-    soften(main, (Scratch *)(void *)set->scratch, gains[strength - 1U]);
+    if (set->preview) soften_preview(set, main, gains[strength - 1U]);
+    else soften(main, (Scratch *)(void *)set->scratch, gains[strength - 1U]);
 }

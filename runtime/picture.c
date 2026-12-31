@@ -40,6 +40,14 @@ extern volatile u32 *framing_header(void);
 #define PICTURE_PHOTO_ORIENTATION() 1
 #endif
 #endif
+/* Whether a RAW development makes its JPEG (Execute), not the preview. */
+#ifndef PICTURE_DEVELOP_EXECUTES
+#ifdef FW_DEVELOP_MODEL
+#define PICTURE_DEVELOP_EXECUTES() BYTE(FW_DEVELOP_MODEL,DEVELOP_EXECUTES)
+#else
+#define PICTURE_DEVELOP_EXECUTES() 0
+#endif
+#endif
 static u32 owned(volatile u32 *h,u32 record) { return record_index(h,record)<GRKIT_TEXT_RECORDS; }
 /* Features of an owned record, or 0 for a native one. */
 static u32 record_features(volatile u32 *h,u32 record) {
@@ -482,15 +490,18 @@ static void visible_area(u32 id,Plane *p) {
     p->left=inset ? inset[0] : 0; p->top=inset ? inset[1] : 0;
     p->right=p->width-p->left; p->bottom=p->height-p->top;
 }
+static u32 plane_valid(const Plane *p) {
+    return p->width>=16 && p->height>=16 && p->width<=8192 && p->height<=8192 &&
+           p->pitch>=p->width && !(p->width&1) &&
+           p->y>=0x40000000U && p->y<0xc0000000U-p->pitch*p->height &&
+           p->c>=0x40000000U && p->c<0xc0000000U-p->pitch*p->height;
+}
 static u32 plane_of(u32 image,u32 code,Plane *p) {
     if(image<0x40000000U || image>0xbfffff00U || code<0x40000000U || code>0xbfffff00U) return 0;
     p->y=WORD(image,4); p->c=WORD(image,8);
     p->width=HALF(image,0x10); p->height=HALF(image,0x12); p->pitch=HALF(image,0x14);
     p->half=BYTE(code,0x10)==2;
-    return p->width>=16 && p->height>=16 && p->width<=8192 && p->height<=8192 &&
-           p->pitch>=p->width && !(p->width&1) &&
-           p->y>=0x40000000U && p->y<0xc0000000U-p->pitch*p->height &&
-           p->c>=0x40000000U && p->c<0xc0000000U-p->pitch*p->height;
+    return plane_valid(p);
 }
 /* A word of the shot ring entry (runtime/abi.h) of the still build of a
    shot: 1 with the word in `out`, or 0 without an entry. Newer entries come
@@ -881,44 +892,93 @@ static u32 native_monochrome(u32 shot) {
 #endif
     return type<32 && (NATIVE_MONOCHROME_TYPES>>type&1);
 }
+/* The color of the effect and the module filters of one plane set. */
+typedef struct { u32 selective, any, filters, values[MODULE_FILTER_MAX]; } FilterRun;
+/* Start the set of the pictures of `shot`, its shot settings, and give in
+   `run` what changes them: 0 for nothing. */
+static u32 filters_start(volatile u32 *h,u32 shot,PictureSet *set,FilterRun *run) {
+    u32 record=shot_record(h,shot), i;
+    set->count=0;
+    set->record=0;
+    set->mono=0;
+    set->scratch=PICTURE_MAP(PICTURE_SCRATCH(h));
+    /* A RAW development turns as its DNG records, not as the camera is held. */
+    set->turns=PICTURE_DEVELOPING() ? orientation_turns(PICTURE_PHOTO_ORIENTATION()) : picture_turns(h,shot);
+    /* The shooting data (picture_shot); in a RAW development, that of the DNG. */
+    set->shot=shot;
+    set->preview=0;
+    if(owned(h,record)) {
+        set->record=record;
+        set->mono=WORD(record,GRKIT_RECORD_MONOCHROME)&1;
+    }
+    else set->mono=native_monochrome(shot);
+    /* The color of the effect first: selective color of its record. */
+    run->selective=selective_wanted(set);
+    run->filters=module_filters(h);
+    run->any=0;
+    /* The value of each filter. A filter does not run at 0, or while a soft
+       Off stops its module. The Rough grain of a look replaces the grain of
+       CORE.GRAIN, as in the native stage. */
+    for(i=0;i<run->filters;++i) {
+        u32 handles=MODULE_FILTER(h,i)[1], setting=handles&0xffffU, enabled_by=handles>>16;
+        u32 value=services_suspended(h,MODULE_FILTER(h,i)[0]) ? 0 : setting_value(h,setting);
+        if(value && enabled_by && !setting_value(h,enabled_by-1U)) value=0;
+#ifdef GRKIT_ROUGH_GRAIN
+        if(setting==GRKIT_CORE_GRAIN && picture_rough()) value=0;
+#endif
+        run->values[i]=value;
+        run->any|=value;
+    }
+    return run->selective || run->any;
+}
+/* Selective color only touches CbCr, so skip flushing Y when no module
+   filter runs. */
+static void filters_flush(const PictureSet *set,const FilterRun *run) {
+    u32 i;
+    for(i=0;i<set->count;++i) { if(run->any) flush(&set->planes[i]); else flush_chroma(&set->planes[i]); }
+}
+/* The seed of a picture (PictureSet in runtime/sdk/grkit.h): its shooting
+   data and some samples of its main picture before the filters, so that the
+   preview of a RAW development and its JPEG get the same one. */
+static u32 filters_seed(const PictureSet *set) {
+    const Plane *p=&set->planes[0];
+    u8 info[GRKIT_SHOT_INFO_BYTES];
+    u32 seed=0x811c9dc5U, i;
+    for(i=1;i<set->count;++i) if(set->planes[i].width>p->width) p=&set->planes[i];
+    for(i=0;i<sizeof(info);++i) info[i]=0;
+    info[0]=sizeof(info);
+    grkit_export_picture_shot(set,info);
+    for(i=0;i<sizeof(info);++i) seed=(seed^info[i])*0x01000193U;
+    if(p->right<=p->left || p->bottom<=p->top) return seed;
+    for(i=1;i<=64U;++i) {
+        u32 y=p->top+core_divide((p->bottom-p->top)*i,65U), x=p->left+core_divide((p->right-p->left)*i,65U);
+        seed=(seed^BYTE(p->y,y*p->pitch+x))*0x01000193U;
+    }
+    return seed;
+}
+static void filters_run(volatile u32 *h,PictureSet *set,const FilterRun *run) {
+    u32 i;
+    filters_flush(set,run);
+    set->seed=run->any ? filters_seed(set) : 0;
+    if(run->selective) selective_encode(set);
+    /* The module filters follow the color of the effect, in stage order. */
+    for(i=0;i<run->filters;++i) if(run->values[i]) {
+        u32 start=profile_begin(h);
+        MODULE_APPLY(MODULE_FILTER(h,i)[0],set,run->values[i]);
+        profile_end_module(h,start,MODULE_FILTER(h,i)[0],GRKIT_PROFILE_FILTER);
+    }
+    filters_flush(set,run);
+}
 /* Once per plane set. The second full-size image (descriptor 3) shares the
    main planes. `canvas` is the table entry of a shot with a border
    (runtime/canvas_shot.h), or 0. */
 static void encode_shot(volatile u32 *h,u32 message,const u32 *canvas) {
     /* Configuration +0x34 holds the shot settings of the encoded pictures. */
-    u32 config=WORD(message,8), record=shot_record(h,WORD(config,0x34));
-    u32 done[4], selective, values[MODULE_FILTER_MAX], filters=module_filters(h), any, i, j;
+    u32 config=WORD(message,8), done[4], i, j;
     PictureSet set;
+    FilterRun run;
     Plane p;
-    set.count=0;
-    set.record=0;
-    set.mono=0;
-    set.scratch=PICTURE_MAP(PICTURE_SCRATCH(h));
-    /* A RAW development turns as its DNG records, not as the camera is held. */
-    set.turns=PICTURE_DEVELOPING() ? orientation_turns(PICTURE_PHOTO_ORIENTATION()) : picture_turns(h,WORD(config,0x34));
-    /* The shooting data (picture_shot); in a RAW development, that of the DNG. */
-    set.shot=WORD(config,0x34);
-    if(owned(h,record)) {
-        set.record=record;
-        set.mono=WORD(record,GRKIT_RECORD_MONOCHROME)&1;
-    }
-    else set.mono=native_monochrome(WORD(config,0x34));
-    /* The color of the effect first: selective color of its record. */
-    selective=selective_wanted(&set);
-    any=0;
-    /* The value of each filter. A filter does not run at 0, or while a soft
-       Off stops its module. The Rough grain of a look replaces the grain of
-       CORE.GRAIN, as in the native stage. */
-    for(i=0;i<filters;++i) {
-        u32 handles=MODULE_FILTER(h,i)[1], setting=handles&0xffffU, enabled_by=handles>>16;
-        values[i]=services_suspended(h,MODULE_FILTER(h,i)[0]) ? 0 : setting_value(h,setting);
-        if(values[i] && enabled_by && !setting_value(h,enabled_by-1U)) values[i]=0;
-#ifdef GRKIT_ROUGH_GRAIN
-        if(setting==GRKIT_CORE_GRAIN && picture_rough()) values[i]=0;
-#endif
-        any|=values[i];
-    }
-    if(!selective && !any) return;
+    if(!filters_start(h,WORD(config,0x34),&set,&run)) return;
     for(i=0;i<4;++i) {
         u32 seen=0;
         if(!plane_of(WORD(config,0x3c+i*4),WORD(config,0x4c+i*4),&p)) continue;
@@ -940,18 +1000,38 @@ static void encode_shot(volatile u32 *h,u32 message,const u32 *canvas) {
 #else
     (void)canvas;
 #endif
-    /* Selective color only touches CbCr, so skip flushing Y when no module
-       filter runs. */
-    for(i=0;i<set.count;++i) { if(any) flush(&set.planes[i]); else flush_chroma(&set.planes[i]); }
-    if(selective) selective_encode(&set);
-    /* The module filters follow the color of the effect, in stage order. */
-    for(i=0;i<filters;++i) if(values[i]) {
-        u32 start=profile_begin(h);
-        MODULE_APPLY(MODULE_FILTER(h,i)[0],&set,values[i]);
-        profile_end_module(h,start,MODULE_FILTER(h,i)[0],GRKIT_PROFILE_FILTER);
-    }
-    for(i=0;i<set.count;++i) { if(any) flush(&set.planes[i]); else flush_chroma(&set.planes[i]); }
+    filters_run(h,&set,&run);
 }
+#if CANVAS_ENABLED
+/* The picture of the descriptor at `offset` of a recipe. */
+static u32 recipe_plane(u32 recipe,u32 offset,Plane *p) {
+    u32 size=CANVAS_DESC(recipe,offset,CANVAS_DESC_SIZE);
+    p->y=CANVAS_DESC(recipe,offset,CANVAS_DESC_Y); p->c=CANVAS_DESC(recipe,offset,CANVAS_DESC_C);
+    p->width=size&0xffffU; p->height=size>>16; p->pitch=CANVAS_DESC(recipe,offset,CANVAS_DESC_PITCH)&0xffffU;
+    p->half=0;
+    p->left=p->top=0; p->right=p->width; p->bottom=p->height;
+    return plane_valid(p);
+}
+/* The preview of a RAW development shows the screennail of its recipe and
+   makes no JPEG, so its filters run here. The main picture goes along
+   unchanged: the filters measure by it, so that the preview shows the grain
+   and the marks that the JPEG gets. Execute runs the same resize, and its
+   encode filters the pictures. */
+static void preview_filters(volatile u32 *h,u32 recipe) {
+    PictureSet set;
+    FilterRun run;
+    volatile u32 *e;
+    if(!PICTURE_DEVELOPING() || PICTURE_DEVELOP_EXECUTES()) return;
+    if(!filters_start(h,WORD(recipe,CANVAS_SHOT),&set,&run)) return;
+    if(!recipe_plane(recipe,CANVAS_MAIN,&set.planes[0]) || !recipe_plane(recipe,CANVAS_SCREENNAIL,&set.planes[1])) return;
+    visible_area(developed_area(h,&set.planes[0]),&set.planes[1]);
+    e=canvas_entry(h,recipe,0);
+    if(e && e[CANVAS_E_STATE]==CANVAS_PLACED) canvas_inner_plane(e,&set.planes[1]);
+    set.count=2;
+    set.preview=1;
+    filters_run(h,&set,&run);
+}
+#endif
 /* The encode of one shot, the module filters included. */
 void picture_encode(u32 process,u32 message) {
     volatile u32 *h=framing_header();

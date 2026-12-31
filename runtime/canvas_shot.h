@@ -431,12 +431,11 @@ static u32 canvas_crop(volatile u32 *e,u32 y,u32 size,u32 source_size) {
     return (w-2U*column)|(hh-2U*row)<<16;
 }
 
-/* After each BackResize pass of a still. */
-void canvas_resize_c(u32 module,u32 config) {
-    volatile u32 *h=framing_header(), *e;
-    u32 recipe=config-CANVAS_RESIZE_RECIPE, y, size, i;
+/* After each BackResize pass of a still: the canvas of its recipe. */
+static void canvas_resized(volatile u32 *h,u32 recipe) {
+    volatile u32 *e;
+    u32 y, size, i;
     static const u16 previews[2]={CANVAS_SCREENNAIL,CANVAS_THUMBNAIL};
-    (void)module;
     e=canvas_entry(h,recipe,0);
     if(!e) return;
     y=CANVAS_DESC(recipe,CANVAS_MAIN,CANVAS_DESC_Y);
@@ -464,6 +463,16 @@ void canvas_resize_c(u32 module,u32 config) {
     }
     /* Each pass draws the previews again from the main picture. */
     canvas_previews(e,recipe,1);
+}
+/* The plane filters on the preview of a RAW development (runtime/picture.c). */
+static void preview_filters(volatile u32 *h,u32 recipe);
+/* After each BackResize pass of a still. */
+void canvas_resize_c(u32 module,u32 config) {
+    volatile u32 *h=framing_header();
+    u32 recipe=config-CANVAS_RESIZE_RECIPE;
+    (void)module;
+    canvas_resized(h,recipe);
+    preview_filters(h,recipe);
 }
 
 /* A descriptor `d` takes the whole canvas of an entry. */
@@ -675,15 +684,16 @@ void canvas_filter_end(u32 job,const u32 *frame) {
 
 /* The plane filters see the picture inside the border: the visible area of
    each plane is the picture, in the scale of the canvas in that plane. */
-static void canvas_inner(const u32 e[CANVAS_E_WORDS],PictureSet *set) {
-    u32 m[4], a[4], i;
+static void canvas_inner_plane(const volatile u32 *e,Plane *p) {
+    u32 m[4], a[4];
     m[CANVAS_LEFT]=e[CANVAS_E_NEAR]&0xffffU; m[CANVAS_TOP]=e[CANVAS_E_NEAR]>>16;
     m[CANVAS_RIGHT]=e[CANVAS_E_FAR]&0xffffU; m[CANVAS_BOTTOM]=e[CANVAS_E_FAR]>>16;
-    for(i=0;i<set->count;++i) {
-        Plane *p=&set->planes[i];
-        if(!canvas_inner_area(e[CANVAS_E_SIZE]&0xffffU,e[CANVAS_E_SIZE]>>16,m,p->width,p->height,a)) continue;
-        p->left=a[CANVAS_LEFT]; p->top=a[CANVAS_TOP]; p->right=a[CANVAS_RIGHT]; p->bottom=a[CANVAS_BOTTOM];
-    }
+    if(!canvas_inner_area(e[CANVAS_E_SIZE]&0xffffU,e[CANVAS_E_SIZE]>>16,m,p->width,p->height,a)) return;
+    p->left=a[CANVAS_LEFT]; p->top=a[CANVAS_TOP]; p->right=a[CANVAS_RIGHT]; p->bottom=a[CANVAS_BOTTOM];
+}
+static void canvas_inner(const u32 e[CANVAS_E_WORDS],PictureSet *set) {
+    u32 i;
+    for(i=0;i<set->count;++i) canvas_inner_plane(e,&set->planes[i]);
 }
 #else
 #define CANVAS_ENABLED 0

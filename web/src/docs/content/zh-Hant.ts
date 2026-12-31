@@ -715,10 +715,11 @@ export const zhHant: DocsContent = {
       lead: 'GRKit 不會修改原始資料。在相機中用 GRKit 設定處理 DNG。',
       keywords: 'dng raw development lightroom xmp uncropped RAW 處理 RAW 顯影 機內顯影 RAW 不裁切 沒有 GRK 找不到 GRK 底片風格 預覽圖 裁切 35mm 40mm',
       published: '2026-12-03',
-      updated: '2026-12-30',
+      updated: '2026-12-31',
       blocks: [
         { kind: 'steps', items: ['在重播模式下開啟 DNG，開始 RAW 處理。', '要設定配方、底片風格、粒紋感、光暈、邊框或加印日期，開啟清單第一列 **GRK**。每個模組都會列出其設定，例如粒紋大小或底片光暈的顏色。', '執行 RAW 處理。'] },
         { kind: 'p', text: 'RAW 處理會從 DNG 記錄的 GRKit 設定開始。GRK 的數值只套用於這次 RAW 處理，構圖比例保持不變。在這裡選擇配方，會套用它的風格、白平衡和校正設定，不會套用曝光設定。也可以在影像控制清單裡選擇底片風格，它們排在相機內建的類型後面。在那裡選擇相機內建的類型，會關閉底片風格。' },
+        { kind: 'p', text: '移動游標時，預覽會顯示目前選取的效果。按 {{OK}} 保留，按 {{MENU}} 恢復原來的值。按**預覽**開啟的放大畫面不會顯示光暈、灰塵和日期。' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: '在電腦上' },
         { kind: 'p', text: 'exiftool 等 XMP 閱讀工具可以顯示照片的 GRKit 設定。使用 **RAW 不裁切**拍攝的 DNG，Lightroom 和 Camera Raw 開啟時會套用拍攝時的裁切，你可以取消這個裁切。DNG 裡的預覽圖仍是裁切後的畫面，只顯示預覽圖的 App 看到的也是裁切後的照片。' },

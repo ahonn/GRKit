@@ -913,10 +913,11 @@ export const en: DocsContent = {
       lead: 'GRKit does not change the raw data. Develop a DNG in the camera with GRKit settings.',
       keywords: 'dng raw development lightroom xmp uncropped grk row missing film look image control preview cropped 35mm 40mm',
       published: '2026-12-03',
-      updated: '2026-12-30',
+      updated: '2026-12-31',
       blocks: [
         { kind: 'steps', items: ['Open a DNG in the playback mode and start RAW development.', 'Open the **GRK** row at the top of the list to set Recipes, Film Look, Grain, Glow, Border, or Date Imprint. A module lists its settings, such as the grain size or the halation color.', 'Run the development.'] },
         { kind: 'p', text: 'Development starts from the GRKit settings that the DNG records. The GRK values apply to that development only, and the Framing ratio stays. A recipe there sets its look, white balance, and corrections, but not its exposure settings. You can also select a film look at the end of the Image Control list. A camera type that you select there turns Film Look off.' },
+        { kind: 'p', text: 'The preview shows each value while you move the cursor over it. {{OK}} keeps the value, and {{MENU}} goes back to the one before. The enlarged picture that **Preview** opens does not show glow, dust, or the date.' },
         { kind: 'screen', screens: ['raw-dev'] },
         { kind: 'h2', id: 'computer', text: 'On a computer' },
         { kind: 'p', text: 'XMP readers such as exiftool show the GRKit settings of a photo. With **Uncropped RAW**, Lightroom and Camera Raw open the DNG with the crop of the shot, and you can undo that crop. The preview in the DNG keeps the crop, so an app that shows only the preview shows a cropped photo.' },

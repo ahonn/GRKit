@@ -140,6 +140,8 @@ Filters run after the color of the effect, in ascending stage. In one stage, the
 
 The planes keep the landscape layout of the sensor. `PictureSet.turns` gives the quarter turns that show the picture upright. A filter sees the picture without the border of `CORE.BORDER`.
 
+Since ABI 2.17, the core also calls `apply` for the preview of a RAW development, with `PictureSet.preview` at 1. Then `planes[1]` is the picture that shows, and `planes[0]` is the main picture. Read `planes[0]` to measure, and change only `planes[1]`. `PictureSet.seed` differs from picture to picture. A filter that draws something random starts from it, so that the preview and the JPEG get the same result.
+
 A filter can use only these bytes of a plane:
 
 - Read the first `width` bytes of each row, for `height` rows.

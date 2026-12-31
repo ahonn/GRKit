@@ -1892,7 +1892,7 @@ static u32 grid_row(Fine *f, Fine *other, Rows *rw, u32 r, GlowRow *out)
 static void composite(PictureSet *set, Fine *f, Fine *other, Rows *rw)
 {
     u32 i, t, lanes = 0, words = 0, blocks = 0, upper = 0, glows[2] = {0, 0};
-    for (i = 0; i < set->count; ++i) {
+    for (i = set->preview; i < set->count; ++i) {
         Lane *lane = &rw->lanes[lanes];
         if (!lane_init(lane, rw, &set->planes[i], words, blocks)) continue;
         words += lane->words + 1;

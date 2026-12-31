@@ -571,7 +571,7 @@ void dust_draw(PictureSet *set, u32 level, u32 seed)
     if (!level || level > 3U) return;
     Scratch *s = (Scratch *)(void *)set->scratch;
     for (u32 i = 0; i < TILE * TILE / 4U; ++i) ((volatile u32 *)s->tile)[i] = 0;
-    for (u32 i = 0; i < set->count; ++i) {
+    for (u32 i = set->preview; i < set->count; ++i) {
         const Plane *p = &set->planes[i];
         if (p->right <= p->left || p->bottom <= p->top) continue;
         marks(p, s, &levels[level - 1U], seed, set->mono);
@@ -582,6 +582,5 @@ void dust_draw(PictureSet *set, u32 level, u32 seed)
    the grain. */
 void dust_apply(PictureSet *set, u32 level)
 {
-    const Plane *main = main_plane(set);
-    if (main) dust_draw(set, level, picture_seed(set, main, 0x3c6ef372U));
+    if (main_plane(set)) dust_draw(set, level, picture_seed(set, 0x3c6ef372U));
 }

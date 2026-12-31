@@ -542,6 +542,8 @@
    RawDevelopmentModel has its state at DEVELOP_STATE: 0 while no
    development runs. */
 #define DEVELOP_STATE 4
+/* 1 while the development makes its JPEG, from Execute to its end. */
+#define DEVELOP_EXECUTES 0x14
 /* RawDevelopmentModel holds at DEVELOP_SETTINGS the settings that it reads
    from the DNG, with the crop factor at SHOT_CROP, as a shot does. The
    playback metadata holds the Exif 35 mm focal length of the photo in mm,
