@@ -96,39 +96,39 @@ if modulewords < 0 goto reject
 if modulewords > 65536 goto reject
 if moduletiles < 0 goto reject
 if moduletiles > 128 goto reject
-expected = 2508 + count * 1088
+expected = 2549 + count * 1088
 if words != expected goto reject
-expectedchunks = (count + moduletiles + 66) / 40
+expectedchunks = (count + moduletiles + 69) / 40
 if chunks != expectedchunks goto reject
 if allocated <> 0 goto check_arrays
 intdim registry words
 if chunks <= 0 goto icons_ready
-items = count + moduletiles + 27 - 0
+items = count + moduletiles + 30 - 0
 if items > 40 items = 40
 iconwords = items * 1603
 intdim artwork0 iconwords
 if chunks <= 1 goto icons_ready
-items = count + moduletiles + 27 - 40
+items = count + moduletiles + 30 - 40
 if items > 40 items = 40
 iconwords = items * 1603
 intdim artwork1 iconwords
 if chunks <= 2 goto icons_ready
-items = count + moduletiles + 27 - 80
+items = count + moduletiles + 30 - 80
 if items > 40 items = 40
 iconwords = items * 1603
 intdim artwork2 iconwords
 if chunks <= 3 goto icons_ready
-items = count + moduletiles + 27 - 120
+items = count + moduletiles + 30 - 120
 if items > 40 items = 40
 iconwords = items * 1603
 intdim artwork3 iconwords
 if chunks <= 4 goto icons_ready
-items = count + moduletiles + 27 - 160
+items = count + moduletiles + 30 - 160
 if items > 40 items = 40
 iconwords = items * 1603
 intdim artwork4 iconwords
 if chunks <= 5 goto icons_ready
-items = count + moduletiles + 27 - 200
+items = count + moduletiles + 30 - 200
 if items > 40 items = 40
 iconwords = items * 1603
 intdim artwork5 iconwords
@@ -136,8 +136,8 @@ intdim artwork5 iconwords
 if modulewords <= 0 goto modules_ready
 intdim modulecode modulewords
 :modules_ready
-intdim tailarea 37799
-intdim textarea 30336
+intdim tailarea 38416
+intdim textarea 32192
 allocated = 1
 hadcount = count
 hadwords = words

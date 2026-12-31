@@ -92,6 +92,10 @@ var DOCS_SITE_PAGES = ["docs", ...[
 		group: "features"
 	},
 	{
+		slug: "wireless-transfer",
+		group: "features"
+	},
+	{
 		slug: "mode-dial",
 		group: "features"
 	},

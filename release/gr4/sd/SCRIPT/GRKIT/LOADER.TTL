@@ -323,6 +323,20 @@ if rfh >= 0 fileclose rfh
 filedelete 'C:\SCRIPT\GRKIT\MODULES\FLASHGR3.GRM'
 filerename 'C:\SCRIPT\GRKITFIX\R21' 'C:\SCRIPT\GRKIT\MODULES\FLASHGR3.GRM'
 :next_21
+filesearch 'C:\SCRIPT\GRKITFIX\R22'
+if result <> 0 goto back_22
+filesearch 'C:\SCRIPT\GRKITOLD\MODULES\WIRELESS.GRM'
+if result = 0 goto next_22
+filerename 'C:\SCRIPT\GRKIT\MODULES\WIRELESS.GRM' 'C:\SCRIPT\GRKITFIX\R22'
+filesearch 'C:\SCRIPT\GRKITFIX\R22'
+if result = 0 goto next_22
+:back_22
+filedelete 'C:\SCRIPT\GRKIT\MODULES\WIRELESS.GRM'
+filecreate rfh 'C:\SCRIPT\GRKIT\MODULES\WIRELESS.GRM'
+if rfh >= 0 fileclose rfh
+filedelete 'C:\SCRIPT\GRKIT\MODULES\WIRELESS.GRM'
+filerename 'C:\SCRIPT\GRKITFIX\R22' 'C:\SCRIPT\GRKIT\MODULES\WIRELESS.GRM'
+:next_22
 filedelete 'C:\GRKIT\UPDATE.JSN'
 filecreate rfh 'C:\GRKIT\UPDATE.JSN'
 if rfh >= 0 fileclose rfh

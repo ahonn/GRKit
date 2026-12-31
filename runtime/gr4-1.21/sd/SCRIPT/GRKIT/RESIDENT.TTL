@@ -8,7 +8,7 @@ hasserve = 0
 running = 0
 servepolls = 0
 respon = 0
-cword = registry[1700]
+cword = registry[1728]
 if cword < 1 goto resident_serve
 if cword > modulewords - 1072 goto resident_serve
 if slot = 0 filesearch 'C:\SCRIPT\GRKIT\SERVE.BIN'
@@ -19,7 +19,7 @@ if result <> 0 hasserve = 1
 updatepolls = 0
 updlooked = 0
 legacy = 0
-export = registry[1699]
+export = registry[1727]
 if modulewords <> 0 goto resident_export
 if export <> 0 goto resident_export
 legacy = 1
@@ -28,10 +28,10 @@ changes = 1
 if legacy <> 0 changes = registry[66]
 saved = changes
 last = changes
-rchanges = registry[1009]
+rchanges = registry[1033]
 rsaved = 0
 rchangeslast = rchanges
-dchanges = registry[1041]
+dchanges = registry[1065]
 dsaved = 0
 dchangeslast = dchanges
 filesearch 'C:\GRKIT\STATE.TXT'
@@ -44,11 +44,11 @@ profile = registry[68]
 if profile <> 0 goto profile_watch
 :watch
 mpause pausems
-svc = registry[2203] + registry[2200] + servepolls + 1 - updlooked
+svc = registry[2231] + registry[2228] + servepolls + 1 - updlooked
 if hasserve <> 0 running = modulecode[cword + 25]
 if running <> 0 svc = 1
 if svc <> 0 call poll_services
-hint = registry[66] + registry[1009] + registry[1041]
+hint = registry[66] + registry[1033] + registry[1065]
 if hint <> quiet idle = 60
 idle = idle + 1
 pausems = 3000
@@ -58,7 +58,7 @@ pausems = 2000
 idle = 0
 quiet = hint - 1
 call capture
-dchanges = registry[1041]
+dchanges = registry[1065]
 if dchanges <> dchangeslast goto watch_usermode_saved
 if dchanges = dsaved goto watch_usermode_saved
 dstamp = dchanges
@@ -76,7 +76,7 @@ last = changes
 if legacy <> 0 goto watch_state_saved
 call release_capture
 :watch_state_saved
-rchanges = registry[1009]
+rchanges = registry[1033]
 if rchanges <> rchangeslast goto watch_recipes_saved
 if rchanges = rsaved goto watch_recipes_saved
 rstamp = rchanges
@@ -278,7 +278,7 @@ if sfh < 0 goto save_recipes_end
 rindex = 0
 :recipe_word
 if rindex >= 705 goto recipe_word_end
-rvalue = registry[304 + rindex]
+rvalue = registry[328 + rindex]
 if rvalue <= 0 goto recipe_word_next
 if rvalue > 536870911 goto recipe_word_next
 rkey = rindex % 6
@@ -306,7 +306,7 @@ rindex = rindex + 1
 goto recipe_word
 :recipe_word_end
 fileclose sfh
-if registry[1009] <> rstamp goto save_recipes_end
+if registry[1033] <> rstamp goto save_recipes_end
 filesearch 'C:\GRKIT\RECIPES.TMP'
 if result = 0 goto save_recipes_end
 filedelete 'C:\GRKIT\RECIPES.TXT'
@@ -334,14 +334,14 @@ filecreate sfh 'C:\GRKIT\USERMODE.TMP'
 if sfh < 0 goto save_usermode_end
 rindex = 0
 :set_word
-if rindex >= 657 goto set_word_end
-rvalue = registry[1042 + rindex]
+if rindex >= 661 goto set_word_end
+rvalue = registry[1066 + rindex]
 if rvalue <= 0 goto set_word_next
 if rvalue > 999999999 goto set_word_next
-rkey = rindex / 211
+rkey = rindex / 212
 rkey = rkey * 1000
 rkey = rkey + 992000000
-rslot = rindex % 211
+rslot = rindex % 212
 rkey = rkey + rslot
 int2str line rkey
 filewriteln sfh line
@@ -352,7 +352,7 @@ rindex = rindex + 1
 goto set_word
 :set_word_end
 fileclose sfh
-if registry[1041] <> dstamp goto save_usermode_end
+if registry[1065] <> dstamp goto save_usermode_end
 filesearch 'C:\GRKIT\USERMODE.TMP'
 if result = 0 goto save_usermode_end
 filedelete 'C:\GRKIT\USERMODE.TXT'
@@ -390,10 +390,10 @@ return
 :capture
 captured = 0
 if legacy <> 0 goto legacy_capture
-if modulewords < 496 return
-pbase = registry[1699]
+if modulewords < 608 return
+pbase = registry[1727]
 if pbase < 2 return
-pmax = modulewords - 496
+pmax = modulewords - 608
 if pbase > pmax return
 ticket = modulecode[pbase + 0]
 released = modulecode[pbase + 2]
@@ -417,7 +417,7 @@ if pcount < 0 goto capture_invalid
 if pcount > 50 goto capture_invalid
 mcount = modulecode[pbase + 175]
 if mcount < 0 goto capture_invalid
-if mcount > 160 goto capture_invalid
+if mcount > 216 goto capture_invalid
 changes = modulecode[pbase + 3]
 if changes <= 0 goto capture_invalid
 captured = 1
@@ -446,33 +446,33 @@ rest = offset % 4352
 if rest <> 0 goto legacy_values
 index = offset / 4352
 if index >= pcount goto legacy_values
-value0 = registry[2508 + index * 1088 + 446] and 65535
+value0 = registry[2549 + index * 1088 + 446] and 65535
 :legacy_values
 value1 = registry[53]
 value2 = registry[12]
 value3 = registry[61]
-value4 = registry[262]
+value4 = registry[286]
 value5 = registry[65]
 value6 = registry[48]
-value7 = registry[279]
-value8 = registry[280]
-value9 = registry[290]
-value10 = registry[291]
-value11 = registry[292]
-value12 = registry[293]
-value13 = registry[294]
-value14 = registry[295]
-value15 = registry[296]
-value16 = registry[297]
-value17 = registry[298]
-value18 = registry[300]
-value19 = registry[299]
+value7 = registry[303]
+value8 = registry[304]
+value9 = registry[314]
+value10 = registry[315]
+value11 = registry[316]
+value12 = registry[317]
+value13 = registry[318]
+value14 = registry[319]
+value15 = registry[320]
+value16 = registry[321]
+value17 = registry[322]
+value18 = registry[324]
+value19 = registry[323]
 return
 :legacy_parameters
-pcode = registry[2508 + pindex * 1088 + 446] and 32767
-pw0 = registry[2508 + pindex * 1088 + 459]
-pw1 = registry[2508 + pindex * 1088 + 460]
-pw2 = registry[2508 + pindex * 1088 + 461]
+pcode = registry[2549 + pindex * 1088 + 446] and 32767
+pw0 = registry[2549 + pindex * 1088 + 459]
+pw1 = registry[2549 + pindex * 1088 + 460]
+pw2 = registry[2549 + pindex * 1088 + 461]
 pvalue = 0
 pdigit = (pw2 >> 0) and 255
 if pdigit > 8 pdigit = 0
@@ -501,14 +501,14 @@ pvalue = pvalue * 9 + pdigit
 pdigit = (pw0 >> 0) and 255
 if pdigit > 8 pdigit = 0
 pvalue = pvalue * 9 + pdigit
-ptone = (registry[2508 + pindex * 1088 + 463] >> 16) and 255
+ptone = (registry[2549 + pindex * 1088 + 463] >> 16) and 255
 return
 :poll_services
 if hasserve <> 0 call serve
 call update_poll
 return
 :serve
-wlan = registry[2203]
+wlan = registry[2231]
 running = modulecode[cword + 25]
 if running <> 0 running = 1
 if running = wlan goto serve_settled
@@ -530,10 +530,10 @@ return
 servepolls = 0
 return
 :update_poll
-updstate = registry[2200]
+updstate = registry[2228]
 if updstate = 2 goto update_confirmed
 if updlooked = 0 goto update_count
-updwlan = registry[2203] + updstate
+updwlan = registry[2231] + updstate
 if updwlan = 0 return
 :update_count
 updatepolls = updatepolls + 1
@@ -555,15 +555,15 @@ filesearch 'C:\SCRIPT\GRKITB\TRY3'
 if result <> 0 updready = 2
 if updready <> 0 return
 :update_none
-registry[2200] = 0
+registry[2228] = 0
 return
 :update_waits
 if updstate = 1 return
 call update_version
 :update_waits_again
-registry[2201] = updversion
-registry[2200] = 1
-registry[2202] = 1
+registry[2229] = updversion
+registry[2228] = 1
+registry[2230] = 1
 registry[49] = 1
 return
 :update_confirmed
@@ -574,7 +574,7 @@ filesearch 'C:\SCRIPT\GRKITB\COMMIT.REQ'
 if result <> 0 updslot = 2
 if updslot = 0 goto update_renamed
 call update_version
-if updversion <> registry[2201] goto update_waits_again
+if updversion <> registry[2229] goto update_waits_again
 if updslot = 1 filerename 'C:\SCRIPT\GRKITA\COMMIT.REQ' 'C:\SCRIPT\GRKITA\TRY3'
 if updslot = 2 filerename 'C:\SCRIPT\GRKITB\COMMIT.REQ' 'C:\SCRIPT\GRKITB\TRY3'
 :update_renamed
@@ -584,7 +584,7 @@ if result <> 0 updready = 1
 filesearch 'C:\SCRIPT\GRKITB\TRY3'
 if result <> 0 updready = 2
 if updready = 0 goto update_none
-registry[2200] = 3
+registry[2228] = 3
 return
 :update_version
 updversion = 0
@@ -612,279 +612,8 @@ return
 :profile_watch
 ppolls = 0
 pperiod = 0
+plog = 0
 pframes = registry[7]
-pname0 = ''
-pc = (tailarea[35492] >> 0) and 255
-if pc = 0 goto profile_name0_end
-code2str ps pc
-strconcat pname0 ps
-pc = (tailarea[35492] >> 8) and 255
-if pc = 0 goto profile_name0_end
-code2str ps pc
-strconcat pname0 ps
-pc = (tailarea[35492] >> 16) and 255
-if pc = 0 goto profile_name0_end
-code2str ps pc
-strconcat pname0 ps
-pc = (tailarea[35492] >> 24) and 255
-if pc = 0 goto profile_name0_end
-code2str ps pc
-strconcat pname0 ps
-pc = (tailarea[35493] >> 0) and 255
-if pc = 0 goto profile_name0_end
-code2str ps pc
-strconcat pname0 ps
-pc = (tailarea[35493] >> 8) and 255
-if pc = 0 goto profile_name0_end
-code2str ps pc
-strconcat pname0 ps
-pc = (tailarea[35493] >> 16) and 255
-if pc = 0 goto profile_name0_end
-code2str ps pc
-strconcat pname0 ps
-pc = (tailarea[35493] >> 24) and 255
-if pc = 0 goto profile_name0_end
-code2str ps pc
-strconcat pname0 ps
-:profile_name0_end
-pname1 = ''
-pc = (tailarea[35496] >> 0) and 255
-if pc = 0 goto profile_name1_end
-code2str ps pc
-strconcat pname1 ps
-pc = (tailarea[35496] >> 8) and 255
-if pc = 0 goto profile_name1_end
-code2str ps pc
-strconcat pname1 ps
-pc = (tailarea[35496] >> 16) and 255
-if pc = 0 goto profile_name1_end
-code2str ps pc
-strconcat pname1 ps
-pc = (tailarea[35496] >> 24) and 255
-if pc = 0 goto profile_name1_end
-code2str ps pc
-strconcat pname1 ps
-pc = (tailarea[35497] >> 0) and 255
-if pc = 0 goto profile_name1_end
-code2str ps pc
-strconcat pname1 ps
-pc = (tailarea[35497] >> 8) and 255
-if pc = 0 goto profile_name1_end
-code2str ps pc
-strconcat pname1 ps
-pc = (tailarea[35497] >> 16) and 255
-if pc = 0 goto profile_name1_end
-code2str ps pc
-strconcat pname1 ps
-pc = (tailarea[35497] >> 24) and 255
-if pc = 0 goto profile_name1_end
-code2str ps pc
-strconcat pname1 ps
-:profile_name1_end
-pname2 = ''
-pc = (tailarea[35500] >> 0) and 255
-if pc = 0 goto profile_name2_end
-code2str ps pc
-strconcat pname2 ps
-pc = (tailarea[35500] >> 8) and 255
-if pc = 0 goto profile_name2_end
-code2str ps pc
-strconcat pname2 ps
-pc = (tailarea[35500] >> 16) and 255
-if pc = 0 goto profile_name2_end
-code2str ps pc
-strconcat pname2 ps
-pc = (tailarea[35500] >> 24) and 255
-if pc = 0 goto profile_name2_end
-code2str ps pc
-strconcat pname2 ps
-pc = (tailarea[35501] >> 0) and 255
-if pc = 0 goto profile_name2_end
-code2str ps pc
-strconcat pname2 ps
-pc = (tailarea[35501] >> 8) and 255
-if pc = 0 goto profile_name2_end
-code2str ps pc
-strconcat pname2 ps
-pc = (tailarea[35501] >> 16) and 255
-if pc = 0 goto profile_name2_end
-code2str ps pc
-strconcat pname2 ps
-pc = (tailarea[35501] >> 24) and 255
-if pc = 0 goto profile_name2_end
-code2str ps pc
-strconcat pname2 ps
-:profile_name2_end
-pname3 = ''
-pc = (tailarea[35504] >> 0) and 255
-if pc = 0 goto profile_name3_end
-code2str ps pc
-strconcat pname3 ps
-pc = (tailarea[35504] >> 8) and 255
-if pc = 0 goto profile_name3_end
-code2str ps pc
-strconcat pname3 ps
-pc = (tailarea[35504] >> 16) and 255
-if pc = 0 goto profile_name3_end
-code2str ps pc
-strconcat pname3 ps
-pc = (tailarea[35504] >> 24) and 255
-if pc = 0 goto profile_name3_end
-code2str ps pc
-strconcat pname3 ps
-pc = (tailarea[35505] >> 0) and 255
-if pc = 0 goto profile_name3_end
-code2str ps pc
-strconcat pname3 ps
-pc = (tailarea[35505] >> 8) and 255
-if pc = 0 goto profile_name3_end
-code2str ps pc
-strconcat pname3 ps
-pc = (tailarea[35505] >> 16) and 255
-if pc = 0 goto profile_name3_end
-code2str ps pc
-strconcat pname3 ps
-pc = (tailarea[35505] >> 24) and 255
-if pc = 0 goto profile_name3_end
-code2str ps pc
-strconcat pname3 ps
-:profile_name3_end
-pname4 = ''
-pc = (tailarea[35508] >> 0) and 255
-if pc = 0 goto profile_name4_end
-code2str ps pc
-strconcat pname4 ps
-pc = (tailarea[35508] >> 8) and 255
-if pc = 0 goto profile_name4_end
-code2str ps pc
-strconcat pname4 ps
-pc = (tailarea[35508] >> 16) and 255
-if pc = 0 goto profile_name4_end
-code2str ps pc
-strconcat pname4 ps
-pc = (tailarea[35508] >> 24) and 255
-if pc = 0 goto profile_name4_end
-code2str ps pc
-strconcat pname4 ps
-pc = (tailarea[35509] >> 0) and 255
-if pc = 0 goto profile_name4_end
-code2str ps pc
-strconcat pname4 ps
-pc = (tailarea[35509] >> 8) and 255
-if pc = 0 goto profile_name4_end
-code2str ps pc
-strconcat pname4 ps
-pc = (tailarea[35509] >> 16) and 255
-if pc = 0 goto profile_name4_end
-code2str ps pc
-strconcat pname4 ps
-pc = (tailarea[35509] >> 24) and 255
-if pc = 0 goto profile_name4_end
-code2str ps pc
-strconcat pname4 ps
-:profile_name4_end
-pname5 = ''
-pc = (tailarea[35512] >> 0) and 255
-if pc = 0 goto profile_name5_end
-code2str ps pc
-strconcat pname5 ps
-pc = (tailarea[35512] >> 8) and 255
-if pc = 0 goto profile_name5_end
-code2str ps pc
-strconcat pname5 ps
-pc = (tailarea[35512] >> 16) and 255
-if pc = 0 goto profile_name5_end
-code2str ps pc
-strconcat pname5 ps
-pc = (tailarea[35512] >> 24) and 255
-if pc = 0 goto profile_name5_end
-code2str ps pc
-strconcat pname5 ps
-pc = (tailarea[35513] >> 0) and 255
-if pc = 0 goto profile_name5_end
-code2str ps pc
-strconcat pname5 ps
-pc = (tailarea[35513] >> 8) and 255
-if pc = 0 goto profile_name5_end
-code2str ps pc
-strconcat pname5 ps
-pc = (tailarea[35513] >> 16) and 255
-if pc = 0 goto profile_name5_end
-code2str ps pc
-strconcat pname5 ps
-pc = (tailarea[35513] >> 24) and 255
-if pc = 0 goto profile_name5_end
-code2str ps pc
-strconcat pname5 ps
-:profile_name5_end
-pname6 = ''
-pc = (tailarea[35516] >> 0) and 255
-if pc = 0 goto profile_name6_end
-code2str ps pc
-strconcat pname6 ps
-pc = (tailarea[35516] >> 8) and 255
-if pc = 0 goto profile_name6_end
-code2str ps pc
-strconcat pname6 ps
-pc = (tailarea[35516] >> 16) and 255
-if pc = 0 goto profile_name6_end
-code2str ps pc
-strconcat pname6 ps
-pc = (tailarea[35516] >> 24) and 255
-if pc = 0 goto profile_name6_end
-code2str ps pc
-strconcat pname6 ps
-pc = (tailarea[35517] >> 0) and 255
-if pc = 0 goto profile_name6_end
-code2str ps pc
-strconcat pname6 ps
-pc = (tailarea[35517] >> 8) and 255
-if pc = 0 goto profile_name6_end
-code2str ps pc
-strconcat pname6 ps
-pc = (tailarea[35517] >> 16) and 255
-if pc = 0 goto profile_name6_end
-code2str ps pc
-strconcat pname6 ps
-pc = (tailarea[35517] >> 24) and 255
-if pc = 0 goto profile_name6_end
-code2str ps pc
-strconcat pname6 ps
-:profile_name6_end
-pname7 = ''
-pc = (tailarea[35520] >> 0) and 255
-if pc = 0 goto profile_name7_end
-code2str ps pc
-strconcat pname7 ps
-pc = (tailarea[35520] >> 8) and 255
-if pc = 0 goto profile_name7_end
-code2str ps pc
-strconcat pname7 ps
-pc = (tailarea[35520] >> 16) and 255
-if pc = 0 goto profile_name7_end
-code2str ps pc
-strconcat pname7 ps
-pc = (tailarea[35520] >> 24) and 255
-if pc = 0 goto profile_name7_end
-code2str ps pc
-strconcat pname7 ps
-pc = (tailarea[35521] >> 0) and 255
-if pc = 0 goto profile_name7_end
-code2str ps pc
-strconcat pname7 ps
-pc = (tailarea[35521] >> 8) and 255
-if pc = 0 goto profile_name7_end
-code2str ps pc
-strconcat pname7 ps
-pc = (tailarea[35521] >> 16) and 255
-if pc = 0 goto profile_name7_end
-code2str ps pc
-strconcat pname7 ps
-pc = (tailarea[35521] >> 24) and 255
-if pc = 0 goto profile_name7_end
-code2str ps pc
-strconcat pname7 ps
-:profile_name7_end
 filesearch 'C:\GRKIT\PROFILE.LOG'
 if result != 0 goto profile_append
 filecreate pfh 'C:\GRKIT\PROFILE.LOG'
@@ -897,14 +626,14 @@ filewriteln pfh 'GRKit profile: for each period, the live-view frames; for each 
 fileclose pfh
 :profile_poll
 mpause 2000
-svc = registry[2203] + registry[2200] + servepolls + 1 - updlooked
+svc = registry[2231] + registry[2228] + servepolls + 1 - updlooked
 if hasserve <> 0 running = modulecode[cword + 25]
 if running <> 0 svc = 1
 if svc <> 0 call poll_services
 ppolls = ppolls + 1
 if ppolls >= 5 call profile_write
 call capture
-dchanges = registry[1041]
+dchanges = registry[1065]
 if dchanges <> dchangeslast goto profile_poll_usermode_saved
 if dchanges = dsaved goto profile_poll_usermode_saved
 dstamp = dchanges
@@ -922,7 +651,7 @@ last = changes
 if legacy <> 0 goto profile_poll_state_saved
 call release_capture
 :profile_poll_state_saved
-rchanges = registry[1009]
+rchanges = registry[1033]
 if rchanges <> rchangeslast goto profile_poll_recipes_saved
 if rchanges = rsaved goto profile_poll_recipes_saved
 rstamp = rchanges
@@ -949,588 +678,88 @@ filewrite pfh ps
 filewrite pfh ' frames '
 int2str ps pframe
 filewriteln pfh ps
-pc = tailarea[35522]
-if pc = 0 goto profile_slot0
-pcy = tailarea[35523]
-pmx = tailarea[35524]
-tailarea[35522] = 0
-tailarea[35523] = 0
-tailarea[35524] = 0
-filewrite pfh 'frame.bind '
-int2str ps pc
-filewrite pfh ps
+pslot = 0
+:profile_slot
+pat = 35554 + pslot * 3
+pcalls = tailarea[pat]
+if pcalls = 0 goto profile_slot_next
+pname = ''
+if pslot = 0 pname = 'frame.bind'
+if pslot = 1 pname = 'frame.prepare'
+if pslot = 2 pname = 'frame.paint'
+if pslot = 3 pname = 'picture.post'
+if pslot = 4 pname = 'picture.encode'
+if pslot = 5 pname = 'menu.icon'
+if pslot = 6 pname = 'picture.grain'
+if pslot < 7 goto profile_slot_write
+pmodule = (pslot - 7) / 3
+pkind = pslot - 7 - pmodule * 3
+pbytes = 35492 + pmodule * 4
+pbyte = 0
+:profile_name
+pshift = (pbyte and 3) * 8
+pword = pbytes + pbyte / 4
+pc = (tailarea[pword] >> pshift) and 255
+if pc = 0 goto profile_name_end
+code2str ps pc
+strconcat pname ps
+pbyte = pbyte + 1
+if pbyte < 8 goto profile_name
+:profile_name_end
+if pkind = 0 strconcat pname ' paint'
+if pkind = 1 strconcat pname ' filter'
+if pkind = 2 strconcat pname ' call'
+:profile_slot_write
+filewrite pfh pname
+pword = 0
+:profile_count
+pcount = tailarea[pat + pword]
+tailarea[pat + pword] = 0
 filewrite pfh ' '
-int2str ps pcy
+int2str ps pcount
 filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
+pword = pword + 1
+if pword < 3 goto profile_count
 filewriteln pfh ''
-:profile_slot0
-pc = tailarea[35525]
-if pc = 0 goto profile_slot1
-pcy = tailarea[35526]
-pmx = tailarea[35527]
-tailarea[35525] = 0
-tailarea[35526] = 0
-tailarea[35527] = 0
-filewrite pfh 'frame.prepare '
-int2str ps pc
-filewrite pfh ps
+:profile_slot_next
+pslot = pslot + 1
+if pslot < 55 goto profile_slot
+pcount = tailarea[35719]
+plost = pcount - plog
+if plost <= 32 goto profile_log
+plog = pcount - 32
+plost = plost - 32
+filewrite pfh 'log lines lost '
+int2str ps plost
+filewriteln pfh ps
+:profile_log
+if plog >= pcount goto profile_log_end
+pat = 35720 + (plog and 31) * 16
+plog = plog + 1
+if tailarea[pat] = plog goto profile_log_line
+plog = plog - 1
+goto profile_log_end
+:profile_log_line
+pname = 'log '
+pbytes = pat + 2
+pbyte = 0
+:profile_log_text
+pshift = (pbyte and 3) * 8
+pword = pbytes + pbyte / 4
+pc = (tailarea[pword] >> pshift) and 255
+if pc = 0 goto profile_log_value
+code2str ps pc
+strconcat pname ps
+pbyte = pbyte + 1
+if pbyte < 56 goto profile_log_text
+:profile_log_value
+filewrite pfh pname
 filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot1
-pc = tailarea[35528]
-if pc = 0 goto profile_slot2
-pcy = tailarea[35529]
-pmx = tailarea[35530]
-tailarea[35528] = 0
-tailarea[35529] = 0
-tailarea[35530] = 0
-filewrite pfh 'frame.paint '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot2
-pc = tailarea[35531]
-if pc = 0 goto profile_slot3
-pcy = tailarea[35532]
-pmx = tailarea[35533]
-tailarea[35531] = 0
-tailarea[35532] = 0
-tailarea[35533] = 0
-filewrite pfh 'picture.post '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot3
-pc = tailarea[35534]
-if pc = 0 goto profile_slot4
-pcy = tailarea[35535]
-pmx = tailarea[35536]
-tailarea[35534] = 0
-tailarea[35535] = 0
-tailarea[35536] = 0
-filewrite pfh 'picture.encode '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot4
-pc = tailarea[35537]
-if pc = 0 goto profile_slot5
-pcy = tailarea[35538]
-pmx = tailarea[35539]
-tailarea[35537] = 0
-tailarea[35538] = 0
-tailarea[35539] = 0
-filewrite pfh 'menu.icon '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot5
-pc = tailarea[35540]
-if pc = 0 goto profile_slot6
-pcy = tailarea[35541]
-pmx = tailarea[35542]
-tailarea[35540] = 0
-tailarea[35541] = 0
-tailarea[35542] = 0
-filewrite pfh 'picture.grain '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot6
-pc = tailarea[35543]
-if pc = 0 goto profile_slot7
-pcy = tailarea[35544]
-pmx = tailarea[35545]
-tailarea[35543] = 0
-tailarea[35544] = 0
-tailarea[35545] = 0
-filewrite pfh pname0
-filewrite pfh ' paint '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot7
-pc = tailarea[35546]
-if pc = 0 goto profile_slot8
-pcy = tailarea[35547]
-pmx = tailarea[35548]
-tailarea[35546] = 0
-tailarea[35547] = 0
-tailarea[35548] = 0
-filewrite pfh pname0
-filewrite pfh ' filter '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot8
-pc = tailarea[35549]
-if pc = 0 goto profile_slot9
-pcy = tailarea[35550]
-pmx = tailarea[35551]
-tailarea[35549] = 0
-tailarea[35550] = 0
-tailarea[35551] = 0
-filewrite pfh pname0
-filewrite pfh ' call '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot9
-pc = tailarea[35552]
-if pc = 0 goto profile_slot10
-pcy = tailarea[35553]
-pmx = tailarea[35554]
-tailarea[35552] = 0
-tailarea[35553] = 0
-tailarea[35554] = 0
-filewrite pfh pname1
-filewrite pfh ' paint '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot10
-pc = tailarea[35555]
-if pc = 0 goto profile_slot11
-pcy = tailarea[35556]
-pmx = tailarea[35557]
-tailarea[35555] = 0
-tailarea[35556] = 0
-tailarea[35557] = 0
-filewrite pfh pname1
-filewrite pfh ' filter '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot11
-pc = tailarea[35558]
-if pc = 0 goto profile_slot12
-pcy = tailarea[35559]
-pmx = tailarea[35560]
-tailarea[35558] = 0
-tailarea[35559] = 0
-tailarea[35560] = 0
-filewrite pfh pname1
-filewrite pfh ' call '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot12
-pc = tailarea[35561]
-if pc = 0 goto profile_slot13
-pcy = tailarea[35562]
-pmx = tailarea[35563]
-tailarea[35561] = 0
-tailarea[35562] = 0
-tailarea[35563] = 0
-filewrite pfh pname2
-filewrite pfh ' paint '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot13
-pc = tailarea[35564]
-if pc = 0 goto profile_slot14
-pcy = tailarea[35565]
-pmx = tailarea[35566]
-tailarea[35564] = 0
-tailarea[35565] = 0
-tailarea[35566] = 0
-filewrite pfh pname2
-filewrite pfh ' filter '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot14
-pc = tailarea[35567]
-if pc = 0 goto profile_slot15
-pcy = tailarea[35568]
-pmx = tailarea[35569]
-tailarea[35567] = 0
-tailarea[35568] = 0
-tailarea[35569] = 0
-filewrite pfh pname2
-filewrite pfh ' call '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot15
-pc = tailarea[35570]
-if pc = 0 goto profile_slot16
-pcy = tailarea[35571]
-pmx = tailarea[35572]
-tailarea[35570] = 0
-tailarea[35571] = 0
-tailarea[35572] = 0
-filewrite pfh pname3
-filewrite pfh ' paint '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot16
-pc = tailarea[35573]
-if pc = 0 goto profile_slot17
-pcy = tailarea[35574]
-pmx = tailarea[35575]
-tailarea[35573] = 0
-tailarea[35574] = 0
-tailarea[35575] = 0
-filewrite pfh pname3
-filewrite pfh ' filter '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot17
-pc = tailarea[35576]
-if pc = 0 goto profile_slot18
-pcy = tailarea[35577]
-pmx = tailarea[35578]
-tailarea[35576] = 0
-tailarea[35577] = 0
-tailarea[35578] = 0
-filewrite pfh pname3
-filewrite pfh ' call '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot18
-pc = tailarea[35579]
-if pc = 0 goto profile_slot19
-pcy = tailarea[35580]
-pmx = tailarea[35581]
-tailarea[35579] = 0
-tailarea[35580] = 0
-tailarea[35581] = 0
-filewrite pfh pname4
-filewrite pfh ' paint '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot19
-pc = tailarea[35582]
-if pc = 0 goto profile_slot20
-pcy = tailarea[35583]
-pmx = tailarea[35584]
-tailarea[35582] = 0
-tailarea[35583] = 0
-tailarea[35584] = 0
-filewrite pfh pname4
-filewrite pfh ' filter '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot20
-pc = tailarea[35585]
-if pc = 0 goto profile_slot21
-pcy = tailarea[35586]
-pmx = tailarea[35587]
-tailarea[35585] = 0
-tailarea[35586] = 0
-tailarea[35587] = 0
-filewrite pfh pname4
-filewrite pfh ' call '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot21
-pc = tailarea[35588]
-if pc = 0 goto profile_slot22
-pcy = tailarea[35589]
-pmx = tailarea[35590]
-tailarea[35588] = 0
-tailarea[35589] = 0
-tailarea[35590] = 0
-filewrite pfh pname5
-filewrite pfh ' paint '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot22
-pc = tailarea[35591]
-if pc = 0 goto profile_slot23
-pcy = tailarea[35592]
-pmx = tailarea[35593]
-tailarea[35591] = 0
-tailarea[35592] = 0
-tailarea[35593] = 0
-filewrite pfh pname5
-filewrite pfh ' filter '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot23
-pc = tailarea[35594]
-if pc = 0 goto profile_slot24
-pcy = tailarea[35595]
-pmx = tailarea[35596]
-tailarea[35594] = 0
-tailarea[35595] = 0
-tailarea[35596] = 0
-filewrite pfh pname5
-filewrite pfh ' call '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot24
-pc = tailarea[35597]
-if pc = 0 goto profile_slot25
-pcy = tailarea[35598]
-pmx = tailarea[35599]
-tailarea[35597] = 0
-tailarea[35598] = 0
-tailarea[35599] = 0
-filewrite pfh pname6
-filewrite pfh ' paint '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot25
-pc = tailarea[35600]
-if pc = 0 goto profile_slot26
-pcy = tailarea[35601]
-pmx = tailarea[35602]
-tailarea[35600] = 0
-tailarea[35601] = 0
-tailarea[35602] = 0
-filewrite pfh pname6
-filewrite pfh ' filter '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot26
-pc = tailarea[35603]
-if pc = 0 goto profile_slot27
-pcy = tailarea[35604]
-pmx = tailarea[35605]
-tailarea[35603] = 0
-tailarea[35604] = 0
-tailarea[35605] = 0
-filewrite pfh pname6
-filewrite pfh ' call '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot27
-pc = tailarea[35606]
-if pc = 0 goto profile_slot28
-pcy = tailarea[35607]
-pmx = tailarea[35608]
-tailarea[35606] = 0
-tailarea[35607] = 0
-tailarea[35608] = 0
-filewrite pfh pname7
-filewrite pfh ' paint '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot28
-pc = tailarea[35609]
-if pc = 0 goto profile_slot29
-pcy = tailarea[35610]
-pmx = tailarea[35611]
-tailarea[35609] = 0
-tailarea[35610] = 0
-tailarea[35611] = 0
-filewrite pfh pname7
-filewrite pfh ' filter '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot29
-pc = tailarea[35612]
-if pc = 0 goto profile_slot30
-pcy = tailarea[35613]
-pmx = tailarea[35614]
-tailarea[35612] = 0
-tailarea[35613] = 0
-tailarea[35614] = 0
-filewrite pfh pname7
-filewrite pfh ' call '
-int2str ps pc
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pcy
-filewrite pfh ps
-filewrite pfh ' '
-int2str ps pmx
-filewrite pfh ps
-filewriteln pfh ''
-:profile_slot30
+pcount2 = tailarea[pat + 1]
+int2str ps pcount2
+filewriteln pfh ps
+goto profile_log
+:profile_log_end
 fileclose pfh
 :profile_write_end
 return
