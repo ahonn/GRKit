@@ -99,7 +99,7 @@
 /* RawDevelopmentModel: 1 after the Cancel of a list of the development,
    which sets it after the restore of the model. The next controller of
    the development then develops the preview again (runtime/menu.c:
-   develop_preview_kept, runtime/develop_film.h: develop_model_changed). */
+   develop_preview_later, runtime/develop_film.h: develop_model_changed). */
 #define DEVELOP_PREVIEW_AGAIN 0x38
 /* The contents that playback opens (FW_CONTENTS): the handle of the open
    file, and in it the path of the file, whose first byte, the drive

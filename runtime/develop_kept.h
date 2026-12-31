@@ -3,12 +3,13 @@
 /* The values of the GRKit list of a RAW development show in the preview while
    the cursor moves over them (runtime/menu.c: menu_develop_choose): each
    highlighted row sets its value, and MENU gives back what the development
-   had when the values opened. Film Look restores its own choice.
+   had when the values opened. Film Look restores its own choice
+   (runtime/develop_film.h: develop_film_back).
 
    What a value can change is kept in the services memory at
    DEVELOP_COPY_KEPT: a mark, the row that the values opened on, the effect and
    its Fn adjustments in the header, the settings of the development with the
-   row of its recipe, and the fields of RawDevelopmentModel that a recipe
+   recipe that it matches, and the fields of RawDevelopmentModel that a recipe
    writes, from the white balance to Shadow Correction. The buffer also takes the
    packet of a photo, which the camera reads and writes only outside the list;
    the mark tells the two apart.
@@ -58,8 +59,12 @@ static void develop_values_keep(volatile u32 *h) {
     kept[1]=develop_word(h,DEVELOP_COPY_CURSOR)[0];
     kept[0]=KEPT_MARK;
 }
-/* Whether the development shows another value than the one that the values
-   opened on. */
+/* Whether the cursor is on the row that the values opened on, or on another
+   one, whose value the development shows. */
+static u32 develop_value_opened(volatile u32 *h) {
+    volatile u32 *kept=develop_word(h,DEVELOP_COPY_KEPT);
+    return kept[0]==KEPT_MARK && develop_values_list(h) && kept[1]==develop_word(h,DEVELOP_COPY_CURSOR)[0];
+}
 static u32 develop_previewed(volatile u32 *h) {
     volatile u32 *kept=develop_word(h,DEVELOP_COPY_KEPT);
     return kept[0]==KEPT_MARK && develop_values_list(h) && kept[1]!=develop_word(h,DEVELOP_COPY_CURSOR)[0];

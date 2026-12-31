@@ -2221,14 +2221,16 @@ int main(void)
         develop_hold(header, record(2));
         develop_crops = 0;
         header[GRKIT_HOST_DEVELOP_TONED / 4] = record(2);
+        header[GRKIT_HOST_GAMMA_KEY / 4] = 0x1234567U;
         picture_develop_start();
+        assert(header[GRKIT_HOST_GAMMA_KEY / 4] == 0);
         assert(header[GRKIT_HOST_DEVELOP_FILLED / 4] == 0 && header[GRKIT_HOST_DEVELOP_CHANGED / 4] == 0);
         assert(header[GRKIT_HOST_DEVELOP_TONED / 4] == 0);
         assert(develop_crops == 1);
         /* The development starts from the settings that its DNG records
            (runtime/photo_xmp.h: grkit:State), not from the current ones,
            as an attribute or as an element. A value that the setting does
-           not offer, and a DNG without a record, keep the current value. */
+           not offer, and an effect without a record, start off. */
         {
             u32 border = core_setting_words[CORE_SETTING(GRKIT_CORE_BORDER)];
             u32 grain = core_setting_words[CORE_SETTING(GRKIT_CORE_GRAIN)];
@@ -2259,7 +2261,7 @@ int main(void)
                 develop_file = tiff;
                 develop_file_size = 26 + n;
                 picture_develop_start();
-                assert(copy[at_border] == 1 && copy[at_grain] == 2);
+                assert(copy[at_border] == 1 && copy[at_grain] == 0);
             }
             /* A photo from before a setting that changes another takes its
                default, not the current value; a photo with it has its own. */
@@ -2283,9 +2285,21 @@ int main(void)
                 }
                 settings_memory[2] = saved[0]; settings_memory[5] = saved[1]; settings_memory[6] = saved[2];
             }
-            develop_file_size = 8;
-            picture_develop_start();
-            assert(copy[at_border] == 0 && copy[at_grain] == 2);
+            /* Without a record, the setting of a module filter starts off,
+               and another module setting keeps the current value. */
+            {
+                volatile u32 *module = services_memory + SERVICES_DEVELOP / 4 + DEVELOP_COPY_MODULE / 4;
+                u32 saved[4] = {settings_memory[3], settings_memory[6], header[GRKIT_HOST_MODULE_FILTER_COUNT / 4], header[GRKIT_HOST_MODULE_FILTERS / 4 + 1]};
+                settings_memory[3] = settings_memory[6] = 1;
+                header[GRKIT_HOST_MODULE_FILTER_COUNT / 4] = 1;
+                header[GRKIT_HOST_MODULE_FILTERS / 4 + 1] = 0;
+                header[border / 4] = 1;
+                develop_file_size = 8;
+                picture_develop_start();
+                assert(copy[at_border] == 0 && copy[at_grain] == 0 && module[0] == 0 && module[1] == 1);
+                settings_memory[3] = saved[0]; settings_memory[6] = saved[1]; header[border / 4] = 0;
+                header[GRKIT_HOST_MODULE_FILTER_COUNT / 4] = saved[2]; header[GRKIT_HOST_MODULE_FILTERS / 4 + 1] = saved[3];
+            }
             /* Lightroom moves the packet to the end of the file: the state
                is read from there, also when it is far in the packet and
                across the parts that the development reads. */
@@ -2306,13 +2320,13 @@ int main(void)
                     develop_file_size = packet + total;
                     develop_file_reads = 0;
                     picture_develop_start();
-                    assert(copy[at_border] == 1 && copy[at_grain] == 2 && develop_file_reads >= 3 && develop_file_reads <= 6);
+                    assert(copy[at_border] == 1 && copy[at_grain] == 0 && develop_file_reads >= 3 && develop_file_reads <= 6);
                 }
                 /* A value that the file cuts off is no value. */
                 develop_file_size = 0x4000 + 16 + 12345 + (u32)strlen(xmp[0]) - 6;
                 moved[14] = (uint8_t)(develop_file_size - 0x4000); moved[15] = (uint8_t)((develop_file_size - 0x4000) >> 8);
                 picture_develop_start();
-                assert(copy[at_border] == 0 && copy[at_grain] == 2);
+                assert(copy[at_border] == 0 && copy[at_grain] == 0);
             }
             /* The Framing ratio of the photo, for the development of a
                photo whose size has no geometry (runtime/framing.c): none

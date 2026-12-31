@@ -550,6 +550,24 @@ static u32 recipe_set_modules(volatile u32 *h,const u32 *w) {
     }
     return skipped;
 }
+/* Whether the current settings equal those that recipe_set_modules would
+   set. */
+static u32 recipe_modules_match(volatile u32 *h,const u32 *w) {
+    u32 i, k, value;
+    if((w[0]&RECIPE_GRAIN) && RECIPE_CAPABILITY(h,GRAIN)) {
+        if(setting_value(h,GRKIT_CORE_GRAIN)!=RECIPE_GRAIN_LEVEL(w[0])) return 0;
+        if(RECIPE_GRAIN_LEVEL(w[0]) && RECIPE_CAPABILITY(h,GRAIN_SIZE) &&
+           setting_value(h,GRKIT_CORE_GRAIN_SIZE)!=RECIPE_GRAIN_SIZE(w[0])) return 0;
+    }
+    for(i=0;i<GRKIT_RECIPE_SETTINGS;++i) {
+        if(RECIPE_SETTING_PART(i) || !recipe_setting_gives(w,i,&value)) continue;
+        /* While Halation is Off, its size changes nothing. */
+        if(recipe_setting_owners[i] && !recipe_setting_owned(w,i)) continue;
+        k=recipe_setting_handle(h,i);
+        if(k!=RECIPE_NO_SETTING && setting_value(h,k)!=value) return 0;
+    }
+    return 1;
+}
 /* Set the GRKit settings of a recipe that can apply. The Fn adjustments go
    to the record before the effect commits, so the live view builds once
    with them. The RECIPE_SKIPPED bits of the settings that it left out. The

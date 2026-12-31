@@ -62,6 +62,10 @@ static __attribute__((unused)) void develop_copy_start(volatile u32 *h,volatile 
     c[DEVELOP_COPY_LIST/4]=0;
     c[DEVELOP_COPY_CANCEL/4]=0;
     c[DEVELOP_COPY_RECIPE/4]=0;
+    c[DEVELOP_COPY_BALANCED/4]=0;
+    c[DEVELOP_COPY_OWN/4]=0;
+    c[DEVELOP_COPY_RESULT/4]=0;
+    c[DEVELOP_COPY_PREVIEW/4]=0;
     h[GRKIT_HOST_DEVELOP_TYPE/4]=0;
     for(i=0;i<DEVELOP_COPY_HEADER_WORDS;++i) c[DEVELOP_COPY_HEADER/4+i]=h[develop_copy_words[i]/4];
     for(i=0;i<GRKIT_MODULE_SETTINGS_MAX;++i) c[DEVELOP_COPY_MODULE/4+i]=t && i<t[0] ? t[SETTINGS_ENTRY(i)+1] : 0;

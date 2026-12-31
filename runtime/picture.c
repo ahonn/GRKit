@@ -695,6 +695,22 @@ static void picture_develop_record(volatile u32 *h) {
         return;
     }
 }
+/* An effect that the photo does not record, as of a photo without GRKit,
+   starts off, not as in the shooting settings: Grain, Border, and the
+   setting of each module filter. Their other settings, such as a size or a
+   color, start as in the shooting settings. */
+static void picture_develop_off(volatile u32 *h) {
+    volatile u32 *c;
+    u32 n=module_filters(h), i, setting;
+    if(!h[GRKIT_HOST_SERVICES/4]) return;
+    c=services_word(h,SERVICES_DEVELOP);
+    for(i=0;i<DEVELOP_COPY_HEADER_WORDS;++i)
+        if(develop_copy_words[i]==GRKIT_HOST_GRAIN || develop_copy_words[i]==GRKIT_HOST_BORDER) c[DEVELOP_COPY_HEADER/4+i]=0;
+    for(i=0;i<n;++i) {
+        setting=MODULE_FILTER(h,i)[1]&0xffffU;
+        if(setting<GRKIT_MODULE_SETTINGS_MAX) c[DEVELOP_COPY_MODULE/4+setting]=0;
+    }
+}
 /* The Framing ratio that the photo of the development records, or 0
    (runtime/framing.c: framing_develop_select). The development asks for its
    initial aspect and its initial Image Control (picture_develop_start) in
@@ -719,7 +735,11 @@ void picture_develop_start(void) {
     h[GRKIT_HOST_DEVELOP_FILLED/4]=0;
     h[GRKIT_HOST_DEVELOP_CHANGED/4]=0;
     h[GRKIT_HOST_DEVELOP_TONED/4]=0;
+    /* The development before may have left the curve of a native type
+       (runtime/menu.c: develop_set). */
+    h[GRKIT_HOST_GAMMA_KEY/4]=0;
     develop_copy_start(h,settings_table(h));
+    picture_develop_off(h);
     picture_develop_record(h);
     if(value>>16==1 && (record=record_of_code(h,(value+0x100)&0xffffU))) h[GRKIT_HOST_DEVELOP/4]=record;
 }

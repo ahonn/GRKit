@@ -12,12 +12,9 @@
    headers give the fields of the model, and FW_DEVELOP_PUSH passes the whole
    model on to the processing, as the start of a development does.
 
-   The includer includes runtime/develop.h, and defines develop_set,
-   develop_index, and develop_record (runtime/menu.c). A host test defines
-   DEVELOP_FIELD and DEVELOP_PUSH. */
-#ifndef DEVELOP_FIELD
-#define DEVELOP_FIELD(at) BYTE(FW_DEVELOP_MODEL,(at))
-#endif
+   The includer includes runtime/develop.h, and defines DEVELOP_FIELD,
+   develop_set, develop_index, and develop_record (runtime/menu.c). A host
+   test defines DEVELOP_FIELD and DEVELOP_PUSH. */
 #ifndef DEVELOP_PUSH
 #define DEVELOP_PUSH() ((void)CALL1(FW_DEVELOP_PUSH)(FW_DEVELOP_MODEL))
 #endif
@@ -46,18 +43,21 @@ static void develop_effect_set(volatile u32 *h,u32 record) {
     develop_set(h);
     develop_type_select(0,DEVELOP_STANDARD);
 }
-/* The row of the effect of the development, or 0 without one or for an
-   effect that the page does not show. */
+/* The row of the effect of the development, 0 without one, or DEVELOP_NONE
+   for an effect that the page does not show. */
 static u32 develop_film_row(volatile u32 *h) {
     u8 records[GRKIT_TEXT_RECORDS];
     u32 k=tone_shown(h,records), index=develop_index(h), i;
+    if(index==DEVELOP_NONE) return 0;
     for(i=0;i<k;++i) if(records[i]==index) return i+1U;
-    return 0;
+    return DEVELOP_NONE;
 }
-/* Set row `row` of the page for the development. An effect that the DNG
+/* Set row `row` of the list for the development: its own first row
+   (runtime/menu.c: develop_own), or a row of the page. An effect that the DNG
    records has no Image Control before it, and Off gives Standard. */
 static void develop_film_set(volatile u32 *h,u32 row) {
-    u32 index=tone_row_index(h,row), type;
+    u32 own=develop_own(h), index, type;
+    index=own && !row ? own-1U : tone_row_index(h,own ? row-1U : row);
     if(index!=EFFECTS_NO_RECORD) {
         develop_effect_set(h,develop_record(h,index));
         return;
@@ -67,6 +67,16 @@ static void develop_film_set(volatile u32 *h,u32 row) {
     develop_set(h);
     type=h[GRKIT_HOST_DEVELOP_TYPE/4];
     develop_type_select(type>>8,type ? type&0xffU : DEVELOP_STANDARD);
+}
+/* MENU: the effect of the list start (GRKIT_HOST_DEVELOP_SAVED), or the
+   Image Control without one. */
+static void develop_film_back(volatile u32 *h) {
+    u32 type=h[GRKIT_HOST_DEVELOP_TYPE/4];
+    h[GRKIT_HOST_DEVELOP/4]=h[GRKIT_HOST_DEVELOP_SAVED/4];
+    develop_set(h);
+    if(develop_index(h)==DEVELOP_NONE && type) develop_type_select(type>>8,type&0xffU);
+    else develop_type_select(0,DEVELOP_STANDARD);
+    DEVELOP_PUSH();
 }
 /* OK on row `row`: the choice of the highlighted row set it already, except
    for a row without that choice. */

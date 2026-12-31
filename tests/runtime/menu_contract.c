@@ -454,6 +454,9 @@ static uint8_t develop_model_fields[0x900];
 static unsigned develop_pushes;
 #define DEVELOP_FIELD(at) develop_model_fields[(at)]
 #define DEVELOP_PUSH() ((void)++develop_pushes)
+/* The previews that the list asked for (runtime/menu.c: develop_preview_now). */
+static __attribute__((unused)) unsigned develop_list_previews;
+#define DEVELOP_LIST_PREVIEW(controller) ((void)(controller), (void)++develop_list_previews)
 /* Whether a RAW development runs, for its copy of the settings
    (runtime/develop_settings.h). Only the tests of the GRKit list of the
    development turn it on. */
@@ -4409,7 +4412,7 @@ static void the_development_list_sets_each_setting_of_a_page(void)
     /* The modules: Date Imprint, then the group. */
     assert(develop_list_rows(h) == 2 && develop_shows(DEVELOP_LIST_MODULES, 0));
     assert(develop_list_title(h) == grkit_title);
-    assert(develop_label_is(manage_name(h, 0)));
+    assert(develop_subtitle_is("Date Imprint", "'YY M D H:MM"));
     /* The settings of Date Imprint: STYLE with the icon of its value, LOOK
        with tile 0. The subtitle names the setting and its value. */
     develop_ok(0);
@@ -4461,7 +4464,7 @@ static void the_development_list_sets_each_setting_of_a_page(void)
     assert(DEVELOP_COPY(1) == 3);
     menu_develop_choose(list, 4);
     assert(DEVELOP_COPY(1) == 4 && DATE_STYLE == 2);
-    assert(menu_develop_restored() == 1 && DEVELOP_COPY(1) == 2);
+    assert(menu_develop_restored() == 0 && DEVELOP_COPY(1) == 2);
     assert(develop_list_step(h, DEVELOP_TEST_TOP) == DEVELOP_TONE_LIST);
     assert(develop_shows(DEVELOP_LIST_PAGE + DATE_MODULE, 0) && DEVELOP_COPY(1) == 2);
     WORD(list, CONTROLLER_ID) = 0;
@@ -4819,7 +4822,7 @@ static void the_development_list_names_a_setting_in_full(void)
 static void the_development_list_applies_a_recipe(void)
 {
     volatile u32 *h = test_header;
-    const u32 a = TEST_OBJECTS, slot = 4;
+    const u32 a = TEST_OBJECTS, slot = 4, list = TEST_OBJECTS + 0x2c00;
     volatile u32 *w = h + GRKIT_HOST_RECIPES / 4;
     reset();
     install_page(slot, "Recipes", 0, 0, GRKIT_CORE_RECIPE, 19);
@@ -4857,60 +4860,111 @@ static void the_development_list_applies_a_recipe(void)
     develop_pushes = 0;
     develop_copy_running = 1;
     develop_copy_start(h, (volatile u32 *)settings_memory);
-    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_VALUES + slot;
-    assert(develop_list_rows(h) == 4 && develop_list_current(h) == 0);
-    assert(develop_list_icon(h, 0) == GRKIT_ICON_OFF && develop_list_icon(h, 2) == GRKIT_ICON_RECIPE(2));
+    /* The photo matches no row, so the list opens on its own first row. OK
+       there keeps the development, also after the cursor was on Off. */
+    WORD(list, CONTROLLER_ID) = DEVELOP_TONE_LIST;
+    develop_go(h, DEVELOP_LIST_VALUES + slot, 0);
+    assert(develop_list_rows(h) == 5 && develop_list_current(h) == 0);
+    assert(develop_label_is(text(h, TEXT_DEVELOP_CURRENT)) && develop_list_icon(h, 1) == GRKIT_ICON_OFF &&
+           develop_list_icon(h, 3) == GRKIT_ICON_RECIPE(2));
+    menu_develop_choose(list, 1);
+    assert(DEVELOP_COPY(GRKIT_CORE_GRAIN) == 0);
+    menu_develop_choose(list, 0);
+    develop_ok(0);
+    assert(DEVELOP_COPY(GRKIT_CORE_GRAIN) == 3 && DEVELOP_FIELD(DEVELOP_VALUES) == 0);
 
-    develop_ok(1);
+    develop_go(h, DEVELOP_LIST_VALUES + slot, 0);
+    develop_pushes = 0;
+    develop_ok(2);
     assert(h[GRKIT_HOST_DEVELOP / 4] == a && develop_model_set[develop_kinds[0]] == 6 && develop_pushes == 1);
-    assert(DEVELOP_FIELD(DEVELOP_CATEGORY) == 0 && DEVELOP_FIELD(DEVELOP_VALUES) == DEVELOP_STANDARD);
-    assert(DEVELOP_COPY(GRKIT_CORE_GRAIN) == 1 && develop_word(h, DEVELOP_COPY_RECIPE)[0] == 1);
+    assert(DEVELOP_FIELD(DEVELOP_CATEGORY) == 0);
+    assert(DEVELOP_COPY(GRKIT_CORE_GRAIN) == 1 && develop_word(h, DEVELOP_COPY_RECIPE)[0] == 2);
     assert(h[GRKIT_HOST_ACTIVE / 4] == 0 && h[GRKIT_HOST_GRAIN / 4] == 3 && recipe_undo_count(h) == 0);
 
-    /* Another film look or type is not the look of the recipe. */
-    assert(develop_recipe_row(h) == 1);
-    h[GRKIT_HOST_DEVELOP / 4] = 1;
-    assert(develop_recipe_row(h) == 0);
-    h[GRKIT_HOST_DEVELOP / 4] = a;
+    /* Now the list opens on the recipe, without the first row. A change of
+       one of its settings is no recipe, and OK keeps the change. */
+    develop_go(h, DEVELOP_LIST_VALUES + slot, 0);
+    assert(develop_list_rows(h) == 4 && develop_list_current(h) == 1 && develop_list_icon(h, 1) == GRKIT_ICON_RECIPE(0));
+    DEVELOP_COPY(GRKIT_CORE_GRAIN) = 2;
+    develop_go(h, DEVELOP_LIST_VALUES + slot, 0);
+    assert(develop_list_rows(h) == 5 && develop_list_current(h) == 0);
+    develop_ok(0);
+    assert(DEVELOP_COPY(GRKIT_CORE_GRAIN) == 2);
+    DEVELOP_COPY(GRKIT_CORE_GRAIN) = 1;
+    develop_model_set[develop_kinds[0]] = 5;
+    develop_go(h, DEVELOP_LIST_VALUES + slot, 0);
+    assert(develop_list_current(h) == 0 && develop_list_rows(h) == 5);
+    develop_model_set[develop_kinds[0]] = 6;
 
-    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_VALUES + slot;
+    /* OK on a recipe that cannot apply keeps the list and the look. */
+    develop_go(h, DEVELOP_LIST_VALUES + slot, 0);
+    develop_pushes = 0;
     develop_ok(3);
-    assert(h[GRKIT_HOST_DEVELOP / 4] == a && develop_pushes == 1 && develop_word(h, DEVELOP_COPY_RECIPE)[0] == 1);
+    assert(develop_shows(DEVELOP_LIST_VALUES + slot, 1) && h[GRKIT_HOST_DEVELOP / 4] == a && develop_pushes == 0);
 
-    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_VALUES + slot;
     develop_ok(2);
     const u32 type = develop_types[7], mode = develop_balances[NATIVE_MODE_TEMPERATURE];
-    assert(h[GRKIT_HOST_DEVELOP / 4] == 1 && develop_model_set[develop_kinds[0]] == 4 && develop_pushes == 2);
+    assert(h[GRKIT_HOST_DEVELOP / 4] == 1 && develop_model_set[develop_kinds[0]] == 4 && develop_pushes == 1);
     assert(DEVELOP_FIELD(DEVELOP_VALUES) == type);
     assert(DEVELOP_FIELD(DEVELOP_PARAMETERS + (type - 1U) * DEVELOP_SET_SIZE + 3U) == native_level(6));
     assert(DEVELOP_FIELD(DEVELOP_BALANCE) == mode && DEVELOP_FIELD(DEVELOP_BALANCE_BA + mode) == 2 &&
            DEVELOP_FIELD(DEVELOP_BALANCE_GM + mode) == 5);
     assert((DEVELOP_FIELD(DEVELOP_TEMPERATURE) | DEVELOP_FIELD(DEVELOP_TEMPERATURE + 1) << 8) == 5000);
-    assert(DEVELOP_FIELD(DEVELOP_PERIPHERAL) == 1);
-    assert(develop_recipe_row(h) == 2);
-    DEVELOP_FIELD(DEVELOP_VALUES) = DEVELOP_STANDARD;
-    assert(develop_recipe_row(h) == 0);
+    assert(DEVELOP_FIELD(DEVELOP_PERIPHERAL) == 1 && develop_word(h, DEVELOP_COPY_RECIPE)[0] == 3);
 
-    /* Off gives the white balance and the corrections of the photo back. */
-    develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_VALUES + slot;
+    /* The next recipe has no white balance and no corrections: it gets those
+       of the photo, not those of the recipe before it. Off gets them too. */
+    develop_go(h, DEVELOP_LIST_VALUES + slot, 0);
+    develop_ok(1);
+    assert(h[GRKIT_HOST_DEVELOP / 4] == a && DEVELOP_FIELD(DEVELOP_BALANCE) == 7 && DEVELOP_FIELD(DEVELOP_PERIPHERAL) == 2);
+    develop_go(h, DEVELOP_LIST_VALUES + slot, 0);
+    develop_ok(2);
+    assert(DEVELOP_FIELD(DEVELOP_BALANCE) == mode);
+    develop_go(h, DEVELOP_LIST_VALUES + slot, 0);
     develop_ok(0);
     assert(h[GRKIT_HOST_DEVELOP / 4] == 1 && DEVELOP_FIELD(DEVELOP_VALUES) == DEVELOP_STANDARD);
     assert(DEVELOP_FIELD(DEVELOP_BALANCE) == 7 && DEVELOP_FIELD(DEVELOP_BALANCE_BA + mode) == 0);
-    assert(DEVELOP_FIELD(DEVELOP_PERIPHERAL) == 2 && develop_word(h, DEVELOP_COPY_RECIPE)[0] == 0);
+    assert(DEVELOP_FIELD(DEVELOP_PERIPHERAL) == 2 && develop_word(h, DEVELOP_COPY_RECIPE)[0] == 1);
 
     /* The preview of a highlighted recipe keeps nothing of the one before it,
        and MENU gives back the development before the list. */
-    const u32 list = TEST_OBJECTS + 0x2c00, grain = DEVELOP_COPY(GRKIT_CORE_GRAIN);
-    WORD(list, CONTROLLER_ID) = DEVELOP_TONE_LIST;
+    const u32 grain = DEVELOP_COPY(GRKIT_CORE_GRAIN);
     develop_go(h, DEVELOP_LIST_VALUES + slot, 0);
     menu_develop_choose(list, 2);
     assert(DEVELOP_FIELD(DEVELOP_VALUES) == type && DEVELOP_FIELD(DEVELOP_BALANCE) == mode);
     menu_develop_choose(list, 1);
     assert(h[GRKIT_HOST_DEVELOP / 4] == a && DEVELOP_FIELD(DEVELOP_BALANCE) == 7 && DEVELOP_COPY(GRKIT_CORE_GRAIN) == 1);
-    assert(menu_develop_restored() == 1);
+    assert(menu_develop_restored() == 0);
     assert(h[GRKIT_HOST_DEVELOP / 4] == 1 && DEVELOP_FIELD(DEVELOP_VALUES) == DEVELOP_STANDARD);
     assert(DEVELOP_FIELD(DEVELOP_BALANCE) == 7 && DEVELOP_FIELD(DEVELOP_PERIPHERAL) == 2);
-    assert(DEVELOP_COPY(GRKIT_CORE_GRAIN) == grain && develop_word(h, DEVELOP_COPY_RECIPE)[0] == 0);
+    assert(DEVELOP_COPY(GRKIT_CORE_GRAIN) == grain && develop_word(h, DEVELOP_COPY_RECIPE)[0] == 1);
+    /* MENU keeps the type of the recipe before, and a white balance that the
+       user changed after a recipe is no recipe and not Off. */
+    develop_go(h, DEVELOP_LIST_VALUES + slot, 0);
+    develop_ok(2);
+    develop_go(h, DEVELOP_LIST_VALUES + slot, 0);
+    menu_develop_choose(list, 1);
+    assert(menu_develop_restored() == 0 && DEVELOP_FIELD(DEVELOP_VALUES) == type && DEVELOP_FIELD(DEVELOP_BALANCE) == mode);
+    /* A native type may have filled the gamma table, so the look of the
+       recipe composes its curves again. */
+    h[GRKIT_HOST_GAMMA_KEY / 4] = 0x1234567U;
+    menu_develop_choose(list, 2);
+    assert(h[GRKIT_HOST_GAMMA_KEY / 4] == 0);
+    menu_develop_choose(list, 1);
+#ifdef DEVELOP_PREVIEW_AGAIN
+    /* The preview after MENU waits until the list is open again, so that a
+       second MENU finds the list. */
+    develop_word(h, DEVELOP_COPY_TOP)[0] = DEVELOP_TEST_TOP;
+    DEVELOP_FIELD(DEVELOP_PREVIEW_AGAIN) = 1;
+    assert(develop_list_next(h, list, DEVELOP_TEST_TOP) == DEVELOP_TEST_TOP && !DEVELOP_FIELD(DEVELOP_PREVIEW_AGAIN));
+    develop_list_previews = 0;
+    menu_develop_opened(list);
+    menu_develop_opened(list);
+    assert(develop_list_previews == 1 && !DEVELOP_FIELD(DEVELOP_PREVIEW_AGAIN));
+#endif
+    DEVELOP_FIELD(DEVELOP_BALANCE) = 3;
+    develop_go(h, DEVELOP_LIST_VALUES + slot, 0);
+    assert(develop_list_current(h) == 0 && develop_list_rows(h) == 5);
     WORD(list, CONTROLLER_ID) = 0;
     develop_copy_running = 0;
 }
@@ -4938,16 +4992,17 @@ static void the_development_list_sets_a_film_look(void)
     develop_pushes = 0;
     WORD(list, CONTROLLER_ID) = DEVELOP_TONE_LIST;
     WORD(page, CONTROLLER_ID) = DEVELOP_PARAMETER_PAGE;
+    DEVELOP_FIELD(DEVELOP_VALUES) = 7;
     develop_word(h, DEVELOP_COPY_LIST)[0] = DEVELOP_LIST_VALUES + slot;
     menu_develop_opened(list);
     assert(develop_list_rows(h) == 3 && develop_list_current(h) == 0 && menu_develop_fn_answer(list) == 0);
     menu_develop_choose(list, 2);
     assert(h[GRKIT_HOST_DEVELOP / 4] == a + GRKIT_RECORD_SIZE && h[GRKIT_HOST_ACTIVE / 4] == 0);
     assert(DEVELOP_FIELD(DEVELOP_VALUES) == DEVELOP_STANDARD && develop_list_current(h) == 2);
-    assert(menu_develop_restored() == 1 && h[GRKIT_HOST_DEVELOP / 4] == 1);
-    DEVELOP_FIELD(DEVELOP_VALUES) = 7;
+    assert(menu_develop_restored() == 0 && h[GRKIT_HOST_DEVELOP / 4] == 1 && DEVELOP_FIELD(DEVELOP_VALUES) == 7);
     develop_word(h, DEVELOP_COPY_CANCEL)[0] = 0;
 
+    develop_pushes = 0;
     menu_develop_choose(list, 1);
     develop_ok(1);
     assert(h[GRKIT_HOST_DEVELOP / 4] == a && !develop_pushes);

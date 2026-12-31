@@ -235,6 +235,9 @@
 /* The model passes all of its settings on to the processing (model), as at
    the start of a development (runtime/develop_recipe.h). */
 #define FW_DEVELOP_PUSH FIRMWARE(0x533845fc)
+/* The Image Control list of a development (controller) asks for the preview,
+   as after a cursor move (runtime/menu.c: develop_preview_now). */
+#define FW_DEVELOP_LIST_PREVIEW FIRMWARE(0x531a4190)
 /* The fields of the model for a recipe (runtime/targets/gr4.h). */
 #define DEVELOP_PERIPHERAL 0x8c1
 #define DEVELOP_NOISE 0x8c8

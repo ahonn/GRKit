@@ -406,18 +406,24 @@
    DEVELOP_COPY_VALID once a development started; the state of its GRKit
    list (runtime/menu.c: DEVELOP_LIST_*), the controller that the list
    returns to, the highlighted row, whether MENU left the list, the number
-   of modules of the list, the modules, a byte each, the row of the recipe
-   that the development applied last, or 0, the white balance and the
-   corrections before it (runtime/develop_recipe.h), the text descriptor of
+   of modules of the list, the modules, a byte each, the recipe that the
+   settings of the development match (develop_recipe_find), the white
+   balance and the corrections before its first recipe
+   (runtime/develop_recipe.h), the text descriptor of
    its title, the row of the module that the list opened, and the string
    view of its title, or 0 before the list drew one, the Framing ratio that
    the photo records, or 0 (runtime/photo_xmp.h: photo_xmp_apply), and for
    the step that the list shows, the settings rows of its page that show
    and its rows whose tile is in a card slot, a bit each
    (runtime/menu.c: develop_go), and the native rows of the Image Control
-   list, which its effects follow (runtime/menu.c: develop_row); then the
-   header words of the core settings, the value of each module setting, and the
-   buffer of the record of a photo. */
+   list, which its effects follow (runtime/menu.c: develop_row); whether a
+   recipe of the development kept the white balance, 1 + the value of the
+   first row of the values that no other row shows, or 0
+   (runtime/menu.c: develop_own), the result of the recipe of the
+   highlighted row (runtime/develop_recipe.h), and whether the next step of
+   the list asks for a new preview when it opens (runtime/menu.c:
+   develop_preview_later); then the header words of the core settings, the
+   value of each module setting, and the buffer of the record of a photo. */
 #define SERVICES_DEVELOP (SERVICES_RECIPE_LAST + 4U)
 #define DEVELOP_COPY_MARK 0U
 #define DEVELOP_COPY_VALID 0x44455631U
@@ -438,7 +444,11 @@
 #define DEVELOP_COPY_TYPES 64U
 #define DEVELOP_COPY_BALANCE 68U
 #define DEVELOP_COPY_BALANCE_BYTES 52U
-#define DEVELOP_COPY_HEADER (DEVELOP_COPY_BALANCE + DEVELOP_COPY_BALANCE_BYTES)
+#define DEVELOP_COPY_BALANCED (DEVELOP_COPY_BALANCE + DEVELOP_COPY_BALANCE_BYTES)
+#define DEVELOP_COPY_OWN (DEVELOP_COPY_BALANCED + 4U)
+#define DEVELOP_COPY_RESULT (DEVELOP_COPY_OWN + 4U)
+#define DEVELOP_COPY_PREVIEW (DEVELOP_COPY_RESULT + 4U)
+#define DEVELOP_COPY_HEADER (DEVELOP_COPY_PREVIEW + 4U)
 #define DEVELOP_COPY_HEADER_WORDS 5U
 #define DEVELOP_COPY_MODULE (DEVELOP_COPY_HEADER + 4U * DEVELOP_COPY_HEADER_WORDS)
 /* The buffer of the XMP packet of a photo (runtime/photo_xmp.h): the packet

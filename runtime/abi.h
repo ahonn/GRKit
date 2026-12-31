@@ -1693,6 +1693,8 @@
 /* The MENU row that counts the module files that did not load, as GRKit loads
    `MODULES_MAX` modules at most. */
 #define TEXT_NOT_LOADED 142
-#define GRKIT_TEXT_STRINGS 143
+/* The first row of Recipes in a RAW development whose settings match no row. */
+#define TEXT_DEVELOP_CURRENT 143
+#define GRKIT_TEXT_STRINGS 144
 
 #endif

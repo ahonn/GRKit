@@ -32,7 +32,7 @@ pub const SUMMARY_UNITS: usize = 32;
 /// `RECIPE_UNITS` of `runtime/services.h`.
 const BOX_UNITS: usize = 96;
 /// The number of strings in each language (`GRKIT_TEXT_STRINGS`).
-pub const STRINGS: usize = 143;
+pub const STRINGS: usize = 144;
 /// The project address that About GRKit shows.
 const PROJECT: &str = "github.com/ahonn/grkit";
 /// The longest effect name in a record.
@@ -205,6 +205,9 @@ struct Words {
     recipe_no_module: [&'static str; 3],
     /// The mark after the name of a recipe whose effect is not installed.
     recipe_missing_mark: &'static str,
+    /// The first row of Recipes in a RAW development whose settings match no
+    /// row.
+    develop_current: &'static str,
     /// The names of the native Image Control types in the order of
     /// `grkit_core::native::TYPES`, as the camera menus name them. The last
     /// seven are the types of GR IV Monochrome, with the names of its
@@ -297,6 +300,7 @@ const ENGLISH: Words = Words {
         "Grain needs the Grain module",
     ],
     recipe_missing_mark: "effect missing",
+    develop_current: "Current Settings",
     native_types: [
         "Standard",
         "Vivid",
@@ -435,6 +439,7 @@ const SIMPLIFIED_CHINESE: Words = Words {
         "颗粒感需要颗粒感模块",
     ],
     recipe_missing_mark: "缺少效果",
+    develop_current: "当前设置",
     native_types: [
         "标准",
         "鲜艳",
@@ -573,6 +578,7 @@ const TRADITIONAL_CHINESE: Words = Words {
         "粒紋感需要粒紋感模組",
     ],
     recipe_missing_mark: "缺少效果",
+    develop_current: "目前設定",
     native_types: [
         "標準",
         "鮮豔",
@@ -713,6 +719,7 @@ const JAPANESE: Words = Words {
         "粒状感には粒状感モジュールが必要",
     ],
     recipe_missing_mark: "エフェクトなし",
+    develop_current: "現在の設定",
     native_types: [
         "スタンダード",
         "ビビッド",
@@ -856,6 +863,7 @@ const KOREAN: Words = Words {
         "입자감에는 입자감 모듈이 필요함",
     ],
     recipe_missing_mark: "효과 없음",
+    develop_current: "현재 설정",
     native_types: [
         "스탠다드",
         "비비드",
@@ -994,6 +1002,7 @@ const SPANISH: Words = Words {
         "Grano requiere el módulo Grano",
     ],
     recipe_missing_mark: "falta el efecto",
+    develop_current: "Ajustes actuales",
     native_types: [
         "Estándar",
         "Intenso",
@@ -1283,6 +1292,11 @@ pub const RUNS: &[Run] = &[
         "The MENU row that counts the module files that did not load, as GRKit \
          loads `MODULES_MAX` modules at most.",
     ),
+    run(
+        "DEVELOP_CURRENT",
+        1,
+        "The first row of Recipes in a RAW development whose settings match no row.",
+    ),
 ];
 
 /// The first string ID of each run, in table order.
@@ -1386,6 +1400,7 @@ fn run_strings(w: &Words, name: &str, version: &str) -> Vec<String> {
         "UTC_OFFSET" => words(&[w.utc_offset]),
         "WIRELESS" => words(&w.wireless),
         "NOT_LOADED" => words(&[w.not_loaded]),
+        "DEVELOP_CURRENT" => words(&[w.develop_current]),
         _ => unreachable!("Unknown menu text run {name}"),
     }
 }
