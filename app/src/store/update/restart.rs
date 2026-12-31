@@ -30,8 +30,8 @@ const FIRST_START_WAIT: Duration = Duration::from_secs(30);
 enum AfterPowerOff {
     /// In standby, with its shutdown finished.
     Standby,
-    /// The person restarts it: it still advertises as on, or this link has
-    /// no Bluetooth wake.
+    /// The person restarts it: it still advertises as on, its Bluetooth goes
+    /// off with it, or this link has no Bluetooth wake.
     Manual,
     /// Nothing that tells: the scan can miss a camera in standby.
     Unheard,
@@ -71,9 +71,15 @@ impl AppState {
     /// Turn the camera `id` off (`turn_camera_off`), run `off`, and wait for
     /// it to advertise in standby, from where a Bluetooth wake turns it on.
     async fn turn_off_to_standby(self, id: &PeripheralId, off: impl FnOnce()) -> AfterPowerOff {
+        let goes_off = self.link().wakes_saved() && self.link().bluetooth_goes_off().await;
         let off_at = now_ms();
         self.turn_camera_off(id).await;
         off();
+        if goes_off {
+            // The person turns on a camera that finished its shutdown.
+            timer(SHUTDOWN_SETTLE).await;
+            return AfterPowerOff::Manual;
+        }
         let started = now();
         while now().duration_since(started) < STANDBY_WAIT {
             timer(Duration::from_millis(500)).await;
@@ -90,7 +96,13 @@ impl AppState {
             w.borrow()
                 .heard_since(id, STILL_ON_WINDOW.as_millis() as u64, now_ms())
         });
-        app_info!("restart: no standby camera, last heard {heard:?}");
+        let since_off = self.connect.nearby_watch.with(|w| {
+            let now = now_ms();
+            w.borrow().heard_since(id, now.saturating_sub(off_at), now)
+        });
+        app_info!(
+            "restart: no standby camera, last heard {heard:?}, since the power off {since_off:?}"
+        );
         if heard == Some(AdvertisedPower::On) || !self.link().wakes_saved() {
             AfterPowerOff::Manual
         } else {

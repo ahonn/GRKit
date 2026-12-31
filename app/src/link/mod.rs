@@ -121,6 +121,12 @@ pub trait CameraLink {
 
     // Letting the camera go.
 
+    /// The camera's Bluetooth goes off when the camera turns off: no
+    /// Bluetooth wake reaches it then.
+    fn bluetooth_goes_off(&self) -> Fut<bool> {
+        Box::pin(service::bluetooth_goes_off())
+    }
+
     /// Close the camera's access point, or turn the camera off, over its own
     /// API. Whether the camera took it.
     fn finish(&self, power_off: bool) -> Fut<bool> {

@@ -8,8 +8,8 @@ use grkit_protocol::routes;
 use nsh_core::prelude::*;
 
 use crate::domain::{
-    CameraModel, CameraStatus, LinkError, PackageInfo, PackageMapError, Probe, classify_props,
-    in_ble_startup, installed_to_models, parse_props,
+    CameraModel, CameraStatus, LinkError, PackageInfo, PackageMapError, Probe,
+    bluetooth_off_with_camera, classify_props, in_ble_startup, installed_to_models, parse_props,
 };
 
 use super::{camera_http_base, client::ServiceClient};
@@ -153,6 +153,20 @@ pub(crate) async fn camera_finish(power_off: bool) -> bool {
             false
         }
     }
+}
+
+/// Whether the camera's Bluetooth goes off when the camera turns off, so that
+/// no Bluetooth wake reaches it (`bluetooth_off_with_camera`).
+pub(crate) async fn bluetooth_goes_off() -> bool {
+    let Some(host) = camera_host(&camera_http_base()).map(str::to_owned) else {
+        return false;
+    };
+    let goes_off = match camera_api_get(format!("http://{host}/v1/props")).await {
+        Ok(response) if response.ok() => bluetooth_off_with_camera(&response.text()),
+        _ => None,
+    };
+    app_info!("camera Bluetooth goes off with the camera: {goes_off:?}");
+    goes_off == Some(true)
 }
 
 /// The time the camera gets to answer a request to close its access point.

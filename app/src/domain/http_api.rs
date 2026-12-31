@@ -92,6 +92,22 @@ pub fn in_ble_startup(native_props: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// Whether the camera's own `/v1/props` says that its Bluetooth goes off with
+/// the camera, so that the phone cannot turn it on again. `None` when it does
+/// not say. Only GR III and GR IIIx have this setting (Bluetooth Setting,
+/// Action Mode).
+pub fn bluetooth_off_with_camera(native_props: &str) -> Option<bool> {
+    let body: serde_json::Value = serde_json::from_str(native_props).ok()?;
+    if model_from_name(body.get("model")?.as_str()?)? == CameraModel::Gr4 {
+        return None;
+    }
+    match body.get("bleEnableCondition")?.as_str()? {
+        "enableAnytime" => Some(false),
+        "enablePowerOn" | "disable" => Some(true),
+        _ => None,
+    }
+}
+
 /// Compare dotted numeric versions (`1.7.0`). Non-numeric parts sort as 0.
 pub fn version_at_least(version: &str, minimum: &str) -> bool {
     let a = parse_version_parts(version);
@@ -193,6 +209,26 @@ mod tests {
         assert!(!in_ble_startup(r#"{"model":"RICOH GR III"}"#));
         assert!(!in_ble_startup("not json"));
     }
+
+    #[test]
+    fn a_camera_tells_whether_its_bluetooth_goes_off() {
+        let props = |model: &str, value: &str| {
+            bluetooth_off_with_camera(
+                &json!({"model": model, "bleEnableCondition": value}).to_string(),
+            )
+        };
+        assert_eq!(props("RICOH GR III", "enableAnytime"), Some(false));
+        assert_eq!(props("RICOH GR IIIx", "enablePowerOn"), Some(true));
+        assert_eq!(props("RICOH GR III", "disable"), Some(true));
+        assert_eq!(props("RICOH GR III", "later"), None);
+        assert_eq!(props("RICOH GR IV", "enablePowerOn"), None);
+        assert_eq!(
+            bluetooth_off_with_camera(r#"{"model":"RICOH GR III"}"#),
+            None
+        );
+        assert_eq!(bluetooth_off_with_camera("not json"), None);
+    }
+
     use serde_json::json;
 
     const PROPS_READY: &str = r#"{"bootId":"boot-1","cardId":"card-1","camera":{"model":"RICOH GR III","firmwareVersion":"2.21"},"grkit":{"version":"1.7.0"},"storage":{"state":"ready"}}"#;

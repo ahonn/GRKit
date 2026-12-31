@@ -51,8 +51,8 @@ pub use connect_policy::timing;
 pub use event_filter::{ApReadyLatch, is_ble_pairing_error, matches_operation};
 pub use http_api::{
     CAMERA_HTTP_BASE, PackageCamera, PackageMapError, PackageResponse, PropsResponse,
-    classify_props, in_ble_startup, installed_to_models, package_to_models, parse_package,
-    parse_props, should_retry_status, version_at_least,
+    bluetooth_off_with_camera, classify_props, in_ble_startup, installed_to_models,
+    package_to_models, parse_package, parse_props, should_retry_status, version_at_least,
 };
 pub use link::{CameraStatus, ErrorAction, LinkError, NearbyCamera};
 pub use looks::{

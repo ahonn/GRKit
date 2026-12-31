@@ -296,6 +296,7 @@ public final class CameraBridge {
         scanner.startScan(scanFilters,
                 new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), SCAN);
         scanning = true;
+        event("scanning", "true");
     }
 
     private static List<ScanFilter> scanFilters(JSONArray services) throws JSONException {
@@ -323,6 +324,7 @@ public final class CameraBridge {
     private static void stopScan() {
         if (!scanning) return;
         scanning = false;
+        event("scanning", "false");
         try {
             BluetoothAdapter adapter = adapter();
             if (adapter != null && adapter.getBluetoothLeScanner() != null)

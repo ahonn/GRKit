@@ -265,6 +265,7 @@ pub extern "system" fn Java_studio_techflow_grkit_CameraBridge_event(
     };
     match kind.as_str() {
         "unavailable" => UNAVAILABLE.store(value.as_bool().unwrap_or(true), Ordering::Relaxed),
+        "scanning" => app_info!("Bluetooth scan running: {value}"),
         "scanFailed" => app_warn!("Bluetooth scan failed: {value}"),
         "disconnected" => {
             if let (Some(tx), Some(id)) = (lock(&DISCONNECTS).as_ref(), value.as_str()) {
