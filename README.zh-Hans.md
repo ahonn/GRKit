@@ -32,12 +32,12 @@ GRKit 给理光 GR III、GR IIIx 和 GR IV 加上胶片滤镜、XPan 等画幅�
 
 ## 支持的机型
 
-| 机型 | 真机测试 | 已支持 |
-| --- | --- | --- |
-| GR III、GR III HDF | 2.10、2.20 | 2.21 |
-| GR IIIx、GR IIIx HDF | 1.60、1.70 | 1.71 |
-| GR IV、GR IV HDF | 1.11、1.20 | 1.21 |
-| GR IV Monochrome | 1.00 | 1.10、1.11 |
+| 机型 | 支持的固件版本 |
+| --- | --- |
+| GR III、GR III HDF | 2.10、2.20、2.21、2.22 |
+| GR IIIx、GR IIIx HDF | 1.60、1.70、1.71、1.72 |
+| GR IV、GR IV HDF | 1.11、1.20、1.21 |
+| GR IV Monochrome | 1.00、1.10、1.11 |
 
 GR IV Monochrome 的胶片风格只列出黑白风格。其他机型和固件版本暂不支持。如果 GRKit 在受支持的相机上无法加载，请看[固件导出指南](resources/DUMP.zh-Hans.md)。
 
@@ -68,7 +68,7 @@ GRKit App 支持 iPhone（[App Store](https://apps.apple.com/app/id6839017720)�
 
 - **GRK 没有出现**：按[这里的步骤](https://grkit.app/zh-hans/docs/grk-not-showing/)排查。
 - **还是没解决，或有其他疑问**：填写[问题反馈表单](https://tally.so/r/Z9jRgB)。
-- **在自己的相机上试过了**：不管能不能用，都欢迎提交[设备报告](https://github.com/ahonn/grkit/issues/new?template=device-report.yml)，尤其是还没经过真机测试的固件。请附上 `GRKIT/REPORT.TXT`、`GRKIT/BOOT.TXT` 和 `SCRIPT/GRKIT/INSTALL.ERR`（如果有）。
+- **在自己的相机上试过了**：不管能不能用，都欢迎提交[设备报告](https://github.com/ahonn/grkit/issues/new?template=device-report.yml)。请附上 `GRKIT/REPORT.TXT`、`GRKIT/BOOT.TXT` 和 `SCRIPT/GRKIT/INSTALL.ERR`（如果有）。
 - **想要新功能**：到[功能建议看板](https://grkit.userjot.com)提建议或投票。
 
 ## 参与开发

@@ -32,12 +32,12 @@ Photo: [MIKI Yoshihito](https://www.flickr.com/photos/mujitra/53311001084/), [CC
 
 ## Supported cameras
 
-| Camera | Tested on a camera | Supported |
-| --- | --- | --- |
-| GR III, GR III HDF | 2.10, 2.20 | 2.21 |
-| GR IIIx, GR IIIx HDF | 1.60, 1.70 | 1.71 |
-| GR IV, GR IV HDF | 1.11, 1.20 | 1.21 |
-| GR IV Monochrome | 1.00 | 1.10, 1.11 |
+| Camera | Supported firmware |
+| --- | --- |
+| GR III, GR III HDF | 2.10, 2.20, 2.21, 2.22 |
+| GR IIIx, GR IIIx HDF | 1.60, 1.70, 1.71, 1.72 |
+| GR IV, GR IV HDF | 1.11, 1.20, 1.21 |
+| GR IV Monochrome | 1.00, 1.10, 1.11 |
 
 On GR IV Monochrome, Film Look lists only the black-and-white looks. Other models and firmware versions aren't supported. If GRKit doesn't load on a supported camera, see the [firmware dump guide](resources/DUMP.md).
 
@@ -68,7 +68,7 @@ The GRKit app for iPhone ([App Store](https://apps.apple.com/app/id6839017720)) 
 
 - **GRK doesn't show up**: follow [these steps](https://grkit.app/docs/grk-not-showing/).
 - **Still stuck, or have a question**: use the [support form](https://tally.so/r/Z9jRgB).
-- **Tried GRKit on your camera**: send a [device report](https://github.com/ahonn/grkit/issues/new?template=device-report.yml) whether it worked or not, especially for firmware that hasn't been tested on a camera yet. Attach `GRKIT/REPORT.TXT`, `GRKIT/BOOT.TXT`, and `SCRIPT/GRKIT/INSTALL.ERR` (if it exists).
+- **Tried GRKit on your camera**: send a [device report](https://github.com/ahonn/grkit/issues/new?template=device-report.yml) whether it worked or not. Attach `GRKIT/REPORT.TXT`, `GRKIT/BOOT.TXT`, and `SCRIPT/GRKIT/INSTALL.ERR` (if it exists).
 - **Want a feature**: suggest it or vote on the [feedback board](https://grkit.userjot.com).
 
 ## Development

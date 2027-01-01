@@ -32,12 +32,12 @@ GRKit เพิ่มฟิล์มลุค การครอปภาพแ�
 
 ## กล้องที่รองรับ
 
-| กล้อง | ทดสอบกับกล้องจริงแล้ว | รองรับ |
-| --- | --- | --- |
-| GR III, GR III HDF | 2.10, 2.20 | 2.21 |
-| GR IIIx, GR IIIx HDF | 1.60, 1.70 | 1.71 |
-| GR IV, GR IV HDF | 1.11, 1.20 | 1.21 |
-| GR IV Monochrome | 1.00 | 1.10, 1.11 |
+| กล้อง | เฟิร์มแวร์ที่รองรับ |
+| --- | --- |
+| GR III, GR III HDF | 2.10, 2.20, 2.21, 2.22 |
+| GR IIIx, GR IIIx HDF | 1.60, 1.70, 1.71, 1.72 |
+| GR IV, GR IV HDF | 1.11, 1.20, 1.21 |
+| GR IV Monochrome | 1.00, 1.10, 1.11 |
 
 บน GR IV Monochrome ฟิล์มลุคจะแสดงเฉพาะลุคขาวดำ ไม่รองรับกล้องรุ่นอื่นและเฟิร์มแวร์เวอร์ชันอื่น หาก GRKit ไม่โหลดบนกล้องที่รองรับ ให้ดู[คู่มือการดัมป์เฟิร์มแวร์](resources/DUMP.th.md)
 
@@ -68,7 +68,7 @@ GRKit เพิ่มฟิล์มลุค การครอปภาพแ�
 
 - **GRK ไม่ขึ้น**: ทำตาม[ขั้นตอนเหล่านี้](https://grkit.app/th/docs/grk-not-showing/)
 - **ยังแก้ไม่ได้หรือมีคำถาม**: ส่งมาทาง[แบบฟอร์มขอความช่วยเหลือ](https://tally.so/r/Z9jRgB)
-- **ลองใช้กับกล้องของคุณแล้ว**: ส่ง[รายงานอุปกรณ์](https://github.com/ahonn/grkit/issues/new?template=device-report.yml)ได้ไม่ว่าจะใช้งานได้หรือไม่ โดยเฉพาะเฟิร์มแวร์ที่ยังไม่เคยทดสอบกับกล้องจริง แนบไฟล์ `GRKIT/REPORT.TXT`, `GRKIT/BOOT.TXT` และ `SCRIPT/GRKIT/INSTALL.ERR` (ถ้ามี) มาด้วย
+- **ลองใช้กับกล้องของคุณแล้ว**: ส่ง[รายงานอุปกรณ์](https://github.com/ahonn/grkit/issues/new?template=device-report.yml)ได้ไม่ว่าจะใช้งานได้หรือไม่ แนบไฟล์ `GRKIT/REPORT.TXT`, `GRKIT/BOOT.TXT` และ `SCRIPT/GRKIT/INSTALL.ERR` (ถ้ามี) มาด้วย
 - **อยากได้ฟีเจอร์ใหม่**: เสนอหรือโหวตได้ที่[กระดานความคิดเห็น](https://grkit.userjot.com)
 
 ## การพัฒนา

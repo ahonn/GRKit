@@ -32,12 +32,12 @@ GRKit は、RICOH GR III・GR IIIx・GR IV に、フィルム風の色、XPan �
 
 ## 対応カメラ
 
-| カメラ | 実機で確認済み | 対応 |
-| --- | --- | --- |
-| GR III、GR III HDF | 2.10、2.20 | 2.21 |
-| GR IIIx、GR IIIx HDF | 1.60、1.70 | 1.71 |
-| GR IV、GR IV HDF | 1.11、1.20 | 1.21 |
-| GR IV Monochrome | 1.00 | 1.10、1.11 |
+| カメラ | 対応ファームウェア |
+| --- | --- |
+| GR III、GR III HDF | 2.10、2.20、2.21、2.22 |
+| GR IIIx、GR IIIx HDF | 1.60、1.70、1.71、1.72 |
+| GR IV、GR IV HDF | 1.11、1.20、1.21 |
+| GR IV Monochrome | 1.00、1.10、1.11 |
 
 GR IV Monochrome のフィルムルックには、モノクロのルックだけが表示されます。ほかの機種やファームウェアには対応していません。対応カメラで GRKit が読み込まれない場合は、[ファームウェア書き出しガイド](resources/DUMP.ja.md)をご覧ください。
 
@@ -68,7 +68,7 @@ GRKit アプリは iPhone（[App Store](https://apps.apple.com/app/id6839017720)
 
 - **GRK が表示されない**：[確認の手順](https://grkit.app/ja/docs/grk-not-showing/)をご覧ください。
 - **解決しない場合や質問**：[サポートフォーム](https://tally.so/r/Z9jRgB)からお送りください。
-- **お使いのカメラで試したら**：動いた場合も動かなかった場合も、[デバイスレポート](https://github.com/ahonn/grkit/issues/new?template=device-report.yml)を歓迎します。まだ実機で確認できていないファームウェアの報告は特に助かります。`GRKIT/REPORT.TXT`、`GRKIT/BOOT.TXT`、`SCRIPT/GRKIT/INSTALL.ERR`（ある場合）を添えてください。
+- **お使いのカメラで試したら**：動いた場合も動かなかった場合も、[デバイスレポート](https://github.com/ahonn/grkit/issues/new?template=device-report.yml)を歓迎します。`GRKIT/REPORT.TXT`、`GRKIT/BOOT.TXT`、`SCRIPT/GRKIT/INSTALL.ERR`（ある場合）を添えてください。
 - **機能の要望**：[フィードバックボード](https://grkit.userjot.com)で提案や投票ができます。
 
 ## 開発

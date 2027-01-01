@@ -32,12 +32,12 @@ GRKit은 RICOH GR III, GR IIIx, GR IV에 필름 느낌의 색감, XPan 같은 �
 
 ## 지원 카메라
 
-| 카메라 | 실제 카메라에서 확인 | 지원 |
-| --- | --- | --- |
-| GR III, GR III HDF | 2.10, 2.20 | 2.21 |
-| GR IIIx, GR IIIx HDF | 1.60, 1.70 | 1.71 |
-| GR IV, GR IV HDF | 1.11, 1.20 | 1.21 |
-| GR IV Monochrome | 1.00 | 1.10, 1.11 |
+| 카메라 | 지원 펌웨어 |
+| --- | --- |
+| GR III, GR III HDF | 2.10, 2.20, 2.21, 2.22 |
+| GR IIIx, GR IIIx HDF | 1.60, 1.70, 1.71, 1.72 |
+| GR IV, GR IV HDF | 1.11, 1.20, 1.21 |
+| GR IV Monochrome | 1.00, 1.10, 1.11 |
 
 GR IV Monochrome에서는 필름 룩에 흑백 룩만 표시됩니다. 다른 기종이나 펌웨어는 지원하지 않습니다. 지원 카메라에서 GRKit이 불러와지지 않으면 [펌웨어 덤프 가이드](resources/DUMP.ko.md)를 참고하세요.
 
@@ -68,7 +68,7 @@ GRKit 앱은 iPhone([App Store](https://apps.apple.com/app/id6839017720))과 And
 
 - **GRK가 보이지 않을 때**: [확인 순서](https://grkit.app/ko/docs/grk-not-showing/)를 따라 해 보세요.
 - **해결되지 않거나 궁금한 점이 있을 때**: [지원 양식](https://tally.so/r/Z9jRgB)으로 보내 주세요.
-- **내 카메라에서 써 봤다면**: 잘 작동했든 안 됐든 [기기 리포트](https://github.com/ahonn/grkit/issues/new?template=device-report.yml)를 환영합니다. 특히 아직 실제 카메라에서 확인하지 못한 펌웨어의 리포트가 큰 도움이 됩니다. `GRKIT/REPORT.TXT`, `GRKIT/BOOT.TXT`, `SCRIPT/GRKIT/INSTALL.ERR`(있는 경우)을 첨부해 주세요.
+- **내 카메라에서 써 봤다면**: 잘 작동했든 안 됐든 [기기 리포트](https://github.com/ahonn/grkit/issues/new?template=device-report.yml)를 환영합니다. `GRKIT/REPORT.TXT`, `GRKIT/BOOT.TXT`, `SCRIPT/GRKIT/INSTALL.ERR`(있는 경우)을 첨부해 주세요.
 - **원하는 기능이 있다면**: [피드백 보드](https://grkit.userjot.com)에서 제안하거나 투표할 수 있습니다.
 
 ## 개발
