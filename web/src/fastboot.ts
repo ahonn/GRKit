@@ -24,8 +24,8 @@ export function releaseName(release: string): string {
  * the name of the update file, which the camera looks for in the card root.
  */
 export const LATEST: readonly { release: string; page: string; file: string; name?: string }[] = [
-  { release: 'gr3-2.21', file: 'fwdc239b.bin', page: 'https://www.ricoh-imaging.co.jp/english/support/digital/gr3_s.html' },
-  { release: 'gr3x-1.71', file: 'fwdc243b.bin', page: 'https://www.ricoh-imaging.co.jp/english/support/digital/gr3x_s.html' },
+  { release: 'gr3-2.22', file: 'fwdc239b.bin', page: 'https://www.ricoh-imaging.co.jp/english/support/digital/gr3_s.html' },
+  { release: 'gr3x-1.72', file: 'fwdc243b.bin', page: 'https://www.ricoh-imaging.co.jp/english/support/digital/gr3x_s.html' },
   { release: 'gr4-1.21', file: 'fwdc248b.bin', page: 'https://www.ricoh-imaging.co.jp/english/support/digital/gr4_s.html' },
   {
     release: 'gr4-1.21',
@@ -44,9 +44,11 @@ export const RELEASES: readonly { release: string; names: readonly string[] }[] 
   { release: 'gr3-2.10', names: ['GR III / GR III HDF 2.10'] },
   { release: 'gr3-2.20', names: ['GR III / GR III HDF 2.20'] },
   { release: 'gr3-2.21', names: ['GR III / GR III HDF 2.21'] },
+  { release: 'gr3-2.22', names: ['GR III / GR III HDF 2.22'] },
   { release: 'gr3x-1.60', names: ['GR IIIx / GR IIIx HDF 1.60'] },
   { release: 'gr3x-1.70', names: ['GR IIIx / GR IIIx HDF 1.70'] },
   { release: 'gr3x-1.71', names: ['GR IIIx / GR IIIx HDF 1.71'] },
+  { release: 'gr3x-1.72', names: ['GR IIIx / GR IIIx HDF 1.72'] },
   { release: 'gr4-1.11', names: ['GR IV / GR IV HDF 1.11'] },
   { release: 'gr4-1.20', names: ['GR IV / GR IV HDF 1.20', 'GR IV Monochrome 1.10'] },
   { release: 'gr4-1.21', names: ['GR IV / GR IV HDF 1.21', 'GR IV Monochrome 1.11'] },
@@ -58,14 +60,16 @@ const RICOH_FIRMWARE = 'https://www.ricoh-imaging.co.jp/resources/japan/support/
 /**
  * The official ZIP of each older version in `RELEASES`. Ricoh's pages link the latest version
  * only, but its server keeps the ZIP of these. Each holds the update file of its release table
- * (checked 2026-11-14). A camera cannot go back to an older version, so these are for a camera
+ * (checked 2027-01-01). A camera cannot go back to an older version, so these are for a camera
  * that still has that version.
  */
 export const OLDER: readonly { name: string; release: string; zip: string }[] = [
   { name: 'GR III / GR III HDF 2.10', release: 'gr3-2.10', zip: `${RICOH_FIRMWARE}/gr3_v210.zip` },
   { name: 'GR III / GR III HDF 2.20', release: 'gr3-2.20', zip: `${RICOH_FIRMWARE}/gr3_v220.zip` },
+  { name: 'GR III / GR III HDF 2.21', release: 'gr3-2.21', zip: `${RICOH_FIRMWARE}/gr3_v221.zip` },
   { name: 'GR IIIx / GR IIIx HDF 1.60', release: 'gr3x-1.60', zip: `${RICOH_FIRMWARE}/gr3x_v160.zip` },
   { name: 'GR IIIx / GR IIIx HDF 1.70', release: 'gr3x-1.70', zip: `${RICOH_FIRMWARE}/gr3x_v170.zip` },
+  { name: 'GR IIIx / GR IIIx HDF 1.71', release: 'gr3x-1.71', zip: `${RICOH_FIRMWARE}/gr3x_v171.zip` },
   { name: 'GR IV / GR IV HDF 1.11', release: 'gr4-1.11', zip: `${RICOH_FIRMWARE}/gr4_v111.zip` },
   { name: 'GR IV / GR IV HDF 1.20', release: 'gr4-1.20', zip: `${RICOH_FIRMWARE}/gr4_v120.zip` },
   { name: 'GR IV Monochrome 1.10', release: 'gr4-1.20', zip: `${RICOH_FIRMWARE}/gr4_mono_v110.zip` },
@@ -83,7 +87,7 @@ export function latestCamera(item: (typeof LATEST)[number]): string {
 
 /**
  * The cameras and versions that the page makes, each camera once with its versions, such as
- * `GR III 2.10 / 2.20 / 2.21`.
+ * `GR III 2.10 / 2.20 / 2.21 / 2.22`.
  */
 export const SUPPORTED_NAMES: readonly string[] = (() => {
   const versions = new Map<string, string[]>();

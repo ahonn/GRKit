@@ -9,7 +9,7 @@ El firmware de arranque rápido es el firmware oficial de Ricoh de tu cámara co
 > [!WARNING]
 > Para instalar el firmware de arranque rápido, actualizas la cámara con un archivo de firmware que Ricoh no ha creado. Si la actualización se interrumpe, puede que la cámara no arranque. La GR III y la GR IIIx guardan una sola copia del firmware.
 
-- La página crea el firmware de arranque rápido de GR III 2.10, 2.20 y 2.21, GR IIIx 1.60, 1.70 y 1.71, y GR IV 1.11, 1.20 y 1.21, también para sus modelos HDF, y de GR IV Monochrome 1.10 y 1.11. Usa la última versión si puedes. Una cámara con una versión anterior instala el firmware de arranque rápido de una versión posterior como actualización. El firmware de fábrica de las cámaras GR IV 30th Anniversary Edition no es compatible.
+- La página crea el firmware de arranque rápido de GR III 2.10, 2.20, 2.21 y 2.22, GR IIIx 1.60, 1.70, 1.71 y 1.72, y GR IV 1.11, 1.20 y 1.21, también para sus modelos HDF, y de GR IV Monochrome 1.10 y 1.11. Usa la última versión si puedes. Una cámara con una versión anterior instala el firmware de arranque rápido de una versión posterior como actualización. El firmware de fábrica de las cámaras GR IV 30th Anniversary Edition no es compatible.
 - Ricoh puede negarse a prestar servicio de garantía o reparación a una cámara que haya usado firmware modificado.
 - Lee las [condiciones de uso](TERMS.es.md).
 

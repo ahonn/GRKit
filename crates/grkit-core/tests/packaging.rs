@@ -603,14 +603,15 @@ fn each_camera_gets_its_modeset_file_and_guide() {
     assert!(!gr3x.contains_key("SD_ROOT/00078350.588"));
     // The guide source names GR IIIx, GR IIIx HDF, and their ModeSet file.
     let guide = String::from_utf8(installation_guide(&camera::GR3X, Language::English)).unwrap();
-    assert!(guide.contains("For RICOH GR IIIx and GR IIIx HDF firmware 1.60, 1.70, or 1.71 only."));
+    assert!(guide
+        .contains("For RICOH GR IIIx and GR IIIx HDF firmware 1.60, 1.70, 1.71, or 1.72 only."));
     assert!(guide.contains("`00078490.609`") && !guide.contains("00078350.588"));
     // The GR III guide is the resource with each release of its runtime build.
     assert_eq!(
         String::from_utf8(installation_guide(&camera::GR3, Language::English)).unwrap(),
         include_str!("../../../resources/INSTALLATION.md").replace(
             "GR III HDF firmware 2.10 only.",
-            "GR III HDF firmware 2.10, 2.20, or 2.21 only."
+            "GR III HDF firmware 2.10, 2.20, 2.21, or 2.22 only."
         )
     );
     // Every runtime and effect file is the same for both cameras.
@@ -655,7 +656,7 @@ fn the_guide_names_the_camera_once_and_the_modeset_file_twice() {
         let phrase = language.camera_phrase(&camera::GR3, &["2.10"]);
         assert_eq!(guide.matches(&phrase).count(), 1, "{phrase}");
         let source = String::from_utf8(installation_guide(&camera::GR3, language)).unwrap();
-        let releases = language.camera_phrase(&camera::GR3, &["2.10", "2.20", "2.21"]);
+        let releases = language.camera_phrase(&camera::GR3, &["2.10", "2.20", "2.21", "2.22"]);
         assert_eq!(source.matches(&releases).count(), 1, "{releases}");
         assert_eq!(guide.matches(camera::GR3.hdf).count(), 1, "{language:?}");
         // After the installation, and in the steps that turn SD scripts off.
@@ -724,7 +725,8 @@ fn a_package_has_the_guide_of_its_language_only() {
         assert_eq!(guides, 1, "{language:?}");
         // The guide source names GR IIIx and GR IIIx HDF in each language.
         let source = String::from_utf8(installation_guide(&camera::GR3X, language)).unwrap();
-        assert!(source.contains(&language.camera_phrase(&camera::GR3X, &["1.60", "1.70", "1.71"])));
+        assert!(source
+            .contains(&language.camera_phrase(&camera::GR3X, &["1.60", "1.70", "1.71", "1.72"])));
         assert_eq!(source.matches(camera::GR3X.hdf).count(), 1, "{language:?}");
         assert!(!source.contains(camera::GR3.hdf));
         assert!(source.contains(camera::GR3X.modeset) && !source.contains(camera::GR3.modeset));
@@ -1562,12 +1564,12 @@ fn a_package_holds_the_fast_boot_files_of_its_camera() {
         (
             &camera::GR3,
             vec![gr3.clone(), testing::fast_runtime("gr3-2.21")],
-            vec!["F588210.BIN", "F588220.BIN", "F588221.BIN"],
+            vec!["F588210.BIN", "F588220.BIN", "F588221.BIN", "F588222.BIN"],
         ),
         (
             &camera::GR3X,
             vec![gr3.clone(), testing::fast_runtime("gr3-2.21")],
-            vec!["F609160.BIN", "F609170.BIN", "F609171.BIN"],
+            vec!["F609160.BIN", "F609170.BIN", "F609171.BIN", "F609172.BIN"],
         ),
         (
             &camera::GR4,

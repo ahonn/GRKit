@@ -11,16 +11,16 @@ describe('releaseName', () => {
 
 describe('newerRelease', () => {
   it('names the latest release of the same camera', () => {
-    expect(newerRelease('gr3-2.10')).toBe('gr3-2.21');
-    expect(newerRelease('gr3-2.20')).toBe('gr3-2.21');
-    expect(newerRelease('gr3x-1.60')).toBe('gr3x-1.71');
+    expect(newerRelease('gr3-2.10')).toBe('gr3-2.22');
+    expect(newerRelease('gr3-2.21')).toBe('gr3-2.22');
+    expect(newerRelease('gr3x-1.60')).toBe('gr3x-1.72');
     expect(newerRelease('gr4-1.11')).toBe('gr4-1.21');
     expect(newerRelease('gr4-1.20')).toBe('gr4-1.21');
   });
 
   it('has none for the latest release of each camera', () => {
-    expect(newerRelease('gr3-2.21')).toBeNull();
-    expect(newerRelease('gr3x-1.71')).toBeNull();
+    expect(newerRelease('gr3-2.22')).toBeNull();
+    expect(newerRelease('gr3x-1.72')).toBeNull();
     expect(newerRelease('gr4-1.21')).toBeNull();
   });
 });
@@ -28,8 +28,8 @@ describe('newerRelease', () => {
 describe('SUPPORTED_NAMES', () => {
   it('lists each camera once with every version that the page makes', () => {
     expect(SUPPORTED_NAMES).toEqual([
-      'GR III / GR III HDF 2.10 / 2.20 / 2.21',
-      'GR IIIx / GR IIIx HDF 1.60 / 1.70 / 1.71',
+      'GR III / GR III HDF 2.10 / 2.20 / 2.21 / 2.22',
+      'GR IIIx / GR IIIx HDF 1.60 / 1.70 / 1.71 / 1.72',
       'GR IV / GR IV HDF 1.11 / 1.20 / 1.21',
       'GR IV Monochrome 1.10 / 1.11',
     ]);

@@ -21,7 +21,7 @@ describe('cameras', () => {
 
   it('lists the versions and builds of a camera', () => {
     expect(releases('gr3')).toEqual({
-      firmware: '2.10 / 2.20 / 2.21',
+      firmware: '2.10 / 2.20 / 2.21 / 2.22',
       targets: ['gr3-2.10', 'gr3-2.21'],
       modeset: '00078350.588',
     });
@@ -89,13 +89,13 @@ describe('firmwareForTarget', () => {
 
   it('gives the versions that run the build', () => {
     expect(firmwareForTarget(camera('gr3'), 'gr3-2.10')).toBe('2.10 / 2.20');
-    expect(firmwareForTarget(camera('gr3'), 'gr3-2.21')).toBe('2.21');
+    expect(firmwareForTarget(camera('gr3'), 'gr3-2.21')).toBe('2.21 / 2.22');
     expect(firmwareForTarget(camera('gr4'), 'gr4-1.11')).toBe('1.11');
     expect(firmwareForTarget(camera('gr4'), 'gr4-1.20-0528')).toBe('1.20');
   });
 
   it('keeps the versions of an entry that shows its own', () => {
     expect(firmwareForTarget(camera('gr4m'), 'gr4-1.11')).toBe('1.00 / 1.10 / 1.11');
-    expect(firmwareForTarget(camera('gr3x'), null)).toBe('1.60 / 1.70 / 1.71');
+    expect(firmwareForTarget(camera('gr3x'), null)).toBe('1.60 / 1.70 / 1.71 / 1.72');
   });
 });

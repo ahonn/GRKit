@@ -46,7 +46,7 @@ const CODE_SECTIONS: std::ops::Range<usize> = 0x530..0x550;
 const SECTION_ATTRIBUTES: u32 = 0x1c826;
 
 /// The release tables, by name (`fastboot/releases/<name>.json`).
-const TABLES: [(&str, &str); 9] = [
+const TABLES: [(&str, &str); 11] = [
     (
         "gr3-2.10",
         include_str!("../../../fastboot/releases/gr3-2.10.json"),
@@ -60,6 +60,10 @@ const TABLES: [(&str, &str); 9] = [
         include_str!("../../../fastboot/releases/gr3-2.21.json"),
     ),
     (
+        "gr3-2.22",
+        include_str!("../../../fastboot/releases/gr3-2.22.json"),
+    ),
+    (
         "gr3x-1.60",
         include_str!("../../../fastboot/releases/gr3x-1.60.json"),
     ),
@@ -70,6 +74,10 @@ const TABLES: [(&str, &str); 9] = [
     (
         "gr3x-1.71",
         include_str!("../../../fastboot/releases/gr3x-1.71.json"),
+    ),
+    (
+        "gr3x-1.72",
+        include_str!("../../../fastboot/releases/gr3x-1.72.json"),
     ),
     (
         "gr4-1.11",

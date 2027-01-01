@@ -342,11 +342,13 @@ mod tests {
             ("2.10", "gr3-2.10"),
             ("2.20", "gr3-2.10"),
             ("2.21", "gr3-2.21"),
+            ("2.22", "gr3-2.21"),
         ];
         let gr3x = [
             ("1.60", "gr3-2.10"),
             ("1.70", "gr3-2.10"),
             ("1.71", "gr3-2.21"),
+            ("1.72", "gr3-2.21"),
         ];
         let gr4 = [
             ("1.11", "gr4-1.11"),
@@ -359,15 +361,15 @@ mod tests {
             ("1.11", "gr4-1.21"),
         ];
         for (name, builds) in [
-            ("GR III", gr3),
-            ("GR III HDF", gr3),
-            ("GR IIIx", gr3x),
-            ("GR IIIx HDF", gr3x),
-            ("GR IV", gr4),
-            ("GR IV HDF", gr4),
-            ("GR IV Monochrome", mono),
+            ("GR III", &gr3[..]),
+            ("GR III HDF", &gr3[..]),
+            ("GR IIIx", &gr3x[..]),
+            ("GR IIIx HDF", &gr3x[..]),
+            ("GR IV", &gr4[..]),
+            ("GR IV HDF", &gr4[..]),
+            ("GR IV Monochrome", &mono[..]),
         ] {
-            for (firmware, build) in builds {
+            for &(firmware, build) in builds {
                 let props = PropsCamera {
                     model: Some(format!("RICOH {name}")),
                     firmware_version: Some(firmware.into()),

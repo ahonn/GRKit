@@ -207,8 +207,8 @@ fn gr3_relocation_resolves_its_builds() -> Result<()> {
 /// The two GR III runtimes of a GR III or GR IIIx package. Each official build
 /// names exactly one runtime with its identity word, and only that runtime
 /// resolves it: `gr3-2.10` the builds that it relocates to (2.20, and GR IIIx
-/// 1.60 and 1.70), and `gr3-2.21` GR IIIx 1.71. The other official files are
-/// optional.
+/// 1.60 and 1.70), and `gr3-2.21` its own (2.22, and GR IIIx 1.71 and 1.72).
+/// The other official files are optional.
 #[test]
 #[ignore = "Requires local GRKIT_TEST_FIRMWARE, GRKIT_TEST_FIRMWARE_GR3_221, and ARM toolchain"]
 fn gr3_installers_select_their_build() -> Result<()> {
@@ -233,7 +233,9 @@ fn gr3_installers_select_their_build() -> Result<()> {
         ("GRKIT_TEST_FIRMWARE_GR3_220", "gr3-2.10"),
         ("GRKIT_TEST_FIRMWARE_GR3X", "gr3-2.10"),
         ("GRKIT_TEST_FIRMWARE_GR3X_170", "gr3-2.10"),
+        ("GRKIT_TEST_FIRMWARE_GR3_222", "gr3-2.21"),
         ("GRKIT_TEST_FIRMWARE_GR3X_171", "gr3-2.21"),
+        ("GRKIT_TEST_FIRMWARE_GR3X_172", "gr3-2.21"),
     ] {
         if let Ok(path) = std::env::var(variable) {
             let decoded = firmware::decode(&fs::read(path)?)?;

@@ -1,4 +1,4 @@
-/* RICOH GR III 2.21 (also GR IIIx 1.71): the firmware addresses and the
+/* RICOH GR III 2.21 (also 2.22, and GR IIIx 1.71 and 1.72): the firmware addresses and the
    values of the 2.21 build. gr3.h has the layouts and constants of each GR
    III build. The addresses are those of the pinned 2.21 image. Each is a
    FIRMWARE() symbol that the installer relocates, as on GR IV. The text IDs

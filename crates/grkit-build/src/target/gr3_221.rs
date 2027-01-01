@@ -16,8 +16,8 @@ pub const TARGET: Target = Target {
         file: "fwdc239b.bin",
         source: Source::Ricoh,
     },
-    // GR III 2.21 and GR IIIx 1.71.
-    identities: &[0x1d141502, 0x13144701],
+    // GR III 2.21 and 2.22, and GR IIIx 1.71 and 1.72.
+    identities: &[0x1d141502, 0x1e141602, 0x13144701, 0x14144801],
     data_start: 0x55000000,
     data_source: 0x54084640,
     data_size: 0x3a300,

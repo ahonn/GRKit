@@ -13,7 +13,9 @@
 //! and GR IIIx 1.71 add reset settings: their code moves beyond the radius and
 //! their later text IDs move, so they have the runtime `gr3-2.21`, which has
 //! not been tested on a camera. GR IIIx 1.71 runs the RTOS code of GR III 2.21,
-//! as 1.60 runs that of 2.10.
+//! as 1.60 runs that of 2.10. GR III 2.22 and GR IIIx 1.72 only stop giving
+//! the 30th Anniversary end screen, so the installer relocates `gr3-2.21` to
+//! them.
 //!
 //! Each camera has an HDF model that runs the same firmware and ModeSet file:
 //! Ricoh publishes one firmware for both. The RTOS selects the HDF model from a
@@ -110,6 +112,10 @@ pub const GR3: Camera = Camera {
             firmware: "2.21",
             target: "gr3-2.21",
         },
+        Release {
+            firmware: "2.22",
+            target: "gr3-2.21",
+        },
     ],
     modeset: "00078350.588",
     effects: true,
@@ -133,6 +139,10 @@ pub const GR3X: Camera = Camera {
         },
         Release {
             firmware: "1.71",
+            target: "gr3-2.21",
+        },
+        Release {
+            firmware: "1.72",
             target: "gr3-2.21",
         },
     ],
@@ -385,9 +395,9 @@ mod tests {
     fn each_release_names_its_runtime_build() {
         assert_eq!(GR3.targets(), ["gr3-2.10", "gr3-2.21"]);
         assert_eq!(GR3.firmware_for("gr3-2.10"), ["2.10", "2.20"]);
-        assert_eq!(GR3.firmware_for("gr3-2.21"), ["2.21"]);
+        assert_eq!(GR3.firmware_for("gr3-2.21"), ["2.21", "2.22"]);
         assert_eq!(GR3X.firmware_for("gr3-2.10"), ["1.60", "1.70"]);
-        assert_eq!(GR3X.firmware_for("gr3-2.21"), ["1.71"]);
+        assert_eq!(GR3X.firmware_for("gr3-2.21"), ["1.71", "1.72"]);
         assert!(GR3X.runs("gr3-2.10") && !GR3X.runs("gr4-1.11"));
         assert_eq!(
             GR4.targets(),

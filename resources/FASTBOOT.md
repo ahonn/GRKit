@@ -9,7 +9,7 @@ The fast-boot firmware is the official Ricoh firmware of your camera with three 
 > [!WARNING]
 > To install the fast-boot firmware, you update the camera with a firmware file that Ricoh did not make. If the update stops, the camera may not start. GR III and GR IIIx keep only one copy of the firmware.
 
-- The page makes the fast-boot firmware of GR III 2.10, 2.20, and 2.21, GR IIIx 1.60, 1.70, and 1.71, and GR IV 1.11, 1.20, and 1.21, also for their HDF models, and of GR IV Monochrome 1.10 and 1.11. Use the latest version if you can. A camera on an older version installs the fast-boot firmware of a later version as an update. The factory firmware of GR IV 30th Anniversary Edition cameras is not supported.
+- The page makes the fast-boot firmware of GR III 2.10, 2.20, 2.21, and 2.22, GR IIIx 1.60, 1.70, 1.71, and 1.72, and GR IV 1.11, 1.20, and 1.21, also for their HDF models, and of GR IV Monochrome 1.10 and 1.11. Use the latest version if you can. A camera on an older version installs the fast-boot firmware of a later version as an update. The factory firmware of GR IV 30th Anniversary Edition cameras is not supported.
 - Ricoh may decline warranty or repair service for a camera that used modified firmware.
 - Read the [Terms of Use](TERMS.md).
 

@@ -573,10 +573,18 @@ fn the_package_must_be_for_this_camera_and_its_firmware() {
 #[test]
 fn each_model_and_version_takes_only_its_package() {
     let models: [(&str, &camera::Camera, &[&str]); 7] = [
-        ("GR III", &camera::GR3, &["2.10", "2.20", "2.21"]),
-        ("GR III HDF", &camera::GR3, &["2.10", "2.20", "2.21"]),
-        ("GR IIIx", &camera::GR3X, &["1.60", "1.70", "1.71"]),
-        ("GR IIIx HDF", &camera::GR3X, &["1.60", "1.70", "1.71"]),
+        ("GR III", &camera::GR3, &["2.10", "2.20", "2.21", "2.22"]),
+        (
+            "GR III HDF",
+            &camera::GR3,
+            &["2.10", "2.20", "2.21", "2.22"],
+        ),
+        ("GR IIIx", &camera::GR3X, &["1.60", "1.70", "1.71", "1.72"]),
+        (
+            "GR IIIx HDF",
+            &camera::GR3X,
+            &["1.60", "1.70", "1.71", "1.72"],
+        ),
         ("GR IV", &camera::GR4, &["1.11", "1.20", "1.21"]),
         ("GR IV HDF", &camera::GR4, &["1.11", "1.20", "1.21"]),
         ("GR IV Monochrome", &camera::GR4, &["1.00", "1.10", "1.11"]),

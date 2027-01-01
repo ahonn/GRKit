@@ -11,6 +11,7 @@ export const CAMERA_RELEASES = {
       { firmware: '2.10', target: 'gr3-2.10' },
       { firmware: '2.20', target: 'gr3-2.10' },
       { firmware: '2.21', target: 'gr3-2.21' },
+      { firmware: '2.22', target: 'gr3-2.21' },
     ],
   },
   gr3x: {
@@ -19,6 +20,7 @@ export const CAMERA_RELEASES = {
       { firmware: '1.60', target: 'gr3-2.10' },
       { firmware: '1.70', target: 'gr3-2.10' },
       { firmware: '1.71', target: 'gr3-2.21' },
+      { firmware: '1.72', target: 'gr3-2.21' },
     ],
   },
   gr4: {

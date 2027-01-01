@@ -57,11 +57,11 @@ export const CAMERAS: readonly Camera[] = [
     fastboot: true,
     name: 'GR III / GR III HDF',
     // 2.20 changes only the end screen; the installer relocates the 2.10 runtime to it. 2.21 has a
-    // runtime of its own.
+    // runtime of its own, which the installer relocates to 2.22.
     support: { ...releases('gr3'), modules: CAMERA_MODULES.gr3 },
   },
-  // GR IIIx 1.60, 1.70, and 1.71 run the GR III 2.10, 2.20, and 2.21 code, so they use the same
-  // runtimes.
+  // GR IIIx 1.60, 1.70, 1.71, and 1.72 run the GR III 2.10, 2.20, 2.21, and 2.22 code, so they use
+  // the same runtimes.
   {
     key: 'gr3x',
     id: 'gr3x',
