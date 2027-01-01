@@ -10,7 +10,7 @@ These workflows release GRKit:
 
 The page of a release reads only the data of its own release, in `v/X.Y.Z/` of the site. So a page that a browser opened before a release still writes runtimes that its packager accepts. `Deploy` and `Site` keep the data of some earlier releases (`.github/scripts/keep-release-data.sh`). The root folders hold the data of the deployed release, for the app.
 
-`web/` on `main` can need something that the latest release does not have: a packager change, a runtime build, a module, or the guides of a language. Then `Site` waits for a release. The site then stays as it is, and the release that has it deploys the page.
+`web/` on `main` can need something that the latest release does not have: a packager change, a runtime build, a firmware version, a module, or the guides of a language. Then `Site` waits for a release. The site then stays as it is, and the release that has it deploys the page.
 The page shows the presets and the docs of the latest release, not those of `main`. So a feature on `main` shows in the docs when it is released. To publish a small fix of the docs or the presets before the next release:
 
 1. Make a branch from the release tag, and commit the fix.

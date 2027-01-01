@@ -73,6 +73,19 @@ jobs:
             echo "::notice::$tag has no runtime for ${missing% }, which web/ of main names. The site stays as it is until a release has it."
             tag=
           fi
+          # Each firmware version of web/ on main needs a packager and runtimes
+          # that know it. A version can use the runtime of an earlier one, so
+          # its target alone does not show that.
+          firmware() {
+            gh api -H "Accept: application/vnd.github.raw" \
+              "repos/$GITHUB_REPOSITORY/contents/web/src/generated/cameras.ts?ref=$1" 2>/dev/null \
+              | grep -o "firmware: '[^']*', target: '[^']*'" | sort -u || true
+          }
+          missing=$(comm -23 <(firmware "$GITHUB_SHA") <(firmware "${tag:-$GITHUB_SHA}") | cut -d "'" -f 2 | tr '\n' ' ')
+          if [ -n "$tag" ] && [ -n "${missing// /}" ]; then
+            echo "::notice::The release does not support firmware ${missing% }, which web/ of main names. The site stays as it is until a release supports it."
+            tag=
+          fi
           # Each official module of web/ on main needs its module file in the
           # release. Releases before 1.3.0 have no modules/.
           modules=$(gh api -H "Accept: application/vnd.github.raw" \
