@@ -70,6 +70,7 @@ struct Fixture {
     camera: Arc<Mutex<Camera>>,
     api: Resources,
     changes: Changes,
+    family: grkit_core::recipes::Family,
 }
 impl Fixture {
     /// A card with the files of `ids`, and a camera that lists `listed` in
@@ -101,6 +102,7 @@ impl Fixture {
             api: Resources::new(Box::new(Backend(Arc::clone(&camera)))),
             camera,
             changes: Changes::default(),
+            family: grkit_core::recipes::Family::Gr3,
         }
     }
     fn call(&self, method: &str, path: &str, body: &[u8], headers: &[(&str, &str)]) -> Reply {
@@ -133,7 +135,7 @@ impl Fixture {
             root: self.root.path(),
             slot: grkit_core::runtime::update::Slot::Base,
             release_keys: &keys,
-            family: Some(grkit_core::recipes::Family::Gr3),
+            family: Some(self.family),
         };
         let Some(crate::route::Route::Looks(route)) = crate::route::Route::parse(&request.path)
         else {
@@ -266,6 +268,32 @@ fn sign_with(root: &Path, edit: impl FnOnce(&mut release::Statement)) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, bytes).unwrap();
     }
+}
+
+#[test]
+fn a_monochrome_camera_does_not_wait_for_the_color_looks_of_the_package() {
+    let (mut effect, icon) = effects::decode(&testing::effect("mono")).unwrap();
+    effect.flags = effects::MONOCHROME;
+    effect.matrix = [2731, 2731, 2730, 2731, 2731, 2730, 2731, 2731, 2730];
+    let mono = effect.encode(&icon).unwrap();
+    let color = testing::effect("color");
+    let mut fixture = Fixture::new(&["color", "custom"], &["mono"]);
+    let root = fixture.root.path();
+    fs::write(file(root, "mono"), &mono).unwrap();
+    sign(root, &[("mono", &mono, None), ("color", &color, None)]);
+
+    let ids = |fixture: &Fixture| {
+        fixture.list()["looks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|look| look["id"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ids(&fixture), ["mono", "color", "custom"]);
+    // A color Look that the person added stays: the phone can remove it.
+    fixture.family = grkit_core::recipes::Family::Gr4Monochrome;
+    assert_eq!(ids(&fixture), ["mono", "custom"]);
 }
 
 #[test]

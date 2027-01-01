@@ -307,16 +307,18 @@ fn presets_content(app: AppState, filter: Signal<Filter>) -> impl IntoElement {
                 .leading(icon_tile(glyph::RECIPE, 32.0, TileTone::Tint))
                 .external(|| open_page(format!("https://{FIND_RECIPES_SITE}"))),
         ]))
-        .child(crate::pages::kit::section(
-            tr("recipes.presets_title", &[]),
-            || false,
-            view()
-                .gap(px(crate::pages::kit::ROW_GAP))
-                .child(chips)
-                .child(state)
-                .child(has_presets.then(|| list_section(rows))),
-            None,
-        ))
+        .child((!app.no_presets_for_camera()).then(|| {
+            crate::pages::kit::section(
+                tr("recipes.presets_title", &[]),
+                || false,
+                view()
+                    .gap(px(crate::pages::kit::ROW_GAP))
+                    .child(chips)
+                    .child(state)
+                    .child(has_presets.then(|| list_section(rows))),
+                None,
+            )
+        }))
 }
 
 /// The site that Find Recipes opens.

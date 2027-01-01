@@ -263,6 +263,11 @@ impl AppState {
         PresetItem::for_family(&self.index_presets(), family)
     }
 
+    /// The release index has presets, but none for the connected camera.
+    pub fn no_presets_for_camera(self) -> bool {
+        !self.index_presets().is_empty() && self.recipe_presets().is_empty()
+    }
+
     /// The name of a recipe as the camera shows it. An unnamed recipe whose
     /// Film Look the camera lacks takes the name of that Look, from the
     /// catalog or the firmware Looks; the line under it says it is missing.

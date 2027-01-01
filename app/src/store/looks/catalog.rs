@@ -230,6 +230,7 @@ impl AppState {
         };
         let key = |c: Camera| (c.model, c.monochrome, c.firmware);
         let camera = key(status.camera);
+        let monochrome = camera.1;
         let catalog = self
             .api()
             .look_catalog(camera.0, camera.1, camera.2.as_deref())
@@ -257,6 +258,8 @@ impl AppState {
                     catalog
                         .looks
                         .into_iter()
+                        // GR IV Monochrome loads no color Look.
+                        .filter(|look| look.monochrome || !monochrome)
                         .map(|look| CatalogItem {
                             group: look.group(),
                             look,

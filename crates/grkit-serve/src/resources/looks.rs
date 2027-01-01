@@ -494,6 +494,13 @@ impl Resources {
         {
             scan = looks::scan(context.root).map_err(|_| looks_unavailable())?;
         }
+        // GR IV Monochrome never lists a color effect
+        // (runtime/install_modules.h), so the color Looks of the package do
+        // not wait for the next start: they are not Looks of this camera.
+        if context.family.is_some_and(|family| family.monochrome()) {
+            scan.files
+                .retain(|file| file.monochrome || session.source(file) != "official");
+        }
         // The Looks on the camera do not depend on `GRKIT/STORED`.
         let stored = session.stored_files(context.root).ok();
         Ok(join(

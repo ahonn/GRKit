@@ -33,6 +33,8 @@ pub struct LookFile {
     pub id: String,
     pub name: String,
     pub content_hash: String,
+    /// A monochrome effect: the only kind that GR IV Monochrome lists.
+    pub monochrome: bool,
     /// The whole file. Empty when the service did not keep it: the file is
     /// read again when a request needs it (`read_grf`).
     pub bytes: Vec<u8>,
@@ -90,6 +92,7 @@ impl Entry {
         let bytes = read().map_err(|_| "unreadable_grf")?;
         let (effect, _) = effects::decode(&bytes).map_err(|_| "invalid_grf")?;
         Ok(LookFile {
+            monochrome: effect.monochrome(),
             file: self.name.clone(),
             id: effect.id,
             name: effect.name,
