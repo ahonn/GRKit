@@ -1943,8 +1943,8 @@ _Static_assert(GRKIT_MODULE_PAGES_MAX<=0x100U && SETTING_ROWS<=0x10U,
 #ifndef DEVELOP_FIELD
 #define DEVELOP_FIELD(at) BYTE(FW_DEVELOP_MODEL,(at))
 #endif
-#define DEVELOP_NAMES 6U
-static const char develop_names[DEVELOP_NAMES][9]={"RECIPES","FILMLOOK","GRAIN","GLOW","BORDER","DATE"};
+#define DEVELOP_NAMES 7U
+static const char develop_names[DEVELOP_NAMES][9]={"RECIPES","FILMLOOK","GRAIN","DUST","GLOW","BORDER","DATE"};
 _Static_assert(DEVELOP_NAMES<=DEVELOP_COPY_MODULE_BYTES,"a byte for each module of the list");
 static volatile u32 *develop_word(volatile u32 *h,u32 at) { return services_word(h,SERVICES_DEVELOP+at); }
 static u32 develop_state(volatile u32 *h) {

@@ -270,8 +270,9 @@ pub fn patch(
 }
 
 /// The modules of the release on offer that the demo camera does not have:
-/// Wireless Transfer, new in that release, and Flash, which the installed
-/// GRKit had too.
+/// Dust & Scratches, which takes a setting of Grain over, and Wireless
+/// Transfer, both new in that release, and Flash, which the installed GRKit
+/// had too.
 pub fn demo_missing_modules() -> Vec<(String, ModuleInfo)> {
     let texts = |all: [(&str, &str); 5]| {
         all.into_iter()
@@ -309,7 +310,27 @@ pub fn demo_missing_modules() -> Vec<(String, ModuleInfo)> {
         since: Some("1.6.0".to_owned()),
         ..ModuleInfo::default()
     };
+    let dust = ModuleInfo {
+        titles: texts([
+            ("en", "Dust & Scratches"),
+            ("zh-Hans", "灰尘与划痕"),
+            ("zh-Hant", "灰塵與刮痕"),
+            ("ja", "ホコリとキズ"),
+            ("ko", "먼지와 스크래치"),
+        ]),
+        descriptions: texts([
+            ("en", "Adds the marks of an old film scan"),
+            ("zh-Hans", "为照片添加老胶片扫描的痕迹"),
+            ("zh-Hant", "為照片加入老底片掃描的痕跡"),
+            ("ja", "古いフィルムのスキャンのような跡を加える"),
+            ("ko", "오래된 필름 스캔의 흔적을 더하기"),
+        ]),
+        icon: include_bytes!("../../../modules/dust/tiles/0-module.png").to_vec(),
+        since: Some("1.7.0".to_owned()),
+        color_only: false,
+    };
     vec![
+        ("DUST".to_owned(), dust),
         ("FLASH".to_owned(), flash),
         ("WIRELESS".to_owned(), wireless),
     ]

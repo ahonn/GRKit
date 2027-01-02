@@ -15,7 +15,3 @@ values = ["시스템", "인화", "슬라이드"]
 [settings.ICON]
 label = "아이콘 표시"
 values = ["켜짐", "꺼짐"]
-
-[settings.DUST]
-label = "먼지와 스크래치"
-values = ["꺼짐", "약", "중", "강"]

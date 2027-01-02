@@ -109,7 +109,8 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
     /* The settings table. A saved setting has its state file ID; a second
        setting with the same ID is not saved. The choices of the GRKit
        tab, those of the effects, and the kept values follow the settings
-       of the modules. */
+       of the modules. A kept value has no values, so nothing uses it as a
+       setting: a recipe tells that the module is missing. */
     u32 choices = CHOICE_ENTRIES(module_count, listed_count), total = setting_total + choices + kept_count;
     u32 table_buf[SETTINGS_WORDS(GRKIT_MODULE_SETTINGS_MAX)];
     table_buf[0] = total;
@@ -236,7 +237,7 @@ static int install_pass(u32 code, u32 array, u32 pixels, const u32 *icon_bases, 
         u32 off = SETTINGS_ENTRY(setting_total + choices + k);
         table_buf[off] = kept_ids[k];
         table_buf[off + 1] = kept_values[k];
-        table_buf[off + 2] = kept_values[k] + 1;
+        table_buf[off + 2] = 0;
     }
     copy(at(array), (const u8 *)table_buf, 4 * SETTINGS_WORDS(total));
     u32 context_at = array + 4 * SETTINGS_WORDS(total), list_at = context_at;

@@ -114,6 +114,15 @@ pub const OFFICIAL: &[Official] = &[
         since: None,
     },
     Official {
+        id: "DUST",
+        folder: "dust",
+        key: "dust",
+        needs_effects: false,
+        flash: None,
+        needs_wifi: false,
+        since: Some("1.9.1"),
+    },
+    Official {
         id: "FLASH",
         folder: "flash",
         key: "flash",

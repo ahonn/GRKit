@@ -4373,6 +4373,15 @@ static void develop_list_install(void)
     develop_word(h, DEVELOP_COPY_TOP)[0] = DEVELOP_TEST_TOP;
     develop_word(h, DEVELOP_COPY_CURSOR)[0] = 0;
 }
+/* A recipe or a photo with a setting whose module is missing gets no icon,
+   while the icon of another module has no setting, as that of Flash. */
+static void a_setting_without_its_module_has_no_icon(void)
+{
+    const u32 icon = TEST_PAGE + 9 * TEST_PAGE_SIZE + 64;
+    develop_list_install();
+    PAGE_WORD(icon, MODULE_ICON_SETTING) = RECIPE_NO_SETTING;
+    assert(!detail_module_icon(test_header, RECIPE_NO_SETTING, 3));
+}
 /* OK on row `row` of the list, or MENU: the next step, which opens the list
    again. */
 static void develop_ok(u32 row)
@@ -8707,12 +8716,12 @@ static void playback_lists_the_grkit_settings_of_a_photo(void)
     /* A photo with the state, whose packet is past the first read. */
     playback_test_path = "C:\\DCIM\\100RICOH\\R0000001.JPG";
     playback_test_jpeg(5000, "<x:xmpmeta><rdf:Description grkit:FilmLook=\"Portra\" grkit:Grain=\"Medium\" "
-                             "grkit:GrainSize=\"Auto\" grkit:Border=\"Thin\" grkit:BorderColor=\"White\" "
-                             "grkit:Crop=\"35mm\" grkit:State=\"790270076=2,977751003=0,862826181=1,360900158=0,"
+                             "grkit:GrainSize=\"Auto\" grkit:Dust=\"Heavy\" grkit:Border=\"Thin\" grkit:BorderColor=\"White\" "
+                             "grkit:Crop=\"35mm\" grkit:State=\"790270076=2,977751003=0,71558068=3,862826181=1,360900158=0,"
                              "660632122=0\"/></x:xmpmeta>", 0);
     playback_info_controller(h, PLAYBACK_SINGLE);
-    assert(playback_timers == 1 && playback_reads == 2 && playback_redraws == 1 && count[0] == 2);
-    assert(playback_item(0, DETAIL_NAME_GRAIN) && playback_item(1, DETAIL_NAME_BORDER));
+    assert(playback_timers == 1 && playback_reads == 2 && playback_redraws == 1 && count[0] == 3);
+    assert(playback_item(0, DETAIL_NAME_GRAIN) && playback_item(1, DETAIL_NAME_DUST) && playback_item(2, DETAIL_NAME_BORDER));
     assert(*row == PLAYBACK_INFO_ROW_RIGHT);
     assert(services_word(h, SERVICES_PLAYBACK + PLAYBACK_CONTROLLER)[0] == c);
     assert(playback_info_fired(h, 0x20000U + playback_timers) && playback_reads == 2);
@@ -10518,6 +10527,7 @@ int main(void)
     the_service_places_the_modules();
     the_service_reads_and_sets_grkit_settings();
 #ifdef DEVELOP_TOP_ROWS
+    a_setting_without_its_module_has_no_icon();
     the_development_list_sets_each_setting_of_a_page();
     the_development_list_returns_to_the_child_of_a_group();
     the_development_list_shows_the_settings_that_it_copies();

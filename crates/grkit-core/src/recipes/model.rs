@@ -235,7 +235,7 @@ impl Setting {
 /// (`layout::SETTING_PLACES`): Glow (`modules/glow`), Border
 /// (`modules/border`), the style of Grain (`modules/grain`), Extra Weak of
 /// Bloom and of Halation, the tone of Grain, Scarlet of the Halation color,
-/// the size of Halation, the dust of Grain, and the softness of Glow. A new
+/// the size of Halation, Dust & Scratches (`modules/dust`), and the softness of Glow. A new
 /// setting comes last, so the bits of the others stay
 /// (`layout::SETTING_PLACES`).
 pub const SETTINGS: [Setting; 13] = [
@@ -397,11 +397,11 @@ pub const SETTINGS: [Setting; 13] = [
         belongs: Some(Belongs { to: 1, default: 1 }),
         comes_with: None,
     },
-    // The dust and scratches of Grain, 0 Off to 3 Heavy: a recipe from before
-    // them has none.
+    // Dust & Scratches, 0 Off to 3 Heavy: a recipe with Grain from before them
+    // has none.
     Setting {
-        module: "GRAIN",
-        key: "DUST",
+        module: "DUST",
+        key: "LEVEL",
         values: 4,
         bits: 2,
         color_only: false,
@@ -662,7 +662,7 @@ pub struct Recipe {
     /// of a recipe without it has no key, as before the tone.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grain_tone: Option<u8>,
-    /// The dust and scratches of Grain (`GRAIN.DUST`): 0 Off, 1 Light, 2
+    /// Dust & Scratches (`DUST.LEVEL`): 0 Off, 1 Light, 2
     /// Medium, 3 Heavy, or `None`, which is Off in a recipe with Grain. The
     /// JSON of a recipe without it has no key, as before the dust.
     #[serde(default, skip_serializing_if = "Option::is_none")]

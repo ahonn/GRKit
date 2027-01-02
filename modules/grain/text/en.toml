@@ -15,7 +15,3 @@ values = ["System", "Print", "Slide"]
 [settings.ICON]
 label = "Show Icon"
 values = ["On", "Off"]
-
-[settings.DUST]
-label = "Dust & Scratches"
-values = ["Off", "Light", "Medium", "Heavy"]

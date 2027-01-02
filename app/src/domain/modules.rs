@@ -214,6 +214,8 @@ impl LayoutEdits for ModuleLayout {
 pub struct ModuleDraft {
     pub add: BTreeSet<String>,
     pub remove: BTreeSet<String>,
+    /// The modules that the app added by itself and the person took out again.
+    pub left_out: BTreeSet<String>,
 }
 
 impl ModuleDraft {
@@ -228,6 +230,23 @@ impl ModuleDraft {
     pub fn toggle_add(&mut self, id: &str) {
         if !self.add.remove(id) {
             self.add.insert(id.to_owned());
+        }
+    }
+
+    /// The draft with the modules that the app adds by itself (`split_modules`),
+    /// but those that the person took out again.
+    pub fn with_split(mut self, modules: impl IntoIterator<Item = String>) -> Self {
+        let left_out = &self.left_out;
+        self.add
+            .extend(modules.into_iter().filter(|id| !left_out.contains(id)));
+        self
+    }
+
+    /// Add `id`, or take it out again, where the app adds it by itself.
+    pub fn toggle_split(&mut self, id: &str) {
+        self.add.remove(id);
+        if !self.left_out.remove(id) {
+            self.left_out.insert(id.to_owned());
         }
     }
 
@@ -448,14 +467,50 @@ pub fn split_for_edit(rows: Vec<ModuleRow>) -> (Vec<ModuleRow>, Vec<ModuleRow>, 
     (before, movable, after)
 }
 
-/// The camera of `state` has the setting `module`.`key`. A GRKit from before
-/// a setting does not name it, and drops it from a recipe without an error.
+/// The camera of `state` has the setting `module`.`key`, also in the module
+/// that held it before. A GRKit from before a setting does not name it, and
+/// drops it from a recipe without an error.
 pub fn has_setting(state: &ModulesState, module: &str, key: &str) -> bool {
     let id = setting_key(module, key);
+    let before = module_before(module);
     state
         .modules
         .iter()
-        .any(|m| m.id == module && m.values.contains_key(&id))
+        .any(|m| (m.id == module || Some(m.id.as_str()) == before) && m.values.contains_key(&id))
+}
+
+/// The module that held the settings of `module` in an earlier GRKit.
+pub fn module_before(module: &str) -> Option<&'static str> {
+    moved_modules()
+        .find(|(now, _, _)| *now == module)
+        .map(|(_, before, _)| before)
+}
+
+/// The modules that take a setting over from another module of this camera:
+/// without them, an update would take the setting away.
+pub fn split_modules(state: &ModulesState) -> BTreeSet<String> {
+    moved_modules()
+        .filter(|(now, before, key)| {
+            let id = setting_key(before, key);
+            state
+                .modules
+                .iter()
+                .any(|m| m.id == *before && m.values.contains_key(&id))
+                && state.modules.iter().all(|m| m.id != *now)
+        })
+        .map(|(now, _, _)| now.to_owned())
+        .collect()
+}
+
+/// Each moved setting: its module, its module before, and its key there.
+fn moved_modules() -> impl Iterator<Item = (&'static str, &'static str, &'static str)> {
+    grkit_core::grm::MOVED_SETTINGS
+        .iter()
+        .filter_map(|(now, before)| {
+            let (now, _) = now.split_once('.')?;
+            let (before, key) = before.split_once('.')?;
+            Some((now, before, key))
+        })
 }
 
 /// The key of a module setting in the answers of the camera.
@@ -786,7 +841,38 @@ mod tests {
         };
         assert!(has_setting(&state, "GLOW", "BLOOM"));
         assert!(!has_setting(&state, "GLOW", "SOFTNESS"));
-        assert!(!has_setting(&state, "GRAIN", "DUST"));
+        assert!(!has_setting(&state, "DUST", "LEVEL"));
+    }
+
+    #[test]
+    fn an_update_adds_the_module_that_takes_a_setting_over() {
+        let with = |id: &str| {
+            let mut module = module(id, ModulePlace::Root, true);
+            module.values = std::collections::BTreeMap::from([(setting_key("DUST", "LEVEL"), 2)]);
+            ModulesState {
+                modules: vec![module],
+                ..Default::default()
+            }
+        };
+        // GRKit 1.9.0 has the setting in Grain.
+        assert!(has_setting(&with("GRAIN"), "DUST", "LEVEL"));
+        assert!(has_setting(&with("DUST"), "DUST", "LEVEL"));
+        let split = split_modules(&with("GRAIN"));
+        assert!(split.iter().eq(["DUST"]));
+        assert!(split_modules(&with("DUST")).is_empty());
+        // Grain from before the setting, or from after it, does not have it.
+        let grain = ModulesState {
+            modules: vec![module("GRAIN", ModulePlace::Root, true)],
+            ..Default::default()
+        };
+        assert!(split_modules(&grain).is_empty());
+
+        let mut draft = ModuleDraft::default();
+        assert!(draft.clone().with_split(split.clone()).add.contains("DUST"));
+        draft.toggle_split("DUST");
+        assert!(draft.clone().with_split(split.clone()).is_empty());
+        draft.toggle_split("DUST");
+        assert!(draft.with_split(split).add.contains("DUST"));
     }
 
     #[test]

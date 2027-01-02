@@ -635,10 +635,14 @@ static int grm_subscriber(const struct grm_module *m, const u8 *code, u32 base, 
 /* The state file ID of the setting `name`, MODULE.KEY: the CRC-32 of the
    name, modulo 10^9 (crates/grkit-core/src/grm.rs, state_id). An ID in the
    range of the Fn adjustment entries (990000000 and up) moves below it, and
-   0 becomes 1. */
+   0 becomes 1. A setting that moved to another module keeps the ID of its
+   earlier name (MOVED_SETTINGS there). */
 static u32 grm_state_id(const char *name)
 {
-    u32 crc = 0xffffffffU;
+    static const char moved[] = "DUST.LEVEL", before[] = "GRAIN.DUST";
+    u32 crc = 0xffffffffU, same = 0;
+    while (name[same] == moved[same] && moved[same]) ++same;
+    if (name[same] == moved[same]) name = before;
     for (; *name; ++name) {
         crc ^= (u8)*name;
         for (u32 bit = 0; bit < 8; ++bit) crc = crc >> 1 ^ (0xedb88320U & (0U - (crc & 1)));

@@ -71,7 +71,7 @@ fn a_release_describes_each_official_module_and_a_new_one_in_words() {
         let languages = grkit_core::language::Language::ALL.len();
         assert_eq!(info.titles.len(), languages, "{}", official.id);
         assert!(!info.icon.is_empty(), "{} has no tile", official.id);
-        if official.id == "WIRELESS" {
+        if ["WIRELESS", "DUST"].contains(&official.id) {
             assert_eq!(info.descriptions.len(), languages);
         }
     }

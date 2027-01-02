@@ -339,6 +339,9 @@ int main(void)
     /* The state ID is the one of grkit_core::grm::state_id. */
     assert(grm_state_id("GUIDES.STYLE") == 604351797U);
     assert(grm_state_id("PROBE.MODE") == 221689958U);
+    /* A moved setting keeps the ID of its earlier name. */
+    assert(grm_state_id("DUST.LEVEL") == 71558068U && grm_state_id("GRAIN.DUST") == 71558068U);
+    assert(grm_state_id("DUST.LEVE") != 71558068U && grm_state_id("DUST.LEVELS") != 71558068U);
 
     /* ABI 2.0 uses 16-byte settings and defaults to zero. */
     reset(); abi = GRM_ABI_MAJOR << 16;

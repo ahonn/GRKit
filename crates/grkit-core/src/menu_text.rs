@@ -32,7 +32,7 @@ pub const SUMMARY_UNITS: usize = 32;
 /// `RECIPE_UNITS` of `runtime/services.h`.
 const BOX_UNITS: usize = 96;
 /// The number of strings in each language (`GRKIT_TEXT_STRINGS`).
-pub const STRINGS: usize = 146;
+pub const STRINGS: usize = 147;
 /// The project address that About GRKit shows.
 const PROJECT: &str = "github.com/ahonn/grkit";
 /// The longest effect name in a record.
@@ -201,8 +201,8 @@ struct Words {
     recipe_update: &'static str,
     /// The message after an apply that left out a setting of a module that
     /// is not loaded, for each module of `recipes::setting_modules`: Glow,
-    /// then Border.
-    recipe_no_module: [&'static str; 3],
+    /// Border, Grain, then Dust & Scratches.
+    recipe_no_module: [&'static str; 4],
     /// The mark after the name of a recipe whose effect is not installed.
     recipe_missing_mark: &'static str,
     /// The first row of Recipes in a RAW development whose settings match no
@@ -301,6 +301,7 @@ const ENGLISH: Words = Words {
         "Glow needs the Glow module",
         "Border needs the Border module",
         "Grain needs the Grain module",
+        "Add the Dust & Scratches module",
     ],
     recipe_missing_mark: "effect missing",
     develop_current: "Current Settings",
@@ -441,6 +442,7 @@ const SIMPLIFIED_CHINESE: Words = Words {
         "光晕需要光晕模块",
         "边框需要边框模块",
         "颗粒感需要颗粒感模块",
+        "灰尘与划痕需要同名模块",
     ],
     recipe_missing_mark: "缺少效果",
     develop_current: "当前设置",
@@ -581,6 +583,7 @@ const TRADITIONAL_CHINESE: Words = Words {
         "光暈需要光暈模組",
         "邊框需要邊框模組",
         "粒紋感需要粒紋感模組",
+        "灰塵與刮痕需要同名模組",
     ],
     recipe_missing_mark: "缺少效果",
     develop_current: "目前設定",
@@ -723,6 +726,7 @@ const JAPANESE: Words = Words {
         "グローにはグローモジュールが必要",
         "ボーダーにはボーダーモジュールが必要",
         "粒状感には粒状感モジュールが必要",
+        "ホコリとキズには同名のモジュールが必要",
     ],
     recipe_missing_mark: "エフェクトなし",
     develop_current: "現在の設定",
@@ -868,6 +872,7 @@ const KOREAN: Words = Words {
         "글로우에는 글로우 모듈이 필요함",
         "테두리에는 테두리 모듈이 필요함",
         "입자감에는 입자감 모듈이 필요함",
+        "먼지와 스크래치에는 해당 모듈이 필요함",
     ],
     recipe_missing_mark: "효과 없음",
     develop_current: "현재 설정",
@@ -1008,6 +1013,7 @@ const SPANISH: Words = Words {
         "Glow requiere el módulo Glow",
         "Borde requiere el módulo Borde",
         "Grano requiere el módulo Grano",
+        "Falta el módulo Polvo y rayas",
     ],
     recipe_missing_mark: "falta el efecto",
     develop_current: "Ajustes actuales",
@@ -1170,7 +1176,7 @@ pub const RUNS: &[Run] = &[
     ),
     run(
         "RECIPE",
-        19,
+        20,
         "The page of recipes: the Undo and Save rows, the text before a saved name, \
          the text before and after the name to delete, the message when the recipes are \
          full, the text of a missing effect, the name of a recipe without a look, the \

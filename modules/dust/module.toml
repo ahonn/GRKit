@@ -1,0 +1,54 @@
+# Dust & Scratches: the dust, hairs, and scratches of a scanned film on
+# recorded pictures. It does not depend on Grain.
+id = "DUST"
+version = 1
+# After Grain.
+order = 52
+sources = ["dust.c"]
+# Tile n shows value n. Tile 0 is the module tile, for Off at the root.
+# Tile 7, the centered and struck symbol, shows the Off row, as for Grain.
+tiles = [
+    "tiles/0-module.png",
+    "tiles/1-light.png",
+    "tiles/2-medium.png",
+    "tiles/3-heavy.png",
+    "tiles/vf-1-light.png",
+    "tiles/vf-2-medium.png",
+    "tiles/vf-3-heavy.png",
+    "tiles/off.png",
+]
+
+# 0 Off, 1 Light, 2 Medium, 3 Heavy. Its state file ID is that of
+# GRAIN.DUST, the setting of GRKit 1.9.0 (grkit_core::grm::MOVED_SETTINGS).
+[[settings]]
+key = "LEVEL"
+values = 4
+saved = true
+public = true
+
+# The viewfinder icon: 0 on, 1 off.
+[[settings]]
+key = "ICON"
+values = 2
+saved = true
+public = true
+
+[page]
+setting = "LEVEL"
+off_icon = { tile = 7 }
+settings = ["LEVEL", "ICON"]
+
+# After the date, which the camera exposes on the film: dust lies on the
+# film, over its grain and its date.
+[[filters]]
+apply = "dust_apply"
+setting = "LEVEL"
+stage = "mark"
+
+[[indicators]]
+id = "dust"
+placement = "status_row"
+enabled = { all = [{ setting = "LEVEL", not_equals = 0 }, { setting = "ICON", equals = 0 }] }
+# The viewfinder icons are tiles 4 to 6. Value 0 maps to tile 3, but the
+# indicator is hidden while the module is Off.
+icon = { setting = "LEVEL", first_tile = 3 }

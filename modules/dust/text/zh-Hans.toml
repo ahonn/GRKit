@@ -1,0 +1,10 @@
+title = "灰尘与划痕"
+description = "为照片添加老胶片扫描的痕迹"
+rows = ["关闭", "弱", "中", "强"]
+
+[settings.LEVEL]
+label = "强度"
+
+[settings.ICON]
+label = "图标显示"
+values = ["开启", "关闭"]

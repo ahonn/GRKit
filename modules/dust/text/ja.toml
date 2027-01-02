@@ -1,0 +1,10 @@
+title = "ホコリとキズ"
+description = "古いフィルムのスキャンのような跡を加える"
+rows = ["オフ", "弱", "中", "強"]
+
+[settings.LEVEL]
+label = "強度"
+
+[settings.ICON]
+label = "アイコン表示"
+values = ["オン", "オフ"]

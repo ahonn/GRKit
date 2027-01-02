@@ -33,7 +33,7 @@
 #define DETAIL_NAME_DATE 32U
 /* The film style of Grain (GRAIN.STYLE), after the settings above. */
 #define DETAIL_NAME_GRAIN_STYLE 33U
-/* The dust and scratches of Grain (GRAIN.DUST). */
+/* Dust & Scratches (DUST.LEVEL). */
 #define DETAIL_NAME_DUST 34U
 /* The softness of Glow (GLOW.SOFTNESS). */
 #define DETAIL_NAME_SOFTNESS 35U

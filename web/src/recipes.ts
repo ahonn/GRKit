@@ -84,7 +84,7 @@ export interface Recipe {
   grainStyle?: number | null;
   /** The tone of the Film-like grain: 0 Print, 1 Slide, or null to keep the camera's. */
   grainTone?: number | null;
-  /** The dust and scratches of Grain: 0 Off, 1 Light, 2 Medium, 3 Heavy. A recipe without it has none. */
+  /** Dust & Scratches: 0 Off, 1 Light, 2 Medium, 3 Heavy. A recipe without it has none. */
   dust?: number;
   glow: Glow | null;
   border: Border | null;

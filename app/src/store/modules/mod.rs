@@ -24,7 +24,7 @@ use crate::domain::{
     modules::{
         CatalogAnswer, LayoutEdits, Managed, ModuleCatalog, ModuleChange as Change, ModuleLayout,
         ModulePatch, ModulePlace, ModuleRow, ModuleStatus, ModulesState, StateEdits, has_setting,
-        module_rows, settle,
+        module_before, module_rows, settle,
     },
 };
 use crate::records::{CachedIcon, ModuleCache};
@@ -154,12 +154,14 @@ impl AppState {
         self.module_rows()?.into_iter().find(|r| r.id() == id)
     }
 
-    /// The icon of a module: from the camera, else from the release.
+    /// The icon of a module: from the camera, else from the release, else that
+    /// of the module that held its settings before.
     pub fn module_icon(self, id: &str) -> Option<String> {
         self.modules
             .icons
             .with(|icons| icons.get(id).cloned())
             .or_else(|| pixel_icon_svg(&self.release_module(id)?.icon))
+            .or_else(|| self.module_icon(module_before(id)?))
     }
 
     pub fn modules_block(self) -> Option<ModulesBlock> {

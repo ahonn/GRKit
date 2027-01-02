@@ -84,7 +84,43 @@
    that of the shot. GRAIN.STYLE gives the tone: 1 Print, a negative
    printed on paper, or 2 Slide. */
 #include "grkit_module.h"
-#include "picture_seed.h"
+
+/* splitmix32. */
+static u32 mix(u32 *state)
+{
+    u32 z = *state += 0x9e3779b9U;
+    z = (z ^ (z >> 16)) * 0x85ebca6bU;
+    z = (z ^ (z >> 13)) * 0xc2b2ae35U;
+    return z ^ (z >> 16);
+}
+
+/* The integer square root. */
+static u32 root(u32 v)
+{
+    u32 r = 0, b = 1U << 30;
+    while (b > v) b >>= 2;
+    while (b) {
+        if (v >= r + b) {
+            v -= r + b;
+            r = (r >> 1) + b;
+        } else {
+            r >>= 1;
+        }
+        b >>= 2;
+    }
+    return r;
+}
+
+/* The widest plane of the set, the main picture, or 0 without a visible
+   area. */
+static const Plane *main_plane(const PictureSet *set)
+{
+    const Plane *main = &set->planes[0];
+    if (!set->count) return 0;
+    for (u32 i = 1; i < set->count; ++i)
+        if (set->planes[i].width > main->width) main = &set->planes[i];
+    return main->right > main->left && main->bottom > main->top ? main : 0;
+}
 
 #define LAYERS 3U
 #define SUBLAYERS 3U
@@ -1202,7 +1238,7 @@ void grain_draw(PictureSet *set, u32 level, u32 size)
     const Plane *main = main_plane(set);
     if (!main) return;
     Scratch *s = (Scratch *)(void *)set->scratch;
-    u32 state = picture_seed(set, 0x6a09e667U);
+    u32 state = set->seed ^ 0x6a09e667U;
     tone_kind = setting_get(SETTING_STYLE) == STYLE_SLIDE ? TONE_SLIDE : TONE_PRINT;
     /* The camera shows a photo by picking samples of the main picture. On its
        display the grain so keeps its strength, and each pixel has its own

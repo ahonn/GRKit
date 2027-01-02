@@ -12,7 +12,7 @@
    (menu_playback_private). The settings are those
    of GRKIT_PHOTO_XMP_SETTINGS that grkit:State of the XMP packet of the photo
    holds with a value other than 0, and whose property the packet has: Grain,
-   Bloom, Halation, Border, and Date Imprint. Each is an item of
+   Dust & Scratches, Bloom, Halation, Border, and Date Imprint. Each is an item of
    runtime/recipe_details.h with the icon of the setting (playback_icon_of,
    runtime/viewfinder.h: playback_paint). The page shows the crop of the
    photo in the place of the camera's own crop badge, right of the focal
@@ -136,7 +136,7 @@ static u32 playback_handle(volatile u32 *h,const PhotoXmpSetting *s) {
 /* The items of the settings of the packet, in their order: the property of
    each. */
 static const struct { const char *property; u8 name; } playback_settings[]={
-    {"Grain",DETAIL_NAME_GRAIN},{"Bloom",DETAIL_NAME_BLOOM},{"Halation",DETAIL_NAME_HALATION},
+    {"Grain",DETAIL_NAME_GRAIN},{"Dust",DETAIL_NAME_DUST},{"Bloom",DETAIL_NAME_BLOOM},{"Halation",DETAIL_NAME_HALATION},
     {"Border",DETAIL_NAME_BORDER},{"DateImprint",DETAIL_NAME_DATE}};
 _Static_assert(sizeof(playback_settings)/sizeof(playback_settings[0])<=PLAYBACK_ITEMS_MAX,
                "The block holds each setting");

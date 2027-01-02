@@ -1,0 +1,10 @@
+title = "Dust & Scratches"
+description = "Adds the marks of an old film scan"
+rows = ["Off", "Light", "Medium", "Heavy"]
+
+[settings.LEVEL]
+label = "Strength"
+
+[settings.ICON]
+label = "Show Icon"
+values = ["On", "Off"]

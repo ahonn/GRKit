@@ -23,7 +23,7 @@ pub const NAMESPACE: &str = "https://grkit.app/ns/1.0/";
 pub const SETTINGS: &[(&str, &str)] = &[
     ("CORE.GRAIN", "Grain"),
     ("CORE.GRAIN_SIZE", "GrainSize"),
-    ("GRAIN.DUST", "Dust"),
+    ("DUST.LEVEL", "Dust"),
     ("GLOW.BLOOM", "Bloom"),
     ("GLOW.HALATION", "Halation"),
     ("GLOW.HALATION_COLOR", "HalationColor"),

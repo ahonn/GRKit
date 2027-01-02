@@ -183,7 +183,7 @@ fn groups_in(
             t("recipes.dust"),
             t(&format!("recipes.dust.{}", dust.min(3))),
             level(dust),
-            grain,
+            Icon::Module("DUST"),
         ));
     }
     let glow = Icon::Module("GLOW");

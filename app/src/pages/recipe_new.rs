@@ -333,9 +333,9 @@ fn settings(
             .into_row(false),
         );
     }
-    // The dust and scratches of Grain, also with its level Off. Off, the
-    // default, is no dust in the recipe.
-    if recipe.grain.is_some() && app.camera_has_setting("GRAIN", "DUST") {
+    // Dust & Scratches, which a recipe keeps with Grain, also with its level
+    // Off. Off, the default, is no dust in the recipe.
+    if recipe.grain.is_some() && app.camera_has_setting("DUST", "LEVEL") {
         let edit = edit.clone();
         let dust = recipe.dust.unwrap_or(0);
         let name = tr("recipes.dust", &[]);
@@ -351,7 +351,7 @@ fn settings(
         style.push(
             pick_row(
                 name.clone(),
-                module_icon(app, "GRAIN", &name),
+                module_icon(app, "DUST", &name),
                 choices,
                 move |id| {
                     let Ok(dust) = id.parse::<u8>() else { return };

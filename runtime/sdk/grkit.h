@@ -670,7 +670,7 @@ u32 ui_open_native(u32 screen, void (*back)(u32 arg), u32 arg);
 /* Since ABI 2.17: another STATUS_ROW indicator of the module. The update
    service of GRKit 1.8 refuses a package with more than 8 indicators of the
    point above and skips this one, so `grkit module build` uses it from the
-   third STATUS_ROW indicator of a module. */
+   second STATUS_ROW indicator of a module that has more than two. */
 #define GRKIT_POINT_MORE_INDICATOR 6U
 
 typedef struct {

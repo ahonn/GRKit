@@ -169,7 +169,7 @@ static void load_halation_size(void)
     module_table[SETTINGS_ENTRY(halation_size_handle) + 2] = 3U;
 }
 #define HALATION_SIZE_VALUE module_table[SETTINGS_ENTRY(halation_size_handle) + 1]
-/* Add the dust of Grain after the settings before: 0 Off to 3 Heavy. */
+/* Add Dust & Scratches after the settings before: 0 Off to 3 Heavy. */
 static u32 dust_handle;
 static void load_dust(void)
 {
@@ -1519,7 +1519,7 @@ static void grain_film_slide_is_film_like_with_the_tone_bit(void)
     assert(recipe_apply(header, 2) == RECIPE_READY && GRAIN_STYLE_VALUE == 0);
 }
 
-/* The dust of Grain: a save holds it only when it is on, also while Grain is
+/* Dust & Scratches: a save holds it only when it is on, also while Grain is
    Off, so the words of the looks without it stay as before the dust. A
    recipe with Grain but no dust, from before it, has none. */
 static void a_recipe_without_dust_has_none(void)
@@ -1545,12 +1545,21 @@ static void a_recipe_without_dust_has_none(void)
     recipe_at(header, 0)[0] &= ~RECIPE_GRAIN;
     assert(recipe_matches(header, 0));
     assert(recipe_apply(header, 0) == RECIPE_READY && DUST_VALUE == 3);
-    /* A Grain module without the setting applies the rest, and says so only
-       for a recipe with dust. */
+    /* Without the module, the rest applies, and the result says so only for a
+       recipe with dust. */
     module_table[0] = 4U;
     recipe_at(header, 0)[0] |= RECIPE_GRAIN;
     assert(recipe_apply(header, 0) == RECIPE_READY);
-    assert(recipe_apply(header, 1) == (RECIPE_READY | RECIPE_SKIPPED_MODULE(2)));
+    assert(recipe_apply(header, 1) == (RECIPE_READY | RECIPE_SKIPPED_MODULE(3)));
+    /* The settings that run are those of the recipe, so it is the current one. */
+    assert(recipe_matches(header, 1) && recipe_modified(header) == RECIPE_NONE);
+    /* The same with the value that the table keeps for the module, which the
+       apply leaves as it is. */
+    module_table[0] = 5U;
+    module_table[SETTINGS_ENTRY(dust_handle) + 2] = 0;
+    DUST_VALUE = 2;
+    assert(recipe_apply(header, 1) == (RECIPE_READY | RECIPE_SKIPPED_MODULE(3)) && DUST_VALUE == 2);
+    assert(recipe_matches(header, 1) && recipe_modified(header) == RECIPE_NONE);
 }
 
 /* The softness of Glow: a save holds it only when it is on, also while Bloom

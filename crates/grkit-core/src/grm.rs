@@ -129,9 +129,17 @@ pub fn symbol_hash(name: &str) -> u32 {
 /// name, modulo 10^9, moved out of the range of the Fn adjustment entries
 /// (`runtime::PARAMETER_KEY_BASE` and up) and away from 0. The installer
 /// computes the same ID (`runtime/module_link.h`, `grm_state_id`).
+///
+/// A setting of `MOVED_SETTINGS` has the ID of its earlier name.
 pub fn state_id(module: &str, key: &str) -> u32 {
     crate::runtime::state_key_id(&format!("{module}.{key}"))
 }
+
+/// The settings that moved to another module, each with its earlier name. They
+/// keep the state file ID of that name, so the saved settings, the user modes,
+/// and the recipes of both versions hold the same value
+/// (`runtime/module_link.h`, `grm_state_id`).
+pub const MOVED_SETTINGS: [(&str, &str); 1] = [("DUST.LEVEL", "GRAIN.DUST")];
 
 /// A segment of a module.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -25,7 +25,8 @@ Photo: [MIKI Yoshihito](https://www.flickr.com/photos/mujitra/53311001084/), [CC
 - **Date Imprint**: the date on the photo in classic, GR1s dot-matrix, or GR II style.
 - **Glow**: bloom and film halation around bright lights, and softer fine detail.
 - **Border**: a thin, wide, or instant-style white or black border around the full photo.
-- **Grain**: film grain in four strengths and four sizes, in the camera's own style or a film style, with optional dust and scratches.
+- **Grain**: film grain in four strengths and four sizes, in the camera's own style or a film style.
+- **Dust & Scratches**: the dust, hairs, and scratches of an old film scan.
 - **Flash**: flash compensation, flash exposure by distance, and a darker background for a flash on the hot shoe.
 - **Wireless Transfer**: sends the photos that you reserve on the camera to a computer, with [LocalSend](https://localsend.org) over your home Wi-Fi or with AirDrop to a Mac.
 - **Recipes**: save a look with its camera settings as a recipe, or add one from [grkit.app](https://grkit.app), and switch to it in one step.

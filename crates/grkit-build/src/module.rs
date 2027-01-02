@@ -1770,6 +1770,11 @@ fn indicators(m: &Manifest, c: &mut String) -> Result<Vec<String>> {
     let mut slots = std::collections::BTreeSet::new();
     let mut ids = std::collections::BTreeSet::new();
     let mut status_rows = 0;
+    let all_status_rows = m
+        .indicators
+        .iter()
+        .filter(|indicator| matches!(indicator.placement, IndicatorPlacement::StatusRow))
+        .count();
     for (i, indicator) in m.indicators.iter().enumerate() {
         ensure!(
             !indicator.id.is_empty()
@@ -1825,8 +1830,12 @@ fn indicators(m: &Manifest, c: &mut String) -> Result<Vec<String>> {
             c,
         )?;
         writeln!(c, "static const GrkitIndicator indicator_{i} = {{.size = sizeof(GrkitIndicator), .placement = {placement}, .slot = {slot}, .condition_count = {}, .conditions = indicator_{i}_conditions, .icon = &indicator_{i}_icon}};", count)?;
-        // GRKit 1.8 refuses an update with more than 8 icons that it counts.
-        let more = matches!(indicator.placement, IndicatorPlacement::StatusRow) && status_rows > 2;
+        // GRKit 1.8 refuses an update with more than 8 icons that it counts. A
+        // module with more than two needs ABI 2.17 in any case, so it counts as
+        // one icon only.
+        let more = matches!(indicator.placement, IndicatorPlacement::StatusRow)
+            && status_rows > 1
+            && all_status_rows > 2;
         let point = if more {
             "GRKIT_POINT_MORE_INDICATOR"
         } else {

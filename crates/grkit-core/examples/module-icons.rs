@@ -1,4 +1,4 @@
-//! Reproduce the Glow, Grain, Date, Framing, Crop, Guides, and Border icons and the viewfinder status icons.
+//! Reproduce the Glow, Grain, Dust & Scratches, Date, Framing, Crop, Guides, and Border icons and the viewfinder status icons.
 //! Run from the repository root with `cargo run -p grkit-core --example module-icons`.
 use ab_glyph::{point, Font, FontRef, PxScale, ScaleFont};
 use anyhow::{ensure, Context, Result};
@@ -97,6 +97,47 @@ fn softness_at(center: (f64, f64)) -> Vec<u8> {
             pixels[offset..offset + 3].fill(gray.round() as u8);
         }
     }
+    pixels
+}
+
+// Dust & Scratches: one hair, hooked at one end, and three specks of different
+// sizes, in a box of 22 x 14 around `center`. A straight line between two
+// specks reads as a percent sign, and two specks above a bow as a face. The
+// hair runs across the Off line, not along it. The line is thicker in the viewfinder.
+fn on_dust((x, y): (f64, f64), center: (f64, f64), scale: f64, line: f64) -> bool {
+    const HAIR: [[(f64, f64); 4]; 2] = [
+        [(-11.0, 3.0), (-11.0, 9.0), (-4.0, 9.0), (-4.0, 3.0)],
+        [(-4.0, 3.0), (-4.0, -5.0), (4.0, -6.0), (11.0, -2.0)],
+    ];
+    const STEPS: u32 = 16;
+    let (x, y) = ((x - center.0) / scale, (y - center.1) / scale);
+    let hair = HAIR.iter().any(|curve| {
+        (0..STEPS).any(|step| {
+            let at = |step: u32| curve_point(curve, f64::from(step) / f64::from(STEPS));
+            segment_distance((x, y), at(step), at(step + 1)) * scale <= line / 2.0
+        })
+    });
+    let speck = |sx: f64, sy: f64, r: f64| ((x - sx).hypot(y - sy)) * scale <= r * line;
+    hair || speck(2.5, 3.0, 1.0) || speck(-8.0, -5.0, 0.85) || speck(9.0, 6.5, 0.65)
+}
+
+// The point at `t` of a cubic Bezier curve.
+fn curve_point(curve: &[(f64, f64); 4], t: f64) -> (f64, f64) {
+    let u = 1.0 - t;
+    let weights = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
+    curve
+        .iter()
+        .zip(weights)
+        .fold((0.0, 0.0), |sum, (point, w)| {
+            (sum.0 + point.0 * w, sum.1 + point.1 * w)
+        })
+}
+
+fn dust_at(center: (f64, f64), scale: f64) -> Vec<u8> {
+    let mut pixels = list_tile();
+    paint(&mut pixels, [3, 4, 37, 36], 240, |x, y| {
+        on_dust((x, y), center, scale, 1.6)
+    });
     pixels
 }
 
@@ -825,6 +866,26 @@ fn main() -> Result<()> {
     shift_down(&mut off, 6);
     artwork::strike(&mut off);
     save(&modules.join("grain/tiles/off.png"), &off)?;
+    save(
+        &modules.join("dust/tiles/0-module.png"),
+        &dust_at((20.0, 20.0), 1.2),
+    )?;
+    for (level, name) in ["light", "medium", "heavy"].into_iter().enumerate() {
+        let mut pixels = dust_at(GLOW_CENTER, 1.0);
+        list_steps(&mut pixels, level + 1, 3);
+        let file = format!("dust/tiles/{}-{name}.png", level + 1);
+        save(&modules.join(file), &pixels)?;
+        let mut m = marks();
+        mark(&mut m, 255, |x, y| {
+            on_dust((x, y), VIEWFINDER_SYMBOL, 1.2, 2.2)
+        });
+        mark_steps(&mut m, level + 1, 3);
+        let file = format!("dust/tiles/vf-{}-{name}.png", level + 1);
+        save(&modules.join(file), &outlined(&m))?;
+    }
+    let mut off = dust_at((20.0, 20.0), 1.0);
+    artwork::strike(&mut off);
+    save(&modules.join("dust/tiles/off.png"), &off)?;
     for (file, order, with_time) in [
         ("1-yy-m-d.png", "YMD", false),
         ("2-yy-m-d-time.png", "YMD", true),

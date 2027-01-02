@@ -766,8 +766,8 @@ fn built_in_status_row_fits_with_its_widest_labels() {
         let row = define("STATUS_LEFT") + installed.clone().map(|(_, row, _)| row).sum::<usize>();
         let indicators: usize = installed.map(|(_, _, count)| count).sum();
         assert_eq!(
-            indicators, 9,
-            "Framing, Date Imprint, Bloom, Halation, Softness, Border, Grain, and two of Flash"
+            indicators, 10,
+            "Framing, Date Imprint, Bloom, Halation, Softness, Border, Grain, Dust & Scratches, and two of Flash"
         );
         assert!(
             row <= define("STATUS_RIGHT"),

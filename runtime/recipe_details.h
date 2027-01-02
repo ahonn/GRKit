@@ -14,7 +14,7 @@
      native type, that are not 0, such as Saturation +1, then the tone,
      HDR, filter, grain, and solarization of the native type that are not
      Off;
-   - the modules: Grain, its dust, Bloom, Halation, Softness, and Border
+   - the modules: Grain, Dust & Scratches, Bloom, Halation, Softness, and Border
      that are not Off, whose icons are their status icons for these values
      (runtime/modules.h resolves them);
    - the white balance: the mode, with its shifts or its color temperature;
@@ -52,7 +52,8 @@ static const char *const detail_halation_colors[5]={"Red","Orange","Gold","White
 static const char *const detail_halation_sizes[3]={"Small",0,"Large"}; /* Medium, the default, has no text */
 static const char *const detail_borders[4]={"Off","Thin","Wide","Instant"};
 static const char *const detail_border_colors[2]={"White","Black"};
-/* Grain (modules/grain/text/en.toml): its dust, its levels, and its sizes. */
+/* Dust & Scratches (modules/dust/text/en.toml), then the levels and the sizes
+   of Grain (modules/grain/text/en.toml). */
 static const char *const detail_dusts[4]={"Off","Light","Medium","Heavy"};
 static const char *const detail_grains[5]={"Off","Weak","Medium","Strong","Extra Strong"};
 static const char *const detail_grain_sizes[4]={"Auto","Small","Medium","Large"};
@@ -244,8 +245,8 @@ static void detail_module(DetailList *list,u32 name,u32 setting,u32 value,const 
     if(last) { detail_add(&item,", "); detail_add(&item,last); }
     detail_put(list,&item);
 }
-/* A module setting without a status icon: its short value starts with
-   `prefix`, which names it for the panel. */
+/* A module setting without a status icon, or whose module may be missing: its
+   short value starts with `prefix`, which names it for the panel. */
 static void detail_named(DetailList *list,u32 name,u32 setting,u32 value,const char *prefix,const char *text) {
     DetailItem item;
     detail_start(&item,DETAIL_GROUP_MODULES,name,0);
@@ -255,8 +256,8 @@ static void detail_named(DetailList *list,u32 name,u32 setting,u32 value,const c
     detail_put(list,&item);
 }
 /* Grain with its size and its film style (module setting 5, which setting 8
-   tells apart), its dust, Bloom, Halation with its color and its size,
-   Softness, and Border, as the recipe holds them. */
+   tells apart), Dust & Scratches, Bloom, Halation with its color and its
+   size, Softness, and Border, as the recipe holds them. */
 static void detail_modules(DetailList *list,const u32 *w) {
     u32 level, v, reach, color=recipe_setting_held(w,2) ? recipe_setting_number(w,2) : 5U;
     char size[16];

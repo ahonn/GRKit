@@ -2,12 +2,11 @@
 # applies the level of CORE.GRAIN in the native grain stage. In the Print
 # and Slide styles the core turns that stage off, and the plane
 # filter of grain.c draws the grain of a film, after the grain model of
-# spektrafilm by Andrea Volpato. Dust and scratches (dust.c) are a filter of
-# their own, which runs in each style and also while Grain is Off.
+# spektrafilm by Andrea Volpato.
 id = "GRAIN"
 version = 1
 order = 50
-sources = ["grain.c", "dust.c"]
+sources = ["grain.c"]
 # Tile n shows value n. Tile 0 is the module tile, for Off at the root.
 # Tile 9, the centered and struck symbol, shows the Off row, as for Bloom
 # and Halation.
@@ -47,22 +46,14 @@ values = 2
 saved = true
 public = true
 
-# The dust, hairs, and scratches of a scanned film: 0 Off, 1 Light, 2 Medium,
-# 3 Heavy.
-[[settings]]
-key = "DUST"
-values = 4
-saved = true
-public = true
-
 [page]
 setting = "CORE.GRAIN"
 off_icon = { tile = 9 }
-# The level, the size, the style, the dust, then the icon.
-settings = ["CORE.GRAIN", "CORE.GRAIN_SIZE", "STYLE", "DUST", "ICON"]
-# The icons of the sizes, the styles, and the dust in the GRKit list of a RAW
+# The level, the size, the style, then the icon.
+settings = ["CORE.GRAIN", "CORE.GRAIN_SIZE", "STYLE", "ICON"]
+# The icons of the sizes and the styles in the GRKit list of a RAW
 # development.
-abbreviations = { "CORE.GRAIN_SIZE" = ["AUTO", "S", "M", "L"], STYLE = ["SYS", "PRNT", "SLD"], DUST = ["OFF", "L", "M", "H"] }
+abbreviations = { "CORE.GRAIN_SIZE" = ["AUTO", "S", "M", "L"], STYLE = ["SYS", "PRNT", "SLD"] }
 
 # Print and Slide grain, before the date (mark). The native stage handles
 # System grain, so it does not need the JPEG planes.
@@ -71,13 +62,6 @@ apply = "grain_apply"
 setting = "CORE.GRAIN"
 enabled_by = "STYLE"
 stage = "frame"
-
-# After the date, which the camera exposes on the film: dust lies on the
-# film, over its grain and its date.
-[[filters]]
-apply = "dust_apply"
-setting = "DUST"
-stage = "mark"
 
 [[indicators]]
 id = "grain"

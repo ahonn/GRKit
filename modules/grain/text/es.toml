@@ -15,7 +15,3 @@ values = ["Sistema", "Copia en papel", "Diapositiva"]
 [settings.ICON]
 label = "Mostrar icono"
 values = ["On", "Off"]
-
-[settings.DUST]
-label = "Polvo y rayas"
-values = ["Off", "Ligero", "Medio", "Intenso"]

@@ -26,7 +26,43 @@
    All of it is in integers: Q6 for lengths, Q14 for directions, and 256 for
    an opacity of 1. */
 #include "grkit_module.h"
-#include "picture_seed.h"
+
+/* splitmix32. */
+static u32 mix(u32 *state)
+{
+    u32 z = *state += 0x9e3779b9U;
+    z = (z ^ (z >> 16)) * 0x85ebca6bU;
+    z = (z ^ (z >> 13)) * 0xc2b2ae35U;
+    return z ^ (z >> 16);
+}
+
+/* The integer square root. */
+static u32 root(u32 v)
+{
+    u32 r = 0, b = 1U << 30;
+    while (b > v) b >>= 2;
+    while (b) {
+        if (v >= r + b) {
+            v -= r + b;
+            r = (r >> 1) + b;
+        } else {
+            r >>= 1;
+        }
+        b >>= 2;
+    }
+    return r;
+}
+
+/* The widest plane of the set, the main picture, or 0 without a visible
+   area. */
+static const Plane *main_plane(const PictureSet *set)
+{
+    const Plane *main = &set->planes[0];
+    if (!set->count) return 0;
+    for (u32 i = 1; i < set->count; ++i)
+        if (set->planes[i].width > main->width) main = &set->planes[i];
+    return main->right > main->left && main->bottom > main->top ? main : 0;
+}
 
 #define POINTS 128U
 #define TILE 128
@@ -578,9 +614,8 @@ void dust_draw(PictureSet *set, u32 level, u32 seed)
     }
 }
 
-/* The filter of GRAIN.DUST. It does not depend on the level or the style of
-   the grain. */
+/* The filter of DUST.LEVEL. */
 void dust_apply(PictureSet *set, u32 level)
 {
-    if (main_plane(set)) dust_draw(set, level, picture_seed(set, 0x3c6ef372U));
+    if (main_plane(set)) dust_draw(set, level, set->seed ^ 0x3c6ef372U);
 }

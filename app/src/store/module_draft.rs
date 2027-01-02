@@ -2,10 +2,12 @@
 //! kept for each saved camera, which the update installs
 //! (`update::begin_update`).
 
+use std::collections::BTreeSet;
+
 use nsh_core::prelude::*;
 
-use super::AppState;
-use crate::domain::modules::{ModuleDraft, package_can_install};
+use super::{AppState, ReleaseState};
+use crate::domain::modules::{ModuleDraft, package_can_install, split_modules};
 use crate::domain::version_at_least;
 use crate::strings::localized;
 
@@ -42,8 +44,28 @@ impl AppState {
         self.modules.draft.draft.set(draft);
     }
 
+    /// The changes of the person, and the modules that the version on offer
+    /// needs to keep the settings of this camera.
     pub fn module_draft(self) -> ModuleDraft {
-        self.modules.draft.draft.get()
+        self.modules
+            .draft
+            .draft
+            .get()
+            .with_split(self.split_modules())
+    }
+
+    /// The new modules that take a setting over from a module of the camera
+    /// (`domain::modules::split_modules`).
+    fn split_modules(self) -> BTreeSet<String> {
+        if !matches!(self.release_state(), ReleaseState::Available(_)) {
+            return BTreeSet::new();
+        }
+        let mut split = self.with_module_state(split_modules).unwrap_or_default();
+        if !split.is_empty() {
+            let new = self.new_modules();
+            split.retain(|id| new.iter().any(|module| module.id == *id));
+        }
+        split
     }
 
     fn change_module_draft(self, change: impl FnOnce(&mut ModuleDraft)) {
@@ -56,7 +78,14 @@ impl AppState {
     }
 
     pub fn toggle_module_add(self, id: &str) {
-        self.change_module_draft(|draft| draft.toggle_add(id));
+        let split = self.split_modules().contains(id);
+        self.change_module_draft(|draft| {
+            if split {
+                draft.toggle_split(id);
+            } else {
+                draft.toggle_add(id);
+            }
+        });
     }
 
     pub fn toggle_module_remove(self, id: &str) {
@@ -88,7 +117,7 @@ impl AppState {
     /// The package modules that the next update installs, when the person
     /// changed them.
     pub(super) fn drafted_modules(self) -> Vec<String> {
-        let draft = self.modules.draft.draft.get();
+        let draft = self.module_draft();
         if draft.is_empty() {
             Vec::new()
         } else {
@@ -98,7 +127,7 @@ impl AppState {
 
     /// The changes would leave nothing that the camera can show.
     pub fn module_draft_blocked(self) -> bool {
-        let draft = self.modules.draft.draft.get();
+        let draft = self.module_draft();
         !draft.is_empty() && !package_can_install(&draft.after(&self.package_module_ids()))
     }
 
@@ -146,7 +175,7 @@ impl AppState {
 
     /// The changes of the draft: the ID, the name, and whether it is added.
     pub fn module_changes(self) -> Vec<(String, String, bool)> {
-        let draft = self.modules.draft.draft.get();
+        let draft = self.module_draft();
         draft
             .add
             .iter()

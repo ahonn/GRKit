@@ -935,10 +935,10 @@ static void install_writes_the_settings_and_the_contexts(void)
     expect_setting(29, id_of("CORE.ORDER2.GUIDES"), 0, MANAGE_ORDER_LIMIT);
     expect_setting(30, id_of("CORE.ORDER.DATE"), 0, MANAGE_ORDER_LIMIT);
     expect_setting(31, id_of("CORE.ORDER2.DATE"), 0x7, MANAGE_ORDER_LIMIT);
-    expect_setting(32, 12345, 7, 8);
-    expect_setting(33, 23456, 0, 1);
-    expect_setting(34, id_of("CORE.GRAIN"), 1, 2);
-    expect_setting(35, id_of("CORE.MONO"), 0, 1);
+    expect_setting(32, 12345, 7, 0);
+    expect_setting(33, 23456, 0, 0);
+    expect_setting(34, id_of("CORE.GRAIN"), 1, 0);
+    expect_setting(35, id_of("CORE.MONO"), 0, 0);
     /* The contexts: the first setting, the count, reserved, then the handle
        of each used setting. */
     u32 context = ARRAY_AT + 4 * SETTINGS_WORDS(36);
@@ -1019,6 +1019,8 @@ static void setting_defaults_and_saved_zero(void)
     save_state(pairs, 1);
     assert(install() == 0);
     assert(kept_count == 2 && kept_ids[0] == pairs[0] && kept_values[0] == 0 && kept_ids[1] == id_of("CORE.MONO"));
+    /* The table has the kept value, but as no setting. */
+    expect_setting(word(ARRAY_AT) - 2, pairs[0], 0, 0);
 
     /* CORE.ADJ and CORE.ADJ_MODULE belong to no module, and INSTALL
        restores them (apply_state). They are not kept: the loader would write

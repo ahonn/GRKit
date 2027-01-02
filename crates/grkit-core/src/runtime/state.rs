@@ -22,8 +22,13 @@ pub const STATE_DIGITS: usize = 9;
 
 /// The ID of a state key in the file, as for a module setting
 /// (`grm::state_id`): the CRC-32 of its name, modulo 10^9, so it has at most
-/// `STATE_DIGITS` digits, out of the range of the Fn adjustments and not 0.
+/// `STATE_DIGITS` digits, out of the range of the Fn adjustments and not 0. A
+/// setting of `grm::MOVED_SETTINGS` has the ID of its earlier name.
 pub fn state_key_id(name: &str) -> u32 {
+    let moved = crate::grm::MOVED_SETTINGS
+        .iter()
+        .find(|(now, _)| *now == name);
+    let name = moved.map_or(name, |(_, before)| before);
     let mut id = crc32fast::hash(name.as_bytes()) % 1_000_000_000;
     if id >= PARAMETER_KEY_BASE {
         id -= 10_000_000;
@@ -217,6 +222,8 @@ mod tests {
         assert_eq!(keys[6].word, Some(crate::abi::HOST_MODULE));
         assert_eq!(state_key_id("CORE.ADJ"), 458876999);
         assert_eq!(state_key_id("CORE.ADJ_MODULE"), 697053196);
+        // The setting keeps the ID of its name in GRKit 1.9.0.
+        assert_eq!(state_key_id("DUST.LEVEL"), state_key_id("GRAIN.DUST"));
     }
 
     #[test]

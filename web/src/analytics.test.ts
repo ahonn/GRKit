@@ -31,6 +31,7 @@ describe('downloadProps', () => {
       glow: 'off',
       border: 'off',
       grain: 'off',
+      dust: 'off',
       flashGr3: 'off',
       wirelessTransfer: 'off',
       recipes: 'off',

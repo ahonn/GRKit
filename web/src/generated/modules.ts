@@ -13,6 +13,7 @@ export const OFFICIAL_MODULES = [
   { key: 'glow', id: 'GLOW', needsEffects: false },
   { key: 'border', id: 'BORDER', needsEffects: false },
   { key: 'grain', id: 'GRAIN', needsEffects: false },
+  { key: 'dust', id: 'DUST', needsEffects: false },
   { key: 'flash', id: 'FLASH', needsEffects: false },
   { key: 'flashGr3', id: 'FLASHGR3', needsEffects: false },
   { key: 'wirelessTransfer', id: 'WIRELESS', needsEffects: false },
@@ -22,7 +23,7 @@ export type ModuleKey = (typeof OFFICIAL_MODULES)[number]['key'];
 
 /** The official modules that each camera can install, in menu order. */
 export const CAMERA_MODULES = {
-  gr3: ['recipes', 'filmLook', 'framing', 'crop', 'guides', 'dateStamp', 'glow', 'border', 'grain', 'flashGr3', 'wirelessTransfer'],
-  gr3x: ['recipes', 'filmLook', 'framing', 'crop', 'guides', 'dateStamp', 'glow', 'border', 'grain', 'flashGr3', 'wirelessTransfer'],
-  gr4: ['recipes', 'filmLook', 'framing', 'crop', 'guides', 'dateStamp', 'glow', 'border', 'grain', 'flash', 'wirelessTransfer'],
+  gr3: ['recipes', 'filmLook', 'framing', 'crop', 'guides', 'dateStamp', 'glow', 'border', 'grain', 'dust', 'flashGr3', 'wirelessTransfer'],
+  gr3x: ['recipes', 'filmLook', 'framing', 'crop', 'guides', 'dateStamp', 'glow', 'border', 'grain', 'dust', 'flashGr3', 'wirelessTransfer'],
+  gr4: ['recipes', 'filmLook', 'framing', 'crop', 'guides', 'dateStamp', 'glow', 'border', 'grain', 'dust', 'flash', 'wirelessTransfer'],
 } as const satisfies Readonly<Record<string, readonly ModuleKey[]>>;

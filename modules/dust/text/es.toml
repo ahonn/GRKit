@@ -1,0 +1,10 @@
+title = "Polvo y rayas"
+description = "Añade las marcas de un escaneo antiguo"
+rows = ["Off", "Ligero", "Medio", "Intenso"]
+
+[settings.LEVEL]
+label = "Intensidad"
+
+[settings.ICON]
+label = "Mostrar icono"
+values = ["On", "Off"]

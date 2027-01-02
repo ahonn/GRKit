@@ -510,9 +510,11 @@ static u32 module_layers_on(volatile u32 *h) {
 /* The status icon of the module of setting `setting` for `value`, as the
    live view shows it, or 0. Also of a module that Off stopped: the icon
    describes a recipe or a photo, and its descriptor is data of the module,
-   which no code of it reads. */
+   which no code of it reads. 0 for RECIPE_NO_SETTING, which an icon without
+   a setting, as that of Flash, holds too. */
 static u32 detail_module_icon(volatile u32 *h,u32 setting,u32 value) {
     u32 i, address, icon;
+    if(setting==RECIPE_NO_SETTING) return 0;
     for(i=0;i<viewfinder_indicators(h);++i) {
         address=INDICATOR_ENTRY(h,i)[0];
         if(!address || INDICATOR_WORD(address,0)<24 ||
@@ -527,7 +529,8 @@ static u32 detail_module_icon(volatile u32 *h,u32 setting,u32 value) {
 /* The settings of recipe e as the items of the details block
    (runtime/recipe_details.h), for the View page of MENU and the panel of
    ADJ (runtime/viewfinder.h). A module item gets the status icon of its
-   module for its value, as the live view shows it, or none. */
+   module for its value, as the live view shows it, or none. The icon takes
+   the place of a short value, which names a setting without one. */
 static void recipe_details_build(volatile u32 *h,u32 e) {
     volatile u32 *base=services_word(h,SERVICES_DETAILS), *item;
     u32 w[GRKIT_RECIPE_WORDS], i, k, n, meta, setting, icon;
@@ -538,7 +541,10 @@ static void recipe_details_build(volatile u32 *h,u32 e) {
         meta=item[DETAIL_ITEM_META/4];
         if(DETAIL_GROUP(meta)!=DETAIL_GROUP_MODULES) continue;
         setting=DETAIL_SETTING(meta)==DETAIL_GRAIN ? GRKIT_CORE_GRAIN : recipe_setting_handle(h,DETAIL_SETTING(meta)-1U);
-        if((icon=detail_module_icon(h,setting,DETAIL_SETTING_VALUE(meta)))!=0) item[DETAIL_ITEM_ICON/4]=icon;
+        if((icon=detail_module_icon(h,setting,DETAIL_SETTING_VALUE(meta)))!=0) {
+            item[DETAIL_ITEM_ICON/4]=icon;
+            ((volatile u16 *)(item+DETAIL_ITEM_SHORT/4))[0]=0;
+        }
     }
 }
 /* The live view of movies has no Framing ratio: its preview has ratio 0

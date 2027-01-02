@@ -423,7 +423,7 @@ static void recipe_setting_hold_number(u32 *w,u32 i,u32 value) {
 #define RECIPE_SETTING_PART(i) (RECIPE_SETTING_IS(MORE_OF,i) | RECIPE_SETTING_IS(REFINES,i))
 /* Whether the setting that setting i belongs to (GRKIT_RECIPE_SETTING_OWNERS)
    is on in the words, as Halation is for its size, or that the words hold the
-   effect that it came later than (_COME_WITH), as Grain for its dust: 0 also
+   effect that it came later than (_COME_WITH), as Grain for Dust & Scratches: 0 also
    for a setting with neither. */
 static u32 recipe_setting_owned(const u32 *w,u32 i) {
     u32 owner=recipe_setting_owners[i], with=recipe_setting_come_with[i];
@@ -439,7 +439,8 @@ static u32 recipe_setting_gives(const u32 *w,u32 i,u32 *value) {
 }
 #define RECIPE_NO_SETTING 0xffffffffU
 /* The handle of setting i of a recipe, or RECIPE_NO_SETTING: a capability
-   that no loaded module uses, a module setting that no loaded module has or
+   that no loaded module uses, a module setting that no loaded module has
+   (also with a kept value, whose limit is 0) or
    that has more values than its bits hold, or a color-only setting on GR IV
    Monochrome, which hides its rows. */
 static u32 recipe_setting_handle(volatile u32 *h,u32 i) {
@@ -454,7 +455,7 @@ static u32 recipe_setting_handle(volatile u32 *h,u32 i) {
         if(t[SETTINGS_ENTRY(k)]==id) {
             u32 more=recipe_setting_more[i], refine=recipe_setting_refine[i];
             u32 values=recipe_setting_masks[i]+1U+(more ? recipe_setting_masks[more]+1U : 0)+(refine ? recipe_setting_masks[refine] : 0);
-            return setting_limit(h,k)<=values ? k : RECIPE_NO_SETTING;
+            return setting_limit(h,k)-1U<values ? k : RECIPE_NO_SETTING;
         }
     return RECIPE_NO_SETTING;
 }
@@ -498,7 +499,7 @@ static void recipe_capture(volatile u32 *h,u32 *out) {
    setting that needs the one before it, as the color of a border, stays out
    while that one is 0. A setting that came later than the one it belongs to,
    as the size of Halation, stays out while that one is off, and one that came
-   later than an effect, as the dust of Grain or the softness of Glow, while
+   later than an effect, as Dust & Scratches or the softness of Glow, while
    the recipe does not hold that effect. Both stay out at their default, which
    a recipe without them has: the words stay those from before the setting. */
 static void recipe_hold_off(u32 *w) {

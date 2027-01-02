@@ -105,7 +105,7 @@
 /* The settings of modules that a recipe holds (grkit_core::recipes::SETTINGS):
    GLOW.BLOOM, GLOW.HALATION, GLOW.HALATION_COLOR, CORE.BORDER,
    CORE.BORDER_COLOR, GRAIN.STYLE, GLOW.BLOOM, GLOW.HALATION, GRAIN.STYLE,
-   GLOW.HALATION_COLOR, GLOW.HALATION_SIZE, GRAIN.DUST, GLOW.SOFTNESS.
+   GLOW.HALATION_COLOR, GLOW.HALATION_SIZE, DUST.LEVEL, GLOW.SOFTNESS.
    GRKIT_RECIPE_SETTING_IDS gives the handle of a capability (bit i of
    GRKIT_RECIPE_SETTING_CORE), else the state file ID, which finds the setting
    in the settings table. Its bits are at _SHIFTS in word _WORDS: one bit holds
@@ -125,7 +125,7 @@
    each came later than: 0 none, 1 Grain, else 2 + the earlier setting. A
    recipe that holds that effect without the setting has 0. _MODULES gives the
    module of each, by its position in GRKIT_RECIPE_MODULES: GLOW, BORDER,
-   GRAIN. */
+   GRAIN, DUST. */
 #define GRKIT_RECIPE_SETTINGS 13U
 #define GRKIT_RECIPE_SETTING_IDS 73603892U, 979977653U, 208924775U, 265U, 266U, 252484306U, 73603892U, 979977653U, 252484306U, 208924775U, 649956955U, 71558068U, 183353114U
 #define GRKIT_RECIPE_SETTING_CORE 24U
@@ -144,8 +144,8 @@
 #define GRKIT_RECIPE_SETTING_OWNERS 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 2U, 0U, 0U
 #define GRKIT_RECIPE_SETTING_DEFAULTS 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 1U, 0U, 0U
 #define GRKIT_RECIPE_SETTING_COME_WITH 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 1U, 2U
-#define GRKIT_RECIPE_SETTING_MODULES 0U, 0U, 0U, 1U, 1U, 2U, 0U, 0U, 2U, 0U, 0U, 2U, 0U
-#define GRKIT_RECIPE_MODULES 3U
+#define GRKIT_RECIPE_SETTING_MODULES 0U, 0U, 0U, 1U, 1U, 2U, 0U, 0U, 2U, 0U, 0U, 3U, 0U
+#define GRKIT_RECIPE_MODULES 4U
 #define GRKIT_RECIPE_SETTING_GRAIN_STYLE 5U
 #define GRKIT_RECIPE_SETTING_HALATION_COLOR 2U
 /* The module settings that came later than a setting that they are used with:
@@ -1630,74 +1630,74 @@
 #define TEXT_RECIPE 30
 /* The names of the native Image Control types, in the order of
    runtime/native.h. */
-#define TEXT_NATIVE_TYPE 49
+#define TEXT_NATIVE_TYPE 50
 /* Enable at Start, which decides the switch at each start: its MENU row, then
    its Keep Last value. Its On and Off are TEXT_ON and TEXT_OFF. */
-#define TEXT_START 70
+#define TEXT_START 71
 /* The Mode Dial row of GRKit Settings in MENU, then Save Current Settings, the
    action of a user mode, then the text before and after the name of a user
    mode in the confirm before Save Current Settings overwrites its native slot. */
-#define TEXT_DIAL 72
+#define TEXT_DIAL 73
 /* GRKit Settings, the MENU row and the title of the settings page of the core,
    then its Distance Unit row and the values Meters and Feet. */
-#define TEXT_UNIT 76
+#define TEXT_UNIT 77
 /* The settings row that orders the options of a module page. */
-#define TEXT_ORDER 80
+#define TEXT_ORDER 81
 /* The Partial Color row of the parameter page of a monochrome effect, in the
    place of the native Filter Effect row. */
-#define TEXT_KEEP_COLOR 81
+#define TEXT_KEEP_COLOR 82
 /* The Partial Color Base row of Shooting Settings, then its values Standard,
    Vivid, and Positive Film: the look whose colors a kept color has. */
-#define TEXT_KEEP_LOOK 82
+#define TEXT_KEEP_LOOK 83
 /* The Uncropped RAW row of GRKit Settings. Its On and Off are TEXT_ON and
    TEXT_OFF. */
-#define TEXT_RAW 86
+#define TEXT_RAW 87
 /* The Simplified Info. Battery row of Display Settings. Its values are
    TEXT_OFF and TEXT_ON. */
-#define TEXT_BATTERY 87
+#define TEXT_BATTERY 88
 /* The rows of the groups of GRKit Settings and the titles of their pages:
    Display Settings, Shooting Settings, then Shutdown Screen. */
-#define TEXT_DISPLAY 88
+#define TEXT_DISPLAY 89
 /* The Custom Picture row of Shutdown Screen, then its Show Text row. The
    values of both are TEXT_OFF and TEXT_ON. */
-#define TEXT_GOODBYE 91
+#define TEXT_GOODBYE 92
 /* The Effect Icons in Playback row of Display Settings. Its values are
    TEXT_OFF and TEXT_ON. */
-#define TEXT_PLAYBACK_INFO 93
+#define TEXT_PLAYBACK_INFO 94
 /* The Battery Percentage row of Display Settings. Its values are TEXT_OFF and
    TEXT_ON. */
-#define TEXT_BATTERY_PERCENT 94
+#define TEXT_BATTERY_PERCENT 95
 /* The Follow Film row of Film Look. Its values are TEXT_OFF and TEXT_ON. */
-#define TEXT_FOLLOW_FILM 95
+#define TEXT_FOLLOW_FILM 96
 /* The Exposure Preview row of Shooting Settings. Its values are TEXT_OFF and
    TEXT_ON. */
-#define TEXT_EXPOSURE_PREVIEW 96
+#define TEXT_EXPOSURE_PREVIEW 97
 /* The Focus Settings row of GRKit Settings and the title of its page, its rows
    Low-Light AF, AF-C Fast, AF to Snap, and Snap Distances, then the values
    Native and Near of Snap Distances, then the row Snap Dial. */
-#define TEXT_FOCUS 97
+#define TEXT_FOCUS 98
 /* The GRKit Settings row of an update over Wi-Fi that waits for its
    confirmation, then its value Install, then the text of its confirm before
    and after the version. */
-#define TEXT_UPDATE 105
+#define TEXT_UPDATE 106
 /* The UTC Offset row of Shooting Settings. Its values are TEXT_OFF and the
    offsets, which the core writes (runtime/manage.h). */
-#define TEXT_UTC_OFFSET 109
+#define TEXT_UTC_OFFSET 110
 /* The rows of the Wireless Transfer page (runtime/wireless.h): Send Photos,
    Send With, and Wi-Fi Network, then the values Forget Network, Not Set,
    Search Again, Connecting, Done, Failed, Searching, and None Reserved, then a
    text for each GRKIT_WIRELESS_DETAIL_*, then the texts of the boxes, of the
    OK guide, of the title, of the number of the photos, of the password, and of
    the options in playback, in the order of its enum. */
-#define TEXT_WIRELESS 110
+#define TEXT_WIRELESS 111
 /* The MENU row that counts the module files that did not load, as GRKit loads
    `MODULES_MAX` modules at most. */
-#define TEXT_NOT_LOADED 142
+#define TEXT_NOT_LOADED 143
 /* The first row of Recipes in a RAW development whose settings match no row. */
-#define TEXT_DEVELOP_CURRENT 143
+#define TEXT_DEVELOP_CURRENT 144
 /* The recipe page: the row that resets the look, and the mark of a recipe with
    changed settings. */
-#define TEXT_RECIPE_STATE 144
-#define GRKIT_TEXT_STRINGS 146
+#define TEXT_RECIPE_STATE 145
+#define GRKIT_TEXT_STRINGS 147
 
 #endif

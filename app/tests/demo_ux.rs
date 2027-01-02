@@ -228,7 +228,13 @@ fn updates_adds_a_new_module_and_leaves_out_one_from_before() {
     shown.unwrap();
     // The installed GRKit had Flash: the person left it out.
     app.wait_for_gone("Flash", WAIT).unwrap();
-    app.press("Add").unwrap();
+    // Dust & Scratches was a setting of Grain, so the update adds it.
+    app.wait_for_within("Installs with this update.", WAIT)
+        .unwrap();
+    app.press("Undo").unwrap();
+    app.wait_for_gone("Installs with this update.", WAIT)
+        .unwrap();
+    app.press("Add >> nth=1").unwrap();
     app.wait_for_within("Installs with this update.", WAIT)
         .unwrap();
     // Its own row shows the change, not a second list.

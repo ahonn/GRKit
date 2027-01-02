@@ -472,7 +472,10 @@ static void check_recipes(u32 base, u32 records, u32 table, u32 capabilities)
     if (table) {
         u32 n = word(table);
         table_count = n < GRKIT_MODULE_SETTINGS_MAX ? n : GRKIT_MODULE_SETTINGS_MAX;
-        for (u32 k = 0; k < table_count; ++k) table_ids[k] = word(table + 4U * SETTINGS_ENTRY(k));
+        for (u32 k = 0; k < table_count; ++k) {
+            u32 entry = table + 4U * SETTINGS_ENTRY(k);
+            table_ids[k] = word(entry + 8U) ? word(entry) : 0;
+        }
     }
     for (u32 slot = 0; slot < count; ++slot) {
         u32 problem, n = 0;

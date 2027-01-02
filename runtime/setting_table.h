@@ -3,7 +3,8 @@
 /* The layout of the settings (runtime/settings.h), which INSTALL also
    writes. The settings table has the number of settings in word 0 and a
    count of changes in word 1. Then each setting has three words: its state
-   file ID (0 when it is not saved), its value, and its number of values.
+   file ID (0 when it is not saved), its value, and its number of values (0
+   for a saved value that no loaded module has: it stays for the state file).
    The includer defines u16 and the header fields (runtime/abi.h). */
 #define SETTINGS_ENTRY(handle) (2U + (handle) * 3U)
 /* The capabilities of the core (GRKIT_CORE_<KEY>): each has a header word
