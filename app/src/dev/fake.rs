@@ -66,6 +66,7 @@ impl DemoFail {
 #[derive(Clone, Debug)]
 pub struct FakeConfig {
     pub model: CameraModel,
+    pub monochrome: bool,
     pub firmware: String,
     pub installed: String,
     /// The release that the site offers.
@@ -85,6 +86,7 @@ impl Default for FakeConfig {
     fn default() -> Self {
         Self {
             model: CameraModel::Gr3,
+            monochrome: false,
             firmware: "2.21".into(),
             installed: "1.6.1".into(),
             available: "1.7.0".into(),
@@ -149,7 +151,7 @@ impl State {
     fn camera(&self) -> Camera {
         Camera {
             model: self.config.model,
-            monochrome: false,
+            monochrome: self.config.monochrome,
             firmware: Some(self.config.firmware.clone()),
             installed_version: self.installed.clone(),
         }

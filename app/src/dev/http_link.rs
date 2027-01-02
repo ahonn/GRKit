@@ -88,11 +88,10 @@ async fn connect_over_http(
     );
     let report = within(deadline, &AttemptEnd::default(), &last, attempt).await?;
     Ok(Connected {
-        remembered: Some(RememberedCamera::new(
-            DEV_CAMERA,
-            report.status.camera.model,
-            "dev".to_owned(),
-        )),
+        remembered: Some(
+            RememberedCamera::new(DEV_CAMERA, report.status.camera.model, "dev".to_owned())
+                .with_monochrome(report.status.camera.monochrome),
+        ),
         status: report.status,
         package: report.package,
         report: None,

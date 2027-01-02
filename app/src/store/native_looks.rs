@@ -124,12 +124,18 @@ fn film_box(template: &str, name: &str, number: &str) -> Cover {
         .film_box()
 }
 
-/// The looks that `firmware` gives `model`. GR IV has the Cinema looks built
+/// The looks that `firmware` gives `model`. GR IV Monochrome loads no color
+/// look. GR IV has the Cinema looks built
 /// in, and a converted copy would show wrong colors on it; GR II Positive has
 /// an effect for the Standard of GR III and GR IIIx and one for GR IV's.
-pub fn offered_looks(firmware: Firmware, model: CameraModel) -> Vec<OfferedLook> {
+pub fn offered_looks(
+    firmware: Firmware,
+    model: CameraModel,
+    monochrome_camera: bool,
+) -> Vec<OfferedLook> {
     use grkit_core::{gr2_looks, gr4_looks};
     match firmware {
+        Firmware::Gr2 if monochrome_camera => Vec::new(),
         Firmware::Gr4 => gr4_looks::LOOKS
             .iter()
             .filter_map(|look| {
@@ -204,13 +210,13 @@ impl AppState {
     /// The looks of `firmware` that suit the connected camera and that it
     /// lacks.
     pub fn unlock_offered(self, firmware: Firmware) -> Vec<OfferedLook> {
-        let Some(model) = self.status().map(|status| status.camera.model) else {
+        let Some(camera) = self.status().map(|status| status.camera) else {
             return Vec::new();
         };
         let Some(snapshot) = self.looks_snapshot() else {
             return Vec::new();
         };
-        offered_looks(firmware, model)
+        offered_looks(firmware, camera.model, camera.monochrome)
             .into_iter()
             .filter(|look| snapshot.get(look.id).is_none())
             .collect()
@@ -355,7 +361,7 @@ mod tests {
     #[test]
     fn each_camera_gets_the_looks_that_suit_it_and_a_wrong_file_reads_as_an_error() {
         let ids = |firmware, model| {
-            offered_looks(firmware, model)
+            offered_looks(firmware, model, false)
                 .into_iter()
                 .map(|look| {
                     assert!(look.cover.fits());
@@ -374,7 +380,10 @@ mod tests {
             ids(Firmware::Gr2, CameraModel::Gr4),
             ["gr2-positive-film-gr4"]
         );
-        let offered = offered_looks(Firmware::Gr4, CameraModel::Gr3);
+        let mono = |firmware| offered_looks(firmware, CameraModel::Gr4, true);
+        assert_eq!(mono(Firmware::Gr4).len(), 8);
+        assert!(mono(Firmware::Gr2).is_empty());
+        let offered = offered_looks(Firmware::Gr4, CameraModel::Gr3, false);
         assert!(read(Firmware::Gr4, &offered, b"not a firmware file").is_err());
         assert!(read(Firmware::Gr2, &offered, b"not a firmware file").is_err());
     }
@@ -411,14 +420,14 @@ mod tests {
             ),
         ] {
             let bytes = std::fs::read(std::env::var(variable).unwrap()).unwrap();
-            let offered = offered_looks(firmware, model);
+            let offered = offered_looks(firmware, model, false);
             let found = read(firmware, &offered, &bytes).unwrap();
             assert_eq!(found.looks.len(), count, "{firmware:?} on {model:?}");
             let other = match firmware {
                 Firmware::Gr4 => Firmware::Gr2,
                 Firmware::Gr2 => Firmware::Gr4,
             };
-            assert!(read(other, &offered_looks(other, model), &bytes).is_err());
+            assert!(read(other, &offered_looks(other, model, false), &bytes).is_err());
         }
     }
 }

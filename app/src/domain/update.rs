@@ -183,6 +183,19 @@ pub enum ReleaseProblem {
     FirmwareTooNew,
     /// The release index names a newer app contract.
     AppTooOld,
+    /// The GRKit on the camera refuses `version` from the app
+    /// (`refuses_updates`): a computer installs it.
+    NeedsComputer { version: String },
+}
+
+/// The first GRKit that takes an update from the app on GR IV Monochrome.
+const MONOCHROME_UPDATES_SINCE: &str = "1.9.1";
+
+/// Whether the GRKit `installed` on the camera refuses every update from the
+/// app. An older GRKit does not know the name of GR IV Monochrome. It says so
+/// only after the whole package, so the version has to tell before the send.
+pub fn refuses_updates(monochrome: bool, installed: &str) -> bool {
+    monochrome && !super::version_at_least(installed, MONOCHROME_UPDATES_SINCE)
 }
 
 /// Whether the app can update a camera on `firmware`, given the firmware
@@ -231,6 +244,13 @@ pub fn needs_newer_app(ping_body: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_an_old_grkit_on_monochrome_refuses_updates() {
+        assert!(refuses_updates(true, "1.9.0"));
+        assert!(!refuses_updates(true, "1.9.1"));
+        assert!(!refuses_updates(false, "1.9.0"));
+    }
 
     #[test]
     fn each_phase_maps_to_its_sheet_step() {

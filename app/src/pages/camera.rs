@@ -338,6 +338,7 @@ fn saved_update_row(app: AppState, release: SavedRelease) -> impl IntoElement {
         }
         SavedCheck::Failed => row.subtitle(tr("cam.saved_check_failed", &[("name", &installed)])),
         SavedCheck::UpToDate => row.subtitle(tr("cam.saved_up_to_date", &[("name", &installed)])),
+        SavedCheck::NeedsComputer => row.subtitle(tr("software.computer", &[])),
         SavedCheck::Available(download) => {
             let name = update_name(release.latest);
             match download {
@@ -458,6 +459,7 @@ pub(crate) fn problem_line(problem: &ReleaseProblem) -> String {
             ReleaseProblem::FirmwareTooOld { .. } => "software.firmware_old",
             ReleaseProblem::FirmwareTooNew => "software.firmware_new",
             ReleaseProblem::AppTooOld => "software.app_old",
+            ReleaseProblem::NeedsComputer { .. } => "software.computer",
         },
         &[],
     )

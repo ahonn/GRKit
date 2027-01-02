@@ -2434,6 +2434,18 @@ software.app_old_body:
   zh-Hant: "請先更新 App，再更新相機上的 GRKit。"
   ja: "先にアプリをアップデートしてから、カメラの GRKit をアップデートしてください。"
   ko: "먼저 앱을 업데이트한 후 카메라의 GRKit을 업데이트하세요."
+software.computer:
+  en: "Install the update with a computer"
+  zh-Hans: "需要用电脑安装更新"
+  zh-Hant: "需要用電腦安裝更新"
+  ja: "パソコンでのアップデートが必要"
+  ko: "컴퓨터로 업데이트 설치 필요"
+software.computer_body:
+  en: "GRKit %{installed} can’t be updated from the app on GR IV Monochrome. Install GRKit %{version} with a computer once. After that, updates work from the app."
+  zh-Hans: "GR IV Monochrome 上的 GRKit %{installed} 无法通过 App 更新。请先用电脑安装一次 GRKit %{version}，以后就可以在 App 中更新。"
+  zh-Hant: "GR IV Monochrome 上的 GRKit %{installed} 無法透過 App 更新。請先用電腦安裝一次 GRKit %{version}，之後就能在 App 中更新。"
+  ja: "GR IV Monochrome の GRKit %{installed} はアプリからアップデートできません。一度だけパソコンで GRKit %{version} をインストールしてください。その後はアプリからアップデートできます。"
+  ko: "GR IV Monochrome의 GRKit %{installed}은(는) 앱에서 업데이트할 수 없습니다. 컴퓨터로 GRKit %{version}을(를) 한 번 설치하세요. 그다음부터는 앱에서 업데이트할 수 있습니다."
 app.store:
   en: "Go to the App Store"
   zh-Hans: "前往 App Store"

@@ -47,7 +47,7 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
             }
             let add = HeaderItem::symbol("plus")
                 .key("add")
-                .label(tr("recipes.add_title", &[]))
+                .label(add_label(app))
                 .on_press(move || app.open_recipe_presets());
             edit_header_items(app, EditList::Recipes, editable(), Some(add))
         })
@@ -58,7 +58,7 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
                     app,
                     EditList::Recipes,
                     editable(),
-                    Some((tr("recipes.add_title", &[]), add)),
+                    Some((add_label(app), add)),
                 )
             })
         }))
@@ -90,6 +90,18 @@ pub fn recipes_root(app: AppState) -> impl IntoElement {
 
 /// How many rows hold the place of the recipes while they are read first.
 const LOADING_ROWS: usize = 4;
+
+/// Add names the presets only for a camera that has some.
+fn add_label(app: AppState) -> String {
+    tr(
+        if app.no_presets_for_camera() {
+            "recipes.add_recipe_title"
+        } else {
+            "recipes.add_title"
+        },
+        &[],
+    )
+}
 
 fn can_add(app: AppState) -> bool {
     app.camera_online() && app.recipes_snapshot().is_some()
@@ -152,9 +164,7 @@ fn on_camera(
             .child(
                 empty_state(glyph::RECIPE, tr("recipes.empty_title", &[]))
                     .body(tr("recipes.empty_body", &[]))
-                    .action(tr("recipes.add_title", &[]), move || {
-                        app.open_recipe_presets()
-                    }),
+                    .action(add_label(app), move || app.open_recipe_presets()),
             )
             .into_element();
     }

@@ -10,8 +10,8 @@ use crate::domain::release_notes::{
 };
 use crate::domain::{ReleaseProblem, SiteFailure, UpdateKind};
 use crate::store::{
-    AppState, InstallableModule, RELEASES_URL, ReleaseState, Route, SavedCheck, SavedDownload,
-    SavedRelease, app_store_url,
+    AppState, INSTALL_URL, InstallableModule, RELEASES_URL, ReleaseState, Route, SavedCheck,
+    SavedDownload, SavedRelease, app_store_url,
 };
 use crate::strings::tr;
 use crate::ui::PageTitle;
@@ -33,6 +33,22 @@ pub fn software_page(app: AppState, on_dismiss: impl Fn() + 'static) -> impl Int
             Some(release) => saved_content(app, release, expanded).into_element(),
             None => software_content(app, expanded).into_element(),
         }))
+}
+
+/// Why only a computer installs GRKit `version` on GR IV Monochrome.
+fn computer_body(installed: &str, version: &str) -> String {
+    tr(
+        "software.computer_body",
+        &[("installed", installed), ("version", version)],
+    )
+}
+
+/// The install guide of the site, for the computer.
+fn site_link() -> AnyElement {
+    text_link(tr("update.open_site", &[]), true, || {
+        open(INSTALL_URL.to_owned())
+    })
+    .into_element()
 }
 
 /// GRKit with the version of an update, when it is known.
@@ -208,6 +224,11 @@ fn software_content(app: AppState, expanded: Signal<bool>) -> impl IntoElement {
                 )),
                 ..card(&installed, tr("software.app_old", &[]))
             },
+            ReleaseProblem::NeedsComputer { version } => VersionCard {
+                caption: Some(computer_body(&installed, version)),
+                link: Some(site_link()),
+                ..card(&installed, tr("software.computer", &[]))
+            },
         },
     };
     // The notes of the version on offer, or of the one installed.
@@ -351,6 +372,11 @@ fn saved_content(app: AppState, release: SavedRelease, expanded: Signal<bool>) -
                     tr("software.latest_sub", &[("model", &model)])
                 },
             )
+        },
+        SavedCheck::NeedsComputer => VersionCard {
+            caption: Some(computer_body(installed, &latest)),
+            link: Some(site_link()),
+            ..card(installed, tr("software.computer", &[]))
         },
         SavedCheck::Available(download) => {
             let (subtitle, spinner) = match download {

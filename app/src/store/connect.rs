@@ -527,12 +527,18 @@ impl AppState {
             .device_id
             .as_ref()
             .is_some_and(|known| *known != answered)
-            || remembered.device_id.as_ref() == Some(&answered)
             || remembered.model != status.camera.model
         {
             return;
         }
-        self.remember_camera(remembered.with_device_id(Some(answered)));
+        // A record of an older app does not tell the Monochrome model.
+        let current = remembered
+            .clone()
+            .with_device_id(Some(answered))
+            .with_monochrome(status.camera.monochrome);
+        if current != remembered {
+            self.remember_camera(current);
+        }
     }
 
     /// Connect without Bluetooth, a sheet or an error when the phone may

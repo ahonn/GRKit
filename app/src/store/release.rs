@@ -9,7 +9,7 @@ use nsh_core::prelude::*;
 use super::AppState;
 use crate::camera_api::ReleaseOffer;
 use crate::domain::release_notes::VersionNotes;
-use crate::domain::{ReleaseProblem, SiteFailure, version_at_least};
+use crate::domain::{ReleaseProblem, SiteFailure, refuses_updates, version_at_least};
 
 /// The release check, kept in the app state (`Copy` handles). Only this
 /// module reads and writes it; the rest of the store asks `AppState`.
@@ -118,9 +118,14 @@ impl AppState {
             .as_ref()
             .map(|p| p.installed.clone())
             .unwrap_or_default();
+        let monochrome = self.status.get().is_some_and(|s| s.camera.monochrome);
         match package.and_then(|p| p.available) {
             Some(latest) if !version_at_least(&installed, &latest) => {
-                ReleaseState::Available(latest)
+                if refuses_updates(monochrome, &installed) {
+                    ReleaseState::Problem(ReleaseProblem::NeedsComputer { version: latest })
+                } else {
+                    ReleaseState::Available(latest)
+                }
             }
             Some(_) => ReleaseState::UpToDate,
             None if self.release_checking() => ReleaseState::Checking,

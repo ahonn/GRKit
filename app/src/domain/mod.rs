@@ -68,7 +68,7 @@ pub use service::{ServiceError, TransportError};
 pub use update::{
     CARD_SPARE_BYTES, ReleaseProblem, RestartStep, SERVICE_PROTOCOL, SiteFailure, UpdateError,
     UpdateKind, UpdatePhase, UpdateStep, card_shortfall, firmware_problem, needs_newer_app,
-    update_step,
+    refuses_updates, update_step,
 };
 pub use wifi_cred::decode_cred;
 

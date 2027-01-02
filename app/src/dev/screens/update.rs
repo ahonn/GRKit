@@ -5,8 +5,8 @@ use nsh_core::prelude::*;
 use super::DemoScreen;
 use crate::dev::fake::FakeConfig;
 use crate::domain::{
-    JournalState, LinkError, ReleaseProblem, RestartStep, SiteFailure, UpdateError, UpdateKind,
-    UpdatePhase,
+    CameraModel, JournalState, LinkError, ReleaseProblem, RestartStep, SiteFailure, UpdateError,
+    UpdateKind, UpdatePhase,
 };
 use crate::store::{Route, Sheet, Tab};
 
@@ -424,6 +424,26 @@ pub(super) const SCREENS: &[DemoScreen] = &[
         seed: |seed| {
             seed.new_module();
             seed.app.toggle_module_add("WIRELESS");
+        },
+    },
+    // U25 — Updates, GR IV Monochrome with a GRKit that refuses an update
+    // from the app.
+    DemoScreen {
+        id: "U25",
+        key_text: "Install the update with a computer",
+        alert: false,
+        seed: |seed| {
+            seed.demo.configure(FakeConfig {
+                model: CameraModel::Gr4,
+                monochrome: true,
+                firmware: "1.10".into(),
+                installed: "1.9.0".into(),
+                available: "1.9.1".into(),
+                ..FakeConfig::default()
+            });
+            seed.connected_available();
+            seed.app.set_tab(Tab::Camera);
+            seed.app.push(Route::SoftwareUpdate);
         },
     },
 ];

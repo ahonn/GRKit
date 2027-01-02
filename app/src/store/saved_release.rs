@@ -13,7 +13,7 @@ use nsh_core::prelude::*;
 
 use super::AppState;
 use super::session::now_ms;
-use crate::domain::{CameraModel, PeripheralId, version_at_least};
+use crate::domain::{CameraModel, PeripheralId, refuses_updates, version_at_least};
 
 /// The release site answers a check without the camera at most this often;
 /// between two checks the phone reads the index that it kept.
@@ -47,6 +47,9 @@ pub enum SavedCheck {
     /// No answer, and no index kept.
     Failed,
     UpToDate,
+    /// The GRKit on the camera refuses an update from the app
+    /// (`refuses_updates`): a computer installs the latest one.
+    NeedsComputer,
     Available(SavedDownload),
 }
 
@@ -247,12 +250,15 @@ impl AppState {
             };
             self.keep_release_notes(release.notes.clone());
             let up_to_date = version_at_least(&installed, &release.version);
+            let refused = !up_to_date && refuses_updates(camera.monochrome, &installed);
             let ready = !up_to_date && release.package.cached();
             offer.set(Some(SavedRelease {
                 latest: Some(release.version.clone()),
                 notes: release.notes.clone(),
                 check: if up_to_date {
                     SavedCheck::UpToDate
+                } else if refused {
+                    SavedCheck::NeedsComputer
                 } else if ready {
                     SavedCheck::Available(SavedDownload::Ready)
                 } else {
@@ -263,6 +269,7 @@ impl AppState {
             }));
             self.saved_update.checking.set(false);
             if !up_to_date
+                && !refused
                 && !ready
                 && crate::platform::internet_on_wifi().await
                 && !self.camera_online()
