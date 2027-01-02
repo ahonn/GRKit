@@ -1,3 +1,13 @@
+## 1.5.1 (2027-01-02)
+
+### Fixes
+
+- Add the new Dust & Scratches module with an update by itself when Grain of your GRKit has that setting.
+- Fix Feedback in Settings, which did not open an email, and copy the support address on a phone without a mail app.
+- Fix GR IV Monochrome: the app no longer offers color looks or an update that the camera refuses, or asks for an internet connection when there are no preset recipes for the camera.
+- Fix GR IV Monochrome: the app shows the recipes that the camera can take, and finds updates for firmware 1.00 and 1.10.
+- Ask you to turn the camera on at once after an update when its Bluetooth turns off with it.
+
 ## 1.5.0 (2026-12-29)
 
 ### Features
