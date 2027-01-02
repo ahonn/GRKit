@@ -1,3 +1,17 @@
+## 1.9.1 (2027-01-02)
+
+### Fixes
+
+- Make Dust & Scratches a module of its own, with an icon on the shooting screen. Your setting, recipes, and user modes keep it. If you update with an app before 1.5.1, add the module on the update page.
+- Fix a dark live view in M with ISO Auto while a flash is on and Exposure Preview is On.
+- Support GR III 2.22 and GR IIIx 1.72, also for the fast-boot firmware.
+- Fix updates from the app on GR IV Monochrome, which the camera refused. Install this version with a computer once; later updates work from the app.
+- Fix the app on GR IV Monochrome, which always asked to restart the camera for color looks that the camera cannot use.
+- Make Recipes clearer: the GRK list marks a recipe that you changed as Modified, Off is now Default, and Undo is now Restore Previous Settings.
+- Fix a recipe that gave no message, and showed as modified, when it uses a module that you removed.
+- Stop Undo of a recipe from bringing settings into or out of U1, U2, and U3.
+- Fix Undo of a recipe that was updated and applied again, which needed one more press, and the icons of Multi-segment and Center-weighted metering in the details of a recipe.
+
 ## 1.9.0 (2026-12-31)
 
 ### Features
