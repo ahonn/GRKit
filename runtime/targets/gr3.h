@@ -710,6 +710,9 @@
 #define EXPOSURE_ND_MODE 0x659         /* u8: 1 with ND On */
 #define EXPOSURE_ND_MODE_ON 1
 #define EXPOSURE_ND FLASH_GF2_ND
+/* FLASH_GF2_UNLIT is 0 in the live view with and without a flash. In the
+   GF-2 Flash Mode, the program is EXPOSURE_MODE_P. */
+#define EXPOSURE_FLASH_BYTE FLASH_GF2_LINKED
 
 /* The native processing applies saturation before the tone curves. GR IV
    applies it after them, so a native look moves it (runtime/picture.c). */

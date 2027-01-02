@@ -633,7 +633,10 @@ flash_gf2_distance:
    (EXPOSURE_MISS_FLOAT or EXPOSURE_MISS_CODE). It is 0 inside the range.
    With ND Auto and the filter in, that field does not count the 2 EV of the
    filter, so the stub takes them off. The live view limits the sum itself.
-   While the GRKit switch is off, the live view is that of the camera.
+   A shot with a flash keeps the live view of the camera: the flash gives the
+   light that the field says is missing (EXPOSURE_FLASH_BYTE or
+   EXPOSURE_FLASH_HALF, not 0). While the GRKit switch is off, the live view
+   is that of the camera.
 
    The shot keeps the exposure that is set. As the getters, a stub changes
    only its result (r0 or s0), ip, and the flags, and calls no C code. A copy
@@ -659,7 +662,8 @@ flash_gf2_distance:
     cmpeq ip, #0
 .endm
 /* Goes to `other` unless the setting and the GRKit switch are on and r0 is a
-   record of stills in M with ISO Auto. It changes only ip and the flags. */
+   record of stills in M with ISO Auto, for a shot without a flash that the
+   camera knows. It changes only ip and the flags. */
 .macro exposure_unless_auto_iso other
     exposure_copy_is EXPOSURE_PREVIEW_COPY, EXPOSURE_PREVIEW_COPY_ON
     bne \other
@@ -672,6 +676,13 @@ flash_gf2_distance:
     ldrbeq ip, [r0, #EXPOSURE_PROGRAM_BYTE]
 #endif
     cmpeq ip, #EXPOSURE_MODE_M_AUTO_ISO
+    bne \other
+#ifdef EXPOSURE_FLASH_HALF
+    ldrh ip, [r0, #EXPOSURE_FLASH_HALF]
+#else
+    ldrb ip, [r0, #EXPOSURE_FLASH_BYTE]
+#endif
+    cmp ip, #0
     bne \other
 .endm
 /* Clears Z while the ND filter is in for the shot and the miss does not

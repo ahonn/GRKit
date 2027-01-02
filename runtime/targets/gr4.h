@@ -612,6 +612,7 @@
 #define EXPOSURE_ND_MODE FLASH_ND_MODE
 #define EXPOSURE_ND_MODE_ON 1
 #define EXPOSURE_ND FLASH_ND
+#define EXPOSURE_FLASH_HALF FLASH_KIND  /* FLASH_KIND_NONE is 0 */
 #define FLASH_AV_LOWEST 0xec           /* float: the range of the lens */
 #define FLASH_AV_HIGHEST 0xf0
 #define FLASH_ND_MODE 0x55d            /* u8: 0 ND Auto, 1 on, 2 off */
